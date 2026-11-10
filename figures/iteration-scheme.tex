@@ -1,0 +1,159 @@
+\begingroup
+\begin{tikzpicture}[
+  x=0.76cm,
+  y=0.82cm,
+  line cap=round,
+  line join=round
+]
+  \colorlet{futurecolor}{blue}
+  \colorlet{gaugecolor}{red!65!black}
+
+  \tikzset{
+    iterline/.style={line width=0.55pt},
+    iterdet/.style={iterline,dash pattern=on 4pt off 3pt},
+    iterfuture/.style={iterline,futurecolor,dash pattern=on 4pt off 3pt},
+    itertick/.style={line width=0.55pt},
+    itergauge/.style={->,line width=0.65pt,gaugecolor},
+    iterlab/.style={font=\small}
+  }
+
+  \def\xL{1.35}
+  \def\xM{6.00}
+  \def\xR{11.30}
+  \def\xConnMerge{5.70}
+
+  % Horizontal line levels, from top to bottom
+  \def\yTime{4.80}
+  \def\yConnB{3.62}
+  \def\yConnMerge{3.31}
+  \def\yConnS{2.96}
+  \def\yHiggs{2.1}
+  \def\yRoughA{1}
+  \def\yRoughPhi{0.25}
+  \def\yGaugeTop{-0.20}
+  \def\yGaugeLabel{-0.64}
+  \def\yGaugeBottom{-1.03}
+  \def\yLowerB{-1.45}
+  \def\yLowerS{-2.12}
+  \def\yLowerPhi{-2.80}
+  \def\yLowerRoughA{-3.55}
+  \def\yLowerRoughPhi{-4.30}
+  
+  \def\yLegendDet{3.25}
+  \def\yLegendLine{2.65}
+  \def\yLegendFuture{2.05}
+
+  % Top time line
+  \draw[iterline] (\xL,\yTime) -- (\xR,\yTime);
+
+  \foreach \X in {\xL,\xM,\xR}
+    \draw[itertick] (\X,\yTime+0.12) -- (\X,\yTime-0.12);
+    
+  \draw[itertick] (\xR-1.18,\yTime+0.12) -- (\xR-1.18,\yTime-0.12);
+  
+
+  \node[iterlab,anchor=south] at (\xL,\yTime+0.18) {$t_{m-1}$};
+  \node[iterlab,anchor=south] at (\xM,\yTime+0.18) {$t_m$ ($t_m^\star$)};
+  \node[iterlab,anchor=south] at (\xR-1.18,\yTime+0.18) {$t_{m+1}$};
+  \node[iterlab,anchor=south] at (\xR,\yTime+0.18) {$t_{m+1}^{\star}$};
+
+  % Connection deterministic row
+  \draw[iterdet] (\xL,\yConnB) -- (\xConnMerge,\yConnB) -- (\xM,\yConnMerge);
+  \draw[iterdet] (\xL,\yConnS) -- (\xConnMerge,\yConnS) -- (\xM,\yConnMerge);
+  \draw[iterfuture] (\xM,\yConnMerge) -- (\xR,\yConnMerge);
+
+  \foreach \Y in {\yConnB,\yConnS}
+    \draw[itertick] (\xL,\Y+0.12) -- (\xL,\Y-0.12);
+  \draw[itertick] (\xM,\yConnMerge+0.12) -- (\xM,\yConnMerge-0.12);
+  \draw[itertick,futurecolor] (\xR,\yConnMerge+0.12) -- (\xR,\yConnMerge-0.12);
+
+  \node[iterlab,anchor=east] at (1.12,\yConnB) {$A(t_{m-1})$};
+  \node[iterlab,anchor=east] at (1.12,\yConnS) {$0$};
+  \node[iterlab,anchor=south] at (3.70,\yConnB) {$B_m$};
+  \node[iterlab,anchor=south] at (3.70,\yConnS) {$S_m$};
+  \node[iterlab,anchor=south west] at (6,\yConnMerge+0.17) {$A^{+}(t_m)$};
+
+  \node[iterlab,futurecolor,anchor=south] at (8.85,\yConnMerge+0.06) {$B_{m+1}^{+,\star}$}; 
+
+  % Higgs deterministic row
+  \draw[iterdet] (\xL,\yHiggs) -- (\xM,\yHiggs);
+
+  \foreach \X in {\xL,\xM}
+    \draw[itertick] (\X,\yHiggs+0.12) -- (\X,\yHiggs-0.12);
+
+  \node[iterlab,anchor=east] at (1.12,\yHiggs) {$\Phi(t_{m-1})$};
+  \node[iterlab,anchor=south] at (3.70,\yHiggs ) {$\higgsdet_m$};
+  \node[iterlab,anchor=south] at (\xM,\yHiggs+0.05) {$\phismoothpart(t_m)$};
+
+  % Rough connection row
+  \draw[iterline] (\xL,\yRoughA) -- (\xM,\yRoughA);
+
+  \foreach \X in {\xL,\xM}
+    \draw[itertick] (\X,\yRoughA+0.12) -- (\X,\yRoughA-0.12);
+
+  \node[iterlab,anchor=east] at (1.12,\yRoughA) {$0$};
+  \node[iterlab,anchor=south] at (\xM,\yRoughA+0.06) {$A^{-}(t_m)$};
+
+  % Rough Higgs row
+  \draw[iterline] (\xL,\yRoughPhi) -- (\xM,\yRoughPhi);
+
+  \foreach \X in {\xL,\xM}
+    \draw[itertick] (\X,\yRoughPhi+0.12) -- (\X,\yRoughPhi-0.12);
+
+  \node[iterlab,anchor=east] at (1.12,\yRoughPhi) {$0$};
+  \node[iterlab,anchor=south] at (\xM,\yRoughPhi+0.06) {$\phiroughpart(t_m)$};
+
+  % Gauge transform into the next starred objects
+  \draw[itergauge] (\xM,\yGaugeTop) .. controls (6.6,\yGaugeTop-0.25) and (6.6,\yGaugeBottom+0.25) .. (\xM,\yGaugeBottom);
+  \node[iterlab,gaugecolor,anchor=east] at (5.80,\yGaugeLabel) {$g_{m+1}^{\star}(t_m)$};
+
+  % Lower connection row
+  \draw[iterdet] (\xM,\yLowerB) -- (\xR,\yLowerB);
+  \draw[iterdet] (\xM,\yLowerS) -- (\xR,\yLowerS);
+
+  \foreach \Y in {\yLowerB,\yLowerS}
+    \draw[itertick] (\xM,\Y+0.12) -- (\xM,\Y-0.12);
+  \foreach \Y in {\yLowerB,\yLowerS}
+    \draw[itertick] (\xR,\Y+0.12) -- (\xR,\Y-0.12);
+
+  \node[iterlab,gaugecolor,anchor=east,xshift=-3pt] at (\xM,\yLowerB) {$A(t_m)$};
+  \node[iterlab,anchor=east,xshift=-3pt] at (\xM,\yLowerS) {$0$};
+  \node[iterlab,anchor=south] at (8.85,\yLowerB - 0.05) {$B_{m+1}^{\star}$};
+  \node[iterlab,anchor=south] at (8.85,\yLowerS-0.05) {$S_{m+1}^{\star}$};
+
+
+  % Lower Higgs row
+  \draw[iterdet] (\xM,\yLowerPhi) -- (\xR,\yLowerPhi);
+
+  \draw[itertick] (\xM,\yLowerPhi+0.12) -- (\xM,\yLowerPhi-0.12);
+  \draw[itertick] (\xR,\yLowerPhi+0.12) -- (\xR,\yLowerPhi-0.12);
+
+  \node[iterlab,gaugecolor,anchor=east,xshift=-3pt] at (\xM,\yLowerPhi) {$\Phi(t_m)$};
+  \node[iterlab,anchor=south] at (8.85,\yLowerPhi-0.1) {$\higgsdet_{m+1}^{\star}$};
+
+  % Lower rough rows
+  \draw[iterline] (\xM,\yLowerRoughA) -- (\xR-1.18,\yLowerRoughA);
+  \draw[iterline] (\xM,\yLowerRoughPhi) -- (\xR-1.18,\yLowerRoughPhi);
+
+  \foreach \Y in {\yLowerRoughA,\yLowerRoughPhi}
+    \draw[itertick] (\xM,\Y+0.12) -- (\xM,\Y-0.12);
+  \foreach \Y in {\yLowerRoughA,\yLowerRoughPhi}
+    \draw[itertick] (\xR-1.18,\Y+0.12) -- (\xR-1.18,\Y-0.12);
+
+  \node[iterlab,anchor=east,xshift=-3pt] at (\xM,\yLowerRoughA) {$0$};
+  \node[iterlab,anchor=east,xshift=-3pt] at (\xM,\yLowerRoughPhi) {$0$};
+  \node[iterlab,anchor=south] at (8.85,\yLowerRoughA-0.05) {$\Aroughpart$};
+  \node[iterlab,anchor=south] at (8.85,\yLowerRoughPhi-0.05) {$\phiroughpart$};
+  
+  % Legend
+  \draw[iterdet] (12.05,\yLegendDet) -- (13.15,\yLegendDet);
+  \node[iterlab,anchor=west] at (13.40,\yLegendDet) {deterministic flow};
+
+  \draw[iterline] (12.05,\yLegendLine) -- (13.15,\yLegendLine);
+  \node[iterlab,anchor=west] at (13.40,\yLegendLine) {stochastic / rough part};
+
+  \draw[iterfuture] (12.05,\yLegendFuture) -- (13.15,\yLegendFuture);
+  \node[iterlab,anchor=west] at (13.40,\yLegendFuture) {deterministic flow for next step};
+
+\end{tikzpicture}
+\endgroup

@@ -1,0 +1,226 @@
+\ProvidesPackage{SYM-diagrams}
+\RequirePackage{tikz} 
+
+
+
+%Tikz and Libraries
+\usetikzlibrary{calc}
+\usetikzlibrary{shapes.misc}
+\usetikzlibrary{shapes.symbols}
+\usetikzlibrary{decorations}
+\usetikzlibrary{decorations.markings}
+\usetikzlibrary{decorations.pathmorphing}
+\usetikzlibrary{arrows.meta}
+\usetikzlibrary{fit,backgrounds} %background layers on flowmap 
+\usetikzlibrary{external}
+
+
+%%%%%%%%%%%%%%%%%%% Stored Sizes %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%Dots and box
+\newcommand{\tinydotsize}{0.2mm}
+\newcommand{\smalldotsize}{0.375mm}
+\newcommand{\dotsize}{0.5mm}
+\newcommand{\bigdotsize}{0.575mm}
+
+%Offsets
+\newcommand{\frequencyxoffset}{1mm}
+\newcommand{\frequencyyoffset}{1mm}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%% Tikzset: Dots and arrows %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%Dots 
+\tikzset{
+	blackdot/.style={circle,draw=black, fill=white, inner sep=\smalldotsize},
+	blackfulldot/.style={circle,draw=black, fill=black, inner sep=\smalldotsize},
+	bluefulldot/.style={circle,draw=black, fill=black!30, inner sep=\smalldotsize},
+    grayfulldot/.style={circle,draw=black, fill=black!30, inner sep=\smalldotsize},
+    redfulldot/.style={circle,draw=darkred, fill=darkred, inner sep=\smalldotsize},
+}
+
+
+%Arrows
+\tikzset{
+	heat/.style={black},
+	dheat/.style={line width=1.5pt,line cap=round,black}
+}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%% Stochastic diagrams	 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+%Command \linear
+%Syntax: \linear[connection one-form][super-script][sub-script][delta]
+%Parameters:
+%connection one-form: Mostly B, but could be something else.
+%super-script: upper index 
+%sub-script:lower index
+%frequency-parameter: parameter from covariant Littlewood-Paley decomposition, maybe K,M, or N. 
+
+
+\newcommand{\linearbaseline}{1pt}
+\newcommand{\linearscale}{0.35}
+\newcommand{\linearnodescale}{0.5}
+
+\NewDocumentCommand{\linearGen}{mmmmmmO{}}{%
+		\tikzsetnextfilename{#6\pdfmdfivesum{\noexpand#1X\noexpand#2X\noexpand#3X\noexpand#4}}%
+		\tikz[baseline=\linearbaseline,every node/.style={inner sep=0.5pt},scale=\linearscale,thin]{
+		\coordinate (A) at (0,0) {};
+ 	\node[#5] (B) at (0,0.7) {};
+        \coordinate(C) at (-0.2, 0.25) {};
+        \coordinate(D) at (0.2, 0.45) {};
+		\draw[white,line width=0] (-0.25,0) -- (-0.25,0);
+		\draw[white,line width=0] (0.25,0) -- (0.25,0);
+		\draw[heat] (A) -- (B);
+		\ifthenelse{\equal{#7}{}}
+		{
+		}{\draw[heat] (C) -- (D);}
+		\ifthenelse{\equal{#2}{}}
+		  {%Case: no upper index
+            }
+		  {%Case: upper index
+             \node[right] at (0.2,0.8) {$\scriptstyle #2$};
+            }
+            \ifthenelse{\equal{#3}{}}
+		  {%Case: no lower index 
+		  \ifthenelse{\equal{#4}{}}
+                {%Case: no N
+                \node[right] at (\frequencyxoffset,\frequencyyoffset)       { $\scriptstyle{#1}$};}
+                {%Case: N
+                \node[right] at (\frequencyxoffset,\frequencyyoffset)       { $\scriptstyle{#1, #4}$};}
+            }
+		  {%Case: lower index
+            \ifthenelse{\equal{#4}{}}
+                {%Case: no N
+                \node[right] at (\frequencyxoffset,\frequencyyoffset)       { $\scriptstyle{#1,#3}$};}
+                {%Case: N
+                \node[right] at (\frequencyxoffset,\frequencyyoffset)       { $\scriptstyle{#1, #4, #3}$};}
+            }
+%\draw[red, densely dotted] (current bounding box.south west) 
+%    rectangle (current bounding box.north east);
+}}
+
+\NewDocumentCommand{\linear}{O{} O{} O{} O{}}{\linearGen{#1}{#2}{#3}{#4}{blackdot}{linear}}
+\NewDocumentCommand{\philinear}{O{} O{} O{} O{}}{\linearGen{#1}{#2}{#3}{#4}{blackfulldot}{philinear}}
+\NewDocumentCommand{\bluelinear}{O{} O{} O{} O{}}{\linearGen{#1}{#2}{#3}{#4}{bluefulldot}{bluelinear}}
+\NewDocumentCommand{\graylinear}{O{} O{} O{} O{}}{\linearGen{#1}{#2}{#3}{#4}{grayfulldot}{graylinear}}
+\NewDocumentCommand{\pmgraylinear}{O{} O{} O{} O{}}{\linearGen{#1}{#2}{#3}{#4}{grayfulldot}{pmgraylinear}[/]}
+\NewDocumentCommand{\redlinear}{O{} O{} O{} O{}}{\linearGen{#1}{#2}{#3}{#4}{redfulldot}{redlinear}}
+
+
+
+%Syntax: \quadratic[frequency-truncation][raise/lower][index][index][index]
+%Parameters:
+%Connection one-form: B. 
+%super-script: j,k, etc.
+%sub-script: j,k, etc. 
+%delta: from covariant Littlewood-Paley decomposition. 
+
+\newcommand{\quadraticbaseline}{2.5pt}
+\newcommand{\quadraticscale}{0.35}
+\newcommand{\quadraticnodescale}{0.5}
+
+\NewDocumentCommand{\quadraticGen}{mmmmmmm}{%
+\tikzsetnextfilename{#7\pdfmdfivesum{\noexpand#1X\noexpand#2X\noexpand#3X\noexpand#4}}%
+\tikz[baseline=\quadraticbaseline,every node/.style={inner sep=0.5pt},scale=\quadraticscale,thin]{
+%Draw nodes
+\coordinate (A) at (0,0) {};
+\coordinate (B) at (0,0.5) {};
+		\draw[white,line width=0] (-0.6,0) -- (-0.6,0);
+		\draw[white,line width=0] (0.6,0) -- (0.6,0);
+\draw[heat] (A)--(B);
+\draw[heat] (B)-- (-0.5,0.9) node[#5] {};
+\draw[dheat] (B) -- (0.5,0.9) node[#6,thin] {};
+%Draw connecting arrows
+%Draw labels
+	\ifthenelse{\equal{#2}{}}
+		  {%Case: no upper index
+            }
+		  {%Case: upper index
+             \node[right] at (0.7,1) {$\scriptstyle #2$};
+            }
+            \ifthenelse{\equal{#3}{}}
+		  {%Case: no lower index 
+		  \ifthenelse{\equal{#4}{}}
+                {%Case: no N
+                \node[right] at (\frequencyxoffset,\frequencyyoffset)       {$\scriptstyle{#1}$};}
+                {%Case: N
+                \node[right] at (\frequencyxoffset,\frequencyyoffset)       {$\scriptstyle{#1, #4}$};}
+            }
+		  {%Case: lower index
+            \ifthenelse{\equal{#4}{}}
+                {%Case: no N
+                \node[right] at (\frequencyxoffset,\frequencyyoffset)       {$\scriptstyle{#1, #3}$};}
+                {%Case: N
+                \node[right] at (\frequencyxoffset,\frequencyyoffset)       {$\scriptstyle{#1, #4, #3}$};}
+            }
+%\draw[red, densely dotted] (current bounding box.south west) 
+%    rectangle (current bounding box.north east);
+}}
+
+\NewDocumentCommand{\quadratic}{O{} O{} O{} O{}}{\quadraticGen{#1}{#2}{#3}{#4}{blackdot}{blackdot}{quadratic}}
+\NewDocumentCommand{\phiquadratic}{O{} O{} O{} O{}}{\quadraticGen{#1}{#2}{#3}{#4}{blackfulldot}{blackfulldot}{phiquadratic}}
+\NewDocumentCommand{\mixedquadratic}{O{} O{} O{} O{}}{\quadraticGen{#1}{#2}{#3}{#4}{blackdot}{blackfulldot}{mixedquadratic}}
+
+
+
+
+%%%%%%%%%%%%%% Quality of Life %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\leqN}{\leq \hspace{-0.6ex} N}
+\newcommand{\leqM}{\leq \hspace{-0.6ex} M}
+\newcommand{\leal}{\leq \hspace{-0.6ex} L}
+
+\newcommand{\Beps}{B\hspace{-0.2ex},\eps}
+\newcommand{\Bepsprime}{B\hspace{-0.2ex},\eps'}
+\newcommand{\oeps}{\eps}
+%The frequency labels are placed with anchor=right, i.e., vertically centered.
+%A plain \eps^\prime is taller than \eps, so the two epsilons would end up on
+%different baselines. The \vphantom/\smash pair gives the label the same height
+%and depth as a plain \eps, which lifts the primed epsilon back into line.
+\newcommand{\oepsprime}{\vphantom{\eps}\smash{\eps^\prime}}
+
+
+\NewDocumentCommand{\redEdot}{}{%
+    \tikzsetnextfilename{redE-dot}%
+    \tikz[
+        baseline=(redEdot.center),
+        every node/.style={inner sep=0.5pt},
+        scale=\linearscale,
+        thin
+    ]{\node[redfulldot] (redEdot) at (0,0) {};}%
+}
+\NewDocumentCommand{\redE}{}{\mathbb{E}_{\redEdot}}
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%% Para-product operators  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%Tikz and libraries
+\usetikzlibrary{shapes}
+\usetikzlibrary{math}
+
+%Scale parameter
+\newcommand{\parascale}{0.9}
+
+%Paraproduct operators
+\newcommand{\parall}{\mathbin{\vcenter{\hbox{\tikzsetnextfilename{parallnew}\tikz[black,line width=0.27pt,line cap=round,line join=round]{\draw (0,0) circle [radius=0.71ex];\draw (0.12ex,0.4ex) -- (-0.58ex,0) -- (0.12ex,-0.4ex); \draw (0.45ex,0.4ex) -- (-0.25ex,0) -- (0.45ex,-0.4ex);}}}}}
+\newcommand{\paragg}{\mathbin{\vcenter{\hbox{\tikzsetnextfilename{paraggnew}\tikz[black,line width=0.27pt,line cap=round,line join=round]{ \draw (0,0) circle [radius=0.71ex];\draw (-0.12ex,0.4ex) -- (0.58ex,0) -- (-0.12ex,-0.4ex);\draw (-0.45ex,0.4ex) -- (0.25ex,0) -- (-0.45ex,-0.4ex);}}}}}
+\newcommand{\parasim}{\mathbin{\vcenter{\hbox{\tikzsetnextfilename{parasimnew}\tikz[black,line width=0.27pt,line cap=round,line join=round]{ \draw (0,0) circle [radius=0.71ex];\draw (-0.4ex,0) sin (-0.2ex,0.15ex) cos (0,0) sin (0.2ex,-0.15ex) cos (0.4ex,0);}}}}}
+\newcommand{\paransim}{\mathbin{\vcenter{\hbox{\tikzsetnextfilename{paransimnew}\tikz[black,line width=0.27pt,line cap=round,line join=round]{ \draw (0,0) circle [radius=0.71ex];\draw (-0.4ex,0) sin (-0.2ex,0.15ex) cos (0,0) sin (0.2ex,-0.15ex) cos (0.4ex,0);
+\draw (0.36ex,0.6ex) -- (-0.36ex,-0.6ex);}}}}}
+\newcommand{\paragtrsim}{\mathbin{\vcenter{\hbox{\tikzsetnextfilename{paragsimnew}\tikz[black,line width=0.27pt,line cap=round,line join=round]{ \draw (0,0) circle [radius=0.71ex];\draw (-0.4ex,0.4ex) -- (0.5ex,0) -- (-0.4ex,-0.4ex);\draw (0.5ex,-0.25ex) -- (-0.175ex,-0.55ex);}}}}}
