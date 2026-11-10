@@ -13,3 +13,4 @@ the RULED bin of statement audits. Proposed rulings are not in force.
 | ID | Date | Anchor | What was approved |
 |---|---|---|---|
 | A-001 | 2026-11-10 | `gronwall_v1` → `YangMillsGlobal.gronwall` | The exact frozen file text shown in session 1 (v2 statement with `EReal.exp`; candidate sha256 `8be2cfa5…a723`), one joint anchor for `lemma:gronwall` (`NOT_SPLIT`), body `by sorry` until sealed. Author: "Ok, I approve the Gronwall statement." |
+| A-002 | 2026-11-10 | `supermartingale_Z_bound_v1` → `YangMillsGlobal.supermartingale_Z_bound` | The exact candidate text `formalization/candidates/SupermartingaleZ.lean.txt` (sha256 `ffe161aa…bb3`), as written: literal `∃ C : ℝ` (no `0 < C` conjunct), binder names as shown (`hr₀`, `hα₀`, …), conditional expectations as `condLExp` for this anchor; one joint anchor (`NOT_SPLIT`); body `by sorry` until sealed. Author: "Ok, I approve the statement of the supermartingale result". The campaign-wide ruling R-001 remains PROPOSED. |
