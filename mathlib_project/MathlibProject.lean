@@ -1,1 +1,3 @@
-import MathlibProject.Basic
+module
+
+public import MathlibProject.Basic

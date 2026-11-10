@@ -19,3 +19,8 @@ Yang-Mills_Global.figlist
 Yang-Mills_Global.makefile
 Test.pdf
 Test.tex
+
+# Formalization campaign
+__pycache__/
+# UNAPPROVED candidate declarations: never committed (see AGENTS.md)
+formalization/candidates/

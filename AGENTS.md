@@ -1,0 +1,95 @@
+# Formalization policy: `Yang-Mills_Global.tex`
+
+This repository formalizes `Yang-Mills_Global.tex` in Lean 4 + Mathlib using
+the frozen-anchor workflow of the `lean-orchestrator` skill. These rules
+override generic skill defaults. Every worker brief repeats the HARD RULES
+section verbatim.
+
+## Pinned inputs
+
+- Source: `Yang-Mills_Global.tex`, git blob introduced in commit `54eeb35`,
+  sha256 `ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c`.
+  Any change to the `.tex` is a new source revision: record it in
+  `formalization/PROGRESS.md` and re-check every anchor's source range.
+- Lean project: `mathlib_project/` (toolchain `leanprover/lean4:v4.36.0-rc2`,
+  Mathlib `v4.36.0-rc2`, rev `9d581dff`). Campaign library: `YangMillsGlobal`.
+
+## Roles and ownership
+
+- One orchestrator (the main session) is the single owner of: everything under
+  `mathlib_project/YangMillsGlobal/Frozen/`, `mathlib_project/frozen-anchors.json`,
+  `formalization/DEPGRAPH*.md`, `formalization/RULINGS.md`, all ledgers in
+  `formalization/`, `lakefile.toml`, `scripts/`, and integration/landing.
+- Workers edit only the files named in their brief. Reviewers/auditors edit
+  nothing in the repository; they write only in their own scratch directory
+  and return reports, which the orchestrator records under `formalization/audits/`.
+- An auditor is never the author of what it audits, and a topology reviewer is
+  never an extractor of the slice it reviews.
+
+## Statuses (never collapse them)
+
+`FROZEN_UNPROVED` (approved, `DRAFT_SORRY`), `PROVED` (sealed + kernel replay +
+axiom audit + independent audit), `CONDITIONAL`/`SHELL` (internal helpers only),
+`CLAIMED`/`PARTIAL`. Source topology (`formalization/DEPGRAPH.md`) never
+records Lean proof status; Lean status lives in `formalization/PROGRESS.md`.
+
+## HARD RULES (repeat verbatim in every worker brief)
+
+1. Never edit a frozen file (`YangMillsGlobal/Frozen/**`) or
+   `frozen-anchors.json`. If a frozen declaration looks wrong or the available
+   API is inadequate, STOP and report; do not work around it.
+2. Never add a hypothesis that is a proof step, an estimate, a predecessor's
+   conclusion, or a "bridge"/"input" bundle to any source-facing statement.
+   Conditional helpers are allowed only as internal lemmas with distinct names
+   and are never reported as the source result.
+3. No `sorry`, `admit`, `axiom`, `constant`, `opaque`, `native_decide`,
+   `implemented_by`, `extern`, `unsafe`, metaprogramming (`elab`, `macro`,
+   `syntax`, `run_cmd`, …) or `set_option` overrides of `maxHeartbeats`,
+   `synthInstance.*`, `maxRecDepth`, `debug.*`, `backward.*`. The only
+   permitted `sorry` is the single manifest-registered body of a
+   `DRAFT_SORRY` anchor.
+4. Never import a `DRAFT_SORRY` anchor or its registered provider module
+   (other than the provider importing nothing from the anchor). Production
+   code consumes only `SEALED`/`PROVED` exports.
+5. Every `.lean` file is a Lean module: `module` first, then
+   `public import` for interface imports and plain `import` for proof-only
+   imports, `public section`; source-facing definitions are `@[expose]`.
+   Max 1500 lines per file.
+6. Builds: at most one targeted `nice -n 5 lake build <Module>` at a time per
+   worker; never `lake clean`, `lake update`, `lake exe cache`, toolchain or
+   dependency changes; never touch `.lake/packages` or delete build artifacts.
+   Research/review agents run only `nice -n 5 lake env lean <scratch file>`.
+7. Do not commit, push, or stage. Report changed files; the orchestrator lands.
+8. Transient probes live only in the session scratchpad or a fresh system temp
+   directory (`mktemp -d`), never in the repo; delete them when done.
+
+## Machine resources
+
+16 cores / 64 GB (macOS). The `lean-compile-gate.sh` gate is NOT installed
+(macOS has no `flock`); concurrency is enforced by the orchestrator instead:
+at most 2 concurrent Lean-building workers plus one orchestrator check.
+
+## Models for subagents
+
+Sonnet: bounded Mathlib searches, routine proofs. Opus 5.5 (or Fable): hard
+mathematical reasoning, statement audits, topology reviews. Each brief states
+the model explicitly.
+
+## Landing gate
+
+From `mathlib_project/`: `scripts/check_all.sh` (forbidden-construct lint,
+module check, frozen-anchor guard, library build, axiom audit, kernel replay
+with `leanchecker`). Every step must print its success marker. Before any
+seal: `scripts/kernel_replay.sh --full`. After any change to a guard script:
+`scripts/test_guards.py` (mutation suite) must print `GUARD-TESTS OK`.
+Source graph gate: `formalization/tools/lint_graph.sh --reviewed --check`. Stage explicit
+paths only and inspect the full staged diff before committing.
+
+## Records
+
+`formalization/PLAN.md` (scope and phases), `formalization/PROGRESS.md`
+(status ledger and per-integration reports), `formalization/HANDOFF.md`
+(current state for the next session), `formalization/RULINGS.md` (author
+rulings), `formalization/FINDINGS.md` (errata/deviation ledger),
+`formalization/source-notes/` (transcriptions; evidence only),
+`formalization/audits/` (audit reports).
