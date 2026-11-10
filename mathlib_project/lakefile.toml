@@ -16,3 +16,10 @@ rev = "v4.36.0-rc2"
 
 [[lean_lib]]
 name = "MathlibProject"
+
+# Formalization of Yang-Mills_Global.tex (see ../AGENTS.md). Every file is a
+# Lean module. Draft (DRAFT_SORRY) anchors compile as part of this library but
+# are quarantined from all consumers by scripts/check_frozen_anchors.py.
+[[lean_lib]]
+name = "YangMillsGlobal"
+globs = ["YangMillsGlobal.*"]
