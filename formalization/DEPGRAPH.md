@@ -7,7 +7,7 @@ CONVENTIONS: Lebesgue measure on [0,t]; L^inf = essential supremum (interpretive
 STANDING_ASSUMPTIONS: -
 EXTERNAL_POLICY: results cited by the source are KIND external with external:<bib-key>#<result>; unproved uncited bridges are step/application nodes with SOURCE_GAP
 FROZEN_ANCHORS: lemma:gronwall
-FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:3efaf034300d484f0f3137664a9231247b9907942f3ad41e98f6d33a08d5d03b
+FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:2e6aecd9e22ebf9b10693c5b2d525ea616e81159f7727cc20810c805b0be193b
 WRITER: orchestrator/session-1 (Opus 5.5 main session)
 GLOBAL_REVIEWER: global-review/opus-2
 GLOBAL_REVIEW_REF: formalization/audits/2026-11-10-topology-global-gronwall.md

@@ -7,7 +7,7 @@ Lean proof status lives here, never in the dependency graph.
 | Anchor | Source | State | Lean status | Last audit |
 |---|---|---|---|---|
 | `YangMillsGlobal.gronwall` (`gronwall_v1`) | `lemma:gronwall` | SEALED (2026-11-10) | **PROVED** (two-key: seal audit PASS + full fresh kernel replay OK) | seal audit 2026-11-10 (`audits/2026-11-10-seal-gronwall.md`) |
-| `YangMillsGlobal.supermartingale_Z_bound` | `prelim:lem-Z-supermartingale-bound` | candidate (not frozen) | — | pre-approval PASS (2026-11-10) |
+| `YangMillsGlobal.supermartingale_Z_bound` (`supermartingale_Z_bound_v1`) | `prelim:lem-Z-supermartingale-bound` | DRAFT_SORRY (frozen 2026-11-10, A-002) | FROZEN_UNPROVED | pre-approval PASS (2026-11-10) |
 
 ## Integration log
 
@@ -148,3 +148,29 @@ author decision (statement approval, R-001, optional `0 < C`); commit permission
 - New single-pass `scripts/kernel_replay.sh --full` validated: one `--fresh` replay
   of the root closure covering all 5 project modules, KERNEL-REPLAY OK, 3 min 27 s
   (was 13 min 56 s).
+
+### 2026-11-10 — session 1 (cont.): freeze `supermartingale_Z_bound_v1` (branch `formalization/z-supermartingale`, not committed)
+
+- PR #1 merged into `main` (`cc4079b`); work continues on branch `formalization/z-supermartingale`.
+- Author approved the Z-supermartingale statement as written (A-002): literal
+  `∃ C : ℝ`, binder names as shown, `condLExp` for this anchor. Campaign-wide
+  R-001 still PROPOSED.
+- Frozen file generated mechanically from the approved candidate bytes; reverse
+  check reduces it to sha256 `ffe161aa…bb3` = approved candidate. Candidate copy deleted.
+- Hashes: ABI `8ee78150…97e3` (deterministic over 2 runs), prefix `4edb60e9…0c39`,
+  suffix `169ad007…b164`. Provider stub `YangMillsGlobal/Proofs/Prelim/SupermartingaleZ.lean`
+  (no declarations), export `YangMillsGlobal.Proofs.supermartingale_Z_bound`.
+  Seal-rule binder list: c K p hc hK hp r α hr₀ hr hα₀ hα.
+- `scripts/check_all.sh`: CHECK-ALL OK (lint 9 files; modules; guard; build;
+  axiom audit: `YangMillsGlobal.supermartingale_Z_bound` has sorryAx → FROZEN_UNPROVED;
+  per-module replay 6 runs). GUARD-TESTS OK (19). Graph manifest hash updated;
+  graph gate OK (the Z anchor is not yet a graph root).
+
+    DRAFT_ANCHORS: 1 (YangMillsGlobal/Frozen/Prelim/SupermartingaleZ.lean)
+    UNREGISTERED_SORRIES: 0
+    DRAFT_IMPORT_VIOLATIONS: 0
+    SEALED_THIS_TURN: 0
+
+Next: source dependency graph for root `prelim:lem-Z-supermartingale-bound`
+(five proof steps; external inputs: conditional Jensen/Hölder, tower, pull-out,
+optional stopping), then the `condLExp` infrastructure layer and proofs.

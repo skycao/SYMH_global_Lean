@@ -7,21 +7,17 @@ Updated: 2026-11-10, end of session 1.
 Phase 0 pilot. `gronwall_v1` (`YangMillsGlobal.gronwall`, v2 `EReal.exp`
 form) is SEALED and PROVED (two-key: independent seal audit + full fresh kernel
 replay), re-exported from the root module. Its source graph (root + SOURCE_GAP
-step) is published (slice + global reviews PASS). Landing gate green. The Z-supermartingale candidate passed audit
-but is NOT approved; its exact text is in
-`formalization/candidates/SupermartingaleZ.lean.txt` (sha256 verified equal to
-the audited `ffe161aa…bb3`; that folder is git-ignored and must never be
-committed). Pilot work is committed on branch `formalization/pilot` (author
-approved committing; not yet pushed or merged).
+step) is published (slice + global reviews PASS). Landing gate green. Gronwall
+work is merged into `main` (PR #1, `cc4079b`). The Z-supermartingale statement
+was approved (A-002) and is FROZEN as `supermartingale_Z_bound_v1`
+(`DRAFT_SORRY`, FROZEN_UNPROVED) on branch `formalization/z-supermartingale`
+(uncommitted at time of writing).
 
 ## Next steps (in order)
 
-1. Gronwall: DONE end to end (freeze → graph → proof → seal → audit). For the Z-lemma, on approval: write `YangMillsGlobal/Frozen/Prelim/SupermartingaleZ.lean`
-   exactly as approved (body `by sorry`), provider stubs
-   `YangMillsGlobal/Proofs/Prelim/{Gronwall,SupermartingaleZ}.lean`, and
-   `frozen-anchors.json` (state `DRAFT_SORRY`, prefix/suffix hashes, ABI hash).
-   Record R-001/R-002 as APPROVED if the author approves them.
-2. Push `formalization/pilot` and open a PR to `main` when the author says so.
+1. Gronwall: DONE end to end. Z-lemma: frozen (A-002). Ask the author about
+   campaign-wide R-001 (condLExp reading) and R-002 (pilot split policy).
+2. Commit `formalization/z-supermartingale` and open a PR when the author says so.
 3. Build the source dependency graph (`build-proof-dependency-graph`) for both
    roots: copy templates into `formalization/`, extraction (Gronwall: proof
    omitted in source → SOURCE_GAP root; Z-lemma: Steps 1–5 + external inputs:
