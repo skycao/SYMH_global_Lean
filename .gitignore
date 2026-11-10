@@ -1,0 +1,21 @@
+main.pdf
+
+tikz/
+*.aux
+*.auxlock
+*.bbl
+*.blg
+*.cpt
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.fls
+*.fdb_latexmk
+.DS_Store
+Yang-Mills Global.pdf
+Yang-Mills_Global.pdf
+Yang-Mills_Global.figlist
+Yang-Mills_Global.makefile
+Test.pdf
+Test.tex
