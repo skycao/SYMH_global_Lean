@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Mutation suite for the frozen-anchor guard and forbidden lint (YangMillsGlobal).
+
+Every mutation runs on a throwaway copy of the Lean sources, manifest and
+scripts (never on the working tree). A mutation marked PASS must be accepted;
+every other mutation must be rejected, and the test records which layer caught
+it. Run after any change to scripts/check_frozen_anchors.py or
+scripts/lint_forbidden.py; exit 0 and `GUARD-TESTS OK` only when all behave.
+Draft cases rebuild the DRAFT_SORRY baseline of `gronwall_v1` in the copy.
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Callable
+
+SRC = Path(__file__).resolve().parent.parent
+F = "YangMillsGlobal/Frozen/Prelim/Gronwall.lean"
+P = "YangMillsGlobal/Proofs/Prelim/Gronwall.lean"
+E = "YangMillsGlobal.Proofs.gronwall"
+ARGS = "T f a b hf_nonneg ha_nonneg hb_nonneg ha hf hb h"
+
+
+def copy(draft: bool = True) -> Path:
+    """Copy the tree; with draft=True rebuild the DRAFT_SORRY baseline of gronwall_v1.
+
+    The prefix/suffix hashes are unchanged by sealing, so restoring the body to
+    `by sorry` and the state to DRAFT_SORRY reproduces the approved draft exactly.
+    """
+    d = Path(tempfile.mkdtemp(prefix="ymg-guard-"))
+    for p in ["frozen-anchors.json", "YangMillsGlobal.lean", "YangMillsGlobal", "scripts"]:
+        (shutil.copytree if (SRC / p).is_dir() else shutil.copy)(SRC / p, d / p)
+    if draft:
+        text = (d / F).read_text(encoding="utf-8")
+        start = text.index("\n", text.index("FROZEN_ANCHOR_PROOF_BEGIN")) + 1
+        end = text.rfind("\n", 0, text.index("FROZEN_ANCHOR_PROOF_END")) + 1
+        (d / F).write_text(text[:start] + "  by sorry\n" + text[end:], encoding="utf-8")
+        provider = (d / P).read_text(encoding="utf-8")
+        cut = provider.index("theorem gronwall") if "theorem gronwall" in provider else None
+        if cut is not None:  # drop the real provider proof: the seal cases install a stand-in
+            (d / P).write_text(provider[:cut] + "end YangMillsGlobal.Proofs\n\nend\n", encoding="utf-8")
+        manifest = json.loads((d / "frozen-anchors.json").read_text())
+        manifest["anchors"][0]["state"] = "DRAFT_SORRY"
+        (d / "frozen-anchors.json").write_text(json.dumps(manifest))
+        root = (d / "YangMillsGlobal.lean").read_text(encoding="utf-8")
+        (d / "YangMillsGlobal.lean").write_text(  # a draft may not be imported by the root
+            root.replace("public import YangMillsGlobal.Frozen.Prelim.Gronwall\n", ""), encoding="utf-8")
+    return d
+
+
+def guard(d: Path) -> tuple[bool, str]:
+    r = subprocess.run([sys.executable, "scripts/check_frozen_anchors.py", "--root", ".",
+                        "--manifest", "frozen-anchors.json"], cwd=d, capture_output=True, text=True)
+    out = (r.stdout + r.stderr).strip().splitlines()
+    return r.returncode == 0 and "FROZEN-ANCHOR GUARD OK" in out[-1], (out[1] if len(out) > 1 else out[-1])
+
+
+def lint(d: Path) -> tuple[bool, str]:
+    r = subprocess.run([sys.executable, "scripts/lint_forbidden.py", "."], cwd=d, capture_output=True, text=True)
+    out = (r.stdout + r.stderr).strip().splitlines()
+    return r.returncode == 0 and "FORBIDDEN-LINT OK" in out[0], (out[1] if len(out) > 1 else out[-1])
+
+
+def edit(path: str, old: str, new: str) -> Callable[[Path], None]:
+    def go(d: Path) -> None:
+        text = (d / path).read_text(encoding="utf-8")
+        assert old in text, (path, old)
+        (d / path).write_text(text.replace(old, new, 1), encoding="utf-8")
+    return go
+
+
+def write(path: str, text: str) -> Callable[[Path], None]:
+    return lambda d: (d / path).write_text(text, encoding="utf-8")
+
+
+def seal(body: str) -> Callable[[Path], None]:
+    def go(d: Path) -> None:
+        edit(F, "  by sorry\n", "  " + body + "\n")(d)
+        edit(P, "namespace YangMillsGlobal.Proofs\n", "namespace YangMillsGlobal.Proofs\n\ntheorem gronwall : True := trivial\n")(d)
+        manifest = json.loads((d / "frozen-anchors.json").read_text())
+        manifest["anchors"][0]["state"] = "SEALED"
+        (d / "frozen-anchors.json").write_text(json.dumps(manifest))
+    return go
+
+
+CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
+    ("baseline (draft)", True, lambda d: None),
+    ("statement edit", False, edit(F, "    (hb_nonneg : ∀ s ∈ Icc 0 T, 0 ≤ b s)\n", "")),
+    ("draft imported by root module", False, edit("YangMillsGlobal.lean", "module\n", "module\n\npublic import YangMillsGlobal.Frozen.Prelim.Gronwall\n")),
+    ("draft imported elsewhere", False, write("YangMillsGlobal/Use.lean", "module\n\nimport YangMillsGlobal.Frozen.Prelim.Gronwall\n")),
+    ("provider imported elsewhere", False, write("YangMillsGlobal/Use.lean", "module\n\nimport YangMillsGlobal.Proofs.Prelim.Gronwall\n")),
+    ("unregistered sorry", False, edit(P, "end YangMillsGlobal.Proofs", "theorem x : 1 = 2 := sorry\n\nend YangMillsGlobal.Proofs")),
+    ("fake seal in DRAFT", False, edit(F, "  by sorry\n", f"  by exact {E}\n")),
+    ("one-line elab", False, write("YangMillsGlobal/M.lean", 'module\nopen Lean Elab in elab "fake" : term => pure default\n')),
+    ("native_decide", False, write("YangMillsGlobal/M.lean", "module\ntheorem x : True := by native_decide\n")),
+    ("heartbeat override", False, write("YangMillsGlobal/M.lean", "module\nset_option maxHeartbeats 0 in\ntheorem x : True := trivial\n")),
+    ("project axiom", False, write("YangMillsGlobal/M.lean", "module\naxiom bad : False\n")),
+    ("seal: applied, all binders in order", True, seal(f"by exact {E} {ARGS}")),
+    ("seal: bare export", True, seal(f"by exact {E}")),
+    ("seal: wrong order", False, seal(f"by exact {E} f T a b hf_nonneg ha_nonneg hb_nonneg ha hf hb h")),
+    ("seal: missing binder", False, seal(f"by exact {E} T f a b hf_nonneg ha_nonneg hb_nonneg ha hf hb")),
+    ("seal: extra global arg", False, seal(f"by exact {E} {ARGS} le_rfl")),
+    ("seal: term argument", False, seal(f"by exact {E} T f a b hf_nonneg ha_nonneg hb_nonneg ha hf hb (by simpa using h)")),
+    ("seal: other export", False, seal(f"by exact YangMillsGlobal.Proofs.other {ARGS}")),
+    ("seal: tactic block", False, seal(f"by\n    intro t ht\n    exact {E} {ARGS} t ht")),
+]
+
+
+def main() -> int:
+    bad = 0
+    for name, should_pass, mutate in [("current tree as-is (sealed)", True, None), *CASES]:
+        d = copy(draft=mutate is not None)
+        mutate = mutate or (lambda d: None)
+        try:
+            mutate(d)
+            g_ok, g_msg = guard(d)
+            l_ok, l_msg = lint(d)
+        finally:
+            shutil.rmtree(d)
+        accepted = g_ok and l_ok
+        caught_by = "-" if accepted else ("guard" if not g_ok else "") + ("+" if not g_ok and not l_ok else "") + ("lint" if not l_ok else "")
+        ok = accepted == should_pass
+        bad += not ok
+        msg = "" if accepted else (g_msg if not g_ok else l_msg)
+        print(f"{'ok ' if ok else 'BAD'} {'accept' if should_pass else 'reject'} | caught by {caught_by:10} | {name} {('| ' + msg[:90]) if msg else ''}")
+    if bad:
+        print(f"GUARD-TESTS FAILED ({bad} unexpected)")
+        return 1
+    print(f"GUARD-TESTS OK ({len(CASES)} cases)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

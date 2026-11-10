@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "manifest_state": "AUTHOR_APPROVED",
+  "seal_limits": {
+    "max_body_lines": 1,
+    "max_body_bytes": 120
+  },
+  "anchors": [
+    {
+      "id": "gronwall_v1",
+      "kind": "theorem",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-10",
+        "approval_ref": "formalization/RULINGS.md#A-001",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:3551-3561"
+      },
+      "contract": {
+        "id": "lemma:gronwall",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Prelim/Gronwall.lean",
+      "export": "YangMillsGlobal.gronwall",
+      "implementation": {
+        "module": "YangMillsGlobal.Proofs.Prelim.Gronwall",
+        "export": "YangMillsGlobal.Proofs.gronwall"
+      },
+      "split_policy": {
+        "source_group": "lemma:gronwall",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-001"
+      },
+      "abi_sha256": "ad70d84574fd87f31b54815c45e6172b68d2330fcd2f440d5327dbbda9d65366",
+      "definition_closure": [],
+      "state": "SEALED",
+      "prefix_sha256": "28ece6bad4e9672228ba9469099e128ad104476ecbf3d93d31d960f94efd78cb",
+      "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
+      "draft_allowlist": {
+        "frozen_paths": [],
+        "audit_paths": []
+      }
+    }
+  ]
+}
