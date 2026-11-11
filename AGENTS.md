@@ -5,6 +5,10 @@ the frozen-anchor workflow of the `lean-orchestrator` skill. These rules
 override generic skill defaults. Every worker brief repeats the HARD RULES
 section verbatim.
 
+**Starting a session:** read `formalization/HANDOFF.md` first (current state,
+next step, playbook), then `formalization/PROGRESS.md` and `formalization/RULINGS.md`
+as needed.
+
 ## Pinned inputs
 
 - Source: `Yang-Mills_Global.tex`, git blob introduced in commit `54eeb35`,
@@ -62,6 +66,12 @@ records Lean proof status; Lean status lives in `formalization/PROGRESS.md`.
 7. Do not commit, push, or stage. Report changed files; the orchestrator lands.
 8. Transient probes live only in the session scratchpad or a fresh system temp
    directory (`mktemp -d`), never in the repo; delete them when done.
+9. Use the file Edit/Write tools for file changes (no `python3` heredocs or
+   `sed -i`), and run Lean and project checks in exactly these forms:
+   `nice -n 5 lake build <Module>`, `nice -n 5 lake env lean <file>`,
+   `nice -n 5 lake env leanchecker <Module>`, `python3 scripts/<checker>.py …`,
+   `scripts/check_all.sh`, `scripts/kernel_replay.sh [--full]`,
+   `formalization/tools/lint_graph.sh …`; keep shell commands simple.
 
 ## Machine resources
 

@@ -24,3 +24,5 @@ Test.tex
 __pycache__/
 # UNAPPROVED candidate declarations: never committed (see AGENTS.md)
 formalization/candidates/
+# Personal Claude Code permissions (machine-local)
+.claude/settings.local.json

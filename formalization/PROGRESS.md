@@ -273,3 +273,13 @@ range of T, L^∞ as essential supremum; R-002 (pilot split policy) still PROPOS
 - Author rulings 2026-11-11: R-003 (K real), R-004 (keep p > 3/2), R-005 (Step 1 closed
   by the formalization's proof), R-006 (Gronwall: T any real; L^∞ = essential supremum).
   All reviewer questions on both pilot anchors are resolved. R-002 APPROVED 2026-11-11.
+
+### 2026-11-11 — end of session 1: hand-off (branch `formalization/session-handoff`)
+
+- PR #3 merged (`45aff60`); Phase 0 complete.
+- Permissions: shared `.claude/settings.json` (`Bash(shasum -a 256 *)`); machine-local,
+  git-ignored `.claude/settings.local.json` allowlisting the exact Lean/check command
+  forms (author-approved "option 2"); tool-use rule added as AGENTS.md hard rule 9.
+- `HANDOFF.md` rewritten as the entry point for a fresh session (state, next step =
+  Phase 1 §3.5 propositions, playbook, housekeeping); `PLAN.md` phases updated;
+  AGENTS.md points new sessions to HANDOFF.md.
