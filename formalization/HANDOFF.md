@@ -40,7 +40,8 @@ Both are re-exported from the root module `YangMillsGlobal`.
 `thm:global_hard` (L2229–2249), after building their definitional closure layer by layer
 (17 layers, table in `formalization/PHASE2-DESIGN.md`). The decay-mechanism proposition and
 the §3.5 propositions (former Phase 1, below) are deferred. Branch
-`formalization/section2-design` (committed, not pushed, no PR yet). Nothing is frozen.
+`formalization/section2-design` (pushed to origin; no PR yet — open one once layer 1 is
+frozen). Nothing is frozen.
 
 **Author rulings made this session** (all in `RULINGS.md`):
 
