@@ -4,27 +4,20 @@ Updated: 2026-11-10, end of session 1.
 
 ## Where we are
 
-Phase 0 pilot. `gronwall_v1` (`YangMillsGlobal.gronwall`, v2 `EReal.exp`
-form) is SEALED and PROVED (two-key: independent seal audit + full fresh kernel
-replay), re-exported from the root module. Its source graph (root + SOURCE_GAP
-step) is published (slice + global reviews PASS). Landing gate green. Gronwall
-work is merged into `main` (PR #1, `cc4079b`). The Z-supermartingale statement
-was approved (A-002) and is FROZEN as `supermartingale_Z_bound_v1`
-(`DRAFT_SORRY`, FROZEN_UNPROVED) on branch `formalization/z-supermartingale`
-(uncommitted at time of writing).
+Both pilot anchors are PROVED (two-key) and re-exported from the root module:
+`YangMillsGlobal.gronwall` (merged, PR #1) and `YangMillsGlobal.supermartingale_Z_bound`
+(sealed 2026-11-11; committed on branch `formalization/z-graph`, PR to `main`). The source
+graph (both roots, 24 nodes) is published with slice + global reviews. Reusable
+`condLExp` layer: tower, pull-out, Jensen (affine infima), power inequality,
+iteration (`YangMillsGlobal/Probability/`).
 
 ## Next steps (in order)
 
-1. Gronwall: DONE end to end. Z-lemma: frozen (A-002). Ask the author about
-   campaign-wide R-001 (condLExp reading) and R-002 (pilot split policy).
-2. Commit `formalization/z-supermartingale` and open a PR when the author says so.
-3. Build the source dependency graph (`build-proof-dependency-graph`) for both
-   roots: copy templates into `formalization/`, extraction (Gronwall: proof
-   omitted in source → SOURCE_GAP root; Z-lemma: Steps 1–5 + external inputs:
-   conditional Jensen, conditional Hölder, tower, pull-out, optional stopping),
-   independent topology review, global review, linter.
-4. Proof tasks from the frontier: Gronwall provider first (integral Gronwall,
-   a.e. comparison lemma); then the `condLExp` infrastructure layer.
+1. Merge the `formalization/z-graph` PR when the author is ready.
+2. Phase 1: Propositions `prelim:prop-X-supermartingale` (L3630–3654) and
+   `prelim:prop-stopping-time` (L3843–3857): candidate statements → audits → author
+   approval → freeze. The latter reuses the Z-lemma's proof internals (R, A, B,
+   time-shifted excursions) and needs optional stopping for unbounded stopping times.
 
 ## Open questions for the author
 
