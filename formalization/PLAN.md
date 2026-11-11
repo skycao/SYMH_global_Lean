@@ -5,28 +5,30 @@ infrastructure Mathlib lacks (connections on 𝕋², covariant heat kernels,
 Besov/Hölder spaces, paracontrolled calculus, regularity structures,
 stochastic objects). The campaign proceeds in phases with stop/go gates.
 
-## Phase 0 — pilot (current)
+## Phase 0 — pilot (COMPLETE 2026-11-11; both anchors PROVED, merged in PRs #1–#3)
 
 Goal: run the whole pipeline end to end on a small surface:
 source reconstruction → exact declarations → independent audits → author
 approval → freeze (`DRAFT_SORRY`) → source dependency graph + independent
 topology review → bounded proof tasks → seal → kernel/axiom/independent audit.
 
-Pilot anchors (proposed; awaiting author approval):
+Pilot anchors (approved A-001/A-002; both PROVED):
 
 | Anchor | Source | Why |
 |---|---|---|
 | `YangMillsGlobal.gronwall` | `lemma:gronwall` (3551–3561) | deterministic, used in §4 (4059, 4256, 4631); feasible to PROVE in the pilot |
 | `YangMillsGlobal.supermartingale_Z_bound` | `prelim:lem-Z-supermartingale-bound` (3668–3678) | non-trivial 5-step proof → real dependency graph; feeds Props `prelim:prop-X-supermartingale`/`prelim:prop-stopping-time` → global theory (15318) |
 
-Exit criteria: Gronwall `PROVED` (two-key); Z-lemma `FROZEN_UNPROVED` with a
-reviewed graph and its infrastructure frontier identified; landing gate green.
+Exit criteria (met and exceeded): Gronwall `PROVED` (two-key); Z-lemma reviewed
+graph — in fact also `PROVED`; landing gate green.
 
-## Phase 1 — §3.5 closure and preliminaries
+## Phase 1 — §3.5 closure and preliminaries (NEXT; see HANDOFF.md)
 
 Props `prelim:prop-X-supermartingale`, `prelim:prop-stopping-time`;
-generalized conditional-expectation layer (`condLExp` tower, pull-out, Jensen,
-conditional optional stopping). Selected §3.4 analytic lemmas.
+generalized conditional-expectation layer (tower, pull-out, Jensen, power
+inequality, iteration: DONE in the pilot; still needed: conditional optional
+stopping at unbounded stopping times, conditional Markov). Selected §3.4
+analytic lemmas.
 
 ## Phase 2 — constitutional surface of the main results
 
