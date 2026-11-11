@@ -1,8 +1,9 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-11, end of session 1. Read together with `AGENTS.md` (policy),
+Updated: 2026-11-11, end of session 2. Read together with `AGENTS.md` (policy),
 `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
-`formalization/DEPGRAPH.md`.
+`formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
+**Start with the "Session 2" section below: the campaign is now on §2.3 (Phase 2).**
 
 ## Where we are
 
@@ -33,7 +34,72 @@ Both are re-exported from the root module `YangMillsGlobal`.
     `zLemma_exists_R_A`, `zH` lemmas, `zLemma_single_excursion` (Step 3, generic start
     time j), `zLemma_excursion_from_below` (Step 4), `zLemma_step5`.
 
-## Next step (ready to start)
+## Session 2 (2026-11-11): Phase 2 on the §2.3 global theorems — READ THIS FIRST
+
+**Goal (R-007):** freeze exact Lean statements of `thm:global_soft` (L1940–1954) and
+`thm:global_hard` (L2229–2249), after building their definitional closure layer by layer
+(17 layers, table in `formalization/PHASE2-DESIGN.md`). The decay-mechanism proposition and
+the §3.5 propositions (former Phase 1, below) are deferred. Branch
+`formalization/section2-design` (committed, not pushed, no PR yet). Nothing is frozen.
+
+**Author rulings made this session** (all in `RULINGS.md`):
+
+| Id | Content |
+|---|---|
+| R-007 | Phase 2 scope: only the two global theorems |
+| R-008 | Item (i): the limit exists **for every** ρ ∈ 𝒫 (ρ-independence not claimed); on (t_m, t_{m+1}] start from the right limit (A(t_m+), Φ(t_m+)), background = YM flow from A(t_m+), noise shifted by t_m; convergence **a.s.** |
+| R-009 | Theorems hold on any probability space |
+| R-010 | Parameters: "for all sufficiently small values, nested in the source's order, as indicated in Section 3" (L2491–2526) |
+| R-011 | Expectations = `∫⁻`, with a.e.-measurability asserted in the conclusion |
+| R-012 | G = closed connected subgroup of O(n) |
+| R-013 | 𝕋² is its own type `Fin 2 → AddCircle (2π)`; derivatives/smoothness through the covering map; proofs may pass to periodic functions on ℝ² |
+| R-014 | Objects defined as "the unique solution" (𝔭_B, 𝔮_B, heat propagators, SYMH-ε solutions) enter statements through literal predicates, each paired with a frozen ∃! theorem; implicit existence claims are stated explicitly |
+| R-015 | Noise is **pathwise**: a 𝒴-valued (𝒴 = 𝔤² ⊕ V) cylindrical Wiener process W(ω, t) in periodic distributions on 𝕋², ξ = ∂_t W; pathwise shifts at stopping times; pathwise integration (by parts in time) of C¹/BV-in-time, smooth-in-space kernels, including random 𝓕_{t_m}-measurable ones |
+
+**Layer 1 candidate — awaiting the author's approval.**
+`formalization/candidates/Layer1.lean.txt` (git-ignored; sha256
+`3839a14dafe6866cd097a7eded8806a18d4ecc5b828fd7679e933030c8aec25b`). Declarations:
+`fact_two_pi_pos`, `Torus2`, `torusProj`, `torusPartial`, `YMHSetting` (Setting 1.1 under
+R-012: G, ι, `mem_range_ι`, bracket, `inner_Ad`, ρ, ρStar, mass), `OneFormVal` (ℓ² one-form
+values), `covD`, `curvature`, `covDivCurvature`, `IsYMFlowOn`. Elaborates with
+`nice -n 5 lake env lean`. Independent pre-approval audit: draft 1 + re-audit of draft 2,
+all PASS / PASS-WITH-NOTES (`formalization/audits/2026-11-11-preapproval-layer1.md`).
+The full text was shown to the author, who walked through `Torus2`, `torusPartial`, the
+G/ι/`mem_range_ι`/bracket/`inner_Ad` fields and `NormedSpace.exp` (a topological-ring
+definition, no norm needed; it is the matrix exponential on `Matrix (Fin n) (Fin n) ℝ`).
+**The author has not yet approved it.** Remaining fields not yet discussed: `ρ`,
+`continuous_ρ`, `ρStar`/`ρ_exp`, `mass*`, `OneFormVal`, `covD`, `curvature`,
+`covDivCurvature`, `IsYMFlowOn`.
+
+**Next steps (in order):**
+1. Resume the walkthrough if the author wants, then ask for approval of the exact text
+   (sha256 above), including the R-012 encoding of 𝔤/ρ/ρ_* (audit finding 9).
+2. On approval: record approval A-003 in `RULINGS.md`; freeze mechanically — one frozen
+   module per declaration under `YangMillsGlobal/Frozen/Setting/…` (`module` header, narrowed
+   `public import`s instead of `import Mathlib`, `public section`, `@[expose]` on defs), one
+   manifest entry each (`kind: "definition"`, `SEALED`, `full_file_sha256`); check that the
+   declaration bytes reduce to the approved candidate; run `scripts/check_all.sh`.
+   Decide with the author whether `fact_two_pi_pos` (an instance) is frozen with `Torus2`.
+3. Draft layer 2: periodic distributions on 𝕋² (proposal: E-valued distributions =
+   linear functionals on smooth test functions 𝕋² → E of finite order, bounded by a C^k norm);
+   C^α_x as the closure of smooth functions in an equivalent Besov–Hölder norm (only used
+   qualitatively, Remark L1816; e.g. heat-semigroup characterization for α < 0);
+   C⁰_t C^{−κ}_x and right limits; the two-form norm ½ Σ |Q_ij|² (L2606, audit residual).
+4. Layer 3: the pathwise noise (R-015): cylindrical Wiener process w.r.t. a `Filtration NNReal`
+   (W(0) = 0, t ↦ W(t)(φ) continuous, Gaussian increments with variance (t−s)‖φ‖²_{L²},
+   increments independent of 𝓕_s jointly over φ, linear in φ); `Measurable` fields (audit
+   finding 3); stopping times are `Ω → WithTop NNReal` in this Mathlib (finding 8).
+5. Later layers: `Ad` as a map (prove range invariance), 𝐁 via `InnerProductSpace.toDual`,
+   gauge action as a matrix-picture relation (finding 4), 𝒢_{1−κ}, heat kernels/propagators
+   (R-014 predicates + ∃!), noise approximations, renormalisation constants, SYMH-ε, ℐ_T,
+   `invnorm` (+ `lemma:invnorm-well-def`), 𝖤, T^{(1)}, T^{(2)}, global covariant Hölder norms;
+   then draft the two theorems themselves.
+
+**Author interaction notes:** the author prefers to answer in prose rather than through the
+multiple-choice question tool (one such prompt was rejected), and appreciates line-by-line
+explanations of Lean syntax.
+
+## Former next step (Phase 1, deferred by R-007)
 
 **Phase 1: the remaining §3.5 propositions.** For each: transcribe the source,
 draft the exact Lean statement (transient file), get an independent pre-approval

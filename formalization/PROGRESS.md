@@ -283,3 +283,26 @@ range of T, L^∞ as essential supremum; R-002 (pilot split policy) still PROPOS
 - `HANDOFF.md` rewritten as the entry point for a fresh session (state, next step =
   Phase 1 §3.5 propositions, playbook, housekeeping); `PLAN.md` phases updated;
   AGENTS.md points new sessions to HANDOFF.md.
+
+### 2026-11-11 — session 2: Phase 2 design for the §2.3 global theorems (branch `formalization/section2-design`)
+
+- Author redirected the campaign from Phase 1 (§3.5) to the §2 main results, then to the two
+  global theorems `thm:global_soft` / `thm:global_hard` (R-007).
+- New records: `source-notes/section2-main-results.md` (inventory of all §2 statements, with
+  classes and watch items); `PHASE2-DESIGN.md` (17-layer definitional closure of the two
+  theorems; decisions G1–G8 and their status).
+- Author rulings R-007…R-015 (scope; meaning of item (i) incl. every ρ and a.s. convergence;
+  any probability space; nested parameter reading; `∫⁻` + measurability; G ≤ O(n) closed
+  connected; 𝕋² as its own type; predicates + ∃! for "the unique solution" objects; pathwise
+  noise).
+- Layer 1 (torus, `YMHSetting`, ∇_A, F_A, ∇_A^*F_A, `IsYMFlowOn`) drafted transiently and
+  elaborated; independent Opus pre-approval audit + re-audit: PASS / PASS-WITH-NOTES
+  (`audits/2026-11-11-preapproval-layer1.md`); the isonormal white-noise draft was withdrawn
+  (finding 1) in favour of R-015. Candidate `candidates/Layer1.lean.txt` (git-ignored, sha256
+  `3839a14d…c25b`) shown to the author; walkthrough in progress; **not yet approved**.
+- Nothing frozen; no Lean files added to the library; no build of `YangMillsGlobal` needed.
+
+    DRAFT_ANCHORS: 0
+    UNREGISTERED_SORRIES: 0
+    DRAFT_IMPORT_VIOLATIONS: 0
+    SEALED_THIS_TURN: 0
