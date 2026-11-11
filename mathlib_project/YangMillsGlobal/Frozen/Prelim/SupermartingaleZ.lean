@@ -35,7 +35,7 @@ theorem supermartingale_Z_bound (c K p : ℝ) (hc : 0 < c) (hK : 1 ≤ K) (hp : 
           ENNReal.ofReal
             (min (Z 0 ω ^ r) (C * Z 0 ω ^ p / ((m : ℝ) + 1) ^ ((p - r) / α)) + C) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.supermartingale_Z_bound c K p hc hK hp r α hr₀ hr hα₀ hα
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

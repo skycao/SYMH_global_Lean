@@ -7,7 +7,7 @@ Lean proof status lives here, never in the dependency graph.
 | Anchor | Source | State | Lean status | Last audit |
 |---|---|---|---|---|
 | `YangMillsGlobal.gronwall` (`gronwall_v1`) | `lemma:gronwall` | SEALED (2026-11-10) | **PROVED** (two-key: seal audit PASS + full fresh kernel replay OK) | seal audit 2026-11-10 (`audits/2026-11-10-seal-gronwall.md`) |
-| `YangMillsGlobal.supermartingale_Z_bound` (`supermartingale_Z_bound_v1`) | `prelim:lem-Z-supermartingale-bound` | DRAFT_SORRY (frozen 2026-11-10, A-002) | FROZEN_UNPROVED | pre-approval PASS (2026-11-10) |
+| `YangMillsGlobal.supermartingale_Z_bound` (`supermartingale_Z_bound_v1`) | `prelim:lem-Z-supermartingale-bound` | SEALED (2026-11-11) | **PROVED** (two-key: seal audit PASS + full fresh kernel replay OK) | seal audit 2026-11-11 (`audits/2026-11-11-seal-supermartingale-Z.md`) |
 
 ## Integration log
 
@@ -174,3 +174,102 @@ author decision (statement approval, R-001, optional `0 < C`); commit permission
 Next: source dependency graph for root `prelim:lem-Z-supermartingale-bound`
 (five proof steps; external inputs: conditional Jensen/Hölder, tower, pull-out,
 optional stopping), then the `condLExp` infrastructure layer and proofs.
+
+- R-001 APPROVED by the author (2026-11-10): `condLExp` is the paper-wide default
+  reading of conditional expectations of nonnegative random variables.
+
+### 2026-11-11 — session 1 (cont.): Z-lemma graph extraction + condLExp layer (branch `formalization/z-graph`, not committed)
+
+Graph (topology only):
+- Root `prelim:lem-Z-supermartingale-bound` added to DEPGRAPH.md: 13 source nodes
+  (Step 1 SOURCE_GAP `#step1-asymptotics`; displays eq-Z-bound-large/small-values,
+  eq-supermartingale, eq-supermartingale-simpler, eq-supermartingale-application,
+  eq-single-excursion, eq-excursion-starting-below; steps H-properties,
+  concavity-inequality, H-lower-bound, time-shifted application, step5) + 4 uncited
+  standard externals (conditional Jensen, conditional Hölder, tower, pull-out).
+  EXTERNAL_POLICY extended to `external:standard#…` for uncited standard facts.
+  Coverage: 12 new items (2 EXCLUDED: nu-footnote, remarks 3656–3666).
+  `lint_graph.sh --check` OK; TOPOLOGY_STATUS PROPOSED (reviews pending).
+
+Lean infrastructure (started off-frontier; reason: tower/pull-out/Jensen are used by
+several Z-lemma nodes and by both later §3.5 propositions):
+- `YangMillsGlobal/Probability/CondLExp.lean` (Opus worker, stopped by the author
+  after its build passed): `YangMillsGlobal.condLExp_condLExp_of_le` (tower),
+  `YangMillsGlobal.condLExp_mul_of_measurable_left` (pull-out), auxiliary
+  `setLIntegral_mul_condLExp_of_measurable_left`.
+- `YangMillsGlobal/Probability/CondLExpJensen.lean` (Sonnet worker):
+  `YangMillsGlobal.condLExp_comp_le_of_eq_iInf_affine` (conditional Jensen for
+  countable infima of affine maps), auxiliary `condLExp_const_add_mul_ae_eq`.
+- Orchestrator verification: both modules build with no warnings; exact-type checks
+  of all three fixed interfaces OK; axioms [propext, Classical.choice, Quot.sound];
+  FORBIDDEN-LINT OK (11 files). Status: helpers proved (not anchors).
+- `YangMillsGlobal/Prelim/ZLemma/Step1.lean` (Opus worker): `YangMillsGlobal.zLemma_exists_R_A`
+  (Step 1, the graph's SOURCE_GAP node `#step1-asymptotics`, supplied by the
+  formalization) + auxiliaries `zLemma_one_sub_rpow_le`, `zLemma_rpow_le_sub`.
+  Orchestrator verification: build OK (no warnings), exact-type check OK, axioms
+  [propext, Classical.choice, Quot.sound], no sorry. Status: helper proved.
+- `YangMillsGlobal/Probability/CondLExpRpow.lean` (Sonnet worker):
+  `YangMillsGlobal.rpow_eq_iInf_affine`, `YangMillsGlobal.condLExp_rpow_le`
+  (conditional power/Hölder inequality, R-001 setting) + 2 auxiliaries.
+  Orchestrator verification: build OK, exact-type checks OK, axioms standard, no sorry.
+- `YangMillsGlobal/Probability/CondLExpIter.lean` (Sonnet): `condLExp_le_of_condLExp_succ_le`
+  (iterating one-step supermartingale inequalities). Verified: exact type, axioms standard.
+- `YangMillsGlobal/Prelim/ZLemma/Defs.lean` (orchestrator, shared API): `zAbove`
+  (event "Z above R at times j..j+n", replaces stopped processes) + `mem_zAbove_iff`.
+- `YangMillsGlobal/Prelim/ZLemma/HFunction.lean` (Opus): `zH` (internal def, body as
+  fixed) and `zH_zero`, `zH_monotone`, `zH_eq_iInf_affine`, `zH_succ_ofReal_le`,
+  `zH_ofReal_rpow_ge` + 4 auxiliaries. Verified: build OK, exact types, axioms standard.
+- Steps 3–5 interfaces fixed by the orchestrator (Steps 4/5 are internal conditional
+  helpers whose hypotheses are literally the Step 3/4 conclusions, to be discharged in
+  the provider). Running: Step 5 (Opus), Step 3 (Opus). Queued: Step 4 (Sonnet).
+- Slice review of the Z graph (Opus): FAIL on 9/18 nodes + 6 coverage items
+  (false concavity record at z = 0; "(stopping time)" smuggled into hypotheses;
+  dropped r/alpha premises; missing externals mono/add/hitting-time; Jensen ill-formed
+  at +inf; Step 3 not generic in the process; missing series-bound node; coverage gaps).
+  All fragments applied (24 nodes); lint OK; re-review requested from the same reviewer.
+- `YangMillsGlobal/Prelim/ZLemma/Step5.lean` (Opus): `zLemma_step5` (conditional helper;
+  hypotheses = Step 3/4 conclusions) + `zLemma_step5_cover`,
+  `zLemma_summable_one_div_add_one_rpow`. Its `measurableSet_zAbove` helper was moved
+  by the orchestrator into the shared `Defs.lean` (avoids a name clash with Step 3;
+  Defs now publicly imports the Borel structure on ℝ). Verified: Defs + Step 5 build,
+  exact type, axioms standard, no sorry. (Cosmetic: one >100-char line in the fixed
+  statement.)
+- Slice re-review of the Z graph: PASS 22/22 nodes, 14/14 Z coverage items; marked
+  REVIEWED (`audits/2026-11-11-topology-slice-Z.md`). Global review running.
+- Step 4 (Sonnet) launched; Step 3 (Opus) running (told about the shared lemma).
+- `YangMillsGlobal/Prelim/ZLemma/Step4.lean` (Sonnet): `zLemma_excursion_from_below`
+  (conditional helper). Verified: exact type, axioms standard, no sorry.
+- `YangMillsGlobal/Prelim/ZLemma/Step3.lean` (Opus): `zLemma_single_excursion`
+  (conditional on the Step 1 large-value bound; generic start time j) +
+  `zLemma_step3_*` auxiliaries (one private: `zLemma_step3_zH_iter`). B = max 1 ((2/β)^γ).
+  Verified: exact type, axioms standard, no sorry.
+- All Z-lemma pieces proved. Provider assembly (Sonnet) launched.
+- Provider `YangMillsGlobal.Proofs.supermartingale_Z_bound` (Sonnet): assembles Step 1,
+  Steps 3–5; private `le_ofReal_max_rpow` (E^(1/p) ≤ ofReal g ⇒ E ≤ ofReal (max g 0 ^ p)).
+- Global graph review (`global-review/opus-4`): PASS both roots; tidy-ups applied;
+  graph published (`lint_graph.sh --reviewed --check` OK;
+  `audits/2026-11-11-topology-global-Z.md`).
+- SEALED `supermartingale_Z_bound_v1`: body `by exact YangMillsGlobal.Proofs.supermartingale_Z_bound
+  c K p hc hK hp r α hr₀ hr hα₀ hα` (1 line, 98 B); ABI unchanged (`8ee78150…`);
+  `check_all.sh` CHECK-ALL OK; axioms of anchor + provider [propext, Classical.choice,
+  Quot.sound]; GUARD-TESTS OK. Root module now imports the sealed Z anchor.
+  Pending for PROVED: full fresh kernel replay (running) + independent seal audit (running).
+- Full fresh kernel replay (`kernel_replay.sh --full`): one `--fresh` run of the root
+  closure covering all 17 project modules, KERNEL-REPLAY OK, 4 min 20 s (root olean
+  written 09:57:25, replay started 09:57:33, so the new root was replayed).
+- Independent seal audit (fresh Opus): all PASS, PROOF_STATUS PROVED, EXCESS 0
+  (`audits/2026-11-11-seal-supermartingale-Z.md`).
+- **`YangMillsGlobal.supermartingale_Z_bound` is PROVED.**
+
+    DRAFT_ANCHORS: 0
+    UNREGISTERED_SORRIES: 0
+    DRAFT_IMPORT_VIOLATIONS: 0
+    SEALED_THIS_TURN: 1 (YangMillsGlobal.supermartingale_Z_bound)
+
+Open author questions (non-blocking): K real (not dyadic)?; p > 3/2 only for r ≥ 1 in the
+next proposition?; Step 1 SOURCE_GAP filled by the formalization acceptable?; Gronwall:
+range of T, L^∞ as essential supremum; R-002 (pilot split policy) still PROPOSED.
+
+- Author rulings 2026-11-11: R-003 (K real), R-004 (keep p > 3/2), R-005 (Step 1 closed
+  by the formalization's proof), R-006 (Gronwall: T any real; L^∞ = essential supremum).
+  All reviewer questions on both pilot anchors are resolved. R-002 APPROVED 2026-11-11.
