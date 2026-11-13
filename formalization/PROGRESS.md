@@ -382,6 +382,27 @@ range of T, L^∞ as essential supremum; R-002 (pilot split policy) still PROPOS
   41 module replays); `scripts/kernel_replay.sh --full` → KERNEL-REPLAY OK (root closure covers
   all 42 project modules); `DEPGRAPH.md` `FROZEN_MANIFEST` hash updated to `ec412cde…c379`,
   `lint_graph.sh --reviewed --check` rc 0.
+- Layer 2 landed via PR #6 (PR #5 had been merged before the layer-2 push); merged branches deleted.
+
+### 2026-11-13 — session 3 (cont.): collaborator onboarding (branch `docs/collaborator-onboarding`)
+
+- New `ONBOARDING.md` (one-time: setup guide, untested on a fresh machine, then project
+  orientation), `CONTRIBUTING.md` (ongoing workflow: roles, issues, branches/PRs, merging, rules
+  digest, sub-agent briefs). Both are written for Claude and non-Claude agents, which all reach
+  them through `AGENTS.md` (a Claude-only onboarding skill was drafted and then dropped as
+  redundant).
+- `AGENTS.md`: a "Collaborators" note pointing to `CONTRIBUTING.md` and (once, when joining)
+  `ONBOARDING.md`, outside the per-session instructions; HARD RULE 7 amended (R-016): sub-agents
+  never commit; a top-level session commits only to its own work branch, with its human's
+  go-ahead, only files its role allows; anyone may merge into `main` after re-verification
+  (`CONTRIBUTING.md` §4).
+- R-017: any of the paper's authors (Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao) may
+  approve statements and make rulings (humans only; recorded with the approver's name); Sky Cao
+  designates the orchestrator. Approvers act through their GitHub accounts (`bbringmann`,
+  `skycao`, `hairer`, `zhaowenhao0205`); each approval needs a trace from the approver's own
+  account, and mergers check it (`CONTRIBUTING.md` §1.1, §4). `RULINGS.md` header, `AGENTS.md` records
+  line, `ONBOARDING.md` and `CONTRIBUTING.md` updated accordingly.
+- No Lean changes. Layer 3 design (D1–D6) waits on branch `formalization/layer3-noise`.
 
     DRAFT_ANCHORS: 0
     UNREGISTERED_SORRIES: 0
