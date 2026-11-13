@@ -10,6 +10,7 @@ Draft cases rebuild the DRAFT_SORRY baseline of `gronwall_v1` in the copy.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -87,6 +88,42 @@ def seal(body: str) -> Callable[[Path], None]:
     return go
 
 
+T2 = "YangMillsGlobal/Frozen/Setting/Torus2.lean"
+YS = "YangMillsGlobal/Frozen/Setting/YMHSetting.lean"
+OF = "YangMillsGlobal/Frozen/Setting/OneFormVal.lean"
+
+
+def rehash(path: str) -> Callable[[Path], None]:
+    """Record the edited file's new hash in the manifest (simulates an approved successor),
+    so that a case exercises the declaration rules rather than plain hash drift."""
+    def go(d: Path) -> None:
+        digest = hashlib.sha256((d / path).read_bytes()).hexdigest()
+        manifest = json.loads((d / "frozen-anchors.json").read_text())
+        for anchor in manifest["anchors"]:
+            if anchor["path"] == path:
+                anchor["full_file_sha256"] = digest
+            for entry in anchor.get("definition_closure", []):
+                if entry["path"] == path:
+                    entry["sha256"] = digest
+        (d / "frozen-anchors.json").write_text(json.dumps(manifest))
+    return go
+
+
+def both(*steps: Callable[[Path], None]) -> Callable[[Path], None]:
+    def go(d: Path) -> None:
+        for step in steps:
+            step(d)
+    return go
+
+
+def anchor_edit(anchor_id: str, change: Callable[[dict], None]) -> Callable[[Path], None]:
+    def go(d: Path) -> None:
+        manifest = json.loads((d / "frozen-anchors.json").read_text())
+        change(next(a for a in manifest["anchors"] if a["id"] == anchor_id))
+        (d / "frozen-anchors.json").write_text(json.dumps(manifest))
+    return go
+
+
 CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
     ("baseline (draft)", True, lambda d: None),
     ("statement edit", False, edit(F, "    (hb_nonneg : ∀ s ∈ Icc 0 T, 0 ≤ b s)\n", "")),
@@ -107,6 +144,19 @@ CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
     ("seal: term argument", False, seal(f"by exact {E} T f a b hf_nonneg ha_nonneg hb_nonneg ha hf hb (by simpa using h)")),
     ("seal: other export", False, seal(f"by exact YangMillsGlobal.Proofs.other {ARGS}")),
     ("seal: tactic block", False, seal(f"by\n    intro t ht\n    exact {E} {ARGS} t ht")),
+    # Definition anchors (YangMillsGlobal patch 2026-11-13: def/abbrev/structure + companion instances).
+    ("defn: file edit, no rehash", False, edit(OF, "PiLp 2", "PiLp 1")),
+    ("defn: abbrev -> def, rehashed", True, both(edit(OF, "abbrev OneFormVal", "def OneFormVal"), rehash(OF))),
+    ("defn: structure -> class, rehashed", False, both(edit(YS, "structure YMHSetting", "class YMHSetting"), rehash(YS))),
+    ("defn: abbrev -> opaque, rehashed", False, both(edit(OF, "abbrev OneFormVal", "opaque OneFormVal"), rehash(OF))),
+    ("defn: extra def, rehashed", False, both(edit(OF, "abbrev OneFormVal", "def extra : Nat := 0\n\nabbrev OneFormVal"), rehash(OF))),
+    ("defn: unlisted instance, rehashed", False, both(edit(T2, "abbrev Torus2", "instance extraInst : Fact True := ⟨trivial⟩\n\nabbrev Torus2"), rehash(T2))),
+    ("defn: companion as def, rehashed", False, both(edit(T2, "instance fact_two_pi_pos", "def fact_two_pi_pos"), rehash(T2))),
+    ("defn: private companion, rehashed", False, both(edit(T2, "instance fact_two_pi_pos", "private instance fact_two_pi_pos"), rehash(T2))),
+    ("defn: companion not declared", False, anchor_edit("torus2_v1", lambda a: a["companion_instances"].append("YangMillsGlobal.missingInst"))),
+    ("defn: empty companion list", False, anchor_edit("torus2_v1", lambda a: a.update(companion_instances=[]))),
+    ("defn: companion on theorem anchor", False, anchor_edit("supermartingale_Z_bound_v1", lambda a: a.update(companion_instances=["YangMillsGlobal.fact_two_pi_pos"]))),
+    ("defn: closure hash drift", False, anchor_edit("isYMFlowOn_v1", lambda a: a["definition_closure"][0].update(sha256="0" * 64))),
 ]
 
 

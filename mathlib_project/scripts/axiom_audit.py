@@ -32,6 +32,8 @@ def main() -> int:
     for anchor in manifest["anchors"]:
         module = anchor["path"][:-len(".lean")].replace("/", ".")
         targets.append((anchor["export"], module, anchor["state"] if anchor["kind"] == "theorem" else "DEFINITION"))
+        for companion in anchor.get("companion_instances", []):  # YangMillsGlobal patch (2026-11-13)
+            targets.append((companion, module, "DEFINITION"))
         if anchor["kind"] == "theorem" and anchor["state"] == "SEALED":
             impl = anchor["implementation"]
             targets.append((impl["export"], impl["module"], "PROVIDER_OF_SEALED"))

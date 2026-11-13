@@ -280,7 +280,10 @@ class Guard:
                   "abi_sha256", "definition_closure", "state", "split_policy"}
         expected = (common | {"implementation", "prefix_sha256", "suffix_sha256", "draft_allowlist"}
                     if kind == "theorem" else common | {"full_file_sha256"})
-        if set(anchor) != expected:
+        # YangMillsGlobal patch (2026-11-13): a definition anchor may list companion
+        # instances (`companion_instances`) frozen in the same whole-file anchor.
+        optional = {"companion_instances"} if kind == "definition" else set()
+        if not expected <= set(anchor) <= expected | optional:
             self.fail(f"{label}: schema has missing or unauthorized fields")
         if kind == "definition" and state != "SEALED":
             self.fail(f"{label}: definition anchors must be SEALED whole-file anchors")
@@ -301,6 +304,17 @@ class Guard:
             self.fail(f"{label}.export: duplicate {export}")
         else:
             exports.add(export)
+        if "companion_instances" in anchor:
+            companions = anchor["companion_instances"]
+            if (not isinstance(companions, list) or not companions
+                    or not all(isinstance(name, str) and FQ.fullmatch(name) for name in companions)
+                    or len(set(companions)) != len(companions)):
+                self.fail(f"{label}.companion_instances: expected nonempty array of unique fully-qualified names")
+            else:
+                for name in companions:
+                    if name in exports:
+                        self.fail(f"{label}.companion_instances: duplicate export {name}")
+                    exports.add(name)
         self.hash(anchor.get("abi_sha256"), f"{label}.abi_sha256")
         self.check_split_policy(anchor.get("split_policy"), f"{label}.split_policy")
         self.check_definition_closure(anchor, label)
@@ -491,7 +505,21 @@ class Guard:
     def check_declaration(self, anchor: dict[str, Any], label: str, text: str, kind: str) -> None:
         declarations = self.declarations(text)
         expected_export = anchor.get("export", "")
-        expected_kind = "def" if kind == "definition" else None
+        # YangMillsGlobal patch (2026-11-13): a definition anchor's single primary
+        # declaration may be a `def`, an `abbrev` or a `structure` (all transparent,
+        # whole-file hashed); each manifest-listed companion must be a named, exported
+        # `instance` declared exactly once. Nothing else may appear in the file.
+        expected_kinds = {"def", "abbrev", "structure"} if kind == "definition" else None
+        companions = anchor.get("companion_instances", []) if kind == "definition" else []
+        if not isinstance(companions, list):
+            companions = []
+        for name in companions:
+            matches = [d for d in declarations if d[3] == name]
+            if len(matches) != 1 or matches[0][1] != "instance":
+                self.fail(f"{label}: companion instance {name} must be declared exactly once as a named `instance`")
+            elif matches[0][0] == "private":
+                self.fail(f"{label}: companion instance {name} cannot be private")
+        declarations = [d for d in declarations if not (d[1] == "instance" and d[3] in companions)]
         if len(declarations) != 1:
             self.fail(f"{label}: frozen file must contain exactly one top-level declaration total")
             return
@@ -504,8 +532,8 @@ class Guard:
             return
         if actual_export != expected_export:
             self.fail(f"{label}: lexically resolved declaration name does not match fully qualified export")
-        if expected_kind and actual_kind != expected_kind:
-            self.fail(f"{label}: definition anchor must use literal `def`")
+        if expected_kinds and actual_kind not in expected_kinds:
+            self.fail(f"{label}: definition anchor must declare `def`, `abbrev` or `structure`")
         if kind == "theorem" and actual_kind not in {"theorem", "lemma"}:
             self.fail(f"{label}: theorem anchor must declare theorem or lemma")
 

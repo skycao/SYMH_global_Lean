@@ -22,7 +22,7 @@ Pilot anchors (approved A-001/A-002; both PROVED):
 Exit criteria (met and exceeded): Gronwall `PROVED` (two-key); Z-lemma reviewed
 graph — in fact also `PROVED`; landing gate green.
 
-## Phase 1 — §3.5 closure and preliminaries (NEXT; see HANDOFF.md)
+## Phase 1 — §3.5 closure and preliminaries (DEFERRED by R-007, 2026-11-11)
 
 Props `prelim:prop-X-supermartingale`, `prelim:prop-stopping-time`;
 generalized conditional-expectation layer (tower, pull-out, Jensen, power
@@ -30,9 +30,11 @@ inequality, iteration: DONE in the pilot; still needed: conditional optional
 stopping at unbounded stopping times, conditional Markov). Selected §3.4
 analytic lemmas.
 
-## Phase 2 — constitutional surface of the main results
+## Phase 2 — constitutional surface of the main results (CURRENT; see HANDOFF.md)
 
-Select and freeze the main theorems of §2 (Thms in 2.1–2.4) and their
+Scope by R-007: the two §2.3 global theorems `thm:global_soft` and `thm:global_hard`,
+built on a layered definitional closure (`formalization/PHASE2-DESIGN.md`).
+Originally: select and freeze the main theorems of §2 (Thms in 2.1–2.4) and their
 section gates. This requires an author-approved Lean model of the geometric
 setting (𝕋², Lie group/algebra, connections, gauge action, Hölder–Besov
 spaces) — a major design phase in itself, with definitions admitted only by

@@ -2,6 +2,15 @@ module
 
 public import YangMillsGlobal.Frozen.Prelim.Gronwall
 public import YangMillsGlobal.Frozen.Prelim.SupermartingaleZ
+public import YangMillsGlobal.Frozen.Setting.CovD
+public import YangMillsGlobal.Frozen.Setting.CovDivCurvature
+public import YangMillsGlobal.Frozen.Setting.Curvature
+public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
+public import YangMillsGlobal.Frozen.Setting.OneFormVal
+public import YangMillsGlobal.Frozen.Setting.Torus2
+public import YangMillsGlobal.Frozen.Setting.TorusPartial
+public import YangMillsGlobal.Frozen.Setting.TorusProj
+public import YangMillsGlobal.Frozen.Setting.YMHSetting
 
 /-!
 # Formalization of "Yang–Mills–Higgs: global" (`Yang-Mills_Global.tex`)
@@ -15,4 +24,10 @@ never a `DRAFT_SORRY` frozen anchor or a quarantined provider (see
 - `YangMillsGlobal.gronwall` (`lemma:gronwall`, anchor `gronwall_v1`)
 - `YangMillsGlobal.supermartingale_Z_bound` (`prelim:lem-Z-supermartingale-bound`,
   anchor `supermartingale_Z_bound_v1`)
+
+## Frozen (SEALED, author-approved A-003) definitions re-exported here
+
+Phase 2 layer 1 under `Frozen/Setting/`: `Torus2` (with `fact_two_pi_pos`), `torusProj`,
+`torusPartial`, `YMHSetting`, `OneFormVal`, `covD`, `curvature`, `covDivCurvature`,
+`IsYMFlowOn`.
 -/
