@@ -22,8 +22,21 @@ Updated: 2026-11-13, session 3. Read together with `AGENTS.md` (policy),
 - Guard patched (definition anchors may be `def`/`abbrev`/`structure`; optional
   `companion_instances`); mutation suite `GUARD-TESTS OK (31 cases)`. `check_all.sh` and
   `kernel_replay.sh --full` OK.
-- **Not yet committed.** Branch `formalization/section2-design`. Next: commit + open the PR
-  (author go-ahead needed), then draft layer 2 (step 3 of the session-2 list below).
+- Layer 1 landed as commit `8eab5f1`, PR #5 (`formalization/section2-design` → `main`).
+- **Layer 2 approved (A-004) and frozen** (16 definition anchors: distributions as finite-order
+  functionals on smooth test functions, Fourier heat flow, 𝒞^α_x for α < 0 via the heat-flow
+  norm with an ∞-guard, C⁰_t / right limits / uniform convergence / pointwise L^∞_loc, two-form
+  norm). Audit: `audits/2026-11-13-preapproval-layer2.md`. Committed and pushed on the same
+  branch (PR #5) with the author's go-ahead.
+- **Constraints for later layers:** every statement keeps `0 < κ` (for α ≥ 0 the Layer-2
+  predicates are degenerate); unfold `negHolderNorm` through lemmas; 𝒢_{1−κ} needs its own
+  positive-regularity Hölder definition; E-valued test functions (for the R-015 noise) get a
+  derived pairing ũ(φ) = Σ_a ⟨u(φ_a), e_a⟩, no re-freeze.
+- **Next:** layer 3, the pathwise noise (R-015; step 4 of the session-2 list below), then the
+  gauge-group layer (𝒢_{1−κ}, Ad, gauge action) and heat propagators (R-014).
+- Manifest-entry recipe (layer 2): generate entries with a scratch script computing the
+  transitive closure from `public import YangMillsGlobal.Frozen.*` lines, print compactly, paste
+  with Edit; then the guard.
 - Usability notes for later layers: `covD` on V-valued maps is
   `covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar)`; `curvature`/`torusPartial` give junk 0
   off differentiability (never apply to C^{−κ} data).

@@ -7,7 +7,7 @@ CONVENTIONS: Lebesgue measure on [0,t]; L^inf = essential supremum (interpretive
 STANDING_ASSUMPTIONS: -
 EXTERNAL_POLICY: results cited by the source are KIND external with external:<bib-key>#<result>; standard measure-theoretic/probabilistic theorems the source invokes by name or uses implicitly without citation (e.g. conditional Jensen, tower property, monotonicity/additivity of conditional expectation, hitting times are stopping times) are KIND external with external:standard#<fact> and NOTE 'uncited standard fact', stated in the CONVENTIONS form (R-001) with any departure from the textbook form noted; elementary deterministic real-analysis facts stay inside the consuming node or a step node; unproved uncited bridges specific to the paper (including a lemma of the paper stated without proof) are step/application nodes with SOURCE_GAP
 FROZEN_ANCHORS: lemma:gronwall, prelim:lem-Z-supermartingale-bound
-FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:c1ba09a47b3a5a1ca1ab4e4e3fd35af610392753f3d83856742bbcf65c3e0937
+FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:ec412cde6cf1e90b373e32a0b67ac9437c948899bb7cf190b88b6710ac71c379
 WRITER: orchestrator/session-1 (Opus 5.5 main session)
 GLOBAL_REVIEWER: global-review/opus-4
 GLOBAL_REVIEW_REF: formalization/audits/2026-11-11-topology-global-Z.md
