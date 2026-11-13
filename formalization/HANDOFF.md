@@ -1,9 +1,32 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-11, end of session 2. Read together with `AGENTS.md` (policy),
+Updated: 2026-11-13, session 3. Read together with `AGENTS.md` (policy),
 `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
-**Start with the "Session 2" section below: the campaign is now on §2.3 (Phase 2).**
+**Start with the "Session 3" section below: the campaign is on §2.3 (Phase 2); layer 1 is frozen.**
+
+## Session 3 (2026-11-13): layer 1 approved (A-003) and frozen — READ THIS FIRST
+
+- The author approved the exact layer-1 candidate (sha256 `3839a14d…c25b`), keeping the R-012
+  matrix encoding after discussing Mathlib's Lie group API (see A-003 for why it is not used).
+  Nine whole-file `SEALED` definition anchors now live in `mathlib_project/YangMillsGlobal/Frozen/Setting/`
+  (`Torus2` + companion instance `fact_two_pi_pos`, `torusProj`, `torusPartial`, `YMHSetting`,
+  `OneFormVal`, `covD`, `curvature`, `covDivCurvature`, `IsYMFlowOn`), re-exported by the root.
+- **Freeze recipe for definition layers** (reuse for layer 2+): one module per declaration;
+  header = comment line, `module`, `public import`s from `#min_imports in <decl>` in a scratch
+  copy (plus whatever a shared `variable` line needs, e.g. `FiniteDimensional.Defs`), module
+  docstring, `@[expose] public section`, `namespace YangMillsGlobal`; then the candidate's blocks
+  verbatim (repeat the shared `variable` block in each file that needs it). Verify with a scratch
+  block-reduction check against the candidate hash; manifest entry with transitive
+  `definition_closure`, ABI via `python3 scripts/abi_hash.py` (twice), `full_file_sha256`.
+- Guard patched (definition anchors may be `def`/`abbrev`/`structure`; optional
+  `companion_instances`); mutation suite `GUARD-TESTS OK (31 cases)`. `check_all.sh` and
+  `kernel_replay.sh --full` OK.
+- **Not yet committed.** Branch `formalization/section2-design`. Next: commit + open the PR
+  (author go-ahead needed), then draft layer 2 (step 3 of the session-2 list below).
+- Usability notes for later layers: `covD` on V-valued maps is
+  `covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar)`; `curvature`/`torusPartial` give junk 0
+  off differentiability (never apply to C^{−κ} data).
 
 ## Where we are
 
@@ -57,7 +80,7 @@ frozen). Nothing is frozen.
 | R-014 | Objects defined as "the unique solution" (𝔭_B, 𝔮_B, heat propagators, SYMH-ε solutions) enter statements through literal predicates, each paired with a frozen ∃! theorem; implicit existence claims are stated explicitly |
 | R-015 | Noise is **pathwise**: a 𝒴-valued (𝒴 = 𝔤² ⊕ V) cylindrical Wiener process W(ω, t) in periodic distributions on 𝕋², ξ = ∂_t W; pathwise shifts at stopping times; pathwise integration (by parts in time) of C¹/BV-in-time, smooth-in-space kernels, including random 𝓕_{t_m}-measurable ones |
 
-**Layer 1 candidate — awaiting the author's approval.**
+**Layer 1 candidate — APPROVED and FROZEN on 2026-11-13 (A-003; see Session 3). Steps 1–2 below are done.**
 `formalization/candidates/Layer1.lean.txt` (git-ignored; sha256
 `3839a14dafe6866cd097a7eded8806a18d4ecc5b828fd7679e933030c8aec25b`). Declarations:
 `fact_two_pi_pos`, `Torus2`, `torusProj`, `torusPartial`, `YMHSetting` (Setting 1.1 under

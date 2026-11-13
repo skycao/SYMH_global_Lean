@@ -9,6 +9,21 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.gronwall` (`gronwall_v1`) | `lemma:gronwall` | SEALED (2026-11-10) | **PROVED** (two-key: seal audit PASS + full fresh kernel replay OK) | seal audit 2026-11-10 (`audits/2026-11-10-seal-gronwall.md`) |
 | `YangMillsGlobal.supermartingale_Z_bound` (`supermartingale_Z_bound_v1`) | `prelim:lem-Z-supermartingale-bound` | SEALED (2026-11-11) | **PROVED** (two-key: seal audit PASS + full fresh kernel replay OK) | seal audit 2026-11-11 (`audits/2026-11-11-seal-supermartingale-Z.md`) |
 
+Frozen definitions (whole-file `SEALED` definition anchors; no proof obligation; approval A-003,
+pre-approval audit `audits/2026-11-11-preapproval-layer1.md`):
+
+| Anchor | Export | Source | Frozen |
+|---|---|---|---|
+| `torus2_v1` | `Torus2` (+ companion instance `fact_two_pi_pos`) | L985 | 2026-11-13 |
+| `torusProj_v1` | `torusProj` | L985 | 2026-11-13 |
+| `torusPartial_v1` | `torusPartial` | L1052–1056 | 2026-11-13 |
+| `ymhSetting_v1` | `YMHSetting` | `intro:assumption-setup`, L965–974 | 2026-11-13 |
+| `oneFormVal_v1` | `OneFormVal` | `notation:norms-forms`, L2598–2602 | 2026-11-13 |
+| `covD_v1` | `covD` | `e:defDA`, L1050–1056 | 2026-11-13 |
+| `curvature_v1` | `curvature` | L1057–1065 | 2026-11-13 |
+| `covDivCurvature_v1` | `covDivCurvature` | `notation:covariant-divergence-two-form`, L2629–2634 | 2026-11-13 |
+| `isYMFlowOn_v1` | `IsYMFlowOn` | `e:YMHF`, L1095–1099 | 2026-11-13 |
+
 ## Integration log
 
 ### 2026-11-10 — session 1: infrastructure + pilot proposal (no landing)
@@ -301,6 +316,43 @@ range of T, L^∞ as essential supremum; R-002 (pilot split policy) still PROPOS
   (finding 1) in favour of R-015. Candidate `candidates/Layer1.lean.txt` (git-ignored, sha256
   `3839a14d…c25b`) shown to the author; walkthrough in progress; **not yet approved**.
 - Nothing frozen; no Lean files added to the library; no build of `YangMillsGlobal` needed.
+
+### 2026-11-13 — session 3: Layer 1 approved (A-003) and frozen (branch `formalization/section2-design`, not committed)
+
+- Walkthrough completed (ρ, `continuous_ρ`, `ρStar`/`ρ_exp`, `mass*`, `OneFormVal`/`WithLp.toLp`,
+  `covD`, `curvature`, `covDivCurvature`, `IsYMFlowOn`, `WithTop`/`ℕ∞ω` smoothness orders). The
+  author's collaborator asked about Mathlib's Lie group API: checked in the pinned Mathlib
+  (`LieGroup`, `GroupLieAlgebra`; no exp, Ad, closed-subgroup theorem, or O(n) `LieGroup`
+  instance; `LieRing` extends `AddCommGroup`, clashing with `NormedAddCommGroup` on an abstract
+  𝔤). Author kept the current encoding and approved the exact candidate (A-003), with
+  `fact_two_pi_pos` frozen together with `Torus2`.
+- Frozen: 9 whole-file `SEALED` definition anchors under `YangMillsGlobal/Frozen/Setting/`
+  (`Torus2`, `TorusProj`, `TorusPartial`, `YMHSetting`, `OneFormVal`, `CovD`, `Curvature`,
+  `CovDivCurvature`, `IsYMFlowOn`). Each file: comment line, `module`, narrowed `public import`s
+  (computed with `#min_imports in`, plus `FiniteDimensional.Defs` for the `variable` line in
+  `CovD`), module docstring, `@[expose] public section`, namespace, then the candidate's blocks
+  **verbatim** (scratch reduction check: every declaration block and `variable` block occurs
+  verbatim in the candidate of sha256 `3839a14d…c25b`, and every candidate declaration block is
+  frozen — REDUCTION OK). Manifest: transitive `definition_closure`, ABI hashes computed twice
+  (identical), contract ids = source labels where they exist.
+- Guard patch (`scripts/check_frozen_anchors.py`, YangMillsGlobal patch 2026-11-13): a definition
+  anchor's single primary declaration may be `def`, `abbrev` or `structure` (was: literal `def`
+  only); optional manifest field `companion_instances` (definition anchors only; nonempty, unique,
+  each a named non-private `instance` declared exactly once; registered as exports). Nothing else
+  may appear in the file. `scripts/axiom_audit.py` also audits companion instances.
+  `scripts/test_guards.py`: 12 new definition-anchor mutation cases (byte mutations are re-hashed
+  into the manifest so the kind/companion rules themselves are exercised) → `GUARD-TESTS OK (31 cases)`.
+- Root module `YangMillsGlobal.lean` re-exports the 9 frozen definition modules.
+- Gates: `scripts/check_all.sh` → CHECK-ALL OK (new modules build warning-free; axiom audit:
+  all 10 new exports use only `propext`, `Classical.choice`, `Quot.sound`);
+  `scripts/kernel_replay.sh --full` → KERNEL-REPLAY OK (root closure covers all 26 project modules).
+- `DEPGRAPH.md`: `FROZEN_MANIFEST` hash updated to the new manifest (`c1ba09a4…0937`); no graph
+  nodes changed (definitions are not graph roots). `lint_graph.sh --reviewed --check` rc 0.
+
+    DRAFT_ANCHORS: 0
+    UNREGISTERED_SORRIES: 0
+    DRAFT_IMPORT_VIOLATIONS: 0
+    SEALED_THIS_TURN: 9 (definition anchors)
 
     DRAFT_ANCHORS: 0
     UNREGISTERED_SORRIES: 0

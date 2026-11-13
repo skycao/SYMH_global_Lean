@@ -1,6 +1,7 @@
 # Phase 2 design: the §2.3 global theorems
 
-Status: PROPOSAL (2026-11-11, session 2). Nothing here is approved or frozen.
+Status: PROPOSAL (2026-11-11, session 2). Layer 1 approved and frozen 2026-11-13 (A-003); the
+rest of this design is not yet approved.
 Author direction (2026-11-11): "I would focus on the global theorems in Section 2.3."
 Inventory of all of §2: `formalization/source-notes/section2-main-results.md`.
 
@@ -51,7 +52,7 @@ The soft and hard theorems are proved together (L15366–15369) from
 | G7 | RULED R-013: 𝕋² as its own type `Fin 2 → AddCircle (2π)`; distributions layer still to design |
 | G8 | RULED R-014: literal predicates + separate ∃! anchors; implicit existence made explicit |
 | Noise model (layer #9) | RULED R-015: pathwise cylindrical Wiener process in periodic distributions (supersedes the isonormal draft) |
-| Layer 1 (#1, #2, #5) | Candidate `formalization/candidates/Layer1.lean.txt` (sha256 `3839a14d…c25b`), audited PASS; awaiting author approval |
+| Layer 1 (#1, #2, #5) | APPROVED (A-003, 2026-11-13) and FROZEN as 9 definition anchors under `YangMillsGlobal/Frozen/Setting/` (candidate sha256 `3839a14d…c25b`) |
 
 ## Decisions needed from the author
 
