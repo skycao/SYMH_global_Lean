@@ -388,9 +388,9 @@ range of T, L^∞ as essential supremum; R-002 (pilot split policy) still PROPOS
 
 - New `ONBOARDING.md` (one-time: setup guide, untested on a fresh machine, then project
   orientation), `CONTRIBUTING.md` (ongoing workflow: roles, issues, branches/PRs, merging, rules
-  digest, sub-agent briefs), and a short Claude Code skill
-  `.claude/skills/symh-global-onboarding/SKILL.md` that points to `ONBOARDING.md` only when
-  someone asks to be onboarded. All are written for Claude and non-Claude agents.
+  digest, sub-agent briefs). Both are written for Claude and non-Claude agents, which all reach
+  them through `AGENTS.md` (a Claude-only onboarding skill was drafted and then dropped as
+  redundant).
 - `AGENTS.md`: a "Collaborators" note pointing to `CONTRIBUTING.md` and (once, when joining)
   `ONBOARDING.md`, outside the per-session instructions; HARD RULE 7 amended (R-016): sub-agents
   never commit; a top-level session commits only to its own work branch, with its human's

@@ -175,7 +175,6 @@ request; a sub-agent's report is a claim, not a proof.
 | `AGENTS.md` | Policy and HARD RULES |
 | `CONTRIBUTING.md` | This file |
 | `ONBOARDING.md` | One-time setup and project orientation |
-| `.claude/skills/symh-global-onboarding/SKILL.md` | Claude Code onboarding skill; points to `ONBOARDING.md` |
 | `formalization/` | Plan, handoff, progress ledger, rulings, design notes, dependency graph, audits, source notes |
 | `mathlib_project/YangMillsGlobal/` | The Lean library (`Frozen/` holds approved, frozen declarations) |
 | `mathlib_project/frozen-anchors.json` | Manifest of frozen declarations (hashes, approvals) |

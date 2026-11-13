@@ -9,10 +9,9 @@ approver, frozen, proved, and independently audited.
 This file is for new collaborators and their coding agents (Claude or any other), to be worked
 through once: section 1 sets up a local copy, and the rest gives an overview of the project.
 Routine sessions afterwards need only `AGENTS.md` and `formalization/HANDOFF.md`, and the
-day-to-day workflow (roles, issues, branches, merging) is in `CONTRIBUTING.md`. In Claude Code,
-the project skill `.claude/skills/symh-global-onboarding/` points here when someone asks to be
-onboarded. The **authoritative** documents are in the repo; when they disagree with this file,
-they win:
+day-to-day workflow (roles, issues, branches, merging) is in `CONTRIBUTING.md`. Every agent
+reaches this file the same way: `AGENTS.md` points new collaborators here. The **authoritative**
+documents are in the repo; when they disagree with this file, they win:
 
 | Read | For |
 |---|---|
@@ -80,7 +79,7 @@ Every agent must follow `AGENTS.md`. How it gets there depends on the tool:
 
 | Agent | What it reads automatically | What you need to do |
 |---|---|---|
-| Claude Code | `CLAUDE.md` (which includes `AGENTS.md`); the project skill in `.claude/skills/` is used when you ask to be onboarded | Nothing beyond permissions, below |
+| Claude Code | `CLAUDE.md`, which includes `AGENTS.md` | Nothing beyond permissions, below |
 | Tools that read `AGENTS.md` (e.g. Codex CLI and several others) | `AGENTS.md`, which tells the agent to read `HANDOFF.md` | Nothing beyond permissions |
 | Any other agent | Nothing | Put "Read `AGENTS.md` and `formalization/HANDOFF.md` before doing anything" in its system prompt or project rules |
 
