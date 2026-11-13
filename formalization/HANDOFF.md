@@ -14,9 +14,11 @@ and awaits approval on branch `formalization/layer3-noise`.**
 - **Layer 3 (pathwise noise) — audited, awaiting approval.** Design decisions D1, D2′, D3–D6 are
   ruling R-018. Candidate (git-ignored, so it is not in the repo): `formalization/candidates/
   Layer3.lean.txt`, sha256 `927d1ea2ec6ac3c343bfde35b01126be81346575d28339fd40d4adeec65dffec`.
-  Its exact text is in the description of the **draft PR for `formalization/layer3-noise`**: on a
-  fresh machine, recreate the file from that PR (the Lean block, without the fences) and verify
-  the sha256 before showing it to an approver. Declarations: `NoiseSpace` (𝒴 = 𝔤² ⊕ V, `WithLp 2`
+  Its exact text is in the description of **draft PR #8** (`formalization/layer3-noise`). On a
+  fresh machine, from the repo root:
+  `mkdir -p formalization/candidates && gh pr view 8 --json body --jq .body | awk '/^````lean$/{f=1;next} /^````$/{f=0} f' > formalization/candidates/Layer3.lean.txt`
+  then `shasum -a 256 formalization/candidates/Layer3.lean.txt` must print the hash above
+  (verified to round-trip on 2026-11-13). Do not show or approve a file whose hash differs. Declarations: `NoiseSpace` (𝒴 = 𝔤² ⊕ V, `WithLp 2`
   product), `IsCylindricalWiener 𝓕 P W` (fields `isDistribution` locally uniform in t, `zero`,
   `continuous`, `adapted`, `gaussian`, `indep`), `shiftNoise`. Audit + re-audit: no blocking
   findings (`audits/2026-11-13-preapproval-layer3.md`).
