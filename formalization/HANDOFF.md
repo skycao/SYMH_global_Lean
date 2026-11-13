@@ -1,11 +1,44 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-13, session 3. Read together with `AGENTS.md` (policy),
+Updated: 2026-11-13, end of session 3. Read together with `AGENTS.md` (policy),
 `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
-**Start with the "Session 3" section below: the campaign is on §2.3 (Phase 2); layer 1 is frozen.**
+**Start with "Current state" below: layers 1–2 are frozen on `main`; layer 3 (noise) is audited
+and awaits approval on branch `formalization/layer3-noise`.**
 
-## Session 3 (2026-11-13): layer 1 approved (A-003) and frozen — READ THIS FIRST
+## Current state (end of session 3) — READ THIS FIRST
+
+- `main` (after PRs #5, #6, #7): layers 1 and 2 frozen (25 definition anchors); collaborator docs
+  `ONBOARDING.md` and `CONTRIBUTING.md`; HARD RULE 7 amended (R-016); approvers are the paper's
+  four authors through their GitHub accounts (R-017, procedure in `CONTRIBUTING.md` §1.1).
+- **Layer 3 (pathwise noise) — audited, awaiting approval.** Design decisions D1, D2′, D3–D6 are
+  ruling R-018. Candidate (git-ignored, so it is not in the repo): `formalization/candidates/
+  Layer3.lean.txt`, sha256 `927d1ea2ec6ac3c343bfde35b01126be81346575d28339fd40d4adeec65dffec`.
+  Its exact text is in the description of the **draft PR for `formalization/layer3-noise`**: on a
+  fresh machine, recreate the file from that PR (the Lean block, without the fences) and verify
+  the sha256 before showing it to an approver. Declarations: `NoiseSpace` (𝒴 = 𝔤² ⊕ V, `WithLp 2`
+  product), `IsCylindricalWiener 𝓕 P W` (fields `isDistribution` locally uniform in t, `zero`,
+  `continuous`, `adapted`, `gaussian`, `indep`), `shiftNoise`. Audit + re-audit: no blocking
+  findings (`audits/2026-11-13-preapproval-layer3.md`).
+- **Next steps:**
+  1. Show the approver (any author; Sky Cao in the last session) the exact Layer 3 text and walk
+     through it if asked; on approval record A-005 in `RULINGS.md` with the approver's words, hash,
+     and a link to the GitHub trace (R-017).
+  2. Freeze mechanically as for layer 2 (one module per declaration, e.g. under
+     `Frozen/Noise/`; `#min_imports in` per declaration, dropping incidental modules; scratch
+     block-reduction check against the hash; manifest entries via a scratch generator; guard,
+     `check_all.sh`, `kernel_replay.sh --full`; update `DEPGRAPH.md`'s manifest hash).
+  3. Then the next layers: gauge group 𝒢_{1−κ} (positive-regularity Hölder), Ad and the gauge
+     action, heat propagators/kernels 𝔭_B, 𝔮_B (R-014 predicates + ∃!), noise approximations.
+- **Notes for the theorem layer (from the layer-3 audit):** right-continuity of 𝓕 enters as a
+  theorem hypothesis (`[𝓕.IsRightContinuous]`, D2′); the strong Markov theorem needs conditioning
+  on τ < ∞ (or τ < ∞ a.s.; in the paper t_m ≤ m), a lemma that τ + t is a stopping time over
+  `ℝ≥0` (Mathlib's versions need `AddGroup` or `Countable`), and the shifted filtration;
+  completeness of 𝓕 is still open (decide when freezing the theorems; first visible at L18582).
+- Working style for Sky Cao: answers in prose; likes line-by-line explanations of Lean syntax;
+  commit/push/PR only with go-ahead.
+
+## Session 3 (2026-11-13): layer 1 approved (A-003) and frozen
 
 - The author approved the exact layer-1 candidate (sha256 `3839a14d…c25b`), keeping the R-012
   matrix encoding after discussing Mathlib's Lie group API (see A-003 for why it is not used).

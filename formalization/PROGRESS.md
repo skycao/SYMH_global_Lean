@@ -404,6 +404,18 @@ range of T, L^∞ as essential supremum; R-002 (pilot split policy) still PROPOS
   line, `ONBOARDING.md` and `CONTRIBUTING.md` updated accordingly.
 - No Lean changes. Layer 3 design (D1–D6) waits on branch `formalization/layer3-noise`.
 
+### 2026-11-13 — session 3 (cont.): layer 3 drafted and audited (branch `formalization/layer3-noise`)
+
+- Design note D1–D6 shown to Sky Cao; D2 refined to D2′ (right-continuous filtration, because
+  the paper's τ^{(L)} at L13453 is a supremum-type time); strong Markov confirmed to survive D2′
+  and D5. Decisions recorded as R-018.
+- Candidate `NoiseSpace`, `IsCylindricalWiener`, `shiftNoise` drafted; independent Opus audit:
+  draft 1 no blocking findings (finding 1: make the distribution bound locally uniform in t;
+  finding 3: `[FiniteDimensional ℝ Y]`; finding 5: document negative times); draft 2 re-audit
+  no blocking findings (`audits/2026-11-13-preapproval-layer3.md`). Final candidate (draft 2,
+  docstring rewrapped to ≤ 100 characters) sha256 `927d1ea2…ffec`; exact text in the draft PR.
+  Awaiting approval; nothing frozen.
+
     DRAFT_ANCHORS: 0
     UNREGISTERED_SORRIES: 0
     DRAFT_IMPORT_VIOLATIONS: 0
