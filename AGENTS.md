@@ -9,6 +9,9 @@ section verbatim.
 next step, playbook), then `formalization/PROGRESS.md` and `formalization/RULINGS.md`
 as needed.
 
+**Collaborators:** the workflow for collaborators (roles, issues, branches, merging)
+is in `CONTRIBUTING.md`; new collaborators read `ONBOARDING.md` once when joining.
+
 ## Pinned inputs
 
 - Source: `Yang-Mills_Global.tex`, git blob introduced in commit `54eeb35`,
@@ -63,7 +66,11 @@ records Lean proof status; Lean status lives in `formalization/PROGRESS.md`.
    worker; never `lake clean`, `lake update`, `lake exe cache`, toolchain or
    dependency changes; never touch `.lake/packages` or delete build artifacts.
    Research/review agents run only `nice -n 5 lake env lean <scratch file>`.
-7. Do not commit, push, or stage. Report changed files; the orchestrator lands.
+7. Sub-agents never commit, push, or stage; they report changed files to the
+   session that briefed them. A top-level session commits and pushes only to its
+   own work branch, with its human's go-ahead, never to `main`, and only files
+   its role allows (orchestrator, worker or auditor; see `CONTRIBUTING.md` §1).
+   Merging follows `CONTRIBUTING.md` §4.
 8. Transient probes live only in the session scratchpad or a fresh system temp
    directory (`mktemp -d`), never in the repo; delete them when done.
 9. Use the file Edit/Write tools for file changes (no `python3` heredocs or
@@ -99,7 +106,7 @@ paths only and inspect the full staged diff before committing.
 
 `formalization/PLAN.md` (scope and phases), `formalization/PROGRESS.md`
 (status ledger and per-integration reports), `formalization/HANDOFF.md`
-(current state for the next session), `formalization/RULINGS.md` (author
-rulings), `formalization/FINDINGS.md` (errata/deviation ledger),
+(current state for the next session), `formalization/RULINGS.md` (rulings
+and approvals, by any of the paper's authors; R-017), `formalization/FINDINGS.md` (errata/deviation ledger),
 `formalization/source-notes/` (transcriptions; evidence only),
 `formalization/audits/` (audit reports).
