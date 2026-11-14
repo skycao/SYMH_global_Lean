@@ -113,8 +113,12 @@ allowlist, allow exactly these. Claude Code users put personal permissions in
     (R-015): `NoiseSpace` (𝒴 = 𝔤² ⊕ V), `IsCylindricalWiener` (a 𝒴-valued cylindrical Wiener
     process with respect to a filtration, path conditions for every ω), `shiftNoise` (the noise
     restarted at a random time).
-  - **Later layers:** Ad as a map, gauge group 𝒢_{1−κ} (needs a positive-regularity Hölder norm),
-    gauge action, heat propagators and kernels 𝔭_B, 𝔮_B (R-014: predicate + frozen ∃! theorem),
+  - **Layer 4a — frozen** (A-006, 2026-11-14; `Frozen/Analysis/`, `Frozen/Gauge/`):
+    `holderNormLtOne`, `littleHolderSpaceLtOne` for 0 < α < 1; `gaugeMatrix`,
+    `IsSmoothGauge`, `IsHolderGauge` for 1/2 < α < 1. Endpoint α=1 and the gauge action
+    are deferred; see `HANDOFF.md` for verification and landing state.
+  - **Later layers:** Ad as a map, gauge action, heat propagators and kernels 𝔭_B, 𝔮_B
+    (R-014: predicate + frozen ∃! theorem),
     noise approximations ξ_{B,ε}, renormalisation constants, SYMH-ε and its solution map, initial
     class ℐ_T, ‖·‖_{cov,−κ}, 𝖤, T^{(1)}, T^{(2)}; then the two theorems.
 
@@ -271,6 +275,7 @@ Lean conventions that matter when reading or extending the frozen layers:
 | `Frozen/Setting/` | Layer 1 (+ `TwoFormNorm`) |
 | `Frozen/Analysis/` | Layer 2 |
 | `Frozen/Noise/` | Layer 3 |
+| `Frozen/Gauge/` | Layer 4a gauge maps and smooth/little Hölder membership |
 | `Proofs/Prelim/` | Providers for the sealed pilot anchors |
 | `Prelim/ZLemma/` | Z-lemma proof steps (generic start time, excursion bounds, step 5) |
 | `Probability/` | `condLExp` layer: tower, pull-out, Jensen via affine infima, power inequality, iteration |

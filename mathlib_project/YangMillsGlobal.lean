@@ -5,11 +5,13 @@ public import YangMillsGlobal.Frozen.Prelim.SupermartingaleZ
 public import YangMillsGlobal.Frozen.Analysis.CNorm
 public import YangMillsGlobal.Frozen.Analysis.FreqAngle
 public import YangMillsGlobal.Frozen.Analysis.HeatFlow
+public import YangMillsGlobal.Frozen.Analysis.HolderNormLtOne
 public import YangMillsGlobal.Frozen.Analysis.IsContNegHolderOn
 public import YangMillsGlobal.Frozen.Analysis.IsDistribution
 public import YangMillsGlobal.Frozen.Analysis.IsLocBddNegHolder
 public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
 public import YangMillsGlobal.Frozen.Analysis.IsRightLimitNegHolder
+public import YangMillsGlobal.Frozen.Analysis.LittleHolderSpaceLtOne
 public import YangMillsGlobal.Frozen.Analysis.NegHolderNorm
 public import YangMillsGlobal.Frozen.Analysis.NegHolderSpace
 public import YangMillsGlobal.Frozen.Analysis.TendstoNegHolderUniformlyOn
@@ -17,6 +19,9 @@ public import YangMillsGlobal.Frozen.Analysis.TestDual
 public import YangMillsGlobal.Frozen.Analysis.TestFunctions
 public import YangMillsGlobal.Frozen.Analysis.TrigCos
 public import YangMillsGlobal.Frozen.Analysis.TrigSin
+public import YangMillsGlobal.Frozen.Gauge.GaugeMatrix
+public import YangMillsGlobal.Frozen.Gauge.IsHolderGauge
+public import YangMillsGlobal.Frozen.Gauge.IsSmoothGauge
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
 public import YangMillsGlobal.Frozen.Noise.NoiseSpace
 public import YangMillsGlobal.Frozen.Noise.ShiftNoise
@@ -58,4 +63,8 @@ Fourier modes and the heat flow (`freqAngle`, `trigCos`, `trigSin`, `heatFlow`),
 
 Phase 2 layer 3 (A-005) under `Frozen/Noise/`: the noise space `NoiseSpace` (𝒴 = 𝔤² ⊕ V),
 `IsCylindricalWiener` (pathwise 𝒴-valued cylindrical Wiener process), `shiftNoise`.
+
+Phase 2 layer 4a (A-006) under `Frozen/Analysis/` and `Frozen/Gauge/`: `holderNormLtOne`,
+`littleHolderSpaceLtOne` (0 < α < 1), `gaugeMatrix`, `IsSmoothGauge`, `IsHolderGauge`
+(1/2 < α < 1). Endpoint α = 1, Ad, and the action on rough fields are deferred.
 -/

@@ -1,12 +1,45 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-13, session 4. Read together with `AGENTS.md` (policy),
+Updated: 2026-11-14, session 5 (continued). Read together with `AGENTS.md` (policy),
 `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
-**Start with "Current state" below: layers 1–2 are frozen on `main`; layer 3 (noise) is
-approved (A-005) and frozen on branch `formalization/layer3-noise` (PR #8, not yet merged).**
+**Start with "Current state" below: layers 1–3 are approved and frozen on `main`
+(layer 3 merged in PR #8, commit `0d89be6`). Layer 4a is approved (A-006) and frozen;
+landing gate and fresh full kernel replay passed. Sky Cao authorized landing via a PR from
+`formalization/layer4-gauge` to `main`; check that PR's status before doing further landing work.**
 
-## Current state (session 4) — READ THIS FIRST
+## Current state (session 5) — READ THIS FIRST
+
+- Sky Cao designated this session as orchestrator: "Read HANDOFF.MD. You are the orchestrator
+  for the next part", then "Please continue". Authenticated GitHub account: `skycao`.
+- Started from clean `main` at `0d89be6`; current branch `formalization/layer4-gauge`.
+  Posting the layer-4a approval issue/comment was explicitly authorized ("Yes, please go ahead")
+  and completed as `skycao`. Subsequently Sky Cao requested "can you merge?", authorizing
+  the commit, push, PR and merge needed to land this verified work.
+- Layer 4a candidate: `formalization/candidates/Layer4a.lean.txt` (git-ignored), sha256
+  `6c38d6ab7135f145220eee49334fa6c240fc050e5068ad4cbcdba0c49fb58f4e`.
+  Five definitions: `holderNormLtOne`, `littleHolderSpaceLtOne`, `gaugeMatrix`, `IsSmoothGauge`,
+  `IsHolderGauge`. Norm/space cover 0 < α < 1; gauge predicate covers 1/2 < α < 1.
+  The α = 1 endpoint, Ad, and rough action are deferred. This is only part of layer 4,
+  not a completed gauge action. Independent audit of the original names: PASS WITH NOTES,
+  no blocking findings (`audits/2026-11-13-preapproval-layer4a.md`). On 2026-11-14 Sky Cao
+  requested the renaming from `posHolderNorm` / `posHolderSpace`; a mechanical comparison
+  verified only those identifier substitutions. Renamed candidate re-elaborated. On
+  2026-11-14, after the walkthrough, Sky Cao said "Ok, I approve". A-006 completed with
+  [issue #9 and the approval comment](https://github.com/skycao/SYMH_global_Lean/issues/9#issuecomment-6878581154)
+  posted as `skycao`; posted candidate verified byte-for-byte. Five whole-file SEALED
+  definition anchors now live in `Frozen/Analysis/` (`HolderNormLtOne`, `LittleHolderSpaceLtOne`)
+  and `Frozen/Gauge/` (`GaugeMatrix`, `IsSmoothGauge`, `IsHolderGauge`), re-exported by the root.
+  Declaration-block reduction reproduces the approved hash; ABI hashes computed twice and
+  identical; manifest updated. Targeted builds and source graph gate passed.
+  `scripts/check_all.sh` → CHECK-ALL OK (all markers, 49 per-module replays).
+  `scripts/kernel_replay.sh --full` → KERNEL-REPLAY OK (one fresh root replay, covering all
+  50 project modules). Verification complete; see the branch's PR for landing status.
+  Recovery on a fresh machine: issue #9's body contains the exact candidate inside its
+  four-backtick Lean code fence. Extract only that block, preserving its final newline,
+  to `formalization/candidates/Layer4a.lean.txt`, then verify the full sha256 above.
+  The UNAPPROVED banner is part of the approved candidate bytes; do not rewrite it.
+  Source notes and proposed remaining split: `source-notes/layer4-gauge.md`.
 
 - `main` (after PRs #5, #6, #7): layers 1 and 2 frozen (25 definition anchors); collaborator docs
   `ONBOARDING.md` and `CONTRIBUTING.md`; HARD RULE 7 amended (R-016); approvers are the paper's
@@ -18,7 +51,7 @@ approved (A-005) and frozen on branch `formalization/layer3-noise` (PR #8, not y
   decisions D1, D2′, D3–D6 are ruling R-018. Candidate (git-ignored, so it is not in the
   repo): `formalization/candidates/Layer3.lean.txt`, sha256
   `927d1ea2ec6ac3c343bfde35b01126be81346575d28339fd40d4adeec65dffec`.
-  Its exact text is in the description of **draft PR #8** (`formalization/layer3-noise`). On a
+  Its exact text is in the description of **PR #8** (`formalization/layer3-noise`, merged). On a
   fresh machine, from the repo root:
   `mkdir -p formalization/candidates && gh pr view 8 --json body --jq .body | awk '/^````lean$/{f=1;next} /^````$/{f=0} f' > formalization/candidates/Layer3.lean.txt`
   then `shasum -a 256 formalization/candidates/Layer3.lean.txt` must print the hash above
@@ -29,14 +62,16 @@ approved (A-005) and frozen on branch `formalization/layer3-noise` (PR #8, not y
   (`audits/2026-11-13-preapproval-layer3.md`).
 - **Next steps:**
   1. Done: approval A-005 ([trace](https://github.com/skycao/SYMH_global_Lean/pull/8#issuecomment-6870665245)
-     by `skycao`) and the freeze. Remaining for layer 3: commit, push, mark PR #8 ready and
-     merge (with Sky Cao's go-ahead; `CONTRIBUTING.md` §4).
+     by `skycao`), freeze, commit `bdf1203`, and merge PR #8 (`0d89be6`).
   2. Freeze recipe lesson: `#min_imports in` misses instances found by type-class search (here
      `MeasureSpace Torus2`, which needs `MeasureTheory.Integral.IntervalIntegral.Periodic`); build
      each frozen module before computing hashes. `open` lines naming namespaces absent from the
      narrowed imports must be dropped per file.
-  3. Then the next layers: gauge group 𝒢_{1−κ} (positive-regularity Hölder), Ad and the gauge
-     action, heat propagators/kernels 𝔭_B, 𝔮_B (R-014 predicates + ∃!), noise approximations.
+  3. Layer 4a landing is authorized; complete it if its PR is not already merged. Record the
+     merge result in the next session per `CONTRIBUTING.md` §4. Next mathematical work:
+     Ad and the gauge action, then heat propagators/kernels 𝔭_B, 𝔮_B (R-014 predicates + ∃!),
+     noise approximations. The scratch conjugation-range proof route is recorded in
+     `source-notes/layer4-gauge.md`; do not add range invariance as a new setting hypothesis.
 - **Notes for the theorem layer (from the layer-3 audit):** right-continuity of 𝓕 enters as a
   theorem hypothesis (`[𝓕.IsRightContinuous]`, D2′); the strong Markov theorem needs conditioning
   on τ < ∞ (or τ < ∞ a.s.; in the paper t_m ≤ m), a lemma that τ + t is a stopping time over
@@ -44,9 +79,11 @@ approved (A-005) and frozen on branch `formalization/layer3-noise` (PR #8, not y
   completeness of 𝓕 is still open (decide when freezing the theorems; first visible at L18582).
 - Working style for Sky Cao: answers in prose; likes line-by-line explanations of Lean syntax;
   commit/push/PR only with go-ahead.
-- Machine notes (Sky Cao's macOS 13 laptop, 8 cores): `gh` and Python 3.12 via Homebrew (built
+- Machine notes: Sky Cao clarified on 2026-11-14 that the current home machine is a 2017 Mac
+  with 16 GB RAM; it differs from the office machine. Expect longer verification times here;
+  office-machine estimates do not apply. `gh` and Python 3.12 are installed via Homebrew (built
   from source); run gates with `/usr/local/opt/python@3.12/libexec/bin` and `~/.elan/bin` first
-  on `PATH` (system `python3` is 3.9). `check_all.sh` takes about 15 minutes here.
+  on `PATH` (system `python3` is 3.9).
 
 ## Session 3 (2026-11-13): layer 1 approved (A-003) and frozen
 
