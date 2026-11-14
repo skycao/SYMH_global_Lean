@@ -17,6 +17,9 @@ public import YangMillsGlobal.Frozen.Analysis.TestDual
 public import YangMillsGlobal.Frozen.Analysis.TestFunctions
 public import YangMillsGlobal.Frozen.Analysis.TrigCos
 public import YangMillsGlobal.Frozen.Analysis.TrigSin
+public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
+public import YangMillsGlobal.Frozen.Noise.NoiseSpace
+public import YangMillsGlobal.Frozen.Noise.ShiftNoise
 public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.CovDivCurvature
 public import YangMillsGlobal.Frozen.Setting.Curvature
@@ -52,4 +55,7 @@ and distributions (`testFunctions`, `cNorm`, `TestDual`, `IsDistribution`, `IsRe
 Fourier modes and the heat flow (`freqAngle`, `trigCos`, `trigSin`, `heatFlow`), 𝒞^α_x for α < 0
 (`negHolderNorm`, `negHolderSpace`), time dependence (`IsContNegHolderOn`,
 `IsRightLimitNegHolder`, `TendstoNegHolderUniformlyOn`, `IsLocBddNegHolder`), `twoFormNorm`.
+
+Phase 2 layer 3 (A-005) under `Frozen/Noise/`: the noise space `NoiseSpace` (𝒴 = 𝔤² ⊕ V),
+`IsCylindricalWiener` (pathwise 𝒴-valued cylindrical Wiener process), `shiftNoise`.
 -/

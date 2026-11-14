@@ -1,35 +1,40 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-13, end of session 3. Read together with `AGENTS.md` (policy),
+Updated: 2026-11-13, session 4. Read together with `AGENTS.md` (policy),
 `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
-**Start with "Current state" below: layers 1–2 are frozen on `main`; layer 3 (noise) is audited
-and awaits approval on branch `formalization/layer3-noise`.**
+**Start with "Current state" below: layers 1–2 are frozen on `main`; layer 3 (noise) is
+approved (A-005) and frozen on branch `formalization/layer3-noise` (PR #8, not yet merged).**
 
-## Current state (end of session 3) — READ THIS FIRST
+## Current state (session 4) — READ THIS FIRST
 
 - `main` (after PRs #5, #6, #7): layers 1 and 2 frozen (25 definition anchors); collaborator docs
   `ONBOARDING.md` and `CONTRIBUTING.md`; HARD RULE 7 amended (R-016); approvers are the paper's
   four authors through their GitHub accounts (R-017, procedure in `CONTRIBUTING.md` §1.1).
-- **Layer 3 (pathwise noise) — audited, awaiting approval.** Design decisions D1, D2′, D3–D6 are
-  ruling R-018. Candidate (git-ignored, so it is not in the repo): `formalization/candidates/
-  Layer3.lean.txt`, sha256 `927d1ea2ec6ac3c343bfde35b01126be81346575d28339fd40d4adeec65dffec`.
+- **Layer 3 (pathwise noise) — approved (A-005) and frozen** as 3 whole-file `SEALED`
+  definition anchors under `mathlib_project/YangMillsGlobal/Frozen/Noise/` (`noiseSpace_v1`,
+  `isCylindricalWiener_v1`, `shiftNoise_v1`), re-exported by the root; `check_all.sh` and
+  `kernel_replay.sh --full` OK (details in `PROGRESS.md`, session 4). Design
+  decisions D1, D2′, D3–D6 are ruling R-018. Candidate (git-ignored, so it is not in the
+  repo): `formalization/candidates/Layer3.lean.txt`, sha256
+  `927d1ea2ec6ac3c343bfde35b01126be81346575d28339fd40d4adeec65dffec`.
   Its exact text is in the description of **draft PR #8** (`formalization/layer3-noise`). On a
   fresh machine, from the repo root:
   `mkdir -p formalization/candidates && gh pr view 8 --json body --jq .body | awk '/^````lean$/{f=1;next} /^````$/{f=0} f' > formalization/candidates/Layer3.lean.txt`
   then `shasum -a 256 formalization/candidates/Layer3.lean.txt` must print the hash above
-  (verified to round-trip on 2026-11-13). Do not show or approve a file whose hash differs. Declarations: `NoiseSpace` (𝒴 = 𝔤² ⊕ V, `WithLp 2`
-  product), `IsCylindricalWiener 𝓕 P W` (fields `isDistribution` locally uniform in t, `zero`,
-  `continuous`, `adapted`, `gaussian`, `indep`), `shiftNoise`. Audit + re-audit: no blocking
-  findings (`audits/2026-11-13-preapproval-layer3.md`).
+  (verified to round-trip on 2026-11-13). Do not show or approve a file whose hash differs.
+  Declarations: `NoiseSpace` (𝒴 = 𝔤² ⊕ V, `WithLp 2` product), `IsCylindricalWiener 𝓕 P W`
+  (fields `isDistribution` locally uniform in t, `zero`, `continuous`, `adapted`, `gaussian`,
+  `indep`), `shiftNoise`. Audit + re-audit: no blocking findings
+  (`audits/2026-11-13-preapproval-layer3.md`).
 - **Next steps:**
-  1. Show the approver (any author; Sky Cao in the last session) the exact Layer 3 text and walk
-     through it if asked; on approval record A-005 in `RULINGS.md` with the approver's words, hash,
-     and a link to the GitHub trace (R-017).
-  2. Freeze mechanically as for layer 2 (one module per declaration, e.g. under
-     `Frozen/Noise/`; `#min_imports in` per declaration, dropping incidental modules; scratch
-     block-reduction check against the hash; manifest entries via a scratch generator; guard,
-     `check_all.sh`, `kernel_replay.sh --full`; update `DEPGRAPH.md`'s manifest hash).
+  1. Done: approval A-005 ([trace](https://github.com/skycao/SYMH_global_Lean/pull/8#issuecomment-6870665245)
+     by `skycao`) and the freeze. Remaining for layer 3: commit, push, mark PR #8 ready and
+     merge (with Sky Cao's go-ahead; `CONTRIBUTING.md` §4).
+  2. Freeze recipe lesson: `#min_imports in` misses instances found by type-class search (here
+     `MeasureSpace Torus2`, which needs `MeasureTheory.Integral.IntervalIntegral.Periodic`); build
+     each frozen module before computing hashes. `open` lines naming namespaces absent from the
+     narrowed imports must be dropped per file.
   3. Then the next layers: gauge group 𝒢_{1−κ} (positive-regularity Hölder), Ad and the gauge
      action, heat propagators/kernels 𝔭_B, 𝔮_B (R-014 predicates + ∃!), noise approximations.
 - **Notes for the theorem layer (from the layer-3 audit):** right-continuity of 𝓕 enters as a
@@ -39,6 +44,9 @@ and awaits approval on branch `formalization/layer3-noise`.**
   completeness of 𝓕 is still open (decide when freezing the theorems; first visible at L18582).
 - Working style for Sky Cao: answers in prose; likes line-by-line explanations of Lean syntax;
   commit/push/PR only with go-ahead.
+- Machine notes (Sky Cao's macOS 13 laptop, 8 cores): `gh` and Python 3.12 via Homebrew (built
+  from source); run gates with `/usr/local/opt/python@3.12/libexec/bin` and `~/.elan/bin` first
+  on `PATH` (system `python3` is 3.9). `check_all.sh` takes about 15 minutes here.
 
 ## Session 3 (2026-11-13): layer 1 approved (A-003) and frozen
 

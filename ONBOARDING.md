@@ -109,10 +109,10 @@ allowlist, allow exactly these. Claude Code users put personal permissions in
     `trigSin`, `heatFlow`), 𝒞^α_x for α < 0 (`negHolderNorm`, `negHolderSpace`), time predicates
     (`IsContNegHolderOn`, `IsRightLimitNegHolder`, `TendstoNegHolderUniformlyOn`,
     `IsLocBddNegHolder`), `twoFormNorm`.
-  - **Layer 3 — in design** (branch `formalization/layer3-noise`): the pathwise noise (R-015). A
-    design note with decisions D1–D6 (one 𝒴 = 𝔤² ⊕ V-valued cylindrical Wiener process; arbitrary
-    filtration; times in [0,∞); defining properties; every-ω path conditions; `shiftNoise`) awaits
-    an approver's decisions. Nothing for Layer 3 is drafted as a candidate or approved yet.
+  - **Layer 3 — frozen** (A-005, design decisions R-018; `Frozen/Noise/`): the pathwise noise
+    (R-015): `NoiseSpace` (𝒴 = 𝔤² ⊕ V), `IsCylindricalWiener` (a 𝒴-valued cylindrical Wiener
+    process with respect to a filtration, path conditions for every ω), `shiftNoise` (the noise
+    restarted at a random time).
   - **Later layers:** Ad as a map, gauge group 𝒢_{1−κ} (needs a positive-regularity Hölder norm),
     gauge action, heat propagators and kernels 𝔭_B, 𝔮_B (R-014: predicate + frozen ∃! theorem),
     noise approximations ξ_{B,ε}, renormalisation constants, SYMH-ε and its solution map, initial
@@ -270,6 +270,7 @@ Lean conventions that matter when reading or extending the frozen layers:
 | `Frozen/Prelim/` | The two proved pilot anchors |
 | `Frozen/Setting/` | Layer 1 (+ `TwoFormNorm`) |
 | `Frozen/Analysis/` | Layer 2 |
+| `Frozen/Noise/` | Layer 3 |
 | `Proofs/Prelim/` | Providers for the sealed pilot anchors |
 | `Prelim/ZLemma/` | Z-lemma proof steps (generic start time, excursion bounds, step 5) |
 | `Probability/` | `condLExp` layer: tower, pull-out, Jensen via affine infima, power inequality, iteration |
