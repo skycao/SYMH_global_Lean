@@ -955,6 +955,106 @@
       "definition_closure": [],
       "state": "SEALED",
       "full_file_sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"
+    },
+    {
+      "id": "noiseSpace_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-13",
+        "approval_ref": "formalization/RULINGS.md#A-005",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8214-8214"
+      },
+      "contract": {
+        "id": "local:notation-Y-valued-objects#Y",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Noise/NoiseSpace.lean",
+      "export": "YangMillsGlobal.NoiseSpace",
+      "split_policy": {
+        "source_group": "local:notation-Y-valued-objects#Y",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-005"
+      },
+      "abi_sha256": "757755f90f2deb44c11e773a423fb21fe29812448c2bbc38f9344b9bf12c039e",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "d1800f57ccda5eda2a0ebd4fe0de964310e1a8cd92fff53df336cbcb8cee0098"
+    },
+    {
+      "id": "isCylindricalWiener_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-13",
+        "approval_ref": "formalization/RULINGS.md#A-005",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:9252-9259"
+      },
+      "contract": {
+        "id": "local:notation-Y-valued-objects#white-noise",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Noise/IsCylindricalWiener.lean",
+      "export": "YangMillsGlobal.IsCylindricalWiener",
+      "split_policy": {
+        "source_group": "local:notation-Y-valued-objects#white-noise",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-005"
+      },
+      "abi_sha256": "dcd79c691d7460144d3d3320b4a4cce45c0b03ef392b3ae07add3a173d73b9ff",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Analysis/CNorm.lean", "sha256": "b33ea21ef9c8a7aa7ddbb317fdaccb6d6e9ff26a5ae95c3c29eb46ed7b59417d"},
+        {"path": "YangMillsGlobal/Frozen/Analysis/TestDual.lean", "sha256": "2a056c1f782592d02f3eda217ee85e75b1bc3e10fe95fc5cd91053009f481534"},
+        {"path": "YangMillsGlobal/Frozen/Analysis/TestFunctions.lean", "sha256": "654964d60562e4ae977b40dae2b56a6fdd03766573189cb6ac1f0512891b50a3"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean", "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "5a24b99dccebd7511bd619328ab79bc92cc40f9c1765bd5f500232c3a474bd91"
+    },
+    {
+      "id": "shiftNoise_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-13",
+        "approval_ref": "formalization/RULINGS.md#A-005",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:13657-13662"
+      },
+      "contract": {
+        "id": "L13662:shift",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Noise/ShiftNoise.lean",
+      "export": "YangMillsGlobal.shiftNoise",
+      "split_policy": {
+        "source_group": "L13662:shift",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-005"
+      },
+      "abi_sha256": "affcf566e3e406c8f5e7922cdf0df9d78454a4475891707af04010aded905509",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Analysis/TestDual.lean", "sha256": "2a056c1f782592d02f3eda217ee85e75b1bc3e10fe95fc5cd91053009f481534"},
+        {"path": "YangMillsGlobal/Frozen/Analysis/TestFunctions.lean", "sha256": "654964d60562e4ae977b40dae2b56a6fdd03766573189cb6ac1f0512891b50a3"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean", "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "a97a1976b65e27666247b42eb2a63e8bd850ade5c977e7ee217303047a2f0eb1"
     }
   ]
 }

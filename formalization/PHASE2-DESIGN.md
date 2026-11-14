@@ -1,7 +1,7 @@
 # Phase 2 design: the §2.3 global theorems
 
-Status: PROPOSAL (2026-11-11, session 2). Layers 1 and 2 approved and frozen 2026-11-13 (A-003,
-A-004); the rest of this design is not yet approved.
+Status: PROPOSAL (2026-11-11, session 2). Layers 1–3 approved and frozen 2026-11-13 (A-003,
+A-004, A-005); the rest of this design is not yet approved.
 Author direction (2026-11-11): "I would focus on the global theorems in Section 2.3."
 Inventory of all of §2: `formalization/source-notes/section2-main-results.md`.
 
@@ -54,6 +54,7 @@ The soft and hard theorems are proved together (L15366–15369) from
 | Noise model (layer #9) | RULED R-015: pathwise cylindrical Wiener process in periodic distributions (supersedes the isonormal draft) |
 | Layer 1 (#1, #2, #5) | APPROVED (A-003, 2026-11-13) and FROZEN as 9 definition anchors under `YangMillsGlobal/Frozen/Setting/` (candidate sha256 `3839a14d…c25b`) |
 | Layer 2 (#3: distributions, 𝒞^α_x for α < 0, C⁰_t, right limits, L^∞_loc, two-form norm) | APPROVED (A-004, 2026-11-13) and FROZEN as 16 definition anchors under `YangMillsGlobal/Frozen/Analysis/` + `Frozen/Setting/TwoFormNorm.lean` (candidate sha256 `b44b2b51…58b6`) |
+| Layer 3 (#9: the pathwise noise; design decisions R-018) | APPROVED (A-005, 2026-11-13) and FROZEN as 3 definition anchors under `YangMillsGlobal/Frozen/Noise/` (`NoiseSpace`, `IsCylindricalWiener`, `shiftNoise`; candidate sha256 `927d1ea2…ffec`) |
 
 ## Decisions needed from the author
 
