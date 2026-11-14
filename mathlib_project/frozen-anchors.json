@@ -1055,6 +1055,220 @@
       ],
       "state": "SEALED",
       "full_file_sha256": "a97a1976b65e27666247b42eb2a63e8bd850ade5c977e7ee217303047a2f0eb1"
+    },
+    {
+      "id": "holderNormLtOne_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-14",
+        "approval_ref": "formalization/RULINGS.md#A-006",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:3414-3415"
+      },
+      "contract": {
+        "id": "def:Holder-space#norm-positive-lt-one",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Analysis/HolderNormLtOne.lean",
+      "export": "YangMillsGlobal.holderNormLtOne",
+      "split_policy": {
+        "source_group": "def:Holder-space#norm-positive-lt-one",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-006"
+      },
+      "abi_sha256": "f49876a8191ed877527ca4a289ed167edf56f69a58c4152d43583e8825347181",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        }
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "ecb57654cdb840e4bb194d6784bc139e964f0188010e60eb03a9a4c007f8d1ca"
+    },
+    {
+      "id": "littleHolderSpaceLtOne_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-14",
+        "approval_ref": "formalization/RULINGS.md#A-006",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:3414-3415"
+      },
+      "contract": {
+        "id": "def:Holder-space#space-positive-lt-one",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Analysis/LittleHolderSpaceLtOne.lean",
+      "export": "YangMillsGlobal.littleHolderSpaceLtOne",
+      "split_policy": {
+        "source_group": "def:Holder-space#space-positive-lt-one",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-006"
+      },
+      "abi_sha256": "1724f27b5dc1653e136a44b7b4e5d669808da42cd560201da173556831dd04c2",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HolderNormLtOne.lean",
+          "sha256": "ecb57654cdb840e4bb194d6784bc139e964f0188010e60eb03a9a4c007f8d1ca"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean",
+          "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"
+        }
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "368d09ae87367dea746f46043e8e9265006b45614395dfc02ffe4b9726a65045"
+    },
+    {
+      "id": "gaugeMatrix_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-14",
+        "approval_ref": "formalization/RULINGS.md#A-006",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:1066-1067"
+      },
+      "contract": {
+        "id": "intro:def-CG#matrix",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Gauge/GaugeMatrix.lean",
+      "export": "YangMillsGlobal.gaugeMatrix",
+      "split_policy": {
+        "source_group": "intro:def-CG#matrix",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-006"
+      },
+      "abi_sha256": "a6df555411b939ff84537ba5070d7fdcd50e9ff2ed1968a417afe0445a84bd2a",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean",
+          "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"
+        }
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "9e6af846740bacd7f702440af5536d55ee5735cc3683af80ffb86ca268310994"
+    },
+    {
+      "id": "isSmoothGauge_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-14",
+        "approval_ref": "formalization/RULINGS.md#A-006",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:1066-1067"
+      },
+      "contract": {
+        "id": "intro:def-CG#smooth",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Gauge/IsSmoothGauge.lean",
+      "export": "YangMillsGlobal.IsSmoothGauge",
+      "split_policy": {
+        "source_group": "intro:def-CG#smooth",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-006"
+      },
+      "abi_sha256": "23236557e08b5a4ad0a999aa7e0c06d6193b433421ecd0a841acf06efed7fee3",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/GaugeMatrix.lean",
+          "sha256": "9e6af846740bacd7f702440af5536d55ee5735cc3683af80ffb86ca268310994"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean",
+          "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean",
+          "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"
+        }
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "4283f489f3f6caa0fc12459e0ac6137e34a5523874c830cfadde99889746a1a5"
+    },
+    {
+      "id": "isHolderGauge_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-14",
+        "approval_ref": "formalization/RULINGS.md#A-006",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:1066-1067"
+      },
+      "contract": {
+        "id": "intro:def-CG#holder-lt-one",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Gauge/IsHolderGauge.lean",
+      "export": "YangMillsGlobal.IsHolderGauge",
+      "split_policy": {
+        "source_group": "intro:def-CG#holder-lt-one",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-006"
+      },
+      "abi_sha256": "37e41c5ae9277674f44f27f36009b20c72e3dbce7dfef8bd098877ed080ce546",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HolderNormLtOne.lean",
+          "sha256": "ecb57654cdb840e4bb194d6784bc139e964f0188010e60eb03a9a4c007f8d1ca"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/GaugeMatrix.lean",
+          "sha256": "9e6af846740bacd7f702440af5536d55ee5735cc3683af80ffb86ca268310994"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsSmoothGauge.lean",
+          "sha256": "4283f489f3f6caa0fc12459e0ac6137e34a5523874c830cfadde99889746a1a5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean",
+          "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean",
+          "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"
+        }
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "50e6f3a8c4e1c85355801e0c0f00671c5c3f0502783070b968a95de5ba1b2ba5"
     }
   ]
 }

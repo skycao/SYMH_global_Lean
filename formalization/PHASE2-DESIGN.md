@@ -55,6 +55,7 @@ The soft and hard theorems are proved together (L15366–15369) from
 | Layer 1 (#1, #2, #5) | APPROVED (A-003, 2026-11-13) and FROZEN as 9 definition anchors under `YangMillsGlobal/Frozen/Setting/` (candidate sha256 `3839a14d…c25b`) |
 | Layer 2 (#3: distributions, 𝒞^α_x for α < 0, C⁰_t, right limits, L^∞_loc, two-form norm) | APPROVED (A-004, 2026-11-13) and FROZEN as 16 definition anchors under `YangMillsGlobal/Frozen/Analysis/` + `Frozen/Setting/TwoFormNorm.lean` (candidate sha256 `b44b2b51…58b6`) |
 | Layer 3 (#9: the pathwise noise; design decisions R-018) | APPROVED (A-005, 2026-11-13) and FROZEN as 3 definition anchors under `YangMillsGlobal/Frozen/Noise/` (`NoiseSpace`, `IsCylindricalWiener`, `shiftNoise`; candidate sha256 `927d1ea2…ffec`) |
+| Layer 4a (#4, regularity and gauge-group predicates only) | APPROVED (A-006, 2026-11-14; GitHub trace in issue #9) and FROZEN as 5 definition anchors: `holderNormLtOne`, `littleHolderSpaceLtOne`, `gaugeMatrix`, `IsSmoothGauge`, `IsHolderGauge`; candidate sha256 `6c38d6ab…8f4e`. Original candidate independently audited PASS WITH NOTES; only the two identifier renamings followed, mechanically checked and re-elaborated. Covers 0 < α < 1 for the norm/space and 1/2 < α < 1 for gauge membership. Endpoint α=1, Ad and rough action deferred; see `source-notes/layer4-gauge.md`. |
 
 ## Decisions needed from the author
 

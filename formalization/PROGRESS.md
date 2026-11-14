@@ -35,7 +35,120 @@ Layer 3 (approval A-005, pre-approval audit `audits/2026-11-13-preapproval-layer
 2026-11-13 under `Frozen/Noise/`: `NoiseSpace` (L8214, `local:notation-Y-valued-objects`),
 `IsCylindricalWiener` (L1016–1018, L1108, L9252–9259), `shiftNoise` (L13657–13662).
 
+Layer 4a (approval A-006, pre-approval audit `audits/2026-11-13-preapproval-layer4a.md`;
+requested renamings mechanically checked), frozen locally 2026-11-14: `holderNormLtOne`,
+`littleHolderSpaceLtOne` under `Frozen/Analysis/` (L3414–3415, 0 < α < 1), `gaugeMatrix`,
+`IsSmoothGauge`, `IsHolderGauge` under `Frozen/Gauge/` (L1066–1067, gauge predicate for
+1/2 < α < 1). All five are whole-file SEALED definition anchors; layer 4's α=1 endpoint,
+Ad, rough action and gauge equivalence remain deferred. Landing gate and fresh full kernel
+replay passed (details below); landing was subsequently authorized.
+
 ## Integration log
+
+### 2026-11-14 — session 5 (cont.): layer-4a landing authorized
+
+- Sky Cao requested "can you merge?", authorizing commit, push, PR and merge of the verified
+  layer-4a work on `formalization/layer4-gauge`. Remote `main` still matches the branch base
+  `0d89be6`; no intervening integration changes.
+- The production Lean files and manifest are unchanged from the successful `CHECK-ALL OK`
+  and fresh `KERNEL-REPLAY OK` runs recorded below. Only records have been updated afterward.
+  The final PR records these results and the exact source commit. Merge outcome is recorded
+  in the next session under `CONTRIBUTING.md` §4.
+
+### 2026-11-14 — session 5 (cont.): A-006 GitHub trace posted; layer 4a frozen
+
+- With explicit authorization ("Yes, please go ahead"), created
+  [issue #9](https://github.com/skycao/SYMH_global_Lean/issues/9) containing the exact candidate
+  and posted [the approval comment](https://github.com/skycao/SYMH_global_Lean/issues/9#issuecomment-6878581154).
+  API responses confirm both authors `skycao`; the issue's extracted candidate matches the local
+  candidate byte-for-byte. A-006 now satisfies R-017 and `CONTRIBUTING.md` §1.1.
+- Froze five definition anchors, one module each, with declaration blocks and shared variables
+  verbatim from the approved candidate. Reduction check reproduces sha256
+  `6c38d6ab7135f145220eee49334fa6c240fc050e5068ad4cbcdba0c49fb58f4e`.
+  Imports narrowed using `#min_imports in` and targeted builds; selected the explicit
+  `Matrix.Norms.Elementwise` scope in the two regularity predicates that need a matrix norm.
+- All five targeted modules build. ABI hashes computed twice, identical. MacOS sandbox
+  `nice` priority warning enters the hasher's captured output and changes its hash; confirmed
+  on existing `NoiseSpace` (sandbox hash differs, outside-sandbox hash matches the manifest).
+  Used approved outside-sandbox hashing and landing gate; no checker changes or hash rebasing.
+- Manifest adds five whole-file SEALED definition anchors with transitive frozen dependency
+  closures. Root re-exports all five. Updated graph manifest hash to
+  `d4a5a1a831cd3dfab86c1f0545fe4833456265c1594f947254158d847bedb813`;
+  `formalization/tools/lint_graph.sh --reviewed --check`: exit 0.
+- Full landing gate → CHECK-ALL OK: FORBIDDEN-LINT OK (52 files); module check PASS
+  (47 tracked + 5 untracked Lean files); FROZEN-ANCHOR GUARD OK; library build successful;
+  AXIOM-AUDIT OK (standard axioms only, including all five new definitions);
+  KERNEL-REPLAY OK (49 per-module runs). `scripts/kernel_replay.sh --full` → KERNEL-REPLAY OK:
+  one fresh replay of `YangMillsGlobal` covers all 50 project modules.
+- No commit or push authorized or performed. Existing frozen declarations unchanged.
+- Runtime context from Sky Cao: "the long run time has to do with my home machine vs my
+  office machine, my home machine is a 2017 mac with 16gb ram". Updated handoff machine
+  notes; office-machine runtime estimates do not apply to this run.
+
+    DRAFT_ANCHORS: 0
+    UNREGISTERED_SORRIES: 0
+    DRAFT_IMPORT_VIOLATIONS: 0
+    SEALED_THIS_TURN: 5
+
+### 2026-11-14 — session 5 (cont.): layer-4a chat approval received; GitHub trace pending
+
+- After the exact-text walkthrough and requested renaming, Sky Cao: "Ok, I approve".
+  Rechecked authenticated account `skycao` and candidate sha256
+  `6c38d6ab7135f145220eee49334fa6c240fc050e5068ad4cbcdba0c49fb58f4e`.
+- Recorded receipt of chat approval and reserved A-006 in `RULINGS.md`. R-017 and
+  `CONTRIBUTING.md` §1.1 still require a GitHub trace from the approver's account before
+  completing the approval record and freezing. No open PR or existing issue is available.
+- Prepared a concrete issue body containing the exact candidate and a separate comment
+  quoting the approval, in git-ignored `candidates/Layer4a-approval-issue.txt` and
+  `candidates/Layer4a-approval-comment.txt`. Awaiting explicit authorization to post them.
+- No freeze, manifest edit, production Lean change, external message, commit or push.
+
+### 2026-11-14 — session 5 (cont.): layer-4a names clarified
+
+- At Sky Cao's request ("please do the renaming"), renamed the UNAPPROVED candidate's
+  `posHolderNorm` to `holderNormLtOne` and `posHolderSpace` to `littleHolderSpaceLtOne`,
+  including all candidate references. A mechanical comparison verified these two identifier
+  substitutions are the only changes to the candidate text.
+- New candidate sha256:
+  `6c38d6ab7135f145220eee49334fa6c240fc050e5068ad4cbcdba0c49fb58f4e`.
+  Renamed candidate elaborated with `nice -n 5 lake env lean <scratch file>` (exit 0).
+  Updated current records and added an orchestrator addendum to the original independent audit;
+  its original hash/report remains intact. No new independent audit claimed.
+- This is a naming request, not exact-text approval. Frozen files, manifest and production
+  Lean files remain unchanged; no freeze, commit or push performed.
+
+### 2026-11-13 — session 5: layer 3 landing confirmed; layer 4a drafted and audited
+
+- Sky Cao designated this session orchestrator and asked it to continue. Verified authenticated
+  GitHub account `skycao`. Started from clean `main` at `0d89be6`: layer 3 is already merged
+  through PR #8 (freeze commit `bdf1203`). Updated the handoff's stale pending-merge note.
+- Work branch: `formalization/layer4-gauge`. No commit, push or external message authorized
+  or performed this session. Frozen files and manifest unchanged.
+- Pinned source sha256 matches `AGENTS.md`. Source inspection and proposed layer-4 split
+  recorded in `source-notes/layer4-gauge.md`.
+- UNAPPROVED candidate `formalization/candidates/Layer4a.lean.txt` (git-ignored), sha256
+  `d147f1281fa8aec93fc1a28dc14f30bbb2ef02e5e4308a6011a9775c8971401f`:
+  `posHolderNorm`, `posHolderSpace`, `gaugeMatrix`, `IsSmoothGauge`, `IsHolderGauge`.
+  Scope: 0 < α < 1 for the norm/space; 1/2 < α < 1 for the gauge group. This covers
+  α=1−κ for the two target theorems with 0 < κ < 1/2. The α=1 endpoint, Ad, rough action
+  and gauge equivalence are deferred. No new ruling or exact-text approval recorded.
+- Candidate elaborated with `nice -n 5 lake env lean <scratch file>` (exit 0). Explicit
+  `Mathlib.Analysis.Matrix.Normed` import and `Matrix.Norms.Elementwise` scope provide the
+  matrix norm instance. Independent frontier audit: PASS WITH NOTES, no blocking findings
+  (`audits/2026-11-13-preapproval-layer4a.md`). Auditor independently elaborated unchanged
+  text and checked guards, genuine Hölder finiteness, constants/nonemptiness, n=0, implicit
+  parameters, and standard axioms only for all five declarations.
+- Additional scratch feasibility check: conjugation preserves `LinearMap.range S.ι`, derived
+  from `mem_range_ι` and matrix-exponential conjugacy; elaboration exit 0 and standard axioms
+  only. No production helper added; proof route recorded in `source-notes/layer4-gauge.md`.
+- Changes are records and a git-ignored review candidate; no production Lean changes.
+  Full landing/seal gates have not been rerun for this draft. Next: obtain exact-text approval
+  before freezing layer 4a, then continue Ad and the rough gauge action.
+
+    DRAFT_ANCHORS: 0
+    UNREGISTERED_SORRIES: 0
+    DRAFT_IMPORT_VIOLATIONS: 0
+    SEALED_THIS_TURN: 0
 
 ### 2026-11-10 — session 1: infrastructure + pilot proposal (no landing)
 
