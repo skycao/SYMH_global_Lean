@@ -69,6 +69,11 @@ records the change in `HANDOFF.md`, and one orchestrator is active at a time.
 - **Model tiers:** "Sonnet" means searches and routine proofs, "Opus" (or another frontier model)
   means hard mathematics, statement audits and reviews. With a non-Claude agent, use the
   comparable tier.
+- **Where tasks live:** issue #11 is the index of Phase 2 work. Each work stream has a tracking
+  issue (label `tracking`, plus `stream:A` … `stream:E`) with its scope, dependencies and status,
+  which only the orchestrator updates. Concrete tasks are separate issues nested under their
+  stream as sub-issues, opened by the orchestrator when someone is about to start them. Ask for
+  work on the stream's tracking issue.
 - **Claim** an issue by assigning yourself before starting, so no two people work on the same
   thing.
 - **Questions** about the mathematics or the meaning of a statement go to the paper's authors, as
@@ -125,6 +130,9 @@ it. Re-verifying means:
 
 Do not merge a PR that fails any of these, or whose report is missing. A PR opened by the
 orchestrator that records `CHECK-ALL OK` for its final commit may be merged directly.
+
+After a merge, whoever merged deletes the merged branch, on GitHub and locally (standard process
+since 2026-11-16; only branches already merged into `main`).
 
 After a merge, the orchestrator records the result in `PROGRESS.md` (and `audits/` for reviews)
 in its next session. Workers do not update the records themselves, so that the records keep a

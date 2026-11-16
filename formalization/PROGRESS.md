@@ -53,6 +53,18 @@ definition anchors; the two ∃! theorems above are `DRAFT_SORRY`, with empty qu
 
 ## Integration log
 
+### 2026-11-16 — session 7 (cont.): PR #15 merged; GitHub coordination by stream (branch `formalization/stream-a-heat`)
+
+- PR #15 merged as `f5ee94b`; merged branch `formalization/roadmap-update` deleted. Sky Cao made
+  deleting merged branches standard process ("yes, I would like to make it standard process");
+  recorded in `CONTRIBUTING.md` §4.
+- At "Yes, please go ahead with all of this": labels `stream:A`…`stream:E` and `tracking`;
+  tracking issues A #16, B #17, C #18, D #19, E #20 (scope, source ranges, dependencies, status),
+  nested under #11 as sub-issues; #11 retitled and rewritten as the index (its roadmap text is in
+  its edit history and in `ROADMAP.md`); Stream A task issues #21 (source notes and Mathlib
+  search, full brief with HARD RULES) and #22 (draft of the heat-kernel/propagator layer),
+  assigned to `skycao` and nested under #16. All posted as `skycao`. `CONTRIBUTING.md` §2
+  (where tasks live), `ROADMAP.md` and `HANDOFF.md` updated.
 ### 2026-11-16 — session 7 (cont.): PR #14 merged; roadmap and release checklist (branch `formalization/roadmap-update`)
 
 - PR #14 (R-019) merged as `e2328c8` (merge of `55fcc5a`); local `main` fast-forwarded and
