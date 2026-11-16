@@ -35,8 +35,14 @@ implemented and landed via PR #14.**
   under #11; task issues nested under their stream (Stream A: #21 source notes, #22 draft, both
   assigned to `skycao`). Only the orchestrator updates tracking-issue status. Merged branches
   are deleted after every merge without asking (Sky Cao, standard process; `CONTRIBUTING.md` §4).
-- **Next:** (1) Stream A on branch `formalization/stream-a-heat`: #21, then #22 (heat kernels
-  𝔭_B, 𝔮_B and propagators; the critical path). (2) The ∃! proofs can be briefed to workers (needs: product
+- Stream A #21 done locally: `formalization/source-notes/stream-a-heat.md`; Sky Cao's answers to
+  its questions are ruling R-021 (propagators relative to the given flow B; u(0) = u₀ in 𝒞^{−κ};
+  weighted bounds and C⁰_t𝒞^{−κ} allowed in the solution class; ∃! on the domain; kernels need
+  B only on [s,t], s = 0 not needed; noise integrals pathwise; joint smoothness on {s<t};
+  Δ_{B(t)} componentwise, (F_Bψ)_i = Σ act(F_iℓ)ψ_ℓ). Landed in PR #24 (closes #21); R-021
+  trace on PR #24.
+- **Next:** (1) Stream A #22: draft the heat-kernel and propagator layer per R-021 (design
+  options §6 of the notes). (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
   smooth g, ρ Lipschitz on G for the Higgs case — see the layer-4b audit notes); first a source
   graph slice for them. (3) Next definition layer per `ROADMAP.md` / issue #11: heat
