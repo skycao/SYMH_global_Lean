@@ -53,6 +53,44 @@ definition anchors; the two ∃! theorems above are `DRAFT_SORRY`, with empty qu
 
 ## Integration log
 
+### 2026-11-16 — session 7 (cont.): PR #13 merged; replay policy R-019 (branch `formalization/replay-policy`)
+
+- With Sky Cao's go-ahead ("Please merge and delete the temporary probe"), PR #13 merged as
+  `a6fcc04` (merge of `7cb418d`, the tree that passed CHECK-ALL OK and the full replay); local
+  `main` fast-forwarded and byte-identical to `7cb418d`. At "Please delete all four", deleted the
+  merged branches `formalization/layer3-noise`, `layer4-gauge`, `parallel-roadmap`,
+  `layer4b-gauge` (remote and local).
+- Replay cost: the layer-4b `--full` took over 10 min (5 `--fresh` runs, 4 of them for the
+  DRAFT anchors and providers outside the root closure). After a discussion of options (a),
+  (a′), (b), (c), Sky Cao approved (a′)+(b) with two guard rules; the first implementation
+  (hash of the dependency `.olean`s, per-machine record) was measured and audited.
+  Measurements: one per-module `leanchecker` run ≈ 5 s (it reloads the whole Mathlib
+  environment); several modules in one process segfault (rc 139, prefix or explicit list);
+  parallel processes gave no speed-up (system-time bound); one fresh root replay ≈ 4 min. So
+  (b)'s fallback (per-module replay of all root-closure modules) was slower than the fresh
+  replay. Independent audit of the first implementation: FAIL (2 blocking, 3 should-fix,
+  `audits/2026-11-16-replay-policy.md`). Sky Cao then approved (a′) without (b).
+- Implemented (R-019): `scripts/kernel_replay.sh` runs the guard, requires a current build
+  (`lake build --no-build`), takes the root closure from Lean (`scripts/root_closure.py`,
+  `header.moduleNames`; 53 project + 4966 external modules, matching an independent check),
+  runs ONE `leanchecker --fresh YangMillsGlobal` and per-module replays of the modules outside
+  the closure; `--full` is an alias. Guard (`check_frozen_anchors.py`): every SEALED anchor in
+  the root closure; DRAFT anchors import only their provider (plain `import`), root-closure
+  project modules and external modules the closure imports directly; one import per line in
+  every project file; root module holds only `module`/imports/comments.
+  `scripts/test_guards.py` → GUARD-TESTS OK (44 cases; draft baseline now adds the draft's
+  Mathlib imports to the root, per the new freeze recipe). Docs: `AGENTS.md` landing gate,
+  `ONBOARDING.md`, `HANDOFF.md` playbook.
+- Re-audit (same auditor): PASS WITH NOTES. Fixed its should-fix: `root_closure.py` also fails
+  unless every SEALED anchor is in Lean's closure (a crafted raw string could fool the guard's
+  lexical import reading); negative test with a manifest copy → exit 1. Notes addressed
+  (leftover `.kernel-replay/` deleted, HANDOFF, audit record). Final gate: `check_all.sh` →
+  CHECK-ALL OK in 4 min 8 s (`ROOT-CLOSURE OK 53 project modules, 4966 external; all 38 SEALED
+  anchors inside`; 1 fresh + 4 per-module replays). GUARD-TESTS OK (44 cases).
+- At "Yes, please do 1, 2, and 3": committed `4ec5aa9`, opened PR #14, posted the R-019 trace
+  [comment as `skycao`](https://github.com/skycao/SYMH_global_Lean/pull/14#issuecomment-6924893169),
+  recorded it (records-only follow-up commit; the Lean tree and scripts are identical to the
+  tree that passed CHECK-ALL OK), and merged.
 ### 2026-11-16 — session 7 (Claude orchestrator, work machine): layer 4b approved (A-007) and frozen
 
 - Work machine (16 cores / 64 GB). Recovered the candidate from the PR #13 description:

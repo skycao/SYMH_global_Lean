@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,8 @@ F = "YangMillsGlobal/Frozen/Prelim/Gronwall.lean"
 P = "YangMillsGlobal/Proofs/Prelim/Gronwall.lean"
 E = "YangMillsGlobal.Proofs.gronwall"
 ARGS = "T f a b hf_nonneg ha_nonneg hb_nonneg ha hf hb h"
+IMPORT = re.compile(r"(?m)^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*$")
+ROOT_IMPORT = "public import YangMillsGlobal.Frozen.Prelim.Gronwall\n"
 
 
 def copy(draft: bool = True) -> Path:
@@ -47,9 +50,13 @@ def copy(draft: bool = True) -> Path:
         manifest = json.loads((d / "frozen-anchors.json").read_text())
         manifest["anchors"][0]["state"] = "DRAFT_SORRY"
         (d / "frozen-anchors.json").write_text(json.dumps(manifest))
+        # A draft may not be imported by the root; per the R-019 freeze recipe the root imports
+        # the draft statement's external (Mathlib) imports instead.
+        external = "".join(f"public import {m}\n" for m in IMPORT.findall((d / F).read_text(encoding="utf-8"))
+                           if not m.startswith("YangMillsGlobal."))
         root = (d / "YangMillsGlobal.lean").read_text(encoding="utf-8")
-        (d / "YangMillsGlobal.lean").write_text(  # a draft may not be imported by the root
-            root.replace("public import YangMillsGlobal.Frozen.Prelim.Gronwall\n", ""), encoding="utf-8")
+        (d / "YangMillsGlobal.lean").write_text(
+            root.replace("public import YangMillsGlobal.Frozen.Prelim.Gronwall\n", external), encoding="utf-8")
     return d
 
 
@@ -79,13 +86,32 @@ def write(path: str, text: str) -> Callable[[Path], None]:
 
 
 def seal(body: str) -> Callable[[Path], None]:
+    """Seal the draft and, as the seal recipe requires, re-export it from the root."""
     def go(d: Path) -> None:
         edit(F, "  by sorry\n", "  " + body + "\n")(d)
         edit(P, "namespace YangMillsGlobal.Proofs\n", "namespace YangMillsGlobal.Proofs\n\ntheorem gronwall : True := trivial\n")(d)
+        edit("YangMillsGlobal.lean", "module\n", "module\n\n" + ROOT_IMPORT)(d)
         manifest = json.loads((d / "frozen-anchors.json").read_text())
         manifest["anchors"][0]["state"] = "SEALED"
         (d / "frozen-anchors.json").write_text(json.dumps(manifest))
     return go
+
+
+def reprefix(d: Path) -> None:
+    """Record the edited draft's new prefix hash (simulates an approved successor statement),
+    so that a case exercises the root-closure rules rather than plain prefix drift."""
+    text = (d / F).read_text(encoding="utf-8")
+    start = text.index("\n", text.index("FROZEN_ANCHOR_PROOF_BEGIN")) + 1
+    manifest = json.loads((d / "frozen-anchors.json").read_text())
+    manifest["anchors"][0]["prefix_sha256"] = hashlib.sha256(text[:start].encode("utf-8")).hexdigest()
+    (d / "frozen-anchors.json").write_text(json.dumps(manifest))
+
+
+GI = "import YangMillsGlobal.Proofs.Prelim.Gronwall\n"
+
+
+def draft_import(module: str) -> Callable[[Path], None]:
+    return both(edit(F, GI, f"public import {module}\n" + GI), reprefix)
 
 
 T2 = "YangMillsGlobal/Frozen/Setting/Torus2.lean"
@@ -157,6 +183,21 @@ CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
     ("defn: empty companion list", False, anchor_edit("torus2_v1", lambda a: a.update(companion_instances=[]))),
     ("defn: companion on theorem anchor", False, anchor_edit("supermartingale_Z_bound_v1", lambda a: a.update(companion_instances=["YangMillsGlobal.fact_two_pi_pos"]))),
     ("defn: closure hash drift", False, anchor_edit("isYMFlowOn_v1", lambda a: a["definition_closure"][0].update(sha256="0" * 64))),
+    # Root closure (YangMillsGlobal patch 2026-11-16, R-019).
+    ("root: sealed but not imported by root", False, both(seal(f"by exact {E} {ARGS}"), edit("YangMillsGlobal.lean", ROOT_IMPORT, ""))),
+    ("root: draft imports root-closure frozen module", True, draft_import("YangMillsGlobal.Frozen.Setting.Torus2")),
+    ("root: draft imports Mathlib outside root", False, draft_import("Mathlib.NumberTheory.FLT.Four")),
+    ("root: same, Mathlib added to root", True, both(draft_import("Mathlib.NumberTheory.FLT.Four"),
+                                                     edit("YangMillsGlobal.lean", "module\n", "module\n\npublic import Mathlib.NumberTheory.FLT.Four\n"))),
+    ("root: draft imports helper outside root", False, both(write("YangMillsGlobal/Helper.lean", "module\n"), draft_import("YangMillsGlobal.Helper"))),
+    ("root: draft's Mathlib import dropped from root", False, edit("YangMillsGlobal.lean", "public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp\n", "")),
+    ("root: root module missing", False, lambda d: (d / "YangMillsGlobal.lean").unlink()),
+    ("root: sealed definition not imported by root", False, edit("YangMillsGlobal.lean", "public import YangMillsGlobal.Frozen.Setting.TwoFormNorm\n", "")),
+    ("root: draft imports its provider publicly", False, both(edit(F, GI, "public " + GI), reprefix)),
+    ("root: declaration in root module", False, edit("YangMillsGlobal.lean", "module\n", "module\n\ndef extra : Nat := 0\n")),
+    ("imports: two on one line in draft", False, both(edit(F, GI, "public import YangMillsGlobal.Frozen.Setting.Torus2 public import Mathlib.NumberTheory.FLT.Four\n" + GI), reprefix)),
+    ("imports: two on one line elsewhere", False, write("YangMillsGlobal/Helper.lean", "module\n\nimport Mathlib.Logic.Basic import Mathlib.Order.Basic\n")),
+    ("imports: one per line elsewhere", True, write("YangMillsGlobal/Helper.lean", "module\n\nimport Mathlib.Logic.Basic\nimport Mathlib.Order.Basic\n")),
 ]
 
 

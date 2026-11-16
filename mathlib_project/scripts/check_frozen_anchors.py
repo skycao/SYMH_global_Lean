@@ -64,9 +64,11 @@ def has_module_header(text: str) -> bool:
 
 
 class Guard:
-    def __init__(self, root: Path, allow_non_module: bool = False) -> None:
+    def __init__(self, root: Path, allow_non_module: bool = False,
+                 root_module: str = "YangMillsGlobal") -> None:
         self.root = root.resolve()
         self.allow_non_module = allow_non_module
+        self.root_module = root_module
         self.errors: list[str] = []
         self.allowed_sorry: dict[Path, set[tuple[int, int]]] = {}
 
@@ -260,6 +262,8 @@ class Guard:
         self.check_split_groups(anchors)
         self.check_import_graph(modules, parsed)
         self.check_draft_quarantine(parsed)
+        self.check_import_lines()
+        self.check_root_closure(parsed)
         self.check_all_sorries()
         self.check_forbidden_axioms_constants()
 
@@ -636,6 +640,54 @@ class Guard:
                     if provider_token.search(code):
                         self.fail(f"{anchor['id']}: DRAFT provider export used outside its provider and frozen anchor: {path.relative_to(self.root)}")
 
+    def check_root_closure(self, parsed: list[tuple[dict[str, Any], Path, Path | None]]) -> None:
+        """YangMillsGlobal patch (2026-11-16, ruling R-019): the root module's import closure.
+
+        `scripts/kernel_replay.sh --full` runs its only `--fresh` replay on the root closure.
+        Rule 1: every SEALED anchor (theorem or definition) lies in the root closure (a sealed
+        theorem's provider then does too, since the frozen prefix imports it). Rule 2: a
+        DRAFT_SORRY theorem anchor imports only its own provider (by a plain, non-`public`,
+        non-`meta` import, so the statement cannot see the provider's imports), project
+        modules in the root closure, and external modules that the root closure imports
+        directly, so the meaning of an approved draft statement rests only on files covered
+        by the fresh replay. The root module itself holds only `module`, imports and comments.
+        """
+        root_path = self.root / (self.root_module.replace(".", "/") + ".lean")
+        if not root_path.is_file():
+            self.fail(f"root module {self.root_module}: missing file {root_path.relative_to(self.root)}")
+            return
+        for line in self.code_mask(self.read_utf8(root_path)).splitlines():
+            if line.strip() and line.strip() != "module" and not IMPORT.fullmatch(line):
+                self.fail(f"root module {self.root_module}: only `module`, imports and comments are allowed: {line.strip()[:60]}")
+                break
+        modules, graph = self.project_module_graph()
+        reach: set[str] = set()
+        todo = [self.root_module]
+        while todo:
+            current = todo.pop()
+            if current in reach:
+                continue
+            reach.add(current)
+            todo.extend(graph.get(current, ()))
+        direct_external = {imp for module in reach if module in modules
+                           for imp in self.imports(modules[module]) if imp not in modules}
+        for anchor, frozen, _implementation in parsed:
+            module = self.module_name(frozen)
+            if anchor.get("state") == "SEALED" and module not in reach:
+                self.fail(f"{anchor['id']}: SEALED anchor is outside the root closure of {self.root_module}")
+            if anchor.get("kind") == "theorem" and anchor.get("state") == "DRAFT_SORRY":
+                implementation = anchor.get("implementation")
+                provider = implementation.get("module") if isinstance(implementation, dict) else None
+                masked = self.code_mask(self.read_utf8(frozen))
+                plain = re.compile(r"(?m)^\s*import\s+" + re.escape(str(provider)) + r"\s*$")
+                if provider and len(plain.findall(masked)) != sum(1 for imp in IMPORT.findall(masked) if imp == provider):
+                    self.fail(f"{anchor['id']}: DRAFT_SORRY anchor must import its provider {provider} by a plain `import`")
+                for imp in sorted(self.imports(frozen)):
+                    if imp == provider or imp in reach or (imp not in modules and imp in direct_external):
+                        continue
+                    self.fail(f"{anchor['id']}: DRAFT_SORRY anchor imports {imp}, which is not in the root"
+                              f" closure of {self.root_module} (add external imports to the root module)")
+
     def comparator_challenges(self) -> set[Path]:
         """The Challenge file named by the `challenge_module` of each tracked `comparator.json`.
 
@@ -670,6 +722,20 @@ class Guard:
             found.add(path)
         return found
 
+    def check_import_lines(self) -> None:
+        """YangMillsGlobal patch (2026-11-16, R-019): one import per line.
+
+        Lean accepts several imports on one header line, which the line-based `IMPORT`
+        regex (used by the quarantine and root-closure rules) would not see. Every
+        `import` keyword outside comments and strings must belong to an `IMPORT` line.
+        """
+        keyword = re.compile(r"(?<![\w.'«])import(?![\w.'!?»])")
+        for path in self.project_files():
+            code = self.code_mask(self.read_utf8(path))
+            if len(keyword.findall(code)) != len(IMPORT.findall(code)):
+                self.fail(f"{path.relative_to(self.root)}: every import must stand on its own line"
+                          " (`[public] [meta] import [all] Module`)")
+
     def check_all_sorries(self) -> None:
         challenges = self.comparator_challenges()
         for path in self.project_files():
@@ -695,13 +761,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--allow-non-module", action="store_true",
                         help="accept non-module frozen files; only for a legacy repository awaiting its module port")
+    parser.add_argument("--root-module", default="YangMillsGlobal",
+                        help="the library root whose import closure the full kernel replay covers (R-019)")
     args = parser.parse_args(argv)
     try:
         data = json.loads(args.manifest.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         print(f"FROZEN-ANCHOR GUARD FAILED: cannot read manifest: {exc}", file=sys.stderr)
         return 2
-    guard = Guard(args.root, allow_non_module=args.allow_non_module)
+    guard = Guard(args.root, allow_non_module=args.allow_non_module, root_module=args.root_module)
     guard.check(data)
     if guard.errors:
         print("FROZEN-ANCHOR GUARD FAILED:", file=sys.stderr)

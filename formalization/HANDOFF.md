@@ -5,9 +5,9 @@ Updated: 2026-11-16, session 7 (Claude orchestrator, work machine). Read togethe
 `formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
 **Orchestrator: Claude, designated by Sky Cao on 2026-11-14. Layers 1–3 and layer 4a
 are approved, frozen and merged on `main` (layer 4a: PR #10, merge commit `8386976`).
-Layer 4b (the gauge action) is approved (A-007, 2026-11-16) and frozen on branch
-`formalization/layer4b-gauge` (PR #13); committed and pushed with Sky Cao's go-ahead, merge
-pending.**
+Layer 4b (the gauge action) is approved (A-007), frozen and merged (PR #13, `a6fcc04`).
+Verification policy R-019 (one fresh replay of the root closure in every landing gate) is
+implemented and landed via PR #14.**
 
 ## Current state (session 7) — READ THIS FIRST
 
@@ -19,14 +19,17 @@ pending.**
   `existsUnique_isGaugeActionHiggs_v1` (FROZEN_UNPROVED; providers under `Proofs/Gauge/` are
   empty and quarantined; never import the anchors or providers elsewhere). Reduction check OK,
   CHECK-ALL OK, `kernel_replay.sh --full` KERNEL-REPLAY OK; details in `PROGRESS.md` (session 7).
-- Open question for Sky Cao (replay cost): `--full` re-checks the whole Mathlib closure once for
-  the root and once more per module outside the root (every DRAFT anchor and provider). Proposed:
-  (a) per-module replay for quarantined drafts/providers in `--full`; (b) one fresh Mathlib check
-  per machine and pinned Mathlib, recorded as a hash of the loaded Mathlib `.olean`s, re-run only
-  when the hash changes or before public release; (c) `--full` required for theorem seals only,
-  not definition/DRAFT freezes. Needs a ruling before changing `scripts/kernel_replay.sh`.
-- **Next:** (1) merge PR #13 per `CONTRIBUTING.md` §4 when Sky Cao says so (committed, pushed,
-  marked ready on 2026-11-16). (2) The ∃! proofs can be briefed to workers (needs: product
+  Merged in PR #13; merged branches deleted (only `main` remains besides the current branch).
+- R-019 (replay policy): `scripts/check_all.sh`'s kernel replay is now ONE `leanchecker --fresh`
+  replay of the root closure (from Lean, `scripts/root_closure.py`) plus per-module replays of the
+  modules outside it; `--full` is an alias. New guard rules: every SEALED anchor in the root
+  closure; DRAFT anchors import only their provider (plain `import`) and root-closure modules (add
+  a draft statement's Mathlib imports to the root); one import per line; root module only
+  imports. Gate ~4 min. Option (b) (hash-skipping) was withdrawn after measurement; see R-019 and
+  `audits/2026-11-16-replay-policy.md`. R-019 trace: PR #14 comment by `skycao`; merged with
+  Sky Cao's go-ahead ("Yes, please do 1, 2, and 3").
+- **Next:** (1) record the PR #14 merge commit in `PROGRESS.md` at the start of the next unit of
+  work. (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
   smooth g, ρ Lipschitz on G for the Higgs case — see the layer-4b audit notes); first a source
   graph slice for them. (3) Next definition layer per `ROADMAP.md` / issue #11: heat
@@ -334,10 +337,11 @@ the pilot). Draft both statements in one round so the author can approve togethe
   Verify every worker result yourself: build, exact-type `example`, `#print axioms`.
 - **Seal**: a theorem with binders before the colon is sealed by
   `by exact <Provider> <all explicit binder names in order>` (the vendored guard
-  accepts exactly this form or a bare `by exact <Provider>`). Then `scripts/check_all.sh`,
-  ABI recheck, `scripts/kernel_replay.sh --full` (one `--fresh` replay of the root
-  closure, ~4–5 min; make sure the root olean is rebuilt BEFORE starting it), fresh Opus
-  seal audit; only then `PROVED`. Add the sealed anchor to `YangMillsGlobal.lean`.
+  accepts exactly this form or a bare `by exact <Provider>`). Add the sealed anchor to
+  `YangMillsGlobal.lean` FIRST (guard rule 1, R-019), then `scripts/check_all.sh` (its kernel
+  replay is one `--fresh` replay of the root closure plus per-module replays outside it,
+  ~5 min; it refuses to run on a stale build), ABI recheck, fresh Opus seal audit; only then
+  `PROVED`.
 - **Models**: Sonnet for searches, routine helpers, assembly; Opus for statement
   audits, graph reviews, hard analysis/probability helpers. At most 2 concurrent
   Lean-building workers.
