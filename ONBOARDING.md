@@ -57,13 +57,14 @@ scripts/check_all.sh            # full landing gate; must end with: CHECK-ALL OK
 ```
 
 `scripts/check_all.sh` runs the forbidden-construct lint, the module check, the frozen-anchor
-guard, the library build, the axiom audit and a per-module kernel replay. If it prints
-`CHECK-ALL OK`, your setup is correct.
+guard, the library build, the axiom audit and the kernel replay (one fresh `leanchecker`
+replay of the root module's closure, Mathlib included, plus a per-module replay of draft and
+in-progress modules; about 5 minutes; ruling R-019). If it prints `CHECK-ALL OK`, your setup
+is correct.
 
-Optional deeper checks:
+Optional deeper check:
 
 ```bash
-scripts/kernel_replay.sh --full                 # from mathlib_project/; about 5 minutes
 formalization/tools/lint_graph.sh --reviewed --check   # from the repository root; exit code 0
 ```
 
@@ -140,12 +141,15 @@ allowlist, allow exactly these. Claude Code users put personal permissions in
    blocks **verbatim**. Verify byte-reduction to the approved candidate; add a manifest entry to
    `mathlib_project/frozen-anchors.json` (ABI hash via `python3 scripts/abi_hash.py`, run twice;
    `full_file_sha256`; transitive `definition_closure`). Theorems are frozen as `DRAFT_SORRY`
-   with a single `by sorry` body between proof markers.
+   with a single `by sorry` body between proof markers, importing their provider by a plain
+   `import`. Definition anchors are re-exported by the root module `YangMillsGlobal.lean`; a
+   draft statement's external (Mathlib) imports are added to the root too (guard rules, R-019).
 6. **Prove** (theorems): proofs live in provider modules under `YangMillsGlobal/Proofs/…` and
    helpers elsewhere; no draft anchor may be imported by production code.
-7. **Seal**: replace the body by `by exact <Provider> <explicit binders in order>`; run
-   `scripts/check_all.sh`, `scripts/kernel_replay.sh --full`, an independent seal audit; only then
-   mark `PROVED` in `PROGRESS.md`.
+7. **Seal**: replace the body by `by exact <Provider> <explicit binders in order>`, add the
+   anchor to the root module `YangMillsGlobal.lean`, run `scripts/check_all.sh` (its kernel
+   replay is the full fresh check), then an independent seal audit; only then mark `PROVED` in
+   `PROGRESS.md`.
 
 Statuses are never collapsed: `FROZEN_UNPROVED` (approved, `DRAFT_SORRY`), `PROVED`,
 `CONDITIONAL`/`SHELL` (internal helpers only), `CLAIMED`/`PARTIAL`.
@@ -203,8 +207,7 @@ The full list is the HARD RULES in `AGENTS.md`. In short:
 
 | Command | Must print |
 |---|---|
-| `scripts/check_all.sh` (forbidden lint, module check, frozen-anchor guard, library build, axiom audit, per-module kernel replay) | `CHECK-ALL OK` |
-| `scripts/kernel_replay.sh --full` (before any seal; ~5 min) | `KERNEL-REPLAY OK` |
+| `scripts/check_all.sh` (forbidden lint, module check, frozen-anchor guard, library build, axiom audit, kernel replay: one fresh replay of the root closure + per-module replay of modules outside it; ~5 min) | `CHECK-ALL OK` |
 | `python3 scripts/test_guards.py` (after any change to a guard script) | `GUARD-TESTS OK` |
 | `formalization/tools/lint_graph.sh --reviewed --check` (from the repo root) | exit code 0 |
 

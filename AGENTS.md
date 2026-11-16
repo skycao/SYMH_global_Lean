@@ -96,8 +96,12 @@ the model explicitly.
 
 From `mathlib_project/`: `scripts/check_all.sh` (forbidden-construct lint,
 module check, frozen-anchor guard, library build, axiom audit, kernel replay
-with `leanchecker`). Every step must print its success marker. Before any
-seal: `scripts/kernel_replay.sh --full`. After any change to a guard script:
+with `leanchecker`). Every step must print its success marker. The kernel replay
+(R-019) runs one `leanchecker --fresh` replay of the root module's import closure
+(Lean core + Mathlib + project) and a per-module replay of every module outside it,
+so `check_all.sh` already includes the check formerly required as `--full` before any
+seal. Before a seal, the sealed anchor must already be imported by the root module
+(guard rule 1). After any change to a guard script:
 `scripts/test_guards.py` (mutation suite) must print `GUARD-TESTS OK`.
 Source graph gate: `formalization/tools/lint_graph.sh --reviewed --check`. Stage explicit
 paths only and inspect the full staged diff before committing.
