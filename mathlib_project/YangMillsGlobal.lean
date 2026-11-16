@@ -25,6 +25,17 @@ public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionHiggs
 public import YangMillsGlobal.Frozen.Gauge.IsHolderGauge
 public import YangMillsGlobal.Frozen.Gauge.IsSmoothGauge
 public import YangMillsGlobal.Frozen.Gauge.IsSmoothGaugeActionConn
+public import YangMillsGlobal.Frozen.Heat.CovLap
+public import YangMillsGlobal.Frozen.Heat.CovLapCurv
+public import YangMillsGlobal.Frozen.Heat.CovLapOneForm
+public import YangMillsGlobal.Frozen.Heat.CurvAct
+public import YangMillsGlobal.Frozen.Heat.IsClassicalSolOn
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagation
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
+public import YangMillsGlobal.Frozen.Heat.IsFundamentalSolOn
+public import YangMillsGlobal.Frozen.Heat.IsPropagationFrom
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
 public import YangMillsGlobal.Frozen.Noise.NoiseSpace
 public import YangMillsGlobal.Frozen.Noise.ShiftNoise
@@ -76,4 +87,13 @@ Phase 2 layer 4b (A-007) under `Frozen/Gauge/`: the gauge action `IsSmoothGaugeA
 𝒞^{−κ}_x fields as continuous extensions). Their ∃! theorems
 (`existsUnique_isGaugeActionConn_v1`, `existsUnique_isGaugeActionHiggs_v1`) are `DRAFT_SORRY`
 and are not imported here.
+
+Phase 2 heat layer (A-008) under `Frozen/Heat/`: the operators `covLap` (Δ_A), `covLapOneForm`,
+`curvAct`, `covLapCurv` (Δ_A + 2F_A on one-forms); the predicates `IsClassicalSolOn`,
+`IsFundamentalSolOn`, `IsPropagationFrom`; the covariant heat kernels `IsCovHeatKernel` (𝔭_B),
+`IsCovHeatKernelCurv` (𝔮_B) and propagators `IsCovHeatPropagation` (e^{sΔ_A}),
+`IsCovHeatPropagationCurv` (e^{sΔ^F_A}). Their existence-and-uniqueness theorems
+(`existsUnique_isCovHeatKernel_v1`, `existsUnique_isCovHeatKernelCurv_v1`,
+`existsUnique_isCovHeatPropagation_v1`, `existsUnique_isCovHeatPropagationCurv_v1`) are
+`DRAFT_SORRY` and are not imported here.
 -/

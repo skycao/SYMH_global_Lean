@@ -41,8 +41,22 @@ implemented and landed via PR #14.**
   B only on [s,t], s = 0 not needed; noise integrals pathwise; joint smoothness on {s<t};
   Δ_{B(t)} componentwise, (F_Bψ)_i = Σ act(F_iℓ)ψ_ℓ). Landed in PR #24 (closes #21); R-021
   trace on PR #24.
-- **Next:** (1) Stream A #22: draft the heat-kernel and propagator layer per R-021 (design
-  options §6 of the notes). (2) The ∃! proofs can be briefed to workers (needs: product
+- Stream A #22 drafted and audited (branch `formalization/stream-a-heat-draft`, records
+  committed and pushed at Sky Cao's request, draft PR open): candidate `formalization/candidates/HeatLayer.lean.txt` (git-ignored) draft 4, sha256
+  `7b749540928f938e16d8647658333aefb33d6be4fa9101ec4cd4269a9d485243` (draft 3 added `covLapCurv`
+  at Sky Cao's request; delta re-audit PASS); audit
+  `audits/2026-11-16-preapproval-heat-layer.md` (no blocking findings; Sky Cao kept F1 and F3 as
+  drafted). The exact candidate is in the description of the draft PR from this branch; recover
+  it with `gh pr view formalization/stream-a-heat-draft --json body --jq .body | awk '/^````lean$/{f=1;next} /^````$/{f=0} f' > formalization/candidates/HeatLayer.lean.txt`
+  and check the sha256 above.
+- **Heat layer approved (A-008, Sky Cao: "Ok, I approve of all the statements") and frozen** under
+  `Frozen/Heat/`: 11 SEALED definition anchors (re-exported by the root) and 4 `DRAFT_SORRY` ∃!
+  anchors with empty quarantined providers under `Proofs/Heat/` (never import them elsewhere).
+  Reduction OK (byte-identical to `7b749540…5243`); CHECK-ALL OK; details in `PROGRESS.md`.
+- A-008 trace: [PR #25 comment by `skycao`](https://github.com/skycao/SYMH_global_Lean/pull/25#issuecomment-6931672877);
+  PR #25 merged (closes #22), branch deleted.
+- **Next:** (1) Plan the heat-layer proofs (audit F5: a hand-built parabolic theory; proof routes in
+  `audits/2026-11-16-preapproval-heat-layer.md`), starting with a source-graph slice. (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
   smooth g, ρ Lipschitz on G for the Higgs case — see the layer-4b audit notes); first a source
   graph slice for them. (3) Next definition layer per `ROADMAP.md` / issue #11: heat
