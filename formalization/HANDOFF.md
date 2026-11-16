@@ -7,7 +7,7 @@ Updated: 2026-11-16, session 7 (Claude orchestrator, work machine). Read togethe
 are approved, frozen and merged on `main` (layer 4a: PR #10, merge commit `8386976`).
 Layer 4b (the gauge action) is approved (A-007), frozen and merged (PR #13, `a6fcc04`).
 Verification policy R-019 (one fresh replay of the root closure in every landing gate) is
-implemented on branch `formalization/replay-policy`.**
+implemented and landed via PR #14.**
 
 ## Current state (session 7) — READ THIS FIRST
 
@@ -26,9 +26,10 @@ implemented on branch `formalization/replay-policy`.**
   closure; DRAFT anchors import only their provider (plain `import`) and root-closure modules (add
   a draft statement's Mathlib imports to the root); one import per line; root module only
   imports. Gate ~4 min. Option (b) (hash-skipping) was withdrawn after measurement; see R-019 and
-  `audits/2026-11-16-replay-policy.md`. Pending: Sky Cao's GitHub trace for R-019, commit/PR.
-- **Next:** (1) land `formalization/replay-policy` (R-019 trace, commit, PR, merge with Sky Cao's
-  go-ahead). (2) The ∃! proofs can be briefed to workers (needs: product
+  `audits/2026-11-16-replay-policy.md`. R-019 trace: PR #14 comment by `skycao`; merged with
+  Sky Cao's go-ahead ("Yes, please do 1, 2, and 3").
+- **Next:** (1) record the PR #14 merge commit in `PROGRESS.md` at the start of the next unit of
+  work. (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
   smooth g, ρ Lipschitz on G for the Higgs case — see the layer-4b audit notes); first a source
   graph slice for them. (3) Next definition layer per `ROADMAP.md` / issue #11: heat
