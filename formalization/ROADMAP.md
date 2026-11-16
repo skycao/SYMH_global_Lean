@@ -1,6 +1,6 @@
 # Phase 2 roadmap: remaining layers and what can be done in parallel
 
-Written 2026-11-15 by the orchestrator. Discussion and task requests:
+Written 2026-11-15 by the orchestrator; updated 2026-11-16. Discussion and task requests:
 [issue #11](https://github.com/skycao/SYMH_global_Lean/issues/11). Current state and next step:
 `formalization/HANDOFF.md` (authoritative). How tasks, branches and PRs work: `CONTRIBUTING.md`;
 policy and HARD RULES: `AGENTS.md`.
@@ -10,13 +10,22 @@ This file splits the remaining definitional closure into independent work stream
 several collaborators can contribute at the same time. Item numbers refer to the table
 "Definitional closure of the two theorems" in `formalization/PHASE2-DESIGN.md`.
 
-## State on 2026-11-15
+## State on 2026-11-16
 
 - Frozen on `main`: layer 1 (setting, ∇_A, F_A, YM flow), layer 2 (distributions, 𝒞^α_x for
   α < 0, C⁰_t, right limits), layer 3 (pathwise noise), layer 4a (Hölder norm for 0 < α < 1,
-  𝒢_α for 1/2 < α < 1).
-- Layer 4b (the gauge action of 𝒢_{1−κ} on 𝒞^{−κ} fields, with existence-and-uniqueness
-  statements): drafted and independently audited (all PASS); awaiting author approval.
+  𝒢_α for 1/2 < α < 1), layer 4b (approval A-007, PR #13: the smooth gauge action on
+  one-forms and the actions of 𝒢_{1−κ} on 𝒞^{−κ} connections and Higgs fields).
+- Layer 4b's two existence-and-uniqueness theorems (`existsUnique_isGaugeActionConn`,
+  `existsUnique_isGaugeActionHiggs`) are frozen as `DRAFT_SORRY` (statement approved, proof
+  owed); their proofs are open (item 4 below).
+- Verification policy R-019 (PR #14): `scripts/check_all.sh` runs one fresh `leanchecker`
+  replay of the root module's import closure (Mathlib included) at every landing, about
+  4 minutes. Consequences for contributors: an approved draft statement may import only its
+  proof module (plain `import`) and modules already imported by the root, and a sealed result
+  must be imported by the root before the gate runs.
+- Next for the orchestrator: stream A (heat kernels and propagators), the critical path.
+- Release preparation (later): `formalization/RELEASE-CHECKLIST.md`.
 
 ## Dependencies of what remains (checked against the source)
 
@@ -45,7 +54,7 @@ several collaborators can contribute at the same time. Item numbers refer to the
 - **Stream C, constants and parameters:** 𝒫, ρ_ε, the Casimir operators, σ²_{ρ,ε}, C_ρ, the
   renormalisation operators (item 12), and the parameter hierarchy (item 17). Small; independent
   of everything.
-- **Stream D, gauge-invariant norm (item 14):** after layer 4b and stream A's ℐ_T.
+- **Stream D, gauge-invariant norm (item 14):** after stream A's ℐ_T (layer 4b is done).
 - **Stream E, noise approximations and SYMH-ε (items 11, 13):** after stream A's kernels and
   stream C's 𝒫. Likely the hardest statement design (pathwise integrals with random
   𝓕_{t_m}-measurable kernels, R-015).
@@ -67,9 +76,10 @@ before anyone starts. Ask for one on issue #11, or claim one once it exists.
    (HARD RULE 8): post the exact text in a comment on the stream's issue. The orchestrator then
    integrates it, has it independently audited, and puts it to an approver.
 3. **Independent pre-approval audits** of candidates (any agent that did not write the
-   candidate), for layer 4b as a second opinion and for every later layer.
-4. **Supporting lemmas for the layer-4b ∃! theorems**, in new non-frozen modules, about frozen
-   definitions only:
+   candidate), for every new layer.
+4. **Supporting lemmas for the layer-4b ∃! theorems** (now frozen as `DRAFT_SORRY`), in new
+   non-frozen modules, about frozen definitions only (these helper modules stay outside the
+   root module until the theorem is sealed; the gate replays them per module):
    - the triangle inequality and homogeneity of `negHolderNorm`;
    - a distribution with zero `negHolderNorm` is zero;
    - ∂_j is bounded from `holderNormLtOne (1−κ)` to `negHolderNorm (−κ)`;
@@ -87,4 +97,5 @@ before anyone starts. Ask for one on issue #11, or claim one once it exists.
   mechanical; drafting, auditing and approval are where parallel work pays off.
 - A draft built on an unapproved parent must be redone if the parent changes, so start a
   dependent stream only once its parent is at least audited.
-- Builds are limited to two concurrent Lean-building workers per machine.
+- Builds are limited to two concurrent Lean-building workers per machine; the orchestrator
+  does not run the landing gate while workers build (the gate's replay reads build files).

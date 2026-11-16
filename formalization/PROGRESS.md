@@ -53,6 +53,22 @@ definition anchors; the two ∃! theorems above are `DRAFT_SORRY`, with empty qu
 
 ## Integration log
 
+### 2026-11-16 — session 7 (cont.): PR #14 merged; roadmap and release checklist (branch `formalization/roadmap-update`)
+
+- PR #14 (R-019) merged as `e2328c8` (merge of `55fcc5a`); local `main` fast-forwarded and
+  identical to `55fcc5a`. At "Yes, please delete", the merged branch
+  `formalization/replay-policy` was deleted (remote and local).
+- At "Can you update the roadmap and release checklist": `formalization/ROADMAP.md` state
+  updated (layer 4b frozen and merged, its ∃! theorems DRAFT_SORRY, R-019 consequences for
+  contributors); new `formalization/RELEASE-CHECKLIST.md` (release contract, scrub, selective
+  sync, Lean integrity including the R-019 provenance check — rebuild Mathlib from its pinned
+  official commit in a fresh checkout — reader-facing files, CI, independent review and
+  approval gate). Documentation only; no Lean or script change.
+- Ruling R-020 (Sky Cao: "Just one author's approval."): a public release needs one author's
+  approval, not all four; recorded in `RULINGS.md` and the checklist. At "Yes, please do 1 and
+  2.": committed `ca38354`, opened PR #15, posted the R-020 trace
+  [comment as `skycao`](https://github.com/skycao/SYMH_global_Lean/pull/15#issuecomment-6925039267),
+  merged, and refreshed issue #11's description from the updated `ROADMAP.md`.
 ### 2026-11-16 — session 7 (cont.): PR #13 merged; replay policy R-019 (branch `formalization/replay-policy`)
 
 - With Sky Cao's go-ahead ("Please merge and delete the temporary probe"), PR #13 merged as
