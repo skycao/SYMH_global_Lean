@@ -75,6 +75,12 @@ definition anchors; the two ∃! theorems above are `DRAFT_SORRY`, with empty qu
   major proof stream.
 - Sky Cao: "Please commit the records and open a draft PR." Records committed on this branch; the
   draft PR description holds the exact candidate (four-backtick `lean` fence) and its sha256.
+- During the walkthrough Sky Cao asked for the operator Δ_A + 2F_A on one-forms to be named
+  ("it will probably appear frequently later on"): draft 3 adds `covLapCurv` (11 definitions) and
+  uses it in `IsCovHeatKernelCurv` and `IsCovHeatPropagationCurv` (definitionally equal to the
+  draft-2 bodies). Independent delta re-audit PASS (docstring note F1 applied in draft 4). **Current
+  candidate: draft 4, sha256 `7b749540928f938e16d8647658333aefb33d6be4fa9101ec4cd4269a9d485243`**
+  (supersedes the draft-2 hash above).
 - Next: walk an author through the exact text and ask for approval (A-008); then freeze.
 
 ### 2026-11-16 — session 7 (cont.): Stream A task #21 (branch `formalization/stream-a-heat`)

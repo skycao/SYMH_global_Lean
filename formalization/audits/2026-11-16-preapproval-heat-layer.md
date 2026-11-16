@@ -77,6 +77,31 @@ This is a pre-approval audit, not human approval or a proof-status seal.
 - **F6 (Cosmetic, applied in draft 2).** `IsClassicalSolOn` docstring: the equation holds at
   endpoints by continuity only when the coefficients are smooth there.
 
+## Delta re-audit: draft 3 (new `covLapCurv`), then draft 4
+
+At Sky Cao's request ("It may make sense to define the operator … since it will probably appear
+frequently later on"), draft 3 adds `covLapCurv S act A ψ x := covLapOneForm act A ψ x +
+(2 : ℝ) • curvAct S act A x (ψ x)` (the operator Δ_A + 2F_A on E-valued one-forms) and rewrites
+the bodies of `IsCovHeatKernelCurv` and `IsCovHeatPropagationCurv` as
+`IsFundamentalSolOn (fun t => covLapCurv S act (B t)) T q` and
+`IsPropagationFrom (fun t => covLapCurv S act (B t)) κ T u₀ u`. Draft 3 sha256
+`e2c0f680cd54dc646197d78e4a036d15b171b929f905b5538504afe1607bc49d`.
+
+Independent delta re-audit (fresh Claude Opus 5.5 sub-agent, not the author; edited nothing,
+scratch deleted): **PASS, no blocking or fix-required findings.** `diff` draft 2 → 3 has exactly
+the three intended hunks. `covLapCurv` is faithful to L1443, L1448, L1450 and L6232 (sign
+correct); binders minimal; argument order consistent with `covLapOneForm`/`curvAct`; name in
+Mathlib style. Probes: the rewritten predicates are definitionally equal to the draft-2 bodies
+(`Iff.rfl`); both affected theorems typecheck against the draft-2 predicates, so all four
+theorems mean what they meant in draft 2; `#print axioms` standard only. Findings: F1
+(docstring) "the generator of e^{sΔ^F_A}" is inaccurate (the source's generator is the
+time-dependent Δ_{B(t)} + 2F_{B(t)}, L11625, and the name Δ^F_A for the operator is ours);
+replacement docstring suggested. F2: records to update (done).
+
+Draft 4 = draft 3 with the suggested F1 docstring (`diff`: docstring only), sha256
+`7b749540928f938e16d8647658333aefb33d6be4fa9101ec4cd4269a9d485243`; elaborates with only the
+4 intended `sorry` warnings.
+
 ## Probes (scratch, deleted)
 
 Candidate copy elaborates (only the 4 `sorry` warnings). Probe 1 (definitions restated,
