@@ -1269,6 +1269,522 @@
       ],
       "state": "SEALED",
       "full_file_sha256": "50e6f3a8c4e1c85355801e0c0f00671c5c3f0502783070b968a95de5ba1b2ba5"
+    },
+    {
+      "id": "isSmoothGaugeActionConn_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-16",
+        "approval_ref": "formalization/RULINGS.md#A-007",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:1068-1072"
+      },
+      "contract": {
+        "id": "intro:eq-gauge-transform#smooth-conn",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Gauge/IsSmoothGaugeActionConn.lean",
+      "export": "YangMillsGlobal.IsSmoothGaugeActionConn",
+      "split_policy": {
+        "source_group": "intro:eq-gauge-transform#smooth-conn",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-007"
+      },
+      "abi_sha256": "06975a1bed3bc5cf8cf072508dc32283a3e39bd53b39381307ac44c8e292640f",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/GaugeMatrix.lean",
+          "sha256": "9e6af846740bacd7f702440af5536d55ee5735cc3683af80ffb86ca268310994"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsSmoothGauge.lean",
+          "sha256": "4283f489f3f6caa0fc12459e0ac6137e34a5523874c830cfadde99889746a1a5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean",
+          "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusPartial.lean",
+          "sha256": "058b230feb4070195a9e59d3af1372a34af8732e117c729d7ccca14b4d785364"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean",
+          "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean",
+          "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"
+        }
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "fca998a82a5966e71e3aaaaf265bb55a19ae9afda5b76291a8615680217c3022"
+    },
+    {
+      "id": "isGaugeActionConn_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-16",
+        "approval_ref": "formalization/RULINGS.md#A-007",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:1068-1075"
+      },
+      "contract": {
+        "id": "intro:eq-gauge-transform#conn",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Gauge/IsGaugeActionConn.lean",
+      "export": "YangMillsGlobal.IsGaugeActionConn",
+      "split_policy": {
+        "source_group": "intro:eq-gauge-transform#conn",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-007"
+      },
+      "abi_sha256": "6d31d38268f8a3fbda2170ce2ba344d5295cec4427ab04d210811f7fc9a90c54",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/CNorm.lean",
+          "sha256": "b33ea21ef9c8a7aa7ddbb317fdaccb6d6e9ff26a5ae95c3c29eb46ed7b59417d"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/FreqAngle.lean",
+          "sha256": "afe897b54215b3ce3952523b41a1ce1ff3df1466172b9cad03e0561977d80baf"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HeatFlow.lean",
+          "sha256": "581614ddf414fe3367856e6f75eef5b47e6f9091d9b42bebfd3283ba710496c4"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HolderNormLtOne.lean",
+          "sha256": "ecb57654cdb840e4bb194d6784bc139e964f0188010e60eb03a9a4c007f8d1ca"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsDistribution.lean",
+          "sha256": "4e25227bc16c06a7f0eccd2d9feb7374a5fced5da90a9cdffcdb78e6689618ce"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsRepresentedBy.lean",
+          "sha256": "60cf773c2558235fd00da9cff5522811f8a5f26f7ca6d82a3bd5260d70339f1c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/NegHolderNorm.lean",
+          "sha256": "f833bd47505a05fa3d63f924f599c4e0fca53a1303a0605a9eb28d9d9756e810"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/NegHolderSpace.lean",
+          "sha256": "316b762c1774752bd4cd186d2f244b1cf4b20b92ce58bce056d9e02ab82db65a"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TestDual.lean",
+          "sha256": "2a056c1f782592d02f3eda217ee85e75b1bc3e10fe95fc5cd91053009f481534"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TestFunctions.lean",
+          "sha256": "654964d60562e4ae977b40dae2b56a6fdd03766573189cb6ac1f0512891b50a3"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TrigCos.lean",
+          "sha256": "2e3507c4fabbb73d761c1ca208e03829dc9e67fd6c63664bde30e4dd0bd09bd2"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TrigSin.lean",
+          "sha256": "a9fa6379030d7cffc6030300ed4d98db564f3776f096cb33b49882d36e473993"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/GaugeMatrix.lean",
+          "sha256": "9e6af846740bacd7f702440af5536d55ee5735cc3683af80ffb86ca268310994"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsHolderGauge.lean",
+          "sha256": "50e6f3a8c4e1c85355801e0c0f00671c5c3f0502783070b968a95de5ba1b2ba5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsSmoothGauge.lean",
+          "sha256": "4283f489f3f6caa0fc12459e0ac6137e34a5523874c830cfadde99889746a1a5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsSmoothGaugeActionConn.lean",
+          "sha256": "fca998a82a5966e71e3aaaaf265bb55a19ae9afda5b76291a8615680217c3022"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean",
+          "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusPartial.lean",
+          "sha256": "058b230feb4070195a9e59d3af1372a34af8732e117c729d7ccca14b4d785364"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean",
+          "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean",
+          "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"
+        }
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "5828e95c19aaceaa531ec67b566612c5fec243a27d0faaaa5ee634ab1fc730e4"
+    },
+    {
+      "id": "isGaugeActionHiggs_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-16",
+        "approval_ref": "formalization/RULINGS.md#A-007",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:15678-15682"
+      },
+      "contract": {
+        "id": "intro:eq-gauge-transform#higgs",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Gauge/IsGaugeActionHiggs.lean",
+      "export": "YangMillsGlobal.IsGaugeActionHiggs",
+      "split_policy": {
+        "source_group": "intro:eq-gauge-transform#higgs",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-007"
+      },
+      "abi_sha256": "0f3ba57498aa71a1f1b222f75e33d0c73b97da33f127cedddcf32a30ec09cd8b",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/CNorm.lean",
+          "sha256": "b33ea21ef9c8a7aa7ddbb317fdaccb6d6e9ff26a5ae95c3c29eb46ed7b59417d"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/FreqAngle.lean",
+          "sha256": "afe897b54215b3ce3952523b41a1ce1ff3df1466172b9cad03e0561977d80baf"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HeatFlow.lean",
+          "sha256": "581614ddf414fe3367856e6f75eef5b47e6f9091d9b42bebfd3283ba710496c4"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HolderNormLtOne.lean",
+          "sha256": "ecb57654cdb840e4bb194d6784bc139e964f0188010e60eb03a9a4c007f8d1ca"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsDistribution.lean",
+          "sha256": "4e25227bc16c06a7f0eccd2d9feb7374a5fced5da90a9cdffcdb78e6689618ce"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsRepresentedBy.lean",
+          "sha256": "60cf773c2558235fd00da9cff5522811f8a5f26f7ca6d82a3bd5260d70339f1c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/NegHolderNorm.lean",
+          "sha256": "f833bd47505a05fa3d63f924f599c4e0fca53a1303a0605a9eb28d9d9756e810"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/NegHolderSpace.lean",
+          "sha256": "316b762c1774752bd4cd186d2f244b1cf4b20b92ce58bce056d9e02ab82db65a"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TestDual.lean",
+          "sha256": "2a056c1f782592d02f3eda217ee85e75b1bc3e10fe95fc5cd91053009f481534"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TestFunctions.lean",
+          "sha256": "654964d60562e4ae977b40dae2b56a6fdd03766573189cb6ac1f0512891b50a3"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TrigCos.lean",
+          "sha256": "2e3507c4fabbb73d761c1ca208e03829dc9e67fd6c63664bde30e4dd0bd09bd2"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TrigSin.lean",
+          "sha256": "a9fa6379030d7cffc6030300ed4d98db564f3776f096cb33b49882d36e473993"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/GaugeMatrix.lean",
+          "sha256": "9e6af846740bacd7f702440af5536d55ee5735cc3683af80ffb86ca268310994"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsHolderGauge.lean",
+          "sha256": "50e6f3a8c4e1c85355801e0c0f00671c5c3f0502783070b968a95de5ba1b2ba5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsSmoothGauge.lean",
+          "sha256": "4283f489f3f6caa0fc12459e0ac6137e34a5523874c830cfadde99889746a1a5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean",
+          "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean",
+          "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"
+        }
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "a3529c53c0ff661ecb9980e3298d8cb58aafcbf14582e2404ad51003b7062252"
+    },
+    {
+      "id": "existsUnique_isGaugeActionConn_v1",
+      "kind": "theorem",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-16",
+        "approval_ref": "formalization/RULINGS.md#A-007",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:1073-1075"
+      },
+      "contract": {
+        "id": "intro:eq-gauge-transform#conn-exists-unique",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Gauge/ExistsUniqueGaugeActionConn.lean",
+      "export": "YangMillsGlobal.existsUnique_isGaugeActionConn",
+      "implementation": {
+        "module": "YangMillsGlobal.Proofs.Gauge.ExistsUniqueGaugeActionConn",
+        "export": "YangMillsGlobal.Proofs.existsUnique_isGaugeActionConn"
+      },
+      "split_policy": {
+        "source_group": "intro:eq-gauge-transform#conn-exists-unique",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-007"
+      },
+      "abi_sha256": "b24e8d7256fdb0a8e2ec7c2f709eb6494708b2d19a25b04c4de0e58e20595ef6",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/CNorm.lean",
+          "sha256": "b33ea21ef9c8a7aa7ddbb317fdaccb6d6e9ff26a5ae95c3c29eb46ed7b59417d"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/FreqAngle.lean",
+          "sha256": "afe897b54215b3ce3952523b41a1ce1ff3df1466172b9cad03e0561977d80baf"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HeatFlow.lean",
+          "sha256": "581614ddf414fe3367856e6f75eef5b47e6f9091d9b42bebfd3283ba710496c4"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HolderNormLtOne.lean",
+          "sha256": "ecb57654cdb840e4bb194d6784bc139e964f0188010e60eb03a9a4c007f8d1ca"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsDistribution.lean",
+          "sha256": "4e25227bc16c06a7f0eccd2d9feb7374a5fced5da90a9cdffcdb78e6689618ce"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsRepresentedBy.lean",
+          "sha256": "60cf773c2558235fd00da9cff5522811f8a5f26f7ca6d82a3bd5260d70339f1c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/NegHolderNorm.lean",
+          "sha256": "f833bd47505a05fa3d63f924f599c4e0fca53a1303a0605a9eb28d9d9756e810"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/NegHolderSpace.lean",
+          "sha256": "316b762c1774752bd4cd186d2f244b1cf4b20b92ce58bce056d9e02ab82db65a"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TestDual.lean",
+          "sha256": "2a056c1f782592d02f3eda217ee85e75b1bc3e10fe95fc5cd91053009f481534"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TestFunctions.lean",
+          "sha256": "654964d60562e4ae977b40dae2b56a6fdd03766573189cb6ac1f0512891b50a3"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TrigCos.lean",
+          "sha256": "2e3507c4fabbb73d761c1ca208e03829dc9e67fd6c63664bde30e4dd0bd09bd2"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TrigSin.lean",
+          "sha256": "a9fa6379030d7cffc6030300ed4d98db564f3776f096cb33b49882d36e473993"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/GaugeMatrix.lean",
+          "sha256": "9e6af846740bacd7f702440af5536d55ee5735cc3683af80ffb86ca268310994"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsGaugeActionConn.lean",
+          "sha256": "5828e95c19aaceaa531ec67b566612c5fec243a27d0faaaa5ee634ab1fc730e4"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsHolderGauge.lean",
+          "sha256": "50e6f3a8c4e1c85355801e0c0f00671c5c3f0502783070b968a95de5ba1b2ba5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsSmoothGauge.lean",
+          "sha256": "4283f489f3f6caa0fc12459e0ac6137e34a5523874c830cfadde99889746a1a5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsSmoothGaugeActionConn.lean",
+          "sha256": "fca998a82a5966e71e3aaaaf265bb55a19ae9afda5b76291a8615680217c3022"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean",
+          "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusPartial.lean",
+          "sha256": "058b230feb4070195a9e59d3af1372a34af8732e117c729d7ccca14b4d785364"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean",
+          "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean",
+          "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"
+        }
+      ],
+      "state": "DRAFT_SORRY",
+      "prefix_sha256": "14e0f896b531d6e988982eb248b9109b259fbdf07c9ea2af0c86b65eb8e0e3a2",
+      "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
+      "draft_allowlist": {
+        "frozen_paths": [],
+        "audit_paths": []
+      }
+    },
+    {
+      "id": "existsUnique_isGaugeActionHiggs_v1",
+      "kind": "theorem",
+      "author_approval": {
+        "approved_by": "Sky Cao (author)",
+        "approved_at": "2026-11-16",
+        "approval_ref": "formalization/RULINGS.md#A-007",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:15678-15682"
+      },
+      "contract": {
+        "id": "intro:eq-gauge-transform#higgs-exists-unique",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Gauge/ExistsUniqueGaugeActionHiggs.lean",
+      "export": "YangMillsGlobal.existsUnique_isGaugeActionHiggs",
+      "implementation": {
+        "module": "YangMillsGlobal.Proofs.Gauge.ExistsUniqueGaugeActionHiggs",
+        "export": "YangMillsGlobal.Proofs.existsUnique_isGaugeActionHiggs"
+      },
+      "split_policy": {
+        "source_group": "intro:eq-gauge-transform#higgs-exists-unique",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-007"
+      },
+      "abi_sha256": "265c42e6dab597862c6c8334c9af207dbd05117e86539ebe26d06187a59b407a",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/CNorm.lean",
+          "sha256": "b33ea21ef9c8a7aa7ddbb317fdaccb6d6e9ff26a5ae95c3c29eb46ed7b59417d"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/FreqAngle.lean",
+          "sha256": "afe897b54215b3ce3952523b41a1ce1ff3df1466172b9cad03e0561977d80baf"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HeatFlow.lean",
+          "sha256": "581614ddf414fe3367856e6f75eef5b47e6f9091d9b42bebfd3283ba710496c4"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HolderNormLtOne.lean",
+          "sha256": "ecb57654cdb840e4bb194d6784bc139e964f0188010e60eb03a9a4c007f8d1ca"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsDistribution.lean",
+          "sha256": "4e25227bc16c06a7f0eccd2d9feb7374a5fced5da90a9cdffcdb78e6689618ce"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsRepresentedBy.lean",
+          "sha256": "60cf773c2558235fd00da9cff5522811f8a5f26f7ca6d82a3bd5260d70339f1c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/NegHolderNorm.lean",
+          "sha256": "f833bd47505a05fa3d63f924f599c4e0fca53a1303a0605a9eb28d9d9756e810"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/NegHolderSpace.lean",
+          "sha256": "316b762c1774752bd4cd186d2f244b1cf4b20b92ce58bce056d9e02ab82db65a"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TestDual.lean",
+          "sha256": "2a056c1f782592d02f3eda217ee85e75b1bc3e10fe95fc5cd91053009f481534"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TestFunctions.lean",
+          "sha256": "654964d60562e4ae977b40dae2b56a6fdd03766573189cb6ac1f0512891b50a3"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TrigCos.lean",
+          "sha256": "2e3507c4fabbb73d761c1ca208e03829dc9e67fd6c63664bde30e4dd0bd09bd2"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TrigSin.lean",
+          "sha256": "a9fa6379030d7cffc6030300ed4d98db564f3776f096cb33b49882d36e473993"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/GaugeMatrix.lean",
+          "sha256": "9e6af846740bacd7f702440af5536d55ee5735cc3683af80ffb86ca268310994"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsGaugeActionHiggs.lean",
+          "sha256": "a3529c53c0ff661ecb9980e3298d8cb58aafcbf14582e2404ad51003b7062252"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsHolderGauge.lean",
+          "sha256": "50e6f3a8c4e1c85355801e0c0f00671c5c3f0502783070b968a95de5ba1b2ba5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Gauge/IsSmoothGauge.lean",
+          "sha256": "4283f489f3f6caa0fc12459e0ac6137e34a5523874c830cfadde99889746a1a5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean",
+          "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean",
+          "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"
+        }
+      ],
+      "state": "DRAFT_SORRY",
+      "prefix_sha256": "8a3a992fd196e4d728a096e819c77ddf58af37a997c4d7fc096c2a9aa8796b5d",
+      "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
+      "draft_allowlist": {
+        "frozen_paths": [],
+        "audit_paths": []
+      }
     }
   ]
 }
