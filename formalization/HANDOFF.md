@@ -55,7 +55,17 @@ implemented and landed via PR #14.**
   Reduction OK (byte-identical to `7b749540…5243`); CHECK-ALL OK; details in `PROGRESS.md`.
 - A-008 trace: [PR #25 comment by `skycao`](https://github.com/skycao/SYMH_global_Lean/pull/25#issuecomment-6931672877);
   PR #25 merged (closes #22), branch deleted.
-- **Next:** (1) Plan the heat-layer proofs (audit F5: a hand-built parabolic theory; proof routes in
+- **Proofs deferred (Sky Cao, 2026-11-16):** asked "Can I defer these proofs until after the main
+  theorems are stated?", then "Yes, please record this." The proofs of all six `DRAFT_SORRY`
+  ∃! theorems (layer 4b and heat layer) wait until `thm:global_soft` and `thm:global_hard` are
+  frozen; statements come first (recorded in `ROADMAP.md`, "State"). Later statements use only
+  the sealed predicates. Safeguard: before freezing a layer that leans on the propagators (item
+  7, the ℐ_T norm), have a fresh agent re-check the propagator uniqueness argument (heat-layer
+  audit §2b), since a false ∃! would force new versions of every statement built on its predicate.
+- **Next (statements first):** the rest of stream A's statements: the YM flow from rough data
+  (item 5), the covariant Hölder norms (item 7), the initial class ℐ_T (item 8); then streams B–E
+  toward the two theorem statements (`ROADMAP.md`).
+- **Superseded by the deferral above** (kept for later): (1) Plan the heat-layer proofs (audit F5: a hand-built parabolic theory; proof routes in
   `audits/2026-11-16-preapproval-heat-layer.md`), starting with a source-graph slice. (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
   smooth g, ρ Lipschitz on G for the Higgs case — see the layer-4b audit notes); first a source
