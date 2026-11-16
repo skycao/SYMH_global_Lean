@@ -60,6 +60,29 @@ in the names. A mechanical comparison verified these are the only candidate chan
 The rough action and Ad are not part of the layer-4a approval surface. Only the five layer-4a
 definitions are frozen; no layer-4 theorem is claimed proved at this stage.
 
+## Layer 4b draft (2026-11-14, session 6; UNAPPROVED)
+
+Candidate `formalization/candidates/Layer4b.lean.txt`, draft 2, sha256 `3e2c2b7f…5a43` (draft 1
+`605d4ea2…2cac`; the audit's findings 1, 2, 5 were applied between them). Design:
+
+- **Smooth action on one-forms** `IsSmoothGaugeActionConn S g A B`: the pointwise relation
+  ι(B_j(x)) = g(x) ι(A_j(x)) g(x)⁻¹ − (∂_j g)(x) g(x)⁻¹ (layer-1 audit finding 4). Since ι is
+  injective, B is unique when it exists; existence for smooth g needs (∂_j g) g⁻¹ ∈ range ι,
+  which is proof work (tangent vectors of smooth curves in the closed subgroup G), not a
+  definition. Ad as a map is not needed for any statement found so far; it stays deferred
+  (useful as proof infrastructure, via the conjugation-range route below).
+- **Rough actions** `IsGaugeActionConn S κ g A B`, `IsGaugeActionHiggs S κ g Φ Ψ`: g ∈ 𝒢_{1−κ},
+  the field is in 𝒞^{−κ}_x, and the image is the 𝒞^{−κ}_x limit of the smooth actions along
+  **every** sequence of smooth gauge maps g_k → g (in `holderNormLtOne (1−κ)`) and smooth
+  fields → the field (in `negHolderNorm (−κ)`). This is the continuous extension of the smooth
+  action (L1073–1075, L15678–15682). The membership conjuncts make approximating sequences
+  exist, so the ∀ cannot hold vacuously. `IsHolderGauge S (1−κ) g` forces 0 < κ < 1/2.
+- **∃! theorems** (R-014): for g ∈ 𝒢_{1−κ} and a field in 𝒞^{−κ}_x there is exactly one image.
+  Existence is the joint continuity of (g, A) ↦ Ad_g A − dg g⁻¹ from 𝒞^{1−κ} × 𝒞^{−κ} to
+  𝒞^{−κ} (products 𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂: 𝒞^{1−κ} → 𝒞^{−κ}).
+- **Use in the theorems:** gauge equivalence of pairs (L1076–1078) is written inline as
+  ∃ g, IsGaugeActionConn S κ g A B ∧ IsGaugeActionHiggs S κ g Φ Ψ (one common g).
+
 ## Scratch feasibility check for Ad
 
 The orchestrator elaborated a scratch proof that conjugation by g ∈ G preserves

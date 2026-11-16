@@ -36,14 +36,62 @@ Layer 3 (approval A-005, pre-approval audit `audits/2026-11-13-preapproval-layer
 `IsCylindricalWiener` (L1016–1018, L1108, L9252–9259), `shiftNoise` (L13657–13662).
 
 Layer 4a (approval A-006, pre-approval audit `audits/2026-11-13-preapproval-layer4a.md`;
-requested renamings mechanically checked), frozen locally 2026-11-14: `holderNormLtOne`,
+requested renamings mechanically checked), frozen and merged 2026-11-14: `holderNormLtOne`,
 `littleHolderSpaceLtOne` under `Frozen/Analysis/` (L3414–3415, 0 < α < 1), `gaugeMatrix`,
 `IsSmoothGauge`, `IsHolderGauge` under `Frozen/Gauge/` (L1066–1067, gauge predicate for
 1/2 < α < 1). All five are whole-file SEALED definition anchors; layer 4's α=1 endpoint,
 Ad, rough action and gauge equivalence remain deferred. Landing gate and fresh full kernel
-replay passed (details below); landing was subsequently authorized.
+replay passed (details below); merged in PR #10 (`8386976`).
 
 ## Integration log
+
+### 2026-11-14 — session 6 (Claude orchestrator): layer 4b drafted
+
+- Took over as orchestrator per the session-5 handover. Branch `formalization/layer4b-gauge`
+  from `main` at `8386976`, carrying the uncommitted session-5 handover edits.
+- Drafted layer 4b (the gauge action): candidate `formalization/candidates/Layer4b.lean.txt`
+  (git-ignored, UNAPPROVED), sha256
+  `605d4ea272dd07d76d1e5ba7e96447f87e9a839e4f0c7253e921adf70ae52cac`. Three definitions
+  (`IsSmoothGaugeActionConn`, `IsGaugeActionConn`, `IsGaugeActionHiggs`) and two ∃! theorem
+  statements (`existsUnique_isGaugeActionConn`, `existsUnique_isGaugeActionHiggs`); design in
+  `source-notes/layer4-gauge.md`. Elaborates with `nice -n 5 lake env lean` (only the two
+  intended `sorry` warnings). Scratch probes: identity gauge fixes every one-form in the
+  smooth relation; the rough predicate forces 0 < κ < 1/2; axioms of `IsGaugeActionConn`
+  `propext`, `Classical.choice`, `Quot.sound`.
+- Independent Opus pre-approval audit (`audits/2026-11-14-preapproval-layer4b.md`): draft 1
+  no blocking findings; applied findings 1 (line numbers), 2 (`IsSmoothGauge S g` conjunct in
+  the smooth relation), 5 (docstrings). Draft 2 sha256
+  `3e2c2b7fc0cef7a81297df3b4c352252f2995305a85b6edf280dfae187fc5a43`; re-audit: all PASS,
+  Higgs ∃! PASS WITH NOTES (its proof needs ρ Lipschitz on G, a Cartan-type local argument).
+  Next: author walkthrough and exact-text approval.
+- 2026-11-15: at Sky Cao's request ("push something to github discussing the parts that can be
+  parallelized"), posted the roadmap [issue #11](https://github.com/skycao/SYMH_global_Lean/issues/11)
+  as `skycao`: dependencies of the remaining items (checked against the source), five work
+  streams, and the tasks open to collaborators.
+- Same content committed as `formalization/ROADMAP.md` on branch `formalization/parallel-roadmap`
+  (commit `c83d090`, at Sky Cao's request "can you put this on a separate branch?"), then, at
+  "I would like it on main", merged via [PR #12](https://github.com/skycao/SYMH_global_Lean/pull/12)
+  as `d5e827e`. Documentation only: verified that the diff against `main` (`8386976`) is the
+  one new file and that `mathlib_project/`, `scripts/`, `lakefile.toml` are byte-identical to
+  the tree that passed CHECK-ALL OK and KERNEL-REPLAY OK (PR #10), so the Lean gate was not
+  repeated. `formalization/layer4b-gauge` fast-forwarded to `d5e827e` (still no commits).
+
+### 2026-11-14 — session 5 handover: layer 4a merged; Claude designated next orchestrator
+
+- [PR #10](https://github.com/skycao/SYMH_global_Lean/pull/10) merged into `main` as
+  `8386976f9b7ad52dbb0abc83e7c1411dc7c0fb2c`, landing source commit
+  `2190e609428759995839cd1726add988f96321f7`. Verified exact reviewed head, unchanged
+  base, matching 15-file scope, clean mergeability, and approval/validation report before
+  merging. GitHub reported `merged: true`; local `main` was fast-forwarded and matched
+  `origin/main`, with no tree differences from the verified source commit.
+- No repeat of the expensive Lean checks was needed: the merged production sources and
+  manifest are identical to the files that passed `CHECK-ALL OK` and fresh
+  `KERNEL-REPLAY OK`; only records changed afterward.
+- Sky Cao: "For the next phase I will have claude be the orchestrator". Recorded ownership
+  transfer in `HANDOFF.md`. Claude owns the next phase; outgoing Codex stops orchestrator
+  work after this handover. Next mathematical work is Ad and the rough gauge action.
+- This handover entry and the corresponding handoff update are local documentation changes,
+  uncommitted; no further commit/push authorization inferred from the ownership transfer.
 
 ### 2026-11-14 — session 5 (cont.): layer-4a landing authorized
 

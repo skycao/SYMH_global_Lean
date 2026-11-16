@@ -1,21 +1,61 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-14, session 5 (continued). Read together with `AGENTS.md` (policy),
+Updated: 2026-11-14, session 6 (Claude orchestrator). Read together with `AGENTS.md` (policy),
 `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
-**Start with "Current state" below: layers 1–3 are approved and frozen on `main`
-(layer 3 merged in PR #8, commit `0d89be6`). Layer 4a is approved (A-006) and frozen;
-landing gate and fresh full kernel replay passed. Sky Cao authorized landing via a PR from
-`formalization/layer4-gauge` to `main`; check that PR's status before doing further landing work.**
+**Orchestrator: Claude, designated by Sky Cao on 2026-11-14. Layers 1–3 and layer 4a
+are approved, frozen and merged on `main` (layer 4a: PR #10, merge commit `8386976`).
+Layer 4b (the gauge action) is drafted and independently audited (draft 2, all PASS); not yet
+approved by the author.**
 
-## Current state (session 5) — READ THIS FIRST
+## Current state (session 6) — READ THIS FIRST
 
-- Sky Cao designated this session as orchestrator: "Read HANDOFF.MD. You are the orchestrator
-  for the next part", then "Please continue". Authenticated GitHub account: `skycao`.
-- Started from clean `main` at `0d89be6`; current branch `formalization/layer4-gauge`.
+- Branch `formalization/layer4b-gauge`, cut from `main` = `d5e827e`, pushed with one records
+  commit (session-5 handover edits and session-6 layer-4b source notes and audit) and a
+  draft PR carrying the exact candidate text. Nothing approved or frozen.
+- Layer 4b candidate: `formalization/candidates/Layer4b.lean.txt` (git-ignored, UNAPPROVED),
+  draft 2, sha256 `3e2c2b7fc0cef7a81297df3b4c352252f2995305a85b6edf280dfae187fc5a43`.
+  `IsSmoothGaugeActionConn` (matrix-picture relation), `IsGaugeActionConn`,
+  `IsGaugeActionHiggs` (rough actions as continuous extensions: limit along every smooth
+  approximation), and ∃! statements `existsUnique_isGaugeActionConn`,
+  `existsUnique_isGaugeActionHiggs` (R-014). Design and rationale (Ad as a map deferred):
+  `source-notes/layer4-gauge.md`, "Layer 4b draft".
+- **Moving machines (Sky Cao continues on the work machine, 2026-11-16):** the branch is pushed
+  and has a draft PR whose description holds the exact candidate. On the new machine, from
+  the repo root: `git fetch origin && git switch formalization/layer4b-gauge`, then
+  `mkdir -p formalization/candidates && gh pr view formalization/layer4b-gauge --json body --jq .body | awk '/^````lean$/{f=1;next} /^````$/{f=0} f' > formalization/candidates/Layer4b.lean.txt`
+  and `shasum -a 256 formalization/candidates/Layer4b.lean.txt` must print `3e2c2b7f…5a43`
+  (full hash above). Do not show or approve a file whose hash differs. Machine notes below
+  are for the home machine; the work machine is the 16-core/64 GB one in `AGENTS.md`.
+- Audit recorded in `audits/2026-11-14-preapproval-layer4b.md` (draft 1 notes applied; draft 2
+  re-audit all PASS). Next: walk Sky Cao through the exact text and ask for approval (A-007).
+  The candidate is git-ignored: when asking for approval, post its exact text in the GitHub
+  issue/PR so it can be recovered (as for layers 3 and 4a). On approval, freeze:
+  three definition anchors under `Frozen/Gauge/`, two theorem anchors as DRAFT_SORRY
+  (frozen statement + registered provider, as for the pilot anchors).
+
+- Parallel-work roadmap for collaborators: [issue #11](https://github.com/skycao/SYMH_global_Lean/issues/11)
+  (posted 2026-11-15 as `skycao` at Sky Cao's request). Streams: A linear covariant heat
+  theory (items 6, 10 → 7, 8, global covariant norms; critical path), B 𝖤 and T^{(1)}, T^{(2)},
+  C 𝒫/ρ_ε/renormalisation constants/parameters, D invnorm (after 4b and ℐ_T), E noise
+  approximations and SYMH-ε (after A and C). The same text is `formalization/ROADMAP.md`
+  (merged to `main` in PR #12, `d5e827e`). When a collaborator asks for a task there,
+  open a separate issue with a full brief (`CONTRIBUTING.md` §2).
+
+## Session 5 (Codex orchestrator) — layer 4a
+
+- **Ownership transfer:** Sky Cao: "For the next phase I will have claude be the orchestrator".
+  Claude is the designated orchestrator for the next phase; the outgoing Codex session is
+  handing over and will not continue orchestrator work in parallel.
+- Session 5 started from clean `main` at `0d89be6` and used `formalization/layer4-gauge`.
   Posting the layer-4a approval issue/comment was explicitly authorized ("Yes, please go ahead")
   and completed as `skycao`. Subsequently Sky Cao requested "can you merge?", authorizing
-  the commit, push, PR and merge needed to land this verified work.
+  the commit, push, PR and merge. Commit `2190e60` landed in
+  [PR #10](https://github.com/skycao/SYMH_global_Lean/pull/10), merge commit `8386976`.
+  Local `main` was fast-forwarded to match `origin/main`; its tree equals the verified source
+  commit. These handover updates to `HANDOFF.md` and `PROGRESS.md` are local, uncommitted
+  documentation changes for Claude to carry forward; no new commit/push is implied by the
+  ownership transfer. Authenticated account during the landing: `skycao`.
 - Layer 4a candidate: `formalization/candidates/Layer4a.lean.txt` (git-ignored), sha256
   `6c38d6ab7135f145220eee49334fa6c240fc050e5068ad4cbcdba0c49fb58f4e`.
   Five definitions: `holderNormLtOne`, `littleHolderSpaceLtOne`, `gaugeMatrix`, `IsSmoothGauge`,
@@ -34,7 +74,7 @@ landing gate and fresh full kernel replay passed. Sky Cao authorized landing via
   identical; manifest updated. Targeted builds and source graph gate passed.
   `scripts/check_all.sh` → CHECK-ALL OK (all markers, 49 per-module replays).
   `scripts/kernel_replay.sh --full` → KERNEL-REPLAY OK (one fresh root replay, covering all
-  50 project modules). Verification complete; see the branch's PR for landing status.
+  50 project modules). Verification and merge complete; no layer-4a landing work remains.
   Recovery on a fresh machine: issue #9's body contains the exact candidate inside its
   four-backtick Lean code fence. Extract only that block, preserving its final newline,
   to `formalization/candidates/Layer4a.lean.txt`, then verify the full sha256 above.
@@ -67,11 +107,13 @@ landing gate and fresh full kernel replay passed. Sky Cao authorized landing via
      `MeasureSpace Torus2`, which needs `MeasureTheory.Integral.IntervalIntegral.Periodic`); build
      each frozen module before computing hashes. `open` lines naming namespaces absent from the
      narrowed imports must be dropped per file.
-  3. Layer 4a landing is authorized; complete it if its PR is not already merged. Record the
-     merge result in the next session per `CONTRIBUTING.md` §4. Next mathematical work:
-     Ad and the gauge action, then heat propagators/kernels 𝔭_B, 𝔮_B (R-014 predicates + ∃!),
-     noise approximations. The scratch conjugation-range proof route is recorded in
-     `source-notes/layer4-gauge.md`; do not add range invariance as a new setting hypothesis.
+  3. Layer 4a is merged (PR #10); Claude starts the remaining gauge layer. Derive conjugation
+     invariance of `LinearMap.range S.ι` from `mem_range_ι`, then draft Ad and its intended
+     API; continue with the smooth and rough gauge actions. The scratch conjugation-range
+     proof route is in `source-notes/layer4-gauge.md`; do not add range invariance as a new
+     setting hypothesis. New source-facing definitions still need independent audit and
+     exact-text approval. Endpoint α=1 remains deferred. After the gauge layer: heat
+     propagators/kernels 𝔭_B, 𝔮_B (R-014 predicates + ∃!), then noise approximations.
 - **Notes for the theorem layer (from the layer-3 audit):** right-continuity of 𝓕 enters as a
   theorem hypothesis (`[𝓕.IsRightContinuous]`, D2′); the strong Markov theorem needs conditioning
   on τ < ∞ (or τ < ∞ a.s.; in the paper t_m ≤ m), a lemma that τ + t is a stopping time over
