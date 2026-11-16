@@ -65,6 +65,21 @@ theorems above are `DRAFT_SORRY`, with empty quarantined providers under `Proofs
 
 ## Integration log
 
+### 2026-11-16 — session 7 (cont.): Stream A #27/#28, items 5, 7, 8 drafted and audited (branch `formalization/stream-a-initial-class`)
+
+- PR #26 (deferral of the `DRAFT_SORRY` proofs) merged as `170d76a`, branch deleted. Task issues
+  #27 (A3) and #28 (A4) opened as `skycao` at Sky Cao's request and nested under #16.
+- #27: source reading by an Opus research agent (edited nothing); orchestrator spot-checked
+  L1650–1676, L1692, L2540–2545, L6255–6262, L13363–13373 and wrote
+  `formalization/source-notes/stream-a-initial-class.md`. Sky Cao's answers: ruling R-022
+  (GitHub trace pending).
+- #28: candidate `formalization/candidates/InitialClass.lean.txt` (git-ignored). Draft 1
+  (`796b8fcb…1da6`) audited: one FIX REQUIRED (F1, degenerate for T ≤ 0), EXCESS 0, uniqueness
+  theorem true, safeguard re-check of propagator uniqueness: no gap. Draft 2
+  (`89aba040…2b5d`) adds `0 < T` to `IsYMFlowFrom` and docstrings; delta re-audit PASS
+  (`audits/2026-11-16-preapproval-initial-class.md`). Walkthrough given; awaiting approval (A-009).
+  The exact candidate is in the draft PR from this branch.
+
 ### 2026-11-16 — session 7 (cont.): heat layer approved (A-008) and frozen (branch `formalization/stream-a-heat-draft`)
 
 - After the walkthrough, Sky Cao: "Ok, I approve of all the statements" (A-008, candidate draft 4,

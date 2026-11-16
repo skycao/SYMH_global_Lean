@@ -9,6 +9,41 @@ Layer 4b (the gauge action) is approved (A-007), frozen and merged (PR #13, `a6f
 Verification policy R-019 (one fresh replay of the root closure in every landing gate) is
 implemented and landed via PR #14.**
 
+## RESUME HERE (end of session 7, 2026-11-16)
+
+Stream A items 5, 7, 8 (YM flow from rough data, covariant Hölder norms, ℐ_T) are **drafted,
+audited and awaiting Sky Cao's approval** (would be A-009). Nothing of this layer is approved or
+frozen.
+
+- Branch `formalization/stream-a-initial-class` (pushed), draft PR "Stream A #28" holding the
+  exact candidate. Issues: #27 (A3, source notes: done on this branch), #28 (A4, draft), both
+  under the Stream A tracking issue #16.
+- Candidate: `formalization/candidates/InitialClass.lean.txt` (git-ignored), **draft 2, sha256
+  `89aba04074a3b7b34443c40e2389402a48dfe932be0073f70054624267b72b5d`**. If the file is missing
+  (other machine), recover it from the draft PR:
+  `mkdir -p formalization/candidates && gh pr view formalization/stream-a-initial-class --json body --jq .body | awk '/^````lean$/{f=1;next} /^````$/{f=0} f' > formalization/candidates/InitialClass.lean.txt`
+  and check the sha256. Declarations: `IsYMFlowFrom` (now with `0 < T`), `IsInitialClassFlow`,
+  `covDOneForm`, `covHolderNormOf`, `covHolderNorm`, `covHolderNormCurv`, `InitialClass`, and the
+  theorem `isInitialClassFlow_unique` (to be frozen `DRAFT_SORRY`, proof deferred).
+- Source notes `formalization/source-notes/stream-a-initial-class.md`; Sky Cao's answers are
+  ruling **R-022** (recorded in `RULINGS.md`; **GitHub trace still pending**: post it on the
+  draft PR with Sky Cao's go-ahead, as for R-021).
+- Audit `formalization/audits/2026-11-16-preapproval-initial-class.md`: draft 1 one FIX REQUIRED
+  (F1: degenerate for T ≤ 0), fixed in draft 2 (`0 < T` in `IsYMFlowFrom`); delta re-audit PASS;
+  EXCESS 0; the uniqueness theorem judged true; the ROADMAP safeguard re-check of propagator
+  uniqueness found no gap.
+- **Where we stopped:** the full line-by-line walkthrough of draft 2 was given to Sky Cao (§1–7:
+  the three predicates, `⨆`/`⨅`, `ℝ≥0∞`, `‖·‖ₑ`, weights, the ⨅ over propagations giving ⊤ when
+  none exists, κ vs α, the uniqueness theorem). Sky Cao has not yet asked questions or approved.
+- **Next:** answer any questions; on approval (A-009 by hash), post the R-022 trace and the
+  approval trace on the draft PR (go-ahead needed), then freeze with the heat-layer recipe
+  (`PROGRESS.md`, heat-layer freeze entry): directory `Frozen/Initial/` (suggested), 7 SEALED
+  definition modules re-exported by the root, 1 `DRAFT_SORRY` theorem with an empty provider under
+  `Proofs/Initial/`; `#min_imports` per declaration with `#print` separators; reduction check;
+  ABI hashes twice; manifest entries by a scratch script, inserted with Edit; `DEPGRAPH.md`
+  `FROZEN_MANIFEST` hash; `lint_graph.sh --reviewed --check`; `scripts/check_all.sh`. Then
+  close #27/#28, and continue with the remaining statements (`ROADMAP.md`).
+
 ## Current state (session 7) — READ THIS FIRST
 
 - A-007: Sky Cao approved the layer-4b candidate (sha256 `3e2c2b7f…5a43`); GitHub trace
@@ -63,8 +98,8 @@ implemented and landed via PR #14.**
   7, the ℐ_T norm), have a fresh agent re-check the propagator uniqueness argument (heat-layer
   audit §2b), since a false ∃! would force new versions of every statement built on its predicate.
 - **Next (statements first):** the rest of stream A's statements: the YM flow from rough data
-  (item 5), the covariant Hölder norms (item 7), the initial class ℐ_T (item 8); then streams B–E
-  toward the two theorem statements (`ROADMAP.md`).
+  (item 5), the covariant Hölder norms (item 7), the initial class ℐ_T (item 8) — in progress,
+  see "RESUME HERE"; then streams B–E toward the two theorem statements (`ROADMAP.md`).
 - **Superseded by the deferral above** (kept for later): (1) Plan the heat-layer proofs (audit F5: a hand-built parabolic theory; proof routes in
   `audits/2026-11-16-preapproval-heat-layer.md`), starting with a source-graph slice. (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
