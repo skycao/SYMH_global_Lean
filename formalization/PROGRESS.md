@@ -53,6 +53,30 @@ definition anchors; the two ∃! theorems above are `DRAFT_SORRY`, with empty qu
 
 ## Integration log
 
+### 2026-11-16 — session 7 (cont.): Stream A task #22 drafted and audited (branch `formalization/stream-a-heat-draft`)
+
+- Candidate `formalization/candidates/HeatLayer.lean.txt` (git-ignored, UNAPPROVED), draft 2,
+  sha256 `ab57488bd50ab94321e9efb0170092a6f2d7a1ec8ca53b5ee3f9772c5acb3ee5`; elaborates against the
+  frozen layers (only the 4 intended `sorry` warnings). Declarations (design items 6, 10; R-021):
+  `covLap` (Δ_A, L1108), `covLapOneForm`, `curvAct` (F_A on E², L1450), `IsClassicalSolOn`,
+  `IsFundamentalSolOn`, `IsPropagationFrom`, `IsCovHeatKernel` (𝔭_B), `IsCovHeatKernelCurv` (𝔮_B),
+  `IsCovHeatPropagation` (e^{sΔ_A}), `IsCovHeatPropagationCurv` (e^{sΔ^F_A}); theorems
+  `existsUnique_isCovHeatKernel` (ρ_*), `existsUnique_isCovHeatKernelCurv` (ad),
+  `existsUnique_isCovHeatPropagation` (ρ_*), `existsUnique_isCovHeatPropagationCurv` (ad), each
+  "existence ∧ uniqueness on the domain" (R-021 (4)); propagator theorems assume the ℐ_T conditions
+  on B (L1650–1658, L6243) and 0 < κ < 1/2.
+- Independent Opus pre-approval audit of draft 1 (`0c6fc2e3…3aff`): no BLOCKING or FIX REQUIRED
+  findings, EXCESS = 0 for all four theorems, proof routes sketched for all four
+  (`audits/2026-11-16-preapproval-heat-layer.md`). Draft 2 applies F6 (docstring only, checked by
+  `diff`). Author choices (Sky Cao): F1 "keep" (`hBcont` stays); F3 keep `IsYMFlowOn` in the
+  kernel theorems ("for F3 please keep then", after the orchestrator noted that the pointwise
+  kernel bounds of §4 (from L4281, L4331) use the YM equation, while the ∃! statements need only
+  smoothness). Candidate unchanged. Proof load (F5): a hand-built parabolic theory; plan as a
+  major proof stream.
+- Sky Cao: "Please commit the records and open a draft PR." Records committed on this branch; the
+  draft PR description holds the exact candidate (four-backtick `lean` fence) and its sha256.
+- Next: walk an author through the exact text and ask for approval (A-008); then freeze.
+
 ### 2026-11-16 — session 7 (cont.): Stream A task #21 (branch `formalization/stream-a-heat`)
 
 - PR #23 merged as `1f1c4b6`; merged branch deleted (standard process).

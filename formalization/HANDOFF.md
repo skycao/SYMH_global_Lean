@@ -41,8 +41,15 @@ implemented and landed via PR #14.**
   B only on [s,t], s = 0 not needed; noise integrals pathwise; joint smoothness on {s<t};
   Δ_{B(t)} componentwise, (F_Bψ)_i = Σ act(F_iℓ)ψ_ℓ). Landed in PR #24 (closes #21); R-021
   trace on PR #24.
-- **Next:** (1) Stream A #22: draft the heat-kernel and propagator layer per R-021 (design
-  options §6 of the notes). (2) The ∃! proofs can be briefed to workers (needs: product
+- Stream A #22 drafted and audited (branch `formalization/stream-a-heat-draft`, records
+  committed and pushed at Sky Cao's request, draft PR open): candidate `formalization/candidates/HeatLayer.lean.txt` (git-ignored) draft 2, sha256
+  `ab57488bd50ab94321e9efb0170092a6f2d7a1ec8ca53b5ee3f9772c5acb3ee5`; audit
+  `audits/2026-11-16-preapproval-heat-layer.md` (no blocking findings; Sky Cao kept F1 and F3 as
+  drafted). The exact candidate is in the description of the draft PR from this branch; recover
+  it with `gh pr view formalization/stream-a-heat-draft --json body --jq .body | awk '/^````lean$/{f=1;next} /^````$/{f=0} f' > formalization/candidates/HeatLayer.lean.txt`
+  and check the sha256 above.
+- **Next:** (1) Stream A #22: walk an author through the heat-layer candidate, ask for approval
+  (A-008), then freeze (10 SEALED definition anchors, 4 DRAFT_SORRY theorem anchors). (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
   smooth g, ρ Lipschitz on G for the Higgs case — see the layer-4b audit notes); first a source
   graph slice for them. (3) Next definition layer per `ROADMAP.md` / issue #11: heat
