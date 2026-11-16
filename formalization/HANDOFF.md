@@ -30,7 +30,13 @@ implemented and landed via PR #14.**
   Sky Cao's go-ahead ("Yes, please do 1, 2, and 3").
 - Roadmap updated (`ROADMAP.md`; issue #11's description refreshed from it, PR #15) and release checklist written
   (`formalization/RELEASE-CHECKLIST.md`; one author's approval suffices for a release, R-020).
-- **Next:** (1) Stream A (heat kernels 𝔭_B, 𝔮_B and propagators; the critical path). (2) The ∃! proofs can be briefed to workers (needs: product
+- GitHub coordination (2026-11-16, at Sky Cao's request): issue #11 is the index; tracking
+  issues per stream A #16, B #17, C #18, D #19, E #20 (labels `tracking`, `stream:A`…`E`), nested
+  under #11; task issues nested under their stream (Stream A: #21 source notes, #22 draft, both
+  assigned to `skycao`). Only the orchestrator updates tracking-issue status. Merged branches
+  are deleted after every merge without asking (Sky Cao, standard process; `CONTRIBUTING.md` §4).
+- **Next:** (1) Stream A on branch `formalization/stream-a-heat`: #21, then #22 (heat kernels
+  𝔭_B, 𝔮_B and propagators; the critical path). (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
   smooth g, ρ Lipschitz on G for the Higgs case — see the layer-4b audit notes); first a source
   graph slice for them. (3) Next definition layer per `ROADMAP.md` / issue #11: heat

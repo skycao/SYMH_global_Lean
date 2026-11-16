@@ -1,7 +1,9 @@
 # Phase 2 roadmap: remaining layers and what can be done in parallel
 
 Written 2026-11-15 by the orchestrator; updated 2026-11-16. Discussion and task requests:
-[issue #11](https://github.com/skycao/SYMH_global_Lean/issues/11). Current state and next step:
+[issue #11](https://github.com/skycao/SYMH_global_Lean/issues/11) (the index) and one tracking
+issue per stream: A #16, B #17, C #18, D #19, E #20 (tasks are nested under them as
+sub-issues). This file keeps the canonical dependency table. Current state and next step:
 `formalization/HANDOFF.md` (authoritative). How tasks, branches and PRs work: `CONTRIBUTING.md`;
 policy and HARD RULES: `AGENTS.md`.
 
@@ -24,7 +26,8 @@ several collaborators can contribute at the same time. Item numbers refer to the
   4 minutes. Consequences for contributors: an approved draft statement may import only its
   proof module (plain `import`) and modules already imported by the root, and a sealed result
   must be imported by the root before the gate runs.
-- Next for the orchestrator: stream A (heat kernels and propagators), the critical path.
+- Next for the orchestrator: stream A (heat kernels and propagators), the critical path;
+  tasks #21 (source notes and Mathlib search) and #22 (draft).
 - Release preparation (later): `formalization/RELEASE-CHECKLIST.md`.
 
 ## Dependencies of what remains (checked against the source)
@@ -66,7 +69,8 @@ start now (see below).
 ## What collaborators can pick up
 
 Each item below becomes its own issue with a complete brief (files, model tier, HARD RULES)
-before anyone starts. Ask for one on issue #11, or claim one once it exists.
+before anyone starts. Ask for one on the stream's tracking issue (or on the index #11 for items
+outside the streams), or claim one once it exists.
 
 1. **Source notes and Mathlib search, per stream (A, B or C).** Transcribe the source passages
    above, list every object the definitions use, and find the Mathlib API they need.
