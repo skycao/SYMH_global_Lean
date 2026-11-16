@@ -18,24 +18,38 @@ several collaborators can contribute at the same time. Item numbers refer to the
   α < 0, C⁰_t, right limits), layer 3 (pathwise noise), layer 4a (Hölder norm for 0 < α < 1,
   𝒢_α for 1/2 < α < 1), layer 4b (approval A-007, PR #13: the smooth gauge action on
   one-forms and the actions of 𝒢_{1−κ} on 𝒞^{−κ} connections and Higgs fields).
-- Layer 4b's two existence-and-uniqueness theorems (`existsUnique_isGaugeActionConn`,
-  `existsUnique_isGaugeActionHiggs`) are frozen as `DRAFT_SORRY` (statement approved, proof
-  owed); their proofs are open (item 4 below).
+- Heat layer (approval A-008, PR #25; items 6 and 10): Δ_A, Δ_A + 2F_A on one-forms, the
+  covariant heat kernels 𝔭_B, 𝔮_B and the propagators e^{sΔ_A}, e^{sΔ^F_A} (relative to a given
+  Yang–Mills flow B, ruling R-021), as 11 sealed definitions under `Frozen/Heat/`.
+- Six existence-and-uniqueness theorems are frozen as `DRAFT_SORRY` (statement approved, proof
+  owed): layer 4b's `existsUnique_isGaugeActionConn`, `existsUnique_isGaugeActionHiggs`, and the
+  heat layer's `existsUnique_isCovHeatKernel`, `existsUnique_isCovHeatKernelCurv`,
+  `existsUnique_isCovHeatPropagation`, `existsUnique_isCovHeatPropagationCurv`.
+- **Proofs deferred (Sky Cao, 2026-11-16):** the proofs of these `DRAFT_SORRY` theorems wait
+  until the two main theorems are stated and frozen; statements come first. Later statements
+  use only the sealed predicates, so nothing on the statement path waits for these proofs.
+  Consequences: no proof may import a `DRAFT_SORRY` anchor until it is proved (HARD RULE 4);
+  and if one of them turned out false, its predicate and every statement built on it would
+  need a new approved version, so before freezing a layer that leans on the propagators
+  (item 7, the ℐ_T norm) the orchestrator has a fresh agent re-check the propagator uniqueness
+  argument (`audits/2026-11-16-preapproval-heat-layer.md`, §2b).
 - Verification policy R-019 (PR #14): `scripts/check_all.sh` runs one fresh `leanchecker`
   replay of the root module's import closure (Mathlib included) at every landing, about
   4 minutes. Consequences for contributors: an approved draft statement may import only its
   proof module (plain `import`) and modules already imported by the root, and a sealed result
   must be imported by the root before the gate runs.
-- Next for the orchestrator: stream A (heat kernels and propagators), the critical path;
-  tasks #21 (source notes and Mathlib search) and #22 (draft).
+- Next for the orchestrator: the rest of stream A's statements (the critical path): the
+  Yang–Mills flow from rough data (item 5), the covariant Hölder norms (item 7) and the initial
+  class ℐ_T (item 8); then the other streams' statements toward the two theorems.
 - Release preparation (later): `formalization/RELEASE-CHECKLIST.md`.
 
 ## Dependencies of what remains (checked against the source)
 
 | Object (item) | Source | Needs |
 |---|---|---|
-| Covariant heat propagators e^{sΔ_A}, e^{sΔ^F_A} (6) | L6229–6241 | layers 1–2 only (YM flow from rough data, Δ_B, F_B) |
-| Covariant heat kernels 𝔭_B, 𝔮_B (10) | L1453–1465 | layers 1–2 only |
+| Covariant heat propagators e^{sΔ_A}, e^{sΔ^F_A} (6) | L6229–6241 | **frozen** (A-008), relative to a given flow B (R-021) |
+| Covariant heat kernels 𝔭_B, 𝔮_B (10) | L1453–1465 | **frozen** (A-008) |
+| Yang–Mills flow from rough data (5) | L1098, L1649–1658 | layers 1–2 (B(t) → A₀ in 𝒞^{−κ}) |
 | Covariant Hölder norms ‖·‖_{𝒞^{−κ}_{A,T}} (7) | L6247–6262 | item 6 |
 | Initial class ℐ_T (8) | L1649–1658 | layer 1 and item 7 (it requires ‖Φ₀‖_{𝒞^{−κ}_{A₀,T}} < ∞) |
 | Mollifier class 𝒫, ρ_ε; renormalisation constants, Casimir operators (11, 12) | L1679–1690, L1758–1770, L3303 | setting only |
@@ -49,8 +63,8 @@ several collaborators can contribute at the same time. Item numbers refer to the
 
 ## Work streams that can run in parallel
 
-- **Stream A, linear covariant heat theory:** items 6 and 10, then 7, 8 and the global
-  covariant Hölder norms. Each "the unique solution" object enters as a literal predicate plus
+- **Stream A, linear covariant heat theory:** items 6 and 10 (frozen, A-008), then 5, 7, 8 and
+  the global covariant Hölder norms. Each "the unique solution" object enters as a literal predicate plus
   a separate ∃! theorem (R-014). Largest stream; on the critical path.
 - **Stream B, smooth-data quantities:** 𝖤 and T^{(1)}, T^{(2)} (items 15, 16a). Small;
   independent of A.
@@ -63,8 +77,8 @@ several collaborators can contribute at the same time. Item numbers refer to the
   𝓕_{t_m}-measurable kernels, R-015).
 - **Final step:** the two theorem statements, after all streams.
 
-Proofs are a separate, later phase, but proof infrastructure on already-frozen definitions can
-start now (see below).
+Proofs are a separate, later phase: the proofs of the frozen `DRAFT_SORRY` theorems are
+deferred until the two main theorems are frozen (Sky Cao, 2026-11-16; see "State" above).
 
 ## What collaborators can pick up
 
@@ -81,8 +95,9 @@ outside the streams), or claim one once it exists.
    integrates it, has it independently audited, and puts it to an approver.
 3. **Independent pre-approval audits** of candidates (any agent that did not write the
    candidate), for every new layer.
-4. **Supporting lemmas for the layer-4b ∃! theorems** (now frozen as `DRAFT_SORRY`), in new
-   non-frozen modules, about frozen definitions only (these helper modules stay outside the
+4. **Supporting lemmas for the layer-4b ∃! theorems** (frozen as `DRAFT_SORRY`). Deferred with
+   the proofs (see "State" above): not scheduled until the main theorems are frozen. When the
+   time comes: in new non-frozen modules, about frozen definitions only (these helper modules stay outside the
    root module until the theorem is sealed; the gate replays them per module):
    - the triangle inequality and homogeneity of `negHolderNorm`;
    - a distribution with zero `negHolderNorm` is zero;
