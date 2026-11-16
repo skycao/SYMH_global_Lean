@@ -1,14 +1,38 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-14, session 6 (Claude orchestrator). Read together with `AGENTS.md` (policy),
-`formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
+Updated: 2026-11-16, session 7 (Claude orchestrator, work machine). Read together with `AGENTS.md`
+(policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
 **Orchestrator: Claude, designated by Sky Cao on 2026-11-14. Layers 1–3 and layer 4a
 are approved, frozen and merged on `main` (layer 4a: PR #10, merge commit `8386976`).
-Layer 4b (the gauge action) is drafted and independently audited (draft 2, all PASS); not yet
-approved by the author.**
+Layer 4b (the gauge action) is approved (A-007, 2026-11-16) and frozen on branch
+`formalization/layer4b-gauge` (PR #13); committed and pushed with Sky Cao's go-ahead, merge
+pending.**
 
-## Current state (session 6) — READ THIS FIRST
+## Current state (session 7) — READ THIS FIRST
+
+- A-007: Sky Cao approved the layer-4b candidate (sha256 `3e2c2b7f…5a43`); GitHub trace
+  [PR #13 comment](https://github.com/skycao/SYMH_global_Lean/pull/13#issuecomment-6920178051).
+- Frozen under `mathlib_project/YangMillsGlobal/Frozen/Gauge/`: SEALED definition anchors
+  `IsSmoothGaugeActionConn`, `IsGaugeActionConn`, `IsGaugeActionHiggs` (re-exported by the root);
+  `DRAFT_SORRY` theorem anchors `existsUnique_isGaugeActionConn_v1`,
+  `existsUnique_isGaugeActionHiggs_v1` (FROZEN_UNPROVED; providers under `Proofs/Gauge/` are
+  empty and quarantined; never import the anchors or providers elsewhere). Reduction check OK,
+  CHECK-ALL OK, `kernel_replay.sh --full` KERNEL-REPLAY OK; details in `PROGRESS.md` (session 7).
+- Open question for Sky Cao (replay cost): `--full` re-checks the whole Mathlib closure once for
+  the root and once more per module outside the root (every DRAFT anchor and provider). Proposed:
+  (a) per-module replay for quarantined drafts/providers in `--full`; (b) one fresh Mathlib check
+  per machine and pinned Mathlib, recorded as a hash of the loaded Mathlib `.olean`s, re-run only
+  when the hash changes or before public release; (c) `--full` required for theorem seals only,
+  not definition/DRAFT freezes. Needs a ruling before changing `scripts/kernel_replay.sh`.
+- **Next:** (1) merge PR #13 per `CONTRIBUTING.md` §4 when Sky Cao says so (committed, pushed,
+  marked ready on 2026-11-16). (2) The ∃! proofs can be briefed to workers (needs: product
+  𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
+  smooth g, ρ Lipschitz on G for the Higgs case — see the layer-4b audit notes); first a source
+  graph slice for them. (3) Next definition layer per `ROADMAP.md` / issue #11: heat
+  propagators/kernels 𝔭_B, 𝔮_B (R-014 predicates + ∃!), then noise approximations.
+
+## Session 6 (2026-11-14) — layer 4b drafted
 
 - Branch `formalization/layer4b-gauge`, cut from `main` = `d5e827e`, pushed with one records
   commit (session-5 handover edits and session-6 layer-4b source notes and audit) and a

@@ -60,7 +60,7 @@ in the names. A mechanical comparison verified these are the only candidate chan
 The rough action and Ad are not part of the layer-4a approval surface. Only the five layer-4a
 definitions are frozen; no layer-4 theorem is claimed proved at this stage.
 
-## Layer 4b draft (2026-11-14, session 6; UNAPPROVED)
+## Layer 4b draft (2026-11-14, session 6; approved as A-007 and frozen 2026-11-16)
 
 Candidate `formalization/candidates/Layer4b.lean.txt`, draft 2, sha256 `3e2c2b7f…5a43` (draft 1
 `605d4ea2…2cac`; the audit's findings 1, 2, 5 were applied between them). Design:

@@ -20,8 +20,11 @@ public import YangMillsGlobal.Frozen.Analysis.TestFunctions
 public import YangMillsGlobal.Frozen.Analysis.TrigCos
 public import YangMillsGlobal.Frozen.Analysis.TrigSin
 public import YangMillsGlobal.Frozen.Gauge.GaugeMatrix
+public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionConn
+public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionHiggs
 public import YangMillsGlobal.Frozen.Gauge.IsHolderGauge
 public import YangMillsGlobal.Frozen.Gauge.IsSmoothGauge
+public import YangMillsGlobal.Frozen.Gauge.IsSmoothGaugeActionConn
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
 public import YangMillsGlobal.Frozen.Noise.NoiseSpace
 public import YangMillsGlobal.Frozen.Noise.ShiftNoise
@@ -66,5 +69,11 @@ Phase 2 layer 3 (A-005) under `Frozen/Noise/`: the noise space `NoiseSpace` (�
 
 Phase 2 layer 4a (A-006) under `Frozen/Analysis/` and `Frozen/Gauge/`: `holderNormLtOne`,
 `littleHolderSpaceLtOne` (0 < α < 1), `gaugeMatrix`, `IsSmoothGauge`, `IsHolderGauge`
-(1/2 < α < 1). Endpoint α = 1, Ad, and the action on rough fields are deferred.
+(1/2 < α < 1). Endpoint α = 1 and Ad are deferred.
+
+Phase 2 layer 4b (A-007) under `Frozen/Gauge/`: the gauge action `IsSmoothGaugeActionConn`
+(smooth, matrix picture), `IsGaugeActionConn`, `IsGaugeActionHiggs` (actions of 𝒢_{1−κ} on
+𝒞^{−κ}_x fields as continuous extensions). Their ∃! theorems
+(`existsUnique_isGaugeActionConn_v1`, `existsUnique_isGaugeActionHiggs_v1`) are `DRAFT_SORRY`
+and are not imported here.
 -/
