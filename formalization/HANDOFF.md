@@ -28,8 +28,9 @@ implemented and landed via PR #14.**
   imports. Gate ~4 min. Option (b) (hash-skipping) was withdrawn after measurement; see R-019 and
   `audits/2026-11-16-replay-policy.md`. R-019 trace: PR #14 comment by `skycao`; merged with
   Sky Cao's go-ahead ("Yes, please do 1, 2, and 3").
-- **Next:** (1) record the PR #14 merge commit in `PROGRESS.md` at the start of the next unit of
-  work. (2) The ∃! proofs can be briefed to workers (needs: product
+- Roadmap updated (`ROADMAP.md`; issue #11 still shows the 2026-11-15 text) and release checklist written
+  (`formalization/RELEASE-CHECKLIST.md`; one author's approval suffices for a release, R-020).
+- **Next:** (1) Stream A (heat kernels 𝔭_B, 𝔮_B and propagators; the critical path). (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
   smooth g, ρ Lipschitz on G for the Higgs case — see the layer-4b audit notes); first a source
   graph slice for them. (3) Next definition layer per `ROADMAP.md` / issue #11: heat
