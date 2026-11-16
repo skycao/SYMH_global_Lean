@@ -39,8 +39,8 @@ implemented and landed via PR #14.**
   its questions are ruling R-021 (propagators relative to the given flow B; u(0) = u₀ in 𝒞^{−κ};
   weighted bounds and C⁰_t𝒞^{−κ} allowed in the solution class; ∃! on the domain; kernels need
   B only on [s,t], s = 0 not needed; noise integrals pathwise; joint smoothness on {s<t};
-  Δ_{B(t)} componentwise, (F_Bψ)_i = Σ act(F_iℓ)ψ_ℓ). Pending: commit, PR closing #21, R-021
-  GitHub trace.
+  Δ_{B(t)} componentwise, (F_Bψ)_i = Σ act(F_iℓ)ψ_ℓ). Landed in PR #24 (closes #21); R-021
+  trace on PR #24.
 - **Next:** (1) Stream A #22: draft the heat-kernel and propagator layer per R-021 (design
   options §6 of the notes). (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for

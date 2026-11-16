@@ -63,8 +63,10 @@ definition anchors; the two ∃! theorems above are `DRAFT_SORRY`, with empty qu
   uniqueness for 𝔭_B, 𝔮_B, e^{sΔ_A}, e^{sΔ^F_A}; L6230 assumes a uniqueness of the YM flow that
   the paper leaves open; the kernels are used with backgrounds rough at t = 0 (L1693); d = 2
   throughout; Mathlib has the integration/operator/smoothness API but no heat-equation theory.
-- Sky Cao answered Q1–Q8 (ruling R-021, GitHub trace pending). Orchestrator check for Q5: s = 0
-  is not needed in the definitional closure.
+- Sky Cao answered Q1–Q8 (ruling R-021). Orchestrator check for Q5: s = 0 is not needed in the
+  definitional closure. At "Yes, please go ahead": committed `b499bad`, PR #24 (closes #21), R-021
+  trace [comment as `skycao`](https://github.com/skycao/SYMH_global_Lean/pull/24#issuecomment-6928663488),
+  merged, branch deleted.
 ### 2026-11-16 — session 7 (cont.): PR #15 merged; GitHub coordination by stream (branch `formalization/stream-a-heat`)
 
 - PR #15 merged as `f5ee94b`; merged branch `formalization/roadmap-update` deleted. Sky Cao made
