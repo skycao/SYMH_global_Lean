@@ -1,0 +1,90 @@
+# Phase 2 roadmap: remaining layers and what can be done in parallel
+
+Written 2026-11-15 by the orchestrator. Discussion and task requests:
+[issue #11](https://github.com/skycao/SYMH_global_Lean/issues/11). Current state and next step:
+`formalization/HANDOFF.md` (authoritative). How tasks, branches and PRs work: `CONTRIBUTING.md`;
+policy and HARD RULES: `AGENTS.md`.
+
+Phase 2 freezes exact Lean statements of `thm:global_soft` and `thm:global_hard` (ruling R-007).
+This file splits the remaining definitional closure into independent work streams, so that
+several collaborators can contribute at the same time. Item numbers refer to the table
+"Definitional closure of the two theorems" in `formalization/PHASE2-DESIGN.md`.
+
+## State on 2026-11-15
+
+- Frozen on `main`: layer 1 (setting, ∇_A, F_A, YM flow), layer 2 (distributions, 𝒞^α_x for
+  α < 0, C⁰_t, right limits), layer 3 (pathwise noise), layer 4a (Hölder norm for 0 < α < 1,
+  𝒢_α for 1/2 < α < 1).
+- Layer 4b (the gauge action of 𝒢_{1−κ} on 𝒞^{−κ} fields, with existence-and-uniqueness
+  statements): drafted and independently audited (all PASS); awaiting author approval.
+
+## Dependencies of what remains (checked against the source)
+
+| Object (item) | Source | Needs |
+|---|---|---|
+| Covariant heat propagators e^{sΔ_A}, e^{sΔ^F_A} (6) | L6229–6241 | layers 1–2 only (YM flow from rough data, Δ_B, F_B) |
+| Covariant heat kernels 𝔭_B, 𝔮_B (10) | L1453–1465 | layers 1–2 only |
+| Covariant Hölder norms ‖·‖_{𝒞^{−κ}_{A,T}} (7) | L6247–6262 | item 6 |
+| Initial class ℐ_T (8) | L1649–1658 | layer 1 and item 7 (it requires ‖Φ₀‖_{𝒞^{−κ}_{A₀,T}} < ∞) |
+| Mollifier class 𝒫, ρ_ε; renormalisation constants, Casimir operators (11, 12) | L1679–1690, L1758–1770, L3303 | setting only |
+| Noise approximations ξ_{B,ε}, ζ_{B,ε} (11) | L1692–1701 | layer 3, item 10, 𝒫 |
+| SYMH-ε and its solution map 𝒮_{T,ρ,ε} (13) | L1705–1720 | items 11, 12 |
+| Gauge-invariant norm ‖·‖_{cov,−κ} (14) | L1927–1933, `lemma:invnorm-well-def` L6622 | layer 4b, item 8, covariant heat equation for Ψ |
+| Monotone quantity 𝖤 (15) | L1963–1967 | layer 1, parameters |
+| Time scales T^{(1)}, T^{(2)} (16) | L1986–1998 | layer 1 (YM flow from smooth data), parameters |
+| Global covariant Hölder norms (16) | L13363–13373 | item 6 |
+| Parameter hierarchy κ, r, γ₀, γ₁, γ₂, ε₀, δ_step, T₀ (17) | L2491–2526, L15367; ruling R-010 | nothing (a reading of Section 3) |
+
+## Work streams that can run in parallel
+
+- **Stream A, linear covariant heat theory:** items 6 and 10, then 7, 8 and the global
+  covariant Hölder norms. Each "the unique solution" object enters as a literal predicate plus
+  a separate ∃! theorem (R-014). Largest stream; on the critical path.
+- **Stream B, smooth-data quantities:** 𝖤 and T^{(1)}, T^{(2)} (items 15, 16a). Small;
+  independent of A.
+- **Stream C, constants and parameters:** 𝒫, ρ_ε, the Casimir operators, σ²_{ρ,ε}, C_ρ, the
+  renormalisation operators (item 12), and the parameter hierarchy (item 17). Small; independent
+  of everything.
+- **Stream D, gauge-invariant norm (item 14):** after layer 4b and stream A's ℐ_T.
+- **Stream E, noise approximations and SYMH-ε (items 11, 13):** after stream A's kernels and
+  stream C's 𝒫. Likely the hardest statement design (pathwise integrals with random
+  𝓕_{t_m}-measurable kernels, R-015).
+- **Final step:** the two theorem statements, after all streams.
+
+Proofs are a separate, later phase, but proof infrastructure on already-frozen definitions can
+start now (see below).
+
+## What collaborators can pick up
+
+Each item below becomes its own issue with a complete brief (files, model tier, HARD RULES)
+before anyone starts. Ask for one on issue #11, or claim one once it exists.
+
+1. **Source notes and Mathlib search, per stream (A, B or C).** Transcribe the source passages
+   above, list every object the definitions use, and find the Mathlib API they need.
+   Deliverable: a new `formalization/source-notes/<stream>.md` in a PR.
+2. **Proposed statement drafts, per stream.** A draft Lean candidate for a stream's
+   definitions, elaborating against the frozen library. Drafts never enter the repository
+   (HARD RULE 8): post the exact text in a comment on the stream's issue. The orchestrator then
+   integrates it, has it independently audited, and puts it to an approver.
+3. **Independent pre-approval audits** of candidates (any agent that did not write the
+   candidate), for layer 4b as a second opinion and for every later layer.
+4. **Supporting lemmas for the layer-4b ∃! theorems**, in new non-frozen modules, about frozen
+   definitions only:
+   - the triangle inequality and homogeneity of `negHolderNorm`;
+   - a distribution with zero `negHolderNorm` is zero;
+   - ∂_j is bounded from `holderNormLtOne (1−κ)` to `negHolderNorm (−κ)`;
+   - the product estimate 𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for 0 < κ < 1/2;
+   - for a smooth G-valued g, (∂_j g) g⁻¹ ∈ range ι (from `mem_range_ι` and closedness of G).
+
+   The orchestrator fixes each exact statement in the brief.
+5. **Approvals.** Any of the four authors (`CONTRIBUTING.md` §1.1) can approve a layer by
+   commenting on its approval issue, so approvals need not wait for one person.
+
+## What stays sequential
+
+- Only the orchestrator writes `Frozen/`, the manifest and the records, so layers are frozen
+  one at a time, and a layer is frozen only after the layers it imports. Freezing is
+  mechanical; drafting, auditing and approval are where parallel work pays off.
+- A draft built on an unapproved parent must be redone if the parent changes, so start a
+  dependent stream only once its parent is at least audited.
+- Builds are limited to two concurrent Lean-building workers per machine.
