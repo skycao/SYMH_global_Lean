@@ -49,8 +49,14 @@ implemented and landed via PR #14.**
   drafted). The exact candidate is in the description of the draft PR from this branch; recover
   it with `gh pr view formalization/stream-a-heat-draft --json body --jq .body | awk '/^````lean$/{f=1;next} /^````$/{f=0} f' > formalization/candidates/HeatLayer.lean.txt`
   and check the sha256 above.
-- **Next:** (1) Stream A #22: walk an author through the heat-layer candidate, ask for approval
-  (A-008), then freeze (11 SEALED definition anchors, 4 DRAFT_SORRY theorem anchors). (2) The ∃! proofs can be briefed to workers (needs: product
+- **Heat layer approved (A-008, Sky Cao: "Ok, I approve of all the statements") and frozen** under
+  `Frozen/Heat/`: 11 SEALED definition anchors (re-exported by the root) and 4 `DRAFT_SORRY` ∃!
+  anchors with empty quarantined providers under `Proofs/Heat/` (never import them elsewhere).
+  Reduction OK (byte-identical to `7b749540…5243`); CHECK-ALL OK; details in `PROGRESS.md`.
+- A-008 trace: [PR #25 comment by `skycao`](https://github.com/skycao/SYMH_global_Lean/pull/25#issuecomment-6931672877);
+  PR #25 merged (closes #22), branch deleted.
+- **Next:** (1) Plan the heat-layer proofs (audit F5: a hand-built parabolic theory; proof routes in
+  `audits/2026-11-16-preapproval-heat-layer.md`), starting with a source-graph slice. (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
   smooth g, ρ Lipschitz on G for the Higgs case — see the layer-4b audit notes); first a source
   graph slice for them. (3) Next definition layer per `ROADMAP.md` / issue #11: heat
