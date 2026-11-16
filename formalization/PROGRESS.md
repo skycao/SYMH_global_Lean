@@ -53,6 +53,18 @@ definition anchors; the two ∃! theorems above are `DRAFT_SORRY`, with empty qu
 
 ## Integration log
 
+### 2026-11-16 — session 7 (cont.): Stream A task #21 (branch `formalization/stream-a-heat`)
+
+- PR #23 merged as `1f1c4b6`; merged branch deleted (standard process).
+- #21: source reading by an Opus research agent and Mathlib search by a Sonnet research agent
+  (both briefed with the HARD RULES; neither edited the repository); orchestrator spot-checked
+  L1108, L1693, L6243, L6325–6331, L6334–6338 and wrote
+  `formalization/source-notes/stream-a-heat.md`. Findings: the paper proves no existence or
+  uniqueness for 𝔭_B, 𝔮_B, e^{sΔ_A}, e^{sΔ^F_A}; L6230 assumes a uniqueness of the YM flow that
+  the paper leaves open; the kernels are used with backgrounds rough at t = 0 (L1693); d = 2
+  throughout; Mathlib has the integration/operator/smoothness API but no heat-equation theory.
+- Sky Cao answered Q1–Q8 (ruling R-021, GitHub trace pending). Orchestrator check for Q5: s = 0
+  is not needed in the definitional closure.
 ### 2026-11-16 — session 7 (cont.): PR #15 merged; GitHub coordination by stream (branch `formalization/stream-a-heat`)
 
 - PR #15 merged as `f5ee94b`; merged branch `formalization/roadmap-update` deleted. Sky Cao made
