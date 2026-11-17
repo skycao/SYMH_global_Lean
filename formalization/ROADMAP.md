@@ -59,7 +59,7 @@ several collaborators can contribute at the same time. Item numbers refer to the
 | Mollifier class 𝒫, ρ_ε; renormalisation constants, Casimir operators (11, 12) | L1679–1690, L1758–1770, L3303 | setting only |
 | Noise approximations ξ_{B,ε}, ζ_{B,ε} (11) | L1692–1701 | layer 3, item 10, 𝒫 |
 | SYMH-ε and its solution map 𝒮_{T,ρ,ε} (13) | L1705–1720 | items 11, 12 |
-| Gauge-invariant norm ‖·‖_{cov,−κ} (14) | L1927–1933, `lemma:invnorm-well-def` L6622 | layer 4b, item 8, covariant heat equation for Ψ |
+| Gauge-invariant norm ‖·‖_{cov,−κ} (14) | L1928–1933, `lemma:invnorm-well-def` L6622–6624 | **frozen** (A-011; R-024), with the well-definedness theorem `DRAFT_SORRY` |
 | Monotone quantity 𝖤 (15) | L1963–1967 | layer 1, parameters |
 | YM gradient flow B⁺ = Ψ(A⁺) from smooth data | L1095–1099, L1976, L1997, L13367 | **frozen** (A-010; R-023 (2), (3)) |
 | Time scales T^{(1)}, T^{(2)} (16) | L1986–1998 | B⁺, parameters (R-023 (1): Φ⁺ = 0 drops the ‖Φ⁺‖_{L^r} term) |
@@ -77,7 +77,7 @@ several collaborators can contribute at the same time. Item numbers refer to the
 - **Stream C, constants and parameters:** 𝒫, ρ_ε, the Casimir operators, σ²_{ρ,ε}, C_ρ, the
   renormalisation operators (item 12), and the parameter hierarchy (item 17). Small; independent
   of everything.
-- **Stream D, gauge-invariant norm (item 14):** unblocked (stream A's ℐ_T and layer 4b are frozen).
+- **Stream D, gauge-invariant norm (item 14):** frozen (A-011, 2026-11-17). **Statements complete.**
 - **Stream E, noise approximations and SYMH-ε (items 11, 13):** after stream A's kernels and
   stream C's 𝒫. Likely the hardest statement design (pathwise integrals with random
   𝓕_{t_m}-measurable kernels, R-015).

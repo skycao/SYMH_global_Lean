@@ -28,9 +28,13 @@ CHECK-ALL OK; details in `PROGRESS.md` (session 8). Draft 3 = draft 2 + two cosm
   `PROGRESS.md`). With Sky Cao's go-ahead: PR #31 (candidate in its description; R-023 and A-010
   traces posted as `skycao`) merged into `main`, branch deleted, Stream A tracking issue #16
   closed, index #11 and Stream B issue #17 updated.
+- **Stream D closed (statements):** the gauge-invariant norm ‖·‖_{cov,−κ} (R-024; A-011, draft 2,
+  sha256 `1679d022…5dc7`) frozen under `Frozen/InvNorm/` (see `PROGRESS.md`). Its audit caught a
+  parse error (F1: `⨆ x, …` absorbing `+`), fixed in draft 2. With Sky Cao's go-ahead: PR #32
+  (candidate in its description; R-024 and A-011 traces posted as `skycao`) merged into `main`,
+  branch deleted, Stream D tracking issue #19 closed, index #11 updated.
 - **Next:** stream C (constants and parameters; unblocks B and E), then E (hardest design) and
-  B (𝖤, T^{(1)}, T^{(2)} with the R-023 (1) "drops out" rules, then the global norms); D is
-  unblocked and can go any time.
+  B (𝖤, T^{(1)}, T^{(2)} with the R-023 (1) "drops out" rules, then the global norms).
 
 The rest of this section is the session-7 state, kept for reference:
 
@@ -412,6 +416,11 @@ the pilot). Draft both statements in one round so the author can approve togethe
   and verify the reverse reduction reproduces the audited hash. Include a module
   docstring in the candidate from the start (the Gronwall frozen file lacks one; its
   style-lint warning is accepted because its bytes are approved).
+- **Formula fidelity check** (lesson from A-011, audit F1): binder notations `⨆ x, …`, `⨅ x, …`,
+  `∑ i, …`, `∫ x, …` extend their body to the right (precedence 60: `+` and `*` are absorbed, `<`
+  and `=` are not), so `a * ⨆ x, f x + b` means `a * ⨆ x, (f x + b)`. Every audit brief for a
+  definition with such operators must ask for a probe proving, by `rfl`, that the definition
+  equals the fully bracketed source formula, plus a concrete-value probe.
 - **Manifest**: `prefix/suffix` hashes via the marker split; ABI via
   `python3 scripts/abi_hash.py <Module> <Export>` (deterministic; run twice).
 - **Graph**: orchestrator extracts; fresh Opus slice review (expect real catches —
