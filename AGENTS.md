@@ -28,8 +28,8 @@ is in `CONTRIBUTING.md`; new collaborators read `ONBOARDING.md` once when joinin
   `mathlib_project/frozen-anchors.json`, `formalization/DEPGRAPH*.md`,
   `formalization/RULINGS.md`, all ledgers in `formalization/`, `lakefile.toml`,
   `scripts/`, and integration/landing — except what a stream orchestrator owns.
-- A stream orchestrator (designated by Sky Cao for one stream, recorded in
-  `formalization/HANDOFF.md` and on the stream's tracking issue; ruling R-025) owns
+- A stream orchestrator (designated by Sky Cao, or an author who claimed the stream
+  on its tracking issue under `CONTRIBUTING.md` §1.2; rulings R-025, R-026) owns
   that stream's frozen directory, candidates, task briefs, audits, source notes
   and records section, and may append that stream's entries to the shared files
   (`frozen-anchors.json`, the root module's imports, the `DEPGRAPH.md` manifest
