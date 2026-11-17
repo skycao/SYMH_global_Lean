@@ -28,7 +28,18 @@ Mathlib, building, configuring your agent) and gives an overview of the project.
 | **Worker** | Any collaborator's agent working on an assigned task | Edits only the files its task names; hands back a report. |
 | **Auditor / reviewer** | Any agent that did **not** write what it reviews | Edits nothing in the repository; returns a report, which the orchestrator records in `formalization/audits/`. |
 
-Unless Sky Cao has made you the orchestrator, your agent is a worker or an auditor.
+| **Stream orchestrator** | A collaborator Sky Cao designates for one stream (recorded in `formalization/HANDOFF.md` and on the stream's tracking issue; ruling R-025) | Orchestrates that stream: owns its frozen directory, candidates, task briefs, audits and records section; lands its layers under §4.1. Never edits another stream's frozen files, `scripts/`, `lakefile.toml` or guard configuration. |
+
+Unless Sky Cao has made you the orchestrator or a stream orchestrator, your agent is a worker or an
+auditor.
+
+**Current stream orchestrators** (kept in sync with `formalization/HANDOFF.md`):
+
+| Stream | Stream orchestrator | Since |
+|---|---|---|
+| C (constants and parameters, #18) | Bjoern Bringmann (`bbringmann`) | 2026-11-17 (R-025) |
+
+All other streams: the lead orchestrator.
 
 ### 1.1 Approvers and how approvals are recorded
 
@@ -55,11 +66,13 @@ the GitHub account does. So:
 3. **The `RULINGS.md` entry** names the approver, quotes their words, and links that comment or
    pull request. The manifest's `approved_by` field names the same person.
 
-**Why a single orchestrator?** The frozen files, the manifest and the records define what has been
-approved, frozen and proved. They are shared files with exactly one writer, so that two
-contributors can never land conflicting versions of "what is true". Do not run several
-orchestrators in parallel. If the role should move to someone else for a while, Sky Cao
-records the change in `HANDOFF.md`, and one orchestrator is active at a time.
+**Why one orchestrator per stream?** The frozen files, the manifest and the records define what
+has been approved, frozen and proved. Each stream has exactly one orchestrator (the lead
+orchestrator unless a stream orchestrator is designated), so two contributors never write the
+same stream's "what is true". Where streams share files (the manifest, the root module, the
+`DEPGRAPH.md` hash, `RULINGS.md`, `PROGRESS.md`), landings are serialized by the protocol of
+§4.1, so they never land conflicting versions either. Sky Cao records every designation in
+`HANDOFF.md` (R-025).
 
 ## 2. Tasks live in GitHub issues
 
@@ -121,7 +134,7 @@ it. Re-verifying means:
 
 1. checking out the PR branch, up to date with `main`;
 2. checking that the PR changes only the files its issue lists, and none of the orchestrator-owned
-   files (unless the PR comes from the orchestrator);
+   files (unless the PR comes from the orchestrator of that stream, under §4.1);
 3. a targeted build, an exact-type check of each delivered declaration against the brief, and
    `#print axioms` (standard axioms only);
 4. `scripts/check_all.sh` printing `CHECK-ALL OK`;
@@ -133,6 +146,32 @@ orchestrator that records `CHECK-ALL OK` for its final commit may be merged dire
 
 After a merge, whoever merged deletes the merged branch, on GitHub and locally (standard process
 since 2026-11-16; only branches already merged into `main`).
+
+### 4.1 Landing protocol for several orchestrators (R-025)
+
+When more than one orchestrator is active (the lead orchestrator and stream orchestrators), every
+PR that touches a shared file — `mathlib_project/frozen-anchors.json`, the root module
+`mathlib_project/YangMillsGlobal.lean`, the `FROZEN_MANIFEST` line of `formalization/DEPGRAPH.md`,
+`formalization/RULINGS.md`, `formalization/PROGRESS.md`, `formalization/HANDOFF.md` — lands as
+follows:
+
+1. **Reserve numbers.** Before writing a ruling or approval entry, comment on the index issue #11
+   "Reserving R-0xx" or "Reserving A-0xx", taking the next number after the highest one reserved
+   or used there or in `RULINGS.md`. Use only reserved numbers.
+2. **Take the landing lock.** Comment "Landing lock: <PR link>" on #11. Only one lock may be open;
+   if another is open, wait until it is released.
+3. **Rebase and regenerate.** Bring the branch up to date with `main`. Regenerate this stream's
+   shared entries on top of it (manifest entries and their `definition_closure` hashes, the root
+   imports, the `DEPGRAPH.md` manifest hash); never resolve these by hand-merging hashes.
+4. **Re-run the gate** on the combined state: `scripts/check_all.sh` must print `CHECK-ALL OK`, and
+   `formalization/tools/lint_graph.sh --reviewed --check` must pass. Record the result in the PR.
+5. **Merge, delete the branch, release the lock** (comment "Landing lock released" on #11).
+
+Records: each stream orchestrator keeps its stream's state in its section of
+`formalization/HANDOFF.md` ("Stream X") and on the stream's tracking issue, and appends its own
+entries to `RULINGS.md` and `PROGRESS.md` under the lock. Changes to `scripts/`, `lakefile.toml`,
+the guard configuration or another stream's frozen files go through the lead orchestrator.
+Anything a stream needs from another stream is requested on that stream's tracking issue.
 
 After a merge, the orchestrator records the result in `PROGRESS.md` (and `audits/` for reviews)
 in its next session. Workers do not update the records themselves, so that the records keep a

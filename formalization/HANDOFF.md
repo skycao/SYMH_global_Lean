@@ -3,7 +3,9 @@
 Updated: 2026-11-17, end of session 8 (Claude orchestrator, work machine). Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
-**Orchestrator: Claude, designated by Sky Cao on 2026-11-14.**
+**Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025;
+landing protocol `CONTRIBUTING.md` §4.1): Stream C — Bjoern Bringmann (`bbringmann`), from
+2026-11-17. All other streams: the lead orchestrator.**
 
 ## RESUME HERE (end of session 8, 2026-11-17)
 
@@ -24,24 +26,32 @@ GitHub traces (R-017).
 | Gauge-invariant norm (stream D) | A-011 | `Frozen/InvNorm` | ‖·‖_{cov,−κ} |
 
 **Streams** (GitHub index #11): A **closed** (#16), D **closed** (#19); B (#17) waits on C; C (#18)
-open; E (#20) waits on C. The 9 `DRAFT_SORRY` theorems' proofs are deferred until both main
-theorems are stated (`ROADMAP.md`, "State").
+**orchestrated by Bjoern Bringmann** (R-025); E (#20) waits on C. The 9 `DRAFT_SORRY` theorems'
+proofs are deferred until both main theorems are stated (`ROADMAP.md`, "State").
 
-**Next step: Stream C** (issue #18; small, independent, unblocks B and E):
+**Several orchestrators are now active (R-025).** Every landing that touches a shared file
+(manifest, root module, `DEPGRAPH.md` hash, `RULINGS.md`, `PROGRESS.md`, `HANDOFF.md`) follows
+`CONTRIBUTING.md` §4.1: reserve R-/A- numbers on #11 (R-025 is taken; next free R-026, A-012),
+take the landing lock on #11, rebase on `main`, regenerate shared entries, re-run the gate,
+merge, release the lock. The lead orchestrator does not work on Stream C.
 
-1. Mark #18 as taken (as done for #19: status line, assignee `skycao`, index #11 row), on a new
-   branch `formalization/stream-c-…`.
-2. Source reading: the parameter hierarchy κ, r, γ₀, γ₁, γ₂ = 3, ε₀ (`\logtimestep`),
-   δ_step (`\stepupperbound`), T₀ (L2491–2526, L15367; ruling R-010), and the mollifier class 𝒫,
-   ρ_ε, renormalisation constants σ²_{ρ,ε}, C_ρ, Casimir and renormalisation operators
-   (L1679–1690, L1758–1770, L3303). Key design question for the authors: which constants are
-   "for all", which are "there exists … sufficiently small", and in what order they are chosen
-   (the main theorems' quantifier structure depends on it).
-3. Questions to Sky Cao → ruling R-025; candidate → independent pre-approval audit (with the
-   `rfl` bracket check for any formula, see Playbook) → walkthrough → approval A-012 → freeze →
-   PR with candidate + traces → merge (each GitHub step with Sky Cao's go-ahead).
+### Stream C (stream orchestrator: Bjoern Bringmann)
 
-Then Stream E (noise approximations, SYMH-ε; hardest design) and Stream B (𝖤, T^{(1)}, T^{(2)}
+Owned and recorded by its stream orchestrator; state on #18. Scope: the parameter hierarchy κ, r,
+γ₀, γ₁, γ₂ = 3, ε₀ (`\logtimestep`), δ_step (`\stepupperbound`), T₀ (L2491–2526, L15367; R-010),
+and the mollifier class 𝒫, ρ_ε, renormalisation constants σ²_{ρ,ε}, C_ρ, Casimir and
+renormalisation operators (L1679–1690, L1758–1770, L3303). Key design question for the authors:
+which constants are "for all", which are "there exists … sufficiently small", and in what order
+they are chosen (the main theorems' quantifier structure depends on it). Lessons from this
+campaign worth applying: the `rfl` bracket check (Playbook); witness/infimum patterns instead of
+choice (R-022 (9), R-024); "drops out of the minimum" conventions (R-023 (1)).
+
+### Lead orchestrator: next step
+
+Stream B and E statements wait on Stream C. Meanwhile the lead orchestrator can start the
+**Stream E source reading** (noise approximations ξ_{B,ε}, ζ_{B,ε}, SYMH-ε and its solution map;
+L1692–1720, R-015; hardest design) — statements to be drafted once C's 𝒫 is frozen — and help
+Stream C with reviews or audits when asked on #18. Later, Stream B (𝖤, T^{(1)}, T^{(2)}
 with the R-023 (1) "drops out" rules — the ‖Φ⁺‖_{L^r}^{−γ₀} term when Φ⁺ = 0 and the
 ‖F_{A⁺}‖^{−1} term when A⁺ is flat must not use Lean's `0⁻¹ = 0` — then the global covariant
 Hölder norms as `covHolderNorm`/`covHolderNormCurv` with B := B⁺ and horizon
