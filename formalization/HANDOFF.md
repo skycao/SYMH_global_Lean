@@ -1,6 +1,6 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-16, session 7 (Claude orchestrator, work machine). Read together with `AGENTS.md`
+Updated: 2026-11-17, session 8 (Claude orchestrator, work machine). Read together with `AGENTS.md`
 (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
 **Orchestrator: Claude, designated by Sky Cao on 2026-11-14. Layers 1–3 and layer 4a
@@ -9,11 +9,22 @@ Layer 4b (the gauge action) is approved (A-007), frozen and merged (PR #13, `a6f
 Verification policy R-019 (one fresh replay of the root closure in every landing gate) is
 implemented and landed via PR #14.**
 
-## RESUME HERE (end of session 7, 2026-11-16)
+## RESUME HERE (session 8, 2026-11-17)
 
-Stream A items 5, 7, 8 (YM flow from rough data, covariant Hölder norms, ℐ_T) are **drafted,
-audited and awaiting Sky Cao's approval** (would be A-009). Nothing of this layer is approved or
-frozen.
+**Stream A items 5, 7, 8 approved (A-009, draft 3, sha256 `8e4271fb…5461`) and frozen** under
+`Frozen/Initial/` (7 SEALED definitions re-exported by the root; `isInitialClassFlow_unique_v1`
+`DRAFT_SORRY` with an empty quarantined provider under `Proofs/Initial/`). REDUCTION OK,
+CHECK-ALL OK; details in `PROGRESS.md` (session 8). Draft 3 = draft 2 + two cosmetic edits to
+`covHolderNormOf` requested by Sky Cao (delta re-audit PASS).
+
+- Done with Sky Cao's go-ahead: PR #29 description updated to draft 3; R-022 and A-009 traces
+  posted as `skycao` on PR #29; freeze committed and pushed on this branch.
+- **Pending (needs Sky Cao's go-ahead):** mark PR #29 ready and merge; then delete the branch and
+  close #27/#28.
+- **Next after that:** the remaining statements per `ROADMAP.md` (streams B–E toward the two
+  theorem statements).
+
+The rest of this section is the session-7 state, kept for reference:
 
 - Branch `formalization/stream-a-initial-class` (pushed), draft PR "Stream A #28" holding the
   exact candidate. Issues: #27 (A3, source notes: done on this branch), #28 (A4, draft), both
@@ -425,6 +436,18 @@ the pilot). Draft both statements in one round so the author can approve togethe
   the same way.
 - **Git**: never commit on `main`; one branch + PR per unit of work; commit/push/PR
   only with the author's go-ahead; stage explicit paths and inspect the staged diff.
+- **Lean MCP and the `lean4` plugin** (author instruction, 2026-11-17): the `lean-lsp`
+  MCP server (`lean_goal`, `lean_multi_attempt`, `lean_diagnostic_messages`,
+  `lean_local_search`, `lean_hover_info`, `lean_run_code`, `lean_verify`, the Mathlib
+  search tools) may be used by any role as a fast read-only aid; `lean_build` is
+  disabled in the server config. `lean_verify` is a pre-check only — the axiom audit of
+  record is `scripts/check_all.sh`. The `lean4` plugin (cameronfreer/lean4-skills) does
+  not know the frozen-anchor workflow: AGENTS.md overrides it. Do not use its
+  committing skills (`lean4:checkpoint`), its autonomous multi-file provers/refactorers
+  (`lean4:autoprove`, `lean4:autoformalize`, `lean4:refactor`, `lean4:sorry-filler-deep`,
+  `lean4:axiom-eliminator`) or let any of its agents edit files beyond a brief's named
+  files, run builds outside the HARD RULES forms, or commit. Any plugin agent used as a
+  worker gets the HARD RULES verbatim like every other worker.
 
 ## Housekeeping
 
