@@ -29,10 +29,10 @@ CHECK-ALL OK; details in `PROGRESS.md` (session 8). Draft 3 = draft 2 + two cosm
   traces posted as `skycao`) merged into `main`, branch deleted, Stream A tracking issue #16
   closed, index #11 and Stream B issue #17 updated.
 - **Stream D closed (statements):** the gauge-invariant norm ‖·‖_{cov,−κ} (R-024; A-011, draft 2,
-  sha256 `1679d022…5dc7`) frozen under `Frozen/InvNorm/` on branch `formalization/stream-d-invnorm`
-  (see `PROGRESS.md`). Its audit caught a parse error (F1: `⨆ x, …` absorbing `+`), fixed in draft 2.
-- **Pending (needs Sky Cao's go-ahead):** commit and push this branch, open a PR holding the
-  candidate, post the R-024 and A-011 traces, merge, delete the branch, close #19.
+  sha256 `1679d022…5dc7`) frozen under `Frozen/InvNorm/` (see `PROGRESS.md`). Its audit caught a
+  parse error (F1: `⨆ x, …` absorbing `+`), fixed in draft 2. With Sky Cao's go-ahead: PR #32
+  (candidate in its description; R-024 and A-011 traces posted as `skycao`) merged into `main`,
+  branch deleted, Stream D tracking issue #19 closed, index #11 updated.
 - **Next:** stream C (constants and parameters; unblocks B and E), then E (hardest design) and
   B (𝖤, T^{(1)}, T^{(2)} with the R-023 (1) "drops out" rules, then the global norms).
 

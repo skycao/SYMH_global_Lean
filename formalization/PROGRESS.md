@@ -104,7 +104,10 @@ the well-definedness theorem above is `DRAFT_SORRY`, with an empty quarantined p
   true). Draft 2 (`1679d022…5dc7`): the auditor's parenthesized fix verbatim plus F2 (citations);
   delta re-audit PASS (the bracketed source formula equals the definition by `rfl`). A scan of all
   frozen ⨆/⨅/∑/∫ uses found no instance of the F1 pattern. Sky Cao: "Ok, I approve the draft."
-  (A-011; GitHub trace pending).
+  (A-011). With authorization ("Please do 1, 2, 3, and update github"): committed and pushed, PR
+  #32 opened with the exact candidate (round-trip hash verified), R-024 and A-011 traces posted
+  as `skycao` on PR #32, PR merged, branch deleted, Stream D tracking issue #19 closed, index #11
+  updated.
 - Frozen under `Frozen/InvNorm/`: 4 SEALED definitions (re-exported by the root) and
   `gaugeInvNorm_wellDefined` (`DRAFT_SORRY`, pilot marker layout, empty quarantined provider under
   `Proofs/InvNorm/`). Imports from `#min_imports in` plus the new modules each declaration uses.
