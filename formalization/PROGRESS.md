@@ -95,7 +95,10 @@ global covariant Hölder norms moved to stream B (R-023).
   (`5a99ebdb…156d`) audited by an independent Opus agent: PASS WITH NOTES, EXCESS 0, theorem judged
   true, probes P1–P8 (non-vacuity, non-triviality, `hA` necessary, `hB` of the propagator theorems
   derivable). Draft 2 (`cce09fa6…e493`) applies F1 (line citations) and F5 (unused `open`).
-  Sky Cao: "Ok, I approve this layer." (A-010; GitHub trace pending).
+  Sky Cao: "Ok, I approve this layer." (A-010). With authorization ("Please do 1 2 3, and update
+  the github if it needs to be updated."): committed and pushed, PR #31 opened with the exact
+  candidate (round-trip hash verified), R-023 and A-010 traces posted as `skycao` on PR #31, PR
+  merged, branch deleted, Stream A tracking issue #16 closed; #11 and #17 updated.
 - Frozen under `Frozen/Initial/`: `IsSmoothYMFlowFrom` (SEALED, re-exported by the root) and
   `existsUnique_isSmoothYMFlowFrom` (`DRAFT_SORRY`, pilot marker layout, empty quarantined provider
   under `Proofs/Initial/`). Imports from `#min_imports in` (plus the new definition module for the
