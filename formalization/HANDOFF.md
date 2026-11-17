@@ -1,42 +1,58 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-17, session 8 (Claude orchestrator, work machine). Read together with `AGENTS.md`
-(policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
-`formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
-**Orchestrator: Claude, designated by Sky Cao on 2026-11-14. Layers 1–3 and layer 4a
-are approved, frozen and merged on `main` (layer 4a: PR #10, merge commit `8386976`).
-Layer 4b (the gauge action) is approved (A-007), frozen and merged (PR #13, `a6fcc04`).
-Verification policy R-019 (one fresh replay of the root closure in every landing gate) is
-implemented and landed via PR #14.**
+Updated: 2026-11-17, end of session 8 (Claude orchestrator, work machine). Read together with
+`AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
+`formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
+**Orchestrator: Claude, designated by Sky Cao on 2026-11-14.**
 
-## RESUME HERE (session 8, 2026-11-17)
+## RESUME HERE (end of session 8, 2026-11-17)
 
-**Stream A items 5, 7, 8 approved (A-009, draft 3, sha256 `8e4271fb…5461`) and frozen** under
-`Frozen/Initial/` (7 SEALED definitions re-exported by the root; `isInitialClassFlow_unique_v1`
-`DRAFT_SORRY` with an empty quarantined provider under `Proofs/Initial/`). REDUCTION OK,
-CHECK-ALL OK; details in `PROGRESS.md` (session 8). Draft 3 = draft 2 + two cosmetic edits to
-`covHolderNormOf` requested by Sky Cao (delta re-audit PASS).
+**State.** `main` is clean at the merge of PR #32 (`05a2fc7`) plus this hand-off update; no open
+work branches, no open PRs, no pending GitHub traces. Everything frozen is on `main` and passes
+`scripts/check_all.sh` (76 project modules in the root closure, 61 SEALED anchors, 9 `DRAFT_SORRY`
+theorems). This session's rulings and approvals (R-022…R-024, A-009…A-011) all have their
+GitHub traces (R-017).
 
-- Done with Sky Cao's go-ahead: PR #29 description updated to draft 3; R-022 and A-009 traces
-  posted as `skycao` on PR #29; freeze committed (`af72d69`) and **merged into `main` (PR #29,
-  merge commit `6f3b159`)**; branch deleted; #27 and #28 closed; Stream A tracking issue #16
-  status updated; `ROADMAP.md` updated (post-merge records PR).
-- **Stream A closed (statements):** the global covariant Hölder norms turned out to need
-  T^{(1)} ∧ T^{(2)} and moved to stream B (R-023); stream A's last layer, the YM flow B⁺ from
-  smooth data (`IsSmoothYMFlowFrom` + `existsUnique_isSmoothYMFlowFrom`, `DRAFT_SORRY`), approved
-  (A-010, draft 2, sha256 `cce09fa6…e493`) and frozen under `Frozen/Initial/` (see
-  `PROGRESS.md`). With Sky Cao's go-ahead: PR #31 (candidate in its description; R-023 and A-010
-  traces posted as `skycao`) merged into `main`, branch deleted, Stream A tracking issue #16
-  closed, index #11 and Stream B issue #17 updated.
-- **Stream D closed (statements):** the gauge-invariant norm ‖·‖_{cov,−κ} (R-024; A-011, draft 2,
-  sha256 `1679d022…5dc7`) frozen under `Frozen/InvNorm/` (see `PROGRESS.md`). Its audit caught a
-  parse error (F1: `⨆ x, …` absorbing `+`), fixed in draft 2. With Sky Cao's go-ahead: PR #32
-  (candidate in its description; R-024 and A-011 traces posted as `skycao`) merged into `main`,
-  branch deleted, Stream D tracking issue #19 closed, index #11 updated.
-- **Next:** stream C (constants and parameters; unblocks B and E), then E (hardest design) and
-  B (𝖤, T^{(1)}, T^{(2)} with the R-023 (1) "drops out" rules, then the global norms).
+**Frozen so far (statements only; Phase 2 = state `thm:global_soft` and `thm:global_hard`):**
 
-The rest of this section is the session-7 state, kept for reference:
+| Layer | Approval | Where | Contents |
+|---|---|---|---|
+| 1–3, 4a, 4b | A-003…A-007 | `Frozen/Setting`, `Analysis`, `Noise`, `Gauge` | setting, 𝒞^α, noise, gauge group and actions |
+| Heat (stream A) | A-008 | `Frozen/Heat` | Δ_A, kernels 𝔭_B, 𝔮_B, propagators e^{sΔ_A}, e^{sΔ^F_A} |
+| Initial class (stream A) | A-009 | `Frozen/Initial` | YM flow from rough data, covariant Hölder norms, ℐ_T |
+| Smooth flow (stream A) | A-010 | `Frozen/Initial` | YM flow B⁺ = Ψ(A⁺) from smooth data |
+| Gauge-invariant norm (stream D) | A-011 | `Frozen/InvNorm` | ‖·‖_{cov,−κ} |
+
+**Streams** (GitHub index #11): A **closed** (#16), D **closed** (#19); B (#17) waits on C; C (#18)
+open; E (#20) waits on C. The 9 `DRAFT_SORRY` theorems' proofs are deferred until both main
+theorems are stated (`ROADMAP.md`, "State").
+
+**Next step: Stream C** (issue #18; small, independent, unblocks B and E):
+
+1. Mark #18 as taken (as done for #19: status line, assignee `skycao`, index #11 row), on a new
+   branch `formalization/stream-c-…`.
+2. Source reading: the parameter hierarchy κ, r, γ₀, γ₁, γ₂ = 3, ε₀ (`\logtimestep`),
+   δ_step (`\stepupperbound`), T₀ (L2491–2526, L15367; ruling R-010), and the mollifier class 𝒫,
+   ρ_ε, renormalisation constants σ²_{ρ,ε}, C_ρ, Casimir and renormalisation operators
+   (L1679–1690, L1758–1770, L3303). Key design question for the authors: which constants are
+   "for all", which are "there exists … sufficiently small", and in what order they are chosen
+   (the main theorems' quantifier structure depends on it).
+3. Questions to Sky Cao → ruling R-025; candidate → independent pre-approval audit (with the
+   `rfl` bracket check for any formula, see Playbook) → walkthrough → approval A-012 → freeze →
+   PR with candidate + traces → merge (each GitHub step with Sky Cao's go-ahead).
+
+Then Stream E (noise approximations, SYMH-ε; hardest design) and Stream B (𝖤, T^{(1)}, T^{(2)}
+with the R-023 (1) "drops out" rules — the ‖Φ⁺‖_{L^r}^{−γ₀} term when Φ⁺ = 0 and the
+‖F_{A⁺}‖^{−1} term when A⁺ is flat must not use Lean's `0⁻¹ = 0` — then the global covariant
+Hölder norms as `covHolderNorm`/`covHolderNormCurv` with B := B⁺ and horizon
+(T^{(1)} ∧ T^{(2)})(A⁺, 0)).
+
+**Session 8 in brief** (details in `PROGRESS.md`): A-009 (PRs #29, #30), R-023 + A-010 (PR #31:
+the global norms moved to stream B; stream A closed), R-024 + A-011 (PR #32: stream D closed; its
+audit caught a `⨆`-parse error, now a playbook check). The `lean-lsp` MCP server works (ripgrep
+installed); the `lean4` plugin is installed but `AGENTS.md` overrides it (Playbook).
+
+## Session 7 state (kept for reference)
 
 - Branch `formalization/stream-a-initial-class` (pushed), draft PR "Stream A #28" holding the
   exact candidate. Issues: #27 (A3, source notes: done on this branch), #28 (A4, draft), both
