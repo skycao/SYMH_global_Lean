@@ -3,14 +3,15 @@
 Updated: 2026-11-17, end of session 8 (Claude orchestrator, work machine). Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
-**Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025;
-landing protocol `CONTRIBUTING.md` §4.1): Stream C — Bjoern Bringmann (`bbringmann`), from
-2026-11-17. All other streams: the lead orchestrator.**
+**Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025,
+R-026; landing protocol `CONTRIBUTING.md` §4.1): Stream C — Bjoern Bringmann (`bbringmann`), from
+2026-11-17. Streams B and E are unclaimed: any author claims a stream on its tracking issue
+before starting work (`CONTRIBUTING.md` §1.2, R-026).**
 
 ## RESUME HERE (end of session 8, 2026-11-17)
 
-**State.** `main` is clean at the merge of PR #32 (`05a2fc7`) plus this hand-off update; no open
-work branches, no open PRs, no pending GitHub traces. Everything frozen is on `main` and passes
+**State.** `main` is clean after PRs #32 (Stream D), #33 (hand-off), #34 (R-025) and the R-026
+PR; no open work branches or PRs of the lead orchestrator, no pending GitHub traces. Everything frozen is on `main` and passes
 `scripts/check_all.sh` (76 project modules in the root closure, 61 SEALED anchors, 9 `DRAFT_SORRY`
 theorems). This session's rulings and approvals (R-022…R-024, A-009…A-011) all have their
 GitHub traces (R-017).
@@ -25,15 +26,18 @@ GitHub traces (R-017).
 | Smooth flow (stream A) | A-010 | `Frozen/Initial` | YM flow B⁺ = Ψ(A⁺) from smooth data |
 | Gauge-invariant norm (stream D) | A-011 | `Frozen/InvNorm` | ‖·‖_{cov,−κ} |
 
-**Streams** (GitHub index #11): A **closed** (#16), D **closed** (#19); B (#17) waits on C; C (#18)
-**orchestrated by Bjoern Bringmann** (R-025); E (#20) waits on C. The 9 `DRAFT_SORRY` theorems'
-proofs are deferred until both main theorems are stated (`ROADMAP.md`, "State").
+**Streams** (GitHub index #11): A **closed** (#16), D **closed** (#19); C (#18) **orchestrated by
+Bjoern Bringmann** (R-025); B (#17) and E (#20) **unclaimed** (both wait on C for their
+statements). The 9 `DRAFT_SORRY` theorems' proofs are deferred until both main theorems are
+stated (`ROADMAP.md`, "State").
 
-**Several orchestrators are now active (R-025).** Every landing that touches a shared file
-(manifest, root module, `DEPGRAPH.md` hash, `RULINGS.md`, `PROGRESS.md`, `HANDOFF.md`) follows
-`CONTRIBUTING.md` §4.1: reserve R-/A- numbers on #11 (R-025 is taken; next free R-026, A-012),
-take the landing lock on #11, rebase on `main`, regenerate shared entries, re-run the gate,
-merge, release the lock. The lead orchestrator does not work on Stream C.
+**Several orchestrators (R-025, R-026).** A stream is worked on only by the author who claimed it
+(or was designated): claim on the tracking issue **before** any work, first claim wins, release by
+comment, reclaimable after 3 weeks without activity (`CONTRIBUTING.md` §1.2). Every landing that
+touches a shared file (manifest, root module, `DEPGRAPH.md` hash, `RULINGS.md`, `PROGRESS.md`,
+`HANDOFF.md`) follows `CONTRIBUTING.md` §4.1: reserve R-/A- numbers on #11 (next free: R-027,
+A-012), take the landing lock on #11, rebase on `main`, regenerate shared entries, re-run the gate,
+merge, release the lock.
 
 ### Stream C (stream orchestrator: Bjoern Bringmann)
 
@@ -46,12 +50,15 @@ they are chosen (the main theorems' quantifier structure depends on it). Lessons
 campaign worth applying: the `rfl` bracket check (Playbook); witness/infimum patterns instead of
 choice (R-022 (9), R-024); "drops out of the minimum" conventions (R-023 (1)).
 
-### Lead orchestrator: next step
+### Unclaimed streams B and E (notes for whoever claims them)
 
-Stream B and E statements wait on Stream C. Meanwhile the lead orchestrator can start the
-**Stream E source reading** (noise approximations ξ_{B,ε}, ζ_{B,ε}, SYMH-ε and its solution map;
-L1692–1720, R-015; hardest design) — statements to be drafted once C's 𝒫 is frozen — and help
-Stream C with reviews or audits when asked on #18. Later, Stream B (𝖤, T^{(1)}, T^{(2)}
+Sky Cao (2026-11-17): keep B and E open; the lead orchestrator claims one only when Sky Cao asks
+it to start there. **Before any work, claim the stream on its tracking issue** (§1.2).
+
+- **Stream E** (#20): noise approximations ξ_{B,ε}, ζ_{B,ε}, SYMH-ε and its solution map
+  (L1692–1720, R-015; hardest design). The source reading can start before Stream C finishes;
+  statements are drafted once C's 𝒫 is frozen.
+- **Stream B** (#17): 𝖤, T^{(1)}, T^{(2)}
 with the R-023 (1) "drops out" rules — the ‖Φ⁺‖_{L^r}^{−γ₀} term when Φ⁺ = 0 and the
 ‖F_{A⁺}‖^{−1} term when A⁺ is flat must not use Lean's `0⁻¹ = 0` — then the global covariant
 Hölder norms as `covHolderNorm`/`covHolderNormCurv` with B := B⁺ and horizon

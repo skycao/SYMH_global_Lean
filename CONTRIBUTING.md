@@ -28,7 +28,7 @@ Mathlib, building, configuring your agent) and gives an overview of the project.
 | **Worker** | Any collaborator's agent working on an assigned task | Edits only the files its task names; hands back a report. |
 | **Auditor / reviewer** | Any agent that did **not** write what it reviews | Edits nothing in the repository; returns a report, which the orchestrator records in `formalization/audits/`. |
 
-| **Stream orchestrator** | A collaborator Sky Cao designates for one stream (recorded in `formalization/HANDOFF.md` and on the stream's tracking issue; ruling R-025) | Orchestrates that stream: owns its frozen directory, candidates, task briefs, audits and records section; lands its layers under §4.1. Never edits another stream's frozen files, `scripts/`, `lakefile.toml` or guard configuration. |
+| **Stream orchestrator** | An author who claimed the stream on its tracking issue (§1.2, R-026), or a collaborator Sky Cao designates (R-025); recorded on the stream's tracking issue, here and in `formalization/HANDOFF.md` | Orchestrates that stream: owns its frozen directory, candidates, task briefs, audits and records section; lands its layers under §4.1. Never edits another stream's frozen files, `scripts/`, `lakefile.toml` or guard configuration. |
 
 Unless Sky Cao has made you the orchestrator or a stream orchestrator, your agent is a worker or an
 auditor.
@@ -39,7 +39,9 @@ auditor.
 |---|---|---|
 | C (constants and parameters, #18) | Bjoern Bringmann (`bbringmann`) | 2026-11-17 (R-025) |
 
-All other streams: the lead orchestrator.
+Streams A (#16) and D (#19) are closed (statements complete). Streams B (#17) and E (#20) are
+**open to claim** (§1.2); until someone claims them, nobody works on them.
+
 
 ### 1.1 Approvers and how approvals are recorded
 
@@ -67,12 +69,33 @@ the GitHub account does. So:
    pull request. The manifest's `approved_by` field names the same person.
 
 **Why one orchestrator per stream?** The frozen files, the manifest and the records define what
-has been approved, frozen and proved. Each stream has exactly one orchestrator (the lead
-orchestrator unless a stream orchestrator is designated), so two contributors never write the
-same stream's "what is true". Where streams share files (the manifest, the root module, the
+has been approved, frozen and proved. Each stream has at most one orchestrator (whoever
+claimed it or was designated; an unclaimed stream has none and nobody works on it), so two
+contributors never write the same stream's "what is true". Where streams share files (the manifest, the root module, the
 `DEPGRAPH.md` hash, `RULINGS.md`, `PROGRESS.md`), landings are serialized by the protocol of
-§4.1, so they never land conflicting versions either. Sky Cao records every designation in
-`HANDOFF.md` (R-025).
+§4.1, so they never land conflicting versions either. Who orchestrates which stream is decided
+by Sky Cao's designations (R-025) and by claims on the tracking issues (§1.2, R-026), and is
+recorded in `HANDOFF.md`.
+
+### 1.2 Claiming a stream (R-026)
+
+1. **Claim before you start.** An author (one of the four accounts in §1.1) comments
+   "Claiming orchestratorship of Stream X" on the stream's tracking issue and assigns themselves,
+   **before doing any work on the stream** (source reading, drafts, task briefs). The comment makes
+   them that stream's orchestrator, effective immediately; no confirmation is needed.
+2. **Only unowned streams.** A stream can be claimed only if it has no current orchestrator; the
+   first claim on the issue wins (GitHub timestamps decide). The lead orchestrator follows the same
+   rule: it claims a stream on its issue before starting work there.
+3. **The issue is the record.** The claim comment is authoritative. The lead orchestrator copies
+   it into the table in §1, `formalization/HANDOFF.md` and the index #11 at its next landing.
+4. **Releasing.** Comment "Releasing orchestratorship of Stream X" on the issue. The stream becomes
+   unowned again; its frozen work, records and open branches stay as they are, and the next
+   orchestrator continues from the stream's `HANDOFF.md` section.
+5. **Inactivity.** If a claimed stream's tracking issue (including its sub-issues and linked PRs)
+   has had no activity for **3 weeks**, any author may reclaim it by commenting
+   "Reclaiming orchestratorship of Stream X (inactive since <date>)" there.
+6. **Unchanged:** the landing protocol (§4.1), the HARD RULES, independent audits, and approvals of
+   exact text with GitHub traces (§1.1).
 
 ## 2. Tasks live in GitHub issues
 
