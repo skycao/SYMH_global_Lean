@@ -23,10 +23,22 @@ is in `CONTRIBUTING.md`; new collaborators read `ONBOARDING.md` once when joinin
 
 ## Roles and ownership
 
-- One orchestrator (the main session) is the single owner of: everything under
-  `mathlib_project/YangMillsGlobal/Frozen/`, `mathlib_project/frozen-anchors.json`,
-  `formalization/DEPGRAPH*.md`, `formalization/RULINGS.md`, all ledgers in
-  `formalization/`, `lakefile.toml`, `scripts/`, and integration/landing.
+- The lead orchestrator (the main session, designated by Sky Cao) owns:
+  everything under `mathlib_project/YangMillsGlobal/Frozen/`,
+  `mathlib_project/frozen-anchors.json`, `formalization/DEPGRAPH*.md`,
+  `formalization/RULINGS.md`, all ledgers in `formalization/`, `lakefile.toml`,
+  `scripts/`, and integration/landing — except what a stream orchestrator owns.
+- A stream orchestrator (designated by Sky Cao for one stream, recorded in
+  `formalization/HANDOFF.md` and on the stream's tracking issue; ruling R-025) owns
+  that stream's frozen directory, candidates, task briefs, audits, source notes
+  and records section, and may append that stream's entries to the shared files
+  (`frozen-anchors.json`, the root module's imports, the `DEPGRAPH.md` manifest
+  hash, `RULINGS.md`, `PROGRESS.md`) only under the landing protocol of
+  `CONTRIBUTING.md` §4.1 (reserved R-/A- numbers, landing lock, rebase on `main`,
+  regenerate shared entries, `scripts/check_all.sh` on the combined state). A
+  stream orchestrator never edits another stream's frozen files, `scripts/`,
+  `lakefile.toml` or the guard configuration; changes there go through the lead
+  orchestrator.
 - Workers edit only the files named in their brief. Reviewers/auditors edit
   nothing in the repository; they write only in their own scratch directory
   and return reports, which the orchestrator records under `formalization/audits/`.
