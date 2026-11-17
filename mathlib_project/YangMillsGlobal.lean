@@ -44,6 +44,10 @@ public import YangMillsGlobal.Frozen.Initial.InitialClass
 public import YangMillsGlobal.Frozen.Initial.IsInitialClassFlow
 public import YangMillsGlobal.Frozen.Initial.IsSmoothYMFlowFrom
 public import YangMillsGlobal.Frozen.Initial.IsYMFlowFrom
+public import YangMillsGlobal.Frozen.InvNorm.CovDTwoForm
+public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNorm
+public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormOf
+public import YangMillsGlobal.Frozen.InvNorm.IsGaugeInvNormWitness
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
 public import YangMillsGlobal.Frozen.Noise.NoiseSpace
 public import YangMillsGlobal.Frozen.Noise.ShiftNoise
@@ -114,4 +118,8 @@ Phase 2 initial-class layer (A-009) under `Frozen/Initial/`: the Yang–Mills fl
 Stream A's last layer (A-010) under `Frozen/Initial/`: the Yang–Mills gradient flow from smooth
 initial data `IsSmoothYMFlowFrom` (B⁺ = Ψ(A⁺), smooth on [0, ∞) × 𝕋²). Its existence-and-uniqueness
 theorem (`existsUnique_isSmoothYMFlowFrom_v1`) is `DRAFT_SORRY` and is not imported here.
+
+Stream D (A-011) under `Frozen/InvNorm/`: the gauge-invariant Hölder norm ‖·‖_{cov,−κ}
+(`covDTwoForm`, `IsGaugeInvNormWitness`, `gaugeInvNormOf`, `gaugeInvNorm`). Its well-definedness
+theorem (`gaugeInvNorm_wellDefined_v1`) is `DRAFT_SORRY` and is not imported here.
 -/
