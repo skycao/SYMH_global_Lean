@@ -36,7 +36,7 @@ The soft and hard theorems are proved together (L15366–15369) from
 | 13 | SYMH-ε (L1707–1714) and its solution map 𝒮_{T,ρ,ε} ("the unique solution … provided it exists") | L1705–1720 | needs uniqueness |
 | 14 | ‖·‖_{cov,−κ} (`main:def-invnorm`) — soft theorem only | L1928–1933 | needs `lemma:invnorm-well-def` (L6622) first |
 | 15 | monotone quantity 𝖤 — hard theorem only | L1965–1967 | literal |
-| 16 | T^{(1)}, T^{(2)}, global covariant Hölder norms ‖·‖_{𝒞_{A⁺,F}^{−κ}} — hard theorem only | L1986–1998, L13363–13373 | literal given #6 |
+| 16 | T^{(1)}, T^{(2)}, global covariant Hölder norms ‖·‖_{𝒞_{A⁺,F}^{−κ}} — hard theorem only | L1986–1998, L13363–13373 | literal given #6, #7, the smooth YM flow B⁺ and #17 (the norms run up to (T^{(1)} ∧ T^{(2)})(A⁺, 0); corrected 2026-11-17, R-023) |
 | 17 | parameter hierarchy: κ, r, γ₀, γ₁, γ₂ = 3, ε₀ (`\logtimestep`), δ_step (`\stepupperbound`), T₀ | L2491–2526, L15367 | reading needed |
 
 ## Decision status (2026-11-11)

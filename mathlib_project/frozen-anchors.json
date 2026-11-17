@@ -2491,6 +2491,58 @@
       "prefix_sha256": "74db372dab0f05d993014d72beeb8476175c2fe5a58151137210c357735b39fa",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
+    },
+    {
+      "id": "isSmoothYMFlowFrom_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Sky Cao (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-010", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1976-1997"},
+      "contract": {"id": "main:def-time-scales#smooth-ym-flow", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Initial/IsSmoothYMFlowFrom.lean",
+      "export": "YangMillsGlobal.IsSmoothYMFlowFrom",
+      "split_policy": {"source_group": "main:def-time-scales#smooth-ym-flow", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-010"},
+      "abi_sha256": "a0f2eda9c7165861a0b0640058e2ca82e39ca975dde2d1caa1d4c815eaed33f2",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/CovD.lean", "sha256": "847cee2216c24ca5e9dbaaa664f2fbab48eeb048e815039080d5135c7648cc94"},
+        {"path": "YangMillsGlobal/Frozen/Setting/CovDivCurvature.lean", "sha256": "5d7fdab9aa6ca795b0205db7e6a8777b03f84f815c91d3253bdb5d83461d4f28"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Curvature.lean", "sha256": "0997cc44c636806fca9fcbef52406c84992983ea22526bf74e28872be5a2df2a"},
+        {"path": "YangMillsGlobal/Frozen/Setting/IsYMFlowOn.lean", "sha256": "bac857688ddac00cbf38ac7bb520c0f4645ed68be4727bf52a8b30a86feeb876"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TorusPartial.lean", "sha256": "058b230feb4070195a9e59d3af1372a34af8732e117c729d7ccca14b4d785364"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean", "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "def87e21f4154ea132ebb7edf152e3b30597a19cf53392f9e51ae024b615b9bd"
+    },
+    {
+      "id": "existsUnique_isSmoothYMFlowFrom_v1",
+      "kind": "theorem",
+      "author_approval": {"approved_by": "Sky Cao (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-010", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1976-1997"},
+      "contract": {"id": "main:def-time-scales#smooth-ym-flow-exists-unique", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Initial/ExistsUniqueSmoothYMFlowFrom.lean",
+      "export": "YangMillsGlobal.existsUnique_isSmoothYMFlowFrom",
+      "implementation": {"module": "YangMillsGlobal.Proofs.Initial.ExistsUniqueSmoothYMFlowFrom", "export": "YangMillsGlobal.Proofs.existsUnique_isSmoothYMFlowFrom"},
+      "split_policy": {"source_group": "main:def-time-scales#smooth-ym-flow-exists-unique", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-010"},
+      "abi_sha256": "601b8aaed347c9e2968fac4960f93d5d2df51cdef2568a3ec9009659f7e20289",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Initial/IsSmoothYMFlowFrom.lean", "sha256": "def87e21f4154ea132ebb7edf152e3b30597a19cf53392f9e51ae024b615b9bd"},
+        {"path": "YangMillsGlobal/Frozen/Setting/CovD.lean", "sha256": "847cee2216c24ca5e9dbaaa664f2fbab48eeb048e815039080d5135c7648cc94"},
+        {"path": "YangMillsGlobal/Frozen/Setting/CovDivCurvature.lean", "sha256": "5d7fdab9aa6ca795b0205db7e6a8777b03f84f815c91d3253bdb5d83461d4f28"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Curvature.lean", "sha256": "0997cc44c636806fca9fcbef52406c84992983ea22526bf74e28872be5a2df2a"},
+        {"path": "YangMillsGlobal/Frozen/Setting/IsYMFlowOn.lean", "sha256": "bac857688ddac00cbf38ac7bb520c0f4645ed68be4727bf52a8b30a86feeb876"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TorusPartial.lean", "sha256": "058b230feb4070195a9e59d3af1372a34af8732e117c729d7ccca14b4d785364"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean", "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "DRAFT_SORRY",
+      "prefix_sha256": "943896771b9423d9992d805c777983b1e1c67cc60aa58b361ebdf2389963ba28",
+      "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
+      "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
     }
   ]
 }

@@ -21,9 +21,16 @@ CHECK-ALL OK; details in `PROGRESS.md` (session 8). Draft 3 = draft 2 + two cosm
   posted as `skycao` on PR #29; freeze committed (`af72d69`) and **merged into `main` (PR #29,
   merge commit `6f3b159`)**; branch deleted; #27 and #28 closed; Stream A tracking issue #16
   status updated; `ROADMAP.md` updated (post-merge records PR).
-- **Next:** the last stream-A item (global covariant Hölder norms, L13363–13373, item 16 of
-  `PHASE2-DESIGN.md`; R-022 (10): Ψ_s(A⁺) is the smooth YM flow), and streams B–E toward the two
-  theorem statements (`ROADMAP.md`); stream D (gauge-invariant norm) is now unblocked.
+- **Stream A closed (statements):** the global covariant Hölder norms turned out to need
+  T^{(1)} ∧ T^{(2)} and moved to stream B (R-023); stream A's last layer, the YM flow B⁺ from
+  smooth data (`IsSmoothYMFlowFrom` + `existsUnique_isSmoothYMFlowFrom`, `DRAFT_SORRY`), approved
+  (A-010, draft 2, sha256 `cce09fa6…e493`) and frozen under `Frozen/Initial/` (see
+  `PROGRESS.md`). With Sky Cao's go-ahead: PR #31 (candidate in its description; R-023 and A-010
+  traces posted as `skycao`) merged into `main`, branch deleted, Stream A tracking issue #16
+  closed, index #11 and Stream B issue #17 updated.
+- **Next:** stream C (constants and parameters; unblocks B and E), then E (hardest design) and
+  B (𝖤, T^{(1)}, T^{(2)} with the R-023 (1) "drops out" rules, then the global norms); D is
+  unblocked and can go any time.
 
 The rest of this section is the session-7 state, kept for reference:
 
