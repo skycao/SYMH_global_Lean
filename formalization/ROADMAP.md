@@ -38,9 +38,11 @@ several collaborators can contribute at the same time. Item numbers refer to the
   4 minutes. Consequences for contributors: an approved draft statement may import only its
   proof module (plain `import`) and modules already imported by the root, and a sealed result
   must be imported by the root before the gate runs.
-- Next for the orchestrator: the rest of stream A's statements (the critical path): the
-  Yang–Mills flow from rough data (item 5), the covariant Hölder norms (item 7) and the initial
-  class ℐ_T (item 8); then the other streams' statements toward the two theorems.
+- Items 5, 7, 8 (Yang–Mills flow from rough data, covariant Hölder norms, initial class ℐ_T)
+  are frozen (A-009, PR #29, 2026-11-17), with the ℐ_T-flow uniqueness theorem as a
+  `DRAFT_SORRY` anchor (proof deferred as above). Next for the orchestrator: the global
+  covariant Hölder norms (last item of stream A), and the other streams' statements toward the
+  two theorems; stream D is now unblocked.
 - Release preparation (later): `formalization/RELEASE-CHECKLIST.md`.
 
 ## Dependencies of what remains (checked against the source)
@@ -49,9 +51,9 @@ several collaborators can contribute at the same time. Item numbers refer to the
 |---|---|---|
 | Covariant heat propagators e^{sΔ_A}, e^{sΔ^F_A} (6) | L6229–6241 | **frozen** (A-008), relative to a given flow B (R-021) |
 | Covariant heat kernels 𝔭_B, 𝔮_B (10) | L1453–1465 | **frozen** (A-008) |
-| Yang–Mills flow from rough data (5) | L1098, L1649–1658 | layers 1–2 (B(t) → A₀ in 𝒞^{−κ}) |
-| Covariant Hölder norms ‖·‖_{𝒞^{−κ}_{A,T}} (7) | L6247–6262 | item 6 |
-| Initial class ℐ_T (8) | L1649–1658 | layer 1 and item 7 (it requires ‖Φ₀‖_{𝒞^{−κ}_{A₀,T}} < ∞) |
+| Yang–Mills flow from rough data (5) | L1098, L1649–1658 | **frozen** (A-009) |
+| Covariant Hölder norms ‖·‖_{𝒞^{−κ}_{A,T}} (7) | L6247–6262 | **frozen** (A-009), relative to a given flow B (R-021, R-022) |
+| Initial class ℐ_T (8) | L1649–1658 | **frozen** (A-009), with the ℐ_T-flow uniqueness theorem (R-022 (9)) |
 | Mollifier class 𝒫, ρ_ε; renormalisation constants, Casimir operators (11, 12) | L1679–1690, L1758–1770, L3303 | setting only |
 | Noise approximations ξ_{B,ε}, ζ_{B,ε} (11) | L1692–1701 | layer 3, item 10, 𝒫 |
 | SYMH-ε and its solution map 𝒮_{T,ρ,ε} (13) | L1705–1720 | items 11, 12 |
@@ -63,15 +65,15 @@ several collaborators can contribute at the same time. Item numbers refer to the
 
 ## Work streams that can run in parallel
 
-- **Stream A, linear covariant heat theory:** items 6 and 10 (frozen, A-008), then 5, 7, 8 and
-  the global covariant Hölder norms. Each "the unique solution" object enters as a literal predicate plus
+- **Stream A, linear covariant heat theory:** items 6 and 10 (frozen, A-008), 5, 7, 8 (frozen,
+  A-009); remaining: the global covariant Hölder norms. Each "the unique solution" object enters as a literal predicate plus
   a separate ∃! theorem (R-014). Largest stream; on the critical path.
 - **Stream B, smooth-data quantities:** 𝖤 and T^{(1)}, T^{(2)} (items 15, 16a). Small;
   independent of A.
 - **Stream C, constants and parameters:** 𝒫, ρ_ε, the Casimir operators, σ²_{ρ,ε}, C_ρ, the
   renormalisation operators (item 12), and the parameter hierarchy (item 17). Small; independent
   of everything.
-- **Stream D, gauge-invariant norm (item 14):** after stream A's ℐ_T (layer 4b is done).
+- **Stream D, gauge-invariant norm (item 14):** unblocked (stream A's ℐ_T and layer 4b are frozen).
 - **Stream E, noise approximations and SYMH-ε (items 11, 13):** after stream A's kernels and
   stream C's 𝒫. Likely the hardest statement design (pathwise integrals with random
   𝓕_{t_m}-measurable kernels, R-015).

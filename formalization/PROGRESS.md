@@ -74,6 +74,16 @@ frozen 2026-11-17 under `Frozen/Initial/`: `IsYMFlowFrom` (L1652–1653), `IsIni
 
 ## Integration log
 
+### 2026-11-17 — session 8 (cont.): PR #29 merged (branch `formalization/post-merge-initial-class`)
+
+- With Sky Cao's go-ahead ("Please merge delete and close"): PR #29 marked ready and merged into
+  `main` (merge commit `6f3b159`; branch up to date with `main`, final commit with CHECK-ALL OK
+  for all Lean content, later edits records only); branch `formalization/stream-a-initial-class`
+  deleted on GitHub and locally; #27 and #28 closed with comments.
+- Post-merge records ("Please complete the two small follow-ups and merge"): `HANDOFF.md`,
+  this entry, `ROADMAP.md` (items 5, 7, 8 frozen; stream D unblocked); Stream A tracking issue
+  #16 status updated.
+
 ### 2026-11-17 — session 8 (Claude orchestrator): initial-class layer approved (A-009) and frozen (branch `formalization/stream-a-initial-class`)
 
 - During the walkthrough Sky Cao asked for two cosmetic edits to `covHolderNormOf` (rename the

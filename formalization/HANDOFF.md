@@ -18,11 +18,12 @@ CHECK-ALL OK; details in `PROGRESS.md` (session 8). Draft 3 = draft 2 + two cosm
 `covHolderNormOf` requested by Sky Cao (delta re-audit PASS).
 
 - Done with Sky Cao's go-ahead: PR #29 description updated to draft 3; R-022 and A-009 traces
-  posted as `skycao` on PR #29; freeze committed and pushed on this branch.
-- **Pending (needs Sky Cao's go-ahead):** mark PR #29 ready and merge; then delete the branch and
-  close #27/#28.
-- **Next after that:** the remaining statements per `ROADMAP.md` (streams B–E toward the two
-  theorem statements).
+  posted as `skycao` on PR #29; freeze committed (`af72d69`) and **merged into `main` (PR #29,
+  merge commit `6f3b159`)**; branch deleted; #27 and #28 closed; Stream A tracking issue #16
+  status updated; `ROADMAP.md` updated (post-merge records PR).
+- **Next:** the last stream-A item (global covariant Hölder norms, L13363–13373, item 16 of
+  `PHASE2-DESIGN.md`; R-022 (10): Ψ_s(A⁺) is the smooth YM flow), and streams B–E toward the two
+  theorem statements (`ROADMAP.md`); stream D (gauge-invariant norm) is now unblocked.
 
 The rest of this section is the session-7 state, kept for reference:
 
