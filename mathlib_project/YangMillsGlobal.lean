@@ -36,6 +36,13 @@ public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagation
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
 public import YangMillsGlobal.Frozen.Heat.IsFundamentalSolOn
 public import YangMillsGlobal.Frozen.Heat.IsPropagationFrom
+public import YangMillsGlobal.Frozen.Initial.CovDOneForm
+public import YangMillsGlobal.Frozen.Initial.CovHolderNorm
+public import YangMillsGlobal.Frozen.Initial.CovHolderNormCurv
+public import YangMillsGlobal.Frozen.Initial.CovHolderNormOf
+public import YangMillsGlobal.Frozen.Initial.InitialClass
+public import YangMillsGlobal.Frozen.Initial.IsInitialClassFlow
+public import YangMillsGlobal.Frozen.Initial.IsYMFlowFrom
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
 public import YangMillsGlobal.Frozen.Noise.NoiseSpace
 public import YangMillsGlobal.Frozen.Noise.ShiftNoise
@@ -96,4 +103,10 @@ Phase 2 heat layer (A-008) under `Frozen/Heat/`: the operators `covLap` (Δ_A), 
 (`existsUnique_isCovHeatKernel_v1`, `existsUnique_isCovHeatKernelCurv_v1`,
 `existsUnique_isCovHeatPropagation_v1`, `existsUnique_isCovHeatPropagationCurv_v1`) are
 `DRAFT_SORRY` and are not imported here.
+
+Phase 2 initial-class layer (A-009) under `Frozen/Initial/`: the Yang–Mills flow from rough data
+`IsYMFlowFrom`, the flow part of ℐ_T `IsInitialClassFlow`, the covariant Hölder norms
+(`covDOneForm`, `covHolderNormOf`, `covHolderNorm`, `covHolderNormCurv`) and the initial class
+`InitialClass` (ℐ_T). The uniqueness theorem of the ℐ_T flow (`isInitialClassFlow_unique_v1`) is
+`DRAFT_SORRY` and is not imported here.
 -/

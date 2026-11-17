@@ -1,6 +1,6 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-16, session 7 (Claude orchestrator, work machine). Read together with `AGENTS.md`
+Updated: 2026-11-17, session 8 (Claude orchestrator, work machine). Read together with `AGENTS.md`
 (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/PHASE2-DESIGN.md`, `formalization/DEPGRAPH.md`.
 **Orchestrator: Claude, designated by Sky Cao on 2026-11-14. Layers 1–3 and layer 4a
@@ -8,6 +8,52 @@ are approved, frozen and merged on `main` (layer 4a: PR #10, merge commit `83869
 Layer 4b (the gauge action) is approved (A-007), frozen and merged (PR #13, `a6fcc04`).
 Verification policy R-019 (one fresh replay of the root closure in every landing gate) is
 implemented and landed via PR #14.**
+
+## RESUME HERE (session 8, 2026-11-17)
+
+**Stream A items 5, 7, 8 approved (A-009, draft 3, sha256 `8e4271fb…5461`) and frozen** under
+`Frozen/Initial/` (7 SEALED definitions re-exported by the root; `isInitialClassFlow_unique_v1`
+`DRAFT_SORRY` with an empty quarantined provider under `Proofs/Initial/`). REDUCTION OK,
+CHECK-ALL OK; details in `PROGRESS.md` (session 8). Draft 3 = draft 2 + two cosmetic edits to
+`covHolderNormOf` requested by Sky Cao (delta re-audit PASS).
+
+- Done with Sky Cao's go-ahead: PR #29 description updated to draft 3; R-022 and A-009 traces
+  posted as `skycao` on PR #29; freeze committed and pushed on this branch.
+- **Pending (needs Sky Cao's go-ahead):** mark PR #29 ready and merge; then delete the branch and
+  close #27/#28.
+- **Next after that:** the remaining statements per `ROADMAP.md` (streams B–E toward the two
+  theorem statements).
+
+The rest of this section is the session-7 state, kept for reference:
+
+- Branch `formalization/stream-a-initial-class` (pushed), draft PR "Stream A #28" holding the
+  exact candidate. Issues: #27 (A3, source notes: done on this branch), #28 (A4, draft), both
+  under the Stream A tracking issue #16.
+- Candidate: `formalization/candidates/InitialClass.lean.txt` (git-ignored), **draft 2, sha256
+  `89aba04074a3b7b34443c40e2389402a48dfe932be0073f70054624267b72b5d`**. If the file is missing
+  (other machine), recover it from the draft PR:
+  `mkdir -p formalization/candidates && gh pr view formalization/stream-a-initial-class --json body --jq .body | awk '/^````lean$/{f=1;next} /^````$/{f=0} f' > formalization/candidates/InitialClass.lean.txt`
+  and check the sha256. Declarations: `IsYMFlowFrom` (now with `0 < T`), `IsInitialClassFlow`,
+  `covDOneForm`, `covHolderNormOf`, `covHolderNorm`, `covHolderNormCurv`, `InitialClass`, and the
+  theorem `isInitialClassFlow_unique` (to be frozen `DRAFT_SORRY`, proof deferred).
+- Source notes `formalization/source-notes/stream-a-initial-class.md`; Sky Cao's answers are
+  ruling **R-022** (recorded in `RULINGS.md`; **GitHub trace still pending**: post it on the
+  draft PR with Sky Cao's go-ahead, as for R-021).
+- Audit `formalization/audits/2026-11-16-preapproval-initial-class.md`: draft 1 one FIX REQUIRED
+  (F1: degenerate for T ≤ 0), fixed in draft 2 (`0 < T` in `IsYMFlowFrom`); delta re-audit PASS;
+  EXCESS 0; the uniqueness theorem judged true; the ROADMAP safeguard re-check of propagator
+  uniqueness found no gap.
+- **Where we stopped:** the full line-by-line walkthrough of draft 2 was given to Sky Cao (§1–7:
+  the three predicates, `⨆`/`⨅`, `ℝ≥0∞`, `‖·‖ₑ`, weights, the ⨅ over propagations giving ⊤ when
+  none exists, κ vs α, the uniqueness theorem). Sky Cao has not yet asked questions or approved.
+- **Next:** answer any questions; on approval (A-009 by hash), post the R-022 trace and the
+  approval trace on the draft PR (go-ahead needed), then freeze with the heat-layer recipe
+  (`PROGRESS.md`, heat-layer freeze entry): directory `Frozen/Initial/` (suggested), 7 SEALED
+  definition modules re-exported by the root, 1 `DRAFT_SORRY` theorem with an empty provider under
+  `Proofs/Initial/`; `#min_imports` per declaration with `#print` separators; reduction check;
+  ABI hashes twice; manifest entries by a scratch script, inserted with Edit; `DEPGRAPH.md`
+  `FROZEN_MANIFEST` hash; `lint_graph.sh --reviewed --check`; `scripts/check_all.sh`. Then
+  close #27/#28, and continue with the remaining statements (`ROADMAP.md`).
 
 ## Current state (session 7) — READ THIS FIRST
 
@@ -63,8 +109,8 @@ implemented and landed via PR #14.**
   7, the ℐ_T norm), have a fresh agent re-check the propagator uniqueness argument (heat-layer
   audit §2b), since a false ∃! would force new versions of every statement built on its predicate.
 - **Next (statements first):** the rest of stream A's statements: the YM flow from rough data
-  (item 5), the covariant Hölder norms (item 7), the initial class ℐ_T (item 8); then streams B–E
-  toward the two theorem statements (`ROADMAP.md`).
+  (item 5), the covariant Hölder norms (item 7), the initial class ℐ_T (item 8) — in progress,
+  see "RESUME HERE"; then streams B–E toward the two theorem statements (`ROADMAP.md`).
 - **Superseded by the deferral above** (kept for later): (1) Plan the heat-layer proofs (audit F5: a hand-built parabolic theory; proof routes in
   `audits/2026-11-16-preapproval-heat-layer.md`), starting with a source-graph slice. (2) The ∃! proofs can be briefed to workers (needs: product
   𝒞^{1−κ} × 𝒞^{−κ} → 𝒞^{−κ} for κ < 1/2, ∂ : 𝒞^{1−κ} → 𝒞^{−κ}, (∂_j g) g⁻¹ ∈ range ι for
@@ -390,6 +436,18 @@ the pilot). Draft both statements in one round so the author can approve togethe
   the same way.
 - **Git**: never commit on `main`; one branch + PR per unit of work; commit/push/PR
   only with the author's go-ahead; stage explicit paths and inspect the staged diff.
+- **Lean MCP and the `lean4` plugin** (author instruction, 2026-11-17): the `lean-lsp`
+  MCP server (`lean_goal`, `lean_multi_attempt`, `lean_diagnostic_messages`,
+  `lean_local_search`, `lean_hover_info`, `lean_run_code`, `lean_verify`, the Mathlib
+  search tools) may be used by any role as a fast read-only aid; `lean_build` is
+  disabled in the server config. `lean_verify` is a pre-check only — the axiom audit of
+  record is `scripts/check_all.sh`. The `lean4` plugin (cameronfreer/lean4-skills) does
+  not know the frozen-anchor workflow: AGENTS.md overrides it. Do not use its
+  committing skills (`lean4:checkpoint`), its autonomous multi-file provers/refactorers
+  (`lean4:autoprove`, `lean4:autoformalize`, `lean4:refactor`, `lean4:sorry-filler-deep`,
+  `lean4:axiom-eliminator`) or let any of its agents edit files beyond a brief's named
+  files, run builds outside the HARD RULES forms, or commit. Any plugin agent used as a
+  worker gets the HARD RULES verbatim like every other worker.
 
 ## Housekeeping
 
