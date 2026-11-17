@@ -40,9 +40,11 @@ several collaborators can contribute at the same time. Item numbers refer to the
   must be imported by the root before the gate runs.
 - Items 5, 7, 8 (Yang–Mills flow from rough data, covariant Hölder norms, initial class ℐ_T)
   are frozen (A-009, PR #29, 2026-11-17), with the ℐ_T-flow uniqueness theorem as a
-  `DRAFT_SORRY` anchor (proof deferred as above). Next for the orchestrator: the global
-  covariant Hölder norms (last item of stream A), and the other streams' statements toward the
-  two theorems; stream D is now unblocked.
+  `DRAFT_SORRY` anchor (proof deferred as above). The YM flow B⁺
+  from smooth data (last item of stream A) is frozen (A-010), with its existence-and-uniqueness
+  theorem `DRAFT_SORRY`; stream A's statements are complete (the global covariant Hölder norms
+  moved to stream B, R-023). Next for the orchestrator: stream C (unblocks B and E), then E and B;
+  stream D is unblocked.
 - Release preparation (later): `formalization/RELEASE-CHECKLIST.md`.
 
 ## Dependencies of what remains (checked against the source)
@@ -59,17 +61,19 @@ several collaborators can contribute at the same time. Item numbers refer to the
 | SYMH-ε and its solution map 𝒮_{T,ρ,ε} (13) | L1705–1720 | items 11, 12 |
 | Gauge-invariant norm ‖·‖_{cov,−κ} (14) | L1927–1933, `lemma:invnorm-well-def` L6622 | layer 4b, item 8, covariant heat equation for Ψ |
 | Monotone quantity 𝖤 (15) | L1963–1967 | layer 1, parameters |
-| Time scales T^{(1)}, T^{(2)} (16) | L1986–1998 | layer 1 (YM flow from smooth data), parameters |
-| Global covariant Hölder norms (16) | L13363–13373 | item 6 |
+| YM gradient flow B⁺ = Ψ(A⁺) from smooth data | L1095–1099, L1976, L1997, L13367 | **frozen** (A-010; R-023 (2), (3)) |
+| Time scales T^{(1)}, T^{(2)} (16) | L1986–1998 | B⁺, parameters (R-023 (1): Φ⁺ = 0 drops the ‖Φ⁺‖_{L^r} term) |
+| Global covariant Hölder norms (16) | L13363–13373 | items 6, 7 (frozen), B⁺, T^{(1)}, T^{(2)} — Stream B (R-023 (4); earlier "item 6" only was wrong) |
 | Parameter hierarchy κ, r, γ₀, γ₁, γ₂, ε₀, δ_step, T₀ (17) | L2491–2526, L15367; ruling R-010 | nothing (a reading of Section 3) |
 
 ## Work streams that can run in parallel
 
 - **Stream A, linear covariant heat theory:** items 6 and 10 (frozen, A-008), 5, 7, 8 (frozen,
-  A-009); remaining: the global covariant Hölder norms. Each "the unique solution" object enters as a literal predicate plus
+  A-009), the YM flow B⁺ from smooth data (frozen, A-010). **Statements complete.** The global
+  covariant Hölder norms moved to stream B (R-023). Each "the unique solution" object enters as a literal predicate plus
   a separate ∃! theorem (R-014). Largest stream; on the critical path.
-- **Stream B, smooth-data quantities:** 𝖤 and T^{(1)}, T^{(2)} (items 15, 16a). Small;
-  independent of A.
+- **Stream B, smooth-data quantities:** 𝖤, T^{(1)}, T^{(2)} and the global covariant Hölder norms
+  (items 15, 16). Needs stream A's B⁺ and stream C's parameters.
 - **Stream C, constants and parameters:** 𝒫, ρ_ε, the Casimir operators, σ²_{ρ,ε}, C_ρ, the
   renormalisation operators (item 12), and the parameter hierarchy (item 17). Small; independent
   of everything.
