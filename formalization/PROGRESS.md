@@ -125,6 +125,14 @@ interval. A possible tool for (1)–(2) and for `isSYMHEpsSol_unique`: a subcrit
 
 ## Integration log
 
+### 2026-11-18 — session 9: records only (Stream E released, #20 closed; branch `formalization/records-stream-e-release`)
+
+- At Sky Cao's request the lead orchestrator released Stream E on #20
+  ([comment](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866),
+  R-026 (4)), closed #20 and updated the descriptions of #20 and #11. Copied into the
+  `CONTRIBUTING.md` §1 table (no current stream orchestrators) and `HANDOFF.md` (R-026 (3)).
+  No Lean, manifest or ruling changes.
+
 ### 2026-11-18 — Stream E (the lead orchestrator): ruling R-028, layer approved (A-013) and frozen (branch `formalization/stream-e-source-notes`, PR #38)
 
 - Source notes `formalization/source-notes/stream-e.md` (L1692–1720, coordinate form L7670–7703)

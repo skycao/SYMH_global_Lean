@@ -4,11 +4,12 @@ Updated: 2026-11-18, session 9 (Claude orchestrator, work machine). Read togethe
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025,
-R-026; landing protocol `CONTRIBUTING.md` §4.1): Stream E — the lead orchestrator, claimed at Sky
-Cao's request on 2026-11-18 ([claim on #20](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6981630624)).
-Stream C was orchestrated by Bjoern Bringmann (`bbringmann`) from 2026-11-17 and released by him on
-2026-11-18 (statements complete). Stream B is unclaimed: any author claims it on its tracking issue
-before starting work (`CONTRIBUTING.md` §1.2, R-026).**
+R-026; landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream C was orchestrated by
+Bjoern Bringmann (`bbringmann`) from 2026-11-17 and released by him on 2026-11-18; Stream E by the
+lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6981630624),
+[release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); both
+have their statements complete and their tracking issues closed. **Stream B is unclaimed: any
+author claims it on its tracking issue before starting work (`CONTRIBUTING.md` §1.2, R-026).**
 
 ## RESUME HERE (session 9, 2026-11-18)
 
@@ -19,7 +20,10 @@ the E1 layer approved as **A-013** and frozen under `Frozen/SYMHEps/` (PR #38: 9
 1 `DRAFT_SORRY` theorem `isSYMHEpsSol_unique`). **Stream E's statements are complete.** Next free
 numbers: R-029, A-014.
 
-**Next.** (1) Decide with Sky Cao whether to close #20 and release Stream E. (2) **Stream B** (#17)
+At Sky Cao's request Stream E was then released and #20 closed (issue descriptions of #20 and #11
+updated; this records PR copies the release into `CONTRIBUTING.md` §1 and this file).
+
+**Next.** (1) Done: Stream E released, #20 closed. (2) **Stream B** (#17)
 is the last stream before the main theorems; it is unclaimed (Sky Cao or another author claims it,
 R-026). (3) Then the final step: draft `thm:global_soft` and `thm:global_hard` from the frozen
 layers, using R-027 (9) (quantifier prefix), R-008 and R-028 (10) (item (i): for every ρ ∈ 𝒫,
@@ -49,8 +53,8 @@ GitHub traces (R-017).
 
 **Streams** (GitHub index #11, as of 2026-11-18): A **closed** (#16), C **closed** (#18,
 statements complete; released by Bjoern Bringmann), D **closed** (#19); E (#20) **statements
-complete** (A-013; orchestrated by the lead orchestrator); B (#17) **unclaimed** and no longer
-blocked. The 11 `DRAFT_SORRY` theorems' proofs are deferred until both main theorems are stated
+complete, closed** (A-013; released by the lead orchestrator); B (#17) **unclaimed** and no
+longer blocked. The 11 `DRAFT_SORRY` theorems' proofs are deferred until both main theorems are stated
 (`ROADMAP.md`, "State").
 
 **Several orchestrators (R-025, R-026).** A stream is worked on only by the author who claimed it
@@ -93,9 +97,9 @@ their parameters as explicit real arguments. Stream E: SYMH-ε uses `bil`, `reno
 deferred with the other `DRAFT_SORRY` proofs. Otherwise Stream C's statements are done; the
 remaining C2 work is applying the R-027 prefix when the theorems are drafted.
 
-### Stream E (stream orchestrator: the lead orchestrator, from 2026-11-18)
+### Stream E (closed; orchestrated by the lead orchestrator on 2026-11-18)
 
-Claimed on #20 at Sky Cao's request. Scope: noise approximations ξ_{B,ε}, ζ_{B,ε}, SYMH-ε and its
+Claimed on #20 at Sky Cao's request and released the same day (statements complete; #20 closed). Scope: noise approximations ξ_{B,ε}, ζ_{B,ε}, SYMH-ε and its
 solution map (L1692–1720, R-015; hardest design).
 
 **State (2026-11-18, PR #38).** Source notes
