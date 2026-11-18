@@ -21,6 +21,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.inner_bil` (`inner_bil_v1`) | `intro:eq-bil`, L1108–1110 (defining relation of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key: seal audit PASS WITH NOTES + full fresh kernel replay OK) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.bil_unique` (`bil_unique_v1`) | `intro:eq-bil`, L1108–1110 (uniqueness of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key, as above; its provider uses the SEALED `inner_bil`, so the two stay sealed together, seal audit N2) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.casimir_basis_indep` (`casimir_basis_indep_v1`) | `prelim:def-Casimir-induced`, L3303–3320 (basis independence; R-027 (4)) | SEALED (2026-11-17) | **PROVED** (two-key, as above) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
+| `YangMillsGlobal.isSYMHEpsSol_unique` (`isSYMHEpsSol_unique_v1`) | `main:eq-data-to-solution`, L1716 (uniqueness of SYMH-ε solutions; R-028 (7), (10)) | DRAFT_SORRY (2026-11-18) | **FROZEN_UNPROVED** (no proof in the source; audit F3: SOURCE_GAP when the graph is built) | pre-approval audit 2026-11-18 (`audits/2026-11-18-preapproval-stream-e.md`) |
 
 Frozen definitions (whole-file `SEALED` definition anchors; no proof obligation; approval A-003,
 pre-approval audit `audits/2026-11-11-preapproval-layer1.md`):
@@ -104,7 +105,60 @@ above are sealed with providers under `Proofs/Renorm/`; `mollifierClass_nonempty
 with an empty quarantined provider `Proofs/Renorm/MollifierClassNonempty.lean`. **Stream C's
 statements are complete**; the quantifier prefix of the main theorems is fixed by R-027 (9).
 
+Stream E, noise approximations and SYMH-ε (design items 11, 13; ruling R-028; approval A-013, audit
+`audits/2026-11-18-preapproval-stream-e.md`; orchestrator: the lead orchestrator), frozen 2026-11-18
+under `Frozen/SYMHEps/`: `pairKernel` (∫ K(y) u(y) dy for an operator-valued kernel), `noisePathIntegral`
+(the pathwise integral over [r, t] by parts), `IsNoiseApprox` (ξ_{B,ε}, ζ_{B,ε} as improper limits
+r ↓ 0, L1692–1701), `noiseConn`, `noiseHiggs` (components of the 𝒴-valued noise), `covCodiff`
+(∇_A^* on one-forms), `symhEpsRhsConn`, `symhEpsRhsHiggs` (L1709–1711), `IsSYMHEpsSol` (SYMH-ε
+solutions in the class of R-028 (7), L1705–1720). All whole-file SEALED definition anchors; the
+uniqueness theorem above is `DRAFT_SORRY` with an empty quarantined provider
+`Proofs/SYMHEps/IsSYMHEpsSolUnique.lean`. **Stream E's statements are complete.**
+
+**Proof obligations owed by the main theorems (audit F4; not hypotheses):** for the random
+background of each interval (𝓕_{t_m}-measurable, independent of the shifted noise): (1) almost
+sure existence of the limits in `IsNoiseApprox` for all (t, x) at once (Wiener-integral
+identification and a Kolmogorov-type argument; R-021 (6)); (2) smoothness of ξ_{B,ε}, ζ_{B,ε} on
+(0, T) × 𝕋², needed for smooth SYMH-ε solutions; (3) existence of the ε-solutions on the whole
+interval. A possible tool for (1)–(2) and for `isSYMHEpsSol_unique`: a subcritical improvement of
+`prop:qB-mixed-derivatives-ptwise-bounds` (`source-notes/stream-e.md`, answer to Q2).
+
 ## Integration log
+
+### 2026-11-18 — Stream E (the lead orchestrator): ruling R-028, layer approved (A-013) and frozen (branch `formalization/stream-e-source-notes`, PR #38)
+
+- Source notes `formalization/source-notes/stream-e.md` (L1692–1720, coordinate form L7670–7703)
+  with questions Q1–Q10; Sky Cao's answers are ruling R-028 (reserved on #11; trace on PR #38).
+  Main outcomes: one layer; noise integrals as improper pathwise limits r ↓ 0 (option A, after
+  the discussion of the source-derivative loss of `prop:qB-mixed-derivatives-ptwise-bounds`);
+  ξ_{B,ε}, ζ_{B,ε} as a predicate, existence in the main theorems; kernels and background as
+  arguments; solution class with sup t^{κ/2}‖Φ‖_∞ < ∞ and sup ‖A − B‖_∞ < ∞; no solution map.
+- Candidate `formalization/candidates/StreamE.lean.txt` (git-ignored). Draft 1 (`1b580c34…51b6`):
+  independent Opus pre-approval audit PASS WITH NOTES (EXCESS 0; `rfl` bracket checks; coordinate
+  form proved; `pairKernel` characterization proved in a probe; junk values unreachable for
+  ρ ∈ 𝒫; uniqueness plausibly true, no source proof). Draft 2 (`523334ad…d46d`) applies F2, F5
+  (docstrings). F1 not adopted. Sky Cao: "Ok, I approve this layer." (A-013); PR #38 description
+  holds the exact candidate (round-trip hash verified); approval trace posted as `skycao` with
+  authorization; A-013 reserved and landing lock taken on #11.
+- Frozen under `Frozen/SYMHEps/`: 9 whole-file SEALED definitions (re-exported by the root) and
+  `isSYMHEpsSol_unique` (`DRAFT_SORRY`, pilot marker layout, empty quarantined provider). Imports
+  from `#min_imports in` per declaration plus the Stream E modules each uses; `open` lines and the
+  `variable` block only where used. Scratch reduction check: the declaration blocks, concatenated
+  in order, equal the candidate's declaration region except the theorem body (`:= by sorry` in the
+  marker layout) — REDUCTION OK. ABI hashes computed twice (identical); manifest entries with
+  transitive `definition_closure` (the closure script reproduces the existing `bil_v1`,
+  `casimir_basis_indep_v1` entries), inserted with Edit; the DRAFT suffix hash equals the other
+  drafts'. `DEPGRAPH.md` `FROZEN_MANIFEST` hash updated to `37c8efd5…c2de`;
+  `lint_graph.sh --reviewed --check` rc 0.
+- `scripts/check_all.sh` → CHECK-ALL OK: FORBIDDEN-LINT OK (127 files), FROZEN-ANCHOR GUARD OK,
+  AXIOM-AUDIT OK (eleven drafts → FROZEN_UNPROVED; SEALED theorems and providers on the standard
+  axioms only), KERNEL-REPLAY OK (ROOT-CLOSURE OK: 103 project modules, all 85 SEALED anchors
+  inside).
+
+      DRAFT_ANCHORS: 11
+      UNREGISTERED_SORRIES: 0
+      DRAFT_IMPORT_VIOLATIONS: 0
+      SEALED_THIS_TURN: 9 (definitions)
 
 ### 2026-11-18 — session 9: records only (Stream C released, Stream E claimed; branch `formalization/records-stream-e-claim`)
 
