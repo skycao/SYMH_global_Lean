@@ -51,6 +51,21 @@ public import YangMillsGlobal.Frozen.InvNorm.IsGaugeInvNormWitness
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
 public import YangMillsGlobal.Frozen.Noise.NoiseSpace
 public import YangMillsGlobal.Frozen.Noise.ShiftNoise
+public import YangMillsGlobal.Frozen.Params.KappaOf
+public import YangMillsGlobal.Frozen.Params.ROf
+public import YangMillsGlobal.Frozen.Renorm.Bil
+public import YangMillsGlobal.Frozen.Renorm.BilUnique
+public import YangMillsGlobal.Frozen.Renorm.CasimirBasisIndep
+public import YangMillsGlobal.Frozen.Renorm.CasimirGG
+public import YangMillsGlobal.Frozen.Renorm.CasimirGV
+public import YangMillsGlobal.Frozen.Renorm.CasimirVG
+public import YangMillsGlobal.Frozen.Renorm.CRho
+public import YangMillsGlobal.Frozen.Renorm.InnerBil
+public import YangMillsGlobal.Frozen.Renorm.MollifierClass
+public import YangMillsGlobal.Frozen.Renorm.RenormA
+public import YangMillsGlobal.Frozen.Renorm.RenormPhi
+public import YangMillsGlobal.Frozen.Renorm.RhoEps
+public import YangMillsGlobal.Frozen.Renorm.SigmaSq
 public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.CovDivCurvature
 public import YangMillsGlobal.Frozen.Setting.Curvature
@@ -74,6 +89,9 @@ never a `DRAFT_SORRY` frozen anchor or a quarantined provider (see
 - `YangMillsGlobal.gronwall` (`lemma:gronwall`, anchor `gronwall_v1`)
 - `YangMillsGlobal.supermartingale_Z_bound` (`prelim:lem-Z-supermartingale-bound`,
   anchor `supermartingale_Z_bound_v1`)
+- `YangMillsGlobal.inner_bil`, `YangMillsGlobal.bil_unique` (`intro:eq-bil`, anchors
+  `inner_bil_v1`, `bil_unique_v1`) and `YangMillsGlobal.casimir_basis_indep`
+  (`prelim:def-Casimir-induced`, anchor `casimir_basis_indep_v1`), Stream C (A-012)
 
 ## Frozen (SEALED, author-approved A-003) definitions re-exported here
 
@@ -122,4 +140,11 @@ theorem (`existsUnique_isSmoothYMFlowFrom_v1`) is `DRAFT_SORRY` and is not impor
 Stream D (A-011) under `Frozen/InvNorm/`: the gauge-invariant Hölder norm ‖·‖_{cov,−κ}
 (`covDTwoForm`, `IsGaugeInvNormWitness`, `gaugeInvNormOf`, `gaugeInvNorm`). Its well-definedness
 theorem (`gaugeInvNorm_wellDefined_v1`) is `DRAFT_SORRY` and is not imported here.
+
+Stream C (A-012, orchestrator Bjoern Bringmann) under `Frozen/Renorm/` and `Frozen/Params/`: the
+cutoff class `mollifierClass` (𝒫), `rhoEps` (ρ_ε), the map `bil` (𝐁 : V ⊗ V → 𝔤), the Casimir
+maps `casimirGG`, `casimirGV`, `casimirVG`, the renormalisation constants `sigmaSq` (σ²_{ρ,ε}),
+`cRho` (C_ρ), `renormA` (C^A_ρ), `renormPhi` (C^Φ_{ρ,ε}), and the parameters `kappaOf` (κ = ϰ⁶⁴),
+`rOf` (r = ϰ^{−128}). The nonemptiness theorem of 𝒫 (`mollifierClass_nonempty_v1`) is
+`DRAFT_SORRY` and is not imported here.
 -/

@@ -17,6 +17,10 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.isInitialClassFlow_unique` (`isInitialClassFlow_unique_v1`) | `lemma:ymgf-low-regularity-uniqueness`, L6325–6331 (ℐ_T flow) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-initial-class-draft3.md`) |
 | `YangMillsGlobal.existsUnique_isSmoothYMFlowFrom` (`existsUnique_isSmoothYMFlowFrom_v1`) | L1095–1099, L1976, L1997 (B⁺ from smooth data) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-17 (`audits/2026-11-17-preapproval-smooth-flow.md`) |
 | `YangMillsGlobal.gaugeInvNorm_wellDefined` (`gaugeInvNorm_wellDefined_v1`) | `lemma:invnorm-well-def`, L6622–6624 (with the remark L1662–1676) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-gauge-inv-norm-draft2.md`) |
+| `YangMillsGlobal.mollifierClass_nonempty` (`mollifierClass_nonempty_v1`) | `main:eq-mcP`, L1679–1685 (𝒫 ≠ ∅; R-008, R-027 (2)) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-renorm-draft2.md`) |
+| `YangMillsGlobal.inner_bil` (`inner_bil_v1`) | `intro:eq-bil`, L1108–1110 (defining relation of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key: seal audit PASS WITH NOTES + full fresh kernel replay OK) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
+| `YangMillsGlobal.bil_unique` (`bil_unique_v1`) | `intro:eq-bil`, L1108–1110 (uniqueness of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key, as above; its provider uses the SEALED `inner_bil`, so the two stay sealed together, seal audit N2) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
+| `YangMillsGlobal.casimir_basis_indep` (`casimir_basis_indep_v1`) | `prelim:def-Casimir-induced`, L3303–3320 (basis independence; R-027 (4)) | SEALED (2026-11-17) | **PROVED** (two-key, as above) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 
 Frozen definitions (whole-file `SEALED` definition anchors; no proof obligation; approval A-003,
 pre-approval audit `audits/2026-11-11-preapproval-layer1.md`):
@@ -88,7 +92,59 @@ frozen 2026-11-17 under `Frozen/InvNorm/`: `covDTwoForm`, `IsGaugeInvNormWitness
 the well-definedness theorem above is `DRAFT_SORRY`, with an empty quarantined provider
 `Proofs/InvNorm/GaugeInvNormWellDefined.lean`. **Stream D's statements are complete.**
 
+Stream C, constants and parameters (design items 11, 12, 17; ruling R-027; approval A-012, audits
+`audits/2026-11-17-preapproval-renorm.md`, `audits/2026-11-17-delta-reaudit-renorm-draft2.md`;
+orchestrator Bjoern Bringmann), frozen 2026-11-17 under `Frozen/Renorm/`: `mollifierClass` (𝒫,
+`main:eq-mcP`, L1679–1685), `rhoEps` (ρ_ε, L1686–1690), `bil` (𝐁, `intro:eq-bil`, L1108–1110),
+`casimirGG`, `casimirGV`, `casimirVG` (Cov^𝔤_𝔤, Cov^𝔤_V, Cov^V_𝔤, `prelim:def-Casimir-induced`,
+L3303–3320), `sigmaSq`, `cRho` (σ²_{ρ,ε}, C_ρ, L1758–1763), `renormA`, `renormPhi` (C^A_ρ, C^Φ_{ρ,ε},
+L1764–1769); under `Frozen/Params/`: `kappaOf` (κ = ϰ⁶⁴), `rOf` (r = ϰ^{−128}) (L2508–2509). All
+whole-file SEALED definition anchors; the theorems `inner_bil`, `bil_unique`, `casimir_basis_indep`
+above are sealed with providers under `Proofs/Renorm/`; `mollifierClass_nonempty` is `DRAFT_SORRY`
+with an empty quarantined provider `Proofs/Renorm/MollifierClassNonempty.lean`. **Stream C's
+statements are complete**; the quantifier prefix of the main theorems is fixed by R-027 (9).
+
 ## Integration log
+
+### 2026-11-17 — Stream C (orchestrator Bjoern Bringmann, R-025): ruling R-027, layer approved (A-012), frozen and three theorems sealed (branch `formalization/stream-c-source-notes`, PR #36)
+
+- Source notes `formalization/source-notes/stream-c.md` (𝒫, ρ_ε, 𝐁, Casimir maps, σ², C_ρ, C^A_ρ,
+  C^Φ_{ρ,ε}; parameter hierarchy) with questions Q1–Q10; Bjoern Bringmann's answers are ruling
+  R-027 (reserved on #11; trace on PR #36 from `bbringmann`). Main outcomes: 𝐁 as
+  `V ⊗[ℝ] V →ₗ[ℝ] 𝔤`; Casimir maps with an explicit orthonormal basis; order γ₀, γ₁, ϰ; ε₀
+  existential; nested `∀ᶠ … in 𝓝[>] a` prefix; frozen `kappaOf`, `rOf`.
+- Candidate `formalization/candidates/Renorm.lean.txt` (git-ignored). Draft 1 (`c0d82110…68ef`):
+  independent Opus pre-approval audit PASS WITH NOTES (EXCESS 0; every formula equals the fully
+  bracketed source formula by `rfl`; 𝐁's relation and uniqueness, `casimir_basis_indep` and the
+  ε-independence of C_ρ proved in probes; `mollifierClass_nonempty` judged true, derivative bounds
+  ≤ 2.7·10⁴¹ vs 1000!). Draft 2 (`de924ae6…38dd`) adds F1's `inner_bil`, `bil_unique`; delta
+  re-audit PASS. Bjoern Bringmann: "Ok, I approve draft 2. Please continue." (A-012). PR #36
+  description updated with the exact candidate (round-trip hash verified); A-012 trace posted as
+  `bbringmann` on PR #36; A-012 reserved and landing lock taken on #11.
+- Frozen under `Frozen/Renorm/` and `Frozen/Params/`: 12 whole-file SEALED definitions (re-exported
+  by the root), theorem anchors in the pilot marker layout: `mollifierClass_nonempty` `DRAFT_SORRY`
+  (empty quarantined provider), `inner_bil`, `bil_unique`, `casimir_basis_indep` SEALED with
+  providers under `Proofs/Renorm/` (proofs from the pre-approval audit; helper
+  `casimirBasisIndep_sum_onb`). Imports from `#min_imports in` per declaration plus the new modules
+  each uses; `Bil` keeps the candidate's full import list (F8); the `variable` block omitted where
+  unused. Scratch reduction check: the 16 declaration blocks (theorem bodies mapped back) occur
+  verbatim and in order in the candidate, the remainder being its header and section comments —
+  REDUCTION OK. ABI hashes computed twice (identical); manifest entries generated by a scratch
+  script (transitive closure from the frozen import graph; DRAFT suffix hash equals the earlier
+  drafts'), inserted with Edit and compared with the generated JSON (identical). `DEPGRAPH.md`
+  `FROZEN_MANIFEST` hash updated to `20ae3a3a…2b6c`; `lint_graph.sh --reviewed --check` rc 0.
+- Independent Opus seal audit PASS WITH NOTES (`audits/2026-11-17-seal-renorm.md`): freeze
+  byte-identical and `pp.all`-identical to the candidate; seal bodies within limits; statements of
+  frozen and provider theorems identical; standard axioms only; quarantine and import graph OK.
+  Notes: redundant direct imports (N1, harmless), `bil_unique` relies on the SEALED `inner_bil` (N2).
+- `scripts/check_all.sh` → CHECK-ALL OK: FORBIDDEN-LINT OK (116 files), FROZEN-ANCHOR GUARD OK,
+  AXIOM-AUDIT OK (ten drafts `sorryAx` → FROZEN_UNPROVED), KERNEL-REPLAY OK (ROOT-CLOSURE OK: 94
+  project modules, all 76 SEALED anchors inside).
+
+    DRAFT_ANCHORS: 10
+    UNREGISTERED_SORRIES: 0
+    DRAFT_IMPORT_VIOLATIONS: 0
+    SEALED_THIS_TURN: 15 (12 definitions, 3 theorems)
 
 ### 2026-11-17 — session 8 (cont.): Stream D, gauge-invariant norm approved (A-011) and frozen (branch `formalization/stream-d-invnorm`)
 
