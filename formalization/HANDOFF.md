@@ -92,8 +92,19 @@ remaining C2 work is applying the R-027 prefix when the theorems are drafted.
 ### Stream E (stream orchestrator: the lead orchestrator, from 2026-11-18)
 
 Claimed on #20 at Sky Cao's request. Scope: noise approximations ξ_{B,ε}, ζ_{B,ε}, SYMH-ε and its
-solution map (L1692–1720, R-015; hardest design). Stream C's layer is frozen, so statements can be
-drafted after the source notes and Sky Cao's answers (see "RESUME HERE").
+solution map (L1692–1720, R-015; hardest design).
+
+**State (2026-11-18, branch `formalization/stream-e-source-notes`, draft PR).** Source notes
+`formalization/source-notes/stream-e.md`; Sky Cao's answers to Q1–Q10 are ruling **R-028**
+(reserved on #11; trace on the draft PR). Main outcomes: noise integrals as improper pathwise
+limits r ↓ 0 of integrals by parts over [r, t] (the source-derivative loss of
+`prop:qB-mixed-derivatives-ptwise-bounds` leaves absolute convergence at s = 0 unproved); ξ_{B,ε},
+ζ_{B,ε} as a predicate, existence asserted in the main theorems; kernels and background as
+arguments; SYMH-ε solution class with sup t^{κ/2}‖Φ_ε‖_∞ < ∞ and sup ‖A_ε − B‖_∞ < ∞, plus a
+`DRAFT_SORRY` uniqueness theorem; no solution map; the main theorems say "a solution exists and
+every solution converges". **Next:** candidate `formalization/candidates/StreamE.lean.txt`,
+independent pre-approval audit (with the `rfl` bracket check of the SYMH-ε right-hand sides),
+walkthrough, approval A-013, freeze in the same PR under the landing lock.
 
 ### Unclaimed stream B (notes for whoever claims it)
 
