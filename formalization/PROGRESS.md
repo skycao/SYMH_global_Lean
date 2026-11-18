@@ -106,6 +106,15 @@ statements are complete**; the quantifier prefix of the main theorems is fixed b
 
 ## Integration log
 
+### 2026-11-18 — session 9: records only (Stream C released, Stream E claimed; branch `formalization/records-stream-e-claim`)
+
+- Bjoern Bringmann released Stream C on #18 after PR #36 (R-026 (4)); #18 closed. At Sky Cao's
+  request the lead orchestrator claimed Stream E on #20
+  ([claim](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6981630624), R-026 (1));
+  #20 assigned to `skycao`. Copied into the `CONTRIBUTING.md` §1 table, `HANDOFF.md` and #11
+  (R-026 (3)); #20's status section and `ROADMAP.md` (state, dependency table, streams) updated.
+  No Lean, manifest or ruling changes.
+
 ### 2026-11-17 — Stream C (orchestrator Bjoern Bringmann, R-025): ruling R-027, layer approved (A-012), frozen and three theorems sealed (branch `formalization/stream-c-source-notes`, PR #36)
 
 - Source notes `formalization/source-notes/stream-c.md` (𝒫, ρ_ε, 𝐁, Casimir maps, σ², C_ρ, C^A_ρ,

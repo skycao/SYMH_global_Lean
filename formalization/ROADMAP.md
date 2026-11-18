@@ -1,6 +1,6 @@
 # Phase 2 roadmap: remaining layers and what can be done in parallel
 
-Written 2026-11-15 by the orchestrator; updated 2026-11-16. Discussion and task requests:
+Written 2026-11-15 by the orchestrator; updated 2026-11-18. Discussion and task requests:
 [issue #11](https://github.com/skycao/SYMH_global_Lean/issues/11) (the index) and one tracking
 issue per stream: A #16, B #17, C #18, D #19, E #20 (tasks are nested under them as
 sub-issues). This file keeps the canonical dependency table. Current state and next step:
@@ -43,8 +43,11 @@ several collaborators can contribute at the same time. Item numbers refer to the
   `DRAFT_SORRY` anchor (proof deferred as above). The YM flow B⁺
   from smooth data (last item of stream A) is frozen (A-010), with its existence-and-uniqueness
   theorem `DRAFT_SORRY`; stream A's statements are complete (the global covariant Hölder norms
-  moved to stream B, R-023). Next for the orchestrator: stream C (unblocks B and E), then E and B;
-  stream D is unblocked.
+  moved to stream B, R-023). Stream D's gauge-invariant norm is frozen (A-011, PR #32), and
+  stream C's constants and parameters (A-012, R-027, PR #36, 2026-11-17; orchestrator Bjoern
+  Bringmann), with `mollifierClass_nonempty` `DRAFT_SORRY`. **As of 2026-11-18:** streams A, C, D
+  closed; stream E claimed by the lead orchestrator (at Sky Cao's request); stream B unclaimed and
+  unblocked.
 - Release preparation (later): `formalization/RELEASE-CHECKLIST.md`.
 
 ## Dependencies of what remains (checked against the source)
@@ -56,7 +59,7 @@ several collaborators can contribute at the same time. Item numbers refer to the
 | Yang–Mills flow from rough data (5) | L1098, L1649–1658 | **frozen** (A-009) |
 | Covariant Hölder norms ‖·‖_{𝒞^{−κ}_{A,T}} (7) | L6247–6262 | **frozen** (A-009), relative to a given flow B (R-021, R-022) |
 | Initial class ℐ_T (8) | L1649–1658 | **frozen** (A-009), with the ℐ_T-flow uniqueness theorem (R-022 (9)) |
-| Mollifier class 𝒫, ρ_ε; renormalisation constants, Casimir operators (11, 12) | L1679–1690, L1758–1770, L3303 | setting only |
+| Mollifier class 𝒫, ρ_ε; renormalisation constants, Casimir operators (11, 12) | L1679–1690, L1758–1770, L3303 | **frozen** (A-012; R-027), with `mollifierClass_nonempty` `DRAFT_SORRY` |
 | Noise approximations ξ_{B,ε}, ζ_{B,ε} (11) | L1692–1701 | layer 3, item 10, 𝒫 |
 | SYMH-ε and its solution map 𝒮_{T,ρ,ε} (13) | L1705–1720 | items 11, 12 |
 | Gauge-invariant norm ‖·‖_{cov,−κ} (14) | L1928–1933, `lemma:invnorm-well-def` L6622–6624 | **frozen** (A-011; R-024), with the well-definedness theorem `DRAFT_SORRY` |
@@ -64,7 +67,7 @@ several collaborators can contribute at the same time. Item numbers refer to the
 | YM gradient flow B⁺ = Ψ(A⁺) from smooth data | L1095–1099, L1976, L1997, L13367 | **frozen** (A-010; R-023 (2), (3)) |
 | Time scales T^{(1)}, T^{(2)} (16) | L1986–1998 | B⁺, parameters (R-023 (1): Φ⁺ = 0 drops the ‖Φ⁺‖_{L^r} term) |
 | Global covariant Hölder norms (16) | L13363–13373 | items 6, 7 (frozen), B⁺, T^{(1)}, T^{(2)} — Stream B (R-023 (4); earlier "item 6" only was wrong) |
-| Parameter hierarchy κ, r, γ₀, γ₁, γ₂, ε₀, δ_step, T₀ (17) | L2491–2526, L15367; ruling R-010 | nothing (a reading of Section 3) |
+| Parameter hierarchy κ, r, γ₀, γ₁, γ₂, ε₀, δ_step, T₀ (17) | L2491–2526, L15367; ruling R-010 | **settled** (R-027 (7)–(10): quantifier prefix; `kappaOf`, `rOf` frozen, A-012) |
 
 ## Work streams that can run in parallel
 
@@ -73,14 +76,15 @@ several collaborators can contribute at the same time. Item numbers refer to the
   covariant Hölder norms moved to stream B (R-023). Each "the unique solution" object enters as a literal predicate plus
   a separate ∃! theorem (R-014). Largest stream; on the critical path.
 - **Stream B, smooth-data quantities:** 𝖤, T^{(1)}, T^{(2)} and the global covariant Hölder norms
-  (items 15, 16). Needs stream A's B⁺ and stream C's parameters.
+  (items 15, 16). Needs stream A's B⁺ and stream C's parameters (both frozen): **unblocked,
+  unclaimed.**
 - **Stream C, constants and parameters:** 𝒫, ρ_ε, the Casimir operators, σ²_{ρ,ε}, C_ρ, the
-  renormalisation operators (item 12), and the parameter hierarchy (item 17). Small; independent
-  of everything.
+  renormalisation operators (item 12), and the parameter hierarchy (item 17): frozen (A-012,
+  2026-11-17). **Statements complete.**
 - **Stream D, gauge-invariant norm (item 14):** frozen (A-011, 2026-11-17). **Statements complete.**
 - **Stream E, noise approximations and SYMH-ε (items 11, 13):** after stream A's kernels and
-  stream C's 𝒫. Likely the hardest statement design (pathwise integrals with random
-  𝓕_{t_m}-measurable kernels, R-015).
+  stream C's 𝒫 (both frozen). Likely the hardest statement design (pathwise integrals with random
+  𝓕_{t_m}-measurable kernels, R-015). Claimed by the lead orchestrator on 2026-11-18.
 - **Final step:** the two theorem statements, after all streams.
 
 Proofs are a separate, later phase: the proofs of the frozen `DRAFT_SORRY` theorems are
