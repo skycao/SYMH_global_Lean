@@ -86,7 +86,7 @@ several collaborators can contribute at the same time. Item numbers refer to the
 - **Stream E, noise approximations and SYMH-ε (items 11, 13):** after stream A's kernels and
   stream C's 𝒫 (both frozen). Likely the hardest statement design (pathwise integrals with random
   𝓕_{t_m}-measurable kernels, R-015). Claimed by the lead orchestrator on 2026-11-18; frozen
-  (A-013, R-028, PR #38). **Statements complete.**
+  (A-013, R-028, PR #38). **Statements complete;** released and #20 closed on 2026-11-18.
 - **Final step:** the two theorem statements, after all streams.
 
 Proofs are a separate, later phase: the proofs of the frozen `DRAFT_SORRY` theorems are
