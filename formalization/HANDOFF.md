@@ -25,6 +25,7 @@ GitHub traces (R-017).
 | Initial class (stream A) | A-009 | `Frozen/Initial` | YM flow from rough data, covariant Hölder norms, ℐ_T |
 | Smooth flow (stream A) | A-010 | `Frozen/Initial` | YM flow B⁺ = Ψ(A⁺) from smooth data |
 | Gauge-invariant norm (stream D) | A-011 | `Frozen/InvNorm` | ‖·‖_{cov,−κ} |
+| Constants and parameters (stream C) | A-012 | `Frozen/Renorm`, `Frozen/Params` | 𝒫, ρ_ε, 𝐁, Casimir maps, σ², C_ρ, C^A_ρ, C^Φ_{ρ,ε}, κ = ϰ⁶⁴, r = ϰ^{−128} |
 
 **Streams** (GitHub index #11): A **closed** (#16), D **closed** (#19); C (#18) **orchestrated by
 Bjoern Bringmann** (R-025); B (#17) and E (#20) **unclaimed** (both wait on C for their
@@ -35,8 +36,8 @@ stated (`ROADMAP.md`, "State").
 (or was designated): claim on the tracking issue **before** any work, first claim wins, release by
 comment, reclaimable after 3 weeks without activity (`CONTRIBUTING.md` §1.2). Every landing that
 touches a shared file (manifest, root module, `DEPGRAPH.md` hash, `RULINGS.md`, `PROGRESS.md`,
-`HANDOFF.md`) follows `CONTRIBUTING.md` §4.1: reserve R-/A- numbers on #11 (next free: R-027,
-A-012), take the landing lock on #11, rebase on `main`, regenerate shared entries, re-run the gate,
+`HANDOFF.md`) follows `CONTRIBUTING.md` §4.1: reserve R-/A- numbers on #11 (next free: R-028,
+A-013), take the landing lock on #11, rebase on `main`, regenerate shared entries, re-run the gate,
 merge, release the lock.
 
 ### Stream C (stream orchestrator: Bjoern Bringmann)
@@ -44,11 +45,32 @@ merge, release the lock.
 Owned and recorded by its stream orchestrator; state on #18. Scope: the parameter hierarchy κ, r,
 γ₀, γ₁, γ₂ = 3, ε₀ (`\logtimestep`), δ_step (`\stepupperbound`), T₀ (L2491–2526, L15367; R-010),
 and the mollifier class 𝒫, ρ_ε, renormalisation constants σ²_{ρ,ε}, C_ρ, Casimir and
-renormalisation operators (L1679–1690, L1758–1770, L3303). Key design question for the authors:
-which constants are "for all", which are "there exists … sufficiently small", and in what order
-they are chosen (the main theorems' quantifier structure depends on it). Lessons from this
-campaign worth applying: the `rfl` bracket check (Playbook); witness/infimum patterns instead of
-choice (R-022 (9), R-024); "drops out of the minimum" conventions (R-023 (1)).
+renormalisation operators (L1679–1690, L1758–1770, L3303).
+
+**State (2026-11-17, PR #36).** Source notes `formalization/source-notes/stream-c.md`; the
+authors' design answers Q1–Q10 are ruling **R-027** (Bjoern Bringmann). Layer approved as
+**A-012** (candidate `Renorm.lean.txt` draft 2, `de924ae6…38dd`; pre-approval audit PASS WITH
+NOTES, delta re-audit PASS) and frozen under `Frozen/Renorm/` and `Frozen/Params/`:
+12 SEALED definitions (`mollifierClass`, `rhoEps`, `bil`, `casimirGG`, `casimirGV`, `casimirVG`,
+`sigmaSq`, `cRho`, `renormA`, `renormPhi`, `kappaOf`, `rOf`), 3 PROVED theorems (`inner_bil`,
+`bil_unique`, `casimir_basis_indep`; providers under `Proofs/Renorm/`) and 1 `DRAFT_SORRY`
+(`mollifierClass_nonempty`, empty quarantined provider).
+
+**For the main theorems (R-027 (9)).** Prefix of `thm:global_hard`:
+`∀ᶠ γ₀ in 𝓝[>] 2, ∀ᶠ γ₁ in 𝓝[>] 4, ∀ᶠ ϰ in 𝓝[>] 0, ∃ ε₀, (0 < ε₀ ∧ ε₀ ≤ 10 ^ (-10 : ℤ)) ∧
+∀ᶠ δ in 𝓝[>] 0, …` with κ = `kappaOf ϰ`, r = `rOf ϰ`, γ₂ = 3, δ_step = δ; `thm:global_soft` only
+needs κ. Item (i) quantifies over ρ ∈ `mollifierClass` and takes the limit along ε = 2^{−k}
+(R-027 (3); never through ε = 0, audit F5).
+
+**Notes for Streams B and E (audit F4, F6).** Stream B can start now: 𝖤, T^{(1)}, T^{(2)} take
+their parameters as explicit real arguments. Stream E: SYMH-ε uses `bil`, `renormA`, `renormPhi`
+(types `𝔤 →ₗ[ℝ] 𝔤`, `V →ₗ[ℝ] V`; its constants slot should match), and ρ′_ε =
+`deriv (rhoEps ρ ε)` must only be evaluated at t ≥ 0 (ρ is unconstrained on (−∞, 0)).
+
+**Next for Stream C.** The proof of `mollifierClass_nonempty` (witness
+`Real.smoothTransition (· - 1)`; needs explicit bounds on its first 20 derivatives, audit F3) is
+deferred with the other `DRAFT_SORRY` proofs. Otherwise Stream C's statements are done; the
+remaining C2 work is applying the R-027 prefix when the theorems are drafted.
 
 ### Unclaimed streams B and E (notes for whoever claims them)
 

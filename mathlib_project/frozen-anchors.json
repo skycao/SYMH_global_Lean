@@ -2753,6 +2753,282 @@
       "prefix_sha256": "2d6aadfbf7ed648008215857702ef60b6afda20ebf716f26ddd4a9d8019144df",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
+    },
+    {
+      "id": "mollifierClass_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1679-1685"},
+      "contract": {"id": "main:eq-mcP", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/MollifierClass.lean",
+      "export": "YangMillsGlobal.mollifierClass",
+      "split_policy": {"source_group": "main:eq-mcP", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "9052abad670779863c7792970ff277a1b629143ac78eaa69db1e8f69ac35ed70",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "4af7b90716fd3672bde7fe0bdd918e63f92669d512aab577c4371529f86d92d3"
+    },
+    {
+      "id": "rhoEps_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1686-1690"},
+      "contract": {"id": "main:eq-rho-eps", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/RhoEps.lean",
+      "export": "YangMillsGlobal.rhoEps",
+      "split_policy": {"source_group": "main:eq-rho-eps", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "549750ee0379749d20dfbea81481ee5a7870ff950c688f181130cd3596c2561c",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "09f9be449f9de55a1282f8bc76ecf2e5a9f06a150c89e9db5c067ba9fa53af5e"
+    },
+    {
+      "id": "bil_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1108-1110"},
+      "contract": {"id": "intro:eq-bil", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/Bil.lean",
+      "export": "YangMillsGlobal.bil",
+      "split_policy": {"source_group": "intro:eq-bil", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "83b8afd0a4da9b17df6d53d8a327abd15d84fe052b821c0d2c6545390fd834f4",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "9c9bf1b78336b401f334c8a223d4689d1b8fc5f2a2953d8b9612dbcb4d178fc6"
+    },
+    {
+      "id": "casimirGG_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:3303-3320"},
+      "contract": {"id": "prelim:def-Casimir-induced#gg", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/CasimirGG.lean",
+      "export": "YangMillsGlobal.casimirGG",
+      "split_policy": {"source_group": "prelim:def-Casimir-induced#gg", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "dd59dbca0cde36c79dd44fb79fd78a7c40d74d85f8ccda5acc598a94ed023772",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "90d5e39111e851d1208e168f2e090f72a5914a6240cef725006a07c00634d134"
+    },
+    {
+      "id": "casimirGV_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:3303-3320"},
+      "contract": {"id": "prelim:def-Casimir-induced#gv", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/CasimirGV.lean",
+      "export": "YangMillsGlobal.casimirGV",
+      "split_policy": {"source_group": "prelim:def-Casimir-induced#gv", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "67b75ae2e43b47d35862b985e6ca4ace2f33ea8bbc084f1fb8eba8fabf416341",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Renorm/Bil.lean", "sha256": "9c9bf1b78336b401f334c8a223d4689d1b8fc5f2a2953d8b9612dbcb4d178fc6"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "e287b1f8b496a98dcd6dc9aef022efbc9808898b42239c78f2f04c31f7b72dad"
+    },
+    {
+      "id": "casimirVG_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:3303-3320"},
+      "contract": {"id": "prelim:def-Casimir-induced#vg", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/CasimirVG.lean",
+      "export": "YangMillsGlobal.casimirVG",
+      "split_policy": {"source_group": "prelim:def-Casimir-induced#vg", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "b9b41b3129e54d99fedfe452e7982a206b19fa5140b92823a66bba62b22d9a12",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "104f3a7fa71d0bd8c1aaefbbe1ab67524f6f26436e86e917f261625ea3f73686"
+    },
+    {
+      "id": "sigmaSq_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1758-1763"},
+      "contract": {"id": "main:eq-sigma-eps-Crho#sigma", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/SigmaSq.lean",
+      "export": "YangMillsGlobal.sigmaSq",
+      "split_policy": {"source_group": "main:eq-sigma-eps-Crho#sigma", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "3f5d2a60f6c6ec90899d449fdbf67f35aca12d94e26cc682d640b8e938edfdca",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Renorm/RhoEps.lean", "sha256": "09f9be449f9de55a1282f8bc76ecf2e5a9f06a150c89e9db5c067ba9fa53af5e"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "4d65d9a0fe29db47f0f0b6d84ff838d45d77ba14ff5361a11b04e554cff7cbf1"
+    },
+    {
+      "id": "cRho_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1758-1763"},
+      "contract": {"id": "main:eq-sigma-eps-Crho#crho", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/CRho.lean",
+      "export": "YangMillsGlobal.cRho",
+      "split_policy": {"source_group": "main:eq-sigma-eps-Crho#crho", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "d2b1871e7ca3bb41b22818dcb253121b441220a4b1051f019ecfb115fdf98ef4",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Renorm/RhoEps.lean", "sha256": "09f9be449f9de55a1282f8bc76ecf2e5a9f06a150c89e9db5c067ba9fa53af5e"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "a32b279ea7913b3bfb5a8f67d025cb1537cecc1796dec1f8b8dc685c78dfc583"
+    },
+    {
+      "id": "renormA_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1764-1769"},
+      "contract": {"id": "main:eq-renormalization-operators#renormA", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/RenormA.lean",
+      "export": "YangMillsGlobal.renormA",
+      "split_policy": {"source_group": "main:eq-renormalization-operators#renormA", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "751fbb5d812a6fa584949308127f7687c599702d6f5e52dd466c7a60a1950896",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Renorm/Bil.lean", "sha256": "9c9bf1b78336b401f334c8a223d4689d1b8fc5f2a2953d8b9612dbcb4d178fc6"},
+        {"path": "YangMillsGlobal/Frozen/Renorm/CRho.lean", "sha256": "a32b279ea7913b3bfb5a8f67d025cb1537cecc1796dec1f8b8dc685c78dfc583"},
+        {"path": "YangMillsGlobal/Frozen/Renorm/CasimirGG.lean", "sha256": "90d5e39111e851d1208e168f2e090f72a5914a6240cef725006a07c00634d134"},
+        {"path": "YangMillsGlobal/Frozen/Renorm/CasimirGV.lean", "sha256": "e287b1f8b496a98dcd6dc9aef022efbc9808898b42239c78f2f04c31f7b72dad"},
+        {"path": "YangMillsGlobal/Frozen/Renorm/RhoEps.lean", "sha256": "09f9be449f9de55a1282f8bc76ecf2e5a9f06a150c89e9db5c067ba9fa53af5e"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "37817ed5476f4e864ecae240ad4ad1fbbbc5dd83e98db0da2a99f368b337bb68"
+    },
+    {
+      "id": "renormPhi_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1764-1769"},
+      "contract": {"id": "main:eq-renormalization-operators#renormPhi", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/RenormPhi.lean",
+      "export": "YangMillsGlobal.renormPhi",
+      "split_policy": {"source_group": "main:eq-renormalization-operators#renormPhi", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "b78fbb81bb1d60c19a7d3fbeb9e298b0b9833c8cb80ea4581339cda833efaa1d",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Renorm/CRho.lean", "sha256": "a32b279ea7913b3bfb5a8f67d025cb1537cecc1796dec1f8b8dc685c78dfc583"},
+        {"path": "YangMillsGlobal/Frozen/Renorm/CasimirVG.lean", "sha256": "104f3a7fa71d0bd8c1aaefbbe1ab67524f6f26436e86e917f261625ea3f73686"},
+        {"path": "YangMillsGlobal/Frozen/Renorm/RhoEps.lean", "sha256": "09f9be449f9de55a1282f8bc76ecf2e5a9f06a150c89e9db5c067ba9fa53af5e"},
+        {"path": "YangMillsGlobal/Frozen/Renorm/SigmaSq.lean", "sha256": "4d65d9a0fe29db47f0f0b6d84ff838d45d77ba14ff5361a11b04e554cff7cbf1"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "12ea280918ecb2eded56df53b5ae71f3e243feee6f4176fc6bd2a3fc4b407b11"
+    },
+    {
+      "id": "kappaOf_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:2491-2526"},
+      "contract": {"id": "prelim:eq-parameters#kappa", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Params/KappaOf.lean",
+      "export": "YangMillsGlobal.kappaOf",
+      "split_policy": {"source_group": "prelim:eq-parameters#kappa", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "0b6ee4d62ccc8033a0bb8cb63bd74165fd418f2ba8fa8ff94c324fcf4cc4294d",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "082646667c953d167b8922cb3199f939f0e4eaa3be6c8c68ce622ee06495c9b3"
+    },
+    {
+      "id": "rOf_v1",
+      "kind": "definition",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:2491-2526"},
+      "contract": {"id": "prelim:eq-parameters#r", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Params/ROf.lean",
+      "export": "YangMillsGlobal.rOf",
+      "split_policy": {"source_group": "prelim:eq-parameters#r", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "ed31f72569622faf73eb6b9fd550864c0f51f0dbb586f60a172ea9a89f26c313",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "bcd3ee9e4df8cccd63b574fbdd6457a7b3d232c81fac1e1f8d80693f1399506c"
+    },
+    {
+      "id": "mollifierClass_nonempty_v1",
+      "kind": "theorem",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1679-1685"},
+      "contract": {"id": "main:eq-mcP#nonempty", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/MollifierClassNonempty.lean",
+      "export": "YangMillsGlobal.mollifierClass_nonempty",
+      "implementation": {"module": "YangMillsGlobal.Proofs.Renorm.MollifierClassNonempty", "export": "YangMillsGlobal.Proofs.mollifierClass_nonempty"},
+      "split_policy": {"source_group": "main:eq-mcP#nonempty", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "3da3133d0803eda3cdd42304e8a7e838ed21fb84e8a3eb4e3d9bb777dcc3e50b",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Renorm/MollifierClass.lean", "sha256": "4af7b90716fd3672bde7fe0bdd918e63f92669d512aab577c4371529f86d92d3"}
+      ],
+      "state": "DRAFT_SORRY",
+      "prefix_sha256": "8f11c01076c7c5af0bca60f1c4d398f3fd008dad5c3487c13de845057724bf68",
+      "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
+      "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
+    },
+    {
+      "id": "inner_bil_v1",
+      "kind": "theorem",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1108-1110"},
+      "contract": {"id": "intro:eq-bil#relation", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/InnerBil.lean",
+      "export": "YangMillsGlobal.inner_bil",
+      "implementation": {"module": "YangMillsGlobal.Proofs.Renorm.InnerBil", "export": "YangMillsGlobal.Proofs.inner_bil"},
+      "split_policy": {"source_group": "intro:eq-bil#relation", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "3f9214342e84cb2aff9d3b24fdd5aacebaa452e7140e5370f8b3c35dd86e07e1",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Renorm/Bil.lean", "sha256": "9c9bf1b78336b401f334c8a223d4689d1b8fc5f2a2953d8b9612dbcb4d178fc6"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "prefix_sha256": "4a049a6d9632e7dd5e87231dd6f49f6e5ffd8c83a84e3a9db32bbf74aec28c2b",
+      "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
+      "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
+    },
+    {
+      "id": "bil_unique_v1",
+      "kind": "theorem",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:1108-1110"},
+      "contract": {"id": "intro:eq-bil#uniqueness", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/BilUnique.lean",
+      "export": "YangMillsGlobal.bil_unique",
+      "implementation": {"module": "YangMillsGlobal.Proofs.Renorm.BilUnique", "export": "YangMillsGlobal.Proofs.bil_unique"},
+      "split_policy": {"source_group": "intro:eq-bil#uniqueness", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "5c8678a657c0563e017247b7237cf21e1d1a2313c9086f702aa58976731d9be0",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Renorm/Bil.lean", "sha256": "9c9bf1b78336b401f334c8a223d4689d1b8fc5f2a2953d8b9612dbcb4d178fc6"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "prefix_sha256": "9daef136ea4e8c112da23e7615b164f64cd964598639c166b355bb0677ab0948",
+      "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
+      "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
+    },
+    {
+      "id": "casimir_basis_indep_v1",
+      "kind": "theorem",
+      "author_approval": {"approved_by": "Bjoern Bringmann (author)", "approved_at": "2026-11-17", "approval_ref": "formalization/RULINGS.md#A-012", "approval_version": "1"},
+      "source": {"revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c", "range": "Yang-Mills_Global.tex:3303-3320"},
+      "contract": {"id": "prelim:def-Casimir-induced#basis-independence", "version": "1"},
+      "path": "YangMillsGlobal/Frozen/Renorm/CasimirBasisIndep.lean",
+      "export": "YangMillsGlobal.casimir_basis_indep",
+      "implementation": {"module": "YangMillsGlobal.Proofs.Renorm.CasimirBasisIndep", "export": "YangMillsGlobal.Proofs.casimir_basis_indep"},
+      "split_policy": {"source_group": "prelim:def-Casimir-induced#basis-independence", "mode": "NOT_SPLIT", "ruling_ref": "formalization/RULINGS.md#A-012"},
+      "abi_sha256": "da79427925059c59b13b478618958467ac348e6925d353d73bd08b17c5befea0",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Renorm/Bil.lean", "sha256": "9c9bf1b78336b401f334c8a223d4689d1b8fc5f2a2953d8b9612dbcb4d178fc6"},
+        {"path": "YangMillsGlobal/Frozen/Renorm/CasimirGG.lean", "sha256": "90d5e39111e851d1208e168f2e090f72a5914a6240cef725006a07c00634d134"},
+        {"path": "YangMillsGlobal/Frozen/Renorm/CasimirGV.lean", "sha256": "e287b1f8b496a98dcd6dc9aef022efbc9808898b42239c78f2f04c31f7b72dad"},
+        {"path": "YangMillsGlobal/Frozen/Renorm/CasimirVG.lean", "sha256": "104f3a7fa71d0bd8c1aaefbbe1ab67524f6f26436e86e917f261625ea3f73686"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "prefix_sha256": "24acad807e42e0cf1e154f24d6fd4da2d762f8b184ab88d234449e380fdafba5",
+      "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
+      "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
     }
   ]
 }

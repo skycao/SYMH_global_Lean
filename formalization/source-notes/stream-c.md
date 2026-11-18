@@ -178,7 +178,10 @@ Bjoern Bringmann: "For Q 1-5, go with your recommendations." That is:
   finite index type), with a frozen theorem that the value does not depend on the basis;
   C^A_ρ and C^Φ_{ρ,ε} use `stdOrthonormalBasis`.
 - **Q5:** ρ′_ε = (ρ_ε)′ confirmed; C_ρ is defined literally with ε (`cRho ρ ε`), its
-  ε-independence left as a provable fact outside the statements.
+  ε-independence left as a provable fact outside the statements. Further source evidence (found
+  by the pre-approval audit, F7; checked against the source): L1775–1776 (C_ρ "does not depend on
+  ε … the two instances of ρ_ε … can be replaced by ρ"), L7677 ("ρ′_ε is its time-derivative"),
+  L11882 (ρ′_ε(s) ≲ ε^{−2}), L17545 (C_ρ recovered with ρ′_ε(t)).
 
 Bjoern Bringmann, on Q6: "For Q 6, encode \bil as a linear map from the tensor product of V
 with itself to the Lie algebra." That is:
