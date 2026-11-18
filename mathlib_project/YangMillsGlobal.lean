@@ -76,6 +76,15 @@ public import YangMillsGlobal.Frozen.Setting.TorusPartial
 public import YangMillsGlobal.Frozen.Setting.TorusProj
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Setting.YMHSetting
+public import YangMillsGlobal.Frozen.SYMHEps.CovCodiff
+public import YangMillsGlobal.Frozen.SYMHEps.IsNoiseApprox
+public import YangMillsGlobal.Frozen.SYMHEps.IsSYMHEpsSol
+public import YangMillsGlobal.Frozen.SYMHEps.NoiseConn
+public import YangMillsGlobal.Frozen.SYMHEps.NoiseHiggs
+public import YangMillsGlobal.Frozen.SYMHEps.NoisePathIntegral
+public import YangMillsGlobal.Frozen.SYMHEps.PairKernel
+public import YangMillsGlobal.Frozen.SYMHEps.SymhEpsRhsConn
+public import YangMillsGlobal.Frozen.SYMHEps.SymhEpsRhsHiggs
 
 /-!
 # Formalization of "Yang–Mills–Higgs: global" (`Yang-Mills_Global.tex`)
@@ -147,4 +156,11 @@ maps `casimirGG`, `casimirGV`, `casimirVG`, the renormalisation constants `sigma
 `cRho` (C_ρ), `renormA` (C^A_ρ), `renormPhi` (C^Φ_{ρ,ε}), and the parameters `kappaOf` (κ = ϰ⁶⁴),
 `rOf` (r = ϰ^{−128}). The nonemptiness theorem of 𝒫 (`mollifierClass_nonempty_v1`) is
 `DRAFT_SORRY` and is not imported here.
+
+Stream E (A-013) under `Frozen/SYMHEps/`: the pairing `pairKernel`, the pathwise noise integral
+`noisePathIntegral`, the noise approximations `IsNoiseApprox` (ξ_{B,ε}, ζ_{B,ε}), the components
+`noiseConn`, `noiseHiggs` of the 𝒴-valued noise, the codifferential `covCodiff` (∇_A^*), the
+right-hand sides `symhEpsRhsConn`, `symhEpsRhsHiggs` and the solution predicate `IsSYMHEpsSol` of
+SYMH-ε. Its uniqueness theorem (`isSYMHEpsSol_unique_v1`) is `DRAFT_SORRY` and is not imported
+here.
 -/

@@ -14,15 +14,18 @@ before starting work (`CONTRIBUTING.md` §1.2, R-026).**
 
 **State.** Stream C landed overnight (PR #36, `ef11200`: R-027, A-012; Bjoern Bringmann released
 the stream and closed #18). At Sky Cao's request the lead orchestrator claimed **Stream E** on #20
-(assigned `skycao`) and landed this records update (`CONTRIBUTING.md` §1 table, this file,
-`ROADMAP.md`, #11 and #20 descriptions). Next free numbers: R-028, A-013. No landing lock open after this PR.
+(records update PR #37), wrote the source notes, recorded Sky Cao's answers as **R-028**, and had
+the E1 layer approved as **A-013** and frozen under `Frozen/SYMHEps/` (PR #38: 9 SEALED definitions,
+1 `DRAFT_SORRY` theorem `isSYMHEpsSol_unique`). **Stream E's statements are complete.** Next free
+numbers: R-029, A-014.
 
-**Next (Stream E):** source notes `formalization/source-notes/stream-e.md` for L1692–1720 (noise
-approximations ξ_{B,ε}, ζ_{B,ε}; SYMH-ε and its solution map 𝒮_{T,ρ,ε}) under R-015, with the
-places the paper integrates kernels against the noise, a Mathlib search for the integration and
-measurability API, and design questions for Sky Cao. Use Stream C's notes on #20: `bil`,
-`renormA`, `renormPhi` (`𝔤 →ₗ[ℝ] 𝔤`, `V →ₗ[ℝ] V`), and ρ′_ε = `deriv (rhoEps ρ ε)` evaluated
-only at t ≥ 0.
+**Next.** (1) Decide with Sky Cao whether to close #20 and release Stream E. (2) **Stream B** (#17)
+is the last stream before the main theorems; it is unclaimed (Sky Cao or another author claims it,
+R-026). (3) Then the final step: draft `thm:global_soft` and `thm:global_hard` from the frozen
+layers, using R-027 (9) (quantifier prefix), R-008 and R-028 (10) (item (i): for every ρ ∈ 𝒫,
+a.s., forcings with `IsNoiseApprox` and SYMH-ε solutions exist and every solution converges; the
+audit's check-7 sketch in `audits/2026-11-18-preapproval-stream-e.md` elaborates). Proof
+obligations owed by the theorems are listed in `PROGRESS.md` (Stream E paragraph).
 
 ## End of session 8 (2026-11-17, kept for reference)
 
@@ -42,19 +45,20 @@ GitHub traces (R-017).
 | Smooth flow (stream A) | A-010 | `Frozen/Initial` | YM flow B⁺ = Ψ(A⁺) from smooth data |
 | Gauge-invariant norm (stream D) | A-011 | `Frozen/InvNorm` | ‖·‖_{cov,−κ} |
 | Constants and parameters (stream C) | A-012 | `Frozen/Renorm`, `Frozen/Params` | 𝒫, ρ_ε, 𝐁, Casimir maps, σ², C_ρ, C^A_ρ, C^Φ_{ρ,ε}, κ = ϰ⁶⁴, r = ϰ^{−128} |
+| Noise approximations, SYMH-ε (stream E) | A-013 | `Frozen/SYMHEps` | pairing, pathwise noise integral, ξ_{B,ε}, ζ_{B,ε} (`IsNoiseApprox`), noise components, ∇_A^*, SYMH-ε right-hand sides and solution predicate; uniqueness theorem (`DRAFT_SORRY`) |
 
 **Streams** (GitHub index #11, as of 2026-11-18): A **closed** (#16), C **closed** (#18,
-statements complete; released by Bjoern Bringmann), D **closed** (#19); E (#20) **orchestrated by
-the lead orchestrator** (claimed 2026-11-18); B (#17) **unclaimed** and no longer blocked. The 10
-`DRAFT_SORRY` theorems' proofs are deferred until both main theorems are stated (`ROADMAP.md`,
-"State").
+statements complete; released by Bjoern Bringmann), D **closed** (#19); E (#20) **statements
+complete** (A-013; orchestrated by the lead orchestrator); B (#17) **unclaimed** and no longer
+blocked. The 11 `DRAFT_SORRY` theorems' proofs are deferred until both main theorems are stated
+(`ROADMAP.md`, "State").
 
 **Several orchestrators (R-025, R-026).** A stream is worked on only by the author who claimed it
 (or was designated): claim on the tracking issue **before** any work, first claim wins, release by
 comment, reclaimable after 3 weeks without activity (`CONTRIBUTING.md` §1.2). Every landing that
 touches a shared file (manifest, root module, `DEPGRAPH.md` hash, `RULINGS.md`, `PROGRESS.md`,
-`HANDOFF.md`) follows `CONTRIBUTING.md` §4.1: reserve R-/A- numbers on #11 (next free: R-028,
-A-013), take the landing lock on #11, rebase on `main`, regenerate shared entries, re-run the gate,
+`HANDOFF.md`) follows `CONTRIBUTING.md` §4.1: reserve R-/A- numbers on #11 (next free: R-029,
+A-014), take the landing lock on #11, rebase on `main`, regenerate shared entries, re-run the gate,
 merge, release the lock.
 
 ### Stream C (closed; orchestrated by Bjoern Bringmann 2026-11-17 to 2026-11-18)
@@ -94,17 +98,21 @@ remaining C2 work is applying the R-027 prefix when the theorems are drafted.
 Claimed on #20 at Sky Cao's request. Scope: noise approximations ξ_{B,ε}, ζ_{B,ε}, SYMH-ε and its
 solution map (L1692–1720, R-015; hardest design).
 
-**State (2026-11-18, branch `formalization/stream-e-source-notes`, draft PR).** Source notes
+**State (2026-11-18, PR #38).** Source notes
 `formalization/source-notes/stream-e.md`; Sky Cao's answers to Q1–Q10 are ruling **R-028**
-(reserved on #11; trace on the draft PR). Main outcomes: noise integrals as improper pathwise
+(trace on PR #38). Layer approved as **A-013** (candidate `StreamE.lean.txt` draft 2,
+`523334ad…d46d`; pre-approval audit PASS WITH NOTES, F1 not adopted) and frozen under
+`Frozen/SYMHEps/`: 9 SEALED definitions (`pairKernel`, `noisePathIntegral`, `IsNoiseApprox`,
+`noiseConn`, `noiseHiggs`, `covCodiff`, `symhEpsRhsConn`, `symhEpsRhsHiggs`, `IsSYMHEpsSol`) and
+`isSYMHEpsSol_unique` (`DRAFT_SORRY`, empty quarantined provider under `Proofs/SYMHEps/`; no proof
+in the source, audit F3). Main outcomes of R-028: noise integrals as improper pathwise
 limits r ↓ 0 of integrals by parts over [r, t] (the source-derivative loss of
 `prop:qB-mixed-derivatives-ptwise-bounds` leaves absolute convergence at s = 0 unproved); ξ_{B,ε},
 ζ_{B,ε} as a predicate, existence asserted in the main theorems; kernels and background as
 arguments; SYMH-ε solution class with sup t^{κ/2}‖Φ_ε‖_∞ < ∞ and sup ‖A_ε − B‖_∞ < ∞, plus a
 `DRAFT_SORRY` uniqueness theorem; no solution map; the main theorems say "a solution exists and
-every solution converges". **Next:** candidate `formalization/candidates/StreamE.lean.txt`,
-independent pre-approval audit (with the `rfl` bracket check of the SYMH-ε right-hand sides),
-walkthrough, approval A-013, freeze in the same PR under the landing lock.
+every solution converges". **Statements complete.** Owed by the main theorems (audit F4,
+`PROGRESS.md`): a.s. existence and smoothness of the forcings, existence of the ε-solutions.
 
 ### Unclaimed stream B (notes for whoever claims it)
 
