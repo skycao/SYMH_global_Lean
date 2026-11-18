@@ -37,10 +37,11 @@ auditor.
 
 | Stream | Stream orchestrator | Since |
 |---|---|---|
-| C (constants and parameters, #18) | Bjoern Bringmann (`bbringmann`) | 2026-11-17 (R-025) |
+| E (noise approximations and SYMH-ε, #20) | the lead orchestrator (Claude), at Sky Cao's request (`skycao`) | 2026-11-18 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6981630624), R-026) |
 
-Streams A (#16) and D (#19) are closed (statements complete). Streams B (#17) and E (#20) are
-**open to claim** (§1.2); until someone claims them, nobody works on them.
+Streams A (#16), C (#18) and D (#19) are closed (statements complete; Bjoern Bringmann, Stream C's
+orchestrator since 2026-11-17 (R-025), released it on 2026-11-18). Stream B (#17) is **open to
+claim** (§1.2); until someone claims it, nobody works on it.
 
 
 ### 1.1 Approvers and how approvals are recorded

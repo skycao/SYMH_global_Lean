@@ -1,14 +1,30 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-17, end of session 8 (Claude orchestrator, work machine). Read together with
+Updated: 2026-11-18, session 9 (Claude orchestrator, work machine). Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025,
-R-026; landing protocol `CONTRIBUTING.md` §4.1): Stream C — Bjoern Bringmann (`bbringmann`), from
-2026-11-17. Streams B and E are unclaimed: any author claims a stream on its tracking issue
+R-026; landing protocol `CONTRIBUTING.md` §4.1): Stream E — the lead orchestrator, claimed at Sky
+Cao's request on 2026-11-18 ([claim on #20](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6981630624)).
+Stream C was orchestrated by Bjoern Bringmann (`bbringmann`) from 2026-11-17 and released by him on
+2026-11-18 (statements complete). Stream B is unclaimed: any author claims it on its tracking issue
 before starting work (`CONTRIBUTING.md` §1.2, R-026).**
 
-## RESUME HERE (end of session 8, 2026-11-17)
+## RESUME HERE (session 9, 2026-11-18)
+
+**State.** Stream C landed overnight (PR #36, `ef11200`: R-027, A-012; Bjoern Bringmann released
+the stream and closed #18). At Sky Cao's request the lead orchestrator claimed **Stream E** on #20
+(assigned `skycao`) and landed this records update (`CONTRIBUTING.md` §1 table, this file,
+`ROADMAP.md`, #11 and #20 descriptions). Next free numbers: R-028, A-013. No landing lock open after this PR.
+
+**Next (Stream E):** source notes `formalization/source-notes/stream-e.md` for L1692–1720 (noise
+approximations ξ_{B,ε}, ζ_{B,ε}; SYMH-ε and its solution map 𝒮_{T,ρ,ε}) under R-015, with the
+places the paper integrates kernels against the noise, a Mathlib search for the integration and
+measurability API, and design questions for Sky Cao. Use Stream C's notes on #20: `bil`,
+`renormA`, `renormPhi` (`𝔤 →ₗ[ℝ] 𝔤`, `V →ₗ[ℝ] V`), and ρ′_ε = `deriv (rhoEps ρ ε)` evaluated
+only at t ≥ 0.
+
+## End of session 8 (2026-11-17, kept for reference)
 
 **State.** `main` is clean after PRs #32 (Stream D), #33 (hand-off), #34 (R-025) and the R-026
 PR; no open work branches or PRs of the lead orchestrator, no pending GitHub traces. Everything frozen is on `main` and passes
@@ -27,10 +43,11 @@ GitHub traces (R-017).
 | Gauge-invariant norm (stream D) | A-011 | `Frozen/InvNorm` | ‖·‖_{cov,−κ} |
 | Constants and parameters (stream C) | A-012 | `Frozen/Renorm`, `Frozen/Params` | 𝒫, ρ_ε, 𝐁, Casimir maps, σ², C_ρ, C^A_ρ, C^Φ_{ρ,ε}, κ = ϰ⁶⁴, r = ϰ^{−128} |
 
-**Streams** (GitHub index #11): A **closed** (#16), D **closed** (#19); C (#18) **orchestrated by
-Bjoern Bringmann** (R-025); B (#17) and E (#20) **unclaimed** (both wait on C for their
-statements). The 9 `DRAFT_SORRY` theorems' proofs are deferred until both main theorems are
-stated (`ROADMAP.md`, "State").
+**Streams** (GitHub index #11, as of 2026-11-18): A **closed** (#16), C **closed** (#18,
+statements complete; released by Bjoern Bringmann), D **closed** (#19); E (#20) **orchestrated by
+the lead orchestrator** (claimed 2026-11-18); B (#17) **unclaimed** and no longer blocked. The 10
+`DRAFT_SORRY` theorems' proofs are deferred until both main theorems are stated (`ROADMAP.md`,
+"State").
 
 **Several orchestrators (R-025, R-026).** A stream is worked on only by the author who claimed it
 (or was designated): claim on the tracking issue **before** any work, first claim wins, release by
@@ -40,9 +57,9 @@ touches a shared file (manifest, root module, `DEPGRAPH.md` hash, `RULINGS.md`, 
 A-013), take the landing lock on #11, rebase on `main`, regenerate shared entries, re-run the gate,
 merge, release the lock.
 
-### Stream C (stream orchestrator: Bjoern Bringmann)
+### Stream C (closed; orchestrated by Bjoern Bringmann 2026-11-17 to 2026-11-18)
 
-Owned and recorded by its stream orchestrator; state on #18. Scope: the parameter hierarchy κ, r,
+Released by its orchestrator on 2026-11-18 (statements complete; #18 closed). Scope: the parameter hierarchy κ, r,
 γ₀, γ₁, γ₂ = 3, ε₀ (`\logtimestep`), δ_step (`\stepupperbound`), T₀ (L2491–2526, L15367; R-010),
 and the mollifier class 𝒫, ρ_ε, renormalisation constants σ²_{ρ,ε}, C_ρ, Casimir and
 renormalisation operators (L1679–1690, L1758–1770, L3303).
@@ -72,15 +89,18 @@ their parameters as explicit real arguments. Stream E: SYMH-ε uses `bil`, `reno
 deferred with the other `DRAFT_SORRY` proofs. Otherwise Stream C's statements are done; the
 remaining C2 work is applying the R-027 prefix when the theorems are drafted.
 
-### Unclaimed streams B and E (notes for whoever claims them)
+### Stream E (stream orchestrator: the lead orchestrator, from 2026-11-18)
 
-Sky Cao (2026-11-17): keep B and E open; the lead orchestrator claims one only when Sky Cao asks
-it to start there. **Before any work, claim the stream on its tracking issue** (§1.2).
+Claimed on #20 at Sky Cao's request. Scope: noise approximations ξ_{B,ε}, ζ_{B,ε}, SYMH-ε and its
+solution map (L1692–1720, R-015; hardest design). Stream C's layer is frozen, so statements can be
+drafted after the source notes and Sky Cao's answers (see "RESUME HERE").
 
-- **Stream E** (#20): noise approximations ξ_{B,ε}, ζ_{B,ε}, SYMH-ε and its solution map
-  (L1692–1720, R-015; hardest design). The source reading can start before Stream C finishes;
-  statements are drafted once C's 𝒫 is frozen.
-- **Stream B** (#17): 𝖤, T^{(1)}, T^{(2)}
+### Unclaimed stream B (notes for whoever claims it)
+
+**Before any work, claim the stream on its tracking issue** (§1.2). The lead orchestrator claims it
+only when Sky Cao asks it to start there.
+
+- **Stream B** (#17), unblocked since Stream C's freeze: 𝖤, T^{(1)}, T^{(2)}
 with the R-023 (1) "drops out" rules — the ‖Φ⁺‖_{L^r}^{−γ₀} term when Φ⁺ = 0 and the
 ‖F_{A⁺}‖^{−1} term when A⁺ is flat must not use Lean's `0⁻¹ = 0` — then the global covariant
 Hölder norms as `covHolderNorm`/`covHolderNormCurv` with B := B⁺ and horizon
