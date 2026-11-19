@@ -37,7 +37,7 @@ convolution on the periodic lift over `ℝ²`. The integral of each absolute
 kernel derivative is bounded by `C_m t^{-m/2}` by scaling. Prove approximate
 identity and commutation with lift derivatives. Show
 `U(t)=H_t A+∫₀ᵗ H_{t-s}N(U(s))ds` and the classical equation are equivalent
-at the asserted regularity by differentiating `H_{t-s}U(s)) and then by
+at the asserted regularity by differentiating `H_{t-s}U(s)` and then by
 the fundamental theorem. For #44, test a distribution at positive time
 against the translated periodized kernel. Its Fourier series and all
 spatial derivatives converge uniformly. The finite-order bound in
@@ -61,7 +61,7 @@ equation is smooth in the datum and path, with derivative in the path
 `id − D(KN)` invertible by a Neumann series, where `K` is heat
 convolution in time. The strict contraction on a slightly larger ball
 gives a local smooth solution map by the Banach implicit function theorem.
-Apply it to the smooth `C¹)-valued map `y ↦ A(·+y)`. Equivariance
+Apply it to the smooth `C¹`-valued map `y ↦ A(·+y)`. Equivariance
 identifies derivatives of this solution map with all spatial derivatives
 of `U`, continuous in time with values in `C¹`. With this spatial
 regularity differentiate the mild formula in each `C^m`. Writing
@@ -94,7 +94,7 @@ matrices and then `S.isClosed_G`.
 To obtain a Lie-algebra-valued gauge transform, first prove that
 `g ι(X) g⁻¹` is in `range ι` by conjugating the one-parameter
 exponential subgroup. Also prove `(∂_j g)g⁻¹ ∈ range ι` for a
-differentiable `G)-valued path by taking the limit of powers of the path
+differentiable `G`-valued path by taking the limit of powers of the path
 increment at scale `1/m`, using the matrix exponential limit for
 `1+X/m+o(1/m)` and closedness. Alternatively, for this ODE alone,
 differentiate `g⁻¹∂_j g`. It solves the embedded Lie-algebra ODE
@@ -212,7 +212,7 @@ block were checked in scratch against the sealed imports.
 | Proposed helper | Proposed module under `YangMillsGlobal/YMFlow/` | Interface and dependencies | Lines |
 | --- | --- | --- | --- |
 | `torusLiftCalculus`, `torusCkComplete` | `TorusCalculus`, `TorusCk` | For finite-dimensional real `E`, lift partials through the projection, commute smooth derivatives, differentiate at time endpoints within slabs, and obtain Banach spaces under the indicated norms. Depends on frozen torus and calculus. | 250–550 |
-| `flatHeatBounds`, `flatHeatDuhamel` | `FlatHeat/Kernel`, `FlatHeat/Duhamel` | For `t>0`, mass, positivity and derivative bounds in §1. For smooth data and forcing continuous into each `C^m) on a compact slab, the Duhamel formula is equivalent to the forced heat equation with the same datum. Depends on torus calculus. Fourier identification can be separate for #44. | 450–900 |
+| `flatHeatBounds`, `flatHeatDuhamel` | `FlatHeat/Kernel`, `FlatHeat/Duhamel` | For `t>0`, mass, positivity and derivative bounds in §1. For smooth data and forcing continuous into each `C^m` on a compact slab, the Duhamel formula is equivalent to the forced heat equation with the same datum. Depends on torus calculus. Fourier identification can be separate for #44. | 450–900 |
 | `deTurckExpand` | `DeTurck/Equation` | Cancellation for a `C²` connection in §1. Uses mixed partial and bracket identities. | 90–160 |
 | `deTurckPicardSmooth` | `DeTurck/SmoothLocal` | Uniform `C¹` lifespan and joint endpoint smoothness from §1. Uses the preceding three entries. | 270–550 |
 | `smoothMatrixGaugeODE`, `gaugeCovariantFlow` | `Gauge/MatrixODE`, `Gauge/FlowCovariance` | For a smooth Lie-algebra coefficient and initial identity, obtain a smooth `G`-valued solution of the right-multiplied ODE. For a smooth spacetime connection and gauge transport `F_{ti}=Σ_j D_jF_{ji}`. Uses lift calculus, frozen gauge matrix formula, group closure and finite-dimensional ODE. | 400–850 |
