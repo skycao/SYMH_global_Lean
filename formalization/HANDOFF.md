@@ -23,6 +23,36 @@ numbers: R-029, A-014.
 At Sky Cao's request Stream E was then released and #20 closed (issue descriptions of #20 and #11
 updated; this records PR copies the release into `CONTRIBUTING.md` §1 and this file).
 
+**End of session 9 (superseded by the session-10 paragraph below).** Branch
+`formalization/main-theorems-source-notes` (then local only, at Sky Cao's request) held
+`formalization/source-notes/main-theorems.md`: source notes for `thm:global_soft` with Sky Cao's
+answers to Q1–Q12 (all answered; not yet a ruling, no GitHub trace yet) and an elaborated Lean
+skeleton (§4; to be updated with the answers: ∀ S first, ∃ C(p) before ∀ ρ ∈ 𝒫 before
+∃ (A, Φ, t_m); adaptedness plus sure left-continuity with right limits in 𝒞^{−κ}; no completeness
+assumption; item (i) in construction order: ∃ g_{m+1} and data (A⁺, Φ⁺) = g_{m+1}•(A(t_m), Φ(t_m))
+in ℐ_T, approximations from (A⁺, Φ⁺), which is also the right limit). Next: turn the skeleton into a candidate, independent audit, walkthrough.
+
+**Session 10 (2026-11-19).** Candidate written and elaborated: `formalization/candidates/MainSoft.lean.txt`
+(git-ignored) draft 1, sha256 `c921d249fe54dfd517c42dd11f71a8f582809f03f92744af869e3938e0eb1648`:
+`IsSYMHLimitOn`, `IsGlobalSYMHSol` (shared with the hard theorem), `global_soft` (`DRAFT_SORRY` on
+freezing). Pre-approval audit (`audits/2026-11-19-preapproval-main-soft.md`): FIX REQUIRED, F1 =
+every-ω path regularity unreachable on the null event where the t_m accumulate, without a complete
+filtration. Sky Cao: "Let's go with completeness." Draft 2, sha256
+`43356332ce0c7c71d4d203a69fad45a0c99e6cf86f1750a3895875fb0f35c5d5`: completeness hypothesis
+`∀ s : Set Ω, P s = 0 → MeasurableSet[𝓕 0] s` in `global_soft`, F2 line ranges, F5 renames
+(`Ap Φp qK pK`), R-029 cited. R-029 (Q1–Q12 + completeness) recorded in `RULINGS.md`, GitHub
+trace pending. F4 (sup attainment in `defn:tau_L`, R-028 (2) near s = 0) to go into the proof
+obligations in `PROGRESS.md` at landing. Delta re-audit of draft 2: PASS WITH NOTES
+(`audits/2026-11-19-delta-reaudit-main-soft-draft2.md`); N2 applied as **draft 3**, sha256
+`9e67e68a554f8ee36c87978532f464cff4886d0e346d2887a1ce99edf810e90c` (docstring line break only).
+Walkthrough done; Sky Cao: "Ok, I approve the draft." → **A-014** (draft 3). R-029/A-014 reserved
+and landing lock taken on #11; branch pushed with a PR holding the exact candidate; R-029 and A-014
+traces posted there (Sky Cao: "Please do 1-3."). Next: freeze (`IsSYMHLimitOn`,
+`IsGlobalSYMHSol` SEALED; `global_soft` `DRAFT_SORRY` with empty provider), records (`PROGRESS.md`
+proof obligations: F4, N3, measurability of item (iii) via `gaugeInvNorm_wellDefined` and a
+measurable witness; N4: the hard theorem carries the same completeness hypothesis), gate, then
+merge with Sky Cao's go-ahead and release the lock.
+
 **Next.** (1) Done: Stream E released, #20 closed. (2) **Stream B** (#17)
 is the last stream before the main theorems; it is unclaimed (Sky Cao or another author claims it,
 R-026). (3) Then the final step: draft `thm:global_soft` and `thm:global_hard` from the frozen
