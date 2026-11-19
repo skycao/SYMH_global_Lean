@@ -39,10 +39,12 @@ auditor.
 |---|---|---|
 | — | none at present | — |
 
-Streams A (#16), C (#18), D (#19) and E (#20) are closed (statements complete). Bjoern Bringmann,
-Stream C's orchestrator since 2026-11-17 (R-025), released it on 2026-11-18; the lead orchestrator,
-Stream E's orchestrator at Sky Cao's request from 2026-11-18 (R-026), released it the same day.
-Stream B (#17) is **open to claim** (§1.2); until someone claims it, nobody works on it.
+All five streams, A (#16), B (#17), C (#18), D (#19) and E (#20), are closed (statements
+complete). Bjoern Bringmann, Stream C's orchestrator since 2026-11-17 (R-025), released it on
+2026-11-18; the lead orchestrator, Stream E's orchestrator at Sky Cao's request from 2026-11-18
+(R-026), released it the same day; Bjoern Bringmann, Stream B's orchestrator from 2026-11-18
+(R-026), released it on 2026-11-19 (A-015, R-030). No stream is open to claim; the remaining
+statement work (`thm:global_hard`) and the proof tasks are coordinated on #11 and #42.
 
 
 ### 1.1 Approvers and how approvals are recorded
