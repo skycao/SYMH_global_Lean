@@ -78,6 +78,11 @@ public import YangMillsGlobal.Frozen.Setting.TorusPartial
 public import YangMillsGlobal.Frozen.Setting.TorusProj
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Setting.YMHSetting
+public import YangMillsGlobal.Frozen.SmoothData.CovEnergy
+public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNorm
+public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNormCurv
+public import YangMillsGlobal.Frozen.SmoothData.TimeScale1
+public import YangMillsGlobal.Frozen.SmoothData.TimeScale2
 public import YangMillsGlobal.Frozen.SYMHEps.CovCodiff
 public import YangMillsGlobal.Frozen.SYMHEps.IsNoiseApprox
 public import YangMillsGlobal.Frozen.SYMHEps.IsSYMHEpsSol
@@ -170,4 +175,10 @@ Main theorems (A-014) under `Frozen/Main/`: item (i) on one interval `IsSYMHLimi
 global-solution predicate `IsGlobalSYMHSol` (items (i)–(ii), shared by `thm:global_soft` and
 `thm:global_hard`). The theorem `global_soft` (`global_soft_v1`, `thm:global_soft`) is
 `DRAFT_SORRY` and is not imported here.
+
+Stream B (A-015, orchestrator Bjoern Bringmann) under `Frozen/SmoothData/`: the monotone quantity
+`covEnergy` (𝖤), the time scales `timeScale1` (T^{(1)}) and `timeScale2` (T^{(2)}), and the global
+covariant Hölder norms `globalCovHolderNormCurv` (𝒞^α_{A,F}) and `globalCovHolderNorm` (𝒞^α_A).
+The witness-independence theorem of T^{(2)} (`timeScale2_eq_v1`) and the positivity theorem of the
+horizon (`timeScale_pos_v1`) are `DRAFT_SORRY` and are not imported here.
 -/

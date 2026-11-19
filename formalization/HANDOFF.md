@@ -4,12 +4,13 @@ Updated: 2026-11-19, session 11 (Claude orchestrator, work machine). Read togeth
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025,
-R-026; landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream C was orchestrated by
+R-026; landing protocol `CONTRIBUTING.md` §4.1): Bjoern Bringmann (`bbringmann`) for Stream B,
+claimed on #17 on 2026-11-18; layer frozen 2026-11-19 (A-015, PR #46; section "Stream B"
+below).** Stream C was orchestrated by
 Bjoern Bringmann (`bbringmann`) from 2026-11-17 and released by him on 2026-11-18; Stream E by the
 lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6981630624),
 [release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); both
-have their statements complete and their tracking issues closed. **Stream B is unclaimed: any
-author claims it on its tracking issue before starting work (`CONTRIBUTING.md` §1.2, R-026).**
+have their statements complete and their tracking issues closed.
 
 ## Session 11 (2026-11-19): proof tasks for the Yang–Mills gradient flow
 
@@ -43,8 +44,8 @@ empty quarantined provider `Proofs/Main/GlobalSoft.lean`. Key design points (R-0
 free numbers: R-030, A-015.
 
 **Next.** (1) Done: PR #40 merged, lock released, branch deleted, #11 updated. (2) **Stream B**
-(#17, unclaimed; claim before work, R-026; the lead orchestrator claims it only when Sky Cao asks):
-𝖤, T^{(1)}, T^{(2)}, global covariant Hölder norms (notes under "Unclaimed stream B" below).
+(#17; orchestrator Bjoern Bringmann): 𝖤, T^{(1)}, T^{(2)}, global covariant Hölder norms — done,
+frozen 2026-11-19 (R-030, A-015, PR #46; section "Stream B" below).
 (3) `thm:global_hard`: R-027 (9) prefix in full; items (i)–(ii) by
 `IsGlobalSYMHSol` verbatim with ρ before the ∃ and the same completeness hypothesis (re-audit
 N4); items (iii)–(v) from Stream B. (4) Then the proofs of the `DRAFT_SORRY` theorems
@@ -119,11 +120,13 @@ GitHub traces (R-017).
 | Gauge-invariant norm (stream D) | A-011 | `Frozen/InvNorm` | ‖·‖_{cov,−κ} |
 | Constants and parameters (stream C) | A-012 | `Frozen/Renorm`, `Frozen/Params` | 𝒫, ρ_ε, 𝐁, Casimir maps, σ², C_ρ, C^A_ρ, C^Φ_{ρ,ε}, κ = ϰ⁶⁴, r = ϰ^{−128} |
 | Noise approximations, SYMH-ε (stream E) | A-013 | `Frozen/SYMHEps` | pairing, pathwise noise integral, ξ_{B,ε}, ζ_{B,ε} (`IsNoiseApprox`), noise components, ∇_A^*, SYMH-ε right-hand sides and solution predicate; uniqueness theorem (`DRAFT_SORRY`) |
+| Smooth-data quantities, global norms (stream B) | A-015 | `Frozen/SmoothData` | 𝖤 (`covEnergy`), T^{(1)}, T^{(2)} (`timeScale1`, `timeScale2`), global covariant Hölder norms; witness independence of T^{(2)} and positivity of the horizon (`DRAFT_SORRY`) |
 
 **Streams** (GitHub index #11, as of 2026-11-18): A **closed** (#16), C **closed** (#18,
 statements complete; released by Bjoern Bringmann), D **closed** (#19); E (#20) **statements
-complete, closed** (A-013; released by the lead orchestrator); B (#17) **unclaimed** and no
-longer blocked. The 12 `DRAFT_SORRY` theorems' proofs (11 + `global_soft`, 2026-11-19) are deferred until both main theorems are stated
+complete, closed** (A-013; released by the lead orchestrator); B (#17) **statements complete**
+(A-015, 2026-11-19; orchestrator Bjoern Bringmann). The 14 `DRAFT_SORRY` theorems' proofs (11 +
+`global_soft`, 2026-11-19, + `timeScale2_eq`, `timeScale_pos`, 2026-11-19) are deferred until both main theorems are stated
 (`ROADMAP.md`, "State").
 
 **Several orchestrators (R-025, R-026).** A stream is worked on only by the author who claimed it
@@ -187,16 +190,26 @@ arguments; SYMH-ε solution class with sup t^{κ/2}‖Φ_ε‖_∞ < ∞ and sup
 every solution converges". **Statements complete.** Owed by the main theorems (audit F4,
 `PROGRESS.md`): a.s. existence and smoothness of the forcings, existence of the ε-solutions.
 
-### Unclaimed stream B (notes for whoever claims it)
+### Stream B (orchestrator Bjoern Bringmann, claimed 2026-11-18)
 
-**Before any work, claim the stream on its tracking issue** (§1.2). The lead orchestrator claims it
-only when Sky Cao asks it to start there.
+Claimed by Bjoern Bringmann (`bbringmann`) on
+[#17](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-6997731196) (R-026).
+Scope: 𝖤, T^{(1)}, T^{(2)} (L1965–1998) and the global covariant Hölder norms (L13363–13373).
 
-- **Stream B** (#17), unblocked since Stream C's freeze: 𝖤, T^{(1)}, T^{(2)}
-with the R-023 (1) "drops out" rules — the ‖Φ⁺‖_{L^r}^{−γ₀} term when Φ⁺ = 0 and the
-‖F_{A⁺}‖^{−1} term when A⁺ is flat must not use Lean's `0⁻¹ = 0` — then the global covariant
-Hölder norms as `covHolderNorm`/`covHolderNormCurv` with B := B⁺ and horizon
-(T^{(1)} ∧ T^{(2)})(A⁺, 0)).
+**State (2026-11-19, PR #46).** Source notes `formalization/source-notes/stream-b.md`; Bjoern
+Bringmann's answers to Q1–Q9 are ruling **R-030** (trace on PR #46). Layer approved as **A-015**
+(candidate `StreamB.lean.txt` draft 3, `5f4d1106…7bb0`; pre-approval audit PASS WITH NOTES, EXCESS
+0) and frozen under `Frozen/SmoothData/`: 5 SEALED definitions (`covEnergy`, `timeScale1`,
+`timeScale2`, `globalCovHolderNormCurv`, `globalCovHolderNorm`) and 2 `DRAFT_SORRY` theorems
+(`timeScale2_eq`, `timeScale_pos`; empty quarantined providers under `Proofs/SmoothData/`). Main
+outcomes of R-030: values in ℝ≥0∞ with literal `if … = 0 then ⊤` drop-out branches (R-023 (1));
+`eLpNorm` w.r.t. Lebesgue measure on 𝕋²; T^{(2)} in the L1995 form, a function of A⁺ (infimum over
+the smooth flows from A⁺, ⊤ if none) with `timeScale2_eq` making the witness irrelevant; the global
+norms with B⁺ as a witness infimum on the horizon (T^{(1)} ∧ T^{(2)})(A, 0), passed as `.toReal`.
+**Statements complete.** Owed (audit F4, F6, `PROGRESS.md`): the energy identity, two elementary
+smoothness facts, optional witness-independence theorems for the norms. Both theorem proofs wait
+for `existsUnique_isSmoothYMFlowFrom` (#43; HARD RULE 4). **For `thm:global_hard`** (F5, F7): item
+(iv) must assert smoothness of A⁺, Φ⁺; parenthesize each `⨆ m ≥ 1` in item (v).
 
 **Session 8 in brief** (details in `PROGRESS.md`): A-009 (PRs #29, #30), R-023 + A-010 (PR #31:
 the global norms moved to stream B; stream A closed), R-024 + A-011 (PR #32: stream D closed; its
