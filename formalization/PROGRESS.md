@@ -23,6 +23,8 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.casimir_basis_indep` (`casimir_basis_indep_v1`) | `prelim:def-Casimir-induced`, L3303–3320 (basis independence; R-027 (4)) | SEALED (2026-11-17) | **PROVED** (two-key, as above) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.isSYMHEpsSol_unique` (`isSYMHEpsSol_unique_v1`) | `main:eq-data-to-solution`, L1716 (uniqueness of SYMH-ε solutions; R-028 (7), (10)) | DRAFT_SORRY (2026-11-18) | **FROZEN_UNPROVED** (no proof in the source; audit F3: SOURCE_GAP when the graph is built) | pre-approval audit 2026-11-18 (`audits/2026-11-18-preapproval-stream-e.md`) |
 | `YangMillsGlobal.global_soft` (`global_soft_v1`) | `thm:global_soft`, L1940–1954 (R-029) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** | delta re-audit 2026-11-19 (`audits/2026-11-19-delta-reaudit-main-soft-draft2.md`) |
+| `YangMillsGlobal.timeScale2_eq` (`timeScale2_eq_v1`) | `main:eq-time-step-2`, L1994–1996 (T^{(2)} independent of the witness flow; R-030 (7)) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** (proof waits for `existsUnique_isSmoothYMFlowFrom`, HARD RULE 4) | pre-approval audit 2026-11-18 (`audits/2026-11-18-preapproval-stream-b.md`) |
+| `YangMillsGlobal.timeScale_pos` (`timeScale_pos_v1`) | `main:def-time-scales`, L1986–1998 (positive horizon for smooth A; R-030 (8)) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-18 (`audits/2026-11-18-preapproval-stream-b.md`) |
 
 Frozen definitions (whole-file `SEALED` definition anchors; no proof obligation; approval A-003,
 pre-approval audit `audits/2026-11-11-preapproval-layer1.md`):
@@ -148,7 +150,63 @@ t ∈ (ε², 2ε²) rely on R-028 (2); (e) measurability in item (iii) via `gaug
 reuse `IsGlobalSYMHSol` verbatim, with ρ before the ∃ and the same completeness hypothesis in the
 same position.
 
+Stream B, smooth-data quantities and global norms (design items 15, 16; ruling R-030; approval
+A-015, audit `audits/2026-11-18-preapproval-stream-b.md`; orchestrator Bjoern Bringmann), frozen
+2026-11-19 under `Frozen/SmoothData/`: `covEnergy` (𝖤, L1965–1967), `timeScale1` (T^{(1)},
+L1988–1992, with the R-023 (1) drop-out branches), `timeScale2` (T^{(2)}, L1994–1996, infimum over
+the smooth flows from A⁺), `globalCovHolderNormCurv`, `globalCovHolderNorm` (L13366–13372). All
+whole-file SEALED definition anchors; `timeScale2_eq` and `timeScale_pos` above are `DRAFT_SORRY`
+with empty quarantined providers under `Proofs/SmoothData/`. **Stream B's statements are
+complete.**
+
+**Owed by Stream B (audit F4, F6; not hypotheses):** (a) the energy identity
+‖F_{B(t)}‖² + 2∫_0^t‖∇_B^*F_B‖² = ‖F_{B(0)}‖² along a smooth Yang–Mills flow (links the L1995
+and L13283 forms of T^{(2)}; gives the uniform bound used for `timeScale_pos`); (b) for smooth A:
+‖F_A‖_{L²} ≠ ⊤, and along a smooth flow B from A a bound ∫_𝕋²|∇_B^*F_{B(s)}|² ≤ C < ∞ for
+s ∈ [0, 1] (the two elementary smoothness facts of the `timeScale_pos` proof, audit check 6); (c) optional (F6): companion theorems that the global norms equal
+`covHolderNormCurv`/`covHolderNorm` at any smooth flow from A (witness independence, as
+`timeScale2_eq`). **For `thm:global_hard` (F5, F7):** item (iv) must assert smoothness of the
+smooth parts A⁺, Φ⁺ (for non-smooth A, `covEnergy` takes a finite junk value); parenthesize each
+`⨆ m ≥ 1` in item (v); parameters as in R-027 (9) (γ₂ = 3, r = `rOf ϰ`, κ = `kappaOf ϰ`, α = −κ).
+
 ## Integration log
+
+### 2026-11-19 — Stream B (orchestrator Bjoern Bringmann, R-026): ruling R-030, layer approved (A-015) and frozen (branch `formalization/stream-b-source-notes`, PR #46)
+
+- Claimed on [#17](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-6997731196)
+  on 2026-11-18. Source notes `formalization/source-notes/stream-b.md` (L1965–1967, L1986–1998,
+  L13265–13305, L13363–13373) with questions Q1–Q9; Bjoern Bringmann's answers are ruling R-030
+  (planned as R-029, which PR #40 took; reserved on #11;
+  [trace on PR #46](https://github.com/skycao/SYMH_global_Lean/pull/46#issuecomment-7019152934)).
+- Candidate `formalization/candidates/StreamB.lean.txt` (git-ignored). Draft 1 (`a24dc027…257d`):
+  independent Opus pre-approval audit PASS WITH NOTES (no BLOCKING finding; EXCESS 0; definitions
+  equal fully bracketed transcriptions by `rfl`; both theorems TRUE, proved conditionally).
+  Draft 2 (`c69c6dcf…ef1c`): F1 (docstring line breaks). Draft 3 (`5f4d1106…7bb0`): R-029 → R-030
+  in the docstrings. Bjoern Bringmann: "I approve draft 3" (A-015); PR #46 description holds the
+  exact candidate (round-trip hash verified);
+  [approval trace](https://github.com/skycao/SYMH_global_Lean/pull/46#issuecomment-7019153647)
+  posted as `bbringmann`; landing lock on #11.
+- Frozen under `Frozen/SmoothData/`: `covEnergy`, `timeScale1`, `timeScale2`,
+  `globalCovHolderNormCurv`, `globalCovHolderNorm` (whole-file SEALED, re-exported by the root) and
+  `timeScale2_eq`, `timeScale_pos` (`DRAFT_SORRY`, pilot marker layout, empty quarantined providers
+  `Proofs/SmoothData/TimeScale2Eq.lean`, `Proofs/SmoothData/TimeScalePos.lean`). Imports: the
+  candidate's, split per declaration, plus `Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic`
+  in the three base modules (the measure-space instances on ℝ and 𝕋², which the candidate reached
+  through the frozen Hölder-norm modules); `open scoped ENNReal` where `ℝ≥0∞` is used. Scratch
+  checks: the seven declaration blocks equal the candidate's (theorem bodies aside) — REDUCTION OK;
+  the candidate elaborated in a scratch namespace equals each frozen definition by `rfl`. ABI
+  hashes computed twice (identical); manifest entries with transitive `definition_closure`
+  (scratch script; reproduces all 99 existing closures), inserted with Edit (`diff`-checked).
+  `DEPGRAPH.md` `FROZEN_MANIFEST` hash updated to `5d86a099…9fbb`; `lint_graph.sh --reviewed
+  --check` rc 0.
+- `scripts/check_all.sh` → CHECK-ALL OK: FORBIDDEN-LINT OK (140 files), module check PASS (131 + 9
+  new files), FROZEN-ANCHOR GUARD OK, build OK, AXIOM-AUDIT OK (fourteen drafts → FROZEN_UNPROVED,
+  the two new ones on the standard axioms plus `sorryAx`), KERNEL-REPLAY OK (ROOT-CLOSURE OK: 110
+  project modules, all 92 SEALED anchors inside).
+- Not changed (lead orchestrator's files): `ROADMAP.md` still calls Stream B unclaimed (L50).
+
+      DRAFT_ANCHORS: 14
+      SEALED_THIS_TURN: 5 (definitions)
 
 ### 2026-11-19 — session 10 (lead orchestrator): `thm:global_soft` — ruling R-029, approved (A-014) and frozen (branch `formalization/main-theorems-source-notes`, PR #40)
 
