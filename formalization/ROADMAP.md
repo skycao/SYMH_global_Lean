@@ -47,8 +47,10 @@ several collaborators can contribute at the same time. Item numbers refer to the
   stream C's constants and parameters (A-012, R-027, PR #36, 2026-11-17; orchestrator Bjoern
   Bringmann), with `mollifierClass_nonempty` `DRAFT_SORRY`. **As of 2026-11-18:** streams A, C, D
   closed; stream E claimed by the lead orchestrator (at Sky Cao's request) and frozen the same day
-  (A-013, R-028); stream B unclaimed and unblocked, the last stream before the two theorem
-  statements.
+  (A-013, R-028). **As of 2026-11-19:** stream B frozen (A-015, R-030, PR #46; orchestrator Bjoern
+  Bringmann, who released it and closed #17), with `timeScale2_eq` and `timeScale_pos`
+  `DRAFT_SORRY`; all five streams are closed with their statements complete, and
+  `thm:global_hard` is unblocked.
 - Release preparation (later): `formalization/RELEASE-CHECKLIST.md`.
 
 ## Dependencies of what remains (checked against the source)
@@ -64,10 +66,10 @@ several collaborators can contribute at the same time. Item numbers refer to the
 | Noise approximations ξ_{B,ε}, ζ_{B,ε} (11) | L1692–1701 | **frozen** (A-013; R-028), as the predicate `IsNoiseApprox` |
 | SYMH-ε and its solution map 𝒮_{T,ρ,ε} (13) | L1705–1720 | **frozen** (A-013; R-028): `IsSYMHEpsSol` and the uniqueness theorem `DRAFT_SORRY`; no solution map |
 | Gauge-invariant norm ‖·‖_{cov,−κ} (14) | L1928–1933, `lemma:invnorm-well-def` L6622–6624 | **frozen** (A-011; R-024), with the well-definedness theorem `DRAFT_SORRY` |
-| Monotone quantity 𝖤 (15) | L1963–1967 | layer 1, parameters |
+| Monotone quantity 𝖤 (15) | L1963–1967 | **frozen** (A-015; R-030) as `covEnergy` |
 | YM gradient flow B⁺ = Ψ(A⁺) from smooth data | L1095–1099, L1976, L1997, L13367 | **frozen** (A-010; R-023 (2), (3)) |
-| Time scales T^{(1)}, T^{(2)} (16) | L1986–1998 | B⁺, parameters (R-023 (1): Φ⁺ = 0 drops the ‖Φ⁺‖_{L^r} term) |
-| Global covariant Hölder norms (16) | L13363–13373 | items 6, 7 (frozen), B⁺, T^{(1)}, T^{(2)} — Stream B (R-023 (4); earlier "item 6" only was wrong) |
+| Time scales T^{(1)}, T^{(2)} (16) | L1986–1998 | **frozen** (A-015; R-030) as `timeScale1`, `timeScale2` (R-023 (1) drop-out branches), with `timeScale2_eq`, `timeScale_pos` `DRAFT_SORRY` |
+| Global covariant Hölder norms (16) | L13363–13373 | **frozen** (A-015; R-030) as `globalCovHolderNormCurv`, `globalCovHolderNorm` (R-023 (4)) |
 | Parameter hierarchy κ, r, γ₀, γ₁, γ₂, ε₀, δ_step, T₀ (17) | L2491–2526, L15367; ruling R-010 | **settled** (R-027 (7)–(10): quantifier prefix; `kappaOf`, `rOf` frozen, A-012) |
 
 ## Work streams that can run in parallel
@@ -77,8 +79,9 @@ several collaborators can contribute at the same time. Item numbers refer to the
   covariant Hölder norms moved to stream B (R-023). Each "the unique solution" object enters as a literal predicate plus
   a separate ∃! theorem (R-014). Largest stream; on the critical path.
 - **Stream B, smooth-data quantities:** 𝖤, T^{(1)}, T^{(2)} and the global covariant Hölder norms
-  (items 15, 16). Needs stream A's B⁺ and stream C's parameters (both frozen): **unblocked,
-  unclaimed.**
+  (items 15, 16). Claimed by Bjoern Bringmann on 2026-11-18; frozen (A-015, R-030, PR #46,
+  `Frozen/SmoothData/`). **Statements complete;** released and #17 closed on 2026-11-19. Its two
+  `DRAFT_SORRY` theorems wait for `existsUnique_isSmoothYMFlowFrom` (#43).
 - **Stream C, constants and parameters:** 𝒫, ρ_ε, the Casimir operators, σ²_{ρ,ε}, C_ρ, the
   renormalisation operators (item 12), and the parameter hierarchy (item 17): frozen (A-012,
   2026-11-17). **Statements complete.**
@@ -89,7 +92,8 @@ several collaborators can contribute at the same time. Item numbers refer to the
   (A-013, R-028, PR #38). **Statements complete;** released and #20 closed on 2026-11-18.
 - **Final step:** the two theorem statements. `thm:global_soft` is frozen (A-014, R-029, PR #40,
   2026-11-19; `Frozen/Main/`), together with `IsGlobalSYMHSol`, the items (i)–(ii) predicate shared
-  with `thm:global_hard`. `thm:global_hard` waits for Stream B (items (iii)–(v)).
+  with `thm:global_hard`. `thm:global_hard` is unblocked since Stream B's freeze (items (iii)–(v);
+  not started).
 
 Proofs are a separate, later phase: the proofs of the frozen `DRAFT_SORRY` theorems are
 deferred until the two main theorems are frozen (Sky Cao, 2026-11-16; see "State" above).
@@ -101,7 +105,9 @@ in new modules under `YangMillsGlobal/YMFlow/`, outside the root module until th
 smooth-data uniqueness in a shared helper module, since HARD RULE 4 forbids importing the
 `DRAFT_SORRY` anchor; sealing by the lead orchestrator. The smooth-data theorem has no proof in the
 source (cited from Råde 1992, L1101, L6601, L6617). Model tiers and their ChatGPT/Codex
-equivalents: #42.
+equivalents: #42. Both tasks are claimed by Wenhao Zhao; the stage-1 plans are accepted in outline
+and stage 2 has started with batch 1 (#48, the shared smooth-data uniqueness); current state in
+`HANDOFF.md`, session 11. Stream B's `timeScale2_eq` and `timeScale_pos` also wait for #43.
 
 ## What collaborators can pick up
 

@@ -20,14 +20,16 @@ At Sky Cao's request (Wenhao Zhao proposes to fill in sorries "discussing existe
 flow"), the deferral of `DRAFT_SORRY` proofs is lifted for `existsUnique_isSmoothYMFlowFrom` (A-010)
 and `isInitialClassFlow_unique` (A-009); recorded in `ROADMAP.md` (paragraph after the stream
 list). Posted as `skycao`: label `proofs`, tracking issue **#42** (nested under #11), tasks **#43**
-(smooth data) and **#44** (low-regularity uniqueness), unassigned (claimed by self-assignment). Each task: stage 1 a proof plan in `formalization/source-notes/proofs-*.md`; then **the
+(smooth data) and **#44** (low-regularity uniqueness), both claimed by Wenhao Zhao by self-assignment. Each task: stage 1 a proof plan in `formalization/source-notes/proofs-*.md`; then **the
 lead orchestrator fixes each helper statement, elaborates it on `main` and posts it on the task
 issue**; stage 2 the Lean code in new modules under `YangMillsGlobal/YMFlow/` plus the provider.
 Smooth-data uniqueness goes in a shared helper module (HARD RULE 4). Models: Opus 5.5 by default,
 Fable 5.2 if too hard, Sonnet 5.5 routine (Sky Cao); ChatGPT/Codex equivalents in #42 (GPT-6.2
 Astra / Sol, names as of 2026-11-19). Sealing (frozen body, manifest `SEALED`, root import, check_all,
-independent seal audit) stays with the lead orchestrator. Stream B and `thm:global_hard` unchanged
-(below).
+independent seal audit) stays with the lead orchestrator. **Meanwhile Stream B landed** (PR #46,
+A-015, R-030; released by Bjoern Bringmann, #17 closed, PR #47; section "Stream B" below). Its two
+`DRAFT_SORRY` theorems `timeScale2_eq`, `timeScale_pos` can only be proved once A-010 is PROVED
+(HARD RULE 4), so #43 now gates them too. `thm:global_hard` is unblocked (main line below).
 
 **Stage 1 reviewed (2026-11-19).** Wenhao Zhao (`zhaowenhao0205`, assigned to #43 and #44) pushed
 both plans to branches `work/43-smooth-ym-flow` (`e4219e1`) and `work/44-initial-class-flow-unique`
@@ -48,9 +50,16 @@ next #43 batch (orchestrator-owned `YMFlow/Defs.lean` for `flatLap`, `divFlat`, 
 `IsDeTurckOn`, `ConnC1Bound`; early briefs for persistence of smoothness and the heat kernel;
 `scalarHeatComparison` by the elementary maximum principle); #44's statements after #48.
 
-## RESUME HERE (session 10, 2026-11-19)
+## RESUME HERE: main line (session 10, updated in session 11, 2026-11-19)
 
-**State.** `thm:global_soft` is **frozen** and on `main` (A-014, R-029; PR #40 merged as
+**Update (session 11, after Stream B).** All five streams are closed with their statements
+complete; no stream orchestrators. Next free numbers: **R-031, A-016** (#11). The main line's
+next statement task is **`thm:global_hard`**, now unblocked (item (3) below; not started). Drafting notes from Stream B (audit F5, F7,
+`PROGRESS.md`, Stream B paragraph): item (iv) must assert smoothness of A⁺, Φ⁺ (`covEnergy` takes a
+finite junk value on non-smooth A); parenthesize each `⨆ m ≥ 1` in item (v); parameters as in
+R-027 (9). The proof work running now is the Yang–Mills flow (session 11 above).
+
+**State (session 10).** `thm:global_soft` is **frozen** and on `main` (A-014, R-029; PR #40 merged as
 `656091f`, branch deleted, landing lock on #11 released; the #11 index description has a new
 "Global theorems" section). No open work branches or PRs of the lead orchestrator besides this
 records update; **no stream is claimed** (Sky Cao, 2026-11-19: "Don't claim any other work
@@ -61,15 +70,16 @@ empty quarantined provider `Proofs/Main/GlobalSoft.lean`. Key design points (R-0
 ∀ᶠ ϰ in 𝓝[>] 0, ∃ C, ∀ probability space with a **right-continuous and complete** filtration
 (completeness added after audit F1: stopping times may accumulate on a null event) and noise,
 ∀ data, ∀ ρ ∈ 𝒫, ∃ (A, Φ, t_m). Proof obligations: `PROGRESS.md` (main theorems paragraph). Next
-free numbers: R-030, A-015.
+free numbers then: R-030, A-015 (now R-031, A-016).
 
 **Next.** (1) Done: PR #40 merged, lock released, branch deleted, #11 updated. (2) **Stream B**
 (#17; orchestrated and released by Bjoern Bringmann, #17 closed): 𝖤, T^{(1)}, T^{(2)}, global covariant Hölder norms — done,
 frozen 2026-11-19 (R-030, A-015, PR #46; section "Stream B" below).
-(3) `thm:global_hard`: R-027 (9) prefix in full; items (i)–(ii) by
+(3) `thm:global_hard`, **unblocked** since Stream B's freeze: R-027 (9) prefix in full; items (i)–(ii) by
 `IsGlobalSYMHSol` verbatim with ρ before the ∃ and the same completeness hypothesis (re-audit
-N4); items (iii)–(v) from Stream B. (4) Then the proofs of the `DRAFT_SORRY` theorems
-(`ROADMAP.md`, "State").
+N4); items (iii)–(v) from Stream B (`Frozen/SmoothData/`, with the F5, F7 notes above). (4) Then the proofs of the `DRAFT_SORRY` theorems
+(`ROADMAP.md`, "State"), except the two Yang–Mills flow theorems, whose proofs are already under
+way (#42; session 11 above).
 
 **Session 10 in brief.** Candidate `MainSoft.lean.txt` drafts 1–3 (audit F1 → completeness;
 F2, F3, F5, N2 applied); walkthrough; A-014 on draft 3 (`9e67e68a…e90c`); traces on PR #40; freeze

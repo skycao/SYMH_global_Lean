@@ -171,6 +171,22 @@ smooth parts A⁺, Φ⁺ (for non-smooth A, `covEnergy` takes a finite junk valu
 
 ## Integration log
 
+### 2026-11-19 — Lead orchestrator: records after Stream B, and the Yang–Mills flow stage-1 review (branches `formalization/records-ymflow-batch1`, PR #49; `formalization/records-after-stream-b`)
+
+- Stage-1 proof plans of #43 and #44 (Wenhao Zhao; branches `work/43-smooth-ym-flow` `e4219e1`,
+  `work/44-initial-class-flow-unique` `fb7a7e7`, no PRs yet) reviewed and accepted in outline
+  (comments on #43, #44); #44's scope reduced to the uniqueness the anchor asserts. Stage 2,
+  batch 1 posted as #48 (sub-issue of #43): fixed statements for `YMFlow/{Bracket, TorusCalculus,
+  Curvature2d, CovariantIntegral, SmoothUniqueness}.lean`, ending in the shared
+  `isYMFlowOn_Icc_unique`, elaborated against `main` `3f502f4` with `nice -n 5 lake env lean` on a
+  scratch file (Stream B's later merges touch none of their imports). #42's description updated.
+  `HANDOFF.md` session-11 section recorded in PR #49 (merged as `8a9f231`, branch deleted).
+- After Stream B's landing and release (PRs #46, #47): the lead orchestrator's files brought up to
+  date as noted in the entry below: `ROADMAP.md` (L50 state, dependency rows 15–16, Stream B and
+  final-step bullets, proof-task paragraph), `CONTRIBUTING.md` §1 (no stream open to claim),
+  `HANDOFF.md` (Stream B lines, `thm:global_hard` unblocked, next free numbers R-031, A-016).
+  Records only; no Lean, manifest or ruling changes.
+
 ### 2026-11-19 — Stream B: records only (Stream B released, #17 closed; branch `formalization/records-stream-b-release`)
 
 - PR #46 merged as `2d178d7` (re-verified: orchestrator PR, CHECK-ALL OK recorded for its final
