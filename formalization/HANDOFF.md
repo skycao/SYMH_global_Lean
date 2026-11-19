@@ -13,9 +13,11 @@ author claims it on its tracking issue before starting work (`CONTRIBUTING.md` �
 
 ## RESUME HERE (session 10, 2026-11-19)
 
-**State.** `thm:global_soft` is **frozen** (A-014, R-029; PR #40, branch
-`formalization/main-theorems-source-notes`; landing lock on #11 held by the lead orchestrator
-until merge). Under `Frozen/Main/`: `IsSYMHLimitOn` (item (i) on one interval) and
+**State.** `thm:global_soft` is **frozen** and on `main` (A-014, R-029; PR #40 merged as
+`656091f`, branch deleted, landing lock on #11 released; the #11 index description has a new
+"Global theorems" section). No open work branches or PRs of the lead orchestrator besides this
+records update; **no stream is claimed** (Sky Cao, 2026-11-19: "Don't claim any other work
+yet."). Under `Frozen/Main/`: `IsSYMHLimitOn` (item (i) on one interval) and
 `IsGlobalSYMHSol` (items (i)–(ii), stopping times, adaptedness, every-ω path regularity; **shared
 with `thm:global_hard`**), SEALED and re-exported by the root; `global_soft` `DRAFT_SORRY` with an
 empty quarantined provider `Proofs/Main/GlobalSoft.lean`. Key design points (R-029): ∀ S,
@@ -24,9 +26,10 @@ empty quarantined provider `Proofs/Main/GlobalSoft.lean`. Key design points (R-0
 ∀ data, ∀ ρ ∈ 𝒫, ∃ (A, Φ, t_m). Proof obligations: `PROGRESS.md` (main theorems paragraph). Next
 free numbers: R-030, A-015.
 
-**Next.** (1) Merge PR #40 with Sky Cao's go-ahead, release the lock on #11, delete the branch.
-(2) **Stream B** (#17, unclaimed; claim before work, R-026): 𝖤, T^{(1)}, T^{(2)}, global
-covariant Hölder norms. (3) `thm:global_hard`: R-027 (9) prefix in full; items (i)–(ii) by
+**Next.** (1) Done: PR #40 merged, lock released, branch deleted, #11 updated. (2) **Stream B**
+(#17, unclaimed; claim before work, R-026; the lead orchestrator claims it only when Sky Cao asks):
+𝖤, T^{(1)}, T^{(2)}, global covariant Hölder norms (notes under "Unclaimed stream B" below).
+(3) `thm:global_hard`: R-027 (9) prefix in full; items (i)–(ii) by
 `IsGlobalSYMHSol` verbatim with ρ before the ∃ and the same completeness hypothesis (re-audit
 N4); items (iii)–(v) from Stream B. (4) Then the proofs of the `DRAFT_SORRY` theorems
 (`ROADMAP.md`, "State").
