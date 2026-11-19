@@ -23,9 +23,27 @@ issue**; stage 2 the Lean code in new modules under `YangMillsGlobal/YMFlow/` pl
 Smooth-data uniqueness goes in a shared helper module (HARD RULE 4). Models: Opus 5.5 by default,
 Fable 5.2 if too hard, Sonnet 5.5 routine (Sky Cao); ChatGPT/Codex equivalents in #42 (GPT-6.2
 Astra / Sol, names as of 2026-11-19). Sealing (frozen body, manifest `SEALED`, root import, check_all,
-independent seal audit) stays with the lead orchestrator. **Next:** review the stage-1 PRs when they
-arrive; fix and post the helper statements; later split stage 2 into sub-issues if needed. Stream B
-and `thm:global_hard` unchanged (below).
+independent seal audit) stays with the lead orchestrator. Stream B and `thm:global_hard` unchanged
+(below).
+
+**Stage 1 reviewed (2026-11-19).** Wenhao Zhao (`zhaowenhao0205`, assigned to #43 and #44) pushed
+both plans to branches `work/43-smooth-ym-flow` (`e4219e1`) and `work/44-initial-class-flow-unique`
+(`fb7a7e7`); no PRs yet (asked to open them). Both accepted in outline (review comments on #43 and
+#44; signs checked against the frozen `covD`, `curvature`, `covDivCurvature`,
+`IsSmoothGaugeActionConn`). Route for smooth data: DeTurck + C¹ Picard + gauge ODE, 2D
+continuation by maximum-principle bounds on |F|, |∇F|, |∇²F|, uniqueness by an energy estimate on
+(B − B', F − F'). #44 scope reduced to the uniqueness actually asserted: the endpoint
+𝒞^{2−2κ} gauge regularity, the standalone rough DeTurck existence and plan §5 are out of scope;
+Wenhao's observation that L6613 gives boundedness but not continuity at t = 0 awaits an
+independent check before any `FINDINGS.md` entry. **Stage 2, batch 1 = #48** (sub-issue of #43):
+fixed statements (elaborated against `main` `3f502f4`) for `YMFlow/{Bracket, TorusCalculus,
+Curvature2d, CovariantIntegral, SmoothUniqueness}.lean`, ending in the shared
+`isYMFlowOn_Icc_unique`; it uses the frozen `covLap` (A-008), so no new definitions module was
+needed, and it may start before the stage-1 PRs merge. **Next:** verify and merge #48 PRs as they
+arrive (build, exact-type check, `#print axioms`, `check_all.sh`); land the stage-1 PRs; fix the
+next #43 batch (orchestrator-owned `YMFlow/Defs.lean` for `flatLap`, `divFlat`, `deturckRhs`,
+`IsDeTurckOn`, `ConnC1Bound`; early briefs for persistence of smoothness and the heat kernel;
+`scalarHeatComparison` by the elementary maximum principle); #44's statements after #48.
 
 ## RESUME HERE (session 10, 2026-11-19)
 
