@@ -87,7 +87,9 @@ several collaborators can contribute at the same time. Item numbers refer to the
   stream C's 𝒫 (both frozen). Likely the hardest statement design (pathwise integrals with random
   𝓕_{t_m}-measurable kernels, R-015). Claimed by the lead orchestrator on 2026-11-18; frozen
   (A-013, R-028, PR #38). **Statements complete;** released and #20 closed on 2026-11-18.
-- **Final step:** the two theorem statements, after all streams.
+- **Final step:** the two theorem statements. `thm:global_soft` is frozen (A-014, R-029, PR #40,
+  2026-11-19; `Frozen/Main/`), together with `IsGlobalSYMHSol`, the items (i)–(ii) predicate shared
+  with `thm:global_hard`. `thm:global_hard` waits for Stream B (items (iii)–(v)).
 
 Proofs are a separate, later phase: the proofs of the frozen `DRAFT_SORRY` theorems are
 deferred until the two main theorems are frozen (Sky Cao, 2026-11-16; see "State" above).

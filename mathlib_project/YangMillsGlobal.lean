@@ -48,6 +48,8 @@ public import YangMillsGlobal.Frozen.InvNorm.CovDTwoForm
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNorm
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormOf
 public import YangMillsGlobal.Frozen.InvNorm.IsGaugeInvNormWitness
+public import YangMillsGlobal.Frozen.Main.IsGlobalSYMHSol
+public import YangMillsGlobal.Frozen.Main.IsSYMHLimitOn
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
 public import YangMillsGlobal.Frozen.Noise.NoiseSpace
 public import YangMillsGlobal.Frozen.Noise.ShiftNoise
@@ -163,4 +165,9 @@ Stream E (A-013) under `Frozen/SYMHEps/`: the pairing `pairKernel`, the pathwise
 right-hand sides `symhEpsRhsConn`, `symhEpsRhsHiggs` and the solution predicate `IsSYMHEpsSol` of
 SYMH-ε. Its uniqueness theorem (`isSYMHEpsSol_unique_v1`) is `DRAFT_SORRY` and is not imported
 here.
+
+Main theorems (A-014) under `Frozen/Main/`: item (i) on one interval `IsSYMHLimitOn` and the
+global-solution predicate `IsGlobalSYMHSol` (items (i)–(ii), shared by `thm:global_soft` and
+`thm:global_hard`). The theorem `global_soft` (`global_soft_v1`, `thm:global_soft`) is
+`DRAFT_SORRY` and is not imported here.
 -/
