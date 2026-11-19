@@ -1,6 +1,6 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-19, session 10 (Claude orchestrator, work machine). Read together with
+Updated: 2026-11-19, session 11 (Claude orchestrator, work machine). Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025,
@@ -10,6 +10,22 @@ lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com
 [release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); both
 have their statements complete and their tracking issues closed. **Stream B is unclaimed: any
 author claims it on its tracking issue before starting work (`CONTRIBUTING.md` §1.2, R-026).**
+
+## Session 11 (2026-11-19): proof tasks for the Yang–Mills gradient flow
+
+At Sky Cao's request (Wenhao Zhao proposes to fill in sorries "discussing existence of the gradient
+flow"), the deferral of `DRAFT_SORRY` proofs is lifted for `existsUnique_isSmoothYMFlowFrom` (A-010)
+and `isInitialClassFlow_unique` (A-009); recorded in `ROADMAP.md` (paragraph after the stream
+list). Posted as `skycao`: label `proofs`, tracking issue **#42** (nested under #11), tasks **#43**
+(smooth data) and **#44** (low-regularity uniqueness), unassigned (claimed by self-assignment). Each task: stage 1 a proof plan in `formalization/source-notes/proofs-*.md`; then **the
+lead orchestrator fixes each helper statement, elaborates it on `main` and posts it on the task
+issue**; stage 2 the Lean code in new modules under `YangMillsGlobal/YMFlow/` plus the provider.
+Smooth-data uniqueness goes in a shared helper module (HARD RULE 4). Models: Opus 5.5 by default,
+Fable 5.2 if too hard, Sonnet 5.5 routine (Sky Cao); ChatGPT/Codex equivalents in #42 (GPT-6.2
+Astra / Sol, names as of 2026-11-19). Sealing (frozen body, manifest `SEALED`, root import, check_all,
+independent seal audit) stays with the lead orchestrator. **Next:** review the stage-1 PRs when they
+arrive; fix and post the helper statements; later split stage 2 into sub-issues if needed. Stream B
+and `thm:global_hard` unchanged (below).
 
 ## RESUME HERE (session 10, 2026-11-19)
 

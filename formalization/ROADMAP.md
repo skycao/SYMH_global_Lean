@@ -1,9 +1,9 @@
 # Phase 2 roadmap: remaining layers and what can be done in parallel
 
-Written 2026-11-15 by the orchestrator; updated 2026-11-18. Discussion and task requests:
+Written 2026-11-15 by the orchestrator; updated 2026-11-19. Discussion and task requests:
 [issue #11](https://github.com/skycao/SYMH_global_Lean/issues/11) (the index) and one tracking
-issue per stream: A #16, B #17, C #18, D #19, E #20 (tasks are nested under them as
-sub-issues). This file keeps the canonical dependency table. Current state and next step:
+issue per stream: A #16, B #17, C #18, D #19, E #20, plus #42 for the Yang–Mills gradient-flow
+proofs (tasks are nested under them as sub-issues). This file keeps the canonical dependency table. Current state and next step:
 `formalization/HANDOFF.md` (authoritative). How tasks, branches and PRs work: `CONTRIBUTING.md`;
 policy and HARD RULES: `AGENTS.md`.
 
@@ -93,6 +93,15 @@ several collaborators can contribute at the same time. Item numbers refer to the
 
 Proofs are a separate, later phase: the proofs of the frozen `DRAFT_SORRY` theorems are
 deferred until the two main theorems are frozen (Sky Cao, 2026-11-16; see "State" above).
+**Exception (Sky Cao, 2026-11-19):** the two Yang–Mills gradient-flow theorems
+`existsUnique_isSmoothYMFlowFrom` and `isInitialClassFlow_unique` may be proved now, at Wenhao
+Zhao's proposal. Tracking issue #42 (label `proofs`), tasks #43 and #44: each is a proof plan
+(source notes), then the Lean code once the orchestrator has fixed the helper statements; helpers
+in new modules under `YangMillsGlobal/YMFlow/`, outside the root module until the anchor is sealed;
+smooth-data uniqueness in a shared helper module, since HARD RULE 4 forbids importing the
+`DRAFT_SORRY` anchor; sealing by the lead orchestrator. The smooth-data theorem has no proof in the
+source (cited from Råde 1992, L1101, L6601, L6617). Model tiers and their ChatGPT/Codex
+equivalents: #42.
 
 ## What collaborators can pick up
 
