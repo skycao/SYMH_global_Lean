@@ -4,13 +4,15 @@ Updated: 2026-11-19, session 11 (Claude orchestrator, work machine). Read togeth
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025,
-R-026; landing protocol `CONTRIBUTING.md` §4.1): Bjoern Bringmann (`bbringmann`) for Stream B,
-claimed on #17 on 2026-11-18; layer frozen 2026-11-19 (A-015, PR #46; section "Stream B"
-below).** Stream C was orchestrated by
+R-026; landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream B was orchestrated by
+Bjoern Bringmann (`bbringmann`) from 2026-11-18 and released by him on 2026-11-19
+([claim](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-6997731196),
+[release](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-7019831896); section
+"Stream B" below). Stream C was orchestrated by
 Bjoern Bringmann (`bbringmann`) from 2026-11-17 and released by him on 2026-11-18; Stream E by the
 lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6981630624),
-[release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); both
-have their statements complete and their tracking issues closed.
+[release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); all
+three have their statements complete and their tracking issues closed.
 
 ## Session 11 (2026-11-19): proof tasks for the Yang–Mills gradient flow
 
@@ -44,7 +46,7 @@ empty quarantined provider `Proofs/Main/GlobalSoft.lean`. Key design points (R-0
 free numbers: R-030, A-015.
 
 **Next.** (1) Done: PR #40 merged, lock released, branch deleted, #11 updated. (2) **Stream B**
-(#17; orchestrator Bjoern Bringmann): 𝖤, T^{(1)}, T^{(2)}, global covariant Hölder norms — done,
+(#17; orchestrated and released by Bjoern Bringmann, #17 closed): 𝖤, T^{(1)}, T^{(2)}, global covariant Hölder norms — done,
 frozen 2026-11-19 (R-030, A-015, PR #46; section "Stream B" below).
 (3) `thm:global_hard`: R-027 (9) prefix in full; items (i)–(ii) by
 `IsGlobalSYMHSol` verbatim with ρ before the ∃ and the same completeness hypothesis (re-audit
@@ -124,8 +126,8 @@ GitHub traces (R-017).
 
 **Streams** (GitHub index #11, as of 2026-11-18): A **closed** (#16), C **closed** (#18,
 statements complete; released by Bjoern Bringmann), D **closed** (#19); E (#20) **statements
-complete, closed** (A-013; released by the lead orchestrator); B (#17) **statements complete**
-(A-015, 2026-11-19; orchestrator Bjoern Bringmann). The 14 `DRAFT_SORRY` theorems' proofs (11 +
+complete, closed** (A-013; released by the lead orchestrator); B (#17) **statements complete, closed**
+(A-015, 2026-11-19; released by Bjoern Bringmann). The 14 `DRAFT_SORRY` theorems' proofs (11 +
 `global_soft`, 2026-11-19, + `timeScale2_eq`, `timeScale_pos`, 2026-11-19) are deferred until both main theorems are stated
 (`ROADMAP.md`, "State").
 
@@ -190,11 +192,14 @@ arguments; SYMH-ε solution class with sup t^{κ/2}‖Φ_ε‖_∞ < ∞ and sup
 every solution converges". **Statements complete.** Owed by the main theorems (audit F4,
 `PROGRESS.md`): a.s. existence and smoothness of the forcings, existence of the ε-solutions.
 
-### Stream B (orchestrator Bjoern Bringmann, claimed 2026-11-18)
+### Stream B (closed; orchestrated by Bjoern Bringmann on 2026-11-18/19)
 
 Claimed by Bjoern Bringmann (`bbringmann`) on
-[#17](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-6997731196) (R-026).
-Scope: 𝖤, T^{(1)}, T^{(2)} (L1965–1998) and the global covariant Hölder norms (L13363–13373).
+[#17](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-6997731196) (R-026) and
+released by him on 2026-11-19
+([release](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-7019831896); statements
+complete; #17 closed; remaining proofs described in the
+[note on #17](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-7019831043)). Scope: 𝖤, T^{(1)}, T^{(2)} (L1965–1998) and the global covariant Hölder norms (L13363–13373).
 
 **State (2026-11-19, PR #46).** Source notes `formalization/source-notes/stream-b.md`; Bjoern
 Bringmann's answers to Q1–Q9 are ruling **R-030** (trace on PR #46). Layer approved as **A-015**

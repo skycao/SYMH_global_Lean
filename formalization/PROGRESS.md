@@ -171,6 +171,19 @@ smooth parts A⁺, Φ⁺ (for non-smooth A, `covEnergy` takes a finite junk valu
 
 ## Integration log
 
+### 2026-11-19 — Stream B: records only (Stream B released, #17 closed; branch `formalization/records-stream-b-release`)
+
+- PR #46 merged as `2d178d7` (re-verified: orchestrator PR, CHECK-ALL OK recorded for its final
+  commit `f2a7319`, `main` unchanged); branch deleted; landing lock released on #11.
+- Bjoern Bringmann released Stream B on #17
+  ([comment](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-7019831896),
+  R-026 (4)) after a
+  [note on the remaining proofs](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-7019831043);
+  closed #17 (unassigned; status section updated) and updated the Stream B, `thm:global_hard`,
+  next-free-numbers and open-to-claim lines of #11. `HANDOFF.md` updated (no stream orchestrators at
+  present, R-026 (3)). No Lean, manifest or ruling changes. Not changed (lead orchestrator's
+  files): `ROADMAP.md` L50 and `CONTRIBUTING.md` L45 still describe Stream B as open to claim.
+
 ### 2026-11-19 — Stream B (orchestrator Bjoern Bringmann, R-026): ruling R-030, layer approved (A-015) and frozen (branch `formalization/stream-b-source-notes`, PR #46)
 
 - Claimed on [#17](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-6997731196)
