@@ -22,6 +22,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.bil_unique` (`bil_unique_v1`) | `intro:eq-bil`, L1108–1110 (uniqueness of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key, as above; its provider uses the SEALED `inner_bil`, so the two stay sealed together, seal audit N2) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.casimir_basis_indep` (`casimir_basis_indep_v1`) | `prelim:def-Casimir-induced`, L3303–3320 (basis independence; R-027 (4)) | SEALED (2026-11-17) | **PROVED** (two-key, as above) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.isSYMHEpsSol_unique` (`isSYMHEpsSol_unique_v1`) | `main:eq-data-to-solution`, L1716 (uniqueness of SYMH-ε solutions; R-028 (7), (10)) | DRAFT_SORRY (2026-11-18) | **FROZEN_UNPROVED** (no proof in the source; audit F3: SOURCE_GAP when the graph is built) | pre-approval audit 2026-11-18 (`audits/2026-11-18-preapproval-stream-e.md`) |
+| `YangMillsGlobal.global_soft` (`global_soft_v1`) | `thm:global_soft`, L1940–1954 (R-029) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** | delta re-audit 2026-11-19 (`audits/2026-11-19-delta-reaudit-main-soft-draft2.md`) |
 
 Frozen definitions (whole-file `SEALED` definition anchors; no proof obligation; approval A-003,
 pre-approval audit `audits/2026-11-11-preapproval-layer1.md`):
@@ -123,7 +124,63 @@ identification and a Kolmogorov-type argument; R-021 (6)); (2) smoothness of ξ_
 interval. A possible tool for (1)–(2) and for `isSYMHEpsSol_unique`: a subcritical improvement of
 `prop:qB-mixed-derivatives-ptwise-bounds` (`source-notes/stream-e.md`, answer to Q2).
 
+Main theorems, part 1 (ruling R-029; approval A-014, audits
+`audits/2026-11-19-preapproval-main-soft.md`, `audits/2026-11-19-delta-reaudit-main-soft-draft2.md`;
+lead orchestrator), frozen 2026-11-19 under `Frozen/Main/`: `IsSYMHLimitOn` (item (i) on one
+interval, L1943) and `IsGlobalSYMHSol` (items (i)–(ii), stopping times, adaptedness, path
+regularity; L1940–1944, L1958–1960, L2229–2233; shared with `thm:global_hard`), whole-file SEALED
+definition anchors; the theorem `global_soft` above is `DRAFT_SORRY` with an empty quarantined
+provider `Proofs/Main/GlobalSoft.lean`. The statement assumes a right-continuous and **complete**
+filtration (R-029 (7)).
+
+**Proof obligations of `global_soft` (audits F4, N3; not hypotheses):** (a) the null-set repair
+that makes the every-ω clauses of `IsGlobalSYMHSol` hold: on the 𝓕₀-measurable exceptional set,
+constant paths (A₀, Φ₀) and t_m = m (re-audit probes R1–R4: `Measurable.piecewise`,
+`IsStoppingTime` of a piecewise time, `negHolderNorm α 0 = 0` for α < 0,
+`AEMeasurable.congr`/`lintegral_congr_ae`); (b) continuity of uniform limits in `negHolderNorm`
+(left-continuity on the good event); (c) progressive measurability from adaptedness plus
+left-continuous paths (Mathlib has only the continuous-path version), if
+`measurable_stoppedValue` is needed for A(t_m); (d) item (i) on the closed interval
+(t_m, t_{m+1}] uses attainment of the sup in `defn:tau_L` (L13453), as the source; the forcings for
+t ∈ (ε², 2ε²) rely on R-028 (2); (e) measurability in item (iii) via `gaugeInvNorm_wellDefined`
+(the norm equals `gaugeInvNormOf` at any witness) and a measurable choice of witness (Sky Cao,
+2026-11-19); plus the Stream E obligations (1)–(3) above. **For `thm:global_hard` (re-audit N4):**
+reuse `IsGlobalSYMHSol` verbatim, with ρ before the ∃ and the same completeness hypothesis in the
+same position.
+
 ## Integration log
+
+### 2026-11-19 — session 10 (lead orchestrator): `thm:global_soft` — ruling R-029, approved (A-014) and frozen (branch `formalization/main-theorems-source-notes`, PR #40)
+
+- Source notes `formalization/source-notes/main-theorems.md` (L1940–1954, L1958–1960, L2229–2233,
+  proof L15366–15369) with questions Q1–Q12; Sky Cao's answers and the completeness decision are
+  ruling R-029 (reserved on #11; [trace on PR #40](https://github.com/skycao/SYMH_global_Lean/pull/40#issuecomment-7014512667)).
+- Candidate `formalization/candidates/MainSoft.lean.txt` (git-ignored). Draft 1 (`c921d249…1648`):
+  independent Opus pre-approval audit FIX REQUIRED (F1: every-ω left-continuity/right limits not
+  reachable on the null event where the t_m accumulate, without a complete filtration; otherwise
+  PASS, EXCESS 0, quantifier structure by `rfl`/`Iff.rfl`). Sky Cao: "Let's go with completeness."
+  Draft 2 (`43356332…c5d5`): completeness hypothesis, F2, F3, F5; delta re-audit PASS WITH NOTES.
+  Draft 3 (`9e67e68a…e90c`): N2 (one docstring line break). After a walkthrough, Sky Cao: "Ok, I
+  approve the draft." (A-014); PR #40 description holds the exact candidate (round-trip hash
+  verified); [approval trace](https://github.com/skycao/SYMH_global_Lean/pull/40#issuecomment-7014513156)
+  posted as `skycao` with authorization ("Please do 1-3."); landing lock on #11.
+- Frozen under `Frozen/Main/`: `IsSYMHLimitOn`, `IsGlobalSYMHSol` (whole-file SEALED, re-exported by
+  the root) and `global_soft` (`DRAFT_SORRY`, pilot marker layout, empty quarantined provider
+  `Proofs/Main/GlobalSoft.lean`). Imports from `#min_imports in` per declaration plus the
+  in-campaign predicates; `open` lines and `universe u` only where used. Scratch reduction check:
+  the declaration blocks equal the candidate's declaration region except the theorem body —
+  REDUCTION OK. ABI hashes computed twice (identical); manifest entries with transitive
+  `definition_closure` (scratch script; closure sets match all existing entries, order
+  case-insensitive), inserted with Edit; the DRAFT suffix hash equals the other drafts'.
+  `DEPGRAPH.md` `FROZEN_MANIFEST` hash updated to `8db7ff4c…b6df`; `lint_graph.sh --reviewed
+  --check` rc 0.
+- `scripts/check_all.sh` → CHECK-ALL OK: FORBIDDEN-LINT OK (131 files), module check PASS (127
+  files), FROZEN-ANCHOR GUARD OK, AXIOM-AUDIT OK (twelve drafts → FROZEN_UNPROVED, `global_soft`
+  on the standard axioms plus `sorryAx`), KERNEL-REPLAY OK (ROOT-CLOSURE OK: 105 project modules,
+  all 87 SEALED anchors inside).
+
+      DRAFT_ANCHORS: 12
+      SEALED_THIS_TURN: 2 (definitions)
 
 ### 2026-11-18 — session 9: records only (Stream E released, #20 closed; branch `formalization/records-stream-e-release`)
 

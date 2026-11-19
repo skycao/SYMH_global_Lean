@@ -1,6 +1,6 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-18, session 9 (Claude orchestrator, work machine). Read together with
+Updated: 2026-11-19, session 10 (Claude orchestrator, work machine). Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025,
@@ -11,7 +11,32 @@ lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com
 have their statements complete and their tracking issues closed. **Stream B is unclaimed: any
 author claims it on its tracking issue before starting work (`CONTRIBUTING.md` §1.2, R-026).**
 
-## RESUME HERE (session 9, 2026-11-18)
+## RESUME HERE (session 10, 2026-11-19)
+
+**State.** `thm:global_soft` is **frozen** (A-014, R-029; PR #40, branch
+`formalization/main-theorems-source-notes`; landing lock on #11 held by the lead orchestrator
+until merge). Under `Frozen/Main/`: `IsSYMHLimitOn` (item (i) on one interval) and
+`IsGlobalSYMHSol` (items (i)–(ii), stopping times, adaptedness, every-ω path regularity; **shared
+with `thm:global_hard`**), SEALED and re-exported by the root; `global_soft` `DRAFT_SORRY` with an
+empty quarantined provider `Proofs/Main/GlobalSoft.lean`. Key design points (R-029): ∀ S,
+∀ᶠ ϰ in 𝓝[>] 0, ∃ C, ∀ probability space with a **right-continuous and complete** filtration
+(completeness added after audit F1: stopping times may accumulate on a null event) and noise,
+∀ data, ∀ ρ ∈ 𝒫, ∃ (A, Φ, t_m). Proof obligations: `PROGRESS.md` (main theorems paragraph). Next
+free numbers: R-030, A-015.
+
+**Next.** (1) Merge PR #40 with Sky Cao's go-ahead, release the lock on #11, delete the branch.
+(2) **Stream B** (#17, unclaimed; claim before work, R-026): 𝖤, T^{(1)}, T^{(2)}, global
+covariant Hölder norms. (3) `thm:global_hard`: R-027 (9) prefix in full; items (i)–(ii) by
+`IsGlobalSYMHSol` verbatim with ρ before the ∃ and the same completeness hypothesis (re-audit
+N4); items (iii)–(v) from Stream B. (4) Then the proofs of the `DRAFT_SORRY` theorems
+(`ROADMAP.md`, "State").
+
+**Session 10 in brief.** Candidate `MainSoft.lean.txt` drafts 1–3 (audit F1 → completeness;
+F2, F3, F5, N2 applied); walkthrough; A-014 on draft 3 (`9e67e68a…e90c`); traces on PR #40; freeze
+with reduction check OK and ABI hashes computed twice. Details in `PROGRESS.md` (integration
+log) and the two audits of 2026-11-19.
+
+## Session 9 (2026-11-18, kept for reference)
 
 **State.** Stream C landed overnight (PR #36, `ef11200`: R-027, A-012; Bjoern Bringmann released
 the stream and closed #18). At Sky Cao's request the lead orchestrator claimed **Stream E** on #20
@@ -23,13 +48,38 @@ numbers: R-029, A-014.
 At Sky Cao's request Stream E was then released and #20 closed (issue descriptions of #20 and #11
 updated; this records PR copies the release into `CONTRIBUTING.md` §1 and this file).
 
-**Next.** (1) Done: Stream E released, #20 closed. (2) **Stream B** (#17)
-is the last stream before the main theorems; it is unclaimed (Sky Cao or another author claims it,
-R-026). (3) Then the final step: draft `thm:global_soft` and `thm:global_hard` from the frozen
-layers, using R-027 (9) (quantifier prefix), R-008 and R-028 (10) (item (i): for every ρ ∈ 𝒫,
-a.s., forcings with `IsNoiseApprox` and SYMH-ε solutions exist and every solution converges; the
-audit's check-7 sketch in `audits/2026-11-18-preapproval-stream-e.md` elaborates). Proof
-obligations owed by the theorems are listed in `PROGRESS.md` (Stream E paragraph).
+**End of session 9 (superseded by the session-10 paragraph below).** Branch
+`formalization/main-theorems-source-notes` (then local only, at Sky Cao's request) held
+`formalization/source-notes/main-theorems.md`: source notes for `thm:global_soft` with Sky Cao's
+answers to Q1–Q12 (all answered; not yet a ruling, no GitHub trace yet) and an elaborated Lean
+skeleton (§4; to be updated with the answers: ∀ S first, ∃ C(p) before ∀ ρ ∈ 𝒫 before
+∃ (A, Φ, t_m); adaptedness plus sure left-continuity with right limits in 𝒞^{−κ}; no completeness
+assumption; item (i) in construction order: ∃ g_{m+1} and data (A⁺, Φ⁺) = g_{m+1}•(A(t_m), Φ(t_m))
+in ℐ_T, approximations from (A⁺, Φ⁺), which is also the right limit). Next: turn the skeleton into a candidate, independent audit, walkthrough.
+
+**Session 10 (2026-11-19).** Candidate written and elaborated: `formalization/candidates/MainSoft.lean.txt`
+(git-ignored) draft 1, sha256 `c921d249fe54dfd517c42dd11f71a8f582809f03f92744af869e3938e0eb1648`:
+`IsSYMHLimitOn`, `IsGlobalSYMHSol` (shared with the hard theorem), `global_soft` (`DRAFT_SORRY` on
+freezing). Pre-approval audit (`audits/2026-11-19-preapproval-main-soft.md`): FIX REQUIRED, F1 =
+every-ω path regularity unreachable on the null event where the t_m accumulate, without a complete
+filtration. Sky Cao: "Let's go with completeness." Draft 2, sha256
+`43356332ce0c7c71d4d203a69fad45a0c99e6cf86f1750a3895875fb0f35c5d5`: completeness hypothesis
+`∀ s : Set Ω, P s = 0 → MeasurableSet[𝓕 0] s` in `global_soft`, F2 line ranges, F5 renames
+(`Ap Φp qK pK`), R-029 cited. R-029 (Q1–Q12 + completeness) recorded in `RULINGS.md`, GitHub
+trace pending. F4 (sup attainment in `defn:tau_L`, R-028 (2) near s = 0) to go into the proof
+obligations in `PROGRESS.md` at landing. Delta re-audit of draft 2: PASS WITH NOTES
+(`audits/2026-11-19-delta-reaudit-main-soft-draft2.md`); N2 applied as **draft 3**, sha256
+`9e67e68a554f8ee36c87978532f464cff4886d0e346d2887a1ce99edf810e90c` (docstring line break only).
+Walkthrough done; Sky Cao: "Ok, I approve the draft." → **A-014** (draft 3). R-029/A-014 reserved
+and landing lock taken on #11; branch pushed with a PR holding the exact candidate; R-029 and A-014
+traces posted there (Sky Cao: "Please do 1-3."). Next: freeze (`IsSYMHLimitOn`,
+`IsGlobalSYMHSol` SEALED; `global_soft` `DRAFT_SORRY` with empty provider), records (`PROGRESS.md`
+proof obligations: F4, N3, measurability of item (iii) via `gaugeInvNorm_wellDefined` and a
+measurable witness; N4: the hard theorem carries the same completeness hypothesis), gate, then
+merge with Sky Cao's go-ahead and release the lock.
+
+**Next (as of session 9; superseded above).** (1) Done: Stream E released, #20 closed. (2) Stream B
+(#17), unclaimed. (3) Draft the main theorems (done for `thm:global_soft` in session 10).
 
 ## End of session 8 (2026-11-17, kept for reference)
 
@@ -54,7 +104,7 @@ GitHub traces (R-017).
 **Streams** (GitHub index #11, as of 2026-11-18): A **closed** (#16), C **closed** (#18,
 statements complete; released by Bjoern Bringmann), D **closed** (#19); E (#20) **statements
 complete, closed** (A-013; released by the lead orchestrator); B (#17) **unclaimed** and no
-longer blocked. The 11 `DRAFT_SORRY` theorems' proofs are deferred until both main theorems are stated
+longer blocked. The 12 `DRAFT_SORRY` theorems' proofs (11 + `global_soft`, 2026-11-19) are deferred until both main theorems are stated
 (`ROADMAP.md`, "State").
 
 **Several orchestrators (R-025, R-026).** A stream is worked on only by the author who claimed it
