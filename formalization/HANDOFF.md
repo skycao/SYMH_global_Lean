@@ -19,7 +19,8 @@ three have their statements complete and their tracking issues closed.
 
 Sky Cao granted the lead Codex orchestrator standing authorization in the session
 to commit locally and push its own task branches. The authorization applies to
-the top-level agent's own branches under HARD RULE 7.
+the top-level agent's own branches under HARD RULE 7. Merges into `main`,
+rulings, and other author decisions require Sky Cao's explicit approval.
 
 The root proof map and source extraction tasks are tracked in [#57](https://github.com/skycao/SYMH_global_Lean/issues/57).
 The heat and dyadic packets received independent slice reviews and were published in
