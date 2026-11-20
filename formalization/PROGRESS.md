@@ -191,6 +191,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-19 — Stream F: records only (Stream F released, #51 closed; branch `formalization/records-stream-f-release`)
+
+- PR #54 merged as `a3dbf5a`; landing lock released on #11 (next free numbers R-032, A-017).
+- Bjoern Bringmann released Stream F on #51
+  ([comment](https://github.com/skycao/SYMH_global_Lean/issues/51#issuecomment-7026773368), R-026 (4))
+  after a [note on the remaining proof](https://github.com/skycao/SYMH_global_Lean/issues/51#issuecomment-7026772948);
+  closed #51 (unassigned; status section updated) and updated #11's description (Stream F row,
+  `thm:global_hard` row, next free numbers, claiming line).
+- `HANDOFF.md`: Stream F section marked closed. No Lean, manifest or ruling changes.
+- For the lead orchestrator (not edited here): the `HANDOFF.md` header and main line, `ROADMAP.md`
+  L53, L95, `CONTRIBUTING.md` §1 (the Stream F claim) and #11's "Proofs" paragraph (the deferral
+  "until both theorem statements are frozen" has now ended; the count of `DRAFT_SORRY` theorems is
+  15).
+
 ### 2026-11-19 — Stream F (orchestrator Bjoern Bringmann, R-026): ruling R-031, `thm:global_hard` approved (A-016) and frozen (branch `formalization/stream-f-source-notes`, PR #54)
 
 - Claimed on [#51](https://github.com/skycao/SYMH_global_Lean/issues/51#issuecomment-7020928176).

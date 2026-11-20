@@ -244,10 +244,14 @@ smoothness facts, optional witness-independence theorems for the norms. Both the
 for `existsUnique_isSmoothYMFlowFrom` (#43; HARD RULE 4). **For `thm:global_hard`** (F5, F7): item
 (iv) must assert smoothness of A⁺, Φ⁺; parenthesize each `⨆ m ≥ 1` in item (v).
 
-### Stream F (open; orchestrated by Bjoern Bringmann since 2026-11-19)
+### Stream F (closed; orchestrated by Bjoern Bringmann on 2026-11-19)
 
 Claimed by Bjoern Bringmann (`bbringmann`) on
-[#51](https://github.com/skycao/SYMH_global_Lean/issues/51#issuecomment-7020928176) (R-026). Scope:
+[#51](https://github.com/skycao/SYMH_global_Lean/issues/51#issuecomment-7020928176) (R-026) and
+released by him on 2026-11-19
+([release](https://github.com/skycao/SYMH_global_Lean/issues/51#issuecomment-7026773368); statement
+complete; #51 closed; remaining proof described in the
+[note on #51](https://github.com/skycao/SYMH_global_Lean/issues/51#issuecomment-7026772948)). Scope:
 the exact statement of `thm:global_hard` (L2229–2249); new modules under `Frozen/Main/` and
 `Proofs/Main/` for this theorem only.
 
@@ -262,8 +266,8 @@ in L^∞_{t,loc}𝒞^{−κ} with smooth representatives fA, fΦ at the t̃_m (`
 inside E; the data-dependent sup bound is a function C′(A₀, Φ₀, p) (stronger than `global_soft`'s
 finiteness, audit F9); one data-independent C(p) for the limsup in (iv) and for (v). **Statement
 complete; with it all Phase 2 statements are frozen.** Owed (audit F6, `PROGRESS.md`): the
-measurability obligations (a)–(c), shared with the `global_soft` and Stream B obligations. Next for
-the stream: release on #51 once the lead orchestrator has the records.
+measurability obligations (a)–(c), shared with the `global_soft` and Stream B obligations. The proof
+of `global_hard` in practice waits for `existsUnique_isSmoothYMFlowFrom` (#43).
 
 **Session 8 in brief** (details in `PROGRESS.md`): A-009 (PRs #29, #30), R-023 + A-010 (PR #31:
 the global norms moved to stream B; stream A closed), R-024 + A-011 (PR #32: stream D closed; its
