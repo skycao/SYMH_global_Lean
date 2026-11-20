@@ -1,10 +1,11 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-19, session 11 (Claude orchestrator, work machine). Read together with
+Updated: 2026-11-20 (Codex orchestrator, Penn cluster). Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
-**Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025,
-R-026; landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream B was orchestrated by
+**Lead orchestrator: Codex, designated by Sky Cao in the session on 2026-11-20.**
+Claude served as lead from 2026-11-14. **Stream orchestrators (R-025, R-026;
+landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream B was orchestrated by
 Bjoern Bringmann (`bbringmann`) from 2026-11-18 and released by him on 2026-11-19
 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-6997731196),
 [release](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-7019831896); section
@@ -13,6 +14,31 @@ Bjoern Bringmann (`bbringmann`) from 2026-11-17 and released by him on 2026-11-1
 lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6981630624),
 [release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); all
 three have their statements complete and their tracking issues closed.
+
+## 2026-11-20 Phase 3 coordination
+
+Sky Cao granted the lead Codex orchestrator standing authorization in the session
+to commit locally and push its own task branches. The authorization applies to
+the top-level agent's own branches under HARD RULE 7.
+
+The root proof map and source extraction tasks are tracked in [#57](https://github.com/skycao/SYMH_global_Lean/issues/57).
+The heat and dyadic packets received independent slice reviews and were published in
+[#61](https://github.com/skycao/SYMH_global_Lean/issues/61) and [#63](https://github.com/skycao/SYMH_global_Lean/issues/63).
+The uniform-moments extraction [#70](https://github.com/skycao/SYMH_global_Lean/issues/70)
+also passed review with graph-integration notes. The submissions on #65–#69 and #71
+have independent feedback posted with exact source locators. The lead orchestrator
+integrates the revised packets and commissions independent review of both complete
+root closures. Retain the cited source gaps during graph integration.
+
+The smooth uniqueness batch [#48](https://github.com/skycao/SYMH_global_Lean/issues/48) is complete.
+The first flat-heat batch [#72](https://github.com/skycao/SYMH_global_Lean/issues/72) is a sub-issue of
+[#43](https://github.com/skycao/SYMH_global_Lean/issues/43) and fixes the circle-kernel interface.
+It supplies mass, positive-time smoothness, and derivative estimates for the two-torus kernel
+needed by both YM flow campaigns.
+Draft [PR #74](https://github.com/skycao/SYMH_global_Lean/pull/74) for #73
+contains the two positive-time covariant heat-kernel uniqueness lemmas. The
+focused build, kernel replay, and axiom checks passed. The existence argument
+is planned in [proofs-covariant-heat-kernels.md](source-notes/proofs-covariant-heat-kernels.md).
 
 ## Session 11 (2026-11-19): proof tasks for the Yang–Mills gradient flow
 
