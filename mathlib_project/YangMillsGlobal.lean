@@ -50,6 +50,7 @@ public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormOf
 public import YangMillsGlobal.Frozen.InvNorm.IsGaugeInvNormWitness
 public import YangMillsGlobal.Frozen.Main.IsGlobalSYMHSol
 public import YangMillsGlobal.Frozen.Main.IsSYMHLimitOn
+public import YangMillsGlobal.Frozen.Main.IsSmoothRoughSplit
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
 public import YangMillsGlobal.Frozen.Noise.NoiseSpace
 public import YangMillsGlobal.Frozen.Noise.ShiftNoise
@@ -181,4 +182,8 @@ Stream B (A-015, orchestrator Bjoern Bringmann) under `Frozen/SmoothData/`: the 
 covariant Hölder norms `globalCovHolderNormCurv` (𝒞^α_{A,F}) and `globalCovHolderNorm` (𝒞^α_A).
 The witness-independence theorem of T^{(2)} (`timeScale2_eq_v1`) and the positivity theorem of the
 horizon (`timeScale_pos_v1`) are `DRAFT_SORRY` and are not imported here.
+
+Stream F (A-016, orchestrator Bjoern Bringmann) under `Frozen/Main/`: the smooth/rough split
+`IsSmoothRoughSplit` (item (iii) of `thm:global_hard`). The theorem `global_hard`
+(`global_hard_v1`, `thm:global_hard`) is `DRAFT_SORRY` and is not imported here.
 -/

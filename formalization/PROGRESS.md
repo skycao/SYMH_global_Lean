@@ -25,6 +25,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.global_soft` (`global_soft_v1`) | `thm:global_soft`, L1940–1954 (R-029) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** | delta re-audit 2026-11-19 (`audits/2026-11-19-delta-reaudit-main-soft-draft2.md`) |
 | `YangMillsGlobal.timeScale2_eq` (`timeScale2_eq_v1`) | `main:eq-time-step-2`, L1994–1996 (T^{(2)} independent of the witness flow; R-030 (7)) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** (proof waits for `existsUnique_isSmoothYMFlowFrom`, HARD RULE 4) | pre-approval audit 2026-11-18 (`audits/2026-11-18-preapproval-stream-b.md`) |
 | `YangMillsGlobal.timeScale_pos` (`timeScale_pos_v1`) | `main:def-time-scales`, L1986–1998 (positive horizon for smooth A; R-030 (8)) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-18 (`audits/2026-11-18-preapproval-stream-b.md`) |
+| `YangMillsGlobal.global_hard` (`global_hard_v1`) | `thm:global_hard`, L2229–2249 (R-031) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-19 (`audits/2026-11-19-preapproval-stream-f.md`) |
 
 Frozen definitions (whole-file `SEALED` definition anchors; no proof obligation; approval A-003,
 pre-approval audit `audits/2026-11-11-preapproval-layer1.md`):
@@ -169,7 +170,57 @@ s ∈ [0, 1] (the two elementary smoothness facts of the `timeScale_pos` proof, 
 smooth parts A⁺, Φ⁺ (for non-smooth A, `covEnergy` takes a finite junk value); parenthesize each
 `⨆ m ≥ 1` in item (v); parameters as in R-027 (9) (γ₂ = 3, r = `rOf ϰ`, κ = `kappaOf ϰ`, α = −κ).
 
+Stream F, the hard global theorem (ruling R-031; approval A-016, audit
+`audits/2026-11-19-preapproval-stream-f.md`; orchestrator Bjoern Bringmann), frozen 2026-11-19
+under `Frozen/Main/`: `IsSmoothRoughSplit` (item (iii): the parts Ã^±, Φ̃^± as processes in
+L^∞_{t,loc}𝒞^{−κ}, 𝓕_{t̃_m}-measurable at t̃_m, splitting (A, Φ) at the t̃_m with smooth
+representatives; L2229–2235, L13376–13389, L14190–14194), a whole-file SEALED definition anchor;
+the theorem `global_hard` above is `DRAFT_SORRY` with an empty quarantined provider
+`Proofs/Main/GlobalHard.lean`. Same prefix, hypotheses and `IsGlobalSYMHSol` as `global_soft`
+(re-audit N4); the Stream B items F5, F7 above are met (smooth representatives, parenthesized
+sups). **All Phase 2 statements are now frozen.**
+
+**Proof obligations of `global_hard` (audit F6; not hypotheses):** (a) a.e.-measurability of
+𝖤(fA(ω, m), fΦ(ω, m)) and of the two global norms of the rough parts at t̃_m (infima over smooth
+flows and suprema over propagations; possibly via `timeScale2_eq` and companion witness-independence
+theorems, Stream B (c)); (b) the 𝓕_{t̃_m}-measurability of the tested parts at t̃_m in the
+construction (L14194), kept through the null-set repair (the junk time `untopA ⊤` lies in a null
+set, harmless by completeness, audit F4); (c) a measurable choice of the representatives fA, fΦ
+(unique when they exist); plus the Stream B obligations (a)–(b) and the `global_soft` obligations
+(a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
+
 ## Integration log
+
+### 2026-11-19 — Stream F (orchestrator Bjoern Bringmann, R-026): ruling R-031, `thm:global_hard` approved (A-016) and frozen (branch `formalization/stream-f-source-notes`, PR #54)
+
+- Claimed on [#51](https://github.com/skycao/SYMH_global_Lean/issues/51#issuecomment-7020928176).
+  Source notes `formalization/source-notes/main-hard.md` (L2229–2249, L2227, L2251, L13376–13389,
+  L14134–14215, L14299–14310, L15366–15367) with questions Q1–Q10; Bjoern Bringmann's answers are
+  ruling R-031 (reserved on #11 with A-016;
+  [trace on PR #54](https://github.com/skycao/SYMH_global_Lean/pull/54#issuecomment-7026377579)).
+- Candidate `formalization/candidates/StreamF.lean.txt` (git-ignored). Draft 1 (`1970f04e…1f0d`):
+  independent Opus pre-approval audit PASS WITH NOTES (F1–F10; no BLOCKING or FIX REQUIRED; EXCESS
+  0; `global_hard` plausibly TRUE). Draft 2 (`d2274195…3a3e`): F2, F3, F7 (docstrings), F5 (parts
+  renamed `Asmooth`, `Arough`, `Φsmooth`, `Φrough`); equal to draft 1 by `rfl`. Bjoern Bringmann:
+  "I looked through the draft. I approve it." (A-016); PR #54 description holds the exact candidate
+  (round-trip hash verified);
+  [approval trace](https://github.com/skycao/SYMH_global_Lean/pull/54#issuecomment-7026378056)
+  posted as `bbringmann`; landing lock on
+  [#11](https://github.com/skycao/SYMH_global_Lean/issues/11#issuecomment-7026401577).
+- Frozen under `Frozen/Main/` (audit F8): `IsSmoothRoughSplit` (whole-file SEALED, re-exported by the
+  root; imports the candidate's for the predicate plus `Frozen.Setting.OneFormVal`) and
+  `global_hard` (`DRAFT_SORRY`, pilot marker layout, empty quarantined provider
+  `Proofs/Main/GlobalHard.lean`; imports the candidate's other modules plus the predicate). Scratch
+  checks: both declaration blocks equal the candidate's (theorem body aside) — REDUCTION OK; the
+  candidate's predicate elaborated in a scratch namespace equals the frozen one by `rfl`. ABI hashes
+  computed twice (identical); manifest entries `isSmoothRoughSplit_v1` (contract
+  `thm:global_hard#item-iii`), `global_hard_v1` (contract `thm:global_hard`) with transitive
+  `definition_closure` (scratch script; reproduces all 106 existing closures as sets, 100 also in
+  order), inserted with Edit. `DEPGRAPH.md` `FROZEN_MANIFEST` hash updated to `98cabf36…1ee5`.
+- Gate (`scripts/check_all.sh`, `formalization/tools/lint_graph.sh --reviewed --check`) on the final
+  commit: results in the gate comment on PR #54.
+- Not changed (lead orchestrator's files): the `HANDOFF.md` header and main line and `ROADMAP.md`
+  (L53, L95) still describe `thm:global_hard` as unblocked and not started.
 
 ### 2026-11-19 — Lead orchestrator: records after Stream B, and the Yang–Mills flow stage-1 review (branches `formalization/records-ymflow-batch1`, PR #49; `formalization/records-after-stream-b`)
 
