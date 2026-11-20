@@ -23,13 +23,18 @@ the top-level agent's own branches under HARD RULE 7. Merges into `main`,
 rulings, and other author decisions require Sky Cao's explicit approval.
 
 The root proof map and source extraction tasks are tracked in [#57](https://github.com/skycao/SYMH_global_Lean/issues/57).
-The heat and dyadic packets received independent slice reviews and were published in
-[#61](https://github.com/skycao/SYMH_global_Lean/issues/61) and [#63](https://github.com/skycao/SYMH_global_Lean/issues/63).
-The uniform-moments extraction [#70](https://github.com/skycao/SYMH_global_Lean/issues/70)
-also passed review with graph-integration notes. The submissions on #65–#69 and #71
-have independent feedback posted with exact source locators. The lead orchestrator
-integrates the revised packets and commissions independent review of both complete
-root closures. Retain the cited source gaps during graph integration.
+Thirteen extraction issues have closed after slice review. The §3.5 packet
+[#60](https://github.com/skycao/SYMH_global_Lean/issues/60) remains in progress.
+The accepted packet and correction links are in the
+[#57 integration update](https://github.com/skycao/SYMH_global_Lean/issues/57#issuecomment-7047915185).
+Canonical node emission, cross-slice dependency resolution, and independent
+review of the two complete root closures are in progress. Retain the cited
+source gaps and candidate arguments in the graph. The short-window comparison
+in [#67](https://github.com/skycao/SYMH_global_Lean/issues/67#issuecomment-7047345833)
+and the full β range in
+[#68](https://github.com/skycao/SYMH_global_Lean/issues/68#issuecomment-7047989076)
+have independently checked candidate arguments. Any change to the pinned
+paper requires an author decision.
 
 The smooth uniqueness batch [#48](https://github.com/skycao/SYMH_global_Lean/issues/48) is complete.
 The first flat-heat batch [#72](https://github.com/skycao/SYMH_global_Lean/issues/72) is a sub-issue of
@@ -37,9 +42,14 @@ The first flat-heat batch [#72](https://github.com/skycao/SYMH_global_Lean/issue
 It supplies mass, positive-time smoothness, and derivative estimates for the two-torus kernel
 needed by both YM flow campaigns.
 Draft [PR #74](https://github.com/skycao/SYMH_global_Lean/pull/74) for #73
-contains the two positive-time covariant heat-kernel uniqueness lemmas. The
-focused build, kernel replay, and axiom checks passed. The existence argument
-is planned in [proofs-covariant-heat-kernels.md](source-notes/proofs-covariant-heat-kernels.md).
+contains the two positive-time covariant heat-kernel uniqueness lemmas.
+Draft [PR #76](https://github.com/skycao/SYMH_global_Lean/pull/76) proves
+the spatial formal adjoint identity and its regularity on the reflected slab.
+Draft [PR #78](https://github.com/skycao/SYMH_global_Lean/pull/78) proves the
+weighted Volterra integral estimate for the evolution contraction. The focused
+builds, kernel replays, and axiom checks passed on their respective branches.
+The existence argument is planned in
+[proofs-covariant-heat-kernels.md](source-notes/proofs-covariant-heat-kernels.md).
 
 ## Session 11 (2026-11-19): proof tasks for the Yang–Mills gradient flow
 
