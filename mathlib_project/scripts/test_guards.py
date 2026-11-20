@@ -142,6 +142,45 @@ def both(*steps: Callable[[Path], None]) -> Callable[[Path], None]:
     return go
 
 
+def sealed_definition_root_probe(imported: bool) -> Callable[[Path], None]:
+    """Install a sealed definition whose root reachability is controlled by the test."""
+    module = "YangMillsGlobal.Frozen.Setting.GuardRootProbe"
+    path = module.replace(".", "/") + ".lean"
+    text = ("module\n\n@[expose] public section\n\nnamespace YangMillsGlobal\n\n"
+            "def guardRootProbe : Nat := 0\n\nend YangMillsGlobal\n\nend\n")
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    def go(d: Path) -> None:
+        (d / path).write_text(text, encoding="utf-8")
+        manifest_path = d / "frozen-anchors.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["anchors"].append({
+            "id": "test_guardRootProbe_v1",
+            "kind": "definition",
+            "author_approval": {
+                "approved_by": "test fixture", "approved_at": "test fixture",
+                "approval_ref": "test fixture", "approval_version": "1",
+            },
+            "source": {"revision": "test fixture", "range": "test fixture"},
+            "contract": {"id": "test:guard-root-probe", "version": "1"},
+            "path": path,
+            "export": "YangMillsGlobal.guardRootProbe",
+            "split_policy": {
+                "source_group": "test:guard-root-probe", "mode": "NOT_SPLIT",
+                "ruling_ref": "test fixture",
+            },
+            "abi_sha256": digest,
+            "definition_closure": [],
+            "state": "SEALED",
+            "full_file_sha256": digest,
+        })
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        if imported:
+            edit("YangMillsGlobal.lean", "module\n", f"module\n\npublic import {module}\n")(d)
+
+    return go
+
+
 def anchor_edit(anchor_id: str, change: Callable[[dict], None]) -> Callable[[Path], None]:
     def go(d: Path) -> None:
         manifest = json.loads((d / "frozen-anchors.json").read_text())
@@ -192,7 +231,8 @@ CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
     ("root: draft imports helper outside root", False, both(write("YangMillsGlobal/Helper.lean", "module\n"), draft_import("YangMillsGlobal.Helper"))),
     ("root: draft's Mathlib import dropped from root", False, edit("YangMillsGlobal.lean", "public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp\n", "")),
     ("root: root module missing", False, lambda d: (d / "YangMillsGlobal.lean").unlink()),
-    ("root: sealed definition not imported by root", False, edit("YangMillsGlobal.lean", "public import YangMillsGlobal.Frozen.Setting.TwoFormNorm\n", "")),
+    ("root: standalone sealed definition imported by root", True, sealed_definition_root_probe(True)),
+    ("root: standalone sealed definition not imported by root", False, sealed_definition_root_probe(False)),
     ("root: draft imports its provider publicly", False, both(edit(F, GI, "public " + GI), reprefix)),
     ("root: declaration in root module", False, edit("YangMillsGlobal.lean", "module\n", "module\n\ndef extra : Nat := 0\n")),
     ("imports: two on one line in draft", False, both(edit(F, GI, "public import YangMillsGlobal.Frozen.Setting.Torus2 public import Mathlib.NumberTheory.FLT.Four\n" + GI), reprefix)),
