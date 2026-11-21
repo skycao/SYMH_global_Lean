@@ -550,6 +550,73 @@ theorem retention_four_core {γ₁ κ a c K : ℝ} (hγ₄ : 4 < γ₁) (hγ₅ 
         (Real.rpow_nonneg hX₀ (γ₁ - 4))) (abs_nonneg P)
     linarith only [hincrement, hQabsorb, hEabsorb, hdecrease hXt₁, htime_bound, hPbound]
 
+/-- Internal real-number core of the coefficient arithmetic that keeps `½ Dec_t` in
+`pr:iteration_detarministic_bounds` (`e:iteration_deterministic_bounds`, L7239–7266, with
+`e:dec_defn` L7268–7272; the source suppresses it at L7312–7313). The energy is
+`‖F‖² + ‖h‖_4^{γ₁} + ‖h‖_r^{γ₂} + 10` (`main:eq-covariant-energy`, L1965–1968).
+Variables, at a fixed `t ∈ (0, T]`:
+* `s = t^{-1+κ}`;
+* `F₀ = ‖F_{B⁺}(0)‖²`, `Ft = ‖F_{B⁺}(t)‖²`, `Fs = ‖F_{B+S}(t)‖²`,
+  `Dc = 2‖∇*_{B⁺} F_{B⁺}‖²_{L²_{t,x}}`, `Dg = ‖∇_{B⁺} F_{B⁺}‖²_{L²_{t,x}}` (`Dg ≤ Dc` is the 2D
+  remark after `e:Dec_lower_bound`, L7286; cf. `norm_covDivCurvature_sq`), `Ft ≤ F₀ - Dc` from
+  `prop:monotonicity` (cf. `IsYMFlowOn.curvature_energy_identity`);
+* `M = t^{-1-10a}(‖𝔅‖²_{L¹_t L²_x} + ‖t^{1/2} 𝔅‖²_{L²_{t,x}})` with `𝔅 = 𝔅(H ⊗ ∇_{B+S} H)`,
+  the left side of `mid4`, which enters `mid1` with `mid1`'s constant `C₁`; `R` = the rough
+  terms `e:iteration_deterministic_bounds2`–`4`;
+* `A₀ = ‖h₀⁺‖_4^{γ₁}`, `At = ‖h⁺(t)‖_4^{γ₁}`, `Y = ‖H(t)‖_4^{γ₁}`,
+  `P = ‖h₀⁺‖_4^{γ₁-4}|∫ |h⁺|²⟨h⁺, h_lin⟩|` (`mid2`'s last term, bounded by `mid5`),
+  `P₀` = the linearised pairing `e:iteration_deterministic_bounds5`;
+* `B₀ = ‖h₀⁺‖_r^{γ₂}`, `Bt = ‖h⁺(t)‖_r^{γ₂}`, `Z = ‖H(t)‖_r^{γ₂}`;
+* `D₄`, `Dᵣ` = the two thresholded entries of `Dec_t`, bounded by the drops via
+  `pr:shiggsdet_decrease`.
+Order of constants: `C₁` (from `mid1`, which also multiplies `M`) and `C₂` (from `mid2`) are
+fixed first; `ε` depends only on `C₁, C₂`; `mid4` and `mid5` are then applied with that `ε`,
+giving `C₄ = C_ε`, `C₅ = C_ε`; `C₃` (from `mid3`) is independent of `ε`. The conclusion has a
+single constant `C`, as in the source. -/
+theorem iteration_energy_assembly_core {C₁ C₂ : ℝ} (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ C₃ C₄ C₅ : ℝ, 0 ≤ C₃ → 0 ≤ C₄ → 0 ≤ C₅ →
+      ∃ C : ℝ, 0 ≤ C ∧
+        ∀ s F₀ Ft Fs Dc Dg M R A₀ At Y P P₀ B₀ Bt Z D₄ Dᵣ : ℝ, 0 ≤ s → 0 ≤ P₀ →
+          Ft ≤ F₀ - Dc → 0 ≤ Dc → Dg ≤ Dc →
+          Fs - Ft ≤ Dg / 10 + C₁ * s + C₁ * M + R →
+          M ≤ ε * (A₀ - At) + C₄ * s →
+          Y ≤ A₀ - 3 / 4 * (A₀ - At) + C₂ * s + C₂ * P →
+          P ≤ ε * (A₀ - At) + C₅ * s + P₀ →
+          Z ≤ B₀ - 3 / 4 * (B₀ - Bt) + C₃ * s →
+          0 ≤ A₀ - At → D₄ ≤ A₀ - At → 0 ≤ B₀ - Bt → Dᵣ ≤ B₀ - Bt →
+          Fs + Y + Z + 10 ≤
+            (F₀ + A₀ + B₀ + 10) - 1 / 2 * (Dc + Dᵣ + D₄) + C * s + R + C * P₀ := by
+  let ε : ℝ := 1 / (4 * (1 + C₁ + C₂))
+  have hsum : 0 < 1 + C₁ + C₂ := by positivity
+  have hε : 0 < ε := by dsimp only [ε]; positivity
+  have hεcoeff : ε * (1 + C₁ + C₂) = 1 / 4 := by
+    dsimp only [ε]
+    field_simp [hsum.ne']
+  refine ⟨ε, hε, ?_⟩
+  intro C₃ C₄ C₅ hC₃ hC₄ hC₅
+  let C := C₁ + C₁ * C₄ + C₂ + C₂ * C₅ + C₃
+  have hC : 0 ≤ C := by dsimp only [C]; positivity
+  have hC₂C : C₂ ≤ C := by
+    dsimp only [C]
+    linarith only [hC₁, hC₃, mul_nonneg hC₁ hC₄, mul_nonneg hC₂ hC₅]
+  refine ⟨C, hC, ?_⟩
+  intro s F₀ Ft Fs Dc Dg M R A₀ At Y P P₀ B₀ Bt Z D₄ Dᵣ
+    _ hP₀ hFt hDc hDg hFs hM hY hP hZ hA hD₄ hB hDᵣ
+  have hMweighted := mul_le_mul_of_nonneg_left hM hC₁
+  have hPweighted := mul_le_mul_of_nonneg_left hP hC₂
+  have hP₀weighted := mul_le_mul_of_nonneg_right hC₂C hP₀
+  have habsorb : C₁ * (ε * (A₀ - At)) + C₂ * (ε * (A₀ - At)) ≤ 1 / 4 * (A₀ - At) := by
+    calc
+      _ ≤ ε * (A₀ - At) + C₁ * (ε * (A₀ - At)) + C₂ * (ε * (A₀ - At)) := by
+        linarith only [mul_nonneg hε.le hA]
+      _ = (ε * (1 + C₁ + C₂)) * (A₀ - At) := by ring
+      _ = _ := by rw [hεcoeff]
+  have htime : C * s = C₁ * s + C₁ * (C₄ * s) + C₂ * s + C₂ * (C₅ * s) + C₃ * s := by
+    dsimp only [C]
+    ring
+  linarith only [hFt, hDc, hDg, hFs, hMweighted, hY, hPweighted, hZ, hD₄, hB, hDᵣ,
+    hP₀weighted, habsorb, htime]
+
 end YangMillsGlobal
 
 end
