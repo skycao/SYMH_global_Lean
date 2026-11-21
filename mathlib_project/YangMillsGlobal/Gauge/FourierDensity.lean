@@ -14,14 +14,17 @@ import Mathlib.Analysis.PSeries
 /-!
 # Fourier coefficients of smooth test functions (internal, issue #99)
 
-Internal proof support for Fourier density in the frozen finite-order norm. Not a source
-result; the source (L3414–3416) only defines `𝒞^α` as the closure of `C^∞`.
+Internal proof support for the negative Hölder spaces defined at L3413–3415.
 
 * `testPartial j φ`: the partial derivative `∂ⱼ φ` as a test function.
 * `torusPartial_trigCos`, `torusPartial_trigSin`: `∂ⱼ cos(k·x) = -kⱼ sin(k·x)`,
   `∂ⱼ sin(k·x) = kⱼ cos(k·x)`.
 * Exact coefficient relations under `∂ⱼ` and their iteration.
 * `exists_one_add_abs_pow_mul_abs_integral_trig_le`: rapid decay of the coefficients.
+* Fourier convergence in every finite-order test seminorm and separation of
+  distributions by their trigonometric coefficients.
+* Uniform order-six test pairing for finite negative Hölder norms with exponent
+  in `[-2, 0)`.
 -/
 
 public section
@@ -657,6 +660,286 @@ theorem negHolderNorm_eq_zero_iff
   · rintro rfl
     have hd : IsDistribution (0 : TestDual E) := ⟨0, 0, by simp⟩
     simp [negHolderNorm, hα, hd, heatFlow]
+
+/-! ### Uniform finite-order bound from the negative norm -/
+
+theorem bddAbove_norm_iteratedFDeriv_comp_torusProj (φ : testFunctions) (j : ℕ) :
+    BddAbove (Set.range fun y : Fin 2 → ℝ =>
+      ‖iteratedFDeriv ℝ j ((φ : Torus2 → ℝ) ∘ torusProj) y‖) := by
+  refine ⟨∑' k, testFourierMajorant φ j k, ?_⟩
+  rintro _ ⟨y, rfl⟩
+  change ‖iteratedFDeriv ℝ j ((φ : Torus2 → ℝ) ∘ torusProj) y‖ ≤ _
+  rw [iteratedFDeriv_comp_torusProj_eq_tsum]
+  exact tsum_of_norm_bounded (summable_testFourierMajorant φ j).hasSum
+    fun k => norm_iteratedFDeriv_testFourierTerm_comp_le_majorant φ le_rfl k y
+
+theorem norm_iteratedFDeriv_comp_torusProj_le_cNorm (φ : testFunctions) {j m : ℕ}
+    (hj : j ≤ m) (y : Fin 2 → ℝ) :
+    ‖iteratedFDeriv ℝ j ((φ : Torus2 → ℝ) ∘ torusProj) y‖ ≤ cNorm m φ := by
+  refine (le_ciSup (bddAbove_norm_iteratedFDeriv_comp_torusProj φ j) y).trans ?_
+  unfold cNorm
+  exact Finset.single_le_sum
+    (f := fun i => ⨆ z : Fin 2 → ℝ, ‖iteratedFDeriv ℝ i ((φ : Torus2 → ℝ) ∘ torusProj) z‖)
+    (fun i _ => Real.iSup_nonneg fun _ => norm_nonneg _)
+    (Finset.mem_range.2 (Nat.lt_succ_of_le hj))
+
+/-- `∂ⱼⁿ φ ∘ π = Dⁿ(φ ∘ π)(eⱼ, …, eⱼ)`. -/
+theorem iterate_testPartial_torusProj (j : Fin 2) (n : ℕ) (φ : testFunctions)
+    (y : Fin 2 → ℝ) :
+    ((testPartial j)^[n] φ : Torus2 → ℝ) (torusProj y) =
+      iteratedFDeriv ℝ n ((φ : Torus2 → ℝ) ∘ torusProj) y (fun _ => Pi.single j 1) := by
+  induction n generalizing y with
+  | zero => simp
+  | succ n ih =>
+    have hF : ContDiff ℝ ((n + 1 : ℕ) : WithTop ℕ∞) ((φ : Torus2 → ℝ) ∘ torusProj) :=
+      (show ContDiff ℝ (⊤ : ℕ∞) ((φ : Torus2 → ℝ) ∘ torusProj) from φ.2).of_le
+        (by exact_mod_cast le_top)
+    have hD : Differentiable ℝ (iteratedFDeriv ℝ n ((φ : Torus2 → ℝ) ∘ torusProj)) :=
+      hF.differentiable_iteratedFDeriv (by exact_mod_cast Nat.lt_succ_self n)
+    have hfun : ((testPartial j)^[n] φ : Torus2 → ℝ) ∘ torusProj =
+        fun z => iteratedFDeriv ℝ n ((φ : Torus2 → ℝ) ∘ torusProj) z
+          (fun _ => Pi.single j 1) := funext ih
+    have hd : DifferentiableAt ℝ (((testPartial j)^[n] φ : Torus2 → ℝ) ∘ torusProj) y := by
+      rw [hfun]
+      exact (hD y).continuousMultilinear_apply_const _
+    rw [Function.iterate_succ_apply', testPartial_apply, torusPartial_torusProj hd, hfun,
+      fderiv_continuousMultilinear_apply_const_apply (hD y), iteratedFDeriv_succ_apply_left]
+    rfl
+
+theorem cNorm_zero_iterate_testPartial_le (j : Fin 2) (n : ℕ) (φ : testFunctions) :
+    cNorm 0 ((testPartial j)^[n] φ : Torus2 → ℝ) ≤ cNorm n φ := by
+  have h := norm_iteratedFDeriv_comp_torusProj_le_cNorm φ (le_refl n)
+  simp only [cNorm, zero_add, Finset.sum_range_one, norm_iteratedFDeriv_zero,
+    Function.comp_apply] at h ⊢
+  refine ciSup_le fun y => ?_
+  rw [iterate_testPartial_torusProj]
+  refine ((iteratedFDeriv ℝ n ((φ : Torus2 → ℝ) ∘ torusProj) y).le_opNorm _).trans ?_
+  have hunit : ‖(Pi.single j (1 : ℝ) : Fin 2 → ℝ)‖ = 1 := by
+    refine le_antisymm ((pi_norm_le_iff_of_nonneg zero_le_one).2 ?_) ?_
+    · intro i
+      by_cases h : i = j
+      · subst i
+        simp
+      · simp [Pi.single_eq_of_ne h]
+    · simpa using norm_le_pi_norm (Pi.single j (1 : ℝ) : Fin 2 → ℝ) j
+  have hone : ∏ i : Fin n,
+      ‖(fun _ : Fin n => (Pi.single j (1 : ℝ) : Fin 2 → ℝ)) i‖ = 1 := by
+    simp [hunit]
+  rw [hone, mul_one]
+  exact h y
+
+theorem integral_abs_testFunction_le (ψ : testFunctions) :
+    ∫ x, |(ψ : Torus2 → ℝ) x| ≤
+      (volume : Measure Torus2).real Set.univ * cNorm 0 (ψ : Torus2 → ℝ) := by
+  have hψ := integrable_of_continuous_torus (continuous_testFunction ψ)
+  calc ∫ x, |(ψ : Torus2 → ℝ) x| ≤ ∫ _ : Torus2, cNorm 0 (ψ : Torus2 → ℝ) :=
+        integral_mono hψ.abs (integrable_const _) fun x => by
+          simpa only [Real.norm_eq_abs] using norm_testFunction_le_cNorm_zero ψ x
+    _ = _ := by rw [integral_const, smul_eq_mul]
+
+/-- Fixed-order uniform decay: `(1+|k|₁)^M (|aₖ|+|bₖ|) ≤ 3^M · 2|𝕋²| · cNorm M φ`. -/
+theorem one_add_abs_pow_mul_abs_testCoeff_le_cNorm (φ : testFunctions) (M : ℕ)
+    (k : Fin 2 → ℤ) :
+    (1 + |(k 0 : ℝ)| + |(k 1 : ℝ)|) ^ M * (|testCosCoeff φ k| + |testSinCoeff φ k|) ≤
+      3 ^ M * (2 * (volume : Measure Torus2).real Set.univ) * cNorm M φ := by
+  have hV : 0 ≤ (volume : Measure Torus2).real Set.univ := measureReal_nonneg
+  have hc (ψ : testFunctions) :
+      |∫ x, (trigCos k : Torus2 → ℝ) x * (ψ : Torus2 → ℝ) x| +
+          |∫ x, (trigSin k : Torus2 → ℝ) x * (ψ : Torus2 → ℝ) x| ≤
+        2 * ∫ x, |(ψ : Torus2 → ℝ) x| := by
+    have h1 := fourierDensity_abs_integral_mul_le (trigCos k) ψ
+      (by simpa using cNorm_trigCos_le 0 k)
+    have h2 := fourierDensity_abs_integral_mul_le (trigSin k) ψ
+      (by simpa using cNorm_trigSin_le 0 k)
+    linarith
+  have hI (ψ : testFunctions) (hψ : cNorm 0 (ψ : Torus2 → ℝ) ≤ cNorm M φ) :
+      2 * ∫ x, |(ψ : Torus2 → ℝ) x| ≤
+        2 * ((volume : Measure Torus2).real Set.univ * cNorm M φ) := by
+    have h1 := integral_abs_testFunction_le ψ
+    have h2 := mul_le_mul_of_nonneg_left hψ hV
+    linarith
+  have h0 := hI φ (cNorm_mono (Nat.zero_le M) _)
+  have hp0 := hI _ (cNorm_zero_iterate_testPartial_le 0 M φ)
+  have hp1 := hI _ (cNorm_zero_iterate_testPartial_le 1 M φ)
+  have key := fourierDensity_one_add_pow_mul_le (a := (k 0 : ℝ)) (b := (k 1 : ℝ))
+    (c := |testCosCoeff φ k| + |testSinCoeff φ k|)
+    (B := 2 * ((volume : Measure Torus2).real Set.univ * cNorm M φ)) M
+    (by positivity) ((hc φ).trans h0)
+    (by
+      rw [testCosCoeff, testSinCoeff, ← abs_integral_trig_mul_iterate_testPartial 0 k M φ]
+      exact (hc _).trans hp0)
+    (by
+      rw [testCosCoeff, testSinCoeff, ← abs_integral_trig_mul_iterate_testPartial 1 k M φ]
+      exact (hc _).trans hp1)
+  exact key.trans_eq (by ring)
+
+theorem tsum_abs_testCoeff_mul_pow_le_cNorm (φ : testFunctions) (m : ℕ) :
+    ∑' k : Fin 2 → ℤ, (|testCosCoeff φ k| + |testSinCoeff φ k|) *
+        (1 + |(k 0 : ℝ)| + |(k 1 : ℝ)|) ^ m ≤
+      (3 ^ (m + 4) * (2 * (volume : Measure Torus2).real Set.univ) *
+        ∑' k : Fin 2 → ℤ, ((1 + |(k 0 : ℝ)|) ^ 2)⁻¹ * ((1 + |(k 1 : ℝ)|) ^ 2)⁻¹) *
+        cNorm (m + 4) φ := by
+  set B := 3 ^ (m + 4) * (2 * (volume : Measure Torus2).real Set.univ) *
+    cNorm (m + 4) φ with hB
+  have hle (k : Fin 2 → ℤ) : (|testCosCoeff φ k| + |testSinCoeff φ k|) *
+      (1 + |(k 0 : ℝ)| + |(k 1 : ℝ)|) ^ m ≤
+      B * (((1 + |(k 0 : ℝ)|) ^ 2)⁻¹ * ((1 + |(k 1 : ℝ)|) ^ 2)⁻¹) :=
+    fourierDensity_pow_mul_le_weight m (abs_nonneg _) (abs_nonneg _) (by positivity)
+      (one_add_abs_pow_mul_abs_testCoeff_le_cNorm φ (m + 4) k)
+  calc _ ≤ ∑' k : Fin 2 → ℤ,
+        B * (((1 + |(k 0 : ℝ)|) ^ 2)⁻¹ * ((1 + |(k 1 : ℝ)|) ^ 2)⁻¹) :=
+        (summable_abs_testCoeff_mul_pow φ m).tsum_le_tsum hle
+          (fourierDensity_summable_weight.mul_left B)
+    _ = _ := by rw [tsum_mul_left, hB]; ring
+
+/-- Coefficient bound in the negative norm (`0 < κ ≤ 2`). -/
+theorem norm_apply_trig_le_negHolderNorm
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {κ : ℝ} (hκ0 : 0 < κ) (hκ2 : κ ≤ 2) {u : TestDual E}
+    (hN : negHolderNorm (-κ) u ≠ ⊤) (l : Fin 2 → ℤ) :
+    ‖u (trigCos l)‖ ≤ Real.exp 1 * (volume : Measure Torus2).real Set.univ *
+        (negHolderNorm (-κ) u).toReal * (1 + |(l 0 : ℝ)| + |(l 1 : ℝ)|) ^ 2 ∧
+      ‖u (trigSin l)‖ ≤ Real.exp 1 * (volume : Measure Torus2).real Set.univ *
+        (negHolderNorm (-κ) u).toReal * (1 + |(l 0 : ℝ)| + |(l 1 : ℝ)|) ^ 2 := by
+  have hα : -κ < 0 := by linarith
+  have hu : IsDistribution u := by
+    by_contra h
+    simp [negHolderNorm, h] at hN
+  have hV : 0 ≤ (volume : Measure Torus2).real Set.univ := measureReal_nonneg
+  have hN0 : 0 ≤ (negHolderNorm (-κ) u).toReal := ENNReal.toReal_nonneg
+  set q : ℝ := (l 0 : ℝ) ^ 2 + (l 1 : ℝ) ^ 2 with hq_def
+  have hq : 0 ≤ q := by rw [hq_def]; positivity
+  set t : ℝ := 1 / (1 + q) with ht_def
+  have ht0 : 0 < t := by rw [ht_def]; exact div_pos one_pos (by linarith)
+  have ht1 : t ≤ 1 := by rw [ht_def, div_le_one (by linarith)]; linarith
+  have htq : t * q ≤ 1 := by
+    rw [ht_def, div_mul_eq_mul_div, one_mul, div_le_one (by linarith)]; linarith
+  have hheat (x : Torus2) : ‖heatFlow t u x‖ ≤ (1 + q) * (negHolderNorm (-κ) u).toReal := by
+    have h := le_negHolderNorm_of_isDistribution hα hu ⟨ht0, ht1⟩ x
+    rw [← ofReal_norm, ← ENNReal.ofReal_mul (Real.rpow_nonneg ht0.le _),
+      ENNReal.ofReal_le_iff_le_toReal hN] at h
+    have hpow : t ≤ t ^ (-(-κ) / 2) := by
+      have := Real.rpow_le_rpow_of_exponent_ge ht0 ht1
+        (show -(-κ) / 2 ≤ (1 : ℝ) by linarith)
+      rwa [Real.rpow_one] at this
+    have h2 : t * ‖heatFlow t u x‖ ≤ (negHolderNorm (-κ) u).toReal :=
+      (mul_le_mul_of_nonneg_right hpow (norm_nonneg _)).trans h
+    have h3 : (1 + q) * t = 1 := by
+      rw [ht_def]; field_simp
+    calc ‖heatFlow t u x‖ = (1 + q) * (t * ‖heatFlow t u x‖) := by
+          rw [← mul_assoc, h3, one_mul]
+      _ ≤ _ := mul_le_mul_of_nonneg_left h2 (by linarith)
+  have hq2 : 1 + q ≤ (1 + |(l 0 : ℝ)| + |(l 1 : ℝ)|) ^ 2 := by
+    rw [hq_def, show (l 0 : ℝ) ^ 2 = |(l 0 : ℝ)| ^ 2 from (sq_abs _).symm,
+      show (l 1 : ℝ) ^ 2 = |(l 1 : ℝ)| ^ 2 from (sq_abs _).symm]
+    nlinarith [abs_nonneg (l 0 : ℝ), abs_nonneg (l 1 : ℝ)]
+  have hgen (θ : Torus2 → ℝ) (hθ : ∀ x, |θ x| ≤ 1) (c : E)
+      (hrec : ∫ x, θ x • heatFlow t u x = Real.exp (-t * q) • c) :
+      ‖c‖ ≤ Real.exp 1 * (volume : Measure Torus2).real Set.univ *
+        (negHolderNorm (-κ) u).toReal * (1 + |(l 0 : ℝ)| + |(l 1 : ℝ)|) ^ 2 := by
+    have hI : ‖∫ x, θ x • heatFlow t u x‖ ≤
+        (1 + q) * (negHolderNorm (-κ) u).toReal * (volume : Measure Torus2).real Set.univ :=
+      norm_integral_le_of_norm_le_const (ae_of_all _ fun x => by
+        rw [norm_smul, Real.norm_eq_abs]
+        exact (mul_le_mul (hθ x) (hheat x) (norm_nonneg _) zero_le_one).trans_eq (one_mul _))
+    rw [hrec, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le] at hI
+    have hexp : Real.exp (t * q) ≤ Real.exp 1 := Real.exp_le_exp.2 htq
+    have hc : ‖c‖ = Real.exp (t * q) * (Real.exp (-t * q) * ‖c‖) := by
+      rw [← mul_assoc, ← Real.exp_add, show t * q + -t * q = 0 by ring, Real.exp_zero,
+        one_mul]
+    rw [hc]
+    calc Real.exp (t * q) * (Real.exp (-t * q) * ‖c‖)
+        ≤ Real.exp 1 * ((1 + q) * (negHolderNorm (-κ) u).toReal *
+            (volume : Measure Torus2).real Set.univ) :=
+          mul_le_mul hexp hI (by positivity) (Real.exp_pos _).le
+      _ ≤ Real.exp 1 * ((1 + |(l 0 : ℝ)| + |(l 1 : ℝ)|) ^ 2 *
+            (negHolderNorm (-κ) u).toReal * (volume : Measure Torus2).real Set.univ) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_right hq2 hN0) hV) (Real.exp_pos _).le
+      _ = _ := by ring
+  refine ⟨hgen (fun x => Real.Angle.cos (freqAngle l x)) (fun x => ?_) (u (trigCos l))
+      (hu.integral_cos_smul_heatFlow ht0 l),
+    hgen (fun x => Real.Angle.sin (freqAngle l x)) (fun x => ?_) (u (trigSin l))
+      (hu.integral_sin_smul_heatFlow ht0 l)⟩
+  · have h := norm_testFunction_le_cNorm_zero (trigCos l) x
+    rw [Real.norm_eq_abs] at h
+    exact h.trans (by simpa using cNorm_trigCos_le 0 l)
+  · have h := norm_testFunction_le_cNorm_zero (trigSin l) x
+    rw [Real.norm_eq_abs] at h
+    exact h.trans (by simpa using cNorm_trigSin_le 0 l)
+
+/-- The constant of the uniform order-6 bound. -/
+@[expose] noncomputable def negNormOrderConst : ℝ :=
+  (2 * Real.pi)⁻¹ ^ 2 * (Real.exp 1 * (volume : Measure Torus2).real Set.univ) *
+    (3 ^ 6 * (2 * (volume : Measure Torus2).real Set.univ) *
+      ∑' k : Fin 2 → ℤ, ((1 + |(k 0 : ℝ)|) ^ 2)⁻¹ * ((1 + |(k 1 : ℝ)|) ^ 2)⁻¹)
+
+/-- Uniform finite-order bound: `‖u φ‖ ≤ C ‖u‖_{𝒞^{-κ}} cNorm 6 φ`, `C` independent of
+`u`, `φ`, `κ ∈ (0, 2]`. -/
+theorem norm_apply_le_negHolderNorm_mul_cNorm
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {κ : ℝ} (hκ0 : 0 < κ) (hκ2 : κ ≤ 2) {u : TestDual E}
+    (hN : negHolderNorm (-κ) u ≠ ⊤) (φ : testFunctions) :
+    ‖u φ‖ ≤ negNormOrderConst * (negHolderNorm (-κ) u).toReal * cNorm 6 φ := by
+  have hu : IsDistribution u := by
+    by_contra h
+    simp [negHolderNorm, h] at hN
+  have hN0 : 0 ≤ (negHolderNorm (-κ) u).toReal := ENNReal.toReal_nonneg
+  have hV : 0 ≤ (volume : Measure Torus2).real Set.univ := measureReal_nonneg
+  set P : ℝ := (2 * Real.pi)⁻¹ ^ 2 * (Real.exp 1 * (volume : Measure Torus2).real Set.univ) *
+    (negHolderNorm (-κ) u).toReal with hP_def
+  have hP : 0 ≤ P := by
+    rw [hP_def]; exact mul_nonneg (mul_nonneg (by positivity)
+      (mul_nonneg (Real.exp_pos 1).le hV)) hN0
+  set g : (Fin 2 → ℤ) → ℝ := fun k => (|testCosCoeff φ k| + |testSinCoeff φ k|) *
+    (1 + |(k 0 : ℝ)| + |(k 1 : ℝ)|) ^ 2 with hg_def
+  have hg : Summable g := summable_abs_testCoeff_mul_pow φ 2
+  have hg0 (k : Fin 2 → ℤ) : 0 ≤ g k := by rw [hg_def]; positivity
+  have hterm (k : Fin 2 → ℤ) : ‖u (testFourierTerm φ k)‖ ≤ P * g k := by
+    obtain ⟨hcos, hsin⟩ := norm_apply_trig_le_negHolderNorm hκ0 hκ2 hN k
+    have heq : u (testFourierTerm φ k) = (2 * Real.pi)⁻¹ ^ 2 •
+        (testCosCoeff φ k • u (trigCos k) + testSinCoeff φ k • u (trigSin k)) := by
+      simp only [testFourierTerm, map_smul, map_add]
+    rw [heq, norm_smul, Real.norm_of_nonneg (by positivity)]
+    have h1 : ‖testCosCoeff φ k • u (trigCos k) + testSinCoeff φ k • u (trigSin k)‖ ≤
+        (|testCosCoeff φ k| + |testSinCoeff φ k|) *
+          (Real.exp 1 * (volume : Measure Torus2).real Set.univ *
+            (negHolderNorm (-κ) u).toReal * (1 + |(k 0 : ℝ)| + |(k 1 : ℝ)|) ^ 2) := by
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, add_mul]
+      exact add_le_add (mul_le_mul_of_nonneg_left hcos (abs_nonneg _))
+        (mul_le_mul_of_nonneg_left hsin (abs_nonneg _))
+    refine (mul_le_mul_of_nonneg_left h1 (by positivity)).trans_eq ?_
+    rw [hP_def, hg_def]; ring
+  obtain ⟨m₀, C₀, hC₀⟩ := hu
+  have hfin (s : Finset (Fin 2 → ℤ)) : ‖u φ‖ ≤
+      C₀ * cNorm m₀ ((φ : Torus2 → ℝ) - ∑ k ∈ s, (testFourierTerm φ k : Torus2 → ℝ)) +
+        P * ∑' k, g k := by
+    have hsplit : u φ = u (φ - ∑ k ∈ s, testFourierTerm φ k) +
+        ∑ k ∈ s, u (testFourierTerm φ k) := by
+      rw [map_sub, map_sum]; abel
+    have h1 : ‖u (φ - ∑ k ∈ s, testFourierTerm φ k)‖ ≤
+        C₀ * cNorm m₀ ((φ : Torus2 → ℝ) - ∑ k ∈ s, (testFourierTerm φ k : Torus2 → ℝ)) := by
+      simpa only [Submodule.coe_sub, Submodule.coe_sum] using hC₀ (φ - ∑ k ∈ s, testFourierTerm φ k)
+    have h2 : ‖∑ k ∈ s, u (testFourierTerm φ k)‖ ≤ P * ∑' k, g k :=
+      (norm_sum_le _ _).trans ((Finset.sum_le_sum fun k _ => hterm k).trans (by
+        rw [← Finset.mul_sum]
+        exact mul_le_mul_of_nonneg_left (hg.sum_le_tsum s fun k _ => hg0 k) hP))
+    rw [hsplit]
+    exact (norm_add_le _ _).trans (add_le_add h1 h2)
+  have hlim : Tendsto (fun s : Finset (Fin 2 → ℤ) =>
+      C₀ * cNorm m₀ ((φ : Torus2 → ℝ) - ∑ k ∈ s, (testFourierTerm φ k : Torus2 → ℝ)) +
+        P * ∑' k, g k) atTop (𝓝 (P * ∑' k, g k)) := by
+    have h := ((tendsto_cNorm_sub_sum_testFourierTerm φ m₀).const_mul C₀).add
+      (tendsto_const_nhds : Tendsto (fun _ : Finset (Fin 2 → ℤ) => P * ∑' k, g k) atTop
+        (𝓝 (P * ∑' k, g k)))
+    simpa only [mul_zero, zero_add] using h
+  have h1 : ‖u φ‖ ≤ P * ∑' k, g k := ge_of_tendsto' hlim hfin
+  have h2 : ∑' k, g k ≤ (3 ^ 6 * (2 * (volume : Measure Torus2).real Set.univ) *
+      ∑' k : Fin 2 → ℤ, ((1 + |(k 0 : ℝ)|) ^ 2)⁻¹ * ((1 + |(k 1 : ℝ)|) ^ 2)⁻¹) *
+      cNorm 6 φ := tsum_abs_testCoeff_mul_pow_le_cNorm φ 2
+  refine h1.trans ((mul_le_mul_of_nonneg_left h2 hP).trans_eq ?_)
+  rw [hP_def, negNormOrderConst]; ring
 
 end FourierSeries
 
