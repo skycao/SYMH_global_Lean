@@ -7,6 +7,9 @@ public import YangMillsGlobal.Frozen.Heat.CovLap
 public import YangMillsGlobal.YMFlow.Defs
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -546,6 +549,258 @@ theorem integral_norm_sq_covHeat_divergence_le
         two_integral_inner_sum_covD_le act hact (hBs t ht) ((hus t ht).of_le one_le_two)
           (fun j => hHs t ht j)
   linarith only [hid, hle]
+
+section GeneralExponent
+
+open Filter
+
+/-! ### Scalar torus calculus -/
+
+private theorem covMonoP_translate (y : Fin 2 → ℝ) (j : Fin 2) (t : ℝ) :
+    torusProj (y + t • Pi.single j 1) =
+      torusProj y + Pi.single j (t : AddCircle (2 * Real.pi)) := by
+  ext i
+  by_cases hij : i = j
+  · subst i
+    simp [torusProj]
+  · simp [torusProj, hij]
+
+/-- A coordinate derivative depends only on the germ of the function. -/
+theorem torusPartial_congr_of_eventuallyEq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f g : Torus2 → F} {x : Torus2} (h : f =ᶠ[𝓝 x] g) (j : Fin 2) :
+    torusPartial j f x = torusPartial j g x := by
+  obtain ⟨y, rfl⟩ := torusProj_surjective x
+  unfold torusPartial
+  apply Filter.EventuallyEq.deriv_eq
+  have hc : Continuous (fun t : ℝ => torusProj (y + t • Pi.single j 1)) :=
+    torusProj_isOpenQuotientMap.continuous.comp
+      (continuous_const.add (continuous_id.smul continuous_const))
+  have ht : Tendsto (fun t : ℝ => torusProj (y + t • Pi.single j 1)) (𝓝 0)
+      (𝓝 (torusProj y)) := by
+    simpa using hc.tendsto 0
+  filter_upwards [ht.eventually h] with t ht'
+  rwa [covMonoP_translate] at ht'
+
+/-- Chain rule for a coordinate derivative of a real scalar composite. -/
+theorem torusPartial_comp_real {φ : ℝ → ℝ} {f : Torus2 → ℝ} {φ' : ℝ} {x : Torus2}
+    (hf : Differentiable ℝ (f ∘ torusProj)) (hφ : HasDerivAt φ φ' (f x)) (j : Fin 2) :
+    torusPartial j (fun y => φ (f y)) x = φ' * torusPartial j f x := by
+  obtain ⟨y, rfl⟩ := torusProj_surjective x
+  have hF : HasFDerivAt (φ ∘ (f ∘ torusProj)) (φ' • fderiv ℝ (f ∘ torusProj) y) y :=
+    hφ.comp_hasFDerivAt y (hf y).hasFDerivAt
+  rw [torusPartial_torusProj (h := fun y => φ (f y)) hF.differentiableAt j,
+    torusPartial_torusProj (hf y) j]
+  change fderiv ℝ (φ ∘ (f ∘ torusProj)) y _ = _
+  rw [hF.fderiv]
+  simp only [smul_apply, smul_eq_mul]
+
+/-- Product rule for a coordinate derivative of real scalars (differentiability only at
+the lifts of `x`). -/
+theorem torusPartial_mul_real {f g : Torus2 → ℝ} {x : Torus2}
+    (hf : ∀ y, torusProj y = x → DifferentiableAt ℝ (f ∘ torusProj) y)
+    (hg : ∀ y, torusProj y = x → DifferentiableAt ℝ (g ∘ torusProj) y) (j : Fin 2) :
+    torusPartial j (fun z => f z * g z) x =
+      torusPartial j f x * g x + f x * torusPartial j g x := by
+  obtain ⟨y, rfl⟩ := torusProj_surjective x
+  have hF := (hf y rfl).hasFDerivAt.mul (hg y rfl).hasFDerivAt
+  rw [torusPartial_torusProj (h := fun z => f z * g z) hF.differentiableAt j,
+    torusPartial_torusProj (hf y rfl) j, torusPartial_torusProj (hg y rfl) j]
+  change fderiv ℝ ((f ∘ torusProj) * (g ∘ torusProj)) y _ = _
+  rw [hF.fderiv]
+  simp only [add_apply, smul_apply, smul_eq_mul,
+    Function.comp_apply]
+  ring
+
+theorem torusPartial_add_const_apply (f : Torus2 → ℝ) (c : ℝ) (j : Fin 2) (x : Torus2) :
+    torusPartial j (fun y => f y + c) x = torusPartial j f x := by
+  change deriv (fun t : ℝ => f (x + Pi.single j (t : AddCircle (2 * Real.pi))) + c) 0 = _
+  exact deriv_add_const c
+
+/-! ### The real profile `φ(s) = s^(p/2)/p` -/
+
+private theorem covMonoP_hasDerivAt_phi {p s : ℝ} (hp : p ≠ 0) (hs : 0 < s) :
+    HasDerivAt (fun r : ℝ => r ^ (p / 2) / p) (s ^ ((p - 2) / 2) / 2) s := by
+  have h := (Real.hasDerivAt_rpow_const (p := p / 2) (Or.inl hs.ne')).div_const p
+  convert h using 1
+  rw [show p / 2 - 1 = (p - 2) / 2 by ring]
+  field_simp
+
+private theorem covMonoP_hasDerivAt_dphi {p s : ℝ} (hs : 0 < s) :
+    HasDerivAt (fun r : ℝ => r ^ ((p - 2) / 2) / 2) ((p - 2) / 4 * s ^ ((p - 4) / 2)) s := by
+  have h := (Real.hasDerivAt_rpow_const (p := (p - 2) / 2) (Or.inl hs.ne')).div_const 2
+  convert h using 1
+  rw [show (p - 2) / 2 - 1 = (p - 4) / 2 by ring]
+  ring
+
+variable {𝔨 E : Type*}
+  [NormedAddCommGroup 𝔨] [InnerProductSpace ℝ 𝔨] [FiniteDimensional ℝ 𝔨]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+omit [FiniteDimensional ℝ E] in
+/-- Exact second chain rule: at a point with `‖u x‖² + ε > 0`,
+`Δ((‖u‖²+ε)^(p/2)/p) = (p-2)/4 (‖u‖²+ε)^((p-4)/2) Σⱼ (∂ⱼ‖u‖²)²
+  + (‖u‖²+ε)^((p-2)/2)/2 · Δ‖u‖²`. -/
+theorem flatLap_rpow_norm_sq_add_eq {u : Torus2 → E} (hu : ContDiff ℝ 2 (u ∘ torusProj))
+    {p ε : ℝ} (hp : p ≠ 0) {x : Torus2} (hx : 0 < ‖u x‖ ^ 2 + ε) :
+    flatLap (fun y => (‖u y‖ ^ 2 + ε) ^ (p / 2) / p) x =
+      (p - 2) / 4 * (‖u x‖ ^ 2 + ε) ^ ((p - 4) / 2) *
+          ∑ j : Fin 2, torusPartial j (fun y => ‖u y‖ ^ 2) x ^ 2 +
+        (‖u x‖ ^ 2 + ε) ^ ((p - 2) / 2) / 2 * flatLap (fun y => ‖u y‖ ^ 2) x := by
+  have hn : ContDiff ℝ 2 ((fun y => ‖u y‖ ^ 2) ∘ torusProj) := (contDiff_norm_sq ℝ).comp hu
+  have hw : ContDiff ℝ 2 ((fun y => ‖u y‖ ^ 2 + ε) ∘ torusProj) := hn.add contDiff_const
+  have hw1 : Differentiable ℝ ((fun y => ‖u y‖ ^ 2 + ε) ∘ torusProj) :=
+    hw.differentiable (by norm_num)
+  have hwc : Continuous (fun y => ‖u y‖ ^ 2 + ε) :=
+    continuous_of_continuous_comp_torusProj hw.continuous
+  have hU : ∀ᶠ y in 𝓝 x, 0 < ‖u y‖ ^ 2 + ε := (hwc.tendsto x).eventually (lt_mem_nhds hx)
+  have hfirst (j : Fin 2) :
+      torusPartial j (fun y => (‖u y‖ ^ 2 + ε) ^ (p / 2) / p) =ᶠ[𝓝 x]
+        fun y => (‖u y‖ ^ 2 + ε) ^ ((p - 2) / 2) / 2 *
+          torusPartial j (fun y => ‖u y‖ ^ 2) y := by
+    filter_upwards [hU] with y hy
+    have h := torusPartial_comp_real (φ := fun r : ℝ => r ^ (p / 2) / p) hw1
+      (covMonoP_hasDerivAt_phi hp hy) j
+    rw [torusPartial_add_const_apply] at h
+    exact h
+  have hsecond (j : Fin 2) :
+      torusPartial j (torusPartial j (fun y => (‖u y‖ ^ 2 + ε) ^ (p / 2) / p)) x =
+        (p - 2) / 4 * (‖u x‖ ^ 2 + ε) ^ ((p - 4) / 2) *
+            torusPartial j (fun y => ‖u y‖ ^ 2) x ^ 2 +
+          (‖u x‖ ^ 2 + ε) ^ ((p - 2) / 2) / 2 *
+            torusPartial j (torusPartial j (fun y => ‖u y‖ ^ 2)) x := by
+    rw [torusPartial_congr_of_eventuallyEq (hfirst j) j]
+    have hg : ∀ y, torusProj y = x → DifferentiableAt ℝ
+        ((fun z => (‖u z‖ ^ 2 + ε) ^ ((p - 2) / 2) / 2) ∘ torusProj) y := by
+      intro y hy
+      have hd := covMonoP_hasDerivAt_dphi (p := p)
+        (show 0 < ‖u (torusProj y)‖ ^ 2 + ε by rw [hy]; exact hx)
+      exact (hd.comp_hasFDerivAt y (hw1 y).hasFDerivAt).differentiableAt
+    have hh : ∀ y, torusProj y = x →
+        DifferentiableAt ℝ (torusPartial j (fun z => ‖u z‖ ^ 2) ∘ torusProj) y :=
+      fun y _ => differentiable_torusPartial_lift hn j y
+    have hc := torusPartial_comp_real (φ := fun r : ℝ => r ^ ((p - 2) / 2) / 2) hw1
+      (covMonoP_hasDerivAt_dphi (p := p) hx) j
+    rw [torusPartial_add_const_apply] at hc
+    rw [torusPartial_mul_real hg hh j, hc]
+    ring
+  simp only [flatLap, hsecond, Fin.sum_univ_two]
+  ring
+
+/-- **Regularized general-`p` covariant monotonicity, pointwise.** Internal helper: for
+`ε > 0` it holds everywhere; for `ε = 0` see the off-zeros form below. -/
+theorem hasDerivAt_weighted_rpow_norm_sq_add_covHeat_of_skew
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {p ε : ℝ} (hp : 2 ≤ p)
+    {B : ℝ → Torus2 → OneFormVal 𝔨} {u G : ℝ → Torus2 → E} {K : ℝ → Torus2 → ℝ} {t : ℝ}
+    (hB : ContDiff ℝ 1 (B t ∘ torusProj)) (hu : ContDiff ℝ 2 (u t ∘ torusProj))
+    (x : Torus2) (hx : 0 < ‖u t x‖ ^ 2 + ε) {dK : ℝ} {du : E}
+    (hKd : HasDerivAt (fun s => K s x) dK t) (hud : HasDerivAt (fun s => u s x) du t)
+    (hKeq : dK = -flatLap (K t) x) (hueq : du = covLap act (B t) (u t) x + G t x) :
+    HasDerivAt (fun s => K s x * ((‖u s x‖ ^ 2 + ε) ^ (p / 2) / p))
+      (-(flatLap (K t) x) * ((‖u t x‖ ^ 2 + ε) ^ (p / 2) / p) +
+        K t x * flatLap (fun y => (‖u t y‖ ^ 2 + ε) ^ (p / 2) / p) x -
+        K t x * ((p - 2) / 4 * (‖u t x‖ ^ 2 + ε) ^ ((p - 4) / 2) *
+              ∑ j : Fin 2, torusPartial j (fun y => ‖u t y‖ ^ 2) x ^ 2 +
+            (‖u t x‖ ^ 2 + ε) ^ ((p - 2) / 2) * ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2 -
+            (‖u t x‖ ^ 2 + ε) ^ ((p - 2) / 2) * inner ℝ (u t x) (G t x))) t := by
+  have hp0 : p ≠ 0 := by linarith
+  have hn := hasDerivAt_norm_sq_covHeat_of_skew act hact hB hu x hud
+  have hq : HasDerivAt (fun s => (‖u s x‖ ^ 2 + ε) ^ (p / 2) / p)
+      ((‖u t x‖ ^ 2 + ε) ^ ((p - 2) / 2) / 2 *
+        (flatLap (fun y => ‖u t y‖ ^ 2) x +
+          2 * inner ℝ (u t x) (du - covLap act (B t) (u t) x) -
+          2 * ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2)) t := by
+    simpa only [Function.comp_def, smul_eq_mul, mul_comm] using
+      (covMonoP_hasDerivAt_phi hp0 hx).scomp t (hn.add_const ε)
+  convert hKd.mul hq using 1
+  rw [flatLap_rpow_norm_sq_add_eq hu hp0 hx,
+    flatLap_norm_sq_eq_covLap_of_skew act hact hB hu x, hKeq, hueq, add_sub_cancel_left]
+  ring
+
+private theorem covMonoP_rpow_eq (a r : ℝ) (ha : 0 ≤ a) : a ^ r = (a ^ 2 + 0) ^ (r / 2) := by
+  rw [add_zero, ← Real.rpow_natCast, ← Real.rpow_mul ha]
+  congr 1
+  push_cast
+  ring
+
+private theorem covMonoP_rpow_sq (a r : ℝ) (ha : 0 ≤ a) :
+    (a ^ (r / 2)) ^ 2 = (a ^ 2 + 0) ^ (r / 2) := by
+  rw [← covMonoP_rpow_eq a r ha, ← Real.rpow_natCast, ← Real.rpow_mul ha]
+  congr 1
+  push_cast
+  ring
+
+/-- **General-`p` covariant monotonicity, pointwise off the zeros of `u`** (exact source
+form, `p ≥ 2`). -/
+theorem hasDerivAt_weighted_rpow_norm_covHeat_of_skew
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {p : ℝ} (hp : 2 ≤ p)
+    {B : ℝ → Torus2 → OneFormVal 𝔨} {u G : ℝ → Torus2 → E} {K : ℝ → Torus2 → ℝ} {t : ℝ}
+    (hB : ContDiff ℝ 1 (B t ∘ torusProj)) (hu : ContDiff ℝ 2 (u t ∘ torusProj))
+    (x : Torus2) (hx : u t x ≠ 0) {dK : ℝ} {du : E}
+    (hKd : HasDerivAt (fun s => K s x) dK t) (hud : HasDerivAt (fun s => u s x) du t)
+    (hKeq : dK = -flatLap (K t) x) (hueq : du = covLap act (B t) (u t) x + G t x) :
+    HasDerivAt (fun s => K s x * (‖u s x‖ ^ p / p))
+      (-(flatLap (K t) x) * (‖u t x‖ ^ p / p) +
+        K t x * flatLap (fun y => ‖u t y‖ ^ p / p) x -
+        K t x * ((p - 2) / 4 * ∑ j : Fin 2,
+              (‖u t x‖ ^ ((p - 4) / 2) * torusPartial j (fun y => ‖u t y‖ ^ 2) x) ^ 2 +
+            ‖u t x‖ ^ (p - 2) * ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2 -
+            ‖u t x‖ ^ (p - 2) * inner ℝ (u t x) (G t x))) t := by
+  have hx' : 0 < ‖u t x‖ ^ 2 + 0 := by
+    rw [add_zero]
+    exact pow_pos (norm_pos_iff.mpr hx) 2
+  have h := hasDerivAt_weighted_rpow_norm_sq_add_covHeat_of_skew act hact hp hB hu x hx'
+    hKd hud hKeq hueq
+  have hfun : (fun s => K s x * (‖u s x‖ ^ p / p)) =
+      fun s => K s x * ((‖u s x‖ ^ 2 + 0) ^ (p / 2) / p) := by
+    funext s
+    rw [covMonoP_rpow_eq ‖u s x‖ p (norm_nonneg _)]
+  have hflat : (fun y => ‖u t y‖ ^ p / p) = fun y => (‖u t y‖ ^ 2 + 0) ^ (p / 2) / p := by
+    funext y
+    rw [covMonoP_rpow_eq ‖u t y‖ p (norm_nonneg _)]
+  rw [hfun, hflat]
+  convert h using 1
+  simp only [mul_pow, covMonoP_rpow_sq ‖u t x‖ (p - 4) (norm_nonneg _), ← Finset.mul_sum]
+  rw [covMonoP_rpow_eq ‖u t x‖ p (norm_nonneg _),
+    covMonoP_rpow_eq ‖u t x‖ (p - 2) (norm_nonneg _)]
+  ring
+
+omit [FiniteDimensional ℝ 𝔨] [FiniteDimensional ℝ E] in
+/-- Cauchy–Schwarz control of the cubic term: `|∂ⱼ‖u‖²|² ≤ 4 ‖u‖² ‖∇_{A,j} u‖²`. -/
+theorem sq_torusPartial_norm_sq_le_of_skew
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (A : Torus2 → OneFormVal 𝔨) {u : Torus2 → E} (hu : ContDiff ℝ 1 (u ∘ torusProj))
+    (j : Fin 2) (x : Torus2) :
+    torusPartial j (fun y => ‖u y‖ ^ 2) x ^ 2 ≤ 4 * ‖u x‖ ^ 2 * ‖covD act A j u x‖ ^ 2 := by
+  have h : torusPartial j (fun y => ‖u y‖ ^ 2) x = 2 * inner ℝ (u x) (covD act A j u x) := by
+    simp only [← real_inner_self_eq_norm_sq]
+    rw [torusPartial_inner_eq_covD_of_skew act hact A hu hu j x,
+      real_inner_comm (covD act A j u x)]
+    ring
+  have hcs := abs_real_inner_le_norm (u x) (covD act A j u x)
+  rw [h]
+  calc (2 * inner ℝ (u x) (covD act A j u x)) ^ 2
+      = 4 * |inner ℝ (u x) (covD act A j u x)| ^ 2 := by rw [sq_abs]; ring
+    _ ≤ 4 * (‖u x‖ * ‖covD act A j u x‖) ^ 2 := by gcongr
+    _ = 4 * ‖u x‖ ^ 2 * ‖covD act A j u x‖ ^ 2 := by ring
+
+omit [FiniteDimensional ℝ E] in
+/-- For `ε > 0` the regularized density lifts to a `C²` function (for the integrated form). -/
+theorem contDiff_rpow_norm_sq_add {u : Torus2 → E} (hu : ContDiff ℝ 2 (u ∘ torusProj))
+    {ε : ℝ} (hε : 0 < ε) (p : ℝ) :
+    ContDiff ℝ 2 ((fun y => (‖u y‖ ^ 2 + ε) ^ (p / 2) / p) ∘ torusProj) := by
+  have hw : ContDiff ℝ 2 (fun z => ‖u (torusProj z)‖ ^ 2 + ε) :=
+    ((contDiff_norm_sq ℝ).comp hu).add contDiff_const
+  rw [contDiff_iff_contDiffAt]
+  intro z
+  have hpos : 0 < ‖u (torusProj z)‖ ^ 2 + ε := by positivity
+  exact ((Real.contDiffAt_rpow_const_of_ne hpos.ne').comp z hw.contDiffAt).div_const p
+
+end GeneralExponent
 
 end YangMillsGlobal
 
