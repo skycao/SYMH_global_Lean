@@ -1,20 +1,30 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import YangMillsGlobal.Prelim.GeometricIdentities
+import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.YMFlow.FlatHeat.Duhamel
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Support
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Order.ProjIcc
 
-/-! # Temporal regularity estimates
+/-! # Analytic estimates
 
-Temporal Hölder estimates and cutoff localization for the time primitive in §3.4.
+Temporal Hölder estimates and cutoff localization for the time primitive in §3.4,
+and the distributional parabolic diamagnetic estimate of §3.
 -/
 
 public section
@@ -1033,5 +1043,366 @@ theorem exists_timeRegularityNorm_bilinear_le
   exact hest hT hT₁ hf' hg' hbdd'
 
 end Bilinear
+
+section Diamagnetic
+
+open Filter YangMillsGlobal
+open scoped Topology
+
+private theorem dia_time_slice {f : ℝ → Torus2 → ℝ} {a b : ℝ} {k : WithTop ℕ∞}
+    (hf : ContDiffOn ℝ k (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2))
+      (Icc a b ×ˢ univ)) (x : Torus2) :
+    ContDiffOn ℝ k (fun t => f t x) (Icc a b) := by
+  obtain ⟨y, rfl⟩ := torusProj_surjective x
+  exact hf.comp (contDiff_id.prodMk contDiff_const).contDiffOn
+    (fun _ ht => ⟨ht, mem_univ y⟩)
+
+private theorem dia_continuous_timeDeriv {f : ℝ → Torus2 → ℝ} {a b : ℝ} (hab : a < b)
+    (hf : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2))
+      (Icc a b ×ˢ univ)) :
+    Continuous (fun p : Icc a b × Torus2 =>
+      derivWithin (fun t => f t p.2) (Icc a b) p.1) := by
+  let lift (q : ℝ × (Fin 2 → ℝ)) := f q.1 (torusProj q.2)
+  let D := Icc a b ×ˢ (univ : Set (Fin 2 → ℝ))
+  let w : ℝ × (Fin 2 → ℝ) := (1, 0)
+  have hD : UniqueDiffOn ℝ D := (uniqueDiffOn_Icc hab).prod uniqueDiffOn_univ
+  have hdf : ContDiffOn ℝ 0 (fderivWithin ℝ lift D) D :=
+    hf.fderivWithin hD (by norm_num)
+  refine continuous_torusLift_slab (f := fun t x => derivWithin (fun s => f s x) (Icc a b) t)
+    (((ContinuousLinearMap.apply ℝ ℝ w).contDiff.comp_contDiffOn hdf).continuousOn.congr ?_)
+  rintro ⟨t, y⟩ hty
+  have ht : t ∈ Icc a b := hty.1
+  have hl : HasDerivAt (fun s : ℝ => (s, y)) w t :=
+    (hasDerivAt_id t).prodMk (hasDerivAt_const t y)
+  have hmap : MapsTo (fun s : ℝ => (s, y)) (Icc a b) D :=
+    fun _ hs => ⟨hs, mem_univ y⟩
+  have hcomp := (hf.differentiableOn (by norm_num) (t, y) hty).hasFDerivWithinAt
+    |>.comp_hasDerivWithinAt t hl.hasDerivWithinAt hmap
+  exact (hcomp.derivWithin (uniqueDiffOn_Icc hab t ht))
+
+private theorem dia_continuous_flatLap {f : ℝ → Torus2 → ℝ} {a b : ℝ} (hab : a < b)
+    (hf : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2))
+      (Icc a b ×ˢ univ)) :
+    Continuous (fun q : Icc a b × Torus2 => flatLap (f q.1) q.2) := by
+  unfold flatLap
+  refine continuous_finsetSum _ fun j _ => ?_
+  have h₁ := contDiffOn_torusPartial_lift hab (m := 1) (hf.of_le (by norm_num)) j
+  have h₁' : ContDiffOn ℝ (0 + 1)
+      (fun q : ℝ × (Fin 2 → ℝ) => torusPartial j (f q.1) (torusProj q.2))
+      (Icc a b ×ˢ univ) := by simpa only [zero_add] using h₁
+  have h₂ := contDiffOn_torusPartial_lift (f := fun t => torusPartial j (f t)) hab (m := 0) h₁' j
+  exact continuous_torusLift_slab (f := fun t => torusPartial j (torusPartial j (f t)))
+    h₂.continuousOn
+
+private theorem dia_contDiff_torusPartial {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {f : Torus2 → V} {k : WithTop ℕ∞}
+    (hf : ContDiff ℝ (k + 1) (f ∘ torusProj)) (j : Fin 2) :
+    ContDiff ℝ k (torusPartial j f ∘ torusProj) := by
+  rw [torusPartial_lift_eq (hf.differentiable (by simp)) j]
+  exact (ContinuousLinearMap.apply ℝ V (Pi.single j 1)).contDiff.comp
+    (hf.fderiv_right (m := k) le_rfl)
+
+private theorem dia_spatial_parts {f g : Torus2 → ℝ}
+    (hf : ContDiff ℝ 2 (f ∘ torusProj)) (hg : ContDiff ℝ 2 (g ∘ torusProj)) :
+    (∫ x, flatLap f x * g x) = ∫ x, f x * flatLap g x := by
+  have hf₁ j := dia_contDiff_torusPartial (k := 1) (hf.of_le (by norm_num)) j
+  have hg₁ j := dia_contDiff_torusPartial (k := 1) (hg.of_le (by norm_num)) j
+  have hdiff {v : Torus2 → ℝ} (h : ContDiff ℝ 2 (v ∘ torusProj)) (j : Fin 2) :
+      Continuous (torusPartial j (torusPartial j v)) :=
+    continuous_of_continuous_comp_torusProj
+      (dia_contDiff_torusPartial (k := 0)
+        ((dia_contDiff_torusPartial (k := 1) (h.of_le (by norm_num)) j).of_le (by norm_num))
+        j).continuous
+  have hfint (j : Fin 2) : Integrable (fun x => torusPartial j (torusPartial j f) x * g x) := by
+    have h := (hdiff hf j).mul (continuous_of_continuous_comp_torusProj hg.continuous)
+    exact h.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hgint (j : Fin 2) : Integrable (fun x => f x * torusPartial j (torusPartial j g) x) := by
+    have h := (continuous_of_continuous_comp_torusProj hf.continuous).mul (hdiff hg j)
+    exact h.integrable_of_hasCompactSupport (.of_compactSpace _)
+  simp_rw [flatLap, Finset.sum_mul, Finset.mul_sum]
+  rw [integral_finsetSum _ (fun j _ => hfint j), integral_finsetSum _ (fun j _ => hgint j)]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  have hleft := integral_torusPartial_smul_eq_neg (hf₁ j) (hg.of_le one_le_two) j
+  have hright := integral_torusPartial_smul_eq_neg (hf.of_le one_le_two) (hg₁ j) j
+  simp only [smul_eq_mul] at hleft hright
+  rw [hleft, hright, neg_neg]
+
+private theorem dia_time_parts {f g : ℝ → Torus2 → ℝ} {a b : ℝ} (hab : a < b)
+    (hf : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2))
+      (Icc a b ×ˢ univ))
+    (hg : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => g q.1 (torusProj q.2))
+      (Icc a b ×ˢ univ))
+    (x : Torus2) (ha : g a x = 0) (hb : g b x = 0) :
+    (∫ t : Icc a b, derivWithin (fun s => f s x) (Icc a b) t * g t x
+      ∂(volume.comap (Subtype.val : Icc a b → ℝ))) =
+      -(∫ t : Icc a b, f t x * derivWithin (fun s => g s x) (Icc a b) t
+        ∂(volume.comap (Subtype.val : Icc a b → ℝ))) := by
+  rw [integral_subtype_comap measurableSet_Icc
+    (fun t => derivWithin (fun s => f s x) (Icc a b) t * g t x),
+    integral_subtype_comap measurableSet_Icc
+      (fun t => f t x * derivWithin (fun s => g s x) (Icc a b) t)]
+  rw [integral_Icc_eq_integral_Ioc, integral_Icc_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le hab.le, ← intervalIntegral.integral_of_le hab.le]
+  have htime {v : ℝ → Torus2 → ℝ}
+      (hv : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => v q.1 (torusProj q.2))
+        (Icc a b ×ˢ univ)) :
+      IntervalIntegrable (derivWithin (fun s => v s x) (Icc a b)) volume a b := by
+    apply ContinuousOn.intervalIntegrable
+    rw [uIcc_of_le hab.le, continuousOn_iff_continuous_domRestrict]
+    exact (dia_continuous_timeDeriv hab hv).comp (continuous_id.prodMk continuous_const)
+  have hparts := intervalIntegral.integral_mul_deriv_eq_deriv_mul_of_hasDerivWithinAt
+    (u := fun t => g t x) (v := fun t => f t x)
+    (u' := derivWithin (fun t => g t x) (Icc a b))
+    (v' := derivWithin (fun t => f t x) (Icc a b))
+    (fun t ht => by
+      have ht' : t ∈ Icc a b := by rwa [uIcc_of_le hab.le] at ht
+      simpa only [uIcc_of_le hab.le] using
+        ((dia_time_slice hg x).differentiableOn (by norm_num) t ht').hasDerivWithinAt)
+    (fun t ht => by
+      have ht' : t ∈ Icc a b := by rwa [uIcc_of_le hab.le] at ht
+      simpa only [uIcc_of_le hab.le] using
+        ((dia_time_slice hf x).differentiableOn (by norm_num) t ht').hasDerivWithinAt)
+    (htime hg) (htime hf)
+  simpa [ha, hb, mul_comm] using hparts
+
+variable {𝔨 F : Type*}
+    [NormedAddCommGroup 𝔨] [InnerProductSpace ℝ 𝔨] [FiniteDimensional ℝ 𝔨]
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+
+/-- The distributional parabolic diamagnetic estimate on a time slab and the two-torus.
+The adjoint heat operator acts on a nonnegative test supported in the open slab. -/
+theorem integral_norm_mul_adjointHeat_le_of_skew
+    (act : 𝔨 →ₗ[ℝ] F →ₗ[ℝ] F)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {a b : ℝ} (hab : a < b) {B : ℝ → Torus2 → OneFormVal 𝔨}
+    {u G : ℝ → Torus2 → F}
+    (hB : ∀ t ∈ Icc a b, ContDiff ℝ 1 (B t ∘ torusProj))
+    (hu : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Icc a b ×ˢ univ))
+    (hG : Continuous (fun q : Icc a b × Torus2 => G q.1 q.2))
+    (hheat : ∀ t ∈ Ioo a b, ∀ x,
+      HasDerivAt (fun s => u s x) (covLap act (B t) (u t) x + G t x) t)
+    {φ : ℝ → Torus2 → ℝ}
+    (hφ : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => φ q.1 (torusProj q.2))
+      (Icc a b ×ˢ univ))
+    (hφpos : ∀ t ∈ Icc a b, ∀ x, 0 ≤ φ t x)
+    (hφs : tsupport (Function.uncurry φ) ⊆ Ioo a b ×ˢ (univ : Set Torus2)) :
+    let μ := (volume.comap (Subtype.val : Icc a b → ℝ)).prod (volume : Measure Torus2)
+    (∫ q : Icc a b × Torus2, ‖u q.1 q.2‖ *
+      (-derivWithin (fun s => φ s q.2) (Icc a b) q.1 - flatLap (φ q.1) q.2) ∂μ) ≤
+      ∫ q : Icc a b × Torus2, ‖G q.1 q.2‖ * φ q.1 q.2 ∂μ := by
+  let μt := volume.comap (Subtype.val : Icc a b → ℝ)
+  let μ := μt.prod (volume : Measure Torus2)
+  let Lv (f : ℝ → Torus2 → ℝ) (q : Icc a b × Torus2) := flatLap (f q.1) q.2
+  let Dv (f : ℝ → Torus2 → ℝ) (q : Icc a b × Torus2) :=
+    derivWithin (fun s => f s q.2) (Icc a b) q.1
+  let weight (q : Icc a b × Torus2) := -Dv φ q - Lv φ q
+  let W (q : Icc a b × Torus2) := ‖G q.1 q.2‖ * φ q.1 q.2
+  let U (q : Icc a b × Torus2) := u q.1 q.2
+  change (∫ q, ‖U q‖ * weight q ∂μ) ≤ ∫ q, W q ∂μ
+  let : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
+  let : IsFiniteMeasure μt := ⟨by
+    rw [show μt = volume.comap (Subtype.val : Icc a b → ℝ) from rfl,
+      comap_subtype_coe_apply measurableSet_Icc _ univ,
+      Subtype.coe_image_univ]
+    exact isCompact_Icc.measure_lt_top⟩
+  have htest {t : ℝ} (ht : t ∉ Ioo a b) (x : Torus2) : φ t x = 0 := by
+    by_contra hn
+    have hs : (t, x) ∈ Function.support (Function.uncurry φ) := hn
+    exact ht (hφs (subset_tsupport _ hs)).1
+  have hcontU : Continuous U := continuous_torusLift_slab hu.continuousOn
+  have hcontφ : Continuous (fun q : Icc a b × Torus2 => φ q.1 q.2) :=
+    continuous_torusLift_slab hφ.continuousOn
+  have hi {v : Icc a b × Torus2 → ℝ} (hv : Continuous v) : Integrable v μ :=
+    hv.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have htimeφ : Continuous (Dv φ) := dia_continuous_timeDeriv hab (hφ.of_le one_le_two)
+  have hlapφ : Continuous (Lv φ) := dia_continuous_flatLap hab hφ
+  have hw : Continuous weight := htimeφ.neg.sub hlapφ
+  have hWI : Integrable W μ := hi (hG.norm.mul hcontφ)
+  have hlim := tendsto_integral_regularizedNorm_mul hcontU.aestronglyMeasurable
+    (hi hw) (hi (hcontU.norm.mul hw))
+  apply le_of_tendsto (hlim.mono_left (nhdsWithin_mono _ Ioi_subset_Ici_self))
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  have hε' : 0 < ε := hε
+  let v (t : ℝ) (x : Torus2) := regularizedNorm ε (u t x)
+  have hv : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => v q.1 (torusProj q.2))
+      (Icc a b ×ˢ univ) :=
+    ((hu.norm_sq (𝕜 := ℝ)).add contDiffOn_const).sqrt fun q _ =>
+      (add_pos_of_nonneg_of_pos (sq_nonneg ‖u q.1 (torusProj q.2)‖) hε').ne'
+  have hvφ : Continuous (fun q : Icc a b × Torus2 => v q.1 q.2) :=
+    continuous_torusLift_slab hv.continuousOn
+  have hdv : Continuous (Dv v) := dia_continuous_timeDeriv hab (hv.of_le one_le_two)
+  have hlv : Continuous (Lv v) := dia_continuous_flatLap hab hv
+  have itL : Integrable (fun q : Icc a b × Torus2 => Dv v q * φ q.1 q.2) μ :=
+    hi (hdv.mul hcontφ)
+  have itR : Integrable (fun q : Icc a b × Torus2 => v q.1 q.2 * Dv φ q) μ :=
+    hi (hvφ.mul htimeφ)
+  have ixL : Integrable (fun q : Icc a b × Torus2 => Lv v q * φ q.1 q.2) μ :=
+    hi (hlv.mul hcontφ)
+  have ixR : Integrable (fun q : Icc a b × Torus2 => v q.1 q.2 * Lv φ q) μ :=
+    hi (hvφ.mul hlapφ)
+  have et : (∫ q, Dv v q * φ q.1 q.2 ∂μ) = -(∫ q, v q.1 q.2 * Dv φ q ∂μ) := by
+    rw [integral_prod_symm _ itL, integral_prod_symm _ itR, ← integral_neg]
+    congr 1
+    funext x
+    exact dia_time_parts hab (hv.of_le one_le_two) (hφ.of_le one_le_two) x
+      (htest (fun h => lt_irrefl a h.1) x) (htest (fun h => lt_irrefl b h.2) x)
+  have ex : (∫ q, Lv v q * φ q.1 q.2 ∂μ) = ∫ q, v q.1 q.2 * Lv φ q ∂μ := by
+    rw [integral_prod _ ixL, integral_prod _ ixR]
+    congr 1
+    funext t
+    exact dia_spatial_parts (contDiff_torusLift_slice hv t.2) (contDiff_torusLift_slice hφ t.2)
+  have htested : (∫ q, (Dv v q - Lv v q) * φ q.1 q.2 ∂μ) ≤ ∫ q, W q ∂μ := by
+    refine integral_mono ?_ hWI fun q => ?_
+    · simpa only [sub_mul] using itL.sub' ixL
+    by_cases ht : (q.1 : ℝ) ∈ Ioo a b
+    · have he : Dv v q = deriv (fun t => v t q.2) q.1 :=
+        derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)
+      rw [he]
+      exact mul_le_mul_of_nonneg_right
+        (deriv_regularizedNorm_sub_flatLap_le_of_skew act hskew (hB q.1 q.1.2)
+          (contDiff_torusLift_slice hu q.1.2) q.2 (G q.1 q.2) (hheat q.1 ht q.2) hε')
+        (hφpos q.1 q.1.2 q.2)
+    · simp only [htest ht q.2, mul_zero, W, le_refl]
+  simp_rw [sub_mul] at htested
+  rw [integral_sub itL ixL, et, ex] at htested
+  change (∫ q, v q.1 q.2 * (-Dv φ q - Lv φ q) ∂μ) ≤ ∫ q, W q ∂μ
+  simp_rw [mul_sub, mul_neg]
+  have itRneg : Integrable (fun q : Icc a b × Torus2 => -(v q.1 q.2 * Dv φ q)) μ :=
+    hi (continuous_neg.comp (hvφ.mul htimeφ))
+  rwa [integral_sub itRneg ixR, integral_neg]
+
+omit [FiniteDimensional ℝ F] in
+private theorem dia_partial_regularizedNorm {u : Torus2 → F}
+    (hu : ContDiff ℝ 1 (u ∘ torusProj)) {ε : ℝ} (hε : 0 < ε) (j : Fin 2) (x : Torus2) :
+    torusPartial j (fun y => regularizedNorm ε (u y)) x =
+      inner ℝ (u x) (torusPartial j u x) / regularizedNorm ε (u x) := by
+  obtain ⟨y, rfl⟩ := torusProj_surjective x
+  have hd := hu.differentiable (by norm_num) y
+  have hpos : 0 < ‖u (torusProj y)‖ ^ 2 + ε := add_pos_of_nonneg_of_pos (sq_nonneg _) hε
+  have h := ((hd.hasFDerivAt.norm_sq.add_const ε).sqrt hpos.ne')
+  change HasFDerivAt ((fun z => regularizedNorm ε (u z)) ∘ torusProj) _ y at h
+  rw [torusPartial_torusProj h.differentiableAt, h.fderiv]
+  simp only [smul_apply, smul_eq_mul, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
+    Function.comp_apply, ← torusPartial_torusProj hd j]
+  simp only [two_smul]
+  unfold regularizedNorm
+  ring
+
+private theorem dia_continuous_partial {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {v : Torus2 → V} (hh : ContDiff ℝ 1 (v ∘ torusProj)) (j : Fin 2) :
+    Continuous (torusPartial j v) :=
+  continuous_of_continuous_comp_torusProj
+    (dia_contDiff_torusPartial (k := 0) (by simpa only [zero_add] using hh) j).continuous
+
+omit [FiniteDimensional ℝ 𝔨] [FiniteDimensional ℝ F] in
+/-- The weak gradient of the norm is the radial part of the covariant gradient.
+The formula assigns zero to the weak gradient at zeros of the field. -/
+theorem weak_spatial_gradient_norm_eq_covD_of_skew
+    (act : 𝔨 →ₗ[ℝ] F →ₗ[ℝ] F)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    (A : Torus2 → OneFormVal 𝔨) {u : Torus2 → F}
+    (hu : ContDiff ℝ 1 (u ∘ torusProj)) :
+    let grad (j : Fin 2) (x : Torus2) := inner ℝ (u x) (covD act A j u x) / ‖u x‖
+    (∀ j, Integrable (grad j)) ∧
+    (∀ j, ∀ ψ : Torus2 → ℝ, ContDiff ℝ 1 (ψ ∘ torusProj) →
+      (∫ x, grad j x * ψ x) = -(∫ x, ‖u x‖ * torusPartial j ψ x)) ∧
+    ∀ x, ‖(WithLp.toLp 2 fun j => grad j x)‖ ≤ ‖(WithLp.toLp 2 fun j => covD act A j u x)‖ := by
+  let grad (j : Fin 2) (x : Torus2) := inner ℝ (u x) (covD act A j u x) / ‖u x‖
+  have hrad (j : Fin 2) (x : Torus2) :
+      inner ℝ (u x) (covD act A j u x) = inner ℝ (u x) (torusPartial j u x) := by
+    have hs : inner ℝ (u x) (act (A x j) (u x)) = -inner ℝ (u x) (act (A x j) (u x)) :=
+      (real_inner_comm _ _).trans (hskew (A x j) (u x) (u x))
+    have hz : inner ℝ (u x) (act (A x j) (u x)) = 0 := by linarith only [hs]
+    simp only [covD, inner_add_right, hz, add_zero]
+  have cu := continuous_of_continuous_comp_torusProj hu.continuous
+  refine ⟨?_, ?_, ?_⟩
+  · intro j
+    have cv := dia_continuous_partial hu j
+    have cg : Continuous (fun x => inner ℝ (u x) (torusPartial j u x)) := cu.inner cv
+    have hm : Measurable (grad j) := by
+      have heq : grad j =
+          (fun x => inner ℝ (u x) (torusPartial j u x)) / (fun x => ‖u x‖) := by
+        funext x
+        rw [Pi.div_apply]
+        exact congrArg (fun r : ℝ => r / ‖u x‖) (hrad j x)
+      rw [heq]
+      exact cg.measurable.div cu.norm.measurable
+    refine (cv.norm.integrable_of_hasCompactSupport (.of_compactSpace _)).mono'
+      hm.aestronglyMeasurable (Filter.Eventually.of_forall fun x => ?_)
+    by_cases hx : u x = 0
+    · simp [hx, norm_nonneg]
+    have hp : 0 < ‖u x‖ := norm_pos_iff.mpr hx
+    simp only [hrad, Real.norm_eq_abs, abs_div, abs_of_pos hp]
+    rw [div_le_iff₀ hp, mul_comm]
+    exact abs_real_inner_le_norm _ _
+  · intro j ψ hψ
+    let g (ε : ℝ) (x : Torus2) :=
+      inner ℝ (u x) (torusPartial j u x) / regularizedNorm ε (u x) * ψ x
+    have cψ := continuous_of_continuous_comp_torusProj hψ.continuous
+    have cv := dia_continuous_partial hu j
+    have cg : Continuous (fun x => inner ℝ (u x) (torusPartial j u x)) := cu.inner cv
+    have hbound : Integrable (fun x => ‖torusPartial j u x‖ * |ψ x|) :=
+      (cv.norm.mul cψ.abs).integrable_of_hasCompactSupport (.of_compactSpace _)
+    have cr (ε : ℝ) : Continuous (fun x => regularizedNorm ε (u x)) :=
+      Real.continuous_sqrt.comp ((cu.norm.pow 2).add continuous_const)
+    have hr (ε : ℝ) (hε : 0 < ε) (x : Torus2) : 0 < regularizedNorm ε (u x) :=
+      Real.sqrt_pos.2 (add_pos_of_nonneg_of_pos (sq_nonneg _) hε)
+    have hlimit : Tendsto (fun ε => ∫ x, g ε x) (𝓝[>] 0)
+        (𝓝 (∫ x, grad j x * ψ x)) := by
+      refine tendsto_integral_filter_of_dominated_convergence _ ?_ ?_ hbound ?_
+      · filter_upwards [self_mem_nhdsWithin] with ε hε
+        have hg := (cg.div (cr ε) fun x => (hr ε hε x).ne').mul cψ
+        exact hg.aestronglyMeasurable
+      · filter_upwards [self_mem_nhdsWithin] with ε hε
+        refine Filter.Eventually.of_forall fun x => ?_
+        simp only [g, Real.norm_eq_abs, abs_mul, abs_div, abs_of_pos (hr ε hε x)]
+        refine mul_le_mul_of_nonneg_right ((div_le_iff₀ (hr ε hε x)).2 ?_) (abs_nonneg _)
+        rw [mul_comm]
+        exact (abs_real_inner_le_norm _ _).trans
+          (mul_le_mul_of_nonneg_right (sub_nonneg.mp (regularizedNorm_error hε.le (u x)).1)
+            (norm_nonneg _))
+      · refine Filter.Eventually.of_forall fun x => ?_
+        by_cases hx : u x = 0
+        · simp only [g, grad, hx, inner_zero_left, zero_div, zero_mul]
+          exact tendsto_const_nhds
+        have hε : Tendsto (fun ε => regularizedNorm ε (u x)) (𝓝[>] 0) (𝓝 ‖u x‖) := by
+          have h : ContinuousAt (fun ε => regularizedNorm ε (u x)) 0 :=
+            (Real.continuous_sqrt.comp (continuous_const.add continuous_id)).continuousAt
+          have hs : regularizedNorm 0 (u x) = ‖u x‖ := by
+            unfold regularizedNorm
+            rw [add_zero, Real.sqrt_sq (norm_nonneg _)]
+          rw [← hs]
+          exact h.tendsto.mono_left nhdsWithin_le_nhds
+        simpa only [g, grad, hrad, Pi.div_apply] using
+          (tendsto_const_nhds.div hε (norm_ne_zero_iff.2 hx)).mul_const (ψ x)
+    have cb := dia_continuous_partial hψ j
+    have hz (h : Torus2 → ℝ) (hc : Continuous h) : Integrable h :=
+      hc.integrable_of_hasCompactSupport (.of_compactSpace _)
+    have htest := tendsto_integral_regularizedNorm_mul cu.aestronglyMeasurable (hz _ cb)
+      (hz _ (cu.norm.mul cb))
+    have htest' := (htest.mono_left (nhdsWithin_mono _ Ioi_subset_Ici_self)).neg
+    refine tendsto_nhds_unique hlimit (htest'.congr' ?_)
+    filter_upwards [self_mem_nhdsWithin] with ε hε
+    have hreg : ContDiff ℝ 1 ((fun x => regularizedNorm ε (u x)) ∘ torusProj) :=
+      ((hu.norm_sq (𝕜 := ℝ)).add contDiff_const).sqrt fun y =>
+        (add_pos_of_nonneg_of_pos (sq_nonneg ‖u (torusProj y)‖) hε).ne'
+    have hparts := integral_torusPartial_smul_eq_neg hreg hψ j
+    simp_rw [smul_eq_mul, dia_partial_regularizedNorm hu hε] at hparts
+    exact hparts.symm
+  · intro x
+    rw [PiLp.norm_eq_of_L2, PiLp.norm_eq_of_L2]
+    apply Real.sqrt_le_sqrt
+    refine Finset.sum_le_sum fun j _ => ?_
+    simp only [Real.norm_eq_abs]
+    apply (sq_le_sq₀ (abs_nonneg _) (norm_nonneg _)).mpr
+    by_cases hx : u x = 0
+    · simp [hx, norm_nonneg]
+    have hp : 0 < ‖u x‖ := norm_pos_iff.mpr hx
+    simp only [abs_div, abs_of_pos hp]
+    rw [div_le_iff₀ hp, mul_comm]
+    exact abs_real_inner_le_norm _ _
+
+end Diamagnetic
 
 end YangMillsGlobal.Proofs
