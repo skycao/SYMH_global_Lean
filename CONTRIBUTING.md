@@ -156,10 +156,15 @@ Typical tasks open to collaborators:
 
 ## 4. Merging and landing
 
-**Anyone with write access may merge a pull request into `main`**, but only after re-verifying
-it. Re-verifying means:
+**Sky Cao is the merge owner for `main`.** For an ordinary proof PR, the author submits the
+report from §3 and marks the PR ready for review. The landing queue then owns the source
+review, combined verification, and merge on Sky's behalf.
 
-1. checking out the PR branch, up to date with `main`;
+Re-verifying means:
+
+1. preparing a local worktree that combines the exact submitted PR head with current
+   `main`. Record both commit SHAs and the combined tree. If the branch is behind,
+   prepare the merge candidate on the landing side while keeping the submitted head intact;
 2. checking that the PR changes only the files its issue lists, and none of the orchestrator-owned
    files (unless the PR comes from the orchestrator of that stream, under §4.1);
 3. a targeted build, an exact-type check of each delivered declaration against the brief, and
@@ -170,6 +175,13 @@ it. Re-verifying means:
 
 Do not merge a PR that fails any of these, or whose report is missing. A PR opened by the
 orchestrator that records `CHECK-ALL OK` for its final commit may be merged directly.
+
+Immediately before merging, confirm the submitted head and current `main` still match the
+tested pair. After merging, verify the resulting tree. If only `main` moved during
+verification, the landing queue prepares and checks the new combined revision. If a
+substantive proof change, a conflict requiring the author's input, or an author decision
+is needed, record the specific request on the PR. The shared-file protocol in §4.1 applies
+to changes covered by that section.
 
 After a merge, whoever merged deletes the merged branch, on GitHub and locally (standard process
 since 2026-11-16; only branches already merged into `main`).
