@@ -23,6 +23,9 @@ the top-level agent's own branches under HARD RULE 7. Sky also authorized mergin
 PRs promptly after the checks in `CONTRIBUTING.md` §4 pass on the exact PR head
 against current `main`. Author rulings, statement approvals, and other author
 decisions remain with the authors.
+Sky Cao authorized sealing ready, previously approved declarations. The lead
+orchestrator uses discretion to batch related statement freezes and seals in one
+landing gate, taking account of approvals, audits, and downstream dependencies.
 
 The root proof map and source extraction tasks are tracked in [#57](https://github.com/skycao/SYMH_global_Lean/issues/57).
 All fourteen source extraction issues are closed. The last packet, [#60](https://github.com/skycao/SYMH_global_Lean/issues/60#issuecomment-7049838208),
@@ -48,9 +51,11 @@ lists 22 substantial batches, their scope, and dependencies through the two glob
 The collaborators and their agents choose the intermediate lemmas and internal work split.
 The stochastic local construction is [#105](https://github.com/skycao/SYMH_global_Lean/issues/105),
 with the enhancement in [#106](https://github.com/skycao/SYMH_global_Lean/issues/106).
-The Stream B batch [#92](https://github.com/skycao/SYMH_global_Lean/issues/92#issuecomment-7050588924)
-uses the landed smooth uniqueness for witness independence. The curvature energy
-identity and strict positivity of the time scale remain proof work.
+The Stream B batch [#92](https://github.com/skycao/SYMH_global_Lean/issues/92)
+has its energy identity and proof providers in [PR #113](https://github.com/skycao/SYMH_global_Lean/pull/113).
+[PR #114](https://github.com/skycao/SYMH_global_Lean/pull/114) seals
+`timeScale2_eq` and `timeScale_pos` together. The first uses compact-interval
+smooth uniqueness from #48. The second uses the energy bound for every witness.
 Wenhao is assigned #43, #44, #91 and #94. Check the live assignee fields before claiming a batch.
 
 The smooth uniqueness batch [#48](https://github.com/skycao/SYMH_global_Lean/issues/48) is complete.
