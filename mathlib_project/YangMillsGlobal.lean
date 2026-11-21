@@ -84,6 +84,8 @@ public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNorm
 public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNormCurv
 public import YangMillsGlobal.Frozen.SmoothData.TimeScale1
 public import YangMillsGlobal.Frozen.SmoothData.TimeScale2
+public import YangMillsGlobal.Frozen.SmoothData.TimeScale2Eq
+public import YangMillsGlobal.Frozen.SmoothData.TimeScalePos
 public import YangMillsGlobal.Frozen.SYMHEps.CovCodiff
 public import YangMillsGlobal.Frozen.SYMHEps.IsNoiseApprox
 public import YangMillsGlobal.Frozen.SYMHEps.IsSYMHEpsSol
@@ -181,7 +183,7 @@ Stream B (A-015, orchestrator Bjoern Bringmann) under `Frozen/SmoothData/`: the 
 `covEnergy` (𝖤), the time scales `timeScale1` (T^{(1)}) and `timeScale2` (T^{(2)}), and the global
 covariant Hölder norms `globalCovHolderNormCurv` (𝒞^α_{A,F}) and `globalCovHolderNorm` (𝒞^α_A).
 The witness-independence theorem of T^{(2)} (`timeScale2_eq_v1`) and the positivity theorem of the
-horizon (`timeScale_pos_v1`) are `DRAFT_SORRY` and are not imported here.
+horizon (`timeScale_pos_v1`) are sealed and exported here.
 
 Stream F (A-016, orchestrator Bjoern Bringmann) under `Frozen/Main/`: the smooth/rough split
 `IsSmoothRoughSplit` (item (iii) of `thm:global_hard`). The theorem `global_hard`

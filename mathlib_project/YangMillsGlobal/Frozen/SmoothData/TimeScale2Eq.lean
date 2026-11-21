@@ -34,7 +34,7 @@ theorem timeScale2_eq (S : YMHSetting n 𝔤 V) (ε₀ : ℝ) {A : Torus2 → On
           2 * ∫⁻ s in Set.Icc (0 : ℝ) t, ∫⁻ x, ‖covDivCurvature S (B s) x‖ₑ ^ 2),
         ENNReal.ofReal t :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.timeScale2_eq S ε₀ hB
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
