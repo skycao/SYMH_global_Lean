@@ -1,0 +1,753 @@
+module
+
+public import YangMillsGlobal.Stochastic.CylindricalTimeIntegralVersion
+
+import Mathlib.Analysis.Calculus.MeanValue
+import YangMillsGlobal.Heat.KernelRowBounds
+
+/-!
+# Same-noise comparison of localized temporal cutoffs
+
+The difference of two cutoffs is supported where their common zero and
+one regions leave a band of positive lags. On that band the ordinary
+cylindrical isometry controls the difference using the same noise path.
+-/
+
+public section
+
+open Filter MeasureTheory Set
+open scoped ENNReal NNReal Topology
+
+namespace YangMillsGlobal
+
+private theorem rhoEps_eq_div_lag (ρ : ℝ → ℝ) (ε τ : ℝ) :
+    rhoEps ρ ε τ = ρ (τ / ε ^ 2) := by
+  unfold rhoEps
+  rw [show (-2 : ℤ) = -(2 : ℤ) from rfl, zpow_neg, zpow_ofNat, div_eq_mul_inv, mul_comm]
+
+private theorem rhoEps_mem_Icc_of_nonneg_lag {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {ε τ : ℝ} (hτ : 0 ≤ τ) :
+    rhoEps ρ ε τ ∈ Icc (0 : ℝ) 1 := by
+  rw [rhoEps_eq_div_lag]
+  exact hρ.2.1 _ (div_nonneg hτ (sq_nonneg ε))
+
+/-- The temporal cutoff itself is zero on its initial constant region. -/
+theorem rhoEps_eq_zero_of_mem_Icc_lag {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {ε τ : ℝ} (hε : 0 < ε) (hτ : τ ∈ Icc (0 : ℝ) (ε ^ 2)) :
+    rhoEps ρ ε τ = 0 := by
+  rw [rhoEps_eq_div_lag]
+  exact hρ.2.2.1 _ ⟨div_nonneg hτ.1 (sq_nonneg ε), (div_le_one₀ (pow_pos hε _)).2 hτ.2⟩
+
+/-- The temporal cutoff itself is one on its upper constant region. -/
+theorem rhoEps_eq_one_of_two_sq_le_lag {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {ε τ : ℝ} (hε : 0 < ε) (hτ : 2 * ε ^ 2 ≤ τ) :
+    rhoEps ρ ε τ = 1 := by
+  rw [rhoEps_eq_div_lag]
+  exact hρ.2.2.2.2.1 _ ((le_div_iff₀ (pow_pos hε _)).2 hτ)
+
+/-- For one profile the difference of two rescalings is bounded by its
+checked first derivative and by the universal cutoff range. -/
+theorem abs_rhoEps_sub_same_profile_le
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε δ τ : ℝ} (hτ : 0 ≤ τ) :
+    |rhoEps ρ ε τ - rhoEps ρ δ τ| ≤
+      min 1 ((Nat.factorial 1000 : ℝ) * τ * |(ε ^ 2)⁻¹ - (δ ^ 2)⁻¹|) := by
+  have hε := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := ε) hτ
+  have hδ := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := δ) hτ
+  refine le_min (abs_le.2 ⟨by linarith only [hε.1, hδ.2],
+    by linarith only [hε.2, hδ.1]⟩) ?_
+  have hder (x : ℝ) (hx : x ∈ Ici (0 : ℝ)) : ‖deriv ρ x‖ ≤ (Nat.factorial 1000 : ℝ) := by
+    simpa only [Real.norm_eq_abs, iteratedDeriv_one] using
+      hρ.2.2.2.2.2 1 (by norm_num) x hx
+  have h := Convex.norm_image_sub_le_of_norm_deriv_le
+    (fun x _ => (hρ.1.differentiable (by simp)) x) hder (convex_Ici (0 : ℝ))
+    (show τ / δ ^ 2 ∈ Ici (0 : ℝ) from div_nonneg hτ (sq_nonneg δ))
+    (show τ / ε ^ 2 ∈ Ici (0 : ℝ) from div_nonneg hτ (sq_nonneg ε))
+  simpa only [rhoEps_eq_div_lag, Real.norm_eq_abs, div_eq_mul_inv, ← mul_sub, abs_mul,
+    abs_of_nonneg hτ, mul_assoc] using h
+
+private theorem lag_mem_Icc_of_scaled_mem {N τ : ℝ} (hN : 0 < N)
+    (hτ : N ^ 2 * τ ∈ Icc (1 / 16 : ℝ) 16) :
+    τ ∈ Icc ((N ^ 2)⁻¹ / 16) (16 * (N ^ 2)⁻¹) := by
+  have hn : 0 < N ^ 2 := pow_pos hN _
+  constructor
+  · rw [show (N ^ 2)⁻¹ / 16 = (1 / 16 : ℝ) / N ^ 2 by field_simp [hN.ne']]
+    exact (div_le_iff₀ hn).2 (by simpa only [mul_comm] using hτ.1)
+  · rw [← div_eq_mul_inv]
+    exact (le_div_iff₀ hn).2 (by simpa only [mul_comm] using hτ.2)
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
+
+/-- The two cutoff parameters give identical kernels when both plateaus
+cover the localized lag band. -/
+theorem lagLocalizedCovariantHeatKernel_eq_of_plateau
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ σ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hσ : σ ∈ mollifierClass)
+    (hχ : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    {ε δ N : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (hN : 0 < N)
+    (hplateau : 2 * max (ε ^ 2) (δ ^ 2) ≤ (N ^ 2)⁻¹ / 16) (t : ℝ) (x : Torus2) :
+    lagLocalizedCovariantHeatKernel K ρ χ ε N t x =
+      lagLocalizedCovariantHeatKernel K σ χ δ N t x := by
+  funext s y
+  by_cases h : N ^ 2 * (t - s) ∈ Icc (1 / 16 : ℝ) 16
+  · have hLag := hplateau.trans (lag_mem_Icc_of_scaled_mem hN h).1
+    have hε' := (mul_le_mul_of_nonneg_left (le_max_left (ε ^ 2) (δ ^ 2))
+      (by norm_num : (0 : ℝ) ≤ 2)).trans hLag
+    have hδ' := (mul_le_mul_of_nonneg_left (le_max_right (ε ^ 2) (δ ^ 2))
+      (by norm_num : (0 : ℝ) ≤ 2)).trans hLag
+    simp only [lagLocalizedCovariantHeatKernel, rhoEps_eq_one_of_two_sq_le_lag hρ hε hε',
+      rhoEps_eq_one_of_two_sq_le_lag hσ hδ hδ']
+  · rw [lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem K hχ ρ ε N t x s y h,
+      lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem K hχ σ δ N t x s y h]
+
+/-- A plateau threshold at the maximum scale suffices for simultaneous
+deterministic stabilization on the entire finite set of scales. -/
+theorem lagLocalizedCovariantHeatKernel_eq_on_finset_of_plateau
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ σ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hσ : σ ∈ mollifierClass)
+    (hχ : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ)
+    (scales : Finset ℝ) (hs : scales.Nonempty) (hpos : ∀ N ∈ scales, 0 < N)
+    (hplateau : 2 * max (ε ^ 2) (δ ^ 2) ≤ ((scales.max' hs) ^ 2)⁻¹ / 16) :
+    ∀ N ∈ scales, ∀ t x,
+      lagLocalizedCovariantHeatKernel K ρ χ ε N t x =
+        lagLocalizedCovariantHeatKernel K σ χ δ N t x := by
+  intro N hN t x
+  have hsq : N ^ 2 ≤ (scales.max' hs) ^ 2 :=
+    pow_le_pow_left₀ (hpos N hN).le (Finset.le_max' scales N hN) 2
+  have hi : ((scales.max' hs) ^ 2)⁻¹ ≤ (N ^ 2)⁻¹ := by
+    simpa only [one_div] using div_le_div_of_nonneg_left (by norm_num : 0 ≤ (1 : ℝ))
+      (pow_pos (hpos N hN) 2) hsq
+  exact lagLocalizedCovariantHeatKernel_eq_of_plateau K hρ hσ hχ hε hδ (hpos N hN)
+    (hplateau.trans (div_le_div_of_nonneg_right hi (by norm_num))) t x
+
+/-- A scale whose entire lag band lies below the cutoff threshold
+contributes the zero kernel. -/
+theorem lagLocalizedCovariantHeatKernel_eq_zero_of_high_scale
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    {ε N : ℝ} (hε : 0 < ε) (hN : 0 < N)
+    (hzero : 16 * (N ^ 2)⁻¹ ≤ ε ^ 2) (t : ℝ) (x : Torus2) :
+    lagLocalizedCovariantHeatKernel K ρ χ ε N t x = 0 := by
+  funext s y
+  by_cases h : N ^ 2 * (t - s) ∈ Icc (1 / 16 : ℝ) 16
+  · have hLag := lag_mem_Icc_of_scaled_mem hN h
+    simp only [lagLocalizedCovariantHeatKernel, Pi.zero_apply,
+      rhoEps_eq_zero_of_mem_Icc_lag hρ hε
+        ⟨(by positivity : 0 ≤ (N ^ 2)⁻¹ / 16).trans hLag.1, hLag.2.trans hzero⟩,
+      zero_mul, zero_smul]
+  · exact lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem K hχ ρ ε N t x s y h
+
+/-- Outside the overlap of the dyadic lag band with the transition
+region of the two parameters, the operator difference vanishes. -/
+theorem lagLocalizedCovariantHeatKernel_sub_eq_zero_of_not_mem_lag
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ σ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hσ : σ ∈ mollifierClass)
+    (hχ : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    {ε δ N : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (hN : 0 < N)
+    (t : ℝ) (x : Torus2) (s : ℝ) (y : Torus2)
+    (h : t - s ∉ Icc (max ((N ^ 2)⁻¹ / 16) (min (ε ^ 2) (δ ^ 2)))
+      (min (16 * (N ^ 2)⁻¹) (2 * max (ε ^ 2) (δ ^ 2)))) :
+    lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y -
+      lagLocalizedCovariantHeatKernel K σ χ δ N t x s y = 0 := by
+  by_cases hband : N ^ 2 * (t - s) ∈ Icc (1 / 16 : ℝ) 16
+  · have hLag := lag_mem_Icc_of_scaled_mem hN hband
+    have hτ := (by positivity : 0 ≤ (N ^ 2)⁻¹ / 16).trans hLag.1
+    by_cases hlo : t - s ≤ min (ε ^ 2) (δ ^ 2)
+    · simp only [lagLocalizedCovariantHeatKernel, rhoEps_eq_zero_of_mem_Icc_lag hρ hε
+        ⟨hτ, hlo.trans (min_le_left _ _)⟩, rhoEps_eq_zero_of_mem_Icc_lag hσ hδ
+        ⟨hτ, hlo.trans (min_le_right _ _)⟩, zero_mul, zero_smul, sub_zero]
+    · have hhi : 2 * max (ε ^ 2) (δ ^ 2) ≤ t - s := by
+        by_contra! hm
+        exact h ⟨max_le hLag.1 (le_of_not_ge hlo), le_min hLag.2 hm.le⟩
+      have hε' := (mul_le_mul_of_nonneg_left (le_max_left (ε ^ 2) (δ ^ 2))
+        (by norm_num : (0 : ℝ) ≤ 2)).trans hhi
+      have hδ' := (mul_le_mul_of_nonneg_left (le_max_right (ε ^ 2) (δ ^ 2))
+        (by norm_num : (0 : ℝ) ≤ 2)).trans hhi
+      simp only [lagLocalizedCovariantHeatKernel, rhoEps_eq_one_of_two_sq_le_lag hρ hε hε',
+        rhoEps_eq_one_of_two_sq_le_lag hσ hδ hδ', sub_self]
+  · rw [lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem K hχ ρ ε N t x s y hband,
+      lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem K hχ σ δ N t x s y hband, sub_zero]
+
+private theorem norm_sub_lagLocalizedCovariantHeatKernel_le
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ σ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hσ : σ ∈ mollifierClass)
+    (hχ : ∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1)
+    (ε δ N t : ℝ) (x : Torus2) {s : ℝ} (hst : s ≤ t) (y : Torus2) :
+    ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y -
+      lagLocalizedCovariantHeatKernel K σ χ δ N t x s y‖ ≤ ‖K s y t x‖ := by
+  have hτ : 0 ≤ t - s := sub_nonneg.2 hst
+  have hp := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := ε) hτ
+  have hq := rhoEps_mem_Icc_of_nonneg_lag hσ (ε := δ) hτ
+  have hc := hχ _ (mul_nonneg (sq_nonneg N) hτ)
+  have hcap : |rhoEps ρ ε (t - s) - rhoEps σ δ (t - s)| ≤ 1 :=
+    abs_le.2 ⟨by linarith only [hp.1, hq.2], by linarith only [hp.2, hq.1]⟩
+  rw [lagLocalizedCovariantHeatKernel, lagLocalizedCovariantHeatKernel, ← sub_smul,
+    ← sub_mul, norm_smul, Real.norm_eq_abs, abs_mul, abs_of_nonneg hc.1]
+  apply mul_le_of_le_one_left (norm_nonneg _)
+  exact (mul_le_mul_of_nonneg_right hcap hc.1).trans (by simpa only [one_mul] using hc.2)
+
+private theorem lintegral_sq_spatial_row_eq {K : Torus2 → Y →L[ℝ] Y}
+    (hK : MemLp K 2 (volume : Measure Torus2)) :
+    (∫⁻ y : Torus2, ‖K y‖ₑ ^ 2) = ENNReal.ofReal (∫ y : Torus2, ‖K y‖ ^ 2) := by
+  have hi := (memLp_two_iff_integrable_sq_norm hK.aestronglyMeasurable).1 hK
+  rw [ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ => sq_nonneg _)]
+  exact lintegral_congr fun y => by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+private theorem lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ σ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hσ : σ ∈ mollifierClass)
+    (hχ : ∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    {ε δ N : ℝ} (hε : 0 < ε) (hδ : 0 < δ) (hN : 0 < N)
+    (t : ℝ) (x : Torus2) {C : ℝ} (hC : 0 ≤ C)
+    (hK : ∀ r ∈ Ioo (0 : ℝ) t,
+      (∫⁻ y : Torus2, ‖K r y t x‖ₑ ^ 2) ≤ ENNReal.ofReal (C / (t - r))) :
+    let l := max ((N ^ 2)⁻¹ / 16) (min (ε ^ 2) (δ ^ 2))
+    let u := min (16 * (N ^ 2)⁻¹) (2 * max (ε ^ 2) (δ ^ 2))
+    (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+      ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y -
+        lagLocalizedCovariantHeatKernel K σ χ δ N t x s y‖ₑ ^ 2) ≤
+      ENNReal.ofReal (C * (max 0 (u - l) / l)) := by
+  intro l u
+  let J (s : ℝ) (y : Torus2) :=
+    lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y -
+      lagLocalizedCovariantHeatKernel K σ χ δ N t x s y
+  let V := Icc (t - u) (t - l)
+  have hl : 0 < l := (by positivity : 0 < (N ^ 2)⁻¹ / 16).trans_le (le_max_left _ _)
+  have hV : MeasurableSet V := measurableSet_Icc
+  have hInner (s : ℝ) (hs : s ∈ Ioc (0 : ℝ) t) :
+      (∫⁻ y : Torus2, ‖J s y‖ₑ ^ 2) ≤
+        V.indicator (fun _ => ENNReal.ofReal (C / l)) s := by
+    by_cases h : t - s ∈ Icc l u
+    · have hl' := h.1
+      have hu' := h.2
+      have hsV : s ∈ V := ⟨by linarith, by linarith⟩
+      have hlag := hl.trans_le hl'
+      rw [indicator_of_mem hsV]
+      calc
+        _ ≤ ∫⁻ y : Torus2, ‖K s y t x‖ₑ ^ 2 := by
+          apply lintegral_mono
+          intro y
+          exact pow_le_pow_left' (by
+            simpa only [← ofReal_norm, J] using ENNReal.ofReal_le_ofReal
+              (norm_sub_lagLocalizedCovariantHeatKernel_le K hρ hσ hχ ε δ N t x hs.2 y)) 2
+        _ ≤ ENNReal.ofReal (C / (t - s)) := hK s ⟨hs.1, sub_pos.1 hlag⟩
+        _ ≤ _ := ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_left hC hl hl')
+    · have hz (y : Torus2) : J s y = 0 :=
+        lagLocalizedCovariantHeatKernel_sub_eq_zero_of_not_mem_lag
+          K hρ hσ hSupp hε hδ hN t x s y h
+      simp only [hz, enorm_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), lintegral_zero, zero_le]
+  change (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2, ‖J s y‖ₑ ^ 2) ≤ _
+  calc
+    _ ≤ ∫⁻ s in Ioc (0 : ℝ) t, V.indicator (fun _ => ENNReal.ofReal (C / l)) s := by
+      apply lintegral_mono_ae
+      filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := 0) (b := t))]
+        with s hs
+      exact hInner s hs
+    _ ≤ ∫⁻ s, V.indicator (fun _ => ENNReal.ofReal (C / l)) s :=
+      lintegral_mono' Measure.restrict_le_self le_rfl
+    _ = _ := by
+      rw [lintegral_indicator_const hV, show (volume : Measure ℝ) V =
+          ENNReal.ofReal (u - l) by
+        change volume (Icc (t - u) (t - l)) = _
+        rw [Real.volume_Icc]
+        congr 1
+        ring]
+      have h := ENNReal.ofReal_of_nonpos (le_refl (0 : ℝ))
+      have hm : ENNReal.ofReal (max 0 (u - l)) = ENNReal.ofReal (u - l) := by
+        rcases le_total 0 (u - l) with h' | h'
+        · rw [max_eq_right h']
+        · rw [max_eq_left h', ENNReal.ofReal_of_nonpos h', h]
+      rw [← hm, ← ENNReal.ofReal_mul (div_nonneg hC hl.le)]
+      congr 1
+      ring
+
+section Curvature
+
+variable {n : ℕ} {𝔤 E : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
+  [FiniteDimensional ℝ 𝔤] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E]
+
+private theorem IsInitialClassFlow.exists_lintegral_sq_curvatureKernel_le_div_lag
+    {S : YMHSetting n 𝔤 E} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) :
+    let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+      (∫ r in 0..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖))
+    ∃ C : ℝ, 0 < C ∧ ∀ {s t : ℝ}, 0 < s → s < t → t ≤ T → ∀ x,
+      (∫⁻ y : Torus2, ‖q s y t x‖ₑ ^ 2) ≤ ENNReal.ofReal (C * G ^ 2 / (t - s)) := by
+  intro G
+  obtain ⟨C, hC, hFlat⟩ := Proofs.exists_torusHeatKernel_two_mul_zero_le_div
+  obtain ⟨_, hInt, _⟩ := hI.exists_integral_curvatureSup_le hκ
+  refine ⟨C, hC, ?_⟩
+  intro s t hs hst ht x
+  have hlag := sub_pos.2 hst
+  have hlag₁ : t - s ≤ 1 := (sub_le_self _ hs.le).trans (ht.trans hT)
+  let F (r : ℝ) := ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖
+  let D := 2 * ‖S.bracket.toContinuousBilinearMap‖
+  have hg : Real.exp (D * (∫ r in s..t, F r)) ≤ G :=
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
+      (intervalIntegral.integral_mono_interval hs.le hst.le ht
+        (ae_of_all _ fun _ => Real.iSup_nonneg (fun _ => norm_nonneg _)) hInt)
+      (by dsimp only [D]; positivity))
+  rw [lintegral_sq_spatial_row_eq
+    (Proofs.memLp_fundamentalSol_row (show IsFundamentalSolOn _ _ q from hq) hs hst ht x)]
+  apply ENNReal.ofReal_le_ofReal
+  refine (Proofs.integral_norm_sq_isCovHeatKernelCurv_bracket_le S
+    hI.1.2.1 hq hs hst ht x).trans ?_
+  calc
+    _ ≤ G ^ 2 * (C / (t - s)) :=
+      mul_le_mul (pow_le_pow_left₀ (Real.exp_nonneg _) hg 2) (hFlat _ hlag hlag₁)
+        (torusHeatKernel_pos (mul_pos (by norm_num) hlag) _).le (sq_nonneg G)
+    _ = _ := by rw [← mul_div_assoc, mul_comm (G ^ 2)]
+
+end Curvature
+
+variable [FiniteDimensional ℝ Y]
+
+private theorem ae_sub_closedRows
+    {K J : ℝ → Torus2 → Y →L[ℝ] Y} {t : ℝ}
+    {j : Fin (Module.finrank ℝ Y)} {F G : cylindricalIntervalClosure Y}
+    (hF : (F : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn K j 0 t)
+    (hG : (G : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn J j 0 t) :
+    ((F - G : cylindricalIntervalClosure Y) :
+      Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (fun s y => K s y - J s y) j 0 t := by
+  let V : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc (0 : ℝ) t
+  let f : Lp Y 2 (volume : Measure (ℝ × Torus2)) := F
+  let g : Lp Y 2 (volume : Measure (ℝ × Torus2)) := G
+  change ⇑(f - g) =ᵐ[volume] _
+  filter_upwards [Lp.coeFn_sub f g, hF, hG] with z hz hzf hzg
+  rw [hz, Pi.sub_apply, hzf, hzg]
+  change V.indicator (cylindricalKernelRow K j) z -
+    V.indicator (cylindricalKernelRow J j) z =
+    V.indicator (cylindricalKernelRow (fun s y => K s y - J s y) j) z
+  by_cases hzV : z ∈ V
+  · rw [indicator_of_mem hzV, indicator_of_mem hzV, indicator_of_mem hzV]
+    simp only [cylindricalKernelRow_eq_adjoint, map_sub, sub_apply]
+  · rw [indicator_of_notMem hzV, indicator_of_notMem hzV, indicator_of_notMem hzV, sub_zero]
+
+private theorem closedRow_eq_of_kernel_eq
+    {K J : ℝ → Torus2 → Y →L[ℝ] Y} {t : ℝ} (h : K = J)
+    {j : Fin (Module.finrank ℝ Y)} {F G : cylindricalIntervalClosure Y}
+    (hF : (F : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn K j 0 t)
+    (hG : (G : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn J j 0 t) : F = G := by
+  subst J
+  exact Subtype.ext (Lp.ext (hF.trans hG.symm))
+
+variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
+  {P : Measure Ω} [IsProbabilityMeasure P] {W : Ω → ℝ → TestDual Y}
+
+private theorem ae_sub_cylindricalVectorIntegral_rows
+    (hW : IsCylindricalWiener 𝓕 P W)
+    (F G : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y) :
+    (fun ω => hW.cylindricalVectorIntegral F ω - hW.cylindricalVectorIntegral G ω) =ᵐ[P]
+      hW.cylindricalVectorIntegral (fun j => F j - G j) := by
+  have hRows (j : Fin (Module.finrank ℝ Y)) :
+      (fun ω => hW.cylindricalIntegration (F j) ω - hW.cylindricalIntegration (G j) ω) =ᵐ[P]
+        hW.cylindricalIntegration (F j - G j) := by
+    rw [map_sub]
+    exact (Lp.coeFn_sub _ _).symm
+  filter_upwards [ae_all_iff.2 hRows] with ω hω
+  simp only [IsCylindricalWiener.cylindricalVectorIntegral, ← Finset.sum_sub_distrib,
+    ← sub_smul, hω]
+
+/-- The tested covariance of a same-noise difference uses the adjoint
+of the operator difference on the physical time-space slab. -/
+theorem IsCylindricalWiener.integral_mul_inner_sub_kernelVectorIntegral
+    (hW : IsCylindricalWiener 𝓕 P W)
+    (K J : ℝ → Torus2 → Y →L[ℝ] Y) (t : ℝ)
+    (F G : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
+    (hF : ∀ j, (F j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn K j 0 t)
+    (hG : ∀ j, (G j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn J j 0 t) (u v : Y) :
+    (∫ ω, inner ℝ u (hW.cylindricalVectorIntegral F ω - hW.cylindricalVectorIntegral G ω) *
+      inner ℝ v (hW.cylindricalVectorIntegral F ω - hW.cylindricalVectorIntegral G ω) ∂P) =
+      ∫ z in Prod.fst ⁻¹' Ioc (0 : ℝ) t,
+        inner ℝ ((K z.1 z.2 - J z.1 z.2).adjoint u) ((K z.1 z.2 - J z.1 z.2).adjoint v) := by
+  let D (s : ℝ) (y : Torus2) := K s y - J s y
+  have hD (j : Fin (Module.finrank ℝ Y)) :
+      ((F j - G j : cylindricalIntervalClosure Y) :
+        Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume] cylindricalKernelRowOn D j 0 t :=
+    ae_sub_closedRows (hF j) (hG j)
+  calc
+    _ = ∫ ω, inner ℝ u (hW.cylindricalVectorIntegral (fun j => F j - G j) ω) *
+        inner ℝ v (hW.cylindricalVectorIntegral (fun j => F j - G j) ω) ∂P := by
+      apply integral_congr_ae
+      filter_upwards [ae_sub_cylindricalVectorIntegral_rows hW F G] with ω hω
+      rw [hω]
+    _ = _ := hW.integral_mul_inner_kernelVectorIntegral D D 0 t
+      (fun j => F j - G j) (fun j => F j - G j) u v hD hD
+
+private theorem norm_sq_closedCutoffRow_le
+    {K : ℝ → Torus2 → Y →L[ℝ] Y} {j : Fin (Module.finrank ℝ Y)} {t U : ℝ}
+    (hU : 0 ≤ U) {F : cylindricalIntervalClosure Y}
+    (hF : (F : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn K j 0 t)
+    (hvar : (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2, ‖K s y‖ₑ ^ 2) ≤
+      ENNReal.ofReal U) :
+    ‖F‖ ^ 2 ≤ U := by
+  let μ : Measure (ℝ × Torus2) := volume
+  let f : Lp Y 2 μ := F
+  let R := cylindricalKernelRowOn K j 0 t
+  have hR : AEStronglyMeasurable R μ := (Lp.aestronglyMeasurable f).congr hF
+  have hF₂ : ‖f‖ₑ ^ (2 : ℕ) = ∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ) ∂μ := by
+    rw [Lp.enorm_def, eLpNorm_congr_ae hF,
+      eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by simp) hR,
+      ENNReal.toReal_ofNat, ← ENNReal.rpow_mul_natCast,
+      show (1 / 2 : ℝ) * (2 : ℕ) = 1 by norm_num, ENNReal.rpow_one]
+    exact lintegral_congr fun z => by exact_mod_cast ENNReal.rpow_natCast ‖R z‖ₑ 2
+  have hm : μ = (volume : Measure ℝ).prod (volume : Measure Torus2) :=
+    Measure.volume_eq_prod _ _
+  have hProd : AEMeasurable (fun z => ‖R z‖ₑ ^ (2 : ℕ))
+      ((volume : Measure ℝ).prod (volume : Measure Torus2)) := by
+    rw [← hm]
+    exact (hR.enorm : AEMeasurable (fun z => ‖R z‖ₑ) μ).pow_const _
+  have hpt (s : ℝ) :
+      (∫⁻ y : Torus2, ‖R (s, y)‖ₑ ^ (2 : ℕ)) ≤
+        (Ioc (0 : ℝ) t).indicator (fun s => ∫⁻ y : Torus2, ‖K s y‖ₑ ^ (2 : ℕ)) s := by
+    by_cases hs : s ∈ Ioc (0 : ℝ) t
+    · rw [indicator_of_mem hs]
+      apply lintegral_mono
+      intro y
+      change ‖(Prod.fst ⁻¹' Ioc (0 : ℝ) t).indicator
+        (cylindricalKernelRow K j) (s, y)‖ₑ ^ 2 ≤ _
+      rw [indicator_of_mem (show (s, y) ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) t from hs)]
+      have hn : ‖cylindricalKernelRow K j (s, y)‖ ≤ ‖K s y‖ := by
+        rw [cylindricalKernelRow_eq_adjoint]
+        calc
+          _ ≤ ‖(K s y).adjoint‖ * ‖stdOrthonormalBasis ℝ Y j‖ :=
+            (K s y).adjoint.le_opNorm _
+          _ = _ := by rw [ContinuousLinearMap.adjoint.norm_map,
+            (stdOrthonormalBasis ℝ Y).norm_eq_one j, mul_one]
+      exact pow_le_pow_left' (by simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal hn) 2
+    · rw [indicator_of_notMem hs]
+      have hzero (y : Torus2) : R (s, y) = 0 :=
+        indicator_of_notMem (show (s, y) ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) t from hs) _
+      simp only [hzero, enorm_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), lintegral_zero, le_refl]
+  have hbound : ‖f‖ₑ ^ (2 : ℕ) ≤ ENNReal.ofReal U := by
+    rw [hF₂, hm, lintegral_prod _ hProd]
+    refine (lintegral_mono hpt).trans ?_
+    rw [lintegral_indicator measurableSet_Ioc]
+    exact hvar
+  apply (ENNReal.ofReal_le_ofReal_iff hU).1
+  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  exact hbound
+
+section Covariant
+
+variable {𝔨 : Type*} [NormedAddCommGroup 𝔨] [InnerProductSpace ℝ 𝔨]
+  [FiniteDimensional ℝ 𝔨]
+
+/-- The undifferentiated covariant kernel difference is controlled by
+the length of the active lag band divided by its strictly positive lower edge. -/
+theorem IsCovHeatKernel.exists_lintegral_sq_sub_lagLocalized_le
+    (act : 𝔨 →ₗ[ℝ] Y →ₗ[ℝ] Y)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {T : ℝ} (hT : T ≤ 1) {B : ℝ → Torus2 → OneFormVal 𝔨}
+    {p : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hp : IsCovHeatKernel act T B p)
+    (hB : ∀ s ∈ Ioc (0 : ℝ) T, ContDiff ℝ 1 (B s ∘ torusProj)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ σ χ : ℝ → ℝ},
+      ρ ∈ mollifierClass → σ ∈ mollifierClass →
+      (∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1) →
+      Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∀ {ε δ N : ℝ}, 0 < ε → 0 < δ → 0 < N → ∀ t ≤ T, ∀ x,
+      let l := max ((N ^ 2)⁻¹ / 16) (min (ε ^ 2) (δ ^ 2))
+      let u := min (16 * (N ^ 2)⁻¹) (2 * max (ε ^ 2) (δ ^ 2))
+      (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+        ‖lagLocalizedCovariantHeatKernel p ρ χ ε N t x s y -
+          lagLocalizedCovariantHeatKernel p σ χ δ N t x s y‖ₑ ^ 2) ≤
+        ENNReal.ofReal (C * (max 0 (u - l) / l)) := by
+  obtain ⟨C, hC, hFlat⟩ := Proofs.exists_torusHeatKernel_two_mul_zero_le_div
+  refine ⟨C, hC, ?_⟩
+  intro ρ σ χ hρ hσ hχ hSupp ε δ N hε hδ hN t ht x
+  apply lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le p hρ hσ hχ hSupp hε hδ hN t x hC.le
+  intro s hs
+  rw [lintegral_sq_spatial_row_eq
+    (Proofs.memLp_fundamentalSol_row (show IsFundamentalSolOn _ _ p from hp) hs.1 hs.2 ht x)]
+  apply ENNReal.ofReal_le_ofReal
+  refine (Proofs.integral_norm_sq_isCovHeatKernel_le act hskew hp hs.1 hs.2 ht
+    (fun r hr => hB r ⟨hs.1.trans hr.1, hr.2.le.trans ht⟩) x).trans ?_
+  exact hFlat _ (sub_pos.2 hs.2) ((sub_le_self _ hs.1.le).trans (ht.trans hT))
+
+end Covariant
+
+private theorem inner_eq_zero_of_lag_supported_rows
+    {D : ℝ → ℝ → Torus2 → Y →L[ℝ] Y} {l u a b : ℝ}
+    (hD : ∀ t s y, t - s ∉ Icc l u → D t s y = 0)
+    {j k : Fin (Module.finrank ℝ Y)} {F G : cylindricalIntervalClosure Y}
+    (hF : (F : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (D a) j 0 a)
+    (hG : (G : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (D b) k 0 b)
+    (hab : max 0 (u - l) < |b - a|) :
+    inner ℝ F G = 0 := by
+  have hz (t : ℝ) (i : Fin (Module.finrank ℝ Y)) (z : ℝ × Torus2)
+      (h : t - z.1 ∉ Icc l u) : cylindricalKernelRowOn (D t) i 0 t z = 0 := by
+    let A : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc (0 : ℝ) t
+    change A.indicator (cylindricalKernelRow (D t) i) z = 0
+    by_cases hzA : z ∈ A
+    · rw [indicator_of_mem hzA, cylindricalKernelRow_eq_adjoint, hD t z.1 z.2 h]
+      simp
+    · exact indicator_of_notMem hzA _
+  change inner ℝ (F : Lp Y 2 (volume : Measure (ℝ × Torus2)))
+    (G : Lp Y 2 (volume : Measure (ℝ × Torus2))) = 0
+  rw [L2.inner_def, ← integral_zero (α := ℝ × Torus2) (G := ℝ) (μ := volume)]
+  apply integral_congr_ae
+  filter_upwards [hF, hG] with z hzF hzG
+  rw [hzF, hzG]
+  by_cases ha : a - z.1 ∈ Icc l u
+  · have hb : b - z.1 ∉ Icc l u := by
+      intro h
+      exact (not_le_of_gt hab) ((abs_le.2
+        ⟨by linarith only [ha.2, h.1], by linarith only [ha.1, h.2]⟩).trans
+          (le_max_right _ _))
+    rw [hz b k z hb, inner_zero_right]
+  · rw [hz a j z ha, inner_zero_left]
+
+private theorem IsCylindricalWiener.eLpNorm_sub_cylindricalVectorIntegral_le_of_cutoffRows
+    (hW : IsCylindricalWiener 𝓕 P W)
+    (F G : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
+    {Q p : ℝ} (hp : 2 ≤ p) (hQ : ∀ j, ‖F j - G j‖ ^ 2 ≤ Q) :
+    eLpNorm (fun ω => hW.cylindricalVectorIntegral F ω - hW.cylindricalVectorIntegral G ω)
+      (ENNReal.ofReal p) P ≤
+      ENNReal.ofReal (Real.sqrt ((p + 2) * (Module.finrank ℝ Y : ℝ) * Q)) := by
+  refine (hW.eLpNorm_sub_cylindricalVectorIntegral_le_trace_add_two F G hp).trans ?_
+  apply ENNReal.ofReal_le_ofReal
+  apply Real.sqrt_le_sqrt
+  have ht : (∑ j, ‖F j - G j‖ ^ 2) ≤ (Module.finrank ℝ Y : ℝ) * Q := by
+    calc
+      _ ≤ ∑ _j : Fin (Module.finrank ℝ Y), Q := Finset.sum_le_sum (fun j _ => hQ j)
+      _ = _ := by simp
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left ht (by linarith)
+
+private theorem norm_sq_integral_sub_cutoffRows_le
+    {F G : ℝ → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y}
+    {D : ℝ → ℝ → Torus2 → Y →L[ℝ] Y} {l u a b Q : ℝ}
+    (hab : a ≤ b) (hQ : 0 ≤ Q)
+    (hD : ∀ t s y, t - s ∉ Icc l u → D t s y = 0)
+    (hF : ∀ t ∈ Ioc a b, ∀ j, ((F t j - G t j : cylindricalIntervalClosure Y) :
+      Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume] cylindricalKernelRowOn (D t) j 0 t)
+    (hRow : ∀ t ∈ Ioc a b, ∀ j, ‖F t j - G t j‖ ^ 2 ≤ Q)
+    (hIntF : ∀ j, IntegrableOn (fun t => F t j) (Ioc a b) volume)
+    (hIntG : ∀ j, IntegrableOn (fun t => G t j) (Ioc a b) volume)
+    (j : Fin (Module.finrank ℝ Y)) :
+    ‖(∫ t in Ioc a b, F t j) - ∫ t in Ioc a b, G t j‖ ^ 2 ≤
+      (b - a) * min (b - a) (2 * max 0 (u - l)) * Q := by
+  let : CompleteSpace Y := FiniteDimensional.complete ℝ Y
+  let : CompleteSpace (cylindricalIntervalClosure Y) :=
+    (cylindricalIntervalSteps Y).isClosed_topologicalClosure.completeSpace_coe
+  rw [← integral_sub (hIntF j) (hIntG j)]
+  exact norm_setIntegral_Ioc_sq_le_of_inner_eq_zero hab (le_max_left _ _) hQ
+    ((hIntF j).sub (hIntG j)) (fun t ht => hRow t ht j)
+    (fun s hs t ht h => inner_eq_zero_of_lag_supported_rows hD (hF s hs j) (hF t ht j) h)
+
+section InitialCurvature
+
+variable {n : ℕ} {𝔤 E Ξ : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
+  [FiniteDimensional ℝ 𝔤] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [mΞ : MeasurableSpace Ξ]
+  {𝓕' : Filtration ℝ≥0 mΞ} {μ : Measure Ξ} [IsProbabilityMeasure μ]
+
+/-- The squared operator difference of the actual curvature kernel is
+bounded by the active lag width over its lower edge, with the curvature growth. -/
+theorem IsInitialClassFlow.exists_lintegral_sq_sub_lagLocalizedCurvature_le
+    {S : YMHSetting n 𝔤 E} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) :
+    let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+      (∫ r in 0..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖))
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ σ χ : ℝ → ℝ},
+      ρ ∈ mollifierClass → σ ∈ mollifierClass →
+      (∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1) →
+      Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∀ {ε δ N : ℝ}, 0 < ε → 0 < δ → 0 < N → ∀ t ≤ T, ∀ x,
+      let l := max ((N ^ 2)⁻¹ / 16) (min (ε ^ 2) (δ ^ 2))
+      let u := min (16 * (N ^ 2)⁻¹) (2 * max (ε ^ 2) (δ ^ 2))
+      (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+        ‖lagLocalizedCovariantHeatKernel q ρ χ ε N t x s y -
+          lagLocalizedCovariantHeatKernel q σ χ δ N t x s y‖ₑ ^ 2) ≤
+        ENNReal.ofReal (C * G ^ 2 * (max 0 (u - l) / l)) := by
+  intro G
+  obtain ⟨C, hC, hSpatial⟩ := hI.exists_lintegral_sq_curvatureKernel_le_div_lag hκ hT hq
+  refine ⟨C, hC, ?_⟩
+  intro ρ σ χ hρ hσ hχ hSupp ε δ N hε hδ hN t ht x
+  exact lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le q hρ hσ hχ hSupp hε hδ hN t x
+    (mul_nonneg hC.le (sq_nonneg G)) (fun s hs => hSpatial hs.1 hs.2 ht x)
+
+/-- The actual curvature kernel difference has a quantitative
+same-noise comparison on the intersection of the dyadic and cutoff
+lag bands. The two regularization parameters act on one Wiener process. -/
+theorem IsInitialClassFlow.exists_sameNoise_lagLocalizedCurvature_comparison
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
+    {w : Ξ → ℝ → TestDual (OneFormVal 𝔤)} (hW : IsCylindricalWiener 𝓕' μ w)
+    {S : YMHSetting n 𝔤 E} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) :
+    let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+      (∫ r in 0..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖))
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ σ χ : ℝ → ℝ},
+      ρ ∈ mollifierClass → σ ∈ mollifierClass →
+      ContDiff ℝ (⊤ : ℕ∞) χ → (∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1) →
+      Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∀ {ε δ N : ℝ}, 0 < ε → 0 < δ → 0 < N → ∀ x,
+      let l := max ((N ^ 2)⁻¹ / 16) (min (ε ^ 2) (δ ^ 2))
+      let u := min (16 * (N ^ 2)⁻¹) (2 * max (ε ^ 2) (δ ^ 2))
+      let width := max 0 (u - l)
+      let Q := C * G ^ 2 * (width / l)
+      let J t := lagLocalizedCovariantHeatKernel q ρ χ ε N t x
+      let K t := lagLocalizedCovariantHeatKernel q σ χ δ N t x
+      let D t s y := J t s y - K t s y
+      ∃ X Z : ℝ × Ξ → OneFormVal 𝔤, Measurable X ∧ Measurable Z ∧
+        (∀ t ∈ Ioc (0 : ℝ) T,
+          (∀ᵐ ω ∂μ, Tendsto (fun r => noisePathIntegral (w ω) (J t) r t)
+            (𝓝[>] (0 : ℝ)) (𝓝 (X (t, ω)))) ∧
+          (∀ᵐ ω ∂μ, Tendsto (fun r => noisePathIntegral (w ω) (K t) r t)
+            (𝓝[>] (0 : ℝ)) (𝓝 (Z (t, ω))))) ∧
+        (∀ t ∈ Icc (0 : ℝ) T,
+          (∀ v v' : OneFormVal 𝔤,
+            (∫ ω, inner ℝ v (X (t, ω) - Z (t, ω)) *
+                inner ℝ v' (X (t, ω) - Z (t, ω)) ∂μ) =
+              ∫ z in Prod.fst ⁻¹' Ioc (0 : ℝ) t,
+                inner ℝ ((D t z.1 z.2).adjoint v) ((D t z.1 z.2).adjoint v')) ∧
+          ∀ p : ℝ, 2 ≤ p →
+            eLpNorm (fun ω => X (t, ω) - Z (t, ω)) (ENNReal.ofReal p) μ ≤
+              ENNReal.ofReal (Real.sqrt
+                ((p + 2) * (Module.finrank ℝ (OneFormVal 𝔤) : ℝ) * Q))) ∧
+        (∀ {a b : ℝ}, 0 ≤ a → a ≤ b → b ≤ T →
+          (∀ᵐ ω ∂μ, IntervalIntegrable (fun t => X (t, ω) - Z (t, ω)) volume a b) ∧
+          ∀ p : ℝ, 2 ≤ p →
+            eLpNorm (fun ω => ∫ t in a..b, X (t, ω) - Z (t, ω)) (ENNReal.ofReal p) μ ≤
+              ENNReal.ofReal (Real.sqrt ((p + 2) * (Module.finrank ℝ (OneFormVal 𝔤) : ℝ) *
+                ((b - a) * min (b - a) (2 * width) * Q)))) ∧
+        (2 * max (ε ^ 2) (δ ^ 2) ≤ (N ^ 2)⁻¹ / 16 →
+          (∀ t ∈ Icc (0 : ℝ) T, (fun ω => X (t, ω)) =ᵐ[μ] fun ω => Z (t, ω)) ∧
+          ∀ {a b : ℝ}, 0 ≤ a → a ≤ b → b ≤ T →
+            (fun ω => ∫ t in a..b, X (t, ω)) =ᵐ[μ] fun ω => ∫ t in a..b, Z (t, ω)) := by
+  intro G
+  obtain ⟨C, hC, hSpatial⟩ := hI.exists_lintegral_sq_curvatureKernel_le_div_lag hκ hT hq
+  obtain ⟨_, _, hRows⟩ :=
+    hI.exists_continuous_timeIntegral_lagLocalizedCurvature_le hW hκ hT hq
+  obtain ⟨_, _, hPoint⟩ := hI.exists_eLpNorm_lagLocalizedCurvature_le hW hκ hT hq
+  refine ⟨C, hC, ?_⟩
+  intro ρ σ χ hρ hσ hχsmooth hχ hSupp ε δ N hε hδ hN x l u width Q J K D
+  let Y := OneFormVal 𝔤
+  let I := Fin (Module.finrank ℝ Y)
+  have hT₀ : 0 ≤ T := hI.1.1.le
+  obtain ⟨F, hF, hRowsF, _⟩ := hRows hρ hχsmooth hχ hSupp ε N hN x
+  obtain ⟨H, hH, hRowsH, _⟩ := hRows hσ hχsmooth hχ hSupp δ N hN x
+  obtain ⟨X, hX, hFixedX, hIntX⟩ :=
+    hW.exists_measurable_cylindricalVectorIntegral_timeIntegral hT₀ F hF
+  obtain ⟨Z, hZ, hFixedZ, hIntZ⟩ :=
+    hW.exists_measurable_cylindricalVectorIntegral_timeIntegral hT₀ H hH
+  have hl : 0 < l := (by positivity : 0 < (N ^ 2)⁻¹ / 16).trans_le (le_max_left _ _)
+  have hQ : 0 ≤ Q :=
+    mul_nonneg (mul_nonneg hC.le (sq_nonneg G)) (div_nonneg (le_max_left _ _) hl.le)
+  have hD (t s : ℝ) (y : Torus2) (h : t - s ∉ Icc l u) : D t s y = 0 :=
+    lagLocalizedCovariantHeatKernel_sub_eq_zero_of_not_mem_lag q
+      hρ hσ hSupp hε hδ hN t x s y h
+  have hRowsD (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) (j : I) :
+      ((F t j - H t j : cylindricalIntervalClosure Y) :
+        Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn (D t) j 0 t :=
+    ae_sub_closedRows (hRowsF t ht j) (hRowsH t ht j)
+  have hRow (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) (j : I) : ‖F t j - H t j‖ ^ 2 ≤ Q :=
+    norm_sq_closedCutoffRow_le hQ (hRowsD t ht j)
+      (lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le q hρ hσ hχ hSupp hε hδ hN t x
+        (mul_nonneg hC.le (sq_nonneg G)) (fun s hs => hSpatial hs.1 hs.2 ht.2 x))
+  have hPath (φ : ℝ → ℝ) (hφ : φ ∈ mollifierClass) (e : ℝ)
+      (F₀ : ℝ → I → cylindricalIntervalClosure Y) (X₀ : ℝ × Ξ → Y)
+      (hr : ∀ t ∈ Icc (0 : ℝ) T, ∀ j,
+        (F₀ t j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalKernelRowOn (lagLocalizedCovariantHeatKernel q φ χ e N t x) j 0 t)
+      (hf : ∀ t ∈ Icc (0 : ℝ) T,
+        (fun ω => X₀ (t, ω)) =ᵐ[μ] hW.cylindricalVectorIntegral (F₀ t))
+      (t : ℝ) (ht : t ∈ Ioc (0 : ℝ) T) :
+      ∀ᵐ ω ∂μ, Tendsto
+        (fun r => noisePathIntegral (w ω) (lagLocalizedCovariantHeatKernel q φ χ e N t x) r t)
+        (𝓝[>] (0 : ℝ)) (𝓝 (X₀ (t, ω))) := by
+    have ht' : t ∈ Icc (0 : ℝ) T := ⟨ht.1.le, ht.2⟩
+    obtain ⟨A, hA, hLim, _⟩ := hPoint hφ hχsmooth hχ hSupp e N hN t ht' x
+    have hA' : A = F₀ t := funext fun j => closedRow_eq_of_kernel_eq rfl (hA j) (hr t ht' j)
+    filter_upwards [hLim ht.1, hf t ht'] with ω hω hv
+    rw [hv, ← hA']
+    exact hω
+  refine ⟨X, Z, hX, hZ, fun t ht => ⟨hPath ρ hρ ε F X hRowsF hFixedX t ht,
+    hPath σ hσ δ H Z hRowsH hFixedZ t ht⟩, ?_, ?_, ?_⟩
+  · intro t ht
+    have he :
+        (fun ω => X (t, ω) - Z (t, ω)) =ᵐ[μ]
+          fun ω => hW.cylindricalVectorIntegral (F t) ω - hW.cylindricalVectorIntegral (H t) ω :=
+      (hFixedX t ht).sub (hFixedZ t ht)
+    refine ⟨fun v v' => ?_, fun p hp => ?_⟩
+    · calc
+        _ = ∫ ω, inner ℝ v (hW.cylindricalVectorIntegral (F t) ω -
+                hW.cylindricalVectorIntegral (H t) ω) *
+            inner ℝ v' (hW.cylindricalVectorIntegral (F t) ω -
+                hW.cylindricalVectorIntegral (H t) ω) ∂μ := by
+          apply integral_congr_ae
+          filter_upwards [he] with ω hω
+          rw [hω]
+        _ = _ := hW.integral_mul_inner_sub_kernelVectorIntegral (J t) (K t) t
+          (F t) (H t) (hRowsF t ht) (hRowsH t ht) v v'
+    · rw [eLpNorm_congr_ae he]
+      exact hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_cutoffRows (F t) (H t) hp (hRow t ht)
+  · intro a b ha hab hb
+    have ht (t : ℝ) (ht : t ∈ Ioc a b) : t ∈ Icc (0 : ℝ) T :=
+      ⟨ha.trans ht.1.le, ht.2.trans hb⟩
+    have hIntF (j : I) : IntegrableOn (fun t => F t j) (Ioc a b) volume :=
+      (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1
+        (((hF j).mono (Icc_subset_Icc ha hb)).intervalIntegrable_of_Icc hab)
+    have hIntH (j : I) : IntegrableOn (fun t => H t j) (Ioc a b) volume :=
+      (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).1
+        (((hH j).mono (Icc_subset_Icc ha hb)).intervalIntegrable_of_Icc hab)
+    let F₁ (j : I) := ∫ t in Ioc a b, F t j
+    let H₁ (j : I) := ∫ t in Ioc a b, H t j
+    have hBound (j : I) :
+        ‖F₁ j - H₁ j‖ ^ 2 ≤ (b - a) * min (b - a) (2 * width) * Q :=
+      norm_sq_integral_sub_cutoffRows_le hab hQ hD
+        (fun t hs => hRowsD t (ht t hs)) (fun t hs => hRow t (ht t hs)) hIntF hIntH j
+    have hi :
+        ∀ᵐ ω ∂μ, IntervalIntegrable (fun t => X (t, ω) - Z (t, ω)) volume a b ∧
+          (∫ t in a..b, X (t, ω) - Z (t, ω)) =
+            hW.cylindricalVectorIntegral F₁ ω - hW.cylindricalVectorIntegral H₁ ω := by
+      filter_upwards [hIntX ha hab hb, hIntZ ha hab hb] with ω hx hz
+      refine ⟨hx.1.sub hz.1, ?_⟩
+      rw [intervalIntegral.integral_sub hx.1 hz.1, hx.2, hz.2]
+    refine ⟨hi.mono (fun _ h => h.1), fun p hp => ?_⟩
+    rw [eLpNorm_congr_ae (hi.mono fun _ h => h.2)]
+    exact hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_cutoffRows F₁ H₁ hp hBound
+  · intro hp
+    have hStable (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) : F t = H t := by
+      have hk : J t = K t :=
+        lagLocalizedCovariantHeatKernel_eq_of_plateau q hρ hσ hSupp hε hδ hN hp t x
+      exact funext fun j => closedRow_eq_of_kernel_eq hk (hRowsF t ht j) (hRowsH t ht j)
+    refine ⟨fun t ht => ?_, ?_⟩
+    · have hx := hFixedX t ht
+      rw [hStable t ht] at hx
+      exact hx.trans (hFixedZ t ht).symm
+    · intro a b ha hab hb
+      have he (j : I) : (∫ t in Ioc a b, F t j) = ∫ t in Ioc a b, H t j := by
+        apply integral_congr_ae
+        filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := a) (b := b))]
+          with t ht
+        rw [hStable t ⟨ha.trans ht.1.le, ht.2.trans hb⟩]
+      filter_upwards [hIntX ha hab hb, hIntZ ha hab hb] with ω hx hz
+      rw [hx.2, hz.2, funext he]
+
+end InitialCurvature
+
+end YangMillsGlobal

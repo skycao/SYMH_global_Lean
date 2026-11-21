@@ -25,7 +25,7 @@ theorem existsUnique_isGaugeActionHiggs (S : YMHSetting n 𝔤 V) {κ : ℝ} {g 
     {Φ : TestDual V} (hg : IsHolderGauge S (1 - κ) g) (hΦ : Φ ∈ negHolderSpace (-κ)) :
     ∃! Ψ : TestDual V, IsGaugeActionHiggs S κ g Φ Ψ :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.existsUnique_isGaugeActionHiggs S hg hΦ
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

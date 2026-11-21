@@ -589,7 +589,8 @@ private theorem heatSlabRhs_zero {a b : ℝ} (hab : a ≤ b)
     weightedHeatSlabRhs hab B c 0 0 0 t = 0 := by
   simp [weightedHeatSlabRhs, weightedHeatVolterraIntegral, IccExtend]
 
-private theorem exists_valueEvolutionCLM {a b : ℝ} (hab : a ≤ b)
+/-- The continuous mild path depends boundedly and linearly on its initial field. -/
+theorem exists_valueEvolutionCLM {a b : ℝ} (hab : a ≤ b)
     (B : Fin 2 → C(Icc a b × Torus2, E →L[ℝ] E)) (c : C(Icc a b × Torus2, E →L[ℝ] E)) :
     ∃ S : C(Torus2, E) →L[ℝ] C(Icc a b, C(Torus2, E)),
       ∀ f t, S f t = weightedHeatSlabRhs hab B c 0 f (S f) t := by
