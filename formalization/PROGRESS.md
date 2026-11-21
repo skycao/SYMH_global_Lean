@@ -12,8 +12,8 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.existsUnique_isGaugeActionHiggs` (`existsUnique_isGaugeActionHiggs_v1`) | L15678–15682 | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-14 (`audits/2026-11-14-preapproval-layer4b.md`) |
 | `YangMillsGlobal.existsUnique_isCovHeatKernel` (`existsUnique_isCovHeatKernel_v1`) | `kernel:def-kernels`, L1440–1465 (𝔭_B) | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-16 (`audits/2026-11-16-preapproval-heat-layer.md`) |
 | `YangMillsGlobal.existsUnique_isCovHeatKernelCurv` (`existsUnique_isCovHeatKernelCurv_v1`) | `kernel:def-kernels`, L1440–1465 (𝔮_B) | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-16 (`audits/2026-11-16-preapproval-heat-layer.md`) |
-| `YangMillsGlobal.existsUnique_isCovHeatPropagation` (`existsUnique_isCovHeatPropagation_v1`) | `notation:linear-propagation`, L6229–6243 (e^{sΔ_A}) | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-16 (`audits/2026-11-16-preapproval-heat-layer.md`) |
-| `YangMillsGlobal.existsUnique_isCovHeatPropagationCurv` (`existsUnique_isCovHeatPropagationCurv_v1`) | `notation:linear-propagation`, L6229–6243 (e^{sΔ^F_A}) | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-16 (`audits/2026-11-16-preapproval-heat-layer.md`) |
+| `YangMillsGlobal.existsUnique_isCovHeatPropagation` (`existsUnique_isCovHeatPropagation_v1`) | `notation:linear-propagation`, L6229–6243 (e^{sΔ_A}) | SEALED (2026-11-21) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-21-seal-rough-heat-propagation.md) |
+| `YangMillsGlobal.existsUnique_isCovHeatPropagationCurv` (`existsUnique_isCovHeatPropagationCurv_v1`) | `notation:linear-propagation`, L6229–6243 (e^{sΔ^F_A}) | SEALED (2026-11-21) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-21-seal-rough-heat-propagation.md) |
 | `YangMillsGlobal.isInitialClassFlow_unique` (`isInitialClassFlow_unique_v1`) | `lemma:ymgf-low-regularity-uniqueness`, L6325–6331 (ℐ_T flow) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-initial-class-draft3.md`) |
 | `YangMillsGlobal.existsUnique_isSmoothYMFlowFrom` (`existsUnique_isSmoothYMFlowFrom_v1`) | L1095–1099, L1976, L1997 (B⁺ from smooth data) | SEALED (2026-11-21) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-21-seal-smooth-ym-flow.md) |
 | `YangMillsGlobal.gaugeInvNorm_wellDefined` (`gaugeInvNorm_wellDefined_v1`) | `lemma:invnorm-well-def`, L6622–6624 (with the remark L1662–1676) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-gauge-inv-norm-draft2.md`) |
@@ -72,8 +72,8 @@ Heat layer (design items 6, 10; approval A-008, pre-approval audit
 `covLap` (L1108), `covLapOneForm` (L1443), `curvAct` (L1448–1450), `covLapCurv` (L1443–1450),
 `IsClassicalSolOn`, `IsFundamentalSolOn` (L1453–1465), `IsPropagationFrom` (L6229–6241),
 `IsCovHeatKernel` (𝔭_B), `IsCovHeatKernelCurv` (𝔮_B), `IsCovHeatPropagation` (e^{sΔ_A}),
-`IsCovHeatPropagationCurv` (e^{sΔ^F_A}), whole-file SEALED definition anchors; the four ∃!
-theorems above are `DRAFT_SORRY`, with empty quarantined providers under `Proofs/Heat/`.
+`IsCovHeatPropagationCurv` (e^{sΔ^F_A}), whole-file SEALED definition anchors. The four existence
+and uniqueness theorems above are sealed through the providers under `Proofs/Heat/`.
 
 Initial-class layer (design items 5, 7, 8; approval A-009, audits
 `audits/2026-11-16-preapproval-initial-class.md`, `audits/2026-11-17-delta-reaudit-initial-class-draft3.md`),
@@ -192,6 +192,11 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 ## Integration log
 
 ### 2026-11-21 — Parallel Lean proof batches (UTC)
+
+The two approved rough-data propagators are sealed in [#89](https://github.com/skycao/SYMH_global_Lean/issues/89).
+They give existence and uniqueness with the frozen trace, positive-time equation and weighted
+supremum bound on every `T > 0`. The [seal audit](audits/2026-11-21-seal-rough-heat-propagation.md)
+records the unchanged statement interfaces and independent reviews.
 
 Wenhao's global smooth Yang–Mills flow provider landed in [PR #144](https://github.com/skycao/SYMH_global_Lean/pull/144).
 [PR #149](https://github.com/skycao/SYMH_global_Lean/pull/149) fixed the combined import with the

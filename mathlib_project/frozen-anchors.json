@@ -2164,7 +2164,7 @@
         {"path": "YangMillsGlobal/Frozen/Setting/TwoFormNorm.lean", "sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"},
         {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
       ],
-      "state": "DRAFT_SORRY",
+      "state": "SEALED",
       "prefix_sha256": "0183aaf0c25b3ad3b754aa8b979408d805a18fde96210eabd359fcf52c80db53",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
@@ -2211,7 +2211,7 @@
         {"path": "YangMillsGlobal/Frozen/Setting/TwoFormNorm.lean", "sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"},
         {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
       ],
-      "state": "DRAFT_SORRY",
+      "state": "SEALED",
       "prefix_sha256": "16e08132ba9bf92d39ee8cf29289bd4f957ab2b67658f2b3c495672a24562488",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}

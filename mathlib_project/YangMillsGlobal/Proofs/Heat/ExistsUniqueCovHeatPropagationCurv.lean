@@ -4,11 +4,12 @@ public import YangMillsGlobal.Frozen.Analysis.IsContNegHolderOn
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
+import YangMillsGlobal.Heat.CovariantRoughPropagation
 
 /-!
 # Provider for the frozen anchor `existsUnique_isCovHeatPropagationCurv_v1`
 
-This module will prove `YangMillsGlobal.Proofs.existsUnique_isCovHeatPropagationCurv`, the
+This module proves `YangMillsGlobal.Proofs.existsUnique_isCovHeatPropagationCurv`, the
 exact statement of the frozen anchor `YangMillsGlobal.existsUnique_isCovHeatPropagationCurv`
 (`YangMillsGlobal/Frozen/Heat/ExistsUniqueCovHeatPropagationCurv.lean`, source L6229–6243,
 L1650–1658).
@@ -20,6 +21,26 @@ anchor may import this module or mention its export.
 public section
 
 namespace YangMillsGlobal.Proofs
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+theorem existsUnique_isCovHeatPropagationCurv (S : YMHSetting n 𝔤 V) {κ T : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {u₀ : TestDual (OneFormVal 𝔤)} (hκ : 0 < κ)
+    (hκ' : κ < 1 / 2) (hT : 0 < T) (hB : IsYMFlowOn S (Set.Ioc 0 T) B)
+    (hBcont : ∃ A : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn (-κ) (Set.Icc 0 T) A ∧
+      ∀ t ∈ Set.Ioc 0 T, IsRepresentedBy (A t) (B t))
+    (hF : ∃ C : ℝ, ∀ t ∈ Set.Ioc 0 T, ∀ x : Torus2,
+      t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B t) x) ≤ C)
+    (hDF : ∃ C : ℝ, ∀ t ∈ Set.Ioc 0 T, ∀ x : Torus2,
+      t ^ ((2 + κ) / 2) * ‖covDivCurvature S (B t) x‖ ≤ C)
+    (hu₀ : u₀ ∈ negHolderSpace (-κ)) :
+    (∃ u, IsCovHeatPropagationCurv S S.bracket κ T B u₀ u) ∧
+      ∀ u u', IsCovHeatPropagationCurv S S.bracket κ T B u₀ u →
+        IsCovHeatPropagationCurv S S.bracket κ T B u₀ u' →
+        ∀ t ∈ Set.Ioc 0 T, u t = u' t :=
+  YangMillsGlobal.existsUnique_isCovHeatPropagationCurv_of_roughEvolution S hκ hκ' hT hB hBcont hF hDF hu₀
 
 end YangMillsGlobal.Proofs
 

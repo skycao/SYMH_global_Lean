@@ -95,8 +95,10 @@ Joint kernel `C¹` and joint mild solution smoothness on closed slabs are on mai
 [PR #140](https://github.com/skycao/SYMH_global_Lean/pull/140). Both A-008 covariant kernel
 existence and uniqueness theorems are sealed through
 [PR #146](https://github.com/skycao/SYMH_global_Lean/pull/146), which extends the actual
-kernel to joint smoothness on the full approved positive-gap domain. The lead is working on
-rough-data propagation in [#89](https://github.com/skycao/SYMH_global_Lean/issues/89).
+kernel to joint smoothness on the full approved positive-gap domain. The two rough-data
+propagators are sealed in [#89](https://github.com/skycao/SYMH_global_Lean/issues/89).
+They use the prescribed little negative Hölder data and prove uniqueness in the frozen
+class on every positive slab.
 The #99 Fourier coefficient and smooth-test decay estimates are available through
 [PR #132](https://github.com/skycao/SYMH_global_Lean/pull/132), and finite-order Fourier density,
 norm separation, and uniformly bounded test pairing are available through
