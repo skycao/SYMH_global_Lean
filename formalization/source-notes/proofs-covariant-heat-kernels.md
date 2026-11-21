@@ -10,7 +10,8 @@ finite-dimensional real inner-product spaces.
 
 ## Smooth Cauchy problem on a slab
 
-Work on a compact slab $[a,b]\subset (0,T]$, with $a<b$.
+Construct the generic evolution on any compact slab $[a,b]$ with $a<b$.
+For the given Yang–Mills background use a positive-time slab inside $(0,T]$.
 The operator is $L(t)=\Delta+\sum_j b_j(t)\partial_j+c(t)$.
 The coefficients are smooth through the covering map on the slab.
 
@@ -21,7 +22,7 @@ The coefficients are smooth through the covering map on the slab.
   coefficients are derived from the frozen background and action.
 - Write the first-order terms as $\partial_j(b_j u)-(\partial_j b_j)u$.
   Use the flat-heat contraction and one-derivative gain from
-  [#43](https://github.com/skycao/SYMH_global_Lean/issues/43) to solve the
+  [#90](https://github.com/skycao/SYMH_global_Lean/issues/90) to solve the
   Volterra equation. An exponential time weight controls the kernel
   $1+\tau^{-1/2}$ uniformly over the starting time in the slab. Agreement
   of the fixed points in overlapping function spaces gives propagation of

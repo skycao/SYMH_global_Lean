@@ -19,18 +19,23 @@ three have their statements complete and their tracking issues closed.
 
 Sky Cao granted the lead Codex orchestrator standing authorization in the session
 to commit locally and push its own task branches. The authorization applies to
-the top-level agent's own branches under HARD RULE 7. Merges into `main`,
-rulings, and other author decisions require Sky Cao's explicit approval.
+the top-level agent's own branches under HARD RULE 7. Sky also authorized merging
+PRs promptly after the checks in `CONTRIBUTING.md` §4 pass on the exact PR head
+against current `main`. Author rulings, statement approvals, and other author
+decisions remain with the authors.
 
 The root proof map and source extraction tasks are tracked in [#57](https://github.com/skycao/SYMH_global_Lean/issues/57).
 All fourteen source extraction issues are closed. The last packet, [#60](https://github.com/skycao/SYMH_global_Lean/issues/60#issuecomment-7049838208),
 supplies the abstract perturbed recursion and physical-time stopping estimates, including the
-two filtration lags and the observation at the successor of the first crossing. The assembled
-draft has 1,324 nodes, 3,835 edges, and 2,125 coverage items. The structural report found
-103 records outside the four root closures. The draft has resolved every referenced dependency,
-and independent review is checking which remaining records are used by the proofs.
-The local source checkpoint is `agent-home/runs/57-phase3-canonical-checkpoint-2026-11-20T2119Z.tar.gz`
-(SHA-256 `df4a21df32b9dd3e001e413f07baa07d4f35a3930561b7caf644e10a77daf389`). Keep the source gaps and the reviewed candidate arguments in the evidence.
+two filtration lags and the observation at the successor of the first crossing.
+The combined graph is in [DEPGRAPH.md](DEPGRAPH.md), with its source inventory in
+[DEPGRAPH_COVERAGE.md](DEPGRAPH_COVERAGE.md). The check requires every record to
+be reachable from one of the four frozen roots. Explicit source gaps describe
+additional proof obligations in the existing route. Lean proof status is tracked
+in [PROGRESS.md](PROGRESS.md).
+The graph has 1,238 nodes, 3,766 edges, and 2,130 source inventory entries.
+The [independent topology review](audits/2026-11-20-topology-global-phase3.md)
+records the accepted slice reviews and the whole-graph verdict.
 The short-window comparison
 in [#67](https://github.com/skycao/SYMH_global_Lean/issues/67#issuecomment-7047345833)
 and the full β range in
@@ -43,29 +48,27 @@ lists 22 substantial batches, their scope, and dependencies through the two glob
 The collaborators and their agents choose the intermediate lemmas and internal work split.
 The stochastic local construction is [#105](https://github.com/skycao/SYMH_global_Lean/issues/105),
 with the enhancement in [#106](https://github.com/skycao/SYMH_global_Lean/issues/106).
-The complete Stream B batch [#92](https://github.com/skycao/SYMH_global_Lean/issues/92#issuecomment-7050588924)
-can use the landed smooth uniqueness and uniform energy control for every flow witness.
+The Stream B batch [#92](https://github.com/skycao/SYMH_global_Lean/issues/92#issuecomment-7050588924)
+uses the landed smooth uniqueness for witness independence. The curvature energy
+identity and strict positivity of the time scale remain proof work.
 Wenhao is assigned #43, #44, #91 and #94. Check the live assignee fields before claiming a batch.
 
 The smooth uniqueness batch [#48](https://github.com/skycao/SYMH_global_Lean/issues/48) is complete.
 The circle kernel [#72](https://github.com/skycao/SYMH_global_Lean/issues/72), periodic C¹ space
 [#79](https://github.com/skycao/SYMH_global_Lean/issues/79), and bounded convolution
-[#80](https://github.com/skycao/SYMH_global_Lean/issues/80) landed and passed post-merge focused
-verification on `main`. [Draft PR #84](https://github.com/skycao/SYMH_global_Lean/pull/84)
-provides the product kernel. Its current head `8bb08406c0776c68dc1039f1e3fa73e914e4358c` includes
-`8634668` from main. The landing check passed the build, guards, axiom audit and fresh root replay.
-The individual module replays are running. [Draft PR #109](https://github.com/skycao/SYMH_global_Lean/pull/109)
-provides the shared definitions and the DeTurck equation expansion. Both modules passed the
-focused build, interface and axiom checks, and kernel replay.
-Draft [PR #74](https://github.com/skycao/SYMH_global_Lean/pull/74) for #73
-contains the two positive-time covariant heat-kernel uniqueness lemmas.
-Draft [PR #76](https://github.com/skycao/SYMH_global_Lean/pull/76) proves
-the spatial formal adjoint identity and its regularity on the reflected slab.
-Draft [PR #78](https://github.com/skycao/SYMH_global_Lean/pull/78) proves the
-weighted Volterra integral estimate for the evolution contraction. The focused
-builds, kernel replays, and axiom checks passed on their respective branches.
-The Volterra branch passed the [full gate on its previous base](https://github.com/skycao/SYMH_global_Lean/pull/78#issuecomment-7049937116).
-The existence argument is planned in
+[#80](https://github.com/skycao/SYMH_global_Lean/issues/80) are on `main`.
+The two-torus product kernel [#84](https://github.com/skycao/SYMH_global_Lean/pull/84),
+the DeTurck expansion [#109](https://github.com/skycao/SYMH_global_Lean/pull/109),
+the weighted Volterra estimate [#78](https://github.com/skycao/SYMH_global_Lean/pull/78),
+the formal adjoint [#76](https://github.com/skycao/SYMH_global_Lean/pull/76), and
+the kernel uniqueness lemmas [#74](https://github.com/skycao/SYMH_global_Lean/pull/74)
+passed the full landing gate and merged. The mollifier witness provider landed
+through [#110](https://github.com/skycao/SYMH_global_Lean/pull/110) with the
+frozen theorem still quarantined.
+
+The flat heat evolution and Duhamel batch is [#90](https://github.com/skycao/SYMH_global_Lean/issues/90).
+The covariant-kernel existence batch is [#88](https://github.com/skycao/SYMH_global_Lean/issues/88).
+Its argument is planned in
 [proofs-covariant-heat-kernels.md](source-notes/proofs-covariant-heat-kernels.md).
 
 ## Session 11 (2026-11-19): proof tasks for the Yang–Mills gradient flow
