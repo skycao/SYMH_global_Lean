@@ -31,7 +31,7 @@ theorem existsUnique_isSmoothYMFlowFrom (S : YMHSetting n 𝔤 V) {A : Torus2 �
       ∀ B B', IsSmoothYMFlowFrom S A B → IsSmoothYMFlowFrom S A B' →
         ∀ t ∈ Set.Ici (0 : ℝ), B t = B' t :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.existsUnique_isSmoothYMFlowFrom S hA
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

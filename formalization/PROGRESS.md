@@ -15,7 +15,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.existsUnique_isCovHeatPropagation` (`existsUnique_isCovHeatPropagation_v1`) | `notation:linear-propagation`, L6229–6243 (e^{sΔ_A}) | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-16 (`audits/2026-11-16-preapproval-heat-layer.md`) |
 | `YangMillsGlobal.existsUnique_isCovHeatPropagationCurv` (`existsUnique_isCovHeatPropagationCurv_v1`) | `notation:linear-propagation`, L6229–6243 (e^{sΔ^F_A}) | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-16 (`audits/2026-11-16-preapproval-heat-layer.md`) |
 | `YangMillsGlobal.isInitialClassFlow_unique` (`isInitialClassFlow_unique_v1`) | `lemma:ymgf-low-regularity-uniqueness`, L6325–6331 (ℐ_T flow) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-initial-class-draft3.md`) |
-| `YangMillsGlobal.existsUnique_isSmoothYMFlowFrom` (`existsUnique_isSmoothYMFlowFrom_v1`) | L1095–1099, L1976, L1997 (B⁺ from smooth data) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-17 (`audits/2026-11-17-preapproval-smooth-flow.md`) |
+| `YangMillsGlobal.existsUnique_isSmoothYMFlowFrom` (`existsUnique_isSmoothYMFlowFrom_v1`) | L1095–1099, L1976, L1997 (B⁺ from smooth data) | SEALED (2026-11-21) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-21-seal-smooth-ym-flow.md) |
 | `YangMillsGlobal.gaugeInvNorm_wellDefined` (`gaugeInvNorm_wellDefined_v1`) | `lemma:invnorm-well-def`, L6622–6624 (with the remark L1662–1676) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-gauge-inv-norm-draft2.md`) |
 | `YangMillsGlobal.mollifierClass_nonempty` (`mollifierClass_nonempty_v1`) | `main:eq-mcP`, L1679–1685 (𝒫 ≠ ∅, R-008 and R-027 (2)) | SEALED (2026-11-20) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-20-seal-mollifier.md) |
 | `YangMillsGlobal.inner_bil` (`inner_bil_v1`) | `intro:eq-bil`, L1108–1110 (defining relation of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key: seal audit PASS WITH NOTES + full fresh kernel replay OK) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
@@ -86,9 +86,10 @@ frozen 2026-11-17 under `Frozen/Initial/`: `IsYMFlowFrom` (L1652–1653), `IsIni
 Smooth-flow layer (Stream A's last layer; approval A-010, audit
 `audits/2026-11-17-preapproval-smooth-flow.md`), frozen 2026-11-17 under `Frozen/Initial/`:
 `IsSmoothYMFlowFrom` (B⁺ = Ψ(A⁺), L1976, L1997, L13367), a whole-file SEALED definition anchor;
-the existence-and-uniqueness theorem above is `DRAFT_SORRY`, with an empty quarantined provider
-`Proofs/Initial/ExistsUniqueSmoothYMFlowFrom.lean`. **Stream A's statements are complete**; the
-global covariant Hölder norms moved to stream B (R-023).
+the existence and uniqueness theorem is `SEALED` through the provider
+`Proofs/Initial/ExistsUniqueSmoothYMFlowFrom.lean`. The
+[seal audit](audits/2026-11-21-seal-smooth-ym-flow.md) records the exact checked export.
+The global covariant Hölder norms moved to stream B (R-023).
 
 Stream D, the gauge-invariant norm (design item 14; approval A-011, audits
 `audits/2026-11-17-preapproval-gauge-inv-norm.md`, `audits/2026-11-17-delta-reaudit-gauge-inv-norm-draft2.md`),
@@ -189,6 +190,61 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-21 — Parallel Lean proof batches (UTC)
+
+Wenhao's global smooth Yang–Mills flow provider landed in [PR #144](https://github.com/skycao/SYMH_global_Lean/pull/144).
+[PR #149](https://github.com/skycao/SYMH_global_Lean/pull/149) fixed the combined import with the
+covariant heat kernel by sharing the torus spatial derivative. [PR #142](https://github.com/skycao/SYMH_global_Lean/pull/142)
+seals A-010 and delivers [#43](https://github.com/skycao/SYMH_global_Lean/issues/43).
+
+The flat heat semigroup, its Fourier representation and Duhamel formula landed in [PR #115](https://github.com/skycao/SYMH_global_Lean/pull/115).
+The smooth Yang–Mills continuation bound landed in [PR #116](https://github.com/skycao/SYMH_global_Lean/pull/116).
+The reviewed proof map and source inventory landed in [PR #111](https://github.com/skycao/SYMH_global_Lean/pull/111).
+The [campaign index](https://github.com/skycao/SYMH_global_Lean/issues/96) defines the scope of each batch.
+
+For each row, the targeted builds, exact-type checks, and standard-axiom checks passed
+on the recorded PR head. `scripts/check_all.sh` and kernel replay passed against
+the current base before merging. Fresh replays covered 124 project modules in the
+root closure through #141 and 157 in #146. The PR descriptions record the independent
+reviews and full verification reports.
+
+| Campaign | Delivery | UTC merge | Merge commit | Exact checks | Gate seconds | Individual replays | Report |
+| --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| #97 | Covariant commutators and continuous-input temporal estimates | 04:35:38 | `af71bb8f1572` | 27 | 638.12 | 43 | [PR #118](https://github.com/skycao/SYMH_global_Lean/pull/118) |
+| #112 | Joint stopped and partially conditioned cylindrical Wiener laws | 04:51:44 | `e1ed10cb66c8` | 57 | 628.05 | 45 | [PR #119](https://github.com/skycao/SYMH_global_Lean/pull/119) |
+| #88 | Coefficient expansions and continuous mild Volterra evolution | 05:04:57 | `ed334cd41f48` | 43 | 576.45 | 47 | [PR #120](https://github.com/skycao/SYMH_global_Lean/pull/120) |
+| #99 | Represented distributions and fixed-gauge isometries | 05:19:09 | `3a08893d37ce` | 39 | 593.07 | 49 | [PR #121](https://github.com/skycao/SYMH_global_Lean/pull/121) |
+| #100 | Stopped-slab gluing, relative stopping times and restart conditioning | 05:32:49 | `b2b9d417a1d0` | 40 | 590.80 | 51 | [PR #122](https://github.com/skycao/SYMH_global_Lean/pull/122) |
+| #97 | Bochner and covariance identities, Casimir maps and integrable cutoff increments | 05:47:00 | `d6a74b91156c` | 17 | 602.65 | 51 | [PR #123](https://github.com/skycao/SYMH_global_Lean/pull/123) |
+| #88 | Continuous-to-C¹ propagation, mild uniqueness and provable restart | 06:01:07 | `0e1f7fe82dd0` | 30 | 639.38 | 52 | [PR #124](https://github.com/skycao/SYMH_global_Lean/pull/124) |
+| #106 | Finite-interval Gaussian law and deterministic interval-step isometry | 06:15:15 | `afc202313568` | 32 | 661.07 | 54 | [PR #125](https://github.com/skycao/SYMH_global_Lean/pull/125) |
+| #99 | Distributional Fourier heat summability and estimates in the extended negative norm | 06:29:31 | `c1168fa27fab` | 20 | 658.61 | 54 | [PR #126](https://github.com/skycao/SYMH_global_Lean/pull/126) |
+| #97 | Integrable-input cutoff estimates and bounds with an explicit Hölder primitive | 06:43:10 | `bfaeb2768621` | 9 | 637.50 | 54 | [PR #127](https://github.com/skycao/SYMH_global_Lean/pull/127) |
+| #88 | Differentiated mild evolution, interior classical derivatives, reversed-adjoint duality and fixed-slab L¹ stability | 06:58:01 | `c7856c2d01d1` | 55 | 675.24 | 58 | [PR #128](https://github.com/skycao/SYMH_global_Lean/pull/128) |
+| #106 | Closed scalar cylindrical L² extension and smooth finite-window pathwise comparisons | 07:11:59 | `5eeff3b5ed54` | 33 | 674.09 | 61 | [PR #129](https://github.com/skycao/SYMH_global_Lean/pull/129) |
+| #100 | Capped certificate lifetime, strict lower-tail union bound and adapted stopping criterion | 07:28:32 | `98355f0b61cd` | 10 | 677.71 | 62 | [PR #130](https://github.com/skycao/SYMH_global_Lean/pull/130) |
+| #99 | Fourier coefficient recovery and rapid decay for smooth tests | 07:43:22 | `07bd7419d068` | 22 | 669.29 | 63 | [PR #132](https://github.com/skycao/SYMH_global_Lean/pull/132) |
+| #88 | Short-slab L¹ smoothing, actual continuous kernels, fixed-gap uniqueness and composition | 07:58:17 | `df52816c8f09` | 47 | 689.02 | 67 | [PR #133](https://github.com/skycao/SYMH_global_Lean/pull/133) |
+| #106 | Initial-face L² limits, vector covariance and jointly measurable continuous versions | 08:14:39 | `1c0e941ba085` | 59 | 827.56 | 73 | [PR #134](https://github.com/skycao/SYMH_global_Lean/pull/134) |
+| #101 | Backward-weighted p=2 energy, positive time powers, divergence forcing, and real-power formulas off zeros | 08:29:19 | `50f4be319db5` | 21 | 691.41 | 74 | [PR #135](https://github.com/skycao/SYMH_global_Lean/pull/135) |
+| #100 | Admissible restart timescale, perturbation exponents, and joint measurability of capped certificate lifetimes under adapted downward rational sections | 08:46:02 | `6186ae7f6b4c` | 17 | 822.75 | 75 | [PR #136](https://github.com/skycao/SYMH_global_Lean/pull/136) |
+| #97 | Distributional diamagnetism, weak gradient including zeros, and flat heat comparison with forcing | 09:01:40 | `9f69fe1930e0` | 9 | 731.06 | 76 | [PR #137](https://github.com/skycao/SYMH_global_Lean/pull/137) |
+| #99 | Fourier density in every finite-order test seminorm, negative norm separation, and uniform order-six test pairing | 09:18:38 | `a26e3ba2884a` | 30 | 849.88 | 76 | [PR #139](https://github.com/skycao/SYMH_global_Lean/pull/139) |
+| #88 | Canonical kernel joint C¹ through both time faces, arbitrary spatial order and joint smoothness for actual mild paths | 09:35:32 | `21826122143b` | 61 | 787.06 | 82 | [PR #140](https://github.com/skycao/SYMH_global_Lean/pull/140) |
+| #106 | Varying cutoffs and lower-cutoff power envelope, exact Gaussian moments, and joint continuous modifications with a row-increment bound | 09:52:16 | `1d652d01aada` | 41 | 801.61 | 89 | [PR #141](https://github.com/skycao/SYMH_global_Lean/pull/141) |
+| #88 | Joint kernel smoothness and both sealed scalar and curved existence and uniqueness theorems | 10:12:23 | `6ac3b132cf6f` | 10 | 720.88 | 58 | [PR #146](https://github.com/skycao/SYMH_global_Lean/pull/146) |
+
+The A-008 exports `existsUnique_isCovHeatKernel` and `existsUnique_isCovHeatKernelCurv`
+are `PROVED`. Both imported exact types and ABI hashes matched their approved entries,
+and the [independent seal audit](audits/2026-11-21-seal-covariant-heat-kernels.md)
+passed with notes. The fresh replay included both exported anchors.
+
+#112 is complete. The other rows record partial proof support and keep their campaigns open.
+For #88, joint time-space smoothness and the positive-tail classical representation remain
+for the two frozen kernel anchors. For #99, density in the finite-order test norms and varying-gauge
+multiplication are separate obligations. For #100 and #106, the actual local-event construction,
+uniform source-kernel row estimates, and pathwise initial-face limits remain in progress.
 
 ### 2026-11-20 — Mollifier class nonemptiness
 
