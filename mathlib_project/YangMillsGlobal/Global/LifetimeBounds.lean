@@ -168,4 +168,38 @@ theorem isStoppingTime_certifiedLifetime {mΩ : MeasurableSpace Ω}
   let : MeasurableSpace Ω := 𝓕 t
   exact (MeasurableSet.iInter hD).compl
 
+/-- The capped certificate lifetime is jointly measurable in any input and sample
+encoded by `Ω`, when the cap and every positive rational section are measurable. -/
+theorem measurable_certifiedLifetime {mΩ : MeasurableSpace Ω} {cap : Ω → ℝ≥0}
+    (hcap : Measurable cap)
+    (hgood : ∀ q : ℚ, 0 < q → MeasurableSet (good (Real.toNNReal (q : ℝ))))
+    (hdown : ∀ (ω : Ω) (S U : ℝ≥0), 0 < S → S ≤ U → U ≤ cap ω →
+      ω ∈ good U → ω ∈ good S) :
+    Measurable (fun ω => certifiedLifetime (cap ω) good ω) := by
+  apply measurable_of_Iio
+  intro t
+  let u (q : ℚ) : ℝ≥0 := Real.toNNReal (q : ℝ)
+  let D (q : ℚ) : Set Ω := {ω | 0 < u q → u q < t → u q ≤ cap ω ∧ ω ∈ good (u q)}
+  have hD (q : ℚ) : MeasurableSet (D q) := by
+    by_cases hq : 0 < u q ∧ u q < t
+    · have hqpos : 0 < q := by
+        exact_mod_cast (Real.toNNReal_pos.mp hq.1)
+      have hset : D q = {ω | u q ≤ cap ω} ∩ good (u q) := by
+        ext ω
+        simp [D, hq.1, hq.2]
+      rw [hset]
+      exact (measurableSet_le measurable_const hcap).inter (hgood q hqpos)
+    · have hset : D q = univ := by
+        ext ω
+        exact ⟨fun _ => trivial, fun _ h0 ht => (hq ⟨h0, ht⟩).elim⟩
+      rw [hset]
+      exact MeasurableSet.univ
+  have hset : (fun ω => certifiedLifetime (cap ω) good ω) ⁻¹' Iio t = (⋂ q, D q)ᶜ := by
+    ext ω
+    change certifiedLifetime (cap ω) good ω < t ↔ ¬ ω ∈ ⋂ q, D q
+    rw [mem_iInter, ← not_le]
+    exact not_congr (le_certifiedLifetime_iff_forall_rat (hdown ω) t)
+  rw [hset]
+  exact (MeasurableSet.iInter hD).compl
+
 end YangMillsGlobal
