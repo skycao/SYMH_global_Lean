@@ -394,46 +394,21 @@ private theorem bddAbove_timeHolderRatios_primitive {T γ : ℝ} (hT : T ≤ 1) 
       exact mul_le_mul_of_nonneg_left
         (Real.rpow_le_rpow_of_exponent_ge (sub_pos.mpr hst) (by linarith) hγ) hA
 
-private theorem norm_intervalIntegral_le_timeRegularityNorm
-    {T α : ℝ} (hT : 0 < T) (hT₁ : T ≤ 1) (hα : α ≤ 0) {f : ℝ → E} (hf : Continuous f) :
-    0 ≤ timeRegularityNorm T α f ∧
-    ∀ s t : ℝ, 0 ≤ s → s ≤ t → t ≤ T →
-      ‖∫ r in s..t, f r‖ ≤ timeRegularityNorm T α f * (t - s) ^ (1 + α) := by
-  by_cases h0 : α = 0
-  · subst α
-    simp only [timeRegularityNorm, lt_irrefl, ite_false, ite_true, add_zero, Real.rpow_one]
-    exact ⟨(norm_nonneg (f 0)).trans (norm_le_timeSupNorm hf.continuousOn ⟨le_rfl, hT.le⟩),
-      fun _ _ hs hst ht => norm_intervalIntegral_le_timeSupNorm hf hs hst ht⟩
-  · have hneg : α < 0 := lt_of_le_of_ne hα h0
-    let F : ℝ → E := fun t => ∫ r in 0..t, f r
-    have hF : Continuous F := (intervalIntegral.differentiable_integral_of_continuous hf).continuous
-    have hsup : 0 ≤ timeSupNorm T F :=
-      (norm_nonneg (F 0)).trans (norm_le_timeSupNorm hF.continuousOn ⟨le_rfl, hT.le⟩)
-    have hbdd := bddAbove_timeHolderRatios_primitive hT₁ (show 1 + α ≤ 1 by linarith) hf
-    have hseminorm : 0 ≤ timeHolderSeminorm T (1 + α) F := by
-      have hmem : ‖F T - F 0‖ / (T - 0) ^ (1 + α) ∈
-          timeIncrementRatios T (1 + α) (fun s t => ‖F t - F s‖) :=
-        ⟨0, T, le_rfl, hT, le_rfl, rfl⟩
-      exact (div_nonneg (norm_nonneg _) (Real.rpow_nonneg (sub_nonneg.mpr hT.le) _)).trans
-        (le_csSup hbdd hmem)
-    have hnorm : 0 ≤ timeHolderNorm T (1 + α) F := add_nonneg hsup hseminorm
-    rw [timeRegularityNorm, ite_eq_left hneg]
-    refine ⟨hnorm, ?_⟩
-    intro s t hs hst ht
-    rcases hst.eq_or_lt with rfl | hst
-    · rw [intervalIntegral.integral_same, norm_zero]
-      positivity
-    · rw [← timePrimitive_sub_eq_intervalIntegral hf]
-      calc
-        _ ≤ timeHolderSeminorm T (1 + α) F * (t - s) ^ (1 + α) :=
-          le_sSup_timeIncrementRatios hbdd hs hst ht
-        _ ≤ _ := mul_le_mul_of_nonneg_right
-          (le_add_of_nonneg_left hsup) (Real.rpow_nonneg (sub_nonneg.mpr hst.le) _)
+omit [CompleteSpace E] in
+private theorem timePrimitive_sub_eq_intervalIntegral_of_intervalIntegrable {T : ℝ}
+    {f : ℝ → E} (hf : IntervalIntegrable f volume 0 T) {s t : ℝ}
+    (hs : s ∈ Icc 0 T) (ht : t ∈ Icc 0 T) :
+    (∫ r in 0..t, f r) - (∫ r in 0..s, f r) = ∫ r in s..t, f r := by
+  have hsub {x : ℝ} (hx : x ∈ Icc 0 T) : IntervalIntegrable f volume 0 x := by
+    apply hf.mono_set
+    rw [uIcc_of_le hx.1, uIcc_of_le (hx.1.trans hx.2)]
+    exact Icc_subset_Icc le_rfl hx.2
+  exact intervalIntegral.integral_interval_sub_left (hsub ht) (hsub hs)
 
 omit [CompleteSpace E] in
 private theorem timeHolderNorm_primitive_le_of_integral_le
     {T γ A : ℝ} (hT : 0 < T) (hT₁ : T ≤ 1) (hγ : 0 ≤ γ) (hA : 0 ≤ A)
-    {f : ℝ → E} (hf : Continuous f)
+    {f : ℝ → E} (hf : IntervalIntegrable f volume 0 T)
     (hbound : ∀ s t : ℝ, 0 ≤ s → s ≤ t → t ≤ T → ‖∫ r in s..t, f r‖ ≤ A * (t - s) ^ γ) :
     timeHolderNorm T γ (fun t => ∫ r in 0..t, f r) ≤ 2 * A := by
   have hsup : timeSupNorm T (fun t => ∫ r in 0..t, f r) ≤ A := by
@@ -446,16 +421,112 @@ private theorem timeHolderNorm_primitive_le_of_integral_le
     apply csSup_le (timeIncrementRatios_nonempty hT)
     rintro z ⟨s, t, hs, hst, ht, rfl⟩
     dsimp only
-    rw [timePrimitive_sub_eq_intervalIntegral hf]
+    rw [timePrimitive_sub_eq_intervalIntegral_of_intervalIntegrable hf
+      ⟨hs, hst.le.trans ht⟩ ⟨hs.trans hst.le, ht⟩]
     exact (div_le_iff₀ (Real.rpow_pos_of_pos (sub_pos.mpr hst) _)).mpr (hbound s t hs hst.le ht)
   unfold timeHolderNorm
   linarith
 
-private theorem exists_timeRegularityNorm_timeCutoff_smul_le_of_continuous
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+private theorem norm_le_timeSupNorm_of_bddAbove {T : ℝ} {f : ℝ → E}
+    (hf : BddAbove ((fun t => ‖f t‖) '' Icc 0 T)) {x : ℝ} (hx : x ∈ Icc 0 T) :
+    ‖f x‖ ≤ timeSupNorm T f :=
+  le_csSup hf (mem_image_of_mem _ hx)
+
+omit [CompleteSpace E] in
+/-- Bounded increment ratios of the primitive based at zero bound the primitive itself. -/
+private theorem bddAbove_timeSup_primitive_of_bddAbove_ratios {T γ : ℝ} (hT₁ : T ≤ 1)
+    (hγ : 0 ≤ γ) {f : ℝ → E}
+    (hbdd : BddAbove (timeIncrementRatios T γ
+      (fun s t => ‖(∫ r in 0..t, f r) - ∫ r in 0..s, f r‖))) :
+    BddAbove ((fun t => ‖∫ r in 0..t, f r‖) '' Icc 0 T) := by
+  obtain ⟨S, hS⟩ := hbdd
+  refine ⟨max S 0, ?_⟩
+  rintro _ ⟨t, ht, rfl⟩
+  rcases ht.1.eq_or_lt with rfl | htpos
+  · change ‖∫ r in (0 : ℝ)..0, f r‖ ≤ max S 0
+    rw [intervalIntegral.integral_same, norm_zero]
+    exact le_max_right _ _
+  · have hmem : ‖(∫ r in 0..t, f r) - ∫ r in 0..0, f r‖ / (t - 0) ^ γ ∈
+        timeIncrementRatios T γ (fun s t => ‖(∫ r in 0..t, f r) - ∫ r in 0..s, f r‖) :=
+      ⟨0, t, le_rfl, htpos, ht.2, rfl⟩
+    have h1 := hS hmem
+    rw [intervalIntegral.integral_same, sub_zero, sub_zero] at h1
+    have hpow : 0 < t ^ γ := Real.rpow_pos_of_pos htpos _
+    have hpow1 : t ^ γ ≤ 1 := Real.rpow_le_one ht.1 (ht.2.trans hT₁) hγ
+    have h2 : ‖∫ r in 0..t, f r‖ ≤ S * t ^ γ := (div_le_iff₀ hpow).mp h1
+    change ‖∫ r in 0..t, f r‖ ≤ max S 0
+    calc ‖∫ r in 0..t, f r‖ ≤ max S 0 * t ^ γ :=
+          h2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hpow.le)
+      _ ≤ max S 0 := mul_le_of_le_one_right (le_max_right _ _) hpow1
+
+omit [CompleteSpace E] in
+/-- Primitive increments are bounded by the regularity norm of an input integrable on the
+slab whose source norm is finite. -/
+private theorem norm_intervalIntegral_le_timeRegularityNorm_of_intervalIntegrable
+    {T β : ℝ} (hT : 0 < T) (hT₁ : T ≤ 1) (hβ : β ≤ 0) (hβ₁ : -1 < β) {f : ℝ → E}
+    (hf : IntervalIntegrable f volume 0 T)
+    (hsup : β = 0 → BddAbove ((fun t => ‖f t‖) '' Icc 0 T))
+    (hratio : β < 0 → BddAbove (timeIncrementRatios T (1 + β)
+      (fun s t => ‖(∫ r in 0..t, f r) - ∫ r in 0..s, f r‖))) :
+    0 ≤ timeRegularityNorm T β f ∧
+    ∀ s t : ℝ, 0 ≤ s → s ≤ t → t ≤ T →
+      ‖∫ r in s..t, f r‖ ≤ timeRegularityNorm T β f * (t - s) ^ (1 + β) := by
+  by_cases h0 : β = 0
+  · subst β
+    have hb := hsup rfl
+    simp only [timeRegularityNorm, lt_irrefl, ite_false, ite_true, add_zero, Real.rpow_one]
+    refine ⟨(norm_nonneg (f 0)).trans (norm_le_timeSupNorm_of_bddAbove hb ⟨le_rfl, hT.le⟩),
+      fun s t hs hst ht => ?_⟩
+    rw [← abs_of_nonneg (sub_nonneg.mpr hst)]
+    apply intervalIntegral.norm_integral_le_of_norm_le_const
+    intro x hx
+    rw [uIoc_of_le hst] at hx
+    exact norm_le_timeSupNorm_of_bddAbove hb ⟨hs.trans hx.1.le, hx.2.trans ht⟩
+  · have hneg : β < 0 := lt_of_le_of_ne hβ h0
+    have hbdd := hratio hneg
+    have hFbdd := bddAbove_timeSup_primitive_of_bddAbove_ratios hT₁
+      (show 0 ≤ 1 + β by linarith) hbdd
+    have hsupF : 0 ≤ timeSupNorm T (fun t => ∫ r in 0..t, f r) :=
+      (norm_nonneg _).trans
+        (norm_le_timeSupNorm_of_bddAbove (f := fun t => ∫ r in 0..t, f r) hFbdd ⟨le_rfl, hT.le⟩)
+    have hsemi : 0 ≤ timeHolderSeminorm T (1 + β) (fun t => ∫ r in 0..t, f r) := by
+      have hmem : ‖(∫ r in 0..T, f r) - ∫ r in 0..0, f r‖ / (T - 0) ^ (1 + β) ∈
+          timeIncrementRatios T (1 + β)
+            (fun s t => ‖(∫ r in 0..t, f r) - ∫ r in 0..s, f r‖) :=
+        ⟨0, T, le_rfl, hT, le_rfl, rfl⟩
+      exact (div_nonneg (norm_nonneg _) (Real.rpow_nonneg (sub_nonneg.mpr hT.le) _)).trans
+        (le_csSup hbdd hmem)
+    have hnorm : 0 ≤ timeHolderNorm T (1 + β) (fun t => ∫ r in 0..t, f r) := by
+      unfold timeHolderNorm
+      exact add_nonneg hsupF hsemi
+    rw [timeRegularityNorm, ite_eq_left hneg]
+    refine ⟨hnorm, ?_⟩
+    intro s t hs hst ht
+    rcases hst.eq_or_lt with rfl | hst
+    · rw [intervalIntegral.integral_same, norm_zero]
+      exact mul_nonneg hnorm (Real.rpow_nonneg (sub_nonneg.mpr le_rfl) _)
+    · rw [← timePrimitive_sub_eq_intervalIntegral_of_intervalIntegrable hf
+        ⟨hs, hst.le.trans ht⟩ ⟨hs.trans hst.le, ht⟩]
+      calc
+        _ ≤ timeHolderSeminorm T (1 + β) (fun t => ∫ r in 0..t, f r) * (t - s) ^ (1 + β) :=
+          le_sSup_timeIncrementRatios hbdd hs hst ht
+        _ ≤ _ := mul_le_mul_of_nonneg_right
+          (le_add_of_nonneg_left hsupF) (Real.rpow_nonneg (sub_nonneg.mpr hst.le) _)
+
+/-- Time localization in the regularity norms of §3.4 for an input integrable on the closed
+slab whose norm of order `β` is finite: for `β = 0` the pointwise norms are bounded on the
+slab, and for `β < 0` the increment ratios of the primitive based at zero are bounded.
+Taking the dilation to be the square of the dyadic parameter gives the factor in the source. -/
+theorem exists_timeRegularityNorm_timeCutoff_smul_le_of_intervalIntegrable
     {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ)
     {α β : ℝ} (hα : -1 < α) (hαβ : α ≤ β) (hβ : β ≤ 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {scale T : ℝ} {f : ℝ → E}, 0 < scale → 0 < T → T ≤ 1 →
-      Continuous f → timeRegularityNorm T α (fun t => χ (scale * t) • f t) ≤
+      IntervalIntegrable f volume 0 T →
+      (β = 0 → BddAbove ((fun t => ‖f t‖) '' Icc 0 T)) →
+      (β < 0 → BddAbove (timeIncrementRatios T (1 + β)
+        (fun s t => ‖(∫ r in 0..t, f r) - ∫ r in 0..s, f r‖))) →
+      timeRegularityNorm T α (fun t => χ (scale * t) • f t) ≤
         C * scale ^ (α - β) * timeRegularityNorm T β f := by
   have hα₀ := hαβ.trans hβ
   by_cases h0 : α = 0
@@ -465,22 +536,26 @@ private theorem exists_timeRegularityNorm_timeCutoff_smul_le_of_continuous
     obtain ⟨C, hC⟩ := hχ.continuous.bounded_above_of_compact_support hχc
     have hC₀ := (norm_nonneg (χ 0)).trans (hC 0)
     refine ⟨C, hC₀, ?_⟩
-    intro scale T f hscale hT hT₁ hf
+    intro scale T f hscale hT hT₁ _ hsup _
+    have hb := hsup rfl
     simp only [timeRegularityNorm, lt_irrefl, ite_false, ite_true, sub_self, Real.rpow_zero,
       mul_one]
     apply timeSupNorm_le_of_bound hT.le
     intro t ht
     rw [norm_smul]
-    exact mul_le_mul (hC _) (norm_le_timeSupNorm hf.continuousOn ht) (norm_nonneg _) hC₀
+    exact mul_le_mul (hC _) (norm_le_timeSupNorm_of_bddAbove hb ht) (norm_nonneg _) hC₀
   · have hαneg := lt_of_le_of_ne hα₀ h0
-    obtain ⟨C, hC, hest⟩ := exists_norm_intervalIntegral_timeCutoff_smul_le (E := E)
-      hχ hχc (p := 1 + α) (q := 1 + β) (by linarith) (by linarith)
+    obtain ⟨C, hC, hest⟩ :=
+      exists_norm_intervalIntegral_timeCutoff_smul_le_of_intervalIntegrable (E := E)
+        hχ hχc (p := 1 + α) (q := 1 + β) (by linarith) (by linarith)
     refine ⟨2 * C, mul_nonneg zero_le_two hC, ?_⟩
-    intro scale T f hscale hT hT₁ hf
-    obtain ⟨hA, hbound⟩ := norm_intervalIntegral_le_timeRegularityNorm hT hT₁ hβ hf
+    intro scale T f hscale hT hT₁ hf hsup hratio
+    obtain ⟨hA, hbound⟩ := norm_intervalIntegral_le_timeRegularityNorm_of_intervalIntegrable
+      hT hT₁ hβ (by linarith) hf hsup hratio
     have hχscale : Continuous (fun t => χ (scale * t)) :=
       hχ.continuous.comp (continuous_const.mul continuous_id)
-    have hg : Continuous (fun t => χ (scale * t) • f t) := hχscale.smul hf
+    have hg : IntervalIntegrable (fun t => χ (scale * t) • f t) volume 0 T :=
+      hf.continuousOn_smul hχscale.continuousOn
     have h := timeHolderNorm_primitive_le_of_integral_le hT hT₁
       (show 0 ≤ 1 + α by linarith)
       (mul_nonneg (mul_nonneg hC (Real.rpow_nonneg hscale.le (1 + α - (1 + β)))) hA)
@@ -499,14 +574,16 @@ theorem exists_timeRegularityNorm_timeCutoff_smul_le
       ContinuousOn f (Icc 0 T) → timeRegularityNorm T α (fun t => χ (scale * t) • f t) ≤
         C * scale ^ (α - β) * timeRegularityNorm T β f := by
   obtain ⟨C, hC, hest⟩ :=
-    exists_timeRegularityNorm_timeCutoff_smul_le_of_continuous (E := E) hχ hχc hα hαβ hβ
+    exists_timeRegularityNorm_timeCutoff_smul_le_of_intervalIntegrable (E := E) hχ hχc hα hαβ hβ
   refine ⟨C, hC, ?_⟩
   intro scale T f hscale hT hT₁ hf
   obtain ⟨g, hg, hgf⟩ := exists_continuous_eqOn_Icc hT.le hf
   have hcut : EqOn (fun t => χ (scale * t) • g t) (fun t => χ (scale * t) • f t) (Icc 0 T) :=
     fun t ht => congrArg (χ (scale * t) • ·) (hgf ht)
   rw [← timeRegularityNorm_congr_on hcut, ← timeRegularityNorm_congr_on hgf]
-  exact hest hscale hT hT₁ hg
+  exact hest hscale hT hT₁ (hg.intervalIntegrable 0 T)
+    (fun _ => isCompact_Icc.bddAbove_image hg.continuousOn.norm)
+    (fun hneg => bddAbove_timeHolderRatios_primitive hT₁ (by linarith) hg)
 
 /-! ## The temporal product estimate -/
 
@@ -722,7 +799,10 @@ private theorem exists_timeRegularityNorm_bilinear_le_of_bddAbove
   intro T f g hT hT₁ hf hg hgBdd
   let A := timeRegularityNorm T α f
   let B := timeHolderNorm T β g
-  obtain ⟨hA, hF⟩ := norm_intervalIntegral_le_timeRegularityNorm hT hT₁ hα₀.le hf
+  obtain ⟨hA, hF⟩ := norm_intervalIntegral_le_timeRegularityNorm_of_intervalIntegrable
+    hT hT₁ hα₀.le hα (hf.intervalIntegrable 0 T)
+    (fun _ => isCompact_Icc.bddAbove_image hf.continuousOn.norm)
+    (fun hneg => bddAbove_timeHolderRatios_primitive hT₁ (by linarith) hf)
   obtain ⟨hB, hsup, hG⟩ := timeHolderNorm_bound_of_bddAbove hT hg.continuousOn hgBdd
   let P : ℝ → E := fun r => M (f r) (g r)
   have hP : Continuous P := (M.continuous.comp hf).clm_apply hg
@@ -756,7 +836,7 @@ private theorem exists_timeRegularityNorm_bilinear_le_of_bddAbove
       _ ≤ (‖M‖ * A * B / d) * (t - s) ^ p + ‖M‖ * A * B * (t - s) ^ p := add_le_add herr' hmain
       _ = _ := by dsimp [C₀]; simp only [div_eq_mul_inv]; ring
   have hnorm := timeHolderNorm_primitive_le_of_integral_le hT hT₁ hp.le
-    (mul_nonneg (mul_nonneg hC₀ hA) hB) hP hbound
+    (mul_nonneg (mul_nonneg hC₀ hA) hB) (hP.intervalIntegrable 0 T) hbound
   have hregα : timeRegularityNorm T α P = timeHolderNorm T p (fun t => ∫ r in 0..t, P r) :=
     ite_eq_left hα₀
   have hregβ : timeRegularityNorm T β g = B := by
