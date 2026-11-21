@@ -120,7 +120,8 @@ private theorem higgs_hasDerivAt_torusIntegral {I : Set ℝ} [CompactSpace I]
       hL ⟨(⟨s, interior_subset hs⟩, x), mem_univ _, rfl⟩)
     (integrable_const L) (Eventually.of_forall fun x s hs => hd s hs x)).2
 
-private theorem higgs_hasDerivAt_integral_rpow {a b q : ℝ} (hq : 1 ≤ q)
+/-- Internal time derivative of the torus integral of a real power (L6997–6999, L7023–7027). -/
+theorem hasDerivAt_torus_integral_rpow_of_contDiffOn {a b q : ℝ} (hq : 1 ≤ q)
     {f : ℝ → Torus2 → ℝ}
     (hf : ContDiffOn ℝ 1 (fun z : ℝ × (Fin 2 → ℝ) => f z.1 (torusProj z.2))
       (Ioo a b ×ˢ univ))
@@ -208,7 +209,9 @@ private theorem higgs_integral_regularized_weight_mul_partial_nonpos {f : Torus2
     exact mul_nonneg (mul_nonneg hr (Real.rpow_nonneg (hpos x).le _)) (sq_nonneg _)
   linarith
 
-private theorem higgs_integral_weight_mul_flatLap_nonpos {f : Torus2 → ℝ}
+/-- Internal nonpositivity of the torus integral of the flat Laplacian with a real power weight
+(L6997–6999, L7023–7027). -/
+theorem integral_rpow_weight_mul_flatLap_nonpos {f : Torus2 → ℝ}
     (hf : ContDiff ℝ 2 (f ∘ torusProj)) (hf₀ : ∀ x, 0 ≤ f x) {r : ℝ} (hr : 0 ≤ r) :
     (∫ x, f x ^ r * flatLap f x) ≤ 0 := by
   -- The positive shift permits differentiation of the weight where f vanishes.
@@ -282,7 +285,7 @@ theorem higgsDetLarge_hasDerivAt_integral_rpow_le (S : YMHSetting n 𝔤 V) {a b
   have hft : ContDiff ℝ 2 (f t ∘ torusProj) := hut.norm_sq ℝ
   have hf : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2))
       (Ioo a b ×ˢ univ) := (hu.of_le (m := 1) (by simp)).norm_sq ℝ
-  have hderiv := higgs_hasDerivAt_integral_rpow (q := p / 2) (by linarith) hf ht
+  have hderiv := hasDerivAt_torus_integral_rpow_of_contDiffOn (q := p / 2) (by linarith) hf ht
   have hpow (s : ℝ) (x : Torus2) : f s x ^ (p / 2) = ‖u s x‖ ^ p := by
     change (‖u s x‖ ^ 2) ^ (p / 2) = _
     rw [higgs_sq_rpow (norm_nonneg _), show 2 * (p / 2) = p by ring]
@@ -315,7 +318,7 @@ theorem higgsDetLarge_hasDerivAt_integral_rpow_le (S : YMHSetting n 𝔤 V) {a b
   have hj : Integrable (fun x => p * diss x) volume :=
     integrable_torus_of_continuous (continuous_const.mul hdiss)
   rw [integral_sub hi hj, integral_const_mul, integral_const_mul]
-  have hsign := higgs_integral_weight_mul_flatLap_nonpos hft (fun x => sq_nonneg ‖u t x‖)
+  have hsign := integral_rpow_weight_mul_flatLap_nonpos hft (fun x => sq_nonneg ‖u t x‖)
     (r := p / 2 - 1) (by linarith)
   simp_rw [hweight] at hsign
   change p / 2 * (∫ x, w x * flatLap (f t) x) - p * (∫ x, diss x) ≤ -p * (∫ x, diss x)
@@ -518,6 +521,464 @@ theorem rpow_drop_of_hasDerivAt_le_four {γ T : ℝ} (hγ : 4 ≤ γ) {F G : ℝ
     linarith
   · rw [intervalIntegral.integral_undef hi, mul_zero, sub_nonneg]
     exact Real.rpow_le_rpow (hF0 t ht) (hanti h0 ht ht.1) (by linarith)
+
+/-- Internal formula for the unnormalized torus volume used in the Hölder estimate (L7009). -/
+theorem torus_volume_univ : volume (univ : Set Torus2) = ENNReal.ofReal ((2 * Real.pi) ^ 2) := by
+  rw [show (volume : Measure Torus2) = Measure.pi (fun _ : Fin 2 =>
+    (volume : Measure (AddCircle (2 * Real.pi)))) from volume_pi, Measure.pi_univ]
+  simp only [Fin.prod_univ_two, AddCircle.measure_univ, pow_two,
+    ENNReal.ofReal_mul (by positivity : 0 ≤ 2 * Real.pi)]
+
+/-- Internal Hölder estimate on the torus used in the proof of `pr:shiggsdet_decrease`
+(L6997–6999, L7006–7009). -/
+theorem torus_integral_rpow_rpow_le {f : Torus2 → ℝ} (hf : Continuous f) (hf0 : ∀ x, 0 ≤ f x)
+    {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) :
+    (∫ x, f x ^ p) ^ (1 / p) ≤
+      ((2 * Real.pi) ^ 2) ^ (1 / p - 1 / q) * (∫ x, f x ^ q) ^ (1 / q) := by
+  have hq := hp.trans_le hpq
+  have hnorm (r : ℝ) (hr : 0 < r) :
+      eLpNorm f (ENNReal.ofReal r) volume = ENNReal.ofReal ((∫ x, f x ^ r) ^ (1 / r)) := by
+    have hmem : MemLp f (ENNReal.ofReal r) volume :=
+      hf.memLp_of_hasCompactSupport (.of_compactSpace _)
+    rw [hmem.eLpNorm_eq_integral_rpow_norm (ENNReal.ofReal_ne_zero_iff.mpr hr)
+      ENNReal.ofReal_ne_top,
+      ENNReal.toReal_ofReal hr.le, one_div]
+    simp only [Real.norm_eq_abs, abs_of_nonneg (hf0 _)]
+  have hle := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := (volume : Measure Torus2))
+    (ENNReal.ofReal_le_ofReal hpq) hf.aestronglyMeasurable
+  have hq0 : 0 ≤ ∫ x, f x ^ q := integral_nonneg fun x => Real.rpow_nonneg (hf0 x) q
+  rw [hnorm p hp, hnorm q hq, ENNReal.toReal_ofReal hp.le, ENNReal.toReal_ofReal hq.le,
+    torus_volume_univ, ENNReal.ofReal_rpow_of_pos (by positivity),
+    ← ENNReal.ofReal_mul (Real.rpow_nonneg hq0 _),
+    ENNReal.ofReal_le_ofReal_iff (mul_nonneg (Real.rpow_nonneg hq0 _) (by positivity))] at hle
+  simpa only [mul_comm] using hle
+
+/-- Internal time-smallness estimate used in the proof of `pr:shiggsdet_decrease` (L7006–7009).
+The source's `‖h₀⁺‖_{L^r} ≥ 1` threshold is not used. -/
+theorem torus_smallness_rpow_bound {f : Torus2 → ℝ} (hf : Continuous f) (hf0 : ∀ x, 0 ≤ f x)
+    {T p r : ℝ} (hT0 : 0 ≤ T) (hT1 : T ≤ 1) (hp : 2 ≤ p) (hpr : p ≤ r)
+    (hsmall : T ^ (1 / 2 - 1 / r) * (∫ x, f x ^ r) ^ (1 / r) ≤ 1) :
+    T * ((∫ x, f x ^ p) ^ (1 / p)) ^ 2 ≤ ((2 * Real.pi) ^ 2) ^ (2 * (1 / p - 1 / r)) := by
+  have hp' : 0 < p := by linarith
+  have hr : 0 < r := hp'.trans_le hpr
+  have hp0 : 0 ≤ ∫ x, f x ^ p := integral_nonneg fun x => Real.rpow_nonneg (hf0 x) p
+  have hr0 : 0 ≤ ∫ x, f x ^ r := integral_nonneg fun x => Real.rpow_nonneg (hf0 x) r
+  let N := (∫ x, f x ^ r) ^ (1 / r)
+  let C := ((2 * Real.pi) ^ 2) ^ (1 / p - 1 / r)
+  have htime : T * N ^ 2 ≤ 1 := by
+    rcases hT0.eq_or_lt with hzero | hpos
+    · simp [← hzero]
+    have hfactor : T = T ^ (2 / r) * (T ^ (1 / 2 - 1 / r)) ^ 2 := by
+      rw [← Real.rpow_mul_natCast hT0, ← Real.rpow_add hpos]
+      rw [show 2 / r + (1 / 2 - 1 / r) * (2 : ℕ) = 1 by push_cast; ring, Real.rpow_one]
+    have hsmall_sq : (T ^ (1 / 2 - 1 / r) * N) ^ 2 ≤ 1 := by
+      simpa only [one_pow] using pow_le_pow_left₀
+        (mul_nonneg (Real.rpow_nonneg hT0 _) (Real.rpow_nonneg hr0 _)) hsmall 2
+    have hTpow : T ^ (2 / r) ≤ 1 := by
+      simpa only [Real.one_rpow] using Real.rpow_le_rpow hT0 hT1
+        (div_nonneg (by norm_num) hr.le : 0 ≤ 2 / r)
+    calc
+      T * N ^ 2 = T ^ (2 / r) * (T ^ (1 / 2 - 1 / r) * N) ^ 2 := by
+        rw [mul_pow, ← mul_assoc, ← hfactor]
+      _ ≤ T ^ (2 / r) * 1 := mul_le_mul_of_nonneg_left hsmall_sq (Real.rpow_nonneg hT0 _)
+      _ ≤ 1 := by simpa only [mul_one] using hTpow
+  calc
+    T * ((∫ x, f x ^ p) ^ (1 / p)) ^ 2 ≤ T * (C * N) ^ 2 :=
+      mul_le_mul_of_nonneg_left
+        (pow_le_pow_left₀ (Real.rpow_nonneg hp0 _) (torus_integral_rpow_rpow_le hf hf0 hp' hpr) 2)
+        hT0
+    _ = C ^ 2 * (T * N ^ 2) := by rw [mul_pow]; ring
+    _ ≤ C ^ 2 := by simpa only [mul_one] using mul_le_mul_of_nonneg_left htime (sq_nonneg C)
+    _ = _ := by
+      dsimp only [C]
+      rw [← Real.rpow_mul_natCast (by positivity)]
+      congr 1
+      push_cast
+      ring
+
+/-- Internal lower bound on the reaction term by the `L^p` norm, used in the proof of
+`pr:shiggsdet_decrease` (L6997–6999). -/
+theorem torus_integral_rpow_succ_le {f : Torus2 → ℝ} (hf : Continuous f)
+    (hf0 : ∀ x, 0 ≤ f x) {p : ℝ} (hp : 0 < p) :
+    ((2 * Real.pi) ^ 2) ^ (-(2 / p)) * (∫ x, f x ^ p) ^ ((p + 2) / p) ≤
+      ∫ x, f x ^ (p + 2) := by
+  have hq : 0 < p + 2 := by linarith
+  have hp0 : 0 ≤ ∫ x, f x ^ p := integral_nonneg fun x => Real.rpow_nonneg (hf0 x) p
+  have hq0 : 0 ≤ ∫ x, f x ^ (p + 2) :=
+    integral_nonneg fun x => Real.rpow_nonneg (hf0 x) (p + 2)
+  have hvol : 0 < (2 * Real.pi) ^ 2 := by positivity
+  have hle := Real.rpow_le_rpow (Real.rpow_nonneg hp0 (1 / p))
+    (torus_integral_rpow_rpow_le hf hf0 hp (show p ≤ p + 2 by linarith)) hq.le
+  rw [← Real.rpow_mul hp0, Real.mul_rpow (Real.rpow_nonneg hvol.le _) (Real.rpow_nonneg hq0 _),
+    one_div (p + 2), Real.rpow_inv_rpow hq0 hq.ne', ← Real.rpow_mul hvol.le,
+    show 1 / p * (p + 2) = (p + 2) / p by ring,
+    show (1 / p - (p + 2)⁻¹) * (p + 2) = 2 / p by field_simp; ring] at hle
+  rw [Real.rpow_neg hvol.le, ← div_eq_inv_mul, div_le_iff₀ (Real.rpow_pos_of_pos hvol _)]
+  simpa only [mul_comm] using hle
+
+/-- Internal decrease of the `L^p` norm used in the proof of `pr:shiggsdet_decrease`
+(L6763–6775, L6996–7019). -/
+theorem higgsDetLarge_rpow_norm_drop (S : YMHSetting n 𝔤 V) {p Λ γ : ℝ} (hp : 2 ≤ p)
+    (hΛ : 0 < Λ) (hγ : 0 < γ) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (T : ℝ) (A : ℝ → Torus2 → OneFormVal 𝔤) (d : ℝ → Torus2 → 𝔤)
+      (u : ℝ → Torus2 → V), 0 ≤ T →
+      ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2))
+        (Ioo 0 T ×ˢ univ) →
+      ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+        (Ioo 0 T ×ˢ univ) →
+      (∀ t ∈ Ioo 0 T, ∀ x : Torus2, HasDerivAt (fun s => u s x)
+        (covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A t) (u t) x
+          + S.ρStar (d t x) (u t x) - ‖u t x‖ ^ 2 • u t x) t) →
+      ContinuousOn (fun s => ∫ x, ‖u s x‖ ^ p) (Icc 0 T) →
+      T * ((∫ x, ‖u 0 x‖ ^ p) ^ (1 / p)) ^ 2 ≤ Λ →
+      ∀ t ∈ Icc 0 T,
+        c * ((∫ x, ‖u 0 x‖ ^ p) ^ (1 / p)) ^ (γ + 2) * t ≤
+          ((∫ x, ‖u 0 x‖ ^ p) ^ (1 / p)) ^ γ - ((∫ x, ‖u t x‖ ^ p) ^ (1 / p)) ^ γ := by
+  have hp' : 0 < p := by linarith
+  let C := ((2 * Real.pi) ^ 2) ^ (-(2 / p))
+  have hC : 0 < C := Real.rpow_pos_of_pos (by positivity) _
+  obtain ⟨c, hc, hdrop⟩ := rpow_drop_of_hasDerivAt_le hp' (mul_pos hp' hC) hΛ hγ
+  refine ⟨c, hc, ?_⟩
+  intro T A d u hT hA hu heq hF hsmall t ht
+  let F (s : ℝ) := ∫ x, ‖u s x‖ ^ p
+  have hF0 (s : ℝ) : 0 ≤ F s := integral_nonneg fun x => Real.rpow_nonneg (norm_nonneg _) p
+  have hderiv (s : ℝ) (hs : s ∈ Ioo 0 T) :
+      ∃ D, HasDerivAt F D s ∧ D ≤ -(p * C) * F s ^ ((p + 2) / p) := by
+    obtain ⟨D, hD, hle⟩ := higgsDetLarge_hasDerivAt_integral_rpow_le S hp hA hu heq s hs
+    have hAs : ContDiff ℝ 1 (A s ∘ torusProj) :=
+      contDiff_torus_slice_of_contDiffOn_lift (hA.of_le (by simp)) hs
+    have hus : ContDiff ℝ 2 (u s ∘ torusProj) :=
+      contDiff_torus_slice_of_contDiffOn_lift (hu.of_le (by simp)) hs
+    have hnorm := (continuous_of_continuous_comp_torusProj hus.continuous).norm
+    let g (x : Torus2) := ‖u s x‖ ^ (p - 2) *
+      ∑ j : Fin 2, ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2
+    have hg : Integrable g volume := integrable_torus_of_continuous
+      ((hnorm.rpow_const (fun _ => Or.inr (sub_nonneg.mpr hp))).mul
+        (continuous_covD_ρStar_norm_sq_sum S hAs hus))
+    have hg0 : 0 ≤ ∫ x, g x := integral_nonneg fun x => by dsimp [g]; positivity
+    have hreact := integrable_torus_of_continuous
+      (hnorm.rpow_const (fun _ => Or.inr (show 0 ≤ p + 2 by linarith)))
+    change D ≤ -p * ∫ x, g x + ‖u s x‖ ^ (p + 2) at hle
+    rw [integral_add hg hreact] at hle
+    have hholder : C * F s ^ ((p + 2) / p) ≤ ∫ x, ‖u s x‖ ^ (p + 2) :=
+      torus_integral_rpow_succ_le hnorm (fun _ => norm_nonneg _) hp'
+    refine ⟨D, hD, hle.trans ?_⟩
+    calc
+      -p * ((∫ x, g x) + ∫ x, ‖u s x‖ ^ (p + 2)) ≤ -p * (C * F s ^ ((p + 2) / p)) :=
+        mul_le_mul_of_nonpos_left (hholder.trans (le_add_of_nonneg_left hg0))
+          (neg_nonpos.mpr hp'.le)
+      _ = _ := by ring
+  have hpower (s a : ℝ) : (F s ^ (1 / p)) ^ a = F s ^ (a / p) := by
+    rw [← Real.rpow_mul (hF0 s), show 1 / p * a = a / p by ring]
+  change T * (F 0 ^ (1 / p)) ^ 2 ≤ Λ at hsmall
+  rw [← Real.rpow_natCast, hpower] at hsmall
+  change c * (F 0 ^ (1 / p)) ^ (γ + 2) * t ≤ (F 0 ^ (1 / p)) ^ γ - (F t ^ (1 / p)) ^ γ
+  simpa only [hpower] using hdrop T F hT hF (fun s _ => hF0 s) hderiv hsmall t ht
+
+/-- Internal quartic decrease with the gradient dissipation retained, used in the proof of
+`e:shiggedet_decrease_L4` (L7020–7027). -/
+theorem higgsDetLarge_four_norm_drop (S : YMHSetting n 𝔤 V) {γ T : ℝ} (hγ : 4 ≤ γ)
+    (hT : 0 ≤ T) {A : ℝ → Torus2 → OneFormVal 𝔤} {d : ℝ → Torus2 → 𝔤} {u : ℝ → Torus2 → V}
+    (hA : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (heq : ∀ t ∈ Ioo 0 T, ∀ x : Torus2, HasDerivAt (fun s => u s x)
+      (covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A t) (u t) x
+        + S.ρStar (d t x) (u t x) - ‖u t x‖ ^ 2 • u t x) t)
+    (hF : ContinuousOn (fun s => ∫ x, ‖u s x‖ ^ 4) (Icc 0 T))
+    (hG : ContinuousOn (fun s => ∫ x, ‖u s x‖ ^ 2 *
+        ∑ j : Fin 2, ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2)
+      (Ioc 0 T)) :
+    ∀ t ∈ Icc 0 T,
+      γ * ((∫ x, ‖u t x‖ ^ 4) ^ (1 / 4 : ℝ)) ^ (γ - 4) *
+          (∫ s in (0 : ℝ)..t, ∫ x, ‖u s x‖ ^ 2 *
+            ∑ j : Fin 2, ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2)
+        ≤ ((∫ x, ‖u 0 x‖ ^ 4) ^ (1 / 4 : ℝ)) ^ γ - ((∫ x, ‖u t x‖ ^ 4) ^ (1 / 4 : ℝ)) ^ γ := by
+  let F (s : ℝ) := ∫ x, ‖u s x‖ ^ 4
+  let G (s : ℝ) := ∫ x, ‖u s x‖ ^ 2 *
+    ∑ j : Fin 2, ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2
+  have hF0 (s : ℝ) : 0 ≤ F s := integral_nonneg fun _ => by positivity
+  have hG0 (s : ℝ) : 0 ≤ G s := integral_nonneg fun _ => by positivity
+  have hpower (s a : ℝ) : (F s ^ (1 / 4 : ℝ)) ^ a = F s ^ (a / 4) := by
+    rw [← Real.rpow_mul (hF0 s), show 1 / 4 * a = a / 4 by ring]
+  intro t ht
+  change γ * (F t ^ (1 / 4 : ℝ)) ^ (γ - 4) * (∫ s in (0 : ℝ)..t, G s) ≤
+    (F 0 ^ (1 / 4 : ℝ)) ^ γ - (F t ^ (1 / 4 : ℝ)) ^ γ
+  simpa only [hpower] using rpow_drop_of_hasDerivAt_le_four hγ hT hF (fun s _ => hF0 s)
+    hG (fun s _ => hG0 s) (higgsDetLarge_hasDerivAt_integral_pow_four_le S hA hu heq) t ht
+
+/-- Internal `L^p` contraction for finite `p ≥ 2`, used in the proof of
+`lemma:shiggsdet-L-infty` (L7033–7035). -/
+theorem higgsDetLarge_integral_rpow_le_initial (S : YMHSetting n 𝔤 V) {p T : ℝ} (hp : 2 ≤ p)
+    {A : ℝ → Torus2 → OneFormVal 𝔤} {d : ℝ → Torus2 → 𝔤} {u : ℝ → Torus2 → V}
+    (hA : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (heq : ∀ t ∈ Ioo 0 T, ∀ x : Torus2, HasDerivAt (fun s => u s x)
+      (covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A t) (u t) x
+        + S.ρStar (d t x) (u t x) - ‖u t x‖ ^ 2 • u t x) t)
+    (hF : ContinuousOn (fun s => ∫ x, ‖u s x‖ ^ p) (Icc 0 T)) :
+    ∀ t ∈ Icc 0 T, ∫ x, ‖u t x‖ ^ p ≤ ∫ x, ‖u 0 x‖ ^ p := by
+  have hanti := antitoneOn_Icc_of_hasDerivAt_nonpos hF (by
+    intro s hs
+    obtain ⟨D, hD, hle⟩ := higgsDetLarge_hasDerivAt_integral_rpow_le S hp hA hu heq s hs
+    have hp0 : 0 ≤ p := by linarith
+    exact ⟨D, hD, hle.trans (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hp0)
+      (integral_nonneg fun _ => by positivity))⟩)
+  intro t ht
+  exact hanti ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1
+
+/-- Internal pointwise Kato inequality used in the proof of `lemma:shiggsdet-L-infty` (L7043).
+At a zero of the field, the norm has a local minimum along the coordinate line. -/
+theorem abs_torusPartial_norm_le_norm_covD (S : YMHSetting n 𝔤 V) {A : Torus2 → OneFormVal 𝔤}
+    {u : Torus2 → V} (hu : ContDiff ℝ 1 (u ∘ torusProj)) (x : Torus2) (j : Fin 2) :
+    |torusPartial j (fun y => ‖u y‖) x| ≤
+      ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) A j u x‖ := by
+  by_cases hx : u x = 0
+  · have hmin : IsLocalMin (fun t : ℝ =>
+        ‖u (x + Pi.single j (t : AddCircle (2 * Real.pi)))‖) 0 := by
+      apply Eventually.of_forall
+      intro t
+      simp [hx]
+    rw [torusPartial, hmin.deriv_eq_zero, abs_zero]
+    exact norm_nonneg _
+  obtain ⟨y, rfl⟩ := torusProj_surjective x
+  let v := u (torusProj y)
+  have hv : 0 < ‖v‖ := norm_pos_iff.mpr hx
+  have hd := hu.differentiable (by simp) y
+  have hnorm := hd.hasFDerivAt.norm_sq.sqrt (show ‖v‖ ^ 2 ≠ 0 by positivity)
+  simp only [Real.sqrt_sq_eq_abs, abs_norm] at hnorm
+  change HasFDerivAt ((fun z => ‖u z‖) ∘ torusProj) _ y at hnorm
+  have hpartial :
+      torusPartial j (fun z => ‖u z‖) (torusProj y) =
+        inner ℝ v (torusPartial j u (torusProj y)) / ‖v‖ := by
+    rw [torusPartial_torusProj hnorm.differentiableAt j, hnorm.fderiv, torusPartial_torusProj hd j]
+    simp only [two_nsmul, smul_apply, smul_eq_mul, add_apply,
+      ContinuousLinearMap.comp_apply, innerSL_apply_apply, ← two_mul]
+    change (1 / (2 * ‖v‖)) * (2 * inner ℝ v _) = _
+    rw [one_div, ← div_eq_inv_mul, mul_div_mul_left _ _ (by norm_num : (2 : ℝ) ≠ 0)]
+  have hzero : inner ℝ v (S.ρStar (A (torusProj y) j) v) = 0 := by
+    linarith only [S.inner_rhoStar_left (A (torusProj y) j) v v,
+      real_inner_comm (S.ρStar (A (torusProj y) j) v) v]
+  have hinner : inner ℝ v (covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) A j u (torusProj y)) =
+      inner ℝ v (torusPartial j u (torusProj y)) := by
+    rw [covD, inner_add_right]
+    change _ + inner ℝ v (S.ρStar (A (torusProj y) j) v) = _
+    rw [hzero, add_zero]
+  rw [hpartial, ← hinner, abs_div, abs_of_nonneg hv.le, div_le_iff₀ hv, mul_comm]
+  exact abs_real_inner_le_norm _ _
+
+/-- Internal integrated gradient bound from the quadratic dissipation inequality, used in the
+proof of `lemma:shiggsdet-L-infty` (L7036–7038, L7045). -/
+theorem higgsDetLarge_integral_gradient_sq_le (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 ≤ T)
+    {A : ℝ → Torus2 → OneFormVal 𝔤} {d : ℝ → Torus2 → 𝔤} {u : ℝ → Torus2 → V}
+    (hA : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (heq : ∀ t ∈ Ioo 0 T, ∀ x : Torus2, HasDerivAt (fun s => u s x)
+      (covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A t) (u t) x
+        + S.ρStar (d t x) (u t x) - ‖u t x‖ ^ 2 • u t x) t)
+    (hF : ContinuousOn (fun s => ∫ x, ‖u s x‖ ^ 2) (Icc 0 T))
+    (hG : ContinuousOn (fun s => ∫ x,
+        ∑ j : Fin 2, ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2)
+      (Ioc 0 T)) :
+    ∀ t ∈ Icc 0 T,
+      (∫ s in (0 : ℝ)..t, ∫ x,
+          ∑ j : Fin 2, ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2)
+        ≤ 1 / 2 * ∫ x, ‖u 0 x‖ ^ 2 := by
+  let F (s : ℝ) := 2 * ∫ x, ‖u s x‖ ^ 2
+  let G (s : ℝ) := ∫ x, ∑ j : Fin 2,
+    ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2
+  have hFc : ContinuousOn F (Icc 0 T) := continuousOn_const.mul hF
+  have hF0 (s : ℝ) : 0 ≤ F s := mul_nonneg (by norm_num) (integral_nonneg fun _ => by positivity)
+  have hG0 (s : ℝ) : 0 ≤ G s := integral_nonneg fun _ => by positivity
+  have hderiv (s : ℝ) (hs : s ∈ Ioo 0 T) : ∃ D, HasDerivAt F D s ∧ D ≤ -4 * G s := by
+    obtain ⟨D, hD, hle⟩ :=
+      higgsDetLarge_hasDerivAt_integral_rpow_le S (p := 2) le_rfl hA hu heq s hs
+    have hAs : ContDiff ℝ 1 (A s ∘ torusProj) :=
+      contDiff_torus_slice_of_contDiffOn_lift (hA.of_le (by simp)) hs
+    have hus : ContDiff ℝ 2 (u s ∘ torusProj) :=
+      contDiff_torus_slice_of_contDiffOn_lift (hu.of_le (by simp)) hs
+    have hg := integrable_torus_of_continuous (continuous_covD_ρStar_norm_sq_sum S hAs hus)
+    have hreact : Integrable (fun x => ‖u s x‖ ^ 4) volume := integrable_torus_of_continuous
+      ((continuous_of_continuous_comp_torusProj hus.continuous).norm.pow 4)
+    simp only [show (2 : ℝ) = ↑(2 : ℕ) from rfl, Real.rpow_natCast] at hD
+    simp only [sub_self, Real.rpow_zero, one_mul,
+      show (2 : ℝ) + 2 = ↑(4 : ℕ) by norm_num, Real.rpow_natCast] at hle
+    rw [integral_add hg hreact] at hle
+    have hreact0 : 0 ≤ ∫ x, ‖u s x‖ ^ 4 := integral_nonneg fun _ => by positivity
+    refine ⟨2 * D, hD.const_mul 2, ?_⟩
+    dsimp only [G]
+    linarith only [hle, hreact0]
+  intro t ht
+  have hdrop := rpow_drop_of_hasDerivAt_le_four (γ := 4) le_rfl hT hFc (fun s _ => hF0 s)
+    hG (fun s _ => hG0 s) hderiv t ht
+  norm_num only [sub_self, zero_div, Real.rpow_zero, mul_one, div_self (by norm_num : (4 : ℝ) ≠ 0),
+    Real.rpow_one] at hdrop
+  change (∫ s in (0 : ℝ)..t, G s) ≤ _
+  have ht0 : 0 ≤ ∫ x, ‖u t x‖ ^ 2 := integral_nonneg fun _ => by positivity
+  dsimp only [F] at hdrop
+  linarith only [hdrop, ht0]
+
+/-- Internal integrability criterion for a dissipation bounded by the negative energy derivative
+(L7023–7027, L7036–7045). -/
+private theorem intervalIntegrable_of_dissipation {c T : ℝ} {F G : ℝ → ℝ} (hc : 0 < c)
+    (hT : 0 ≤ T) (hF : ContinuousOn F (Icc 0 T)) (hG : ContinuousOn G (Ioc 0 T))
+    (hG0 : ∀ s, 0 ≤ G s)
+    (hderiv : ∀ s ∈ Ioo 0 T, ∃ D, HasDerivAt F D s ∧ D ≤ -c * G s) :
+    ∀ t ∈ Icc 0 T, IntervalIntegrable G volume 0 t := by
+  have hbound (s : ℝ) (hs : s ∈ Ioo 0 T) :
+      HasDerivAt (fun r => -F r / c) (-deriv F s / c) s ∧ G s ≤ -deriv F s / c := by
+    obtain ⟨D, hD, hle⟩ := hderiv s hs
+    rw [hD.deriv]
+    refine ⟨hD.neg.div_const c, (le_div_iff₀ hc).2 ?_⟩
+    linarith only [hle]
+  have hmajorant : IntegrableOn (fun s => -deriv F s / c) (Ioc 0 T) :=
+    intervalIntegral.integrableOn_deriv_of_nonneg (hF.neg.div_const c)
+      (fun s hs => (hbound s hs).1) (fun s hs => (hG0 s).trans (hbound s hs).2)
+  have hi : IntervalIntegrable G volume 0 T := by
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hT]
+    refine hmajorant.mono' (hG.aestronglyMeasurable measurableSet_Ioc) ?_
+    refine ae_restrict_of_ae_eq_of_ae_restrict Ioo_ae_eq_Ioc ?_
+    exact (ae_restrict_mem measurableSet_Ioo).mono fun s hs => by
+      simpa only [Real.norm_of_nonneg (hG0 s)] using (hbound s hs).2
+  intro t ht
+  apply hi.mono_set
+  simpa only [uIcc_of_le ht.1, uIcc_of_le hT] using
+    (Icc_subset_Icc_right ht.2 : Icc (0 : ℝ) t ⊆ Icc 0 T)
+
+/-- Internal integrability of the quartic dissipation up to the initial time (L7023–7027). -/
+theorem higgsDetLarge_intervalIntegrable_dissipation_four (S : YMHSetting n 𝔤 V) {T : ℝ}
+    (hT : 0 ≤ T) {A : ℝ → Torus2 → OneFormVal 𝔤} {d : ℝ → Torus2 → 𝔤} {u : ℝ → Torus2 → V}
+    (hA : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (heq : ∀ t ∈ Ioo 0 T, ∀ x : Torus2, HasDerivAt (fun s => u s x)
+      (covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A t) (u t) x
+        + S.ρStar (d t x) (u t x) - ‖u t x‖ ^ 2 • u t x) t)
+    (hF : ContinuousOn (fun s => ∫ x, ‖u s x‖ ^ 4) (Icc 0 T))
+    (hG : ContinuousOn (fun s => ∫ x, ‖u s x‖ ^ 2 *
+        ∑ j : Fin 2, ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2)
+      (Ioc 0 T)) :
+    ∀ t ∈ Icc 0 T, IntervalIntegrable (fun s => ∫ x, ‖u s x‖ ^ 2 *
+        ∑ j : Fin 2, ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2)
+      volume 0 t := by
+  refine intervalIntegrable_of_dissipation (c := 4) (by norm_num) hT hF hG ?_ ?_
+  · exact fun _ => integral_nonneg fun _ => by positivity
+  · exact higgsDetLarge_hasDerivAt_integral_pow_four_le S hA hu heq
+
+/-- Internal integrability of the quadratic dissipation up to the initial time (L7036–7045). -/
+theorem higgsDetLarge_intervalIntegrable_dissipation_two (S : YMHSetting n 𝔤 V) {T : ℝ}
+    (hT : 0 ≤ T) {A : ℝ → Torus2 → OneFormVal 𝔤} {d : ℝ → Torus2 → 𝔤} {u : ℝ → Torus2 → V}
+    (hA : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (heq : ∀ t ∈ Ioo 0 T, ∀ x : Torus2, HasDerivAt (fun s => u s x)
+      (covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A t) (u t) x
+        + S.ρStar (d t x) (u t x) - ‖u t x‖ ^ 2 • u t x) t)
+    (hF : ContinuousOn (fun s => ∫ x, ‖u s x‖ ^ 2) (Icc 0 T))
+    (hG : ContinuousOn (fun s => ∫ x,
+        ∑ j : Fin 2, ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2)
+      (Ioc 0 T)) :
+    ∀ t ∈ Icc 0 T, IntervalIntegrable (fun s => ∫ x,
+        ∑ j : Fin 2, ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A s) j (u s) x‖ ^ 2)
+      volume 0 t := by
+  refine intervalIntegrable_of_dissipation (c := 2) (by norm_num) hT hF hG ?_ ?_
+  · exact fun _ => integral_nonneg fun _ => by positivity
+  intro s hs
+  obtain ⟨D, hD, hle⟩ :=
+    higgsDetLarge_hasDerivAt_integral_rpow_le S (p := 2) le_rfl hA hu heq s hs
+  have hAs : ContDiff ℝ 1 (A s ∘ torusProj) :=
+    contDiff_torus_slice_of_contDiffOn_lift (hA.of_le (by simp)) hs
+  have hus : ContDiff ℝ 2 (u s ∘ torusProj) :=
+    contDiff_torus_slice_of_contDiffOn_lift (hu.of_le (by simp)) hs
+  have hg := integrable_torus_of_continuous (continuous_covD_ρStar_norm_sq_sum S hAs hus)
+  have hreact : Integrable (fun x => ‖u s x‖ ^ 4) volume := integrable_torus_of_continuous
+    ((continuous_of_continuous_comp_torusProj hus.continuous).norm.pow 4)
+  simp only [show (2 : ℝ) = ↑(2 : ℕ) from rfl, Real.rpow_natCast] at hD
+  simp only [sub_self, Real.rpow_zero, one_mul,
+    show (2 : ℝ) + 2 = ↑(4 : ℕ) by norm_num, Real.rpow_natCast] at hle
+  rw [integral_add hg hreact] at hle
+  have hreact0 : 0 ≤ ∫ x, ‖u s x‖ ^ 4 := integral_nonneg fun _ => by positivity
+  exact ⟨D, hD, by linarith only [hle, hreact0]⟩
+
+/-- Internal pointwise comparison from high power integrals on the torus. -/
+private theorem torus_le_iSup_of_integral_pow_le {f g : Torus2 → ℝ}
+    (hf : Continuous f) (hg : Continuous g) (hf₀ : ∀ x, 0 ≤ f x) (hg₀ : ∀ x, 0 ≤ g x)
+    (hpow : ∀ p : ℕ, 2 ≤ p → (∫ x, f x ^ p) ≤ ∫ x, g x ^ p) :
+    ∀ x, f x ≤ ⨆ y, g y := by
+  let M := ⨆ y, g y
+  have hgM (y : Torus2) : g y ≤ M := le_ciSup (isCompact_range hg).bddAbove y
+  intro x
+  change f x ≤ M
+  by_contra! hx
+  obtain ⟨a, hMa, hax⟩ := exists_between hx
+  have hM₀ : 0 ≤ M := (hg₀ x).trans (hgM x)
+  have ha : 0 < a := hM₀.trans_lt hMa
+  let U : Set Torus2 := {y | a < f y}
+  have hU : IsOpen U := isOpen_lt continuous_const hf
+  have hUfin := measure_ne_top (volume : Measure Torus2) U
+  have hUpos : 0 < (volume : Measure Torus2).real U :=
+    ENNReal.toReal_pos (hU.measure_pos volume ⟨x, hax⟩).ne' hUfin
+  have hscaled (p : ℕ) (hp : 2 ≤ p) :
+      (volume : Measure Torus2).real U ≤ (volume : Measure Torus2).real univ * (M / a) ^ p := by
+    have hfp := integrable_torus_of_continuous (hf.pow p)
+    have hgp := integrable_torus_of_continuous (hg.pow p)
+    have hbound : (volume : Measure Torus2).real U * a ^ p ≤
+        (volume : Measure Torus2).real univ * M ^ p := calc
+      _ ≤ ∫ y in U, f y ^ p := by
+        simpa only [smul_eq_mul] using
+          setIntegral_ge_of_const_le hU.measurableSet hUfin
+            (fun y hy => pow_le_pow_left₀ ha.le (le_of_lt (show a < f y from hy)) p)
+            hfp.integrableOn
+      _ ≤ ∫ y, f y ^ p :=
+        setIntegral_le_integral hfp (Eventually.of_forall fun y => pow_nonneg (hf₀ y) p)
+      _ ≤ ∫ y, g y ^ p := hpow p hp
+      _ ≤ (volume : Measure Torus2).real univ * M ^ p := by
+        have hupper : (∫ y, g y ^ p) ≤ ∫ _y : Torus2, M ^ p :=
+          integral_mono hgp (integrable_const _) fun y => pow_le_pow_left₀ (hg₀ y) (hgM y) p
+        simpa only [integral_const, smul_eq_mul] using hupper
+    have hdiv := (le_div_iff₀ (pow_pos ha p)).2 hbound
+    simpa only [mul_div_assoc, ← div_pow] using hdiv
+  have hlimit : Tendsto (fun p : ℕ => (volume : Measure Torus2).real univ * (M / a) ^ p)
+      atTop (𝓝 0) := by
+    simpa only [mul_zero] using
+      (tendsto_pow_atTop_nhds_zero_of_lt_one
+        (div_nonneg hM₀ ha.le) ((div_lt_one ha).2 hMa)).const_mul
+        ((volume : Measure Torus2).real univ)
+  exact (not_le_of_gt hUpos) (le_of_tendsto_of_tendsto tendsto_const_nhds hlimit
+    ((eventually_ge_atTop 2).mono fun p hp => hscaled p hp))
+
+/-- Internal pointwise supremum contraction for the large Higgs field (L7033–7035). -/
+theorem higgsDetLarge_norm_le_iSup_initial (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 ≤ T)
+    {A : ℝ → Torus2 → OneFormVal 𝔤} {d : ℝ → Torus2 → 𝔤} {u : ℝ → Torus2 → V}
+    (hA : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (heq : ∀ t ∈ Ioo 0 T, ∀ x : Torus2, HasDerivAt (fun s => u s x)
+      (covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A t) (u t) x
+        + S.ρStar (d t x) (u t x) - ‖u t x‖ ^ 2 • u t x) t)
+    (hc : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Icc 0 T ×ˢ univ)) :
+    ∀ t ∈ Icc 0 T, ∀ x : Torus2, ‖u t x‖ ≤ ⨆ y : Torus2, ‖u 0 y‖ := by
+  have hslice (s : ℝ) (hs : s ∈ Icc (0 : ℝ) T) : Continuous (fun x => ‖u s x‖) :=
+    ((continuous_torus_slab_of_continuousOn_lift hc).comp
+      (continuous_const.prodMk continuous_id : Continuous (fun x : Torus2 =>
+        ((⟨s, hs⟩ : Icc (0 : ℝ) T), x)))).norm
+  intro t ht
+  refine torus_le_iSup_of_integral_pow_le (hslice t ht) (hslice 0 ⟨le_rfl, hT⟩)
+    (fun _ => norm_nonneg _) (fun _ => norm_nonneg _) ?_
+  intro p hp
+  have hp' : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp
+  simpa only [Real.rpow_natCast] using
+    higgsDetLarge_integral_rpow_le_initial S hp' hA hu heq
+      (continuousOn_torus_integral_norm_rpow (by positivity) hc) t ht
 
 end YangMillsGlobal
 
