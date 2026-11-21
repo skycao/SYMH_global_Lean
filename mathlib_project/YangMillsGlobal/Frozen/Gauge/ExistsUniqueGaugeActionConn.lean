@@ -26,7 +26,7 @@ theorem existsUnique_isGaugeActionConn (S : YMHSetting n 𝔤 V) {κ : ℝ} {g :
     (hA : A ∈ negHolderSpace (-κ)) :
     ∃! B : TestDual (OneFormVal 𝔤), IsGaugeActionConn S κ g A B :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.existsUnique_isGaugeActionConn S hg hA
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

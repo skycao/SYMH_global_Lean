@@ -19,6 +19,8 @@ public import YangMillsGlobal.Frozen.Analysis.TestDual
 public import YangMillsGlobal.Frozen.Analysis.TestFunctions
 public import YangMillsGlobal.Frozen.Analysis.TrigCos
 public import YangMillsGlobal.Frozen.Analysis.TrigSin
+public import YangMillsGlobal.Frozen.Gauge.ExistsUniqueGaugeActionConn
+public import YangMillsGlobal.Frozen.Gauge.ExistsUniqueGaugeActionHiggs
 public import YangMillsGlobal.Frozen.Gauge.GaugeMatrix
 public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionConn
 public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionHiggs
@@ -29,6 +31,10 @@ public import YangMillsGlobal.Frozen.Heat.CovLap
 public import YangMillsGlobal.Frozen.Heat.CovLapCurv
 public import YangMillsGlobal.Frozen.Heat.CovLapOneForm
 public import YangMillsGlobal.Frozen.Heat.CurvAct
+public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernel
+public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernelCurv
+public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
+public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagationCurv
 public import YangMillsGlobal.Frozen.Heat.IsClassicalSolOn
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
@@ -40,6 +46,7 @@ public import YangMillsGlobal.Frozen.Initial.CovDOneForm
 public import YangMillsGlobal.Frozen.Initial.CovHolderNorm
 public import YangMillsGlobal.Frozen.Initial.CovHolderNormCurv
 public import YangMillsGlobal.Frozen.Initial.CovHolderNormOf
+public import YangMillsGlobal.Frozen.Initial.ExistsUniqueSmoothYMFlowFrom
 public import YangMillsGlobal.Frozen.Initial.InitialClass
 public import YangMillsGlobal.Frozen.Initial.IsInitialClassFlow
 public import YangMillsGlobal.Frozen.Initial.IsSmoothYMFlowFrom
@@ -134,18 +141,17 @@ Phase 2 layer 4a (A-006) under `Frozen/Analysis/` and `Frozen/Gauge/`: `holderNo
 
 Phase 2 layer 4b (A-007) under `Frozen/Gauge/`: the gauge action `IsSmoothGaugeActionConn`
 (smooth, matrix picture), `IsGaugeActionConn`, `IsGaugeActionHiggs` (actions of 𝒢_{1−κ} on
-𝒞^{−κ}_x fields as continuous extensions). Their ∃! theorems
-(`existsUnique_isGaugeActionConn_v1`, `existsUnique_isGaugeActionHiggs_v1`) are `DRAFT_SORRY`
-and are not imported here.
+𝒞^{−κ}_x fields as continuous extensions). Both existence and uniqueness theorems
+are sealed and exported.
 
 Phase 2 heat layer (A-008) under `Frozen/Heat/`: the operators `covLap` (Δ_A), `covLapOneForm`,
 `curvAct`, `covLapCurv` (Δ_A + 2F_A on one-forms); the predicates `IsClassicalSolOn`,
 `IsFundamentalSolOn`, `IsPropagationFrom`; the covariant heat kernels `IsCovHeatKernel` (𝔭_B),
 `IsCovHeatKernelCurv` (𝔮_B) and propagators `IsCovHeatPropagation` (e^{sΔ_A}),
-`IsCovHeatPropagationCurv` (e^{sΔ^F_A}). Their existence-and-uniqueness theorems
-(`existsUnique_isCovHeatKernel_v1`, `existsUnique_isCovHeatKernelCurv_v1`,
-`existsUnique_isCovHeatPropagation_v1`, `existsUnique_isCovHeatPropagationCurv_v1`) are
-`DRAFT_SORRY` and are not imported here.
+`IsCovHeatPropagationCurv` (e^{sΔ^F_A}). The kernel existence and uniqueness theorems
+`existsUnique_isCovHeatKernel` and `existsUnique_isCovHeatKernelCurv` are sealed.
+The rough propagation existence and uniqueness theorems
+`existsUnique_isCovHeatPropagation` and `existsUnique_isCovHeatPropagationCurv` are sealed.
 
 Phase 2 initial-class layer (A-009) under `Frozen/Initial/`: the Yang–Mills flow from rough data
 `IsYMFlowFrom`, the flow part of ℐ_T `IsInitialClassFlow`, the covariant Hölder norms
@@ -154,8 +160,8 @@ Phase 2 initial-class layer (A-009) under `Frozen/Initial/`: the Yang–Mills fl
 `DRAFT_SORRY` and is not imported here.
 
 Stream A's last layer (A-010) under `Frozen/Initial/`: the Yang–Mills gradient flow from smooth
-initial data `IsSmoothYMFlowFrom` (B⁺ = Ψ(A⁺), smooth on [0, ∞) × 𝕋²). Its existence-and-uniqueness
-theorem (`existsUnique_isSmoothYMFlowFrom_v1`) is `DRAFT_SORRY` and is not imported here.
+initial data `IsSmoothYMFlowFrom` (B⁺ = Ψ(A⁺), smooth on [0, ∞) × 𝕋²). Its existence and uniqueness
+theorem `existsUnique_isSmoothYMFlowFrom` is sealed.
 
 Stream D (A-011) under `Frozen/InvNorm/`: the gauge-invariant Hölder norm ‖·‖_{cov,−κ}
 (`covDTwoForm`, `IsGaugeInvNormWitness`, `gaugeInvNormOf`, `gaugeInvNorm`). Its well-definedness

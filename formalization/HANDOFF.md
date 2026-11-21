@@ -1,6 +1,6 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-20 (Codex orchestrator, Penn cluster). Read together with
+Updated: 2026-11-21 (Codex orchestrator, Penn cluster). Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator: Codex, designated by Sky Cao in the session on 2026-11-20.**
@@ -29,7 +29,11 @@ landing gate, taking account of approvals, audits, and downstream dependencies.
 Keep proof and review capacity close to fully used with independent work that is
 ready to start. After each worker handoff or landing, check the available worker
 and build capacity and the live issue assignments. Respect the machine's Lean
-process limit and keep the landing queue moving.
+process limit. While a landing gate is active, keep monitoring until the result
+is known, verify the tested head against current main, and land it promptly
+under the standing authorization. Check GitHub periodically for collaborator
+comments and PRs. Use available Claude or Codex workers on independent ready
+proof or review work within the machine limits.
 
 The root proof map and source extraction tasks are tracked in [#57](https://github.com/skycao/SYMH_global_Lean/issues/57).
 All fourteen source extraction issues are closed. The last packet, [#60](https://github.com/skycao/SYMH_global_Lean/issues/60#issuecomment-7049838208),
@@ -60,7 +64,10 @@ has its energy identity and proof providers in [PR #113](https://github.com/skyc
 [PR #114](https://github.com/skycao/SYMH_global_Lean/pull/114) seals
 `timeScale2_eq` and `timeScale_pos` together. The first uses compact-interval
 smooth uniqueness from #48. The second uses the energy bound for every witness.
-Wenhao is assigned #43, #44, #91 and #94. Check the live assignee fields before claiming a batch.
+Wenhao's smooth-data flow provider landed in [PR #144](https://github.com/skycao/SYMH_global_Lean/pull/144).
+The combined import was repaired in [PR #149](https://github.com/skycao/SYMH_global_Lean/pull/149),
+and [PR #142](https://github.com/skycao/SYMH_global_Lean/pull/142) seals A-010 and completes #43.
+Wenhao is assigned #44, #91 and #94. Check the live assignee fields before claiming a batch.
 
 The smooth uniqueness batch [#48](https://github.com/skycao/SYMH_global_Lean/issues/48) is complete.
 The circle kernel [#72](https://github.com/skycao/SYMH_global_Lean/issues/72), periodic C¹ space
@@ -79,6 +86,38 @@ The flat heat evolution and Duhamel batch is [#90](https://github.com/skycao/SYM
 The covariant-kernel existence batch is [#88](https://github.com/skycao/SYMH_global_Lean/issues/88).
 Its argument is planned in
 [proofs-covariant-heat-kernels.md](source-notes/proofs-covariant-heat-kernels.md).
+
+The current proof batches and gate reports are recorded in [PROGRESS.md](PROGRESS.md).
+The stopped Wiener law is complete through [PR #119](https://github.com/skycao/SYMH_global_Lean/pull/119).
+The actual positive-gap evolution has a continuous spatial kernel with uniqueness and
+composition through [PR #133](https://github.com/skycao/SYMH_global_Lean/pull/133).
+Joint kernel `C¹` and joint mild solution smoothness on closed slabs are on main through
+[PR #140](https://github.com/skycao/SYMH_global_Lean/pull/140). Both A-008 covariant kernel
+existence and uniqueness theorems are sealed through
+[PR #146](https://github.com/skycao/SYMH_global_Lean/pull/146), which extends the actual
+kernel to joint smoothness on the full approved positive-gap domain. The two rough-data
+propagators are sealed in [#89](https://github.com/skycao/SYMH_global_Lean/issues/89).
+They use the prescribed little negative Hölder data and prove uniqueness in the frozen
+class on every positive slab.
+The #99 Fourier coefficient and smooth-test decay estimates are available through
+[PR #132](https://github.com/skycao/SYMH_global_Lean/pull/132), and finite-order Fourier density,
+norm separation, and uniformly bounded test pairing are available through
+[PR #139](https://github.com/skycao/SYMH_global_Lean/pull/139).
+The little negative Hölder completion and both approved A-007 gauge actions are
+available through [PR #147](https://github.com/skycao/SYMH_global_Lean/pull/147),
+which completes [#99](https://github.com/skycao/SYMH_global_Lean/issues/99).
+The distributional diamagnetism and flat heat comparison with forcing are on main through
+[PR #137](https://github.com/skycao/SYMH_global_Lean/pull/137). The fixed-input lifetime
+criterion is available through [PR #130](https://github.com/skycao/SYMH_global_Lean/pull/130).
+The admissible restart timescale and joint measurability of capped certificate lifetimes
+are available through [PR #136](https://github.com/skycao/SYMH_global_Lean/pull/136).
+The cylindrical integral interfaces, initial-face L² limits and continuous versions are
+available through [PR #129](https://github.com/skycao/SYMH_global_Lean/pull/129) and
+[PR #134](https://github.com/skycao/SYMH_global_Lean/pull/134). Varying cutoffs, Gaussian
+moments, and simultaneous continuous modifications under a row-increment bound are on main
+through [PR #141](https://github.com/skycao/SYMH_global_Lean/pull/141).
+The [campaign index](https://github.com/skycao/SYMH_global_Lean/issues/96) and
+the live pull requests give the current work and landing queue.
 
 ## Session 11 (2026-11-19): proof tasks for the Yang–Mills gradient flow
 

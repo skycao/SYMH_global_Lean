@@ -42,7 +42,7 @@ theorem existsUnique_isCovHeatPropagationCurv (S : YMHSetting n 𝔤 V) {κ T : 
         IsCovHeatPropagationCurv S S.bracket κ T B u₀ u' →
         ∀ t ∈ Set.Ioc 0 T, u t = u' t :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.existsUnique_isCovHeatPropagationCurv S hκ hκ' hT hB hBcont hF hDF hu₀
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

@@ -30,7 +30,7 @@ theorem existsUnique_isCovHeatKernelCurv (S : YMHSetting n 𝔤 V) {T : ℝ}
         ∀ (s : ℝ) (y : Torus2) (t : ℝ) (x : Torus2), 0 < s → s < t → t ≤ T →
           q s y t x = q' s y t x :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.existsUnique_isCovHeatKernelCurv S hT hB
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

@@ -31,7 +31,7 @@ theorem existsUnique_isCovHeatKernel (S : YMHSetting n 𝔤 V) {T : ℝ}
         ∀ (s : ℝ) (y : Torus2) (t : ℝ) (x : Torus2), 0 < s → s < t → t ≤ T →
           p s y t x = p' s y t x :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.existsUnique_isCovHeatKernel S hT hB
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

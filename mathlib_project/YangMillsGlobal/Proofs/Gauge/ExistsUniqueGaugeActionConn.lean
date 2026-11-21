@@ -1,11 +1,12 @@
 module
 
 public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionConn
+import YangMillsGlobal.Gauge.ConnectionActionLimit
 
 /-!
 # Provider for the frozen anchor `existsUnique_isGaugeActionConn_v1`
 
-This module will prove `YangMillsGlobal.Proofs.existsUnique_isGaugeActionConn`, the exact
+This module proves `YangMillsGlobal.Proofs.existsUnique_isGaugeActionConn`, the exact
 statement of the frozen anchor `YangMillsGlobal.existsUnique_isGaugeActionConn`
 (`YangMillsGlobal/Frozen/Gauge/ExistsUniqueGaugeActionConn.lean`, source
 `intro:eq-gauge-transform`, L1073–1075).
@@ -17,6 +18,17 @@ anchor may import this module or mention its export.
 public section
 
 namespace YangMillsGlobal.Proofs
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The action of a Hölder gauge on a little negative Hölder connection is well defined. -/
+theorem existsUnique_isGaugeActionConn (S : YMHSetting n 𝔤 V) {κ : ℝ} {g : Torus2 → S.G}
+    {A : TestDual (OneFormVal 𝔤)} (hg : IsHolderGauge S (1 - κ) g)
+    (hA : A ∈ negHolderSpace (-κ)) :
+    ∃! B : TestDual (OneFormVal 𝔤), IsGaugeActionConn S κ g A B :=
+  existsUnique_isGaugeActionConn_of_multiplier S hg hA
 
 end YangMillsGlobal.Proofs
 
