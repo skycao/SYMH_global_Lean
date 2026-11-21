@@ -1,6 +1,6 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-20 (Codex orchestrator, Penn cluster). Read together with
+Updated: 2026-11-21 (Codex orchestrator, Penn cluster). Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator: Codex, designated by Sky Cao in the session on 2026-11-20.**
@@ -83,6 +83,20 @@ The flat heat evolution and Duhamel batch is [#90](https://github.com/skycao/SYM
 The covariant-kernel existence batch is [#88](https://github.com/skycao/SYMH_global_Lean/issues/88).
 Its argument is planned in
 [proofs-covariant-heat-kernels.md](source-notes/proofs-covariant-heat-kernels.md).
+
+The current proof batches and gate reports are recorded in [PROGRESS.md](PROGRESS.md).
+The stopped Wiener law is complete through [PR #119](https://github.com/skycao/SYMH_global_Lean/pull/119).
+The actual positive-gap evolution has a continuous spatial kernel with uniqueness and
+composition through [PR #133](https://github.com/skycao/SYMH_global_Lean/pull/133).
+The next #88 step is joint regularity in the two time variables and both spatial variables.
+The #99 Fourier coefficient and smooth-test decay estimates are available through
+[PR #132](https://github.com/skycao/SYMH_global_Lean/pull/132). The fixed-input lifetime
+criterion is available through [PR #130](https://github.com/skycao/SYMH_global_Lean/pull/130).
+The cylindrical integral interfaces, initial-face L² limits and continuous versions are
+available through [PR #129](https://github.com/skycao/SYMH_global_Lean/pull/129) and
+[PR #134](https://github.com/skycao/SYMH_global_Lean/pull/134).
+The [campaign index](https://github.com/skycao/SYMH_global_Lean/issues/96) and
+the live pull requests give the current work and landing queue.
 
 ## Session 11 (2026-11-19): proof tasks for the Yang–Mills gradient flow
 
