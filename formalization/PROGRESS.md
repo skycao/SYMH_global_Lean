@@ -9,7 +9,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.gronwall` (`gronwall_v1`) | `lemma:gronwall` | SEALED (2026-11-10) | **PROVED** (two-key: seal audit PASS + full fresh kernel replay OK) | seal audit 2026-11-10 (`audits/2026-11-10-seal-gronwall.md`) |
 | `YangMillsGlobal.supermartingale_Z_bound` (`supermartingale_Z_bound_v1`) | `prelim:lem-Z-supermartingale-bound` | SEALED (2026-11-11) | **PROVED** (two-key: seal audit PASS + full fresh kernel replay OK) | seal audit 2026-11-11 (`audits/2026-11-11-seal-supermartingale-Z.md`) |
 | `YangMillsGlobal.existsUnique_isGaugeActionConn` (`existsUnique_isGaugeActionConn_v1`) | `intro:eq-gauge-transform`, L1073–1075 | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-14 (`audits/2026-11-14-preapproval-layer4b.md`) |
-| `YangMillsGlobal.existsUnique_isGaugeActionHiggs` (`existsUnique_isGaugeActionHiggs_v1`) | L15678–15682 | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-14 (`audits/2026-11-14-preapproval-layer4b.md`) |
+| `YangMillsGlobal.existsUnique_isGaugeActionHiggs` (`existsUnique_isGaugeActionHiggs_v1`) | L15678–15682 | SEALED (2026-11-21) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-21-seal-higgs-gauge-action.md) |
 | `YangMillsGlobal.existsUnique_isCovHeatKernel` (`existsUnique_isCovHeatKernel_v1`) | `kernel:def-kernels`, L1440–1465 (𝔭_B) | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-16 (`audits/2026-11-16-preapproval-heat-layer.md`) |
 | `YangMillsGlobal.existsUnique_isCovHeatKernelCurv` (`existsUnique_isCovHeatKernelCurv_v1`) | `kernel:def-kernels`, L1440–1465 (𝔮_B) | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-16 (`audits/2026-11-16-preapproval-heat-layer.md`) |
 | `YangMillsGlobal.existsUnique_isCovHeatPropagation` (`existsUnique_isCovHeatPropagation_v1`) | `notation:linear-propagation`, L6229–6243 (e^{sΔ_A}) | SEALED (2026-11-21) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-21-seal-rough-heat-propagation.md) |
@@ -64,8 +64,9 @@ replay passed (details below); merged in PR #10 (`8386976`).
 Layer 4b (approval A-007, pre-approval audit `audits/2026-11-14-preapproval-layer4b.md`), frozen
 2026-11-16 under `Frozen/Gauge/`: `IsSmoothGaugeActionConn` (L1068–1072),
 `IsGaugeActionConn` (L1068–1075), `IsGaugeActionHiggs` (L1071, L15678–15682), whole-file SEALED
-definition anchors; the two ∃! theorems above are `DRAFT_SORRY`, with empty quarantined providers
-`Proofs/Gauge/ExistsUniqueGaugeActionConn.lean`, `Proofs/Gauge/ExistsUniqueGaugeActionHiggs.lean`.
+definition anchors. The Higgs ∃! theorem is sealed with its exact provider under
+`Proofs/Gauge/ExistsUniqueGaugeActionHiggs.lean`. The connection ∃! theorem remains
+`DRAFT_SORRY`, with its quarantined provider `Proofs/Gauge/ExistsUniqueGaugeActionConn.lean`.
 
 Heat layer (design items 6, 10; approval A-008, pre-approval audit
 `audits/2026-11-16-preapproval-heat-layer.md`), frozen 2026-11-16 under `Frozen/Heat/`:
@@ -192,6 +193,11 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 ## Integration log
 
 ### 2026-11-21 — Parallel Lean proof batches (UTC)
+
+The little negative Hölder completion and the Higgs gauge-action seal landed in
+[PR #147](https://github.com/skycao/SYMH_global_Lean/pull/147). The action extends the
+given compact matrix-group representation and converges along every pair of
+smooth gauge and Higgs approximations in the approved norms.
 
 The two approved rough-data propagators are sealed in [#89](https://github.com/skycao/SYMH_global_Lean/issues/89).
 They give existence and uniqueness with the frozen trace, positive-time equation and weighted

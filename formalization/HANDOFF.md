@@ -103,6 +103,9 @@ The #99 Fourier coefficient and smooth-test decay estimates are available throug
 [PR #132](https://github.com/skycao/SYMH_global_Lean/pull/132), and finite-order Fourier density,
 norm separation, and uniformly bounded test pairing are available through
 [PR #139](https://github.com/skycao/SYMH_global_Lean/pull/139).
+The little negative Hölder completion and the approved A-007 Higgs gauge action
+are available through [PR #147](https://github.com/skycao/SYMH_global_Lean/pull/147).
+The connection action remains in [#99](https://github.com/skycao/SYMH_global_Lean/issues/99).
 The distributional diamagnetism and flat heat comparison with forcing are on main through
 [PR #137](https://github.com/skycao/SYMH_global_Lean/pull/137). The fixed-input lifetime
 criterion is available through [PR #130](https://github.com/skycao/SYMH_global_Lean/pull/130).
