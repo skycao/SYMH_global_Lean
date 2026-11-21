@@ -430,6 +430,123 @@ theorem integral_rpow_weighted_norm_sq_covHeat_identity
     ring
   rwa [hint] at h
 
+/-! ### Divergence forcing: the unweighted inequality (4103) -/
+
+omit [FiniteDimensional ℝ E] in
+/-- Pointwise Young inequality `-2 ⟨v, w⟩ ≤ |v|² + |w|²`. -/
+private theorem covMono_neg_two_inner_le (v w : E) :
+    -(2 * inner ℝ v w) ≤ ‖v‖ ^ 2 + ‖w‖ ^ 2 := by
+  have h := norm_add_sq_real v w
+  have h0 := sq_nonneg ‖v + w‖
+  linarith only [h, h0]
+
+/-- The flat Laplacian of the constant weight `1` vanishes. -/
+private theorem covMono_flatLap_one (x : Torus2) :
+    flatLap (fun _ : Torus2 => (1 : ℝ)) x = 0 := by
+  simp [flatLap, torusPartial]
+
+/-- Spatial absorption step of (4103). For a skew-adjoint action and `G = Σⱼ ∇_{A,j} Hⱼ`,
+covariant integration by parts and pointwise Young give
+`2 ∫ ⟨u, G⟩ ≤ ∫ Σⱼ |∇_{A,j} u|² + ∫ Σⱼ |Hⱼ|²`. -/
+theorem two_integral_inner_sum_covD_le
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {A : Torus2 → OneFormVal 𝔨} {u : Torus2 → E} {H : Fin 2 → Torus2 → E}
+    (hA : ContDiff ℝ 1 (A ∘ torusProj)) (hu : ContDiff ℝ 1 (u ∘ torusProj))
+    (hH : ∀ j, ContDiff ℝ 1 (H j ∘ torusProj)) :
+    2 * ∫ x, inner ℝ (u x) (∑ j : Fin 2, covD act A j (H j) x) ≤
+      (∫ x, ∑ j : Fin 2, ‖covD act A j u x‖ ^ 2) + ∫ x, ∑ j : Fin 2, ‖H j x‖ ^ 2 := by
+  have hCov {w : Torus2 → E} (hw : ContDiff ℝ 1 (w ∘ torusProj)) (j : Fin 2) :
+      Continuous (covD act A j w) :=
+    continuous_of_continuous_comp_torusProj
+      (contDiff_covD_comp_torusProj act (m := 0) (hA.of_le (by norm_num))
+        (by rwa [zero_add]) j).continuous
+  have huc := continuous_of_continuous_comp_torusProj hu.continuous
+  have hHc (j : Fin 2) := continuous_of_continuous_comp_torusProj (hH j).continuous
+  have hcross : Continuous (fun x => ∑ j : Fin 2, inner ℝ (covD act A j u x) (H j x)) :=
+    continuous_finsetSum _ fun j _ => (hCov hu j).inner (hHc j)
+  have hgrad : Continuous (fun x => ∑ j : Fin 2, ‖covD act A j u x‖ ^ 2) :=
+    continuous_finsetSum _ fun j _ => (hCov hu j).norm.pow 2
+  have hsrc : Continuous (fun x => ∑ j : Fin 2, ‖H j x‖ ^ 2) :=
+    continuous_finsetSum _ fun j _ => (hHc j).norm.pow 2
+  -- Covariant integration by parts, one direction at a time.
+  have hibp : ∫ x, inner ℝ (u x) (∑ j : Fin 2, covD act A j (H j) x) =
+      -∫ x, ∑ j : Fin 2, inner ℝ (covD act A j u x) (H j x) := by
+    simp only [inner_sum]
+    rw [integral_finsetSum _ fun j _ => covMono_integrable (huc.inner (hCov (hH j) j)),
+      integral_finsetSum _ fun j _ => covMono_integrable ((hCov hu j).inner (hHc j)),
+      ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun j _ => by
+      rw [integral_inner_covD_eq_neg_of_skew act hact hA hu (hH j) j, neg_neg]
+  -- Young pointwise, then integrate.
+  have hmono : ∫ x, -(2 * ∑ j : Fin 2, inner ℝ (covD act A j u x) (H j x)) ≤
+      ∫ x, ((∑ j : Fin 2, ‖covD act A j u x‖ ^ 2) + ∑ j : Fin 2, ‖H j x‖ ^ 2) :=
+    integral_mono (covMono_integrable (hcross.const_mul 2).neg)
+      (covMono_integrable (hgrad.add hsrc)) fun x => by
+        simp only [Fin.sum_univ_two]
+        linarith only [covMono_neg_two_inner_le (covD act A 0 u x) (H 0 x),
+          covMono_neg_two_inner_le (covD act A 1 u x) (H 1 x)]
+  rw [integral_neg, integral_const_mul,
+    integral_add (covMono_integrable hgrad) (covMono_integrable hsrc)] at hmono
+  rw [hibp]
+  linarith only [hmono]
+
+/-- **(4103), `p = 2`, on a slab `[a, b]`.** Internal helper. It takes the calculus hypotheses
+of `integral_weighted_norm_sq_covHeat_identity` with `K ≡ 1`, and the forcing
+`G = Σⱼ ∇_{B,j} Hⱼ` substituted into the equation. Extra hypotheses on `H`: `Hⱼ` and
+`∇_{B,j} Hⱼ` are jointly continuous on `[a, b] × 𝕋²`, and `Hⱼ(t)` has a `C¹` lift for
+`t ∈ (a, b)`. Then
+`∫ |u(b)|² + ∫ₐᵇ ∫ Σⱼ |∇_{B,j} u|² ≤ ∫ |u(a)|² + ∫ₐᵇ ∫ Σⱼ |Hⱼ|²`. -/
+theorem integral_norm_sq_covHeat_divergence_le
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {a b : ℝ} (hab : a ≤ b)
+    {B : ℝ → Torus2 → OneFormVal 𝔨} {u ut : ℝ → Torus2 → E} {H : Fin 2 → ℝ → Torus2 → E}
+    (huc : Continuous (fun q : Icc a b × Torus2 => u q.1 q.2))
+    (hutc : Continuous (fun q : Icc a b × Torus2 => ut q.1 q.2))
+    (hHc : ∀ j : Fin 2, Continuous (fun q : Icc a b × Torus2 => H j q.1 q.2))
+    (hDHc : ∀ j : Fin 2,
+      Continuous (fun q : Icc a b × Torus2 => covD act (B q.1) j (H j q.1) q.2))
+    (hDc : ∀ j : Fin 2,
+      Continuous (fun q : Icc a b × Torus2 => covD act (B q.1) j (u q.1) q.2))
+    (hud : ∀ t ∈ Ioo a b, ∀ x, HasDerivAt (fun s => u s x) (ut t x) t)
+    (hBs : ∀ t ∈ Ioo a b, ContDiff ℝ 1 (B t ∘ torusProj))
+    (hus : ∀ t ∈ Ioo a b, ContDiff ℝ 2 (u t ∘ torusProj))
+    (hHs : ∀ t ∈ Ioo a b, ∀ j : Fin 2, ContDiff ℝ 1 (H j t ∘ torusProj))
+    (hueq : ∀ t ∈ Ioo a b, ∀ x,
+      ut t x = covLap act (B t) (u t) x + ∑ j : Fin 2, covD act (B t) j (H j t) x) :
+    (∫ x, ‖u b x‖ ^ 2) +
+        ∫ t in a..b, ∫ x, ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2 ≤
+      (∫ x, ‖u a x‖ ^ 2) + ∫ t in a..b, ∫ x, ∑ j : Fin 2, ‖H j t x‖ ^ 2 := by
+  let G : ℝ → Torus2 → E := fun t x => ∑ j : Fin 2, covD act (B t) j (H j t) x
+  have hGc : Continuous (fun q : Icc a b × Torus2 => G q.1 q.2) :=
+    continuous_finsetSum _ fun j _ => hDHc j
+  have hid := integral_weighted_norm_sq_covHeat_identity act hact hab
+    (K := fun _ _ => 1) (Kt := fun _ _ => 0) (G := G) continuous_const continuous_const
+    huc hutc hGc hDc (fun t _ _ => hasDerivAt_const t 1) hud hBs hus
+    (fun _ _ => contDiff_const) (fun _ _ x => by rw [covMono_flatLap_one, neg_zero]) hueq
+  simp only [one_mul] at hid
+  let : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
+  have hiI {f : ℝ → ℝ} (hf : ContinuousOn f (Icc a b)) : IntervalIntegrable f volume a b :=
+    (hf.mono (uIcc_of_le hab).subset).intervalIntegrable
+  have hD := covMono_continuous_integral
+    (f := fun t x => ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2)
+    (continuous_finsetSum _ fun j _ => (hDc j).norm.pow 2)
+  have hF := covMono_continuous_integral (f := fun t x => inner ℝ (u t x) (G t x))
+    (huc.inner hGc)
+  have hN := covMono_continuous_integral (f := fun t x => ∑ j : Fin 2, ‖H j t x‖ ^ 2)
+    (continuous_finsetSum _ fun j _ => (hHc j).norm.pow 2)
+  have hle : (2 * ∫ t in a..b, ∫ x, inner ℝ (u t x) (G t x)) ≤
+      (∫ t in a..b, ∫ x, ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2) +
+        ∫ t in a..b, ∫ x, ∑ j : Fin 2, ‖H j t x‖ ^ 2 := by
+    rw [← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_add (hiI hD) (hiI hN)]
+    exact intervalIntegral.integral_mono_on_of_le_Ioo hab ((hiI hF).const_mul 2)
+      ((hiI hD).add (hiI hN)) fun t ht =>
+        two_integral_inner_sum_covD_le act hact (hBs t ht) ((hus t ht).of_le one_le_two)
+          (fun j => hHs t ht j)
+  linarith only [hid, hle]
+
 end YangMillsGlobal
 
 end
