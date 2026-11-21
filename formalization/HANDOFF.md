@@ -29,7 +29,11 @@ landing gate, taking account of approvals, audits, and downstream dependencies.
 Keep proof and review capacity close to fully used with independent work that is
 ready to start. After each worker handoff or landing, check the available worker
 and build capacity and the live issue assignments. Respect the machine's Lean
-process limit and keep the landing queue moving.
+process limit. While a landing gate is active, keep monitoring until the result
+is known, verify the tested head against current main, and land it promptly
+under the standing authorization. Check GitHub periodically for collaborator
+comments and PRs. Use available Claude or Codex workers on independent ready
+proof or review work within the machine limits.
 
 The root proof map and source extraction tasks are tracked in [#57](https://github.com/skycao/SYMH_global_Lean/issues/57).
 All fourteen source extraction issues are closed. The last packet, [#60](https://github.com/skycao/SYMH_global_Lean/issues/60#issuecomment-7049838208),
