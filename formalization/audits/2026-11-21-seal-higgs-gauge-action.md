@@ -12,4 +12,4 @@ The independent seal review `606e8c12-b5ed-4a7d-acc6-855426a9254b` required the 
 
 The frozen theorem prefix, suffix, ABI, definition closure, and A-007 approval match the existing frozen version. The manifest marks this theorem `SEALED`, its module is exported by the root, and the reviewed dependency graph carries the new digest. The provider's import closure contains only completed dependencies. The frozen guard, reviewed graph check, focused build, and both exact theorem and provider probes passed. All 40 exact probes reported only `propext`, `Classical.choice`, and `Quot.sound`.
 
-[PR #147](https://github.com/skycao/SYMH_global_Lean/pull/147) records the exact types and full landing gate. The connection gauge action remains in [#99](https://github.com/skycao/SYMH_global_Lean/issues/99).
+[PR #147](https://github.com/skycao/SYMH_global_Lean/pull/147) records the exact types and full landing gate. The [combined seal audit](2026-11-21-seal-connection-gauge-action.md) records the final manifest of the batch.
