@@ -29,6 +29,8 @@ public import YangMillsGlobal.Frozen.Heat.CovLap
 public import YangMillsGlobal.Frozen.Heat.CovLapCurv
 public import YangMillsGlobal.Frozen.Heat.CovLapOneForm
 public import YangMillsGlobal.Frozen.Heat.CurvAct
+public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernel
+public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Heat.IsClassicalSolOn
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
@@ -142,10 +144,9 @@ Phase 2 heat layer (A-008) under `Frozen/Heat/`: the operators `covLap` (Δ_A), 
 `curvAct`, `covLapCurv` (Δ_A + 2F_A on one-forms); the predicates `IsClassicalSolOn`,
 `IsFundamentalSolOn`, `IsPropagationFrom`; the covariant heat kernels `IsCovHeatKernel` (𝔭_B),
 `IsCovHeatKernelCurv` (𝔮_B) and propagators `IsCovHeatPropagation` (e^{sΔ_A}),
-`IsCovHeatPropagationCurv` (e^{sΔ^F_A}). Their existence-and-uniqueness theorems
-(`existsUnique_isCovHeatKernel_v1`, `existsUnique_isCovHeatKernelCurv_v1`,
-`existsUnique_isCovHeatPropagation_v1`, `existsUnique_isCovHeatPropagationCurv_v1`) are
-`DRAFT_SORRY` and are not imported here.
+`IsCovHeatPropagationCurv` (e^{sΔ^F_A}). The kernel existence and uniqueness theorems
+`existsUnique_isCovHeatKernel` and `existsUnique_isCovHeatKernelCurv` are sealed.
+The rough propagation existence and uniqueness theorems remain `DRAFT_SORRY`.
 
 Phase 2 initial-class layer (A-009) under `Frozen/Initial/`: the Yang–Mills flow from rough data
 `IsYMFlowFrom`, the flow part of ℐ_T `IsInitialClassFlow`, the covariant Hölder norms
