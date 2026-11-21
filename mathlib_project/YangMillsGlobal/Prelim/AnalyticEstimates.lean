@@ -3,11 +3,13 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Order.ProjIcc
 
 /-! # Temporal regularity estimates
@@ -23,9 +25,85 @@ open MeasureTheory Set
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
+/-- Integration by parts of a continuously differentiable real factor against an interval
+integrable Banach-valued input, written with the primitive of the input based at the left
+endpoint. Fubini exchanges the two integrals over the triangle `a < t ≤ u ≤ b`. -/
+theorem intervalIntegral_smul_eq_sub_intervalIntegral_deriv_smul_primitive
+    {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) {f : ℝ → E} {a b : ℝ}
+    (hf : IntervalIntegrable f volume a b) (hab : a ≤ b) :
+    ∫ t in a..b, χ t • f t =
+      χ b • (∫ t in a..b, f t) - ∫ t in a..b, deriv χ t • ∫ s in a..t, f s := by
+  have hfi : IntegrableOn f (Ioc a b) :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mp hf
+  have hfIcc : IntegrableOn f (Icc a b) :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mp hf
+  have hdχ : Continuous (deriv χ) := hχ.continuous_deriv_one
+  have hgi : IntegrableOn (deriv χ) (Ioc a b) :=
+    hdχ.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  have hFTC (t : ℝ) : ∫ u in t..b, deriv χ u = χ b - χ t :=
+    intervalIntegral.integral_deriv_eq_sub' χ rfl (fun x _ => hχ.differentiable_one x)
+      hdχ.continuousOn
+  let H : ℝ × ℝ → E := {p | p.2 ≤ p.1}.indicator (fun p => deriv χ p.1 • f p.2)
+  have hH : Integrable (Function.uncurry fun u t => H (u, t))
+      ((volume.restrict (Ioc a b)).prod (volume.restrict (Ioc a b))) :=
+    (hgi.smul_prod hfi).indicator (measurableSet_le measurable_snd measurable_fst)
+  have hswap := integral_integral_swap hH
+  have h1 : ∀ u ∈ Ioc a b, ∫ t in Ioc a b, H (u, t) = deriv χ u • ∫ t in a..u, f t := by
+    intro u hu
+    have hfun : (fun t => H (u, t)) = (Iic u).indicator (fun t => deriv χ u • f t) := by
+      ext t
+      simp [H, Set.indicator_apply]
+    have hset : Ioc a b ∩ Iic u = Ioc a u := by
+      ext x
+      simp only [mem_inter_iff, mem_Ioc, mem_Iic]
+      constructor
+      · rintro ⟨⟨h₁, _⟩, h₂⟩
+        exact ⟨h₁, h₂⟩
+      · rintro ⟨h₁, h₂⟩
+        exact ⟨⟨h₁, h₂.trans hu.2⟩, h₂⟩
+    rw [hfun, setIntegral_indicator measurableSet_Iic, hset, integral_smul,
+      intervalIntegral.integral_of_le hu.1.le]
+  have h2 : ∀ t ∈ Ioc a b, ∫ u in Ioc a b, H (u, t) = (χ b - χ t) • f t := by
+    intro t ht
+    have hfun : (fun u => H (u, t)) = (Ici t).indicator (fun u => deriv χ u • f t) := by
+      ext u
+      simp [H, Set.indicator_apply]
+    have hset : Ioc a b ∩ Ici t = Icc t b := by
+      ext u
+      simp only [mem_inter_iff, mem_Ioc, mem_Ici, mem_Icc]
+      constructor
+      · rintro ⟨⟨_, h⟩, h'⟩
+        exact ⟨h', h⟩
+      · rintro ⟨h', h⟩
+        exact ⟨⟨ht.1.trans_le h', h⟩, h'⟩
+    rw [hfun, setIntegral_indicator measurableSet_Ici, hset, integral_smul_const,
+      integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le ht.2, hFTC]
+  have hL : ∫ u in Ioc a b, ∫ t in Ioc a b, H (u, t) =
+      ∫ u in Ioc a b, deriv χ u • ∫ t in a..u, f t :=
+    setIntegral_congr_fun measurableSet_Ioc fun u hu => h1 u hu
+  have hR : ∫ t in Ioc a b, ∫ u in Ioc a b, H (u, t) =
+      ∫ t in Ioc a b, (χ b - χ t) • f t :=
+    setIntegral_congr_fun measurableSet_Ioc fun t ht => h2 t ht
+  have hkey : ∫ t in Ioc a b, (χ b - χ t) • f t =
+      ∫ u in Ioc a b, deriv χ u • ∫ t in a..u, f t :=
+    hR.symm.trans (hswap.symm.trans hL)
+  have hconst : IntegrableOn (fun t => χ b • f t) (Ioc a b) :=
+    (hfIcc.continuousOn_smul continuousOn_const isCompact_Icc).mono_set Ioc_subset_Icc_self
+  have hdiff : IntegrableOn (fun t => (χ b - χ t) • f t) (Ioc a b) :=
+    (hfIcc.continuousOn_smul (continuousOn_const.sub hχ.continuous.continuousOn)
+      isCompact_Icc).mono_set Ioc_subset_Icc_self
+  have hsplit : ∫ t in Ioc a b, χ t • f t =
+      ∫ t in Ioc a b, (χ b • f t - (χ b - χ t) • f t) := by
+    congr 1
+    funext t
+    rw [sub_smul, sub_sub_cancel]
+  rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hab,
+    intervalIntegral.integral_of_le hab, hsplit, integral_sub hconst hdiff, integral_smul, hkey]
+
 private theorem norm_intervalIntegral_cutoff_le_of_bound
-    {f : ℝ → E} (hf : Continuous f) {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ)
-    {R K scale a b q A : ℝ} (hK : 0 ≤ K) (hscale : 0 < scale) (hA : 0 ≤ A)
+    {f : ℝ → E} {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ)
+    {R K scale a b q A : ℝ} (hf : IntervalIntegrable f volume a b)
+    (hK : 0 ≤ K) (hscale : 0 < scale) (hA : 0 ≤ A)
     (hq : 0 ≤ q) (hab : a ≤ b) (hlen : scale * (b - a) ≤ R)
     (hχ₀ : ∀ x, ‖χ x‖ ≤ K) (hχ₁ : ∀ x, ‖deriv χ x‖ ≤ K)
     (hF : ∀ x ∈ Icc a b, ‖∫ r in a..x, f r‖ ≤ A * (x - a) ^ q) :
@@ -38,15 +116,11 @@ private theorem norm_intervalIntegral_cutoff_le_of_bound
     have hx := (hχ.differentiable_one.differentiableAt (x := scale * x)).hasDerivAt
     simpa [χScale, dχScale, Function.comp_def, mul_comm] using
       hx.comp x ((hasDerivAt_id x).const_mul scale)
-  have hFderiv : ∀ x, HasDerivAt F (f x) x := fun x =>
-    intervalIntegral.integral_hasDerivAt_right (hf.intervalIntegrable _ _)
-      hf.aestronglyMeasurable.stronglyMeasurableAtFilter hf.continuousAt
-  have hdχScale : Continuous dχScale := continuous_const.mul
-    (hχ.continuous_deriv_one.comp (continuous_const.mul continuous_id))
-  have hibp := intervalIntegral.integral_smul_deriv_eq_deriv_smul
-    (a := a) (b := b) (fun x _ => hD x) (fun x _ => hFderiv x)
-    (hdχScale.intervalIntegrable a b) (hf.intervalIntegrable a b)
-  have hFzero : F a = 0 := by simp [F]
+  have hscaleMap : ContDiff ℝ 1 (fun x : ℝ => scale * x) :=
+    (contDiff_const : ContDiff ℝ 1 (fun _ : ℝ => scale)).mul contDiff_id
+  have hχScale : ContDiff ℝ 1 χScale := hχ.comp hscaleMap
+  have hdχScale : deriv χScale = dχScale := funext fun x => (hD x).deriv
+  have hibp := intervalIntegral_smul_eq_sub_intervalIntegral_deriv_smul_primitive hχScale hf hab
   have hdiff : 0 ≤ b - a := sub_nonneg.mpr hab
   have hsize : 0 ≤ A * (b - a) ^ q := mul_nonneg hA (Real.rpow_nonneg hdiff _)
   have hFb : ‖F b‖ ≤ A * (b - a) ^ q := hF b ⟨hab, le_rfl⟩
@@ -73,7 +147,7 @@ private theorem norm_intervalIntegral_cutoff_le_of_bound
             mul_le_mul_of_nonneg_right hlen (mul_nonneg hK hsize)
           _ = _ := by ring
   change ‖∫ r in a..b, χScale r • f r‖ ≤ _
-  rw [hibp, hFzero, smul_zero, sub_zero]
+  rw [hibp, hdχScale]
   calc
     _ ≤ ‖χScale b • F b‖ + ‖∫ x in a..b, dχScale x • F x‖ := norm_sub_le _ _
     _ ≤ _ := by
@@ -81,13 +155,15 @@ private theorem norm_intervalIntegral_cutoff_le_of_bound
         _ ≤ K * (A * (b - a) ^ q) + R * K * (A * (b - a) ^ q) := add_le_add hterm hint
         _ = _ := by ring
 
-/-- Time localization of primitive increments. Integration by parts takes place on the part of
+/-- Time localization of primitive increments for an interval integrable input.
+Integration by parts takes place on the part of
 `[s,t]` where the rescaled profile can be nonzero. The bound is uniform in the time horizon and
 the dilation, and permits equal exponents or a Lipschitz input primitive. -/
-theorem exists_norm_intervalIntegral_timeCutoff_smul_le
+theorem exists_norm_intervalIntegral_timeCutoff_smul_le_of_intervalIntegrable
     {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ)
     {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {scale T A : ℝ} {f : ℝ → E}, 0 < scale → 0 ≤ A → Continuous f →
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {scale T A : ℝ} {f : ℝ → E}, 0 < scale → 0 ≤ A →
+      IntervalIntegrable f volume 0 T →
       (∀ s t : ℝ, 0 ≤ s → s ≤ t → t ≤ T → ‖∫ r in s..t, f r‖ ≤ A * (t - s) ^ q) →
       ∀ s t : ℝ, 0 ≤ s → s ≤ t → t ≤ T →
         ‖∫ r in s..t, χ (scale * r) • f r‖ ≤ C * scale ^ (p - q) * A * (t - s) ^ p := by
@@ -108,7 +184,15 @@ theorem exists_norm_intervalIntegral_timeCutoff_smul_le
   refine ⟨(K + R * K) * R ^ (q - p), mul_nonneg hcoeff (Real.rpow_nonneg hR.le _), ?_⟩
   intro scale T A f hscale hA hf hF s t hs hst ht
   let g : ℝ → E := fun x => χ (scale * x) • f x
-  have hg : Continuous g := (hχ.continuous.comp (continuous_const.mul continuous_id)).smul hf
+  have hfsub {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ T) :
+      IntervalIntegrable f volume a b := by
+    apply hf.mono_set
+    rw [uIcc_of_le hab, uIcc_of_le (ha.trans (hab.trans hb))]
+    exact Icc_subset_Icc ha hb
+  have hg {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ T) :
+      IntervalIntegrable g volume a b :=
+    (hfsub ha hab hb).continuousOn_smul
+      (hχ.continuous.comp (continuous_const.mul continuous_id)).continuousOn
   have hzero {a b : ℝ} (hab : a ≤ b) (ha : R / scale ≤ a) : ∫ x in a..b, g x = 0 := by
     rw [intervalIntegral.integral_of_le hab]
     apply setIntegral_eq_zero_of_forall_eq_zero
@@ -127,7 +211,7 @@ theorem exists_norm_intervalIntegral_timeCutoff_smul_le
       by_cases htc : t ≤ R / scale
       · simp [b, min_eq_left htc]
       · rw [← intervalIntegral.integral_add_adjacent_intervals
-          (hg.intervalIntegrable s b) (hg.intervalIntegrable b t),
+          (hg hs hsb (hbt.trans ht)) (hg (hs.trans hsb) hbt ht),
           hzero hbt (by simp [b, min_eq_right (le_of_not_ge htc)]), add_zero]
     have hlen : b - s ≤ R / scale := (sub_le_self _ hs).trans hbc
     have hlen' : scale * (b - s) ≤ R := by
@@ -143,7 +227,8 @@ theorem exists_norm_intervalIntegral_timeCutoff_smul_le
     rw [hrestrict]
     calc
       _ ≤ (K + R * K) * A * (b - s) ^ q :=
-        norm_intervalIntegral_cutoff_le_of_bound hf hχ hK hscale hA (hp.le.trans hpq)
+        norm_intervalIntegral_cutoff_le_of_bound hχ (hfsub hs hsb (hbt.trans ht)) hK hscale hA
+          (hp.le.trans hpq)
           hsb hlen' hχ₀ hχ₁ (fun x hx => hF s x hs hx.1 (hx.2.trans (hbt.trans ht)))
       _ ≤ (K + R * K) * A * ((t - s) ^ p * (R / scale) ^ (q - p)) :=
         mul_le_mul_of_nonneg_left hpow (mul_nonneg hcoeff hA)
@@ -153,6 +238,20 @@ theorem exists_norm_intervalIntegral_timeCutoff_smul_le
         ring
   · rw [hzero hst (le_of_not_ge hclip), norm_zero]
     positivity
+
+/-- Time localization of primitive increments for a continuous input. -/
+theorem exists_norm_intervalIntegral_timeCutoff_smul_le
+    {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ)
+    {p q : ℝ} (hp : 0 < p) (hpq : p ≤ q) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {scale T A : ℝ} {f : ℝ → E}, 0 < scale → 0 ≤ A → Continuous f →
+      (∀ s t : ℝ, 0 ≤ s → s ≤ t → t ≤ T → ‖∫ r in s..t, f r‖ ≤ A * (t - s) ^ q) →
+      ∀ s t : ℝ, 0 ≤ s → s ≤ t → t ≤ T →
+        ‖∫ r in s..t, χ (scale * r) • f r‖ ≤ C * scale ^ (p - q) * A * (t - s) ^ p := by
+  obtain ⟨C, hC, hest⟩ :=
+    exists_norm_intervalIntegral_timeCutoff_smul_le_of_intervalIntegrable (E := E) hχ hχc hp hpq
+  refine ⟨C, hC, ?_⟩
+  intro scale T A f hscale hA hf
+  exact hest hscale hA (hf.intervalIntegrable 0 T)
 
 /-! ## Time norms on a closed slab -/
 

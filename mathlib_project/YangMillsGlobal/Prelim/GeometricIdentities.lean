@@ -1,15 +1,19 @@
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import YangMillsGlobal.Frozen.Heat.CovLap
 public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TorusProj
+public import YangMillsGlobal.YMFlow.Defs
 
+import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.TorusCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 
 /-! # Geometric identities for changing the background connection -/
@@ -153,5 +157,111 @@ theorem covD_commutator_eq_bracket_curvature (S : YMHSetting n 𝔤 V) (A : Toru
   simp only [covD, curvature, map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply]
   rw [S.bracket_leibniz (A x j) (A x k) (f x)]
   abel
+
+
+section Bochner
+
+variable {𝔨 E : Type*}
+  [NormedAddCommGroup 𝔨] [InnerProductSpace ℝ 𝔨] [FiniteDimensional ℝ 𝔨]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+omit [FiniteDimensional ℝ 𝔨] [FiniteDimensional ℝ E] in
+/-- The ordinary derivative of a paired field is the sum of its covariant derivatives
+when the infinitesimal action is skew-adjoint. -/
+theorem torusPartial_inner_eq_covD_of_skew
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (A : Torus2 → OneFormVal 𝔨) {u v : Torus2 → E}
+    (hu : ContDiff ℝ 1 (u ∘ torusProj)) (hv : ContDiff ℝ 1 (v ∘ torusProj))
+    (j : Fin 2) (x : Torus2) :
+    torusPartial j (fun y => inner ℝ (u y) (v y)) x =
+      inner ℝ (covD act A j u x) (v x) + inner ℝ (u x) (covD act A j v x) := by
+  obtain ⟨y, rfl⟩ := torusProj_surjective x
+  have hu' := hu.differentiable (by simp) y
+  have hv' := hv.differentiable (by simp) y
+  have hpair : ContDiff ℝ 1 ((fun z => inner ℝ (u z) (v z)) ∘ torusProj) := hu.inner ℝ hv
+  have hp := fderiv_inner_apply ℝ hu' hv' (Pi.single j 1)
+  change fderiv ℝ ((fun z => inner ℝ (u z) (v z)) ∘ torusProj) y (Pi.single j 1) = _ at hp
+  rw [torusPartial_torusProj (hpair.differentiable (by simp) y), hp, covD, covD,
+    torusPartial_torusProj hu', torusPartial_torusProj hv',
+    inner_add_left, inner_add_right, hact]
+  simp only [Function.comp_apply]
+  abel
+
+/-- The spatial Bochner formula for a skew-adjoint infinitesimal action. -/
+theorem flatLap_norm_sq_eq_covLap_of_skew
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {A : Torus2 → OneFormVal 𝔨} {u : Torus2 → E}
+    (hA : ContDiff ℝ 1 (A ∘ torusProj)) (hu : ContDiff ℝ 2 (u ∘ torusProj))
+    (x : Torus2) :
+    flatLap (fun y => ‖u y‖ ^ 2) x =
+      2 * inner ℝ (u x) (covLap act A u x) +
+        2 * ∑ j : Fin 2, ‖covD act A j u x‖ ^ 2 := by
+  have hu₁ := hu.of_le one_le_two
+  have hu₂ : ContDiff ℝ (1 + 1) (u ∘ torusProj) := hu.of_le (by norm_num)
+  have hgrad (j : Fin 2) := contDiff_covD_comp_torusProj act hA hu₂ j
+  have hfirst (j : Fin 2) :
+      torusPartial j (fun y => ‖u y‖ ^ 2) =
+        (fun y => inner ℝ (u y) (covD act A j u y)) +
+        (fun y => inner ℝ (u y) (covD act A j u y)) := by
+    funext y
+    simp only [Pi.add_apply, ← real_inner_self_eq_norm_sq]
+    rw [torusPartial_inner_eq_covD_of_skew act hact A hu₁ hu₁ j y,
+      real_inner_comm (covD act A j u y)]
+  have hsecond (j : Fin 2) :
+      torusPartial j (torusPartial j (fun y => ‖u y‖ ^ 2)) x =
+        2 * (‖covD act A j u x‖ ^ 2 +
+          inner ℝ (u x) (covD act A j (covD act A j u) x)) := by
+    have hp : Differentiable ℝ ((fun y => inner ℝ (u y) (covD act A j u y)) ∘ torusProj) :=
+      (hu₁.inner ℝ (hgrad j)).differentiable (by simp)
+    rw [hfirst, torusPartial_add_lift hp hp,
+      torusPartial_inner_eq_covD_of_skew act hact A hu₁ (hgrad j), real_inner_self_eq_norm_sq]
+    ring
+  simp only [flatLap, covLap, hsecond, Fin.sum_univ_two, inner_add_right]
+  ring
+
+/-- The parabolic Bochner formula at a time with a derivative, for the spatial
+connection and field at that time. -/
+theorem hasDerivAt_norm_sq_covHeat_of_skew
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {A : Torus2 → OneFormVal 𝔨} {u : ℝ → Torus2 → E} {t : ℝ}
+    (hA : ContDiff ℝ 1 (A ∘ torusProj)) (hu : ContDiff ℝ 2 (u t ∘ torusProj))
+    (x : Torus2) {du : E} (hd : HasDerivAt (fun s => u s x) du t) :
+    HasDerivAt (fun s => ‖u s x‖ ^ 2)
+      (flatLap (fun y => ‖u t y‖ ^ 2) x +
+        2 * inner ℝ (u t x) (du - covLap act A (u t) x) -
+        2 * ∑ j : Fin 2, ‖covD act A j (u t) x‖ ^ 2) t := by
+  convert hd.norm_sq using 1
+  rw [flatLap_norm_sq_eq_covLap_of_skew act hact hA hu, inner_sub_right]
+  ring
+
+end Bochner
+
+/-- The spatial Bochner formula for the Higgs representation. -/
+theorem flatLap_norm_sq_eq_covLap_ρStar (S : YMHSetting n 𝔤 V)
+    {A : Torus2 → OneFormVal 𝔤} {u : Torus2 → V}
+    (hA : ContDiff ℝ 1 (A ∘ torusProj)) (hu : ContDiff ℝ 2 (u ∘ torusProj))
+    (x : Torus2) :
+    let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+    flatLap (fun y => ‖u y‖ ^ 2) x =
+      2 * inner ℝ (u x) (covLap act A u x) +
+        2 * ∑ j : Fin 2, ‖covD act A j u x‖ ^ 2 :=
+  flatLap_norm_sq_eq_covLap_of_skew ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar)
+    S.inner_rhoStar_left hA hu x
+
+/-- The parabolic Bochner formula for the Higgs representation. -/
+theorem hasDerivAt_norm_sq_covHeat_ρStar (S : YMHSetting n 𝔤 V)
+    {A : Torus2 → OneFormVal 𝔤} {u : ℝ → Torus2 → V} {t : ℝ}
+    (hA : ContDiff ℝ 1 (A ∘ torusProj)) (hu : ContDiff ℝ 2 (u t ∘ torusProj))
+    (x : Torus2) {du : V} (hd : HasDerivAt (fun s => u s x) du t) :
+    let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+    HasDerivAt (fun s => ‖u s x‖ ^ 2)
+      (flatLap (fun y => ‖u t y‖ ^ 2) x +
+        2 * inner ℝ (u t x) (du - covLap act A (u t) x) -
+        2 * ∑ j : Fin 2, ‖covD act A j (u t) x‖ ^ 2) t :=
+  hasDerivAt_norm_sq_covHeat_of_skew ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar)
+    S.inner_rhoStar_left hA hu x hd
 
 end YangMillsGlobal
