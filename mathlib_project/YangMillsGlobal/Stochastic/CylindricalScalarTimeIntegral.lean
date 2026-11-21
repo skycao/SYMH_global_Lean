@@ -450,7 +450,8 @@ private theorem exists_norm_lagLocalizedHiggs_le
       norm_zero]
     exact NNReal.coe_nonneg _
 
-private theorem exists_lintegral_sq_lagLocalizedHiggs_le
+/-- The operator kernel of a localized Higgs band has a uniform squared row bound. -/
+theorem IsInitialClassFlow.exists_lintegral_sq_lagLocalizedHiggs_le
     (hI : IsInitialClassFlow S κ T A₀ B) (hT : T ≤ 1)
     (hK : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B K) :
     ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ}, ρ ∈ mollifierClass →
@@ -494,7 +495,9 @@ private theorem exists_lintegral_sq_lagLocalizedHiggs_le
     _ ≤ ENNReal.ofReal (C * 256) :=
       ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hRatio hC.le)
 
-private theorem exists_lagLocalizedHiggs_closedRows
+/-- The deterministic Higgs band rows are continuous in the terminal time and their
+cylindrical integrals give the pathwise lower-cutoff limits. -/
+theorem IsInitialClassFlow.exists_lagLocalizedHiggs_closedRows
     [MeasurableSpace V] [BorelSpace V] (hW : IsCylindricalWiener 𝓕 P w)
     (hI : IsInitialClassFlow S κ T A₀ B) (hT : T ≤ 1)
     (hK : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B K)
@@ -600,7 +603,7 @@ theorem IsInitialClassFlow.exists_measurable_timeIntegral_lagLocalizedHiggs_le
             eLpNorm (fun ω => ∫ t in a..b, X (t, ω)) (ENNReal.ofReal p) P ≤
               ENNReal.ofReal (Real.sqrt ((p + 2) * (Module.finrank ℝ V : ℝ) *
                 (32 * C) * (b - a) * min (b - a) ((N ^ 2)⁻¹))) := by
-  obtain ⟨C, hC, hVar⟩ := exists_lintegral_sq_lagLocalizedHiggs_le hI hT hK
+  obtain ⟨C, hC, hVar⟩ := hI.exists_lintegral_sq_lagLocalizedHiggs_le hT hK
   refine ⟨C, hC, ?_⟩
   intro ρ χ hρ hχsmooth hχ hSupp ε N hε hN x J
   let I := Fin (Module.finrank ℝ V)
@@ -608,7 +611,7 @@ theorem IsInitialClassFlow.exists_measurable_timeIntegral_lagLocalizedHiggs_le
   let : CompleteSpace (cylindricalIntervalClosure V) :=
     (cylindricalIntervalSteps V).isClosed_topologicalClosure.completeSpace_coe
   obtain ⟨F, hCont, hF, hRaw⟩ :=
-    exists_lagLocalizedHiggs_closedRows hW hI hT hK hρ hχsmooth hχ hSupp ε hN x
+    hI.exists_lagLocalizedHiggs_closedRows hW hT hK hρ hχsmooth hχ hSupp ε hN x
   obtain ⟨X, hX, hFixed, hTime⟩ :=
     hW.noiseHiggs.exists_measurable_cylindricalVectorIntegral_timeIntegral hI.1.1.le F hCont
   have hSq (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) (j : I) : ‖F t j‖ ^ 2 ≤ C :=
