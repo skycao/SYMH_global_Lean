@@ -19,32 +19,10 @@ section SpatialJet
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The spatial derivative assembled from the two periodic coordinate derivatives. -/
-@[expose] noncomputable def torusSpatialDerivative (f : Torus2 → E) (x : Torus2) :
-    (Fin 2 → ℝ) →L[ℝ] E :=
-  ∑ j : Fin 2, (ContinuousLinearMap.proj j).smulRight (torusPartial j f x)
-
 /-- The value and spatial derivative of a torus field. -/
 @[expose] noncomputable def torusSpatialFirstJet (f : Torus2 → E) (x : Torus2) :
     TorusFirstJet E :=
   (f x, torusSpatialDerivative f x)
-
-theorem torusSpatialDerivative_torusProj {f : Torus2 → E} {y : Fin 2 → ℝ}
-    (hf : DifferentiableAt ℝ (f ∘ torusProj) y) :
-    torusSpatialDerivative f (torusProj y) = fderiv ℝ (f ∘ torusProj) y := by
-  apply ContinuousLinearMap.ext
-  intro z
-  have hz : (∑ j : Fin 2, z j • Pi.single j (1 : ℝ)) = z := by
-    ext k
-    simp [Finset.sum_apply, Pi.smul_apply, Pi.single_apply]
-  calc
-    _ = ∑ j : Fin 2, z j • fderiv ℝ (f ∘ torusProj) y (Pi.single j 1) := by
-      simp only [torusSpatialDerivative, sum_apply, ContinuousLinearMap.smulRight_apply,
-        ContinuousLinearMap.proj_apply, torusPartial_torusProj hf]
-    _ = fderiv ℝ (f ∘ torusProj) y (∑ j : Fin 2, z j • Pi.single j (1 : ℝ)) := by
-      rw [map_sum]
-      simp only [map_smul]
-    _ = _ := by rw [hz]
 
 /-- A spatially differentiable datum loses one order on passing to its first
 jet. The function is considered on the periodic lift. -/

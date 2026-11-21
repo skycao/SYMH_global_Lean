@@ -15,22 +15,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 @[expose] noncomputable instance instNormedSpaceTorusC1 : NormedSpace ℝ (torusC1Submodule E) where
   norm_smul_le r x := norm_smul_le r x.val
 
-/-- A pointwise derivative reconstructed from its two coordinate directions. -/
-@[expose] noncomputable def torusSpatialDerivative (f : Torus2 → E) (x : Torus2) :
-    (Fin 2 → ℝ) →L[ℝ] E :=
-  ∑ j : Fin 2, (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) j).smulRight
-    (torusPartial j f x)
-
 theorem torusSpatialDerivative_proj {f : Torus2 → E} {y : Fin 2 → ℝ}
     (h : DifferentiableAt ℝ (f ∘ torusProj) y) :
-    torusSpatialDerivative f (torusProj y) = fderiv ℝ (f ∘ torusProj) y := by
-  ext v
-  simp only [torusSpatialDerivative, sum_apply,
-    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.proj_apply, torusPartial_torusProj h,
-    ← map_smul, ← map_sum]
-  congr 1
-  ext i
-  simp [Finset.sum_apply, Pi.smul_apply, Pi.single_apply]
+    torusSpatialDerivative f (torusProj y) = fderiv ℝ (f ∘ torusProj) y :=
+  torusSpatialDerivative_torusProj h
 
 theorem continuous_torusSpatialDerivative {f : Torus2 → E} (h : ContDiff ℝ 1 (f ∘ torusProj)) :
     Continuous (torusSpatialDerivative f) := by
