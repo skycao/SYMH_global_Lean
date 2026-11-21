@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.YMFlow.DeTurck.ParabolicRegularity
 public import YangMillsGlobal.YMFlow.TorusCalculus
 
+import YangMillsGlobal.YMFlow.FlatHeat.MildSolution
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 

@@ -1,7 +1,7 @@
 module
 
 public import YangMillsGlobal.YMFlow.Gauge.JointRegularity
-public import YangMillsGlobal.YMFlow.ContinuationBounds
+public import YangMillsGlobal.YMFlow.FlowCalculus
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 

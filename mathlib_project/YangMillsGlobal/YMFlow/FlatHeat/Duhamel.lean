@@ -1,1137 +1,531 @@
 module
 
 public import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
-public import YangMillsGlobal.YMFlow.FlatHeat.Comparison
-import YangMillsGlobal.YMFlow.DeTurck.Orbit
 
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.MeasureTheory.Constructions.Pi
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.Analysis.Normed.Module.DoubleDual
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Topology.Order.ProjIcc
+import Mathlib.Topology.LocalAtTarget
 
-/-!
-# The classical heat equation and Duhamel formula on the two-torus
--/
+/-! # Positive-time smoothing and Duhamel on the two-torus -/
 
 public section
 
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
+open MeasureTheory Set Filter
+open scoped Convolution Topology
 
 namespace YangMillsGlobal
 
-noncomputable local instance duhamelMapGroup {E : Type*} [NormedAddCommGroup E] :
-    NormedAddCommGroup C(Torus2, E) := inferInstance
+/-- The covering map sends volume on one period cell to the unnormalized torus volume. -/
+theorem measurePreserving_torusProj_periodCell :
+    MeasurePreserving torusProj
+      ((volume : Measure (Fin 2 → ℝ)).restrict (Set.univ.pi fun _ => Ioc 0 (2 * Real.pi)))
+      (volume : Measure Torus2) := by
+  let P : ℝ := 2 * Real.pi
+  let _ : Fact (0 < P) := ⟨by dsimp [P]; positivity⟩
+  have h :=
+    measurePreserving_pi
+      (fun _ : Fin 2 => (volume : Measure ℝ).restrict (Ioc 0 P))
+      (fun _ : Fin 2 => (volume : Measure (AddCircle P)))
+      (f := fun _ x => (x : AddCircle P))
+      (fun _ => by simpa only [zero_add] using AddCircle.measurePreserving_mk P 0)
+  rw [← Measure.restrict_pi_pi] at h
+  exact h
 
-noncomputable local instance duhamelMapSpace {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] : NormedSpace ℝ C(Torus2, E) := inferInstance
+/-- At positive time the lifted flat heat evolution is smooth in time and space.
+The integral on a period cell allows the use of Euclidean convolution on each
+neighborhood of the output point. -/
+theorem contDiffOn_flatHeatEvolution_positive {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (f : C(Torus2, E)) :
+    ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun q : ℝ × (Fin 2 → ℝ) => flatHeatEvolution (Real.toNNReal q.1) f (torusProj q.2))
+      (Ioi (0 : ℝ) ×ˢ Set.univ) := by
+  intro p hp
+  apply ContDiffAt.contDiffWithinAt
+  let box : Set (Fin 2 → ℝ) := Set.univ.pi fun _ => Ioc 0 (2 * Real.pi)
+  let μ := (volume : Measure (Fin 2 → ℝ)).restrict box
+  let R : ℝ := ‖p.2‖ + 2 * Real.pi + 1
+  let χ : ContDiffBump (0 : Fin 2 → ℝ) := ⟨R, R + 1, by dsimp [R]; positivity, by linarith⟩
+  let g (t : ℝ) (z : Fin 2 → ℝ) := χ z * torusHeatKernel t (torusProj z)
+  let L : E →L[ℝ] ℝ →L[ℝ] E := (ContinuousLinearMap.lsmul ℝ ℝ).flip
+  have hπ : Continuous torusProj := torusProj_isOpenQuotientMap.continuous
+  have hf : LocallyIntegrable (f ∘ torusProj) μ :=
+    (f.continuous.comp hπ).locallyIntegrable
+  have hg : ContDiffOn ℝ (⊤ : ℕ∞) (Function.uncurry g) (Ioi (0 : ℝ) ×ˢ univ) :=
+    (χ.contDiff.comp contDiff_snd).contDiffOn.mul contDiffOn_torusHeatKernel_lift
+  have hsupport (t : ℝ) (z : Fin 2 → ℝ) (_ : t ∈ Ioi (0 : ℝ))
+      (hz : z ∉ Metric.closedBall 0 χ.rOut) : g t z = 0 := by
+    have h : χ z = 0 := by
+      by_contra hn
+      have hs : z ∈ Function.support χ := hn
+      rw [χ.support_eq] at hs
+      exact hz (Metric.ball_subset_closedBall hs)
+    simp [g, h]
+  have hconv : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun q : ℝ × (Fin 2 → ℝ) => ((f ∘ torusProj) ⋆[L, μ] g q.1) q.2)
+      (Ioi (0 : ℝ) ×ˢ univ) :=
+    contDiffOn_convolution_right_with_param L isOpen_Ioi (isCompact_closedBall 0 χ.rOut)
+      hsupport hf hg
+  apply ((hconv p hp).contDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds hp)).congr_of_eventuallyEq
+  have hnear : Ioi (0 : ℝ) ×ˢ Metric.ball p.2 1 ∈ 𝓝 p :=
+    (isOpen_Ioi.prod Metric.isOpen_ball).mem_nhds ⟨hp.1, Metric.mem_ball_self zero_lt_one⟩
+  filter_upwards [hnear] with q hq
+  have ht : 0 < q.1 := hq.1
+  have htcoe : (Real.toNNReal q.1 : ℝ) = q.1 := Real.coe_toNNReal _ ht.le
+  rw [flatHeatEvolution_apply_pos_kernel_sub (by rwa [htcoe]), htcoe]
+  let F (y : Torus2) := torusHeatKernel q.1 (torusProj q.2 - y) • f y
+  have hF : Continuous F :=
+    ((continuous_torusHeatKernel ht).comp (continuous_const.sub continuous_id)).smul f.continuous
+  have hcell : MeasurePreserving torusProj μ volume := measurePreserving_torusProj_periodCell
+  have hint : (∫ y : Torus2, F y) = ∫ y, F (torusProj y) ∂μ := by
+    rw [← hcell.map_eq]
+    exact integral_map hcell.measurable.aemeasurable hF.aestronglyMeasurable
+  change (∫ y : Torus2, F y) = ∫ y, L (f (torusProj y)) (g q.1 (q.2 - y)) ∂μ
+  rw [hint]
+  apply integral_congr_ae
+  have hbox : MeasurableSet box := MeasurableSet.univ_pi (fun _ => measurableSet_Ioc)
+  filter_upwards [ae_restrict_mem hbox] with y hy
+  have hcoord (i : Fin 2) : y i ∈ Ioc 0 (2 * Real.pi) := hy i (mem_univ _)
+  have hy' : ‖y‖ ≤ 2 * Real.pi := (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => by
+    rw [Real.norm_of_nonneg (hcoord i).1.le]
+    exact (hcoord i).2
+  have hdist : ‖q.2 - p.2‖ < 1 := by simpa only [Metric.mem_ball, dist_eq_norm] using hq.2
+  have hq' : ‖q.2‖ < ‖p.2‖ + 1 := calc
+    _ = ‖q.2 - p.2 + p.2‖ := by rw [sub_add_cancel]
+    _ ≤ ‖q.2 - p.2‖ + ‖p.2‖ := norm_add_le _ _
+    _ < _ := by linarith
+  have hbound : ‖q.2 - y‖ ≤ R := by
+    dsimp [R]
+    linarith [norm_sub_le q.2 y]
+  have hχ : χ (q.2 - y) = 1 := χ.one_of_mem_closedBall (by
+    simpa [Metric.mem_closedBall, χ, dist_eq_norm] using hbound)
+  have hsub : torusProj (q.2 - y) = torusProj q.2 - torusProj y := by
+    ext i
+    exact AddCircle.coe_sub (2 * Real.pi) (q.2 i) (y i)
+  simp [F, L, g, hχ, hsub]
 
-/-- Strong continuity and the contraction bound give joint continuity with
-a continuously varying datum, including elapsed time zero. -/
-theorem continuousOn_flatHeatOperator_apply_variable {E : Type*}
+private theorem continuousOn_of_torusLift {E : Type*} [TopologicalSpace E]
+    {I : Set ℝ} {f : ℝ × Torus2 → E}
+    (hf : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => f (q.1, torusProj q.2)) (I ×ˢ univ)) :
+    ContinuousOn f (I ×ˢ univ) := by
+  let π : ℝ × (Fin 2 → ℝ) → ℝ × Torus2 := Prod.map id torusProj
+  have hπ : IsOpenQuotientMap π := IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap
+  rw [continuousOn_iff_continuous_domRestrict]
+  apply (hπ.restrictPreimage (I ×ˢ univ)).continuous_comp_iff.mp
+  exact continuousOn_iff_continuous_domRestrict.mp hf
+
+private theorem hasDerivAt_torusHeatKernel_time {t : ℝ} (ht : 0 < t) (y : Fin 2 → ℝ) :
+    HasDerivAt (fun s => torusHeatKernel s (torusProj y))
+      (fderiv ℝ (fun q : ℝ × (Fin 2 → ℝ) => torusHeatKernel q.1 (torusProj q.2)) (t, y)
+        (1, 0)) t := by
+  have h := (contDiffOn_torusHeatKernel_lift.differentiableOn (by simp) (t, y)
+    ⟨ht, mem_univ _⟩).differentiableAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds
+      ⟨ht, mem_univ _⟩)
+  exact h.hasFDerivAt.comp_hasDerivAt t
+    (HasDerivAt.prodMk (hasDerivAt_id' t) (hasDerivAt_const t y))
+
+private theorem continuousOn_torusHeatKernel_time :
+    ContinuousOn (fun q : ℝ × Torus2 => torusHeatKernel q.1 q.2) (Ioi (0 : ℝ) ×ˢ univ) :=
+  continuousOn_of_torusLift contDiffOn_torusHeatKernel_lift.continuousOn
+
+private theorem continuousOn_deriv_torusHeatKernel_time :
+    ContinuousOn (fun q : ℝ × Torus2 => deriv (fun s => torusHeatKernel s q.2) q.1)
+      (Ioi (0 : ℝ) ×ˢ univ) := by
+  apply continuousOn_of_torusLift
+  have h := contDiffOn_torusHeatKernel_lift.continuousOn_fderiv_of_isOpen
+    (isOpen_Ioi.prod isOpen_univ) (by simp)
+  refine (h.clm_apply (continuousOn_const (c := ((1, 0) : ℝ × (Fin 2 → ℝ))))).congr ?_
+  intro q hq
+  exact (hasDerivAt_torusHeatKernel_time hq.1 q.2).deriv
+
+private theorem hasDerivAt_integral_torus {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {X : Type*} [TopologicalSpace X]
-    {I : Set X} {g : X → ℝ} {u : X → C(Torus2, E)}
-    (hg : ContinuousOn g I) (hu : ContinuousOn u I) (hpos : ∀ s ∈ I, 0 ≤ g s) :
-    ContinuousOn (fun s => flatHeatOperator (g s) (u s)) I := by
-  intro t ht
-  have hgt : Tendsto g (𝓝[I] t) (𝓝[Ici 0] (g t)) :=
-    tendsto_nhdsWithin_iff.mpr ⟨hg t ht,
-      (show ∀ᶠ s in 𝓝[I] t, s ∈ I from self_mem_nhdsWithin).mono fun s hs => hpos s hs⟩
-  have hfixed := ((continuousOn_flatHeatOperator_apply (u t)) (g t) (hpos t ht)).tendsto.comp hgt
-  apply tendsto_iff_dist_tendsto_zero.mpr
-  have hlim : Tendsto
-      (fun s => dist (u s) (u t) +
-        dist (flatHeatOperator (g s) (u t)) (flatHeatOperator (g t) (u t)))
-      (𝓝[I] t) (𝓝 0) := by
-    simpa only [Function.comp_def, dist_self, zero_add] using
-      ((hu t ht).dist (tendsto_const_nhds (x := u t))).add
-        (hfixed.dist (tendsto_const_nhds (x := flatHeatOperator (g t) (u t))))
-  apply squeeze_zero (fun _ => dist_nonneg) (fun s => ?_) hlim
-  apply (dist_triangle _ (flatHeatOperator (g s) (u t)) _).trans
-  apply add_le_add _ le_rfl
-  rw [dist_eq_norm, dist_eq_norm, ← map_sub]
-  exact ((flatHeatOperator (g s)).le_opNorm (u s - u t)).trans
-    (mul_le_of_le_one_left (norm_nonneg _) (norm_flatHeatOperator_le_one _))
+    {F G : ℝ → Torus2 → E} {a b t : ℝ} (ht : t ∈ Ioo a b)
+    (hF : ContinuousOn (Function.uncurry F) (Icc a b ×ˢ univ))
+    (hG : ContinuousOn (Function.uncurry G) (Icc a b ×ˢ univ))
+    (hD : ∀ s ∈ Icc a b, ∀ y, HasDerivAt (fun r => F r y) (G s y) s) :
+    HasDerivAt (fun s => ∫ y, F s y) (∫ y, G t y) t := by
+  have hslice {H : ℝ → Torus2 → E}
+      (hH : ContinuousOn (Function.uncurry H) (Icc a b ×ˢ univ))
+      {s : ℝ} (hs : s ∈ Icc a b) : Continuous (H s) :=
+    continuousOn_univ.mp (hH.comp (continuous_const.prodMk continuous_id).continuousOn
+      (fun y hy => ⟨hs, hy⟩))
+  have ht' : t ∈ Icc a b := Ioo_subset_Icc_self ht
+  obtain ⟨M, hM⟩ := (isCompact_Icc.prod (isCompact_univ : IsCompact (univ : Set Torus2)))
+    |>.exists_bound_of_continuousOn hG
+  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Icc_mem_nhds ht.1 ht.2)
+    (Filter.eventually_of_mem (Icc_mem_nhds ht.1 ht.2) fun s hs =>
+      (hslice hF hs).aestronglyMeasurable)
+    ((hslice hF ht').integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
+    (hslice hG ht').aestronglyMeasurable
+    (Filter.Eventually.of_forall fun y s hs => hM (s, y) ⟨hs, mem_univ _⟩)
+    (integrable_const M)
+    (Filter.Eventually.of_forall fun y s hs => hD s hs y)).2
 
-private theorem duhamel_partial_update {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (f : Torus2 → E)
-    (x : Fin 2 → ℝ) (j : Fin 2) :
-    torusPartial j f (torusProj x) =
-      deriv (fun y => f (torusProj (Function.update x j y))) (x j) := by
-  unfold torusPartial
-  have heq (s : ℝ) : torusProj x + Pi.single j (s : AddCircle (2 * Real.pi)) =
-      torusProj (Function.update x j (x j + s)) := by
+/-- Differentiate the flat heat evolution in time at positive elapsed time. -/
+theorem hasDerivAt_flatHeatEvolution_time {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {t : ℝ} (ht : 0 < t) (f : C(Torus2, E)) (x : Torus2) :
+    HasDerivAt (fun s => flatHeatEvolution (Real.toNNReal s) f x)
+      (∫ y, deriv (fun s => torusHeatKernel s (x - y)) t • f y) t := by
+  have ht' : t ∈ Ioo (t / 2) (t + 1) := ⟨by linarith, by linarith⟩
+  let F (s : ℝ) (y : Torus2) := torusHeatKernel s (x - y) • f y
+  let G (s : ℝ) (y : Torus2) := deriv (fun r => torusHeatKernel r (x - y)) s • f y
+  have hshift : Continuous (fun q : ℝ × Torus2 => (q.1, x - q.2)) :=
+    continuous_fst.prodMk (continuous_const.sub continuous_snd)
+  have hmaps : MapsTo (fun q : ℝ × Torus2 => (q.1, x - q.2))
+      (Icc (t / 2) (t + 1) ×ˢ univ) (Ioi (0 : ℝ) ×ˢ univ) :=
+    fun q hq => ⟨lt_of_lt_of_le (by positivity) hq.1.1, mem_univ _⟩
+  have hF : ContinuousOn (Function.uncurry F) (Icc (t / 2) (t + 1) ×ˢ univ) :=
+    (continuousOn_torusHeatKernel_time.comp hshift.continuousOn hmaps).smul
+      (f.continuous.comp continuous_snd).continuousOn
+  have hG : ContinuousOn (Function.uncurry G) (Icc (t / 2) (t + 1) ×ˢ univ) :=
+    (continuousOn_deriv_torusHeatKernel_time.comp hshift.continuousOn hmaps).smul
+      (f.continuous.comp continuous_snd).continuousOn
+  have hD (s : ℝ) (hs : s ∈ Icc (t / 2) (t + 1)) (y : Torus2) :
+      HasDerivAt (fun r => F r y) (G s y) s := by
+    obtain ⟨z, hz⟩ := torusProj_isOpenQuotientMap.surjective (x - y)
+    have htime := hasDerivAt_torusHeatKernel_time (lt_of_lt_of_le (by positivity) hs.1) z
+    change HasDerivAt (fun r => torusHeatKernel r (x - y) • f y)
+      (deriv (fun r => torusHeatKernel r (x - y)) s • f y) s
+    rw [← hz, htime.deriv]
+    exact htime.smul_const (f y)
+  apply (hasDerivAt_integral_torus ht' hF hG hD).congr_of_eventuallyEq
+  filter_upwards [Ioi_mem_nhds ht] with s hs
+  have hs' : (Real.toNNReal s : ℝ) = s := Real.coe_toNNReal _ (le_of_lt hs)
+  rw [flatHeatEvolution_apply_pos_kernel_sub (by rwa [hs']), hs']
+
+private theorem iteratedDeriv_two_torusSlice {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : Torus2 → E) (x : Torus2) (j : Fin 2) :
+    iteratedDeriv 2 (fun s : ℝ => f (x + Pi.single j (s : AddCircle (2 * Real.pi)))) 0 =
+      torusPartial j (torusPartial j f) x := by
+  let g (s : ℝ) := f (x + Pi.single j (s : AddCircle (2 * Real.pi)))
+  have h (s : ℝ) :
+      deriv g s = torusPartial j f (x + Pi.single j (s : AddCircle (2 * Real.pi))) := by
+    have hshift :
+        (fun r : ℝ => f (x + Pi.single j (s : AddCircle (2 * Real.pi)) +
+          Pi.single j (r : AddCircle (2 * Real.pi)))) = (fun r => g (s + r)) := by
+      funext r
+      simp only [g, AddCircle.coe_add, Pi.single_add, add_assoc]
+    rw [torusPartial, hshift, deriv_comp_const_add, add_zero]
+  change iteratedDeriv 2 g 0 = _
+  rw [show (2 : ℕ) = 1 + 1 from rfl, iteratedDeriv_succ, iteratedDeriv_one, funext h]
+  rfl
+
+/-- The time derivative of the kernel is the flat Laplacian on the quotient torus. -/
+theorem deriv_torusHeatKernel_eq_sum_torusPartial {t : ℝ} (ht : 0 < t) (y : Torus2) :
+    deriv (fun s => torusHeatKernel s y) t =
+      ∑ j : Fin 2, torusPartial j (torusPartial j (torusHeatKernel t)) y := by
+  obtain ⟨x, rfl⟩ := torusProj_surjective y
+  rw [deriv_torusHeatKernel ht]
+  apply Finset.sum_congr rfl
+  intro j _
+  let g (s : ℝ) := torusHeatKernel t
+    (torusProj x + Pi.single j (s : AddCircle (2 * Real.pi)))
+  have h (s : ℝ) :
+      torusProj (Function.update x j s) =
+        torusProj x + Pi.single j ((s - x j : ℝ) : AddCircle (2 * Real.pi)) := by
     ext i
     by_cases hij : i = j
     · subst i
       simp [torusProj]
-    · simp [torusProj, hij]
-  simp_rw [heq]
-  simpa only [add_zero] using deriv_comp_const_add
-    (fun y => f (torusProj (Function.update x j y))) (x j) 0
+    · simp [torusProj, Function.update_of_ne hij, Pi.single_eq_of_ne hij]
+  simp_rw [h]
+  change iteratedDeriv 2 (fun s => g (s - x j)) (x j) = _
+  simpa only [iteratedDeriv_comp_sub_const, sub_self] using
+    iteratedDeriv_two_torusSlice (torusHeatKernel t) (torusProj x) j
 
-private theorem duhamel_partial_twice_update {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (f : Torus2 → E)
-    (x : Fin 2 → ℝ) (j : Fin 2) :
-    torusPartial j (torusPartial j f) (torusProj x) =
-      iteratedDeriv 2 (fun y => f (torusProj (Function.update x j y))) (x j) := by
-  rw [duhamel_partial_update]
-  have heq (y : ℝ) : torusPartial j f (torusProj (Function.update x j y)) =
-      deriv (fun z => f (torusProj (Function.update x j z))) y := by
-    rw [duhamel_partial_update]
-    simp only [Function.update_self, Function.update_idem]
-  simp_rw [heq]
-  rw [iteratedDeriv_succ, iteratedDeriv_one]
+section PeriodicParts
 
-/-- The normalized kernel solves the heat equation in the project's actual
-torus-partial convention. -/
-theorem hasDerivAt_torusHeatKernel {t : ℝ} (ht : 0 < t) (x : Torus2) :
-    HasDerivAt (fun s => torusHeatKernel s x)
-      (∑ j : Fin 2, torusPartial j (torusPartial j (torusHeatKernel t)) x) t := by
-  obtain ⟨y, rfl⟩ := torusProj_surjective x
-  have hs : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun s => torusHeatKernel s (torusProj y)) (Ioi 0) :=
-    contDiffOn_torusHeatKernel_lift.comp (contDiff_id.prodMk contDiff_const).contDiffOn
-      (fun s hs => ⟨hs, mem_univ y⟩)
-  have hd := (hs.differentiableOn (by simp) t ht).differentiableAt (Ioi_mem_nhds ht)
-  convert hd.hasDerivAt using 1
-  rw [deriv_torusHeatKernel ht]
-  exact Finset.sum_congr rfl fun j _ => duhamel_partial_twice_update _ y j
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-private theorem duhamel_partial_clm {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (L : E →L[ℝ] F) {u : Torus2 → E}
-    (hu : Differentiable ℝ (u ∘ torusProj)) (j : Fin 2) (x : Torus2) :
-    torusPartial j (fun y => L (u y)) x = L (torusPartial j u x) := by
-  obtain ⟨y, rfl⟩ := torusProj_surjective x
-  have hd := L.hasFDerivAt.comp y (hu y).hasFDerivAt
-  change HasFDerivAt ((fun y => L (u y)) ∘ torusProj) _ y at hd
-  rw [torusPartial_torusProj hd.differentiableAt, torusPartial_torusProj (hu y), hd.fderiv]
-  rfl
+private theorem flatHeat_torusProj_add_single (y : Fin 2 → ℝ) (j : Fin 2) (t : ℝ) :
+    torusProj (y + t • Pi.single j 1) =
+      torusProj y + Pi.single j (t : AddCircle (2 * Real.pi)) := by
+  ext i
+  by_cases hij : i = j
+  · subst i
+    simp [torusProj]
+  · simp [torusProj, hij]
 
-/-- The periodic derivative has zero integral, also for Banach-valued fields. -/
-theorem integral_torusPartial_eq_zero_vector {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {u : Torus2 → E} (hu : ContDiff ℝ 1 (u ∘ torusProj)) (j : Fin 2) :
-    (∫ x, torusPartial j u x) = 0 := by
-  apply SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ)
-  intro L
-  have hi : Integrable (torusPartial j u) :=
-    (continuous_torusPartial hu j).integrable_of_hasCompactSupport (.of_compactSpace _)
-  rw [← L.integral_comp_comm hi]
-  have heq : (fun x => L (torusPartial j u x)) = torusPartial j (fun x => L (u x)) :=
-    funext fun x => (duhamel_partial_clm L (hu.differentiable (by simp)) j x).symm
-  rw [heq]
-  exact integral_torusPartial_eq_zero (L.contDiff.comp hu) j
-
-private theorem duhamel_partial_smul {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {a : Torus2 → ℝ} {u : Torus2 → E}
-    (ha : ContDiff ℝ 1 (a ∘ torusProj)) (hu : ContDiff ℝ 1 (u ∘ torusProj))
+private theorem flatHeat_hasDerivAt_torusLine {f : Torus2 → E} (hf : ContDiff ℝ 1 (f ∘ torusProj))
     (j : Fin 2) (x : Torus2) :
-    torusPartial j (fun y => a y • u y) x =
-      torusPartial j a x • u x + a x • torusPartial j u x := by
+    HasDerivAt (fun t : ℝ => f (x + Pi.single j (t : AddCircle (2 * Real.pi))))
+      (torusPartial j f x) 0 := by
   obtain ⟨y, rfl⟩ := torusProj_surjective x
-  have ha' := ha.differentiable (by simp) y
-  have hu' := hu.differentiable (by simp) y
-  have hprod : ContDiff ℝ 1 ((fun z => a z • u z) ∘ torusProj) := ha.smul hu
-  rw [torusPartial_torusProj (hprod.differentiable (by simp) y),
-    torusPartial_torusProj ha', torusPartial_torusProj hu']
-  have hp := fderiv_fun_smul ha' hu'
-  change fderiv ℝ ((fun z => a z • u z) ∘ torusProj) y = _ at hp
-  rw [hp]
-  simp only [add_apply, ContinuousLinearMap.smulRight_apply, smul_apply, Function.comp_apply]
-  abel
+  have hline : HasDerivAt (fun s : ℝ => y + s • Pi.single j (1 : ℝ)) (Pi.single j 1) 0 := by
+    simpa only [id, one_smul] using
+      ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single j (1 : ℝ))).const_add y
+  have hd : DifferentiableAt ℝ (f ∘ torusProj) (y + (0 : ℝ) • Pi.single j 1) :=
+    hf.differentiable (by simp) _
+  have heq : (fun t : ℝ => f (torusProj y + Pi.single j (t : AddCircle (2 * Real.pi)))) =
+      (f ∘ torusProj) ∘ (fun s : ℝ => y + s • Pi.single j (1 : ℝ)) := by
+    funext t; simp only [Function.comp_apply, flatHeat_torusProj_add_single]
+  have hdiff : DifferentiableAt ℝ
+      (fun t : ℝ => f (torusProj y + Pi.single j (t : AddCircle (2 * Real.pi)))) 0 := by
+    rw [heq]; exact (hd.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hline).differentiableAt
+  exact hdiff.hasDerivAt          -- torusPartial unfolds to this `deriv` (defeq, @[expose])
 
-/-- Integration by parts against a scalar periodic coefficient. -/
-theorem integral_smul_torusPartial_eq_neg {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {a : Torus2 → ℝ} {u : Torus2 → E}
-    (ha : ContDiff ℝ 1 (a ∘ torusProj)) (hu : ContDiff ℝ 1 (u ∘ torusProj)) (j : Fin 2) :
-    (∫ x, a x • torusPartial j u x) = -(∫ x, torusPartial j a x • u x) := by
-  have hac := continuous_of_continuous_comp_torusProj ha.continuous
-  have huc := continuous_of_continuous_comp_torusProj hu.continuous
-  have hi₁ : Integrable (fun x => torusPartial j a x • u x) :=
-    ((continuous_torusPartial ha j).smul huc).integrable_of_hasCompactSupport
-      (.of_compactSpace _)
-  have hi₂ : Integrable (fun x => a x • torusPartial j u x) :=
-    (hac.smul (continuous_torusPartial hu j)).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hz := integral_torusPartial_eq_zero_vector (u := fun x => a x • u x) (ha.smul hu) j
-  simp_rw [duhamel_partial_smul ha hu] at hz
-  rw [integral_add hi₁ hi₂] at hz
-  exact eq_neg_of_add_eq_zero_right hz
-
-private theorem duhamel_partial_smooth {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {u : Torus2 → E}
-    (hu : ContDiff ℝ 2 (u ∘ torusProj)) (j : Fin 2) :
-    ContDiff ℝ 1 (torusPartial j u ∘ torusProj) := by
-  have heq : torusPartial j u ∘ torusProj =
-      fun y => fderiv ℝ (u ∘ torusProj) y (Pi.single j 1) :=
-    funext fun y => torusPartial_torusProj (hu.differentiable (by simp) y) j
+private theorem flatHeat_contDiff_torusPartial_comp {f : Torus2 → E}
+    (hf : ContDiff ℝ 2 (f ∘ torusProj)) (j : Fin 2) :
+    ContDiff ℝ 1 (torusPartial j f ∘ torusProj) := by
+  have h1 : ContDiff ℝ 1 (f ∘ torusProj) := hf.of_le (by norm_num)
+  have heq : torusPartial j f ∘ torusProj = fun y => fderiv ℝ (f ∘ torusProj) y (Pi.single j 1) :=
+    funext fun y => torusPartial_torusProj (h1.differentiable (by simp) y) j
   rw [heq]
-  have hfd : ContDiff ℝ 1 (fderiv ℝ (u ∘ torusProj)) :=
-    contDiff_iff_contDiffAt.mpr fun _ => hu.contDiffAt.fderiv_right_succ (n := 1)
-  exact (ContinuousLinearMap.apply ℝ E (Pi.single j 1)).contDiff.comp hfd
+  exact (hf.fderiv_right (by norm_num)).clm_apply contDiff_const
 
-/-- Two periodic integrations by parts transfer each diagonal second partial. -/
-theorem integral_torusPartial_twice_smul {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {a : Torus2 → ℝ} {u : Torus2 → E}
-    (ha : ContDiff ℝ 2 (a ∘ torusProj)) (hu : ContDiff ℝ 2 (u ∘ torusProj)) (j : Fin 2) :
-    (∫ x, torusPartial j (torusPartial j a) x • u x) =
-      ∫ x, a x • torusPartial j (torusPartial j u) x := by
-  have h₁ := integral_smul_torusPartial_eq_neg (duhamel_partial_smooth ha j)
-    (hu.of_le (by norm_num)) j
-  have h₂ := integral_smul_torusPartial_eq_neg (ha.of_le (by norm_num))
-    (duhamel_partial_smooth hu j) j
-  rw [h₁, neg_neg] at h₂
-  exact h₂.symm
+private theorem flatHeat_torusPartial_smul {K : Torus2 → ℝ} {g : Torus2 → E}
+    (hK : ContDiff ℝ 1 (K ∘ torusProj)) (hg : ContDiff ℝ 1 (g ∘ torusProj))
+    (j : Fin 2) (x : Torus2) :
+    torusPartial j (fun z => K z • g z) x =
+      torusPartial j K x • g x + K x • torusPartial j g x := by
+  have h := (flatHeat_hasDerivAt_torusLine hK j x).smul (flatHeat_hasDerivAt_torusLine hg j x)
+  simp only [AddCircle.coe_zero, Pi.single_zero, add_zero] at h
+  change deriv (fun t : ℝ => K (x + Pi.single j (t : AddCircle (2 * Real.pi))) •
+    g (x + Pi.single j (t : AddCircle (2 * Real.pi)))) 0 = _
+  simpa only [Pi.smul_def', add_comm] using h.deriv
 
-private theorem duhamel_proj_sub (x y : Fin 2 → ℝ) :
-    torusProj (x - y) = torusProj x - torusProj y := by
-  ext j
-  simp [torusProj]
-
-private theorem duhamel_reflect_smooth {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {u : Torus2 → E} {m : ℕ∞ω}
-    (hu : ContDiff ℝ m (u ∘ torusProj)) (x : Torus2) :
-    ContDiff ℝ m ((fun y => u (x - y)) ∘ torusProj) := by
-  obtain ⟨a, rfl⟩ := torusProj_surjective x
-  have hmap : ContDiff ℝ m (fun y : Fin 2 → ℝ => a - y) := contDiff_const.sub contDiff_id
-  have hh := hu.comp hmap
-  simpa only [Function.comp_def, duhamel_proj_sub] using hh
-
-private theorem duhamel_partial_reflect {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (u : Torus2 → E)
-    (x y : Torus2) (j : Fin 2) :
-    torusPartial j (fun z => u (x - z)) y = -torusPartial j u (x - y) := by
+private theorem flatHeat_torusPartial_clm {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (φ : E →L[ℝ] F) {g : Torus2 → E} (hg : ContDiff ℝ 1 (g ∘ torusProj)) (j : Fin 2) (x : Torus2) :
+    torusPartial j (fun z => φ (g z)) x = φ (torusPartial j g x) := by
   unfold torusPartial
-  have heq (s : ℝ) : x - (y + Pi.single j (s : AddCircle (2 * Real.pi))) =
-      (x - y) + Pi.single j ((-s : ℝ) : AddCircle (2 * Real.pi)) := by
-    ext i
-    by_cases hij : i = j
-    · subst i
-      simp [sub_eq_add_neg, add_assoc, add_comm]
-    · simp [hij]
-  simp_rw [heq]
-  simpa only [neg_zero] using deriv_comp_neg
-    (fun s : ℝ => u (x - y + Pi.single j (s : AddCircle (2 * Real.pi)))) 0
+  exact (φ.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (flatHeat_hasDerivAt_torusLine hg j x)).deriv
 
-private theorem duhamel_partial_neg {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (u : Torus2 → E)
+/-- ∂_j (y ↦ h (x - y)) = -(∂_j h)(x - y). -/
+private theorem flatHeat_torusPartial_sub_left (h : Torus2 → E)
+    (j : Fin 2) (x y : Torus2) :
+    torusPartial j (fun z => h (x - z)) y = -torusPartial j h (x - y) := by
+  have heq : (fun t : ℝ => h (x - (y + Pi.single j (t : AddCircle (2 * Real.pi))))) =
+      (fun t : ℝ => h (x - y + Pi.single j ((-t : ℝ) : AddCircle (2 * Real.pi)))) := by
+    funext t
+    simp only [AddCircle.coe_neg, Pi.single_neg]
+    congr 1
+    abel
+  unfold torusPartial
+  rw [heq]
+  simpa only [neg_zero] using
+    deriv_comp_neg (fun t : ℝ => h (x - y + Pi.single j (t : AddCircle (2 * Real.pi)))) 0
+
+private theorem flatHeat_integral_torusPartial_mul {K g : Torus2 → ℝ}
+    (hK : ContDiff ℝ 1 (K ∘ torusProj)) (hg : ContDiff ℝ 1 (g ∘ torusProj)) (j : Fin 2) :
+    (∫ x, torusPartial j K x * g x) = -∫ x, K x * torusPartial j g x := by
+  have h0 := integral_torusPartial_eq_zero (h := fun z => K z • g z) (hK.smul hg) j
+  simp_rw [flatHeat_torusPartial_smul hK hg j, smul_eq_mul] at h0
+  have cK := continuous_of_continuous_comp_torusProj hK.continuous
+  have cg := continuous_of_continuous_comp_torusProj hg.continuous
+  have hi1 : Integrable (fun x => torusPartial j K x * g x) :=
+    ((continuous_torusPartial hK j).mul cg).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hi2 : Integrable (fun x => K x * torusPartial j g x) :=
+    (cK.mul (continuous_torusPartial hg j)).integrable_of_hasCompactSupport (.of_compactSpace _)
+  rw [integral_add hi1 hi2] at h0
+  linarith
+
+/-- Vector-valued periodic integration by parts. -/
+theorem integral_torusPartial_smul_eq_neg [CompleteSpace E] {K : Torus2 → ℝ} {g : Torus2 → E}
+    (hK : ContDiff ℝ 1 (K ∘ torusProj)) (hg : ContDiff ℝ 1 (g ∘ torusProj)) (j : Fin 2) :
+    (∫ x, torusPartial j K x • g x) = -∫ x, K x • torusPartial j g x := by
+  have cK := continuous_of_continuous_comp_torusProj hK.continuous
+  have cg := continuous_of_continuous_comp_torusProj hg.continuous
+  have hi1 : Integrable (fun x => torusPartial j K x • g x) :=
+    ((continuous_torusPartial hK j).smul cg).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hi2 : Integrable (fun x => K x • torusPartial j g x) :=
+    (cK.smul (continuous_torusPartial hg j)).integrable_of_hasCompactSupport (.of_compactSpace _)
+  apply (NormedSpace.inclusionInDoubleDualLi (E := E) ℝ).injective
+  apply ContinuousLinearMap.ext
+  intro φ
+  change φ (∫ x, torusPartial j K x • g x) = φ (-(∫ x, K x • torusPartial j g x))
+  rw [map_neg, ← φ.integral_comp_comm hi1, ← φ.integral_comp_comm hi2]
+  simp only [map_smul, smul_eq_mul]
+  rw [flatHeat_integral_torusPartial_mul hK (φ.contDiff.comp hg) j]
+  simp_rw [flatHeat_torusPartial_clm φ hg j]
+
+/-- Two derivatives move from `y ↦ K (x - y)` onto `u`, with no sign. -/
+theorem integral_torusPartial_torusPartial_sub_smul [CompleteSpace E]
+    {K : Torus2 → ℝ} {u : Torus2 → E}
+    (hK : ContDiff ℝ 2 (K ∘ torusProj)) (hu : ContDiff ℝ 2 (u ∘ torusProj))
     (j : Fin 2) (x : Torus2) :
-    torusPartial j (fun y => -u y) x = -torusPartial j u x := by
-  simp only [torusPartial, deriv.fun_neg]
+    (∫ y, torusPartial j (torusPartial j K) (x - y) • u y) =
+      ∫ y, K (x - y) • torusPartial j (torusPartial j u) y := by
+  have hK1 : ContDiff ℝ 1 (K ∘ torusProj) := hK.of_le (by norm_num)
+  have hu1 : ContDiff ℝ 1 (u ∘ torusProj) := hu.of_le (by norm_num)
+  have hK' := flatHeat_contDiff_torusPartial_comp hK j
+  have hu' := flatHeat_contDiff_torusPartial_comp hu j
+  have hsub {h : Torus2 → ℝ} (hh : ContDiff ℝ 1 (h ∘ torusProj)) :
+      ContDiff ℝ 1 ((fun z => h (x - z)) ∘ torusProj) := by
+    obtain ⟨a, rfl⟩ := torusProj_surjective x
+    have heq : (fun z => h (torusProj a - z)) ∘ torusProj = (h ∘ torusProj) ∘ (fun w => a - w) := by
+      funext w; simp only [Function.comp_apply]; congr 1
+    rw [heq]; exact hh.comp (contDiff_const.sub contDiff_id)
+  calc (∫ y, torusPartial j (torusPartial j K) (x - y) • u y)
+      = -∫ y, torusPartial j (fun z => torusPartial j K (x - z)) y • u y := by
+        rw [← integral_neg]; congr 1; funext y
+        rw [flatHeat_torusPartial_sub_left (torusPartial j K) j x y, neg_smul, neg_neg]
+    _ = ∫ y, torusPartial j K (x - y) • torusPartial j u y := by
+        rw [integral_torusPartial_smul_eq_neg (hsub hK') hu1 j, neg_neg]
+    _ = -∫ y, torusPartial j (fun z => K (x - z)) y • torusPartial j u y := by
+        rw [← integral_neg]; congr 1; funext y
+        rw [flatHeat_torusPartial_sub_left K j x y, neg_smul, neg_neg]
+    _ = ∫ y, K (x - y) • torusPartial j (torusPartial j u) y := by
+        rw [integral_torusPartial_smul_eq_neg (hsub hK1) hu' j, neg_neg]
 
-private theorem duhamel_partial_twice_reflect {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (u : Torus2 → E)
-    (x y : Torus2) (j : Fin 2) :
-    torusPartial j (torusPartial j (fun z => u (x - z))) y =
-      torusPartial j (torusPartial j u) (x - y) := by
-  have heq : torusPartial j (fun z => u (x - z)) =
-      fun z => -torusPartial j u (x - z) :=
-    funext fun z => duhamel_partial_reflect u x z j
-  rw [heq, duhamel_partial_neg, duhamel_partial_reflect, neg_neg]
+/-- For a twice continuously differentiable datum, the time derivative of the
+heat evolution is the heat evolution applied to the flat Laplacian of the datum. -/
+theorem hasDerivAt_flatHeatEvolution_time_eq_integral_laplacian [CompleteSpace E]
+    {t : ℝ} (ht : 0 < t) (f : C(Torus2, E)) (x : Torus2)
+    (hf : ContDiff ℝ 2 (f ∘ torusProj)) :
+    HasDerivAt (fun s => flatHeatEvolution (Real.toNNReal s) f x)
+      (∫ y, torusHeatKernel t (x - y) •
+        ∑ j : Fin 2, torusPartial j (torusPartial j f) y) t := by
+  have hKsmooth : ContDiff ℝ (⊤ : ℕ∞) (torusHeatKernel t ∘ torusProj) := by
+    have h := contDiffOn_torusHeatKernel_lift.comp
+      (contDiff_const.prodMk contDiff_id).contDiffOn
+      (fun y hy => ⟨ht, hy⟩ : MapsTo (fun y : Fin 2 → ℝ => (t, y)) univ (Ioi 0 ×ˢ univ))
+    exact contDiffOn_univ.mp h
+  have hK : ContDiff ℝ 2 (torusHeatKernel t ∘ torusProj) := hKsmooth.of_le (by simp)
+  have hk (j : Fin 2) : Continuous (torusPartial j (torusPartial j (torusHeatKernel t))) :=
+    continuous_torusPartial (flatHeat_contDiff_torusPartial_comp hK j) j
+  have hfx (j : Fin 2) : Continuous (torusPartial j (torusPartial j f)) :=
+    continuous_torusPartial (flatHeat_contDiff_torusPartial_comp hf j) j
+  have hshift : Continuous (fun y : Torus2 => x - y) := continuous_const.sub continuous_id
+  have hi1 (j : Fin 2) :
+      Integrable (fun y => torusPartial j (torusPartial j (torusHeatKernel t)) (x - y) • f y) :=
+    (((hk j).comp hshift).smul f.continuous).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
+  have hi2 (j : Fin 2) :
+      Integrable (fun y => torusHeatKernel t (x - y) • torusPartial j (torusPartial j f) y) :=
+    (((continuous_torusHeatKernel ht).comp hshift).smul (hfx j)).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
+  apply (hasDerivAt_flatHeatEvolution_time ht f x).congr_deriv
+  simp_rw [deriv_torusHeatKernel_eq_sum_torusPartial ht, Finset.sum_smul, Finset.smul_sum]
+  rw [integral_finsetSum _ (fun j _ => hi1 j), integral_finsetSum _ (fun j _ => hi2 j)]
+  exact Finset.sum_congr rfl fun j _ => integral_torusPartial_torusPartial_sub_smul hK hf j x
 
-/-- The kernel generator transfers to a smooth datum, by actual periodic
-integration by parts. -/
-theorem integral_heatKernel_laplacian_transfer {E : Type*}
+end PeriodicParts
+
+/-- The time-dependent integrand in the Duhamel formula is continuous through
+the endpoint where the heat evolution has zero duration. -/
+theorem continuousOn_flatHeatEvolution_delay {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {u : Torus2 → E} (hu : ContDiff ℝ 2 (u ∘ torusProj)) {t : ℝ} (ht : 0 < t)
-    (x : Torus2) :
-    (∫ y, (∑ j : Fin 2, torusPartial j (torusPartial j (torusHeatKernel t)) y) • u (x - y)) =
-      ∫ y, torusHeatKernel t y •
-        (∑ j : Fin 2, torusPartial j (torusPartial j u) (x - y)) := by
-  have hk : ContDiff ℝ 2 (torusHeatKernel t ∘ torusProj) :=
-    contDiffOn_torusHeatKernel_lift.comp_contDiff
-      (contDiff_const.prodMk contDiff_id) (fun _ => ⟨ht, mem_univ _⟩) |>.of_le (by simp)
-  have huc := continuous_of_continuous_comp_torusProj hu.continuous
-  have hkc := continuous_of_continuous_comp_torusProj hk.continuous
-  have hleft (j : Fin 2) : Integrable
-      (fun y => torusPartial j (torusPartial j (torusHeatKernel t)) y • u (x - y)) :=
-    ((continuous_torusPartial (duhamel_partial_smooth hk j) j).smul
-      (huc.comp (continuous_const.sub continuous_id))).integrable_of_hasCompactSupport
-        (.of_compactSpace _)
-  have hright (j : Fin 2) : Integrable
-      (fun y => torusHeatKernel t y • torusPartial j (torusPartial j u) (x - y)) :=
-    (hkc.smul ((continuous_torusPartial (duhamel_partial_smooth hu j) j).comp
-      (continuous_const.sub continuous_id))).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have heq (j : Fin 2) :
-      (∫ y, torusPartial j (torusPartial j (torusHeatKernel t)) y • u (x - y)) =
-        ∫ y, torusHeatKernel t y • torusPartial j (torusPartial j u) (x - y) := by
-    rw [integral_torusPartial_twice_smul hk (duhamel_reflect_smooth hu x) j]
-    simp_rw [duhamel_partial_twice_reflect]
-  simp only [Fin.sum_univ_two, add_smul, smul_add]
-  rw [integral_add (hleft 0) (hleft 1), integral_add (hright 0) (hright 1), heq 0, heq 1]
+    {F : ℝ → C(Torus2, E)} {I : Set ℝ} (hF : ContinuousOn F I) (t : ℝ) :
+    ContinuousOn (fun s => flatHeatEvolution (Real.toNNReal (t - s)) (F s)) I := by
+  have hlag : Continuous (fun s : ℝ => Real.toNNReal (t - s)) :=
+    continuous_real_toNNReal.comp (continuous_const.sub continuous_id)
+  exact continuous_flatHeatEvolution_apply.comp_continuousOn (hlag.continuousOn.prodMk hF)
 
-private theorem duhamel_kernel_time_deriv_continuous :
-    Continuous (fun z : Ioi (0 : ℝ) × Torus2 =>
-      deriv (fun s => torusHeatKernel s z.2) z.1) := by
-  apply (IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap).continuous_comp_iff.mp
-  let F (z : ℝ × (Fin 2 → ℝ)) := torusHeatKernel z.1 (torusProj z.2)
-  have hfd : ContinuousOn (fderiv ℝ F) (Ioi (0 : ℝ) ×ˢ univ) :=
-    contDiffOn_torusHeatKernel_lift.continuousOn_fderiv_of_isOpen
-      (isOpen_Ioi.prod isOpen_univ) (by simp)
-  have hc := hfd.comp_continuous
-    ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
-    (fun z : Ioi (0 : ℝ) × (Fin 2 → ℝ) => ⟨z.1.property, mem_univ _⟩)
-  have heq (z : Ioi (0 : ℝ) × (Fin 2 → ℝ)) :
-      deriv (fun s => F (s, z.2)) z.1 = fderiv ℝ F (z.1, z.2) (1, 0) := by
-    have hdiff := (contDiffOn_torusHeatKernel_lift.contDiffAt
-      ((isOpen_Ioi.prod isOpen_univ).mem_nhds
-        (⟨z.1.property, mem_univ z.2⟩ : (z.1.val, z.2) ∈ Ioi (0 : ℝ) ×ˢ univ))).differentiableAt
-      (by simp)
-    exact (hdiff.hasFDerivAt.comp_hasDerivAt z.1.val
-      ((hasDerivAt_id z.1.val).prodMk (hasDerivAt_const z.1.val z.2))).deriv
-  exact ((ContinuousLinearMap.apply ℝ ℝ (1, 0)).continuous.comp hc).congr
-    (fun z => (heq z).symm)
-
-private theorem duhamel_kernel_continuous :
-    Continuous (fun z : Ioi (0 : ℝ) × Torus2 => torusHeatKernel z.1 z.2) := by
-  apply (IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap).continuous_comp_iff.mp
-  exact contDiffOn_torusHeatKernel_lift.continuousOn.comp_continuous
-    ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
-    (fun z : Ioi (0 : ℝ) × (Fin 2 → ℝ) => ⟨z.1.property, mem_univ _⟩)
-
-private theorem duhamel_hasDerivAt_integral {E : Type*}
+/-- Continuous time-dependent forcing gives an interval-integrable Duhamel integrand. -/
+theorem intervalIntegrable_flatHeatEvolution_delay {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {f df : ℝ → Torus2 → E}
-    (hf : Continuous (fun z : Ioi (0 : ℝ) × Torus2 => f z.1 z.2))
-    (hdf : Continuous (fun z : Ioi (0 : ℝ) × Torus2 => df z.1 z.2))
-    (hd : ∀ s, 0 < s → ∀ x, HasDerivAt (fun r => f r x) (df s x) s)
-    {t : ℝ} (ht : 0 < t) :
-    HasDerivAt (fun s => ∫ x, f s x) (∫ x, df t x) t := by
-  let I := Icc (t / 2) (2 * t)
-  let : CompactSpace I := isCompact_iff_compactSpace.mp isCompact_Icc
-  have hpos (s : I) : 0 < (s : ℝ) := lt_of_lt_of_le (by linarith : 0 < t / 2) s.property.1
-  have hdfI : Continuous (fun z : I × Torus2 => df z.1 z.2) :=
-    hdf.comp (((continuous_subtype_val.comp continuous_fst).subtype_mk
-      (fun z : I × Torus2 => hpos z.1)).prodMk continuous_snd)
-  obtain ⟨L, hL⟩ := isCompact_univ.bddAbove_image hdfI.norm.continuousOn
-  have hneigh : ∀ᶠ s in 𝓝 t, s ∈ Ioo (t / 2) (2 * t) := Ioo_mem_nhds (by linarith) (by linarith)
-  have hslice (g : ℝ → Torus2 → E)
-      (hg : Continuous (fun z : Ioi (0 : ℝ) × Torus2 => g z.1 z.2))
-      (s : ℝ) (hs : 0 < s) : Continuous (g s) :=
-    hg.comp ((continuous_const (y := (⟨s, hs⟩ : Ioi (0 : ℝ)))).prodMk continuous_id)
-  have hm : ∀ᶠ s in 𝓝 t, AEStronglyMeasurable (f s) (volume : Measure Torus2) :=
-    hneigh.mono fun s hs => (hslice f hf s (by linarith [hs.1])).aestronglyMeasurable
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le hneigh hm
-    ((hslice f hf t ht).integrable_of_hasCompactSupport (.of_compactSpace _))
-    (hslice df hdf t ht).aestronglyMeasurable
-    (Eventually.of_forall fun x s hs =>
-      hL ⟨(⟨s, ⟨hs.1.le, hs.2.le⟩⟩, x), mem_univ _, rfl⟩)
-    (integrable_const L)
-    (Eventually.of_forall fun x s hs => hd s (by linarith [hs.1]) x)).2
+    {F : ℝ → C(Torus2, E)} {a t : ℝ} (hF : ContinuousOn F (uIcc a t)) :
+    IntervalIntegrable (fun s => flatHeatEvolution (Real.toNNReal (t - s)) (F s)) volume a t :=
+  (continuousOn_flatHeatEvolution_delay hF t).intervalIntegrable
 
-/-- Positive-time differentiation of the normalized heat convolution. -/
-theorem hasDerivAt_heatKernel_convolution {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {u : Torus2 → E} (hu : ContDiff ℝ 2 (u ∘ torusProj)) {t : ℝ} (ht : 0 < t)
-    (x : Torus2) :
-    HasDerivAt (fun s => ∫ y, torusHeatKernel s y • u (x - y))
-      (∫ y, torusHeatKernel t y •
-        (∑ j : Fin 2, torusPartial j (torusPartial j u) (x - y))) t := by
-  have huc := continuous_of_continuous_comp_torusProj hu.continuous
-  have hc : Continuous (fun z : Ioi (0 : ℝ) × Torus2 => u (x - z.2)) :=
-    huc.comp (continuous_const.sub continuous_snd)
-  have hh := duhamel_hasDerivAt_integral
-    (f := fun s y => torusHeatKernel s y • u (x - y))
-    (df := fun s y => deriv (fun r => torusHeatKernel r y) s • u (x - y))
-    (duhamel_kernel_continuous.smul hc) (duhamel_kernel_time_deriv_continuous.smul hc)
-    (fun s hs y => (hasDerivAt_torusHeatKernel hs y).differentiableAt.hasDerivAt.smul_const
-      (u (x - y))) ht
-  convert hh using 1
-  simp_rw [(hasDerivAt_torusHeatKernel ht _).deriv]
-  exact (integral_heatKernel_laplacian_transfer hu ht x).symm
+section Duhamel
 
-/-- The flat Laplacian of a C² datum, bundled as a continuous field. -/
-@[expose] noncomputable def flatLaplacianMap {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (u : C(Torus2, E)) (hu : ContDiff ℝ 2 (u ∘ torusProj)) : C(Torus2, E) :=
-  ⟨fun y => ∑ j : Fin 2, torusPartial j (torusPartial j u) y, by
-    simpa only [Fin.sum_univ_two, Pi.add_def] using
-      (continuous_torusPartial (duhamel_partial_smooth hu 0) 0).add
-        (continuous_torusPartial (duhamel_partial_smooth hu 1) 1)⟩
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- The spatial Laplacian commutes with continuous linear maps. -/
-theorem torusLaplacian_continuousLinearMap {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (L : E →L[ℝ] F) {u : Torus2 → E}
-    (hu : ContDiff ℝ 2 (u ∘ torusProj)) (x : Torus2) :
-    (∑ j : Fin 2, torusPartial j (torusPartial j (fun y => L (u y))) x) =
-      L (∑ j : Fin 2, torusPartial j (torusPartial j u) x) := by
-  rw [map_sum]
-  apply Finset.sum_congr rfl
-  intro j _
-  have hfirst : torusPartial j (fun y => L (u y)) =
-      fun y => L (torusPartial j u y) :=
-    funext fun y => duhamel_partial_clm L (hu.differentiable (by norm_num)) j y
-  rw [hfirst]
-  exact duhamel_partial_clm L ((duhamel_partial_smooth hu j).differentiable (by norm_num)) j x
+private theorem hasDerivAt_flatHeatEvolution_delay_sub {u : ℝ → C(Torus2, E)}
+    {v : C(Torus2, E)} {s : ℝ} (hu : HasDerivAt u v s) (t : ℝ) (x : Torus2) :
+    HasDerivAt (fun r => flatHeatEvolution (Real.toNNReal (t - r)) (u r - u s) x)
+      (flatHeatEvolution (Real.toNNReal (t - s)) v x) s := by
+  have hlag : Continuous (fun r : ℝ => Real.toNNReal (t - r)) :=
+    continuous_real_toNNReal.comp (continuous_const.sub continuous_id)
+  have hpair := (hlag.continuousAt (x := s) |>.tendsto.mono_left nhdsWithin_le_nhds)
+    |>.prodMk_nhds hu.tendsto_slope
+  have happly := continuous_flatHeatEvolution_apply.continuousAt
+    (x := (Real.toNNReal (t - s), v))
+  have heval : Continuous (fun f : C(Torus2, E) => f x) :=
+    continuous_eval_const x
+  apply hasDerivAt_iff_tendsto_slope.mpr
+  refine (heval.continuousAt.tendsto.comp (happly.tendsto.comp hpair)).congr' ?_
+  refine Filter.Eventually.of_forall fun r => ?_
+  simp only [slope_def_module, Function.comp_apply, sub_self, map_zero,
+    ContinuousMap.zero_apply, sub_zero, map_smul, ContinuousMap.smul_apply]
 
-/-- A continuous time slice of a field valued in continuous paths. -/
-@[expose] noncomputable def torusTimeSlice {E K : Type*}
-    [TopologicalSpace K] [CompactSpace K] [TopologicalSpace E]
-    (u : C(Torus2, C(K, E))) (t : K) : C(Torus2, E) :=
-  ⟨fun x => u x t, (continuous_eval_const t).comp u.continuous⟩
+private theorem hasDerivAt_flatHeatEvolution_delay {u : ℝ → C(Torus2, E)}
+    {v F : C(Torus2, E)} {s t : ℝ} (hst : s < t) (x : Torus2)
+    (hu : HasDerivAt u v s) (hsp : ContDiff ℝ 2 (u s ∘ torusProj))
+    (hEq : ∀ y, v y = (∑ j : Fin 2, torusPartial j (torusPartial j (u s)) y) + F y) :
+    HasDerivAt (fun r => flatHeatEvolution (Real.toNNReal (t - r)) (u r) x)
+      (flatHeatEvolution (Real.toNNReal (t - s)) F x) s := by
+  let τ := Real.toNNReal (t - s)
+  have hτ : (τ : ℝ) = t - s := Real.coe_toNNReal _ (sub_nonneg.mpr hst.le)
+  have hτpos : (0 : ℝ) < τ := hτ ▸ sub_pos.mpr hst
+  let L (y : Torus2) := ∑ j : Fin 2, torusPartial j (torusPartial j (u s)) y
+  let A := ∫ y, torusHeatKernel (t - s) (x - y) • L y
+  have htime :=
+    hasDerivAt_flatHeatEvolution_time_eq_integral_laplacian (sub_pos.mpr hst) (u s) x hsp
+  have hfixed : HasDerivAt (fun r => flatHeatEvolution (Real.toNNReal (t - r)) (u s) x)
+      (-A) s := htime.comp_const_sub t s
+  have hsum := (hasDerivAt_flatHeatEvolution_delay_sub hu t x).add hfixed
+  simp only [Pi.add_def] at hsum
+  have heq : (fun r => flatHeatEvolution (Real.toNNReal (t - r)) (u r - u s) x +
+        flatHeatEvolution (Real.toNNReal (t - r)) (u s) x) =
+      fun r => flatHeatEvolution (Real.toNNReal (t - r)) (u r) x := by
+    funext r
+    rw [map_sub, ContinuousMap.sub_apply, sub_add_cancel]
+  rw [heq] at hsum
+  have hcancel : flatHeatEvolution τ v x + -A = flatHeatEvolution τ F x := by
+    simp only [flatHeatEvolution_apply_pos_kernel_sub hτpos, hτ, A]
+    have hL : L = fun y => v y - F y := by
+      funext y
+      rw [hEq y, add_sub_cancel_right]
+    have hK : Continuous (fun y : Torus2 => torusHeatKernel (t - s) (x - y)) :=
+      (continuous_torusHeatKernel (sub_pos.mpr hst)).comp (continuous_const.sub continuous_id)
+    have hi {f : C(Torus2, E)} : Integrable (fun y => torusHeatKernel (t - s) (x - y) • f y) :=
+      (hK.smul f.continuous).integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
+    simp only [hL, smul_sub]
+    rw [integral_sub (hi (f := v)) (hi (f := F)), neg_sub, add_sub_cancel]
+  exact hsum.congr_deriv hcancel
 
-theorem continuous_torusTimeSlice {E K : Type*}
-    [TopologicalSpace K] [CompactSpace K] [LocallyCompactSpace K] [TopologicalSpace E]
-    (u : C(Torus2, C(K, E))) : Continuous (torusTimeSlice u) := by
-  apply ContinuousMap.continuous_of_continuous_uncurry
-  exact (u.continuous.comp continuous_snd).eval continuous_fst
-
-theorem contDiff_torusTimeSlice {E K : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace K] [CompactSpace K]
-    (u : C(Torus2, C(K, E))) (hu : ContDiff ℝ 2 (u ∘ torusProj)) (t : K) :
-    ContDiff ℝ 2 (torusTimeSlice u t ∘ torusProj) :=
-  (ContinuousMap.evalCLM ℝ (M := E) t).contDiff.comp hu
-
-/-- Spatial C² regularity into the continuous time path gives continuity of
-the spatial Laplacian in the time variable. -/
-theorem continuous_flatLaplacianMap_torusTimeSlice {E K : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace K] [CompactSpace K] [LocallyCompactSpace K]
-    (u : C(Torus2, C(K, E))) (hu : ContDiff ℝ 2 (u ∘ torusProj)) :
-    Continuous (fun t => flatLaplacianMap (torusTimeSlice u t)
-      (contDiff_torusTimeSlice u hu t)) := by
-  have heq (t : K) : flatLaplacianMap (torusTimeSlice u t)
-      (contDiff_torusTimeSlice u hu t) = torusTimeSlice (flatLaplacianMap u hu) t := by
-    ext x
-    exact torusLaplacian_continuousLinearMap (ContinuousMap.evalCLM ℝ (M := E) t) hu x
-  simp_rw [heq]
-  exact continuous_torusTimeSlice _
-
-private noncomputable def duhamelIntegralCLM {E K : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    [TopologicalSpace K] [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
-    (μ : Measure K) [IsFiniteMeasure μ] : C(K, E) →L[ℝ] E :=
-  LinearMap.mkContinuous
-    { toFun := fun f => ∫ s, f s ∂μ
-      map_add' := fun f g => integral_add
-        (f.continuous.integrable_of_hasCompactSupport (.of_compactSpace _))
-        (g.continuous.integrable_of_hasCompactSupport (.of_compactSpace _))
-      map_smul' := fun r f => integral_smul r f }
-    (μ.real univ) (fun f => by
-      change ‖∫ s, f s ∂μ‖ ≤ μ.real univ * ‖f‖
-      simpa only [mul_comm] using norm_integral_le_of_norm_le_const
-        (μ := μ) (Eventually.of_forall f.norm_coe_le_norm))
-
-/-- Spatial Laplacians commute with integration of a C² spatial map into
-continuous time paths. This is a Bochner integral identity for the actual
-torus partials. -/
-theorem torusLaplacian_integral {E K : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    [TopologicalSpace K] [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
-    (μ : Measure K) [IsFiniteMeasure μ]
-    (u : C(Torus2, C(K, E))) (hu : ContDiff ℝ 2 (u ∘ torusProj)) (x : Torus2) :
-    (∑ j : Fin 2, torusPartial j (torusPartial j (fun y => ∫ s, u y s ∂μ)) x) =
-      ∫ s, (∑ j : Fin 2,
-        torusPartial j (torusPartial j (fun y => u y s)) x) ∂μ := by
-  have h₁ := torusLaplacian_continuousLinearMap (duhamelIntegralCLM (E := E) μ) hu x
-  change (∑ j : Fin 2, torusPartial j (torusPartial j (fun y => ∫ s, u y s ∂μ)) x) =
-    ∫ s, (∑ j : Fin 2, torusPartial j (torusPartial j u) x) s ∂μ at h₁
-  rw [h₁]
-  apply integral_congr_ae
-  exact Eventually.of_forall fun s =>
-    (torusLaplacian_continuousLinearMap (ContinuousMap.evalCLM ℝ (M := E) s) hu x).symm
-
-/-- Heat convolution commutes with bounded linear maps of the target space. -/
-theorem flatHeatOperator_continuousLinearMap {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    (L : E →L[ℝ] F) (u : C(Torus2, E)) (t : ℝ) (x : Torus2) :
-    L (flatHeatOperator t u x) = flatHeatOperator t
-      ⟨fun y => L (u y), L.continuous.comp u.continuous⟩ x := by
-  by_cases ht : 0 < t
-  · rw [flatHeatOperator_apply_pos ht, flatHeatOperator_apply_pos ht]
-    have hk : Continuous (torusHeatKernel t) := duhamel_kernel_continuous.comp
-      ((continuous_const (y := (⟨t, ht⟩ : Ioi (0 : ℝ)))).prodMk continuous_id)
-    have hi : Integrable (fun y => torusHeatKernel t y • u (x - y)) :=
-      (hk.smul
-        (u.continuous.comp (continuous_const.sub continuous_id)))
-        |>.integrable_of_hasCompactSupport (.of_compactSpace _)
-    rw [← L.integral_comp_comm hi]
-    apply integral_congr_ae
-    exact Eventually.of_forall fun _ => L.map_smul _ _
-  · simp only [flatHeatOperator_nonpos (le_of_not_gt ht), ContinuousLinearMap.id_apply,
-      ContinuousMap.coe_mk]
-
-/-- Each spatial derivative of a C¹ datum is transported by the actual heat
-operator, including elapsed time zero. -/
-theorem torusPartial_flatHeatOperator {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (u : C(Torus2, E)) (hu : ContDiff ℝ 1 (u ∘ torusProj))
-    (t : ℝ) (j : Fin 2) (x : Torus2) :
-    torusPartial j (flatHeatOperator t u) x = flatHeatOperator t
-      ⟨torusPartial j u, continuous_torusPartial hu j⟩ x := by
-  obtain ⟨y, rfl⟩ := torusProj_surjective x
-  let f := torusFirstJet u hu
-  have hd := (flatHeatC1 t f).2 y
-  rw [flatHeatC1_value, flatHeatC1_derivative] at hd
-  change HasFDerivAt (flatHeatOperator t u ∘ torusProj)
-    (flatHeatOperator t f.1.2 (torusProj y)) y at hd
-  rw [torusPartial_torusProj hd.differentiableAt, hd.fderiv]
-  let L := ContinuousLinearMap.apply ℝ E (Pi.single j (1 : ℝ) : Fin 2 → ℝ)
-  change L (flatHeatOperator t f.1.2 (torusProj y)) = _
-  rw [flatHeatOperator_continuousLinearMap L]
-  apply congrArg (fun g : C(Torus2, E) => flatHeatOperator t g (torusProj y))
-  apply ContinuousMap.ext
-  intro z
-  obtain ⟨w, rfl⟩ := torusProj_surjective z
-  change torusSpatialDerivative u (torusProj w) (Pi.single j (1 : ℝ)) = _
-  rw [torusSpatialDerivative_proj (hu.differentiable (by norm_num) w)]
-  exact (torusPartial_torusProj (hu.differentiable (by norm_num) w) j).symm
-
-/-- The flat spatial Laplacian commutes with heat evolution of C² data. -/
-theorem torusLaplacian_flatHeatOperator {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (u : C(Torus2, E)) (hu : ContDiff ℝ 2 (u ∘ torusProj))
-    (t : ℝ) (x : Torus2) :
-    (∑ j : Fin 2, torusPartial j (torusPartial j (flatHeatOperator t u)) x) =
-      flatHeatOperator t (flatLaplacianMap u hu) x := by
-  let d (j : Fin 2) : C(Torus2, E) :=
-    ⟨torusPartial j u, continuous_torusPartial (hu.of_le (by norm_num)) j⟩
-  let dd (j : Fin 2) : C(Torus2, E) :=
-    ⟨torusPartial j (torusPartial j u),
-      continuous_torusPartial (duhamel_partial_smooth hu j) j⟩
-  have h₁ (j : Fin 2) : torusPartial j (flatHeatOperator t u) = flatHeatOperator t (d j) :=
-    funext fun y => torusPartial_flatHeatOperator u (hu.of_le (by norm_num)) t j y
-  have h₂ (j : Fin 2) : torusPartial j (torusPartial j (flatHeatOperator t u)) x =
-      flatHeatOperator t (dd j) x := by
-    rw [h₁ j]
-    exact torusPartial_flatHeatOperator (d j) (duhamel_partial_smooth hu j) t j x
-  simp_rw [h₂]
-  have heq : (∑ j : Fin 2, dd j) = flatLaplacianMap u hu := by ext y; rfl
-  rw [← heq, map_sum, ContinuousMap.sum_apply]
-
-private theorem duhamel_slice_norm_le {E K : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace K] [CompactSpace K]
-    (f : C(Torus2, C(K, E))) (s : K) : ‖torusTimeSlice f s‖ ≤ ‖f‖ := by
-  apply (ContinuousMap.norm_le _ (norm_nonneg _)).mpr
-  intro x
-  exact ((f x).norm_coe_le_norm s).trans (f.norm_coe_le_norm x)
-
-private theorem duhamel_forcing_integrable {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {T t : ℝ} (hT : 0 ≤ T) (ht : 0 ≤ t)
-    (f : C(Torus2, C(Icc (0 : ℝ) T, E))) :
-    IntervalIntegrable (fun s => flatHeatOperator (t - s)
-      (torusTimeSlice f (projIcc 0 T hT s)) (0 : Torus2)) volume 0 t := by
-  have hc := continuousOn_flatHeatOperator_apply_variable
-    (u := fun s : ℝ => torusTimeSlice f (projIcc 0 T hT s))
-    (continuous_const.sub continuous_id).continuousOn
-    (((continuous_torusTimeSlice f).comp (continuous_projIcc (h := hT))).continuousOn)
-    (fun s (hs : s ∈ Icc (0 : ℝ) t) => sub_nonneg.mpr hs.2)
-  exact ((ContinuousMap.evalCLM ℝ (M := E) (0 : Torus2)).continuous.comp_continuousOn hc)
-    |>.intervalIntegrable_of_Icc ht
-
-private theorem duhamelEval_norm {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {T t : ℝ} (hT : 0 ≤ T) (ht : 0 ≤ t)
-    (f : C(Torus2, C(Icc (0 : ℝ) T, E))) :
-    ‖∫ s in (0 : ℝ)..t, flatHeatOperator (t - s)
-      (torusTimeSlice f (projIcc 0 T hT s)) (0 : Torus2)‖ ≤ t * ‖f‖ := by
-  have hnorm (s : ℝ) : ‖flatHeatOperator (t - s)
-      (torusTimeSlice f (projIcc 0 T hT s)) (0 : Torus2)‖ ≤ ‖f‖ := by
-    let v := torusTimeSlice f (projIcc 0 T hT s)
-    calc
-      ‖flatHeatOperator (t - s) v (0 : Torus2)‖ ≤ ‖flatHeatOperator (t - s) v‖ :=
-        (flatHeatOperator (t - s) v).norm_coe_le_norm 0
-      _ ≤ ‖flatHeatOperator (E := E) (t - s)‖ * ‖v‖ :=
-        (flatHeatOperator (t - s)).le_opNorm v
-      _ ≤ ‖v‖ := mul_le_of_le_one_left (norm_nonneg v)
-        (norm_flatHeatOperator_le_one (t - s))
-      _ ≤ ‖f‖ := duhamel_slice_norm_le f _
-  have hh := intervalIntegral.norm_integral_le_of_norm_le_const
-    (a := (0 : ℝ)) (b := t) (C := ‖f‖) (fun s _ => hnorm s)
-  simpa only [sub_zero, abs_of_nonneg ht, mul_comm] using hh
-
-private noncomputable def duhamelEvalCLM {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {T t : ℝ} (hT : 0 ≤ T) (ht : 0 ≤ t) :
-    C(Torus2, C(Icc (0 : ℝ) T, E)) →L[ℝ] E :=
-  LinearMap.mkContinuous
-    { toFun := fun f => ∫ s in (0 : ℝ)..t, flatHeatOperator (t - s)
-        (torusTimeSlice f (projIcc 0 T hT s)) (0 : Torus2)
-      map_add' := fun f g => by
-        rw [← intervalIntegral.integral_add
-          (duhamel_forcing_integrable hT ht f) (duhamel_forcing_integrable hT ht g)]
-        apply intervalIntegral.integral_congr
-        intro s _
-        change flatHeatOperator (t - s) (torusTimeSlice (f + g) _) 0 = _
-        rw [show torusTimeSlice (f + g) (projIcc 0 T hT s) =
-          torusTimeSlice f (projIcc 0 T hT s) + torusTimeSlice g (projIcc 0 T hT s) by
-            ext x; rfl, map_add]
-        rfl
-      map_smul' := fun r f => by
-        rw [← intervalIntegral.integral_smul]
-        apply intervalIntegral.integral_congr
-        intro s _
-        change flatHeatOperator (t - s) (torusTimeSlice (r • f) _) 0 = _
-        rw [show torusTimeSlice (r • f) (projIcc 0 T hT s) =
-          r • torusTimeSlice f (projIcc 0 T hT s) by ext x; rfl, map_smul]
-        rfl }
-    t (fun f => by
-      change ‖∫ s in (0 : ℝ)..t, flatHeatOperator (t - s)
-        (torusTimeSlice f (projIcc 0 T hT s)) (0 : Torus2)‖ ≤ t * ‖f‖
-      exact duhamelEval_norm hT ht f)
-
-private theorem duhamelEvalCLM_translate {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {T t : ℝ} (hT : 0 ≤ T) (ht : 0 ≤ t)
-    (f : C(Torus2, C(Icc (0 : ℝ) T, E))) (a : Torus2) :
-    duhamelEvalCLM hT ht (torusTranslate a f) =
-      ∫ s in (0 : ℝ)..t, flatHeatOperator (t - s)
-        (torusTimeSlice f (projIcc 0 T hT s)) a := by
-  change (∫ s in (0 : ℝ)..t, flatHeatOperator (t - s)
-    (torusTimeSlice (torusTranslate a f) (projIcc 0 T hT s)) 0) = _
-  apply intervalIntegral.integral_congr
-  intro s hs
-  rw [uIcc_of_le ht] at hs
-  change flatHeatOperator (t - s)
-    (torusTimeSlice (torusTranslate a f) (projIcc 0 T hT s)) 0 =
-    flatHeatOperator (t - s) (torusTimeSlice f (projIcc 0 T hT s)) a
-  by_cases hlag : 0 < t - s
-  · rw [flatHeatOperator_apply_pos hlag, flatHeatOperator_apply_pos hlag]
-    apply integral_congr_ae
-    exact Eventually.of_forall fun y => by
-      change torusHeatKernel (t - s) y • f (0 - y + a) _ =
-        torusHeatKernel (t - s) y • f (a - y) _
-      simp only [sub_eq_add_neg, zero_add, add_comm (-y) a]
-  · have hz : t - s = 0 := le_antisymm (le_of_not_gt hlag) (sub_nonneg.mpr hs.2)
-    simp only [hz, flatHeatOperator_zero, ContinuousLinearMap.id_apply, torusTimeSlice,
-      ContinuousMap.coe_mk, torusTranslate_apply, zero_add]
-
-/-- The Duhamel integral preserves spatial smoothness into continuous time
-paths, without requiring any time derivative of the forcing. -/
-theorem contDiff_heatDuhamel_integral {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {T : ℝ} (hT : 0 ≤ T)
-    (F : C(Torus2, C(Icc (0 : ℝ) T, E)))
-    (hF : ContDiff ℝ (⊤ : ℕ∞) (F ∘ torusProj))
-    {t : ℝ} (ht : 0 ≤ t) :
-    ContDiff ℝ (⊤ : ℕ∞) ((fun y => ∫ s in (0 : ℝ)..t,
-      flatHeatOperator (t - s) (torusTimeSlice F (projIcc 0 T hT s)) y) ∘ torusProj) := by
-  have hh := (duhamelEvalCLM (E := E) hT ht).contDiff.comp
-    (contDiff_torusTranslate_orbit F hF)
-  simpa only [Function.comp_def, duhamelEvalCLM_translate] using hh
-
-/-- The spatial Laplacian passes through the complete Duhamel time integral
-when the forcing is smooth as a map into continuous time paths. -/
-theorem torusLaplacian_heatDuhamel {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {T : ℝ} (hT : 0 ≤ T)
-    (F : C(Torus2, C(Icc (0 : ℝ) T, E)))
-    (hF : ContDiff ℝ (⊤ : ℕ∞) (F ∘ torusProj))
-    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) T) (x : Torus2) :
-    (∑ j : Fin 2, torusPartial j (torusPartial j (fun y =>
-      ∫ s in (0 : ℝ)..t, flatHeatOperator (t - s)
-        (torusTimeSlice F (projIcc 0 T hT s)) y)) x) =
-      ∫ s in (0 : ℝ)..t, flatHeatOperator (t - s)
-        (flatLaplacianMap (torusTimeSlice F (projIcc 0 T hT s))
-          (contDiff_torusTimeSlice F (hF.of_le (by simp)) _)) x := by
-  let O (a : Torus2) := torusTranslate a F
-  have hO : ContDiff ℝ (⊤ : ℕ∞) (O ∘ torusProj) := contDiff_torusTranslate_orbit F hF
-  let LF := flatLaplacianMap F (hF.of_le (by simp))
-  have hLO (a : Torus2) :
-      (∑ j : Fin 2, torusPartial j (torusPartial j O) a) = torusTranslate a LF := by
-    apply ContinuousMap.ext
-    intro y
-    have hh := torusLaplacian_continuousLinearMap
-      (ContinuousMap.evalCLM ℝ (M := C(Icc (0 : ℝ) T, E)) y) (hO.of_le (by simp)) a
-    change (∑ j : Fin 2, torusPartial j (torusPartial j (fun z => F (y + z))) a) =
-      (∑ j : Fin 2, torusPartial j (torusPartial j O) a) y at hh
-    rw [← hh]
-    have hfirst (j : Fin 2) : torusPartial j (fun z => F (y + z)) =
-        fun z => torusPartial j F (z + y) := by
-      funext z
-      simpa only [add_comm y] using torusPartial_translate F y z j
-    simp_rw [hfirst, torusPartial_translate]
-    change (∑ j : Fin 2, torusPartial j (torusPartial j F) (a + y)) =
-      ∑ j : Fin 2, torusPartial j (torusPartial j F) (y + a)
-    rw [add_comm a y]
-  have hh := torusLaplacian_continuousLinearMap (duhamelEvalCLM hT ht.1)
-    (hO.of_le (by simp)) x
-  have heq : (fun y => duhamelEvalCLM hT ht.1 (O y)) =
-      (fun y => ∫ s in (0 : ℝ)..t, flatHeatOperator (t - s)
-        (torusTimeSlice F (projIcc 0 T hT s)) y) :=
-    funext fun y => duhamelEvalCLM_translate hT ht.1 F y
-  rw [heq, hLO, duhamelEvalCLM_translate] at hh
-  rw [hh]
-  apply intervalIntegral.integral_congr
-  intro s _
-  apply congrArg (fun f : C(Torus2, E) => flatHeatOperator (t - s) f x)
-  apply ContinuousMap.ext
-  intro y
-  exact (torusLaplacian_continuousLinearMap
-    (ContinuousMap.evalCLM ℝ (M := E) (projIcc 0 T hT s)) (hF.of_le (by simp)) y).symm
-
-/-- The generator of the actual heat operator on smooth data at positive times. -/
-theorem hasDerivAt_flatHeatOperator_apply {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (u : C(Torus2, E)) (hu : ContDiff ℝ 2 (u ∘ torusProj)) {t : ℝ} (ht : 0 < t)
-    (x : Torus2) : HasDerivAt (fun s => flatHeatOperator s u x)
-      (flatHeatOperator t (flatLaplacianMap u hu) x) t := by
-  have hh := hasDerivAt_heatKernel_convolution hu ht x
-  have heq : (∫ y, torusHeatKernel t y •
-      (∑ j : Fin 2, torusPartial j (torusPartial j u) (x - y))) =
-      flatHeatOperator t (flatLaplacianMap u hu) x := by
-    rw [flatHeatOperator_apply_pos ht]
-    rfl
-  rw [heq] at hh
-  apply hh.congr_of_eventuallyEq
-  filter_upwards [Ioi_mem_nhds ht] with s hs
-  exact flatHeatOperator_apply_pos hs u x
-
-/-- The generator identity integrated through elapsed time zero. -/
-theorem flatHeatOperator_eq_add_integral_laplacian {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (u : C(Torus2, E)) (hu : ContDiff ℝ 2 (u ∘ torusProj))
-    {t : ℝ} (ht : 0 ≤ t) :
-    flatHeatOperator t u = u +
-      ∫ s in (0 : ℝ)..t, flatHeatOperator s (flatLaplacianMap u hu) := by
-  have hc := (continuousOn_flatHeatOperator_apply u).mono
-    (show Icc (0 : ℝ) t ⊆ Ici 0 from fun _ hs => hs.1)
-  have hd := (continuousOn_flatHeatOperator_apply (flatLaplacianMap u hu)).mono
-    (show Icc (0 : ℝ) t ⊆ Ici 0 from fun _ hs => hs.1)
-  have hi : IntervalIntegrable (fun s => flatHeatOperator s (flatLaplacianMap u hu))
-      volume 0 t := hd.intervalIntegrable_of_Icc ht
+/-- A classical solution of the inhomogeneous heat equation satisfies Duhamel's
+formula on the closed time interval, including the zero-delay endpoint. -/
+theorem flatHeatEvolution_duhamel {u v F : ℝ → C(Torus2, E)} {a t : ℝ} (hat : a ≤ t)
+    (hu : ContinuousOn u (Icc a t)) (hF : ContinuousOn F (Icc a t))
+    (hderiv : ∀ s ∈ Ioo a t, HasDerivAt u (v s) s)
+    (hsp : ∀ s ∈ Ioo a t, ContDiff ℝ 2 (u s ∘ torusProj))
+    (hEq : ∀ s ∈ Ioo a t, ∀ y, v s y =
+      (∑ j : Fin 2, torusPartial j (torusPartial j (u s)) y) + F s y) :
+    u t = flatHeatEvolution (Real.toNNReal (t - a)) (u a) +
+      ∫ s in a..t, flatHeatEvolution (Real.toNNReal (t - s)) (F s) := by
   ext x
-  let ev := ContinuousMap.evalCLM ℝ (M := E) x
-  have hh := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht
-    (ev.continuous.comp_continuousOn hc)
-    (fun s hs => hasDerivAt_flatHeatOperator_apply u hu hs.1 x)
-    (ev.continuous.comp_continuousOn hd |>.intervalIntegrable_of_Icc ht)
-  change (∫ s in (0 : ℝ)..t, flatHeatOperator s (flatLaplacianMap u hu) x) =
-    flatHeatOperator t u x - flatHeatOperator 0 u x at hh
-  simp only [flatHeatOperator_zero, ContinuousLinearMap.id_apply] at hh
-  change flatHeatOperator t u x = u x + ev (∫ s in (0 : ℝ)..t,
-    flatHeatOperator s (flatLaplacianMap u hu))
-  rw [← ev.intervalIntegral_comp_comm hi]
-  change flatHeatOperator t u x = u x + ∫ s in (0 : ℝ)..t,
-    flatHeatOperator s (flatLaplacianMap u hu) x
-  rw [hh]
+  let ev := (ContinuousMap.evalCLM ℝ x : C(Torus2, E) →L[ℝ] E)
+  have heval : Continuous (fun f : C(Torus2, E) => f x) :=
+    continuous_eval_const x
+  have hcont := heval.comp_continuousOn (continuousOn_flatHeatEvolution_delay hu t)
+  have hconF := continuousOn_flatHeatEvolution_delay hF t
+  have hconF' := heval.comp_continuousOn hconF
+  rw [← uIcc_of_le hat] at hconF hconF'
+  have hi := hconF.intervalIntegrable (μ := volume)
+  have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hat hcont
+    (fun s hs => hasDerivAt_flatHeatEvolution_delay hs.2 x (hderiv s hs) (hsp s hs) (hEq s hs))
+    hconF'.intervalIntegrable
+  change (∫ s in a..t, ev (flatHeatEvolution (Real.toNNReal (t - s)) (F s))) = _ at hint
+  rw [ev.intervalIntegral_comp_comm hi] at hint
+  change ev (∫ s in a..t, flatHeatEvolution (Real.toNNReal (t - s)) (F s)) =
+    flatHeatEvolution (Real.toNNReal (t - t)) (u t) x -
+      flatHeatEvolution (Real.toNNReal (t - a)) (u a) x at hint
+  rw [sub_self, Real.toNNReal_zero, flatHeatEvolution_zero, ContinuousLinearMap.id_apply] at hint
+  change u t x = flatHeatEvolution (Real.toNNReal (t - a)) (u a) x +
+    ev (∫ s in a..t, flatHeatEvolution (Real.toNNReal (t - s)) (F s))
+  rw [hint]
   abel
 
-private theorem duhamel_triangle_integral {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {G : ℝ → ℝ → E} (hG : Continuous (Function.uncurry G)) {t : ℝ} (ht : 0 ≤ t) :
-    (∫ s in (0 : ℝ)..t, ∫ r in s..t, G r s) =
-      ∫ r in (0 : ℝ)..t, ∫ s in (0 : ℝ)..r, G r s := by
-  let μ := volume.restrict (Icc (0 : ℝ) t)
-  let K (z : ℝ × ℝ) := if z.2 ≤ z.1 then G z.1 z.2 else 0
-  have hK : Integrable K (μ.prod μ) := by
-    have hGI : Integrable (Function.uncurry G) (μ.prod μ) := by
-      rw [Measure.prod_restrict (Icc (0 : ℝ) t) (Icc (0 : ℝ) t)]
-      exact hG.continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_Icc)
-    exact hGI.indicator (isClosed_le continuous_snd continuous_fst).measurableSet
-  have hswap := integral_integral_swap (f := fun r s => K (r, s)) hK
-  have hleft (s : ℝ) (hs : s ∈ Icc (0 : ℝ) t) :
-      (∫ r, K (r, s) ∂μ) = ∫ r in s..t, G r s := by
-    change (∫ r in Icc (0 : ℝ) t, (Ici s).indicator (fun r => G r s) r) = _
-    rw [integral_indicator measurableSet_Ici, Measure.restrict_restrict measurableSet_Ici]
-    have heq : Ici s ∩ Icc (0 : ℝ) t = Icc s t := by
-      ext r
-      simp only [mem_inter_iff, mem_Ici, mem_Icc]
-      constructor
-      · exact fun h => ⟨h.1, h.2.2⟩
-      · exact fun h => ⟨h.1, hs.1.trans h.1, h.2⟩
-    rw [heq, integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le hs.2]
-  have hright (r : ℝ) (hr : r ∈ Icc (0 : ℝ) t) :
-      (∫ s, K (r, s) ∂μ) = ∫ s in (0 : ℝ)..r, G r s := by
-    change (∫ s in Icc (0 : ℝ) t, (Iic r).indicator (G r) s) = _
-    rw [integral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic]
-    have heq : Iic r ∩ Icc (0 : ℝ) t = Icc 0 r := by
-      ext s
-      simp only [mem_inter_iff, mem_Iic, mem_Icc]
-      constructor
-      · exact fun h => ⟨h.2.1, h.1⟩
-      · exact fun h => ⟨h.2, h.1, h.2.trans hr.2⟩
-    rw [heq, integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le hr.1]
-  rw [intervalIntegral.integral_of_le ht, intervalIntegral.integral_of_le ht,
-    ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc]
-  change (∫ s, (∫ r in s..t, G r s) ∂μ) = ∫ r, (∫ s in (0 : ℝ)..r, G r s) ∂μ
-  calc
-    _ = ∫ s, ∫ r, K (r, s) ∂μ ∂μ :=
-      setIntegral_congr_fun measurableSet_Icc fun s hs => (hleft s hs).symm
-    _ = ∫ r, ∫ s, K (r, s) ∂μ ∂μ := hswap.symm
-    _ = _ := setIntegral_congr_fun measurableSet_Icc hright
-
-/-- Differentiating the inhomogeneous term requires continuity of the forcing
-and of its spatial Laplacian, with no time derivative of the forcing. -/
-theorem hasDerivAt_heatDuhamel_integral {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (F : ℝ → C(Torus2, E))
-    (hFs : ∀ s, ContDiff ℝ 2 (F s ∘ torusProj))
-    (hF : Continuous F)
-    (hLF : Continuous (fun s => flatLaplacianMap (F s) (hFs s)))
-    {t : ℝ} (ht : 0 < t) :
-    HasDerivAt (fun r => ∫ s in (0 : ℝ)..r, flatHeatOperator (r - s) (F s))
-      (F t + ∫ s in (0 : ℝ)..t,
-        flatHeatOperator (t - s) (flatLaplacianMap (F s) (hFs s))) t := by
-  let L (s : ℝ) := flatLaplacianMap (F s) (hFs s)
-  let G (r s : ℝ) := flatHeatOperator (max 0 (r - s)) (L s)
-  have hGc : Continuous (Function.uncurry G) := by
-    apply continuousOn_univ.mp
-    exact continuousOn_flatHeatOperator_apply_variable
-      ((continuous_const.max (continuous_fst.sub continuous_snd)).continuousOn)
-      ((hLF.comp continuous_snd).continuousOn) (fun _ _ => le_max_left _ _)
-  have hRc : Continuous (fun r => ∫ s in (0 : ℝ)..r, G r s) :=
-    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous hGc continuous_id
-  have hrep (r : ℝ) (hr : 0 ≤ r) :
-      (∫ s in (0 : ℝ)..r, flatHeatOperator (r - s) (F s)) =
-        (∫ s in (0 : ℝ)..r, F s) +
-          ∫ a in (0 : ℝ)..r, ∫ s in (0 : ℝ)..a, G a s := by
-    have hinner (s : ℝ) (hs : s ∈ Icc (0 : ℝ) r) :
-        flatHeatOperator (r - s) (F s) = F s + ∫ a in s..r, G a s := by
-      rw [flatHeatOperator_eq_add_integral_laplacian (F s) (hFs s)
-        (sub_nonneg.mpr hs.2)]
-      congr 1
-      change (∫ a in (0 : ℝ)..r - s, flatHeatOperator a (L s)) = _
-      have hshift := intervalIntegral.integral_comp_sub_right
-        (fun a => flatHeatOperator a (L s)) (a := s) (b := r) s
-      simp only [sub_self] at hshift
-      rw [← hshift]
-      apply intervalIntegral.integral_congr
-      intro a ha
-      rw [uIcc_of_le hs.2] at ha
-      simp only [G, max_eq_right (sub_nonneg.mpr ha.1)]
-    have hJc : Continuous (fun s => ∫ a in s..r, G a s) := by
-      have hc : Continuous (fun z : ℝ × ℝ => G z.2 z.1) := hGc.comp continuous_swap
-      have h₁ := intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (μ := volume) (f := fun s a => G a s) hc (0 : ℝ) r
-      have h₂ := intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
-        (μ := volume) (f := fun s a => G a s) (a₀ := (0 : ℝ)) hc continuous_id
-      apply (h₁.sub h₂).congr
-      intro s
-      have ha : Continuous (fun a : ℝ => G a s) :=
-        hGc.comp (continuous_id.prodMk continuous_const)
-      exact intervalIntegral.integral_interval_sub_left
-        (ha.intervalIntegrable (μ := volume) 0 r) (ha.intervalIntegrable (μ := volume) 0 s)
-    calc
-      _ = ∫ s in (0 : ℝ)..r, (F s + ∫ a in s..r, G a s) :=
-        intervalIntegral.integral_congr fun s hs => hinner s (by rwa [uIcc_of_le hr] at hs)
-      _ = _ := by
-        rw [intervalIntegral.integral_add (hF.intervalIntegrable _ _)
-          (hJc.intervalIntegrable _ _), duhamel_triangle_integral hGc hr]
-  have hd := ((hF.integral_hasStrictDerivAt 0 t).hasDerivAt).add
-    ((hRc.integral_hasStrictDerivAt 0 t).hasDerivAt)
-  have hvalue : F t + (∫ s in (0 : ℝ)..t, G t s) = F t +
-      ∫ s in (0 : ℝ)..t, flatHeatOperator (t - s) (L s) := by
-    congr 1
-    apply intervalIntegral.integral_congr
-    intro s hs
-    rw [uIcc_of_le ht.le] at hs
-    simp only [G, max_eq_right (sub_nonneg.mpr hs.2)]
-  rw [hvalue] at hd
-  apply hd.congr_of_eventuallyEq
-  filter_upwards [Ioi_mem_nhds ht] with r hr
-  exact hrep r hr.le
-
-/-- The heat generator also holds in the sup norm on smooth data. -/
-theorem hasDerivAt_flatHeatOperator {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (u : C(Torus2, E)) (hu : ContDiff ℝ 2 (u ∘ torusProj))
-    {t : ℝ} (ht : 0 < t) : HasDerivAt (fun r => flatHeatOperator r u)
-      (flatHeatOperator t (flatLaplacianMap u hu)) t := by
-  have hc := continuousOn_flatHeatOperator_apply (flatLaplacianMap u hu)
-  have hi : IntervalIntegrable (fun r => flatHeatOperator r (flatLaplacianMap u hu))
-      volume 0 t := (hc.mono fun _ (hr : _ ∈ Icc (0 : ℝ) t) => hr.1)
-        |>.intervalIntegrable_of_Icc ht.le
-  have hct := hc.continuousAt (Ici_mem_nhds ht)
-  have hd := intervalIntegral.integral_hasDerivAt_right hi
-    (ContinuousOn.stronglyMeasurableAtFilter isOpen_Ioi
-      (hc.mono Ioi_subset_Ici_self) t ht) hct
-  have hh := (hasDerivAt_const t u).add hd
-  have hevent : ∀ᶠ r in 𝓝 t, 0 < r := Ioi_mem_nhds ht
-  simpa only [zero_add] using hh.congr_of_eventuallyEq
-    (hevent.mono fun r hr =>
-      flatHeatOperator_eq_add_integral_laplacian u hu hr.le)
-
-/-- The time derivative of the actual mild solution on an open time slab.
-The forcing has two spatial derivatives; both it and its spatial Laplacian
-are continuous in the sup norm. No time differentiability is imposed on it. -/
-theorem hasDerivAt_heatDuhamel {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (b : ℝ) (A : C(Torus2, E)) (hA : ContDiff ℝ 2 (A ∘ torusProj))
-    (F : ℝ → C(Torus2, E))
-    (hFs : ∀ s, ContDiff ℝ 2 (F s ∘ torusProj))
-    (hF : ContinuousOn F (Icc 0 b))
-    (hLF : ContinuousOn (fun s => flatLaplacianMap (F s) (hFs s)) (Icc 0 b))
-    {t : ℝ} (ht : t ∈ Ioo 0 b) :
-    HasDerivAt (fun r => flatHeatOperator r A +
-      ∫ s in (0 : ℝ)..r, flatHeatOperator (r - s) (F s))
-      (flatHeatOperator t (flatLaplacianMap A hA) + F t +
-        ∫ s in (0 : ℝ)..t,
-          flatHeatOperator (t - s) (flatLaplacianMap (F s) (hFs s))) t := by
-  have hb : 0 ≤ b := ht.1.le.trans ht.2.le
-  let c := projIcc (0 : ℝ) b hb
-  let Fe (s : ℝ) := F (c s)
-  have hFe : Continuous Fe := hF.domRestrict.comp continuous_projIcc
-  have hFes (s : ℝ) : ContDiff ℝ 2 (Fe s ∘ torusProj) := hFs (c s)
-  have hLFe : Continuous (fun s => flatLaplacianMap (Fe s) (hFes s)) :=
-    hLF.domRestrict.comp continuous_projIcc
-  have heq (s : ℝ) (hs : s ∈ Icc (0 : ℝ) b) : Fe s = F s := by
-    simp only [Fe, c, projIcc_of_mem hb hs]
-  have hLeq (s : ℝ) (hs : s ∈ Icc (0 : ℝ) b) :
-      flatLaplacianMap (Fe s) (hFes s) = flatLaplacianMap (F s) (hFs s) := by
-    ext x
-    change (∑ j : Fin 2, torusPartial j (torusPartial j (Fe s)) x) = _
-    rw [heq s hs]
-    rfl
-  have hd := hasDerivAt_heatDuhamel_integral Fe hFes hFe hLFe ht.1
-  have hv : Fe t + (∫ s in (0 : ℝ)..t,
-      flatHeatOperator (t - s) (flatLaplacianMap (Fe s) (hFes s))) =
-      F t + ∫ s in (0 : ℝ)..t,
-        flatHeatOperator (t - s) (flatLaplacianMap (F s) (hFs s)) := by
-    rw [heq t ⟨ht.1.le, ht.2.le⟩]
-    congr 1
-    apply intervalIntegral.integral_congr
-    intro s hs
-    rw [uIcc_of_le ht.1.le] at hs
-    exact congrArg (fun f => flatHeatOperator (t - s) f)
-      (hLeq s ⟨hs.1, hs.2.trans ht.2.le⟩)
-  rw [hv] at hd
-  have hdF : HasDerivAt (fun r => ∫ s in (0 : ℝ)..r,
-      flatHeatOperator (r - s) (F s))
-      (F t + ∫ s in (0 : ℝ)..t,
-        flatHeatOperator (t - s) (flatLaplacianMap (F s) (hFs s))) t := by
-    apply hd.congr_of_eventuallyEq
-    filter_upwards [isOpen_Ioo.mem_nhds ht] with r hr
-    apply intervalIntegral.integral_congr
-    intro s hs
-    rw [uIcc_of_le hr.1.le] at hs
-    exact congrArg (fun f => flatHeatOperator (r - s) f)
-      (heq s ⟨hs.1, hs.2.trans hr.2.le⟩).symm
-  convert (hasDerivAt_flatHeatOperator A hA ht.1).add hdF using 1
-  simp only [add_assoc]
-
-private theorem duhamel_hasDerivAt_integral_Ioo {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {a b : ℝ} {f df : ℝ → Torus2 → E}
-    (hf : Continuous (fun z : Ioo a b × Torus2 => f z.1 z.2))
-    (hdf : Continuous (fun z : Ioo a b × Torus2 => df z.1 z.2))
-    (hd : ∀ s ∈ Ioo a b, ∀ x, HasDerivAt (fun r => f r x) (df s x) s)
-    {t : ℝ} (ht : t ∈ Ioo a b) :
-    HasDerivAt (fun s => ∫ x, f s x) (∫ x, df t x) t := by
-  let J := Icc ((a + t) / 2) ((t + b) / 2)
-  let : CompactSpace J := isCompact_iff_compactSpace.mp isCompact_Icc
-  have hmem (s : J) : (s : ℝ) ∈ Ioo a b := by
-    have hs := s.property
-    constructor <;> linarith [ht.1, ht.2, hs.1, hs.2]
-  have hdfJ : Continuous (fun z : J × Torus2 => df z.1 z.2) :=
-    hdf.comp (((continuous_subtype_val.comp continuous_fst).subtype_mk
-      (fun z : J × Torus2 => hmem z.1)).prodMk continuous_snd)
-  obtain ⟨L, hL⟩ := isCompact_univ.bddAbove_image hdfJ.norm.continuousOn
-  have hneigh : ∀ᶠ s in 𝓝 t, s ∈ Ioo ((a + t) / 2) ((t + b) / 2) :=
-    Ioo_mem_nhds (by linarith [ht.1]) (by linarith [ht.2])
-  have hslice (g : ℝ → Torus2 → E)
-      (hg : Continuous (fun z : Ioo a b × Torus2 => g z.1 z.2))
-      (s : ℝ) (hs : s ∈ Ioo a b) : Continuous (g s) :=
-    hg.comp ((continuous_const (y := (⟨s, hs⟩ : Ioo a b))).prodMk continuous_id)
-  have hneighI : ∀ᶠ s in 𝓝 t, s ∈ Ioo a b := isOpen_Ioo.mem_nhds ht
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le hneigh
-    (hneighI.mono fun s hs => (hslice f hf s hs).aestronglyMeasurable)
-    ((hslice f hf t ht).integrable_of_hasCompactSupport (.of_compactSpace _))
-    (hslice df hdf t ht).aestronglyMeasurable
-    (Eventually.of_forall fun x s hs =>
-      hL ⟨(⟨s, ⟨hs.1.le, hs.2.le⟩⟩, x), mem_univ _, rfl⟩)
-    (integrable_const L)
-    (Eventually.of_forall fun x s hs => hd s (hmem ⟨s, ⟨hs.1.le, hs.2.le⟩⟩) x)).2
-
-private theorem duhamel_continuous_slab {E : Type*} [TopologicalSpace E]
-    {u : ℝ → Torus2 → E} {I : Set ℝ}
-    (hu : ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2)) (I ×ˢ univ)) :
-    Continuous (fun z : I × Torus2 => u z.1 z.2) := by
-  apply (IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap).continuous_comp_iff.mp
-  exact hu.comp_continuous (continuous_subtype_val.prodMap continuous_id)
-    (fun z => ⟨z.1.property, mem_univ _⟩)
-
-private theorem duhamel_timeDerivative_continuous {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {u : ℝ → Torus2 → E} {I : Set ℝ}
-    (hI : IsOpen I)
-    (hu : ContDiffOn ℝ 2
-      (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2)) (I ×ˢ univ)) :
-    Continuous (fun z : I × Torus2 => deriv (fun s => u s z.2) z.1) := by
-  apply (IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap).continuous_comp_iff.mp
-  let F (z : ℝ × (Fin 2 → ℝ)) := u z.1 (torusProj z.2)
-  have hfd : ContinuousOn (fderiv ℝ F) (I ×ˢ univ) :=
-    hu.continuousOn_fderiv_of_isOpen (hI.prod isOpen_univ) (by norm_num)
-  have hc := hfd.comp_continuous
-    ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
-    (fun z : I × (Fin 2 → ℝ) => ⟨z.1.property, mem_univ _⟩)
-  have heq (z : I × (Fin 2 → ℝ)) :
-      deriv (fun s => F (s, z.2)) z.1 = fderiv ℝ F (z.1, z.2) (1, 0) := by
-    have hdiff := (hu.contDiffAt ((hI.prod isOpen_univ).mem_nhds
-      (⟨z.1.property, mem_univ z.2⟩ : (z.1.val, z.2) ∈ I ×ˢ univ))).differentiableAt (by norm_num)
-    exact (hdiff.hasFDerivAt.comp_hasDerivAt z.1.val
-      ((hasDerivAt_id z.1.val).prodMk (hasDerivAt_const z.1.val z.2))).deriv
-  exact ((ContinuousLinearMap.apply ℝ E (1, 0)).continuous.comp hc).congr
-    (fun z => (heq z).symm)
-
-private theorem duhamel_slice {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {u : ℝ → Torus2 → E} {I : Set ℝ} {m : ℕ∞ω}
-    (hu : ContDiffOn ℝ m
-      (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2)) (I ×ˢ univ))
-    {t : ℝ} (ht : t ∈ I) : ContDiff ℝ m (u t ∘ torusProj) :=
-  hu.comp_contDiff (contDiff_const.prodMk contDiff_id) (fun _ => ⟨ht, mem_univ _⟩)
-
-private theorem duhamel_backward_derivative {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {b t : ℝ} {U F : ℝ → C(Torus2, E)} (htb : t ≤ b)
-    (hU : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun z : ℝ × (Fin 2 → ℝ) => U z.1 (torusProj z.2)) (Icc 0 b ×ˢ univ))
-    (hPDE : ∀ s ∈ Ioo 0 b, ∀ x, HasDerivAt (fun r => U r x)
-      ((∑ j : Fin 2, torusPartial j (torusPartial j (U s)) x) + F s x) s)
-    {s : ℝ} (hs : s ∈ Ioo 0 t) (x : Torus2) :
-    HasDerivAt (fun r => flatHeatOperator (t - r) (U r) x)
-      (flatHeatOperator (t - s) (F s) x) s := by
-  let G (r : ℝ) (y : Torus2) := torusHeatKernel (t - r) y • U r (x - y)
-  let dG (r : ℝ) (y : Torus2) :=
-    -deriv (fun a => torusHeatKernel a y) (t - r) • U r (x - y) +
-      torusHeatKernel (t - r) y • deriv (fun a => U a (x - y)) r
-  have hsub : Ioo (0 : ℝ) t ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Icc 0 b ×ˢ univ := by
-    rintro ⟨r, y⟩ ⟨hr, hy⟩
-    exact ⟨⟨hr.1.le, hr.2.le.trans htb⟩, hy⟩
-  have hUc := duhamel_continuous_slab (u := fun r y => U r y) (hU.mono hsub).continuousOn
-  have hUd := duhamel_timeDerivative_continuous (u := fun r y => U r y) isOpen_Ioo
-    ((hU.mono hsub).of_le (by simp))
-  have hlag : Continuous (fun z : Ioo (0 : ℝ) t × Torus2 =>
-      ((⟨t - z.1.val, sub_pos.mpr z.1.property.2⟩ : Ioi (0 : ℝ)), z.2)) :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).subtype_mk _).prodMk
-      continuous_snd
-  have hshift : Continuous (fun z : Ioo (0 : ℝ) t × Torus2 => (z.1, x - z.2)) :=
-    continuous_fst.prodMk (continuous_const.sub continuous_snd)
-  have hGc : Continuous (fun z : Ioo (0 : ℝ) t × Torus2 => G z.1 z.2) :=
-    (duhamel_kernel_continuous.comp hlag).smul (hUc.comp hshift)
-  have hdGc : Continuous (fun z : Ioo (0 : ℝ) t × Torus2 => dG z.1 z.2) :=
-    (((duhamel_kernel_time_deriv_continuous.comp hlag).neg).smul (hUc.comp hshift)).add
-      ((duhamel_kernel_continuous.comp hlag).smul (hUd.comp hshift))
-  have hGdt (r : ℝ) (hr : r ∈ Ioo 0 t) (y : Torus2) :
-      HasDerivAt (fun a => G a y) (dG r y) r := by
-    have hk := (hasDerivAt_torusHeatKernel (sub_pos.mpr hr.2) y).differentiableAt.hasDerivAt
-    have hku := hk.comp r ((hasDerivAt_const r t).sub (hasDerivAt_id r))
-    have hdU := (hPDE r ⟨hr.1, hr.2.trans_le htb⟩ (x - y)).differentiableAt.hasDerivAt
-    convert hku.smul hdU using 1 <;> simp only [G, dG, Function.comp_apply, zero_sub, mul_neg,
-      mul_one, neg_smul]
-    · rfl
-    · abel
-  have hd := duhamel_hasDerivAt_integral_Ioo hGc hdGc hGdt hs
-  have hlagpos : 0 < t - s := sub_pos.mpr hs.2
-  have hu2 : ContDiff ℝ 2 (U s ∘ torusProj) :=
-    duhamel_slice (u := fun r y => U r y) (hU.of_le (by simp)) ⟨hs.1.le, hs.2.le.trans htb⟩
-  have hk2 : ContDiff ℝ 2 (torusHeatKernel (t - s) ∘ torusProj) :=
-    contDiffOn_torusHeatKernel_lift.comp_contDiff (contDiff_const.prodMk contDiff_id)
-      (fun _ => ⟨hlagpos, mem_univ _⟩) |>.of_le (by simp)
-  let L (u : Torus2 → E) (y : Torus2) := ∑ j : Fin 2, torusPartial j (torusPartial j u) y
-  let LK (y : Torus2) := ∑ j : Fin 2,
-    torusPartial j (torusPartial j (torusHeatKernel (t - s))) y
-  have hLc : Continuous (L (U s)) := by
-    simpa only [L, Fin.sum_univ_two, Pi.add_def] using
-      (continuous_torusPartial (duhamel_partial_smooth hu2 0) 0).add
-        (continuous_torusPartial (duhamel_partial_smooth hu2 1) 1)
-  have hkc := continuous_of_continuous_comp_torusProj hk2.continuous
-  have hLkc : Continuous LK := by
-    simpa only [LK, Fin.sum_univ_two, Pi.add_def] using
-      (continuous_torusPartial (duhamel_partial_smooth hk2 0) 0).add
-        (continuous_torusPartial (duhamel_partial_smooth hk2 1) 1)
-  have hi₁ : Integrable (fun y => LK y • U s (x - y)) :=
-    (hLkc.smul ((U s).continuous.comp (continuous_const.sub continuous_id)))
-      |>.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hi₂ : Integrable (fun y => torusHeatKernel (t - s) y • L (U s) (x - y)) :=
-    (hkc.smul (hLc.comp (continuous_const.sub continuous_id)))
-      |>.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hi₃ : Integrable (fun y => torusHeatKernel (t - s) y • F s (x - y)) :=
-    (hkc.smul ((F s).continuous.comp (continuous_const.sub continuous_id)))
-      |>.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hineg : Integrable (fun y => -(LK y • U s (x - y))) := hi₁.neg
-  have hisum : Integrable (fun y => torusHeatKernel (t - s) y • L (U s) (x - y) +
-      torusHeatKernel (t - s) y • F s (x - y)) := hi₂.add hi₃
-  have hvalue : (∫ y, dG s y) = flatHeatOperator (t - s) (F s) x := by
-    simp_rw [dG, (hasDerivAt_torusHeatKernel hlagpos _).deriv,
-      (hPDE s ⟨hs.1, hs.2.trans_le htb⟩ _).deriv, smul_add, neg_smul]
-    rw [integral_add hineg hisum, integral_neg, integral_add hi₂ hi₃,
-      integral_heatKernel_laplacian_transfer hu2 hlagpos x]
-    dsimp only [L]
-    simp only [neg_add_cancel_left]
-    exact (flatHeatOperator_apply_pos hlagpos (F s) x).symm
-  rw [hvalue] at hd
-  apply hd.congr_of_eventuallyEq
-  filter_upwards [isOpen_Ioo.mem_nhds hs] with r hr
-  exact flatHeatOperator_apply_pos (sub_pos.mpr hr.2) (U r) x
-
-/-- The classical Duhamel formula for the actual mass-one flat heat operators.
-The equation is required only at interior times; joint lift smoothness supplies
-continuity at both closed time faces. -/
-theorem classicalHeatDuhamel {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (b : ℝ) (U F : ℝ → C(Torus2, E))
-    (hU : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun z : ℝ × (Fin 2 → ℝ) => U z.1 (torusProj z.2)) (Icc 0 b ×ˢ univ))
-    (hF : ContinuousOn F (Icc 0 b))
-    (hPDE : ∀ s ∈ Ioo 0 b, ∀ x, HasDerivAt (fun r => U r x)
-      ((∑ j : Fin 2, torusPartial j (torusPartial j (U s)) x) + F s x) s) :
-    ∀ t ∈ Icc 0 b, ∀ x, U t x = flatHeatOperator t (U 0) x +
-      ∫ s in (0 : ℝ)..t, flatHeatOperator (t - s) (F s) x := by
-  have hUc : ContinuousOn U (Icc 0 b) := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    apply ContinuousMap.continuous_of_continuous_uncurry
-    exact duhamel_continuous_slab (u := fun r y => U r y) hU.continuousOn
-  intro t ht x
-  have hsub : Icc (0 : ℝ) t ⊆ Icc 0 b := Icc_subset_Icc le_rfl ht.2
-  have hlag : ContinuousOn (fun s : ℝ => t - s) (Icc 0 t) :=
-    (continuous_const.sub continuous_id).continuousOn
-  have hpos : ∀ s ∈ Icc 0 t, 0 ≤ t - s := fun _ hs => sub_nonneg.mpr hs.2
-  have hW := continuousOn_flatHeatOperator_apply_variable hlag (hUc.mono hsub) hpos
-  have hR := continuousOn_flatHeatOperator_apply_variable hlag (hF.mono hsub) hpos
-  let ev := ContinuousMap.evalCLM ℝ (M := E) x
-  have hWx : ContinuousOn (fun s => flatHeatOperator (t - s) (U s) x) (Icc 0 t) :=
-    ev.continuous.comp_continuousOn hW
-  have hRx : ContinuousOn (fun s => flatHeatOperator (t - s) (F s) x) (Icc 0 t) :=
-    ev.continuous.comp_continuousOn hR
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht.1 hWx
-    (fun s hs => duhamel_backward_derivative ht.2 hU hPDE hs x)
-    (hRx.intervalIntegrable_of_Icc ht.1)
-  simp only [sub_self, sub_zero, flatHeatOperator_zero, ContinuousLinearMap.id_apply] at hftc
-  rw [hftc]
-  abel
-
-/-- The same formula as an equality in the sup-norm space of continuous fields. -/
-theorem classicalHeatDuhamel_continuousMap {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (b : ℝ) (U F : ℝ → C(Torus2, E))
-    (hU : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun z : ℝ × (Fin 2 → ℝ) => U z.1 (torusProj z.2)) (Icc 0 b ×ˢ univ))
-    (hF : ContinuousOn F (Icc 0 b))
-    (hPDE : ∀ s ∈ Ioo 0 b, ∀ x, HasDerivAt (fun r => U r x)
-      ((∑ j : Fin 2, torusPartial j (torusPartial j (U s)) x) + F s x) s) :
-    ∀ t ∈ Icc 0 b, U t = flatHeatOperator t (U 0) +
-      ∫ s in (0 : ℝ)..t, flatHeatOperator (t - s) (F s) := by
-  intro t ht
-  have hsub : Icc (0 : ℝ) t ⊆ Icc 0 b := Icc_subset_Icc le_rfl ht.2
-  have hR := continuousOn_flatHeatOperator_apply_variable
-    (continuous_const.sub continuous_id).continuousOn (hF.mono hsub)
-    (fun s (hs : s ∈ Icc (0 : ℝ) t) => sub_nonneg.mpr hs.2)
-  have hi : IntervalIntegrable (fun s => flatHeatOperator (t - s) (F s)) volume 0 t :=
-    hR.intervalIntegrable_of_Icc ht.1
-  ext x
-  have hh := classicalHeatDuhamel b U F hU hF hPDE t ht x
-  rw [hh]
-  congr 1
-  exact (ContinuousMap.evalCLM ℝ (M := E) x).intervalIntegral_comp_comm hi
+end Duhamel
 
 end YangMillsGlobal
-
-end

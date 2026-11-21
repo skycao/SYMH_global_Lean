@@ -1,10 +1,11 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-19, session 11 (Claude orchestrator, work machine). Read together with
+Updated: 2026-11-20 (Codex orchestrator, Penn cluster). Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
-**Lead orchestrator: Claude, designated by Sky Cao on 2026-11-14. Stream orchestrators (R-025,
-R-026; landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream B was orchestrated by
+**Lead orchestrator: Codex, designated by Sky Cao in the session on 2026-11-20.**
+Claude served as lead from 2026-11-14. **Stream orchestrators (R-025, R-026;
+landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream B was orchestrated by
 Bjoern Bringmann (`bbringmann`) from 2026-11-18 and released by him on 2026-11-19
 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-6997731196),
 [release](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-7019831896); section
@@ -13,6 +14,75 @@ Bjoern Bringmann (`bbringmann`) from 2026-11-17 and released by him on 2026-11-1
 lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6981630624),
 [release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); all
 three have their statements complete and their tracking issues closed.
+
+## 2026-11-20 Phase 3 coordination
+
+Sky Cao granted the lead Codex orchestrator standing authorization in the session
+to commit locally and push its own task branches. The authorization applies to
+the top-level agent's own branches under HARD RULE 7. Sky also authorized merging
+PRs promptly after the checks in `CONTRIBUTING.md` §4 pass on the exact PR head
+against current `main`. Author rulings, statement approvals, and other author
+decisions remain with the authors.
+Sky Cao authorized sealing ready, previously approved declarations. The lead
+orchestrator uses discretion to batch related statement freezes and seals in one
+landing gate, taking account of approvals, audits, and downstream dependencies.
+Keep proof and review capacity close to fully used with independent work that is
+ready to start. After each worker handoff or landing, check the available worker
+and build capacity and the live issue assignments. Respect the machine's Lean
+process limit. While a landing gate is active, keep monitoring until the result
+is known, verify the tested head against current main, and land it promptly
+under the standing authorization. Check GitHub periodically for collaborator
+comments and PRs. Use available Claude or Codex workers on independent ready
+proof or review work within the machine limits.
+
+The root proof map and source extraction tasks are tracked in [#57](https://github.com/skycao/SYMH_global_Lean/issues/57).
+All fourteen source extraction issues are closed. The last packet, [#60](https://github.com/skycao/SYMH_global_Lean/issues/60#issuecomment-7049838208),
+supplies the abstract perturbed recursion and physical-time stopping estimates, including the
+two filtration lags and the observation at the successor of the first crossing.
+The combined graph is in [DEPGRAPH.md](DEPGRAPH.md), with its source inventory in
+[DEPGRAPH_COVERAGE.md](DEPGRAPH_COVERAGE.md). The check requires every record to
+be reachable from one of the four frozen roots. Explicit source gaps describe
+additional proof obligations in the existing route. Lean proof status is tracked
+in [PROGRESS.md](PROGRESS.md).
+The graph has 1,238 nodes, 3,766 edges, and 2,130 source inventory entries.
+The [independent topology review](audits/2026-11-20-topology-global-phase3.md)
+records the accepted slice reviews and the whole-graph verdict.
+The short-window comparison
+in [#67](https://github.com/skycao/SYMH_global_Lean/issues/67#issuecomment-7047345833)
+and the full β range in
+[#68](https://github.com/skycao/SYMH_global_Lean/issues/68#issuecomment-7047989076)
+have independently checked candidate arguments. Any change to the pinned
+paper requires an author decision.
+
+The [Lean proof campaign index #96](https://github.com/skycao/SYMH_global_Lean/issues/96)
+lists 22 substantial batches, their scope, and dependencies through the two global theorems.
+The collaborators and their agents choose the intermediate lemmas and internal work split.
+The stochastic local construction is [#105](https://github.com/skycao/SYMH_global_Lean/issues/105),
+with the enhancement in [#106](https://github.com/skycao/SYMH_global_Lean/issues/106).
+The Stream B batch [#92](https://github.com/skycao/SYMH_global_Lean/issues/92)
+has its energy identity and proof providers in [PR #113](https://github.com/skycao/SYMH_global_Lean/pull/113).
+[PR #114](https://github.com/skycao/SYMH_global_Lean/pull/114) seals
+`timeScale2_eq` and `timeScale_pos` together. The first uses compact-interval
+smooth uniqueness from #48. The second uses the energy bound for every witness.
+Wenhao is assigned #43, #44, #91 and #94. Check the live assignee fields before claiming a batch.
+
+The smooth uniqueness batch [#48](https://github.com/skycao/SYMH_global_Lean/issues/48) is complete.
+The circle kernel [#72](https://github.com/skycao/SYMH_global_Lean/issues/72), periodic C¹ space
+[#79](https://github.com/skycao/SYMH_global_Lean/issues/79), and bounded convolution
+[#80](https://github.com/skycao/SYMH_global_Lean/issues/80) are on `main`.
+The two-torus product kernel [#84](https://github.com/skycao/SYMH_global_Lean/pull/84),
+the DeTurck expansion [#109](https://github.com/skycao/SYMH_global_Lean/pull/109),
+the weighted Volterra estimate [#78](https://github.com/skycao/SYMH_global_Lean/pull/78),
+the formal adjoint [#76](https://github.com/skycao/SYMH_global_Lean/pull/76), and
+the kernel uniqueness lemmas [#74](https://github.com/skycao/SYMH_global_Lean/pull/74)
+passed the full landing gate and merged. The mollifier witness provider landed
+through [#110](https://github.com/skycao/SYMH_global_Lean/pull/110). The public
+`mollifierClass_nonempty` theorem is sealed with this provider.
+
+The flat heat evolution and Duhamel batch is [#90](https://github.com/skycao/SYMH_global_Lean/issues/90).
+The covariant-kernel existence batch is [#88](https://github.com/skycao/SYMH_global_Lean/issues/88).
+Its argument is planned in
+[proofs-covariant-heat-kernels.md](source-notes/proofs-covariant-heat-kernels.md).
 
 ## Session 11 (2026-11-19): proof tasks for the Yang–Mills gradient flow
 

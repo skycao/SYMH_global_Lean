@@ -30,7 +30,7 @@ theorem timeScale_pos (S : YMHSetting n 𝔤 V) {ε₀ δ : ℝ} (r γ₀ : ℝ)
     {A : Torus2 → OneFormVal 𝔤} (hA : ContDiff ℝ (⊤ : ℕ∞) (A ∘ torusProj)) :
     0 < min (timeScale1 S ε₀ δ r γ₀ A 0) (timeScale2 S ε₀ A) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.timeScale_pos S r γ₀ hε₀ hδ hA
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

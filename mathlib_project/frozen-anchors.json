@@ -2962,7 +2962,7 @@
       "definition_closure": [
         {"path": "YangMillsGlobal/Frozen/Renorm/MollifierClass.lean", "sha256": "4af7b90716fd3672bde7fe0bdd918e63f92669d512aab577c4371529f86d92d3"}
       ],
-      "state": "DRAFT_SORRY",
+      "state": "SEALED",
       "prefix_sha256": "8f11c01076c7c5af0bca60f1c4d398f3fd008dad5c3487c13de845057724bf68",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
@@ -3717,7 +3717,7 @@
         {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"},
         {"path": "YangMillsGlobal/Frozen/SmoothData/TimeScale2.lean", "sha256": "b49fa8effdc63a65e0d2374e62bc7a49c58c7805e74f50ef70e68ae6a2574c2a"}
       ],
-      "state": "DRAFT_SORRY",
+      "state": "SEALED",
       "prefix_sha256": "e0dba69ca97726e2cb3dbabbdce61968c5ce07016cc7dbaca712d7fc5c6846a3",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
@@ -3748,7 +3748,7 @@
         {"path": "YangMillsGlobal/Frozen/SmoothData/TimeScale1.lean", "sha256": "a28015fe17ffe7573abb99e639d3be59e8136da80c17e18e367eff43a80eada8"},
         {"path": "YangMillsGlobal/Frozen/SmoothData/TimeScale2.lean", "sha256": "b49fa8effdc63a65e0d2374e62bc7a49c58c7805e74f50ef70e68ae6a2574c2a"}
       ],
-      "state": "DRAFT_SORRY",
+      "state": "SEALED",
       "prefix_sha256": "6d08f967603baa6c816d872c77213b138c7bdf8c5f9370a5b8ca43a434587b95",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}

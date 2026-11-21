@@ -1,403 +1,456 @@
 module
 
-public import YangMillsGlobal.YMFlow.FlatHeat.CircleApproximation
-public import YangMillsGlobal.YMFlow.FlatHeat.TorusSmoothing
-import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.MeasureTheory.Group.IntegralConvolution
+public import YangMillsGlobal.Heat.TorusConvolution
+public import YangMillsGlobal.Frozen.Analysis.HeatFlow
+public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
+public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 
-/-! # Flat heat evolution on continuous fields on the two-torus -/
+import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+import YangMillsGlobal.YMFlow.FlatHeat.Fourier
+
+/-! # Flat heat evolution on continuous functions on the two-torus -/
 
 public section
 
-open MeasureTheory Set Filter
-open scoped Topology NNReal
+open MeasureTheory Set
+open scoped NNReal Topology
 
 namespace YangMillsGlobal
 
+/-- At positive time the product kernel is continuous on the quotient torus. -/
+theorem continuous_torusHeatKernel {t : ℝ} (ht : 0 < t) :
+    Continuous (torusHeatKernel t) := by
+  apply continuous_of_continuous_comp_torusProj
+  exact continuousOn_univ.mp
+    (contDiffOn_torusHeatKernel_lift.continuousOn.comp
+      (continuous_const.prodMk continuous_id).continuousOn fun _ _ => ⟨ht, mem_univ _⟩)
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-private abbrev Circle := AddCircle (2 * Real.pi)
-
-private noncomputable def gaussianWeight (p : ℝ × ℝ) : ℝ := Real.exp (-p.1^2) * Real.exp (-p.2^2)
-
-private theorem integrable_gaussianWeight : Integrable gaussianWeight := by
-  have hi : Integrable (fun y : ℝ => Real.exp (-y^2)) := by
-    simpa only [neg_one_mul] using integrable_exp_neg_mul_sq (show (0:ℝ) < 1 by norm_num)
-  exact hi.mul_prod hi
-
-private theorem gaussianWeight_nonneg (p : ℝ × ℝ) : 0 ≤ gaussianWeight p :=
-  mul_nonneg (Real.exp_nonneg _) (Real.exp_nonneg _)
-
-private noncomputable def gaussianPoint (t : ℝ) (p : ℝ × ℝ) : Torus2 :=
-  torusProj ![Real.sqrt (4*t)*p.1, Real.sqrt (4*t)*p.2]
-
-private theorem continuous_gaussianPoint :
-    Continuous (fun z : ℝ × (ℝ × ℝ) => gaussianPoint z.1 z.2) := by
-  apply torusProj_isOpenQuotientMap.continuous.comp
-  apply continuous_pi
-  intro j
-  fin_cases j <;> simp <;> fun_prop
-
-private noncomputable def torusGaussianAverage (f : C(Torus2, E)) (t : ℝ) : E :=
-  ((Real.sqrt Real.pi)⁻¹)^2 • ∫ p : ℝ × ℝ, gaussianWeight p • f (gaussianPoint t p)
-
-private theorem integrable_gaussianTest (f : C(Torus2, E)) (t : ℝ) :
-    Integrable (fun p => gaussianWeight p • f (gaussianPoint t p)) := by
-  have hw : Continuous gaussianWeight := by unfold gaussianWeight; fun_prop
-  have h := f.continuous.comp (continuous_gaussianPoint.comp
-    ((continuous_const (y := t)).prodMk continuous_id))
-  exact (integrable_gaussianWeight.mul_const ‖f‖).mono' (hw.smul h).aestronglyMeasurable
-    (Eventually.of_forall fun p => (norm_smul_le _ _).trans (by
-      rw [Real.norm_of_nonneg (gaussianWeight_nonneg p)]
-      exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm _) (gaussianWeight_nonneg p)))
-
-private theorem continuous_torusGaussianAverage (f : C(Torus2, E)) :
-    Continuous (torusGaussianAverage f) := by
-  apply Continuous.const_smul
-  apply continuous_of_dominated (bound := fun p => gaussianWeight p * ‖f‖)
-    (fun t => (integrable_gaussianTest f t).1) _ (integrable_gaussianWeight.mul_const _) _
-  · exact fun _ => Eventually.of_forall fun p => (norm_smul_le _ _).trans (by
-      rw [Real.norm_of_nonneg (gaussianWeight_nonneg p)]
-      exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm _) (gaussianWeight_nonneg p))
-  · exact Eventually.of_forall fun p => ((f.continuous.comp (continuous_gaussianPoint.comp
-      (continuous_id.prodMk (continuous_const (y := p)))))).const_smul _
-
-private theorem torusGaussianAverage_zero (f : C(Torus2, E)) : torusGaussianAverage f 0 = f 0 := by
-  have hz (p : ℝ × ℝ) : gaussianPoint 0 p = 0 := by
-    ext j
-    fin_cases j <;> simp [gaussianPoint, torusProj]
-  have hgauss : (∫ s : ℝ, Real.exp (-s^2)) = Real.sqrt Real.pi := by
-    simpa only [neg_one_mul, div_one] using (integral_gaussian (1:ℝ))
-  simp_rw [torusGaussianAverage, hz, integral_smul_const]
-  have hmass : (∫ p, gaussianWeight p) = Real.sqrt Real.pi * Real.sqrt Real.pi := by
-    change (∫ p : ℝ × ℝ, Real.exp (-p.1^2) * Real.exp (-p.2^2) ∂(volume.prod volume)) = _
-    rw [integral_prod_mul (fun x : ℝ => Real.exp (-x^2)) (fun y : ℝ => Real.exp (-y^2)), hgauss]
-  rw [hmass, smul_smul]
-  simp [smul_eq_mul, pow_two, (Real.sqrt_pos.mpr Real.pi_pos).ne', mul_assoc]
-
-private noncomputable def torusPair (p : Circle × Circle) : Torus2 :=
-  (MeasurableEquiv.piFinTwo (fun _ => Circle)).symm p
-
-private theorem continuous_torusPair : Continuous torusPair :=
-  (Homeomorph.piFinTwo (fun _ => Circle)).symm.continuous
-
-private theorem torusPair_coe (u v : ℝ) :
-    torusPair (u, v) = torusProj ![u,v] := by
-  ext j
-  fin_cases j <;> simp [torusProj, torusPair, MeasurableEquiv.piFinTwo, piFinTwoEquiv]
-
-private theorem continuous_circleKernel {t : ℝ} (ht : 0 < t) : Continuous (circleHeatKernel t) := by
-  apply QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp
-  have hs : ContDiff ℝ (⊤ : ℕ∞) (fun x : ℝ => circleHeatKernel t (x : Circle)) := by
-    apply contDiffOn_univ.mp
-    exact contDiffOn_circleHeatKernel_lift.comp (contDiff_const.prodMk contDiff_id).contDiffOn
-      (fun _ _ => ⟨ht, mem_univ _⟩)
-  exact hs.continuous
-
-private theorem torusKernel_integral_prod (f : C(Torus2, E)) {t : ℝ} (ht : 0 < t) :
-    (∫ x, torusHeatKernel t x • f x) = ∫ u : Circle, circleHeatKernel t u •
-      ∫ v : Circle, circleHeatKernel t v • f (torusPair (u,v)) := by
-  let e := MeasurableEquiv.piFinTwo (fun _ => Circle)
-  let k := circleHeatKernel t
-  have hk := continuous_circleKernel ht
-  let g (p : Circle × Circle) := k p.2 • f (torusPair p)
-  have hg : Continuous g := (hk.comp continuous_snd).smul (f.continuous.comp continuous_torusPair)
-  let G : C(Circle, E) := ⟨fun u => ∫ v, g (u,v), by
-    simpa only [Measure.restrict_univ] using
-      (continuous_parametric_integral_of_continuous (μ := volume)
-        (f := fun u v => g (u,v)) hg isCompact_univ)⟩
-  let h (p : Circle × Circle) := k p.1 • g p
-  have hh : Continuous h := (hk.comp continuous_fst).smul hg
-  have he : MeasurePreserving e volume (volume.prod volume) := volume_preserving_piFinTwo _
-  calc
-    _ = ∫ x : Torus2, h (e x) := by
-      apply integral_congr_ae
-      filter_upwards with x
-      simp [h, g, k, torusPair, e, torusHeatKernel, Fin.prod_univ_two, mul_smul,
-        MeasurableEquiv.piFinTwo_apply]
-      rw [show ![x 0, x 1] = x by ext j; fin_cases j <;> rfl]
-    _ = ∫ p, h p ∂(volume.prod volume) := he.integral_comp' h
-    _ = _ := by
-      rw [integral_prod h (hh.integrable_of_hasCompactSupport (.of_compactSpace _))]
-      apply integral_congr_ae
-      filter_upwards with u using integral_smul (k u) (fun v => g (u,v))
-
-private theorem torusGaussianAverage_eq (f : C(Torus2, E)) {t : ℝ} (ht : 0 < t) :
-    torusGaussianAverage f t = ∫ x, torusHeatKernel t x • f x := by
-  let k := circleHeatKernel t
-  have hk := continuous_circleKernel ht
-  let g (p : Circle × Circle) := k p.2 • f (torusPair p)
-  have hg : Continuous g := (hk.comp continuous_snd).smul (f.continuous.comp continuous_torusPair)
-  let G : C(Circle, E) := ⟨fun u => ∫ v, g (u,v), by
-    simpa only [Measure.restrict_univ] using
-      (continuous_parametric_integral_of_continuous (μ := volume)
-        (f := fun u v => g (u,v)) hg isCompact_univ)⟩
-  have houter : (∫ x, torusHeatKernel t x • f x) = ∫ u, k u • G u := torusKernel_integral_prod f ht
-  let b := Real.sqrt (4*t)
-  let c := (Real.sqrt Real.pi)⁻¹
-  have hinner (a : ℝ) : G ((b*a : ℝ) : Circle) =
-      c • ∫ y : ℝ, Real.exp (-y^2) • f (gaussianPoint t (a,y)) := by
-    let h : C(Circle, E) := ⟨fun z => f (torusPair ((b*a : ℝ),z)),
-      f.continuous.comp (continuous_torusPair.comp (continuous_const.prodMk continuous_id))⟩
-    have hga := (circleGaussianAverage_eq h ht).symm
-    change G _ = c • _
-    simpa only [circleGaussianAverage, h, ContinuousMap.coe_mk, torusPair_coe, gaussianPoint,
-      G, g, k, b, c] using hga
-  rw [houter, ← circleGaussianAverage_eq G ht]
-  unfold torusGaussianAverage circleGaussianAverage
-  change c^2 • (∫ p : ℝ × ℝ, gaussianWeight p • f (gaussianPoint t p) ∂(volume.prod volume)) =
-    c • ∫ a : ℝ, Real.exp (-a^2) • G ((b*a : ℝ) : Circle)
-  rw [integral_prod _ (integrable_gaussianTest f t)]
-  change c^2 • _ = c • ∫ a : ℝ, Real.exp (-a^2) • G ((b*a : ℝ) : Circle)
-  simp_rw [hinner, smul_comm (Real.exp _) c, integral_smul, ← mul_smul, sq]
-  congr 1
-  apply integral_congr_ae
-  filter_upwards with a
-  simp only [gaussianWeight, mul_smul, integral_smul, sq]
-
-/-- The flat torus heat operator with its specified value at time zero. -/
-@[expose] noncomputable def flatHeatOperator (t : ℝ) : C(Torus2, E) →L[ℝ] C(Torus2, E) :=
-  if ht : 0 < t then torusConvolutionCLM (torusHeatJet ⟨t,ht⟩).1.1
+/-- At positive time apply the mass-one product kernel. At time zero use the identity. -/
+@[expose] noncomputable def flatHeatEvolution (t : ℝ≥0) : C(Torus2, E) →L[ℝ] C(Torus2, E) :=
+  if ht : (0 : ℝ) < t then
+    torusConvolutionCLM ⟨torusHeatKernel t, continuous_torusHeatKernel ht⟩
   else ContinuousLinearMap.id ℝ _
 
-theorem flatHeatOperator_zero : flatHeatOperator (E := E) 0 = ContinuousLinearMap.id ℝ _ := by
-  simp [flatHeatOperator]
+@[simp] theorem flatHeatEvolution_zero :
+    flatHeatEvolution (E := E) 0 = ContinuousLinearMap.id ℝ _ := by
+  simp [flatHeatEvolution]
 
-theorem flatHeatOperator_nonpos {t : ℝ} (ht : t ≤ 0) :
-    flatHeatOperator (E := E) t = ContinuousLinearMap.id ℝ _ := by
-  rw [flatHeatOperator, dite_eq_right ht.not_gt]
-
-theorem flatHeatOperator_apply_pos {t : ℝ} (ht : 0 < t) (f : C(Torus2, E)) (x : Torus2) :
-    flatHeatOperator t f x = ∫ y, torusHeatKernel t y • f (x - y) := by
-  rw [flatHeatOperator, dite_eq_left ht, torusConvolutionCLM_apply]
-  simp only [torusConvolution, torusHeatJet_value]
-
-theorem norm_flatHeatOperator_le_one (t : ℝ) : ‖flatHeatOperator (E := E) t‖ ≤ 1 := by
-  by_cases ht : 0 < t
-  · rw [flatHeatOperator, dite_eq_left ht]
-    apply norm_torusConvolutionCLM_le_one
-    · intro y
-      rw [torusHeatJet_value]
-      exact (torusHeatKernel_pos ht _).le
-    · simp only [torusHeatJet_value, integral_torusHeatKernel ht]
-  · rw [flatHeatOperator, dite_eq_right ht]
-    exact ContinuousLinearMap.norm_id_le
-
-private noncomputable def translateTest (f : C(Torus2, E)) : C(Torus2, C(Torus2, E)) :=
-  (⟨fun p : Torus2 × Torus2 => f (p.2-p.1),
-    f.continuous.comp (continuous_snd.sub continuous_fst)⟩ : C(Torus2 × Torus2,E)).curry
-
-theorem continuousOn_flatHeatOperator_apply (f : C(Torus2, E)) :
-    ContinuousOn (fun t => flatHeatOperator t f) (Ici 0) := by
-  apply (continuous_torusGaussianAverage (translateTest f)).continuousOn.congr
-  intro t ht
-  rcases eq_or_lt_of_le ht with h | h
-  · subst t
-    change flatHeatOperator 0 f = _
-    rw [flatHeatOperator_zero, torusGaussianAverage_zero]
-    ext x
-    change f x = f (x-0)
-    rw [sub_zero]
-  · rw [torusGaussianAverage_eq _ h]
-    ext x
-    rw [flatHeatOperator_apply_pos h]
-    let L := ContinuousMap.evalCLM ℝ (M := E) x
-    let k := (torusHeatJet ⟨t,h⟩).1.1
-    have hi : Integrable (fun z => k z • translateTest f z) :=
-      (k.continuous.smul (translateTest f).continuous).integrable_of_hasCompactSupport
-        (.of_compactSpace _)
-    simpa only [L, k, map_smul, ContinuousMap.evalCLM_apply, translateTest,
-      ContinuousMap.curry_apply, ContinuousMap.coe_mk, torusHeatJet_value] using
-      L.integral_comp_comm hi
-
-/-- Heat evolution of the first jet. The derivative is transported by the same heat operator. -/
-@[expose] noncomputable def flatHeatC1 (t : ℝ) (f : torusC1Submodule E) : torusC1Submodule E :=
-  ⟨(flatHeatOperator t f.1.1, flatHeatOperator t f.1.2), fun x => by
-    by_cases ht : 0 < t
-    · simp only [flatHeatOperator, dite_eq_left ht]
-      simpa only [Function.comp_def, torusConvolutionCLM_apply] using
-        hasFDerivAt_torusConvolution (torusHeatJet ⟨t,ht⟩).1.1 f x
-    · simp only [flatHeatOperator, dite_eq_right ht, ContinuousLinearMap.id_apply]
-      exact f.2 x⟩
-
-theorem flatHeatC1_value (t : ℝ) (f : torusC1Submodule E) :
-    (flatHeatC1 t f).1.1 = flatHeatOperator t f.1.1 := by unfold flatHeatC1; rfl
-
-theorem flatHeatC1_derivative (t : ℝ) (f : torusC1Submodule E) :
-    (flatHeatC1 t f).1.2 = flatHeatOperator t f.1.2 := by unfold flatHeatC1; rfl
-
-theorem flatHeatC1_zero (f : torusC1Submodule E) : flatHeatC1 0 f = f := by
-  apply torusC1_ext_value
-  simp [flatHeatC1_value, flatHeatOperator_zero]
-
-theorem continuousOn_flatHeatC1 (f : torusC1Submodule E) :
-    ContinuousOn (fun t => flatHeatC1 t f) (Ici 0) := by
-  rw [continuousOn_iff_continuous_domRestrict]
-  apply Continuous.subtype_mk
-  exact (continuousOn_flatHeatOperator_apply f.1.1).domRestrict.prodMk
-    (continuousOn_flatHeatOperator_apply f.1.2).domRestrict
-
-theorem norm_flatHeatC1_le (t : ℝ) (f : torusC1Submodule E) : ‖flatHeatC1 t f‖ ≤ ‖f‖ := by
-  change max ‖flatHeatOperator t f.1.1‖ ‖flatHeatOperator t f.1.2‖ ≤ max ‖f.1.1‖ ‖f.1.2‖
-  apply max_le_max
-  all_goals
-    apply (ContinuousLinearMap.le_opNorm _ _).trans
-    apply mul_le_of_le_one_left (norm_nonneg _) (norm_flatHeatOperator_le_one _)
-
-private noncomputable abbrev gaussLaw (s : ℝ≥0) := ProbabilityTheory.gaussianReal 0 (2*s)
-
-private noncomputable def axisShift (i : Fin 2) (y : Circle) : Torus2 := Pi.single i y
-
-private theorem continuous_axisShift (i : Fin 2) : Continuous (axisShift i) := by
-  apply continuous_pi
-  intro j
-  by_cases he : j = i
-  · subst j
-    simp only [axisShift, Pi.single_eq_same]
-    exact continuous_id
-  · simpa [axisShift, he] using (continuous_const (X := Circle) (y := (0 : Circle)))
-
-private noncomputable def axisHeat (i : Fin 2) (s : ℝ≥0) (f : C(Torus2, E)) : C(Torus2, E) :=
-  ⟨fun x => ∫ y : ℝ, f (x - axisShift i (y : Circle)) ∂gaussLaw s, by
-    have hj : Continuous fun y : ℝ => axisShift i (y : Circle) :=
-      (continuous_axisShift i).comp (AddCircle.continuous_mk' _)
-    apply continuous_of_dominated (bound := fun _ => ‖f‖)
-    · exact fun x => (f.continuous.comp (continuous_const.sub hj)).aestronglyMeasurable
-    · exact fun _ => Eventually.of_forall fun _ => f.norm_coe_le_norm _
-    · exact integrable_const _
-    · exact Eventually.of_forall fun _ => f.continuous.comp (continuous_id.sub continuous_const)⟩
-
-private theorem axisHeat_zero (i : Fin 2) (f : C(Torus2, E)) : axisHeat i 0 f = f := by
-  ext x
-  simp [axisHeat, gaussLaw, axisShift, ProbabilityTheory.gaussianReal_zero_var]
-
-private theorem axisHeat_add (i : Fin 2) (s t : ℝ≥0) (f : C(Torus2, E)) :
-    axisHeat i (s+t) f = axisHeat i s (axisHeat i t f) := by
-  ext x
-  let g (u : ℝ) := f (x - axisShift i (u : Circle))
-  have hg : Continuous g := f.continuous.comp (continuous_const.sub
-    ((continuous_axisShift i).comp (AddCircle.continuous_mk' _)))
-  have hmu : gaussLaw s ∗ gaussLaw t = gaussLaw (s+t) := by
-    simp only [gaussLaw, ProbabilityTheory.gaussianReal_conv_gaussianReal, add_zero, mul_add]
-  have hi : Integrable g (gaussLaw s ∗ gaussLaw t) := Integrable.of_bound
-    hg.aestronglyMeasurable ‖f‖ (Eventually.of_forall fun _ => f.norm_coe_le_norm _)
-  change (∫ a, g a ∂gaussLaw (s+t)) = ∫ a : ℝ, ∫ b : ℝ,
-    f (x - axisShift i (a : Circle) - axisShift i (b : Circle)) ∂gaussLaw t ∂gaussLaw s
-  rw [← hmu, integral_conv hi]
-  apply integral_congr_ae
-  filter_upwards with a
-  apply integral_congr_ae
-  filter_upwards with b
-  change f (x - Pi.single i ((a+b : ℝ) : Circle)) = _
-  rw [AddCircle.coe_add, Pi.single_add, sub_add_eq_sub_sub]
+theorem flatHeatEvolution_apply_pos {t : ℝ≥0} (ht : (0 : ℝ) < t)
+    (f : C(Torus2, E)) (x : Torus2) :
+    flatHeatEvolution t f x = ∫ y, torusHeatKernel t y • f (x - y) := by
+  rw [flatHeatEvolution, dite_eq_left ht, torusConvolutionCLM_apply]
   rfl
 
-private theorem axisHeat_comm (i j : Fin 2) (s t : ℝ≥0) (f : C(Torus2, E)) :
-    axisHeat i s (axisHeat j t f) = axisHeat j t (axisHeat i s f) := by
-  ext x
-  let g (p : ℝ × ℝ) := f (x - axisShift i (p.1 : Circle) - axisShift j (p.2 : Circle))
-  have haxis (i : Fin 2) : Continuous fun u : ℝ => axisShift i (u : Circle) :=
-    (continuous_axisShift i).comp (AddCircle.continuous_mk' _)
-  have hg : Continuous g := f.continuous.comp ((continuous_const.sub
-    ((haxis i).comp continuous_fst)).sub ((haxis j).comp continuous_snd))
-  have hi : Integrable g ((gaussLaw s).prod (gaussLaw t)) := Integrable.of_bound
-    hg.aestronglyMeasurable ‖f‖ (Eventually.of_forall fun _ => f.norm_coe_le_norm _)
-  change (∫ a, ∫ b, g (a,b) ∂gaussLaw t ∂gaussLaw s) = _
-  rw [← integral_prod _ hi, integral_prod_symm g hi]
-  apply integral_congr_ae
-  filter_upwards with b
-  apply integral_congr_ae
-  filter_upwards with a
-  change f (_ - _ - _) = f (_ - _ - _)
-  congr 1
-  abel
+/-- In the convolution formula, the output variable can be placed on the kernel. -/
+theorem flatHeatEvolution_apply_pos_kernel_sub {t : ℝ≥0} (ht : (0 : ℝ) < t)
+    (f : C(Torus2, E)) (x : Torus2) :
+    flatHeatEvolution t f x = ∫ y, torusHeatKernel t (x - y) • f y := by
+  rw [flatHeatEvolution_apply_pos ht,
+    ← integral_sub_left_eq_self (fun y : Torus2 => torusHeatKernel t y • f (x - y)) volume x]
+  simp only [sub_sub_cancel]
 
-private theorem flatHeatOperator_axes (s : ℝ≥0) (f : C(Torus2, E)) :
-    flatHeatOperator (s : ℝ) f = axisHeat 0 s (axisHeat 1 s f) := by
-  rcases eq_or_lt_of_le s.2 with hs | hs
-  · have : s = 0 := NNReal.coe_injective hs.symm
-    subst s
-    simp [flatHeatOperator_zero, axisHeat_zero]
-  change 0 < (s : ℝ) at hs
-  ext x
-  let q : C(Torus2, E) := ⟨fun z => f (x-z), f.continuous.comp (continuous_const.sub continuous_id)⟩
-  let p (u : Circle) : C(Circle, E) := ⟨fun v => q (torusPair (u,v)),
-    q.continuous.comp (continuous_torusPair.comp (continuous_const.prodMk continuous_id))⟩
-  let k := circleHeatKernel (s : ℝ)
-  let g (z : Circle × Circle) := k z.2 • q (torusPair z)
-  have hg : Continuous g := ((continuous_circleKernel hs).comp continuous_snd).smul
-    (q.continuous.comp continuous_torusPair)
-  let G : C(Circle, E) := ⟨fun u => ∫ v : Circle, g (u,v), by
-    simpa only [Measure.restrict_univ] using
-      (continuous_parametric_integral_of_continuous (μ := volume)
-        (f := fun u v => g (u,v)) hg isCompact_univ)⟩
-  trans ∫ z, torusHeatKernel (s:ℝ) z • q z
-  · exact flatHeatOperator_apply_pos hs f x
-  trans ∫ u : Circle, k u • G u
-  · exact torusKernel_integral_prod q hs
-  trans ∫ a : ℝ, G (a : Circle) ∂gaussLaw s
-  · simpa only [k, gaussLaw, Real.toNNReal_coe] using
-      integral_circleHeatKernel_eq_gaussianReal (t := (s : ℝ)) hs G
-  apply integral_congr_ae
-  filter_upwards with a
-  trans ∫ b : ℝ, p (a : Circle) (b : Circle) ∂gaussLaw s
-  · simpa only [G, g, p, k, ContinuousMap.coe_mk, gaussLaw, Real.toNNReal_coe] using
-      integral_circleHeatKernel_eq_gaussianReal (t := (s : ℝ)) hs (p (a : Circle))
-  apply integral_congr_ae
-  filter_upwards with b
-  change f (x - torusPair ((a : Circle),(b : Circle))) =
-    f (x - axisShift 0 (a : Circle) - axisShift 1 (b : Circle))
-  rw [← sub_add_eq_sub_sub]
-  congr 2
-  ext j
-  fin_cases j <;> simp [torusPair, MeasurableEquiv.piFinTwo, piFinTwoEquiv, axisShift]
-
-/-- The Gaussian heat evolution is a semigroup, including either zero-time endpoint. -/
-theorem flatHeatOperator_add (s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) :
-    flatHeatOperator (E := E) (s+t) = (flatHeatOperator s).comp (flatHeatOperator t) := by
-  lift s to ℝ≥0 using hs
-  lift t to ℝ≥0 using ht
-  apply ContinuousLinearMap.ext
-  intro f
-  change flatHeatOperator (↑(s+t : ℝ≥0) : ℝ) f = flatHeatOperator (s:ℝ) (flatHeatOperator (t:ℝ) f)
-  simp only [flatHeatOperator_axes, axisHeat_add]
-  rw [axisHeat_comm 0 1 t s]
-
-theorem flatHeatSmoothing_value {t : ℝ} (ht : 0 < t) (f : C(Torus2, E)) :
-    (flatHeatSmoothing E t f).1.1 = flatHeatOperator t f := by
-  ext x
-  rw [flatHeatSmoothing_pos E ht, torusConvolutionToC1CLM_value,
-    flatHeatOperator, dif_pos ht, torusConvolutionCLM_apply]
-
-/-- Splitting each positive time into two steps gains one further spatial derivative. -/
-theorem contDiff_flatHeatOperator_apply {t : ℝ} (ht : 0 < t) (f : C(Torus2, E)) :
-    ContDiff ℝ (⊤ : ℕ∞) (flatHeatOperator t f ∘ torusProj) := by
-  apply contDiff_infty.2
-  intro m
-  induction m generalizing E t with
-  | zero => exact contDiff_zero.mpr ((flatHeatOperator t f).continuous.comp
-      torusProj_isOpenQuotientMap.continuous)
-  | succ m ih =>
-    let s := t/2
-    have hs : 0 < s := half_pos ht
-    let g := flatHeatSmoothing E s f
-    have hval : (flatHeatC1 s g).1.1 = flatHeatOperator t f := by
-      rw [flatHeatC1_value, flatHeatSmoothing_value hs, show t = s+s by dsimp [s]; ring,
-        flatHeatOperator_add s s hs.le hs.le]
+/-- At positive time, kernel convolution on a continuous datum agrees with the
+frozen Fourier heat flow of its represented distribution. -/
+theorem flatHeatEvolution_eq_heatFlow {t : ℝ} (ht : 0 < t) (f : C(Torus2, E))
+    {u : TestDual E} (hrep : IsRepresentedBy u f) (x : Torus2) :
+    flatHeatEvolution (Real.toNNReal t) f x = heatFlow t u x := by
+  let A (k : Fin 2 → ℤ) := Real.exp (-t * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2))
+  let cosMode (k : Fin 2 → ℤ) (z : Torus2) := (freqAngle k z).cos
+  let sinMode (k : Fin 2 → ℤ) (z : Torus2) := (freqAngle k z).sin
+  let F (k : Fin 2 → ℤ) (y : Torus2) := A k • (cosMode k (x - y) • f y)
+  have hA (k : Fin 2 → ℤ) : 0 ≤ A k := (Real.exp_pos _).le
+  have hsum : Summable A := summable_torusHeatFourierWeight ht
+  have htest (φ : testFunctions) : Continuous (φ : Torus2 → ℝ) := by
+    have hφ : ContDiff ℝ (⊤ : ℕ∞) ((φ : Torus2 → ℝ) ∘ torusProj) := φ.2
+    exact continuous_of_continuous_comp_torusProj hφ.continuous
+  have hcos (k : Fin 2 → ℤ) : Continuous (cosMode k) := htest (trigCos k)
+  have hsin (k : Fin 2 → ℤ) : Continuous (sinMode k) := htest (trigSin k)
+  have hcosBound (k : Fin 2 → ℤ) (y : Torus2) : ‖cosMode k y‖ ≤ 1 := by
+    change ‖(freqAngle k y).cos‖ ≤ 1
+    rw [Real.norm_eq_abs, ← Real.Angle.cos_toReal]
+    exact Real.abs_cos_le_one _
+  have hFi (k : Fin 2 → ℤ) : Integrable (F k) := by
+    have hshift : Continuous (fun y : Torus2 => x - y) :=
+      continuous_const.sub continuous_id
+    have h := ((hcos k).comp hshift).smul f.continuous
+    exact (h.const_smul (A k)).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
+  have hFb (k : Fin 2 → ℤ) (y : Torus2) : ‖F k y‖ ≤ A k * ‖f‖ := by
+    simp only [F, norm_smul, Real.norm_of_nonneg (hA k)]
+    apply mul_le_mul_of_nonneg_left _ (hA k)
+    calc
+      _ ≤ 1 * ‖f y‖ := mul_le_mul_of_nonneg_right (hcosBound k _) (norm_nonneg _)
+      _ ≤ ‖f‖ := by simpa only [one_mul] using f.norm_coe_le_norm y
+  have hFs : Summable fun k => ∫ y, ‖F k y‖ := by
+    refine .of_nonneg_of_le (fun k => integral_nonneg fun _ => norm_nonneg _) (fun k => ?_)
+      ((hsum.mul_right ‖f‖).mul_left ((volume : Measure Torus2).real univ))
+    calc
+      _ ≤ ∫ _ : Torus2, A k * ‖f‖ :=
+        integral_mono (hFi k).norm (integrable_const _) (hFb k)
+      _ = _ := by rw [integral_const, smul_eq_mul]
+  have hscalar (y : Torus2) : Summable fun k => A k * cosMode k (x - y) := by
+    apply Summable.of_norm
+    refine .of_nonneg_of_le (fun _ => norm_nonneg _) (fun k => ?_) hsum
+    rw [norm_mul, Real.norm_of_nonneg (hA k)]
+    exact (mul_le_mul_of_nonneg_left (hcosBound k _) (hA k)).trans_eq (mul_one _)
+  have hpoint (y : Torus2) :
+      torusHeatKernel t (x - y) • f y = (2 * Real.pi)⁻¹ ^ 2 • ∑' k, F k y := by
+    rw [torusHeatKernel_eq_tsum_cos ht, mul_smul]
+    change (2 * Real.pi)⁻¹ ^ 2 • ((∑' k, A k * cosMode k (x - y)) • f y) = _
+    rw [← (hscalar y).tsum_smul_const (f y)]
+    congr 1
+    apply tsum_congr
+    intro k
+    exact mul_smul (A k) (cosMode k (x - y)) (f y)
+  have hangle (k : Fin 2 → ℤ) (y : Torus2) :
+      freqAngle k (x - y) = freqAngle k x - freqAngle k y := by
+    have hlift (z : Fin 2 → ℝ) : freqAngle k (torusProj z) =
+        ((k 0 • z 0 + k 1 • z 1 : ℝ) : Real.Angle) := by
+      simp only [freqAngle, torusProj, ← AddCircle.coe_zsmul, ← AddCircle.coe_add]
       rfl
-    have hder (x : Fin 2 → ℝ) :
-        HasFDerivAt (flatHeatOperator t f ∘ torusProj) (flatHeatOperator s g.1.2 (torusProj x)) x := by
-      rw [← hval]
-      exact (flatHeatC1 s g).2 x
-    rw [Nat.cast_succ, contDiff_succ_iff_fderiv]
-    refine ⟨fun x => (hder x).differentiableAt, by simp, ?_⟩
-    have heq : fderiv ℝ (flatHeatOperator t f ∘ torusProj) = flatHeatOperator s g.1.2 ∘ torusProj :=
-      funext fun x => (hder x).fderiv
+    obtain ⟨x', hx⟩ := torusProj_surjective x
+    obtain ⟨y', hy⟩ := torusProj_surjective y
+    have hsub : torusProj (x' - y') = x - y := by
+      rw [← hx, ← hy]
+      ext i
+      exact AddCircle.coe_sub (2 * Real.pi) (x' i) (y' i)
+    rw [← hsub, ← hx, ← hy, hlift, hlift, hlift, ← Real.Angle.coe_sub]
+    congr 1
+    simp only [Pi.sub_apply, zsmul_sub]
+    abel
+  have hcosSub (k : Fin 2 → ℤ) (y : Torus2) :
+      cosMode k (x - y) = cosMode k x * cosMode k y + sinMode k x * sinMode k y := by
+    change (freqAngle k (x - y)).cos = _
+    rw [hangle, sub_eq_add_neg, Real.Angle.cos_add, Real.Angle.cos_neg, Real.Angle.sin_neg]
+    simp only [cosMode, sinMode, mul_neg, sub_neg_eq_add]
+  have hint (k : Fin 2 → ℤ) :
+      (∫ y, F k y) = A k • (cosMode k x • u (trigCos k) + sinMode k x • u (trigSin k)) := by
+    have hic : Integrable (fun y => cosMode k y • f y) :=
+      ((hcos k).smul f.continuous).integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
+    have his : Integrable (fun y => sinMode k y • f y) :=
+      ((hsin k).smul f.continuous).integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
+    change (∫ y : Torus2, A k • (cosMode k (x - y) • f y)) = _
+    rw [integral_smul]
+    congr 1
+    simp_rw [hcosSub, add_smul, mul_smul]
+    rw [integral_add (hic.fun_smul (cosMode k x)) (his.fun_smul (sinMode k x)),
+      integral_smul, integral_smul,
+      hrep (trigCos k), hrep (trigSin k)]
+    rfl
+  have hco : (Real.toNNReal t : ℝ) = t := Real.coe_toNNReal _ ht.le
+  rw [flatHeatEvolution_apply_pos_kernel_sub (by rwa [hco]), hco]
+  simp_rw [hpoint]
+  rw [integral_smul, ← integral_tsum_of_summable_integral_norm hFi hFs]
+  simp_rw [hint]
+  rfl
+
+theorem norm_flatHeatEvolution_le_one (t : ℝ≥0) : ‖flatHeatEvolution (E := E) t‖ ≤ 1 := by
+  by_cases ht : (0 : ℝ) < t
+  · rw [flatHeatEvolution, dite_eq_left ht]
+    exact norm_torusConvolutionCLM_le_one _ (fun y => (torusHeatKernel_pos ht y).le)
+      (integral_torusHeatKernel ht)
+  · rw [flatHeatEvolution, dite_eq_right ht]
+    exact ContinuousLinearMap.norm_id_le
+
+/-- The flat heat evolution is a semigroup of contractions. -/
+theorem flatHeatEvolution_add (s t : ℝ≥0) (f : C(Torus2, E)) :
+    flatHeatEvolution (s + t) f = flatHeatEvolution s (flatHeatEvolution t f) := by
+  by_cases hs0 : s = 0
+  · simp [hs0]
+  by_cases ht0 : t = 0
+  · simp [ht0]
+  have hs : (0 : ℝ) < s := by
+    exact_mod_cast (lt_of_le_of_ne (show 0 ≤ s from zero_le) (Ne.symm hs0))
+  have ht : (0 : ℝ) < t := by
+    exact_mod_cast (lt_of_le_of_ne (show 0 ≤ t from zero_le) (Ne.symm ht0))
+  have hst : (0 : ℝ) < (s + t : ℝ≥0) := by
+    rw [NNReal.coe_add]
+    exact add_pos hs ht
+  ext x
+  simp only [flatHeatEvolution_apply_pos hst, flatHeatEvolution_apply_pos hs,
+    flatHeatEvolution_apply_pos ht, NNReal.coe_add]
+  let F (y z : Torus2) : E :=
+    (torusHeatKernel s y * torusHeatKernel t (z - y)) • f (x - z)
+  have hF : Integrable (Function.uncurry F) (volume.prod volume) := by
+    have hc : Continuous (Function.uncurry F) :=
+      (((continuous_torusHeatKernel hs).comp continuous_fst).mul
+        ((continuous_torusHeatKernel ht).comp (continuous_snd.sub continuous_fst))).smul
+        (f.continuous.comp (continuous_const.sub continuous_snd))
+    exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have htranslate (y : Torus2) :
+      (∫ z, torusHeatKernel t (z - y) • f (x - z)) =
+        ∫ z, torusHeatKernel t z • f (x - y - z) := by
+    rw [← integral_add_right_eq_self (fun z => torusHeatKernel t (z - y) • f (x - z)) y]
+    apply integral_congr_ae
+    filter_upwards with z
+    rw [add_sub_cancel_right, show x - (z + y) = x - y - z by abel]
+  calc
+    (∫ z, torusHeatKernel (↑s + ↑t) z • f (x - z)) = ∫ z, ∫ y, F y z := by
+      apply integral_congr_ae
+      filter_upwards with z
+      dsimp only [F]
+      rw [integral_smul_const, integral_torusHeatKernel_mul_sub hs ht]
+    _ = ∫ y, ∫ z, F y z := (integral_integral_swap hF).symm
+    _ = _ := by
+      simp_rw [F, mul_smul, integral_smul, htranslate]
+
+@[simp] theorem flatHeatEvolution_const (t : ℝ≥0) (e : E) :
+    flatHeatEvolution t (ContinuousMap.const Torus2 e) = ContinuousMap.const Torus2 e := by
+  by_cases ht : (0 : ℝ) < t
+  · rw [flatHeatEvolution, dite_eq_left ht, torusConvolutionCLM_const]
+    change ContinuousMap.const Torus2 ((∫ y, torusHeatKernel t y) • e) = _
+    rw [integral_torusHeatKernel ht, one_smul]
+  · rw [flatHeatEvolution, dite_eq_right ht]
+    rfl
+
+private noncomputable def flatHeatFirstModeLoss (y : Torus2) : ℝ :=
+  ∑ j : Fin 2, (1 - (fourier 1 (y j)).re)
+
+private theorem continuous_flatHeatFirstModeLoss : Continuous flatHeatFirstModeLoss := by
+  apply continuous_finsetSum
+  intro j _
+  exact continuous_const.sub
+    (Complex.continuous_re.comp ((fourier 1).continuous.comp (continuous_apply j)))
+
+private theorem flatHeatFirstModeLoss_nonneg (y : Torus2) : 0 ≤ flatHeatFirstModeLoss y := by
+  apply Finset.sum_nonneg
+  intro j _
+  exact sub_nonneg.mpr ((Complex.re_le_norm _).trans_eq (by rw [fourier_apply, Circle.norm_coe]))
+
+private theorem eq_zero_of_flatHeatFirstModeLoss_eq_zero {y : Torus2}
+    (h : flatHeatFirstModeLoss y = 0) : y = 0 := by
+  have hcoord (j : Fin 2) : 0 ≤ 1 - (fourier 1 (y j)).re :=
+    sub_nonneg.mpr ((Complex.re_le_norm _).trans_eq (by rw [fourier_apply, Circle.norm_coe]))
+  ext j
+  have hj' := Finset.single_le_sum (fun i (_ : i ∈ (Finset.univ : Finset (Fin 2))) => hcoord i)
+    (Finset.mem_univ j)
+  change 1 - (fourier 1 (y j)).re ≤ flatHeatFirstModeLoss y at hj'
+  have hre : (fourier 1 (y j)).re = 1 := by linarith [hcoord j]
+  have hn : ‖fourier 1 (y j)‖ = 1 := by rw [fourier_apply, Circle.norm_coe]
+  have hnorm := Complex.normSq_eq_norm_sq (fourier 1 (y j))
+  rw [hn, Complex.normSq_apply, hre] at hnorm
+  have him : (fourier 1 (y j)).im = 0 := by nlinarith
+  apply AddCircle.injective_toCircle (show 2 * Real.pi ≠ 0 by positivity)
+  apply Subtype.ext
+  change (AddCircle.toCircle (y j) : ℂ) = (AddCircle.toCircle 0 : ℂ)
+  rw [← fourier_one, ← fourier_one, fourier_eval_zero]
+  exact Complex.ext (by simpa using hre) (by simpa using him)
+
+private theorem integral_torusHeatKernel_mul_firstModeLoss {t : ℝ} (ht : 0 < t) :
+    (∫ y : Torus2, torusHeatKernel t y * flatHeatFirstModeLoss y) =
+      2 * (1 - Real.exp (-t)) := by
+  let K := torusHeatKernel t
+  have hK : Continuous K := continuous_torusHeatKernel ht
+  have hmoment (j : Fin 2) : Continuous (fun y : Torus2 => K y * (fourier 1 (y j)).re) :=
+    hK.mul (Complex.continuous_re.comp ((fourier 1).continuous.comp (continuous_apply j)))
+  have hi {g : Torus2 → ℝ} (hg : Continuous g) : Integrable g :=
+    hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hterm (j : Fin 2) :
+      (∫ y : Torus2, K y - K y * (fourier 1 (y j)).re) = 1 - Real.exp (-t) := by
+    rw [integral_sub (hi hK) (hi (hmoment j))]
+    dsimp only [K]
+    rw [integral_torusHeatKernel ht, integral_torusHeatKernel_mul_re_fourier_one ht]
+  change (∫ y : Torus2, K y * ∑ j : Fin 2, (1 - (fourier 1 (y j)).re)) = _
+  simp_rw [Finset.mul_sum, mul_sub, mul_one]
+  rw [integral_finsetSum]
+  · simp_rw [hterm]
+    rw [Fin.sum_univ_two]
+    ring
+  · intro j _
+    exact hi (hK.sub (hmoment j))
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+private theorem norm_shift_sub_le_firstModeLoss (f : C(Torus2, E)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x y : Torus2, ‖f (x - y) - f x‖ ≤ ε + C * flatHeatFirstModeLoss y := by
+  obtain ⟨δ, hδ, hclose⟩ := f.uniform_continuity ε hε
+  let far := {y : Torus2 | δ ≤ dist y 0}
+  have hsmall (x y : Torus2) (hy : y ∉ far) : ‖f (x - y) - f x‖ ≤ ε := by
+    have hy' : dist y 0 < δ := lt_of_not_ge hy
+    have hd : dist (x - y) x < δ := calc
+      dist (x - y) x = dist (x - y) (x - 0) := by rw [sub_zero]
+      _ = dist y 0 := dist_sub_left x y 0
+      _ < δ := hy'
+    exact le_of_lt (by simpa only [dist_eq_norm] using hclose hd)
+  have hpositive : ∃ m : ℝ, 0 < m ∧ ∀ y ∈ far, m ≤ flatHeatFirstModeLoss y := by
+    by_cases hfar : far.Nonempty
+    · have hc : IsCompact far := (isClosed_le continuous_const (continuous_id.dist
+        continuous_const)).isCompact
+      obtain ⟨z, hz, hmin⟩ := hc.exists_isMinOn hfar continuous_flatHeatFirstModeLoss.continuousOn
+      refine ⟨flatHeatFirstModeLoss z, lt_of_le_of_ne (flatHeatFirstModeLoss_nonneg z) ?_, hmin⟩
+      intro hzero
+      have heq := eq_zero_of_flatHeatFirstModeLoss_eq_zero hzero.symm
+      have hz' : δ ≤ dist z 0 := hz
+      rw [heq, dist_self] at hz'
+      exact (not_le_of_gt hδ) hz'
+    · exact ⟨1, zero_lt_one, fun y hy => (hfar ⟨y, hy⟩).elim⟩
+  obtain ⟨m, hm, hmin⟩ := hpositive
+  let C := 2 * ‖f‖ / m
+  have hC : 0 ≤ C := by dsimp [C]; positivity
+  refine ⟨C, hC, fun x y => ?_⟩
+  by_cases hy : y ∈ far
+  · have hnorm := (norm_sub_le (f (x - y)) (f x)).trans
+      (add_le_add (f.norm_coe_le_norm (x - y)) (f.norm_coe_le_norm x))
+    calc
+      _ ≤ ‖f‖ + ‖f‖ := hnorm
+      _ = 2 * ‖f‖ := (two_mul ‖f‖).symm
+      _ = C * m := (div_mul_cancel₀ _ hm.ne').symm
+      _ ≤ C * flatHeatFirstModeLoss y := mul_le_mul_of_nonneg_left (hmin y hy) hC
+      _ ≤ _ := le_add_of_nonneg_left hε.le
+  · exact (hsmall x y hy).trans (le_add_of_nonneg_right
+      (mul_nonneg hC (flatHeatFirstModeLoss_nonneg y)))
+
+private theorem norm_flatHeatEvolution_sub_le (f : C(Torus2, E)) {ε C : ℝ}
+    (hε : 0 < ε) (hC : 0 ≤ C)
+    (hshift : ∀ x y : Torus2, ‖f (x - y) - f x‖ ≤ ε + C * flatHeatFirstModeLoss y)
+    (t : ℝ≥0) :
+    ‖flatHeatEvolution t f - f‖ ≤ ε + C * (2 * (1 - Real.exp (-(t : ℝ)))) := by
+  by_cases ht : (0 : ℝ) < t
+  · let K := torusHeatKernel (t : ℝ)
+    let w := flatHeatFirstModeLoss
+    have hK : Continuous K := continuous_torusHeatKernel ht
+    have hKnonneg (y : Torus2) : 0 ≤ K y := (torusHeatKernel_pos ht y).le
+    have hW : Continuous w := continuous_flatHeatFirstModeLoss
+    have hiE {g : Torus2 → E} (hg : Continuous g) : Integrable g :=
+      hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    have hiR {g : Torus2 → ℝ} (hg : Continuous g) : Integrable g :=
+      hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    have hh : 0 ≤ ε + C * (2 * (1 - Real.exp (-(t : ℝ)))) := by
+      have hExp : Real.exp (-(t : ℝ)) ≤ 1 :=
+        Real.exp_le_one_iff.mpr (neg_nonpos.mpr ht.le)
+      positivity
+    apply (ContinuousMap.norm_le _ hh).2
+    intro x
+    have hfa : Continuous (fun y : Torus2 => f (x - y)) :=
+      f.continuous.comp (continuous_const.sub continuous_id)
+    have heq :
+        (flatHeatEvolution t f - f) x = ∫ y : Torus2, K y • (f (x - y) - f x) := by
+      have htranslate : Integrable (fun y : Torus2 => K y • f (x - y)) :=
+        hiE (hK.smul hfa)
+      have hconst : Integrable (fun y : Torus2 => K y • f x) :=
+        hiE (hK.smul continuous_const)
+      change flatHeatEvolution t f x - f x = _
+      simp_rw [smul_sub]
+      rw [integral_sub htranslate hconst,
+        flatHeatEvolution_apply_pos ht, integral_smul_const]
+      change _ - f x = _ - (∫ y : Torus2, torusHeatKernel (t : ℝ) y) • f x
+      rw [integral_torusHeatKernel ht, one_smul]
+    have henv : Continuous (fun y : Torus2 => ε * K y + C * (K y * w y)) :=
+      (continuous_const.mul hK).add (continuous_const.mul (hK.mul hW))
     rw [heq]
-    exact ih hs g.1.2
+    calc
+      _ ≤ ∫ y : Torus2, ‖K y • (f (x - y) - f x)‖ := norm_integral_le_integral_norm _
+      _ ≤ ∫ y : Torus2, (ε * K y + C * (K y * w y)) := by
+        apply integral_mono (hiR (hK.smul (hfa.sub continuous_const)).norm) (hiR henv)
+        intro y
+        change ‖K y • (f (x - y) - f x)‖ ≤ ε * K y + C * (K y * w y)
+        rw [norm_smul, Real.norm_of_nonneg (hKnonneg y)]
+        calc
+          _ ≤ K y * (ε + C * w y) := mul_le_mul_of_nonneg_left (hshift x y) (hKnonneg y)
+          _ = _ := by ring
+      _ = _ := by
+        have hεK : Integrable (fun y : Torus2 => ε * K y) := hiR (continuous_const.mul hK)
+        have hCK : Integrable (fun y : Torus2 => C * (K y * w y)) :=
+          hiR (continuous_const.mul (hK.mul hW))
+        rw [integral_add hεK hCK, integral_const_mul, integral_const_mul]
+        dsimp only [K, w]
+        rw [integral_torusHeatKernel ht, integral_torusHeatKernel_mul_firstModeLoss ht, mul_one]
+  · have ht0 : t = 0 := by
+      exact_mod_cast (le_antisymm (le_of_not_gt ht) t.coe_nonneg)
+    simp [ht0, hε.le]
+
+/-- Convolution by the flat heat kernel converges uniformly to the initial function
+as time decreases to zero. -/
+theorem continuousAt_flatHeatEvolution_zero (f : C(Torus2, E)) :
+    ContinuousAt (fun t => flatHeatEvolution t f) 0 := by
+  rw [ContinuousAt, flatHeatEvolution_zero, ContinuousLinearMap.id_apply, Metric.tendsto_nhds]
+  intro ε hε
+  obtain ⟨C, hC, hshift⟩ := norm_shift_sub_le_firstModeLoss f (half_pos hε)
+  let err (t : ℝ≥0) := ε / 2 + C * (2 * (1 - Real.exp (-(t : ℝ))))
+  have herr : Continuous err := by
+    dsimp only [err]
+    fun_prop
+  have herr₀ : err 0 = ε / 2 := by simp [err]
+  have hsmall : ∀ᶠ t in 𝓝 (0 : ℝ≥0), err t < ε :=
+    (herr.continuousAt : ContinuousAt err 0).eventually_lt continuousAt_const
+      (by rw [herr₀]; exact half_lt_self hε)
+  filter_upwards [hsmall] with t ht
+  rw [dist_eq_norm]
+  exact (norm_flatHeatEvolution_sub_le f (half_pos hε) hC hshift t).trans_lt ht
+
+private theorem norm_flatHeatEvolution_time_sub_le (f : C(Torus2, E)) {s t : ℝ≥0}
+    (hst : s ≤ t) :
+    ‖flatHeatEvolution t f - flatHeatEvolution s f‖ ≤ ‖flatHeatEvolution (t - s) f - f‖ := by
+  have heq := flatHeatEvolution_add s (t - s) f
+  rw [add_comm s, tsub_add_cancel_of_le hst] at heq
+  rw [heq, ← map_sub]
+  let g := flatHeatEvolution (t - s) f - f
+  calc
+    _ ≤ ‖flatHeatEvolution (E := E) s‖ * ‖g‖ :=
+      (flatHeatEvolution (E := E) s).le_opNorm g
+    _ ≤ 1 * ‖g‖ :=
+      mul_le_mul_of_nonneg_right (norm_flatHeatEvolution_le_one (E := E) s) (norm_nonneg g)
+    _ = _ := one_mul _
+
+/-- The flat heat evolution is strongly continuous for all nonnegative times. -/
+theorem continuous_flatHeatEvolution (f : C(Torus2, E)) :
+    Continuous (fun t => flatHeatEvolution t f) := by
+  apply continuous_iff_continuousAt.2
+  intro t
+  rw [Metric.continuousAt_iff]
+  intro ε hε
+  obtain ⟨δ, hδ, hsmall⟩ :=
+    (Metric.continuousAt_iff.mp (continuousAt_flatHeatEvolution_zero f)) ε hε
+  refine ⟨δ, hδ, ?_⟩
+  have hnear (a b : ℝ≥0) (hab : a ≤ b) (hba : dist b a < δ) :
+      dist (flatHeatEvolution b f) (flatHeatEvolution a f) < ε := by
+    have hdist : dist (b - a) 0 = dist b a := by
+      rw [NNReal.dist_eq, NNReal.dist_eq, NNReal.coe_sub hab, NNReal.coe_zero, sub_zero]
+    have hbound := hsmall (show dist (b - a) 0 < δ by simpa only [hdist] using hba)
+    rw [dist_eq_norm, flatHeatEvolution_zero, ContinuousLinearMap.id_apply] at hbound
+    rw [dist_eq_norm]
+    exact (norm_flatHeatEvolution_time_sub_le f hab).trans_lt hbound
+  intro s hs
+  rcases le_total t s with hts | hst
+  · exact hnear t s hts hs
+  · rw [dist_comm]
+    exact hnear s t hst (by rwa [dist_comm])
+
+/-- The flat heat evolution depends continuously on both time and the initial function. -/
+theorem continuous_flatHeatEvolution_apply :
+    Continuous (fun q : ℝ≥0 × C(Torus2, E) => flatHeatEvolution q.1 q.2) := by
+  apply continuous_iff_continuousAt.2
+  intro p
+  rw [ContinuousAt, Metric.tendsto_nhds]
+  intro ε hε
+  have hdata : ∀ᶠ q in 𝓝 p, dist q.2 p.2 < ε / 2 :=
+    (Metric.tendsto_nhds.mp continuous_snd.continuousAt) (ε / 2) (half_pos hε)
+  have ht : Continuous (fun q : ℝ≥0 × C(Torus2, E) => flatHeatEvolution q.1 p.2) :=
+    (continuous_flatHeatEvolution p.2).comp continuous_fst
+  have htime : ∀ᶠ q in 𝓝 p,
+      dist (flatHeatEvolution q.1 p.2) (flatHeatEvolution p.1 p.2) < ε / 2 :=
+    (Metric.tendsto_nhds.mp ht.continuousAt) (ε / 2) (half_pos hε)
+  filter_upwards [hdata, htime] with q hq htq
+  have hcontract : dist (flatHeatEvolution q.1 q.2) (flatHeatEvolution q.1 p.2) ≤
+      dist q.2 p.2 := by
+    rw [dist_eq_norm, dist_eq_norm, ← map_sub]
+    calc
+      _ ≤ ‖flatHeatEvolution (E := E) q.1‖ * ‖q.2 - p.2‖ :=
+        (flatHeatEvolution (E := E) q.1).le_opNorm _
+      _ ≤ 1 * ‖q.2 - p.2‖ := mul_le_mul_of_nonneg_right
+        (norm_flatHeatEvolution_le_one (E := E) q.1) (norm_nonneg _)
+      _ = _ := one_mul _
+  calc
+    _ ≤ dist (flatHeatEvolution q.1 q.2) (flatHeatEvolution q.1 p.2) +
+        dist (flatHeatEvolution q.1 p.2) (flatHeatEvolution p.1 p.2) := dist_triangle _ _ _
+    _ < ε / 2 + ε / 2 := add_lt_add (hcontract.trans_lt hq) htq
+    _ = ε := add_halves ε
 
 end YangMillsGlobal
-
-end

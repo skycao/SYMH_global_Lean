@@ -1,6 +1,6 @@
 module
 
-public import YangMillsGlobal.YMFlow.ContinuationBounds
+public import YangMillsGlobal.YMFlow.FlowCalculus
 import YangMillsGlobal.YMFlow.Gauge.TemporalGauge
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus

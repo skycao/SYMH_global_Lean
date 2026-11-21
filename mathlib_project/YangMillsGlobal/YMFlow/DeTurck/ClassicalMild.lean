@@ -1,7 +1,7 @@
 module
 
 public import YangMillsGlobal.YMFlow.DeTurck.SpatialPersistence
-public import YangMillsGlobal.YMFlow.FlatHeat.Duhamel
+public import YangMillsGlobal.YMFlow.FlatHeat.MildSolution
 
 import Mathlib.Topology.Order.ProjIcc
 
@@ -89,8 +89,8 @@ private theorem classical_heat_integrable (F : ℝ → C(Torus2, E)) (hF : Conti
     {t : ℝ} (ht : 0 ≤ t) :
     IntervalIntegrable (fun s => flatHeatOperator (t - s) (F s)) volume 0 t := by
   have hc := continuousOn_flatHeatOperator_apply_variable
+    (I := Icc (0 : ℝ) t) (g := fun s => t - s)
     (continuous_const.sub continuous_id).continuousOn hF.continuousOn
-    (fun s (hs : s ∈ Icc (0 : ℝ) t) => sub_nonneg.mpr hs.2)
   exact hc.intervalIntegrable_of_Icc ht
 
 variable {n : ℕ} {𝔤 V : Type*}

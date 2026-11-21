@@ -1,7 +1,8 @@
 module
 
 public import YangMillsGlobal.YMFlow.Gauge.TemporalGauge
-public import YangMillsGlobal.YMFlow.ContinuationBounds
+public import YangMillsGlobal.YMFlow.FlowCalculus
+import YangMillsGlobal.Prelim.CovariantCommutators
 import YangMillsGlobal.YMFlow.SlabCalculus
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 
@@ -52,7 +53,7 @@ private theorem residual_derivative (S : YMHSetting n 𝔤 V) {T : ℝ}
   ext X
   simp only [add_apply, sub_apply, ContinuousLinearMap.comp_apply, Function.comp_apply,
     bracketCLM_apply, map_add]
-  rw [S.bracket_jacobi_sub (q t x i) (w t x) X |>.symm]
+  rw [S.bracket_act (q t x i) (w t x) X]
   simp only [map_sub]
   abel
 

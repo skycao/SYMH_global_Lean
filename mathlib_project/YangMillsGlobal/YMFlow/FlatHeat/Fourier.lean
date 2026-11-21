@@ -1,359 +1,412 @@
 module
 
-public import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
-public import YangMillsGlobal.Frozen.Analysis.HeatFlow
-public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
+public import YangMillsGlobal.YMFlow.FlatHeat.CircleKernel
+public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 public import Mathlib.Analysis.Fourier.AddCircle
+public import YangMillsGlobal.Frozen.Analysis.FreqAngle
 
-import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+import Mathlib.Analysis.PSeries
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
-/-!
-# Fourier identification of the flat heat operator
-
-The circle Gaussian has Fourier multiplier `exp (-t*n²)`. Fourier inversion and
-the product structure identify the Gaussian kernel with the frozen real
-Fourier-series heat flow, retaining the unnormalized period-`2π` volume.
--/
+/-! # Fourier expansion of the flat heat kernel -/
 
 public section
 
+open Asymptotics Complex Filter MeasureTheory
+open scoped FourierTransform Real Topology
+
 namespace YangMillsGlobal
 
-open MeasureTheory Set Complex
-open scoped Topology
-
-local instance : Fact (0 < 2 * Real.pi) := ⟨mul_pos (by norm_num) Real.pi_pos⟩
-
-abbrev HeatCircle := AddCircle (2 * Real.pi)
-
-/-- At period `2π`, the standard circle character has no frequency rescaling. -/
-theorem heatCircle_fourier_coe (n : ℤ) (y : ℝ) :
-    fourier n (y : HeatCircle) = Complex.exp ((n : ℝ) * y * Complex.I) := by
-  rw [fourier_coe_apply]
-  congr 1
-  push_cast
-  field_simp
-
-/-- The exact Fourier multiplier, with the unnormalized circle volume. -/
-theorem integral_circleHeatKernel_fourier {t : ℝ} (ht : 0 < t) (n : ℤ) :
-    (∫ z : HeatCircle, circleHeatKernel t z • fourier n z) =
+/-- The circle kernel has the Fourier weights of the flat Laplacian, with the
+inverse-period factor for unnormalized volume. -/
+theorem circleHeatKernel_coe_eq_tsum_fourier {t : ℝ} (ht : 0 < t) (x : ℝ) :
+    (circleHeatKernel t (x : AddCircle (2 * Real.pi)) : ℂ) =
+      (2 * Real.pi : ℂ)⁻¹ * ∑' n : ℤ,
+        (Real.exp (-t * (n : ℝ) ^ 2) : ℂ) * fourier n
+          ((x / (2 * Real.pi)) : UnitAddCircle) := by
+  let a : ℝ := Real.pi / t
+  have ha : 0 < a := div_pos Real.pi_pos ht
+  let f : ℝ → ℂ := fun y => Complex.exp (-(Real.pi : ℂ) * (a : ℂ) * (y : ℂ) ^ 2)
+  have hcoeff :
+      (𝓕 f) = fun y : ℝ => (1 / Real.sqrt a : ℝ) * Complex.exp (-(t : ℂ) * (y : ℂ) ^ 2) := by
+    have hpow : (a : ℂ) ^ (1 / 2 : ℂ) = (Real.sqrt a : ℂ) := by
+      rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow ha.le]
+      norm_num
+    have hparam : -(Real.pi : ℂ) / (a : ℂ) = -(t : ℂ) := by
+      have hreal : -Real.pi / a = -t := by
+        dsimp [a]
+        field_simp [Real.pi_ne_zero]
+      exact_mod_cast hreal
+    simpa only [f, hpow, hparam, Complex.ofReal_div, Complex.ofReal_one] using
+      (fourier_gaussian_pi (b := (a : ℂ)) (by simpa using ha))
+  have hdecay (b : ℝ) (hb : 0 < b) :
+      (fun y : ℝ => Complex.exp (-(b : ℂ) * (y : ℂ) ^ 2))
+        =O[cocompact ℝ] (fun y : ℝ => |y| ^ (-2 : ℝ)) :=
+    (isLittleO_exp_neg_mul_sq_cocompact (a := (b : ℂ)) (by simpa using hb) (-2)).isBigO
+  have hf : f =O[cocompact ℝ] (fun y : ℝ => |y| ^ (-2 : ℝ)) := by
+    simpa only [f, Complex.ofReal_mul, neg_mul] using hdecay (Real.pi * a) (mul_pos Real.pi_pos ha)
+  have hFf : (𝓕 f) =O[cocompact ℝ] (fun y : ℝ => |y| ^ (-2 : ℝ)) := by
+    rw [hcoeff]
+    exact (hdecay t ht).const_mul_left _
+  have hPoisson :=
+    Real.tsum_eq_tsum_fourier_of_rpow_decay (f := f) (by dsimp [f]; fun_prop)
+      (by norm_num : (1 : ℝ) < 2) hf hFf (x / (2 * Real.pi))
+  have htranslate (n : ℤ) : f (x / (2 * Real.pi) + (n : ℝ)) =
+      (Real.exp (-((x + (n : ℝ) * (2 * Real.pi)) ^ 2) / (4 * t)) : ℂ) := by
+    dsimp only [f]
+    rw [Complex.ofReal_exp]
+    congr 1
+    have hreal :
+        -Real.pi * a * (x / (2 * Real.pi) + (n : ℝ)) ^ 2 =
+          -((x + (n : ℝ) * (2 * Real.pi)) ^ 2) / (4 * t) := by
+      dsimp [a]
+      field_simp [Real.pi_ne_zero, ht.ne']
+      ring
+    simpa only [Complex.ofReal_mul, Complex.ofReal_neg, Complex.ofReal_pow, Complex.ofReal_add,
+      Complex.ofReal_div, Complex.ofReal_ofNat, Complex.ofReal_intCast] using
+      congrArg (fun y : ℝ => (y : ℂ)) hreal
+  have hnorm : (Real.sqrt (4 * Real.pi * t))⁻¹ * (1 / Real.sqrt a) =
+      (2 * Real.pi)⁻¹ := by
+    rw [one_div, ← mul_inv, ← Real.sqrt_mul (by positivity : 0 ≤ 4 * Real.pi * t)]
+    have hprod : 4 * Real.pi * t * a = (2 * Real.pi) ^ 2 := by
+      dsimp [a]
+      field_simp [ht.ne']
+      ring
+    rw [hprod, Real.sqrt_sq (by positivity)]
+  rw [circleHeatKernel_coe t x ht, Complex.ofReal_mul, Complex.ofReal_tsum]
+  simp_rw [← htranslate]
+  rw [hPoisson, hcoeff]
+  simp_rw [mul_assoc, tsum_mul_left]
+  have hexp (n : ℤ) : Complex.exp (-(t : ℂ) * ((n : ℝ) : ℂ) ^ 2) =
       (Real.exp (-t * (n : ℝ) ^ 2) : ℂ) := by
-  rw [integral_circleHeatKernel_eq_gaussianReal ht (fourier n)]
-  simp_rw [heatCircle_fourier_coe]
-  rw [← charFun_apply_real, ProbabilityTheory.charFun_gaussianReal]
-  rw [Complex.ofReal_exp]
+    push_cast
+    rfl
+  simp only [hexp]
+  rw [← mul_assoc, ← Complex.ofReal_mul, ← mul_assoc (4 : ℝ) Real.pi t, hnorm]
+  norm_cast
+
+/-- The circle expansion written in the characters of the period-(2π) quotient. -/
+theorem circleHeatKernel_eq_tsum_fourier {t : ℝ} (ht : 0 < t)
+    (x : AddCircle (2 * Real.pi)) :
+    (circleHeatKernel t x : ℂ) =
+      (2 * Real.pi : ℂ)⁻¹ * ∑' n : ℤ, (Real.exp (-t * (n : ℝ) ^ 2) : ℂ) * fourier n x := by
+  obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [circleHeatKernel_coe_eq_tsum_fourier ht y]
   congr 1
-  simp only [NNReal.coe_mul, NNReal.coe_ofNat, Real.coe_toNNReal _ ht.le]
+  apply tsum_congr
+  intro n
+  congr 1
+  rw [fourier_coe_apply (T := 1), fourier_coe_apply (T := 2 * Real.pi)]
   push_cast
+  ring_nf
+
+private theorem summable_norm_circleHeatFourier {t : ℝ} (ht : 0 < t)
+    (x : AddCircle (2 * Real.pi)) :
+    Summable fun n : ℤ => ‖(Real.exp (-t * (n : ℝ) ^ 2) : ℂ) * fourier n x‖ := by
+  have hdecay : (fun y : ℝ => Complex.exp (-(t : ℂ) * (y : ℂ) ^ 2))
+      =O[cocompact ℝ] (fun y : ℝ => |y| ^ (-2 : ℝ)) :=
+    (isLittleO_exp_neg_mul_sq_cocompact (a := (t : ℂ)) (by simpa using ht) (-2)).isBigO
+  have hnorm := summable_of_isBigO (Real.summable_abs_int_rpow (by norm_num : (1 : ℝ) < 2))
+    (hdecay.norm_left.comp_tendsto Int.tendsto_coe_cofinite)
+  refine hnorm.congr fun n => ?_
+  simp only [Function.comp_apply, norm_mul, fourier_apply, Circle.norm_coe, mul_one,
+    Complex.ofReal_exp]
+  push_cast
+  rfl
+
+/-- On the two-torus, the Fourier expansion of the product kernel uses inverse
+quotient volume as the prefactor. -/
+theorem torusHeatKernel_eq_tsum_fourier {t : ℝ} (ht : 0 < t) (x : Torus2) :
+    (torusHeatKernel t x : ℂ) =
+      (2 * Real.pi : ℂ)⁻¹ ^ 2 * ∑' n : Fin 2 → ℤ,
+        (Real.exp (-t * ((n 0 : ℝ) ^ 2 + (n 1 : ℝ) ^ 2)) : ℂ) *
+          (fourier (n 0) (x 0) * fourier (n 1) (x 1)) := by
+  rw [torusHeatKernel, Fin.prod_univ_two, Complex.ofReal_mul,
+    circleHeatKernel_eq_tsum_fourier ht (x 0), circleHeatKernel_eq_tsum_fourier ht (x 1),
+    mul_mul_mul_comm, ← pow_two,
+    tsum_mul_tsum_of_summable_norm (summable_norm_circleHeatFourier ht (x 0))
+      (summable_norm_circleHeatFourier ht (x 1))]
+  congr 1
+  rw [← (finTwoArrowEquiv ℤ).tsum_eq]
+  apply tsum_congr
+  intro n
+  change ((Real.exp (-t * (n 0 : ℝ) ^ 2) : ℂ) * fourier (n 0) (x 0)) *
+      ((Real.exp (-t * (n 1 : ℝ) ^ 2) : ℂ) * fourier (n 1) (x 1)) = _
+  rw [mul_mul_mul_comm, ← Complex.ofReal_mul, ← Real.exp_add]
+  congr 3
   ring
 
-theorem summable_circleHeatMultiplier {t : ℝ} (ht : 0 < t) :
-    Summable (fun n : ℤ => Real.exp (-t * (n : ℝ) ^ 2)) := by
-  rw [summable_int_iff_summable_nat_and_neg]
-  have h : Summable (fun n : ℕ => Real.exp (-t * (n : ℝ) ^ 2)) :=
-    Real.summable_exp_nat_mul_of_ge (neg_lt_zero.mpr ht) (fun n => by
-      exact_mod_cast (Nat.le_self_pow (by norm_num : (2 : ℕ) ≠ 0) n))
-  simpa only [Int.cast_natCast, Int.cast_neg, neg_sq] using And.intro h h
+/-- The Fourier weights of the two-torus heat kernel are summable at positive time. -/
+theorem summable_torusHeatFourierWeight {t : ℝ} (ht : 0 < t) :
+    Summable fun k : Fin 2 → ℤ => Real.exp (-t * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2)) := by
+  let a (n : ℤ) := Real.exp (-t * (n : ℝ) ^ 2)
+  have ha : Summable a := by
+    simpa only [a, fourier_eval_zero, mul_one, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (Real.exp_pos _)] using summable_norm_circleHeatFourier ht 0
+  have hp : Summable (fun x : ℤ × ℤ => a x.1 * a x.2) :=
+    ha.mul_of_nonneg ha (fun n => (Real.exp_pos _).le) (fun n => (Real.exp_pos _).le)
+  refine (hp.comp_injective (finTwoArrowEquiv ℤ).injective).congr ?_
+  intro k
+  change a (k 0) * a (k 1) = _
+  dsimp only [a]
+  rw [← Real.exp_add]
+  congr 1
+  ring
 
-theorem continuous_circleHeatKernel_fourier {t : ℝ} (ht : 0 < t) :
+private theorem addCircle_toCircle_twoPi (x : AddCircle (2 * Real.pi)) :
+    AddCircle.toCircle x = Real.Angle.toCircle x := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ y =>
+    change AddCircle.toCircle (y : AddCircle (2 * Real.pi)) =
+      Real.Angle.toCircle (y : Real.Angle)
+    rw [AddCircle.toCircle_apply_mk, Real.Angle.toCircle_coe,
+      div_self (by positivity : 2 * Real.pi ≠ 0), one_mul]
+
+private theorem fourier_torus_eq_toCircle (k : Fin 2 → ℤ) (x : Torus2) :
+    fourier (k 0) (x 0) * fourier (k 1) (x 1) = ((freqAngle k x).toCircle : ℂ) := by
+  let θ : AddCircle (2 * Real.pi) := k 0 • x 0 + k 1 • x 1
+  have hθ : freqAngle k x = θ := rfl
+  rw [hθ, ← addCircle_toCircle_twoPi θ]
+  dsimp only [θ]
+  rw [AddCircle.toCircle_add, Circle.coe_mul, fourier_apply, fourier_apply]
+
+/-- The real Fourier expansion of the heat kernel on the period-(2π) torus. -/
+theorem torusHeatKernel_eq_tsum_cos {t : ℝ} (ht : 0 < t) (x : Torus2) :
+    torusHeatKernel t x =
+      (2 * Real.pi)⁻¹ ^ 2 * ∑' k : Fin 2 → ℤ,
+        Real.exp (-t * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2)) * (freqAngle k x).cos := by
+  let A (k : Fin 2 → ℤ) := Real.exp (-t * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2))
+  let F (k : Fin 2 → ℤ) := (A k : ℂ) * (fourier (k 0) (x 0) * fourier (k 1) (x 1))
+  have hF : Summable F := by
+    apply Summable.of_norm
+    simpa only [F, A, norm_mul, fourier_apply, Circle.norm_coe, mul_one, Complex.norm_real,
+      Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] using summable_torusHeatFourierWeight ht
+  calc
+    torusHeatKernel t x = ((2 * Real.pi : ℂ)⁻¹ ^ 2 * ∑' k, F k).re :=
+      congrArg Complex.re (torusHeatKernel_eq_tsum_fourier ht x)
+    _ = _ := by
+      have hscale : (2 * Real.pi : ℂ)⁻¹ ^ 2 = (((2 * Real.pi)⁻¹ ^ 2 : ℝ) : ℂ) := by
+        push_cast
+        rfl
+      rw [hscale, Complex.re_ofReal_mul]
+      congr 1
+      change Complex.reCLM (∑' k, F k) = _
+      rw [Complex.reCLM.map_tsum hF]
+      apply tsum_congr
+      intro k
+      simp only [Complex.reCLM_apply, F, Complex.re_ofReal_mul, fourier_torus_eq_toCircle,
+        Real.Angle.coe_toCircle, Complex.add_re, Complex.ofReal_re, Complex.mul_I_re,
+        Complex.ofReal_im, neg_zero, add_zero, A]
+
+private theorem integral_fourier_neg_mul_fourier {P : ℝ} [hP : Fact (0 < P)] (m n : ℤ) :
+    (∫ y : AddCircle P, fourier (-n) y * fourier m y) =
+      if m = n then (P : ℂ) else 0 := by
+  have hcoeff := congrFun (fourierCoeff_fourier (T := P) m) n
+  change (∫ y : AddCircle P, fourier (-n) y * fourier m y ∂AddCircle.haarAddCircle) =
+    (Pi.single m (1 : ℂ) : ℤ → ℂ) n at hcoeff
+  calc
+    _ = P • ∫ y : AddCircle P, fourier (-n) y * fourier m y ∂AddCircle.haarAddCircle := by
+      rw [AddCircle.integral_haarAddCircle, smul_smul, mul_inv_cancel₀ hP.out.ne', one_smul]
+    _ = _ := by
+      rw [hcoeff]
+      by_cases h : m = n
+      · subst n
+        simp [Algebra.smul_def]
+      · simp [h, Ne.symm h]
+
+/-- The unnormalized Fourier moment of the circle heat kernel is its heat weight. -/
+theorem integral_fourier_neg_mul_circleHeatKernel {t : ℝ} (ht : 0 < t) (n : ℤ) :
+    (∫ y : AddCircle (2 * Real.pi), fourier (-n) y * (circleHeatKernel t y : ℂ)) =
+      (Real.exp (-t * (n : ℝ) ^ 2) : ℂ) := by
+  let P : ℝ := 2 * Real.pi
+  have hP : 0 < P := by dsimp [P]; positivity
+  let _ : Fact (0 < P) := ⟨hP⟩
+  let a (m : ℤ) : ℂ := (Real.exp (-t * (m : ℝ) ^ 2) : ℂ)
+  let F (m : ℤ) (y : AddCircle P) : ℂ := a m * (fourier (-n) y * fourier m y)
+  have hFi (m : ℤ) : Integrable (F m) := by
+    have hcont : Continuous (F m) :=
+      continuous_const.mul ((fourier (-n)).continuous.mul (fourier m).continuous)
+    exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have ha : Summable fun m => ‖a m‖ := by
+    simpa only [a, norm_mul, fourier_apply, Circle.norm_coe, mul_one] using
+      summable_norm_circleHeatFourier ht 0
+  have hFs : Summable fun m => ∫ y : AddCircle P, ‖F m y‖ := by
+    simp_rw [F, norm_mul, fourier_apply, Circle.norm_coe, mul_one, integral_const, smul_eq_mul]
+    exact ha.mul_left _
+  have hsum (y : AddCircle P) :
+      fourier (-n) y * (circleHeatKernel t y : ℂ) = (P : ℂ)⁻¹ * ∑' m, F m y := by
+    rw [circleHeatKernel_eq_tsum_fourier ht y]
+    simp only [P, Complex.ofReal_mul, Complex.ofReal_ofNat]
+    rw [mul_left_comm, ← tsum_mul_left]
+    congr 1
+    apply tsum_congr
+    intro m
+    dsimp [F, a]
+    ring
+  change (∫ y : AddCircle P, fourier (-n) y * (circleHeatKernel t y : ℂ)) = a n
+  simp_rw [hsum]
+  rw [integral_const_mul, ← integral_tsum_of_summable_integral_norm hFi hFs]
+  have hm (m : ℤ) : (∫ y, F m y) = if m = n then a n * (P : ℂ) else 0 := by
+    simp only [F, integral_const_mul, integral_fourier_neg_mul_fourier]
+    split_ifs with h
+    · subst m
+      rfl
+    · exact mul_zero _
+  simp_rw [hm]
+  rw [tsum_ite_eq]
+  have hPc : (P : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hP.ne'
+  rw [mul_comm (a n), ← mul_assoc, inv_mul_cancel₀ hPc, one_mul]
+
+private theorem continuous_circleHeatKernel {t : ℝ} (ht : 0 < t) :
     Continuous (circleHeatKernel t) := by
   apply QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp
-  have hs : ContDiff ℝ (⊤ : ℕ∞) (fun x : ℝ => circleHeatKernel t (x : HeatCircle)) := by
-    apply contDiffOn_univ.mp
-    exact contDiffOn_circleHeatKernel_lift.comp (contDiff_const.prodMk contDiff_id).contDiffOn
-      (fun _ _ => ⟨ht, mem_univ _⟩)
-  exact hs.continuous
+  exact continuousOn_univ.mp
+    (contDiffOn_circleHeatKernel_lift.continuousOn.comp
+      (continuous_const.prodMk continuous_id).continuousOn
+      fun _ _ => ⟨ht, Set.mem_univ _⟩)
 
-/-- The complex-valued kernel, for the standard circle Fourier API. -/
-@[expose] noncomputable def complexCircleHeatKernel (t : ℝ) (ht : 0 < t) : C(HeatCircle, ℂ) :=
-  ⟨fun z => (circleHeatKernel t z : ℂ),
-    Complex.continuous_ofReal.comp (continuous_circleHeatKernel_fourier ht)⟩
+private theorem heatFourier_sub {P : ℝ} (k : ℤ) (x y : AddCircle P) :
+    fourier k (x - y) = fourier k x * fourier (-k) y := by
+  simp only [fourier_apply, sub_eq_add_neg, zsmul_add, smul_neg, AddCircle.toCircle_add,
+    Circle.coe_mul, neg_smul]
 
-theorem fourierCoeff_complexCircleHeatKernel {t : ℝ} (ht : 0 < t) (n : ℤ) :
-    fourierCoeff (complexCircleHeatKernel t ht) n =
-      ((2 * Real.pi)⁻¹ * Real.exp (-t * (n : ℝ) ^ 2) : ℝ) := by
-  rw [fourierCoeff, AddCircle.integral_haarAddCircle]
-  have heq : (fun z : HeatCircle => fourier (-n) z • complexCircleHeatKernel t ht z) =
-      fun z => circleHeatKernel t z • fourier (-n) z := by
-    funext z
-    change fourier (-n) z * (circleHeatKernel t z : ℂ) =
-      (circleHeatKernel t z : ℂ) * fourier (-n) z
-    exact mul_comm _ _
-  rw [heq, integral_circleHeatKernel_fourier ht]
-  simp only [Int.cast_neg, neg_sq, Complex.real_smul, Complex.ofReal_mul]
-
-/-- Fourier inversion for the circle heat kernel, with the exact `1/(2π)`
-normalization. -/
-theorem hasSum_circleHeatKernel_fourier {t : ℝ} (ht : 0 < t) (z : HeatCircle) :
-    HasSum (fun n : ℤ =>
-      (((2 * Real.pi)⁻¹ * Real.exp (-t * (n : ℝ)^2) : ℝ) : ℂ) * fourier n z)
-      (circleHeatKernel t z : ℂ) := by
-  have hcoeff : fourierCoeff (complexCircleHeatKernel t ht) =
-      fun n : ℤ => (((2 * Real.pi)⁻¹ * Real.exp (-t * (n : ℝ)^2) : ℝ) : ℂ) :=
-    funext (fourierCoeff_complexCircleHeatKernel ht)
-  have hs : Summable (fourierCoeff (complexCircleHeatKernel t ht)) := by
-    rw [hcoeff]
-    exact Complex.summable_ofReal.mpr
-      ((summable_circleHeatMultiplier ht).mul_left (2 * Real.pi)⁻¹)
-  have hseries := has_pointwise_sum_fourier_series_of_summable
-    (f := complexCircleHeatKernel t ht) hs z
-  rw [hcoeff] at hseries
-  exact hseries
-
-/-- The two-dimensional complex Fourier character at the frozen torus period. -/
-@[expose] noncomputable def torusFourier (k : Fin 2 → ℤ) : C(Torus2, ℂ) :=
-  ⟨fun x => fourier (k 0) (x 0) * fourier (k 1) (x 1),
-    by
-      have h0 : Continuous (fun x : Torus2 => fourier (k 0) (x 0)) := by
-        simpa only [Function.comp_def] using
-          ((fourier (T := 2 * Real.pi) (k 0)).continuous.comp
-            (show Continuous (fun x : Torus2 => x 0) from continuous_apply 0))
-      have h1 : Continuous (fun x : Torus2 => fourier (k 1) (x 1)) := by
-        simpa only [Function.comp_def] using
-          ((fourier (T := 2 * Real.pi) (k 1)).continuous.comp
-            (show Continuous (fun x : Torus2 => x 1) from continuous_apply 1))
-      simpa only [Pi.mul_def] using h0.mul h1⟩
-
-theorem torusFourier_torusProj (k : Fin 2 → ℤ) (y : Fin 2 → ℝ) :
-    torusFourier k (torusProj y) =
-      Complex.exp ((((k 0 : ℝ) * y 0 + (k 1 : ℝ) * y 1) : ℝ) * Complex.I) := by
-  change fourier (k 0) ((y 0 : ℝ) : HeatCircle) *
-    fourier (k 1) ((y 1 : ℝ) : HeatCircle) = _
-  rw [heatCircle_fourier_coe, heatCircle_fourier_coe, ← Complex.exp_add]
-  congr 1
-  push_cast
-  ring
-
-theorem torusFourier_re (k : Fin 2 → ℤ) (x : Torus2) :
-    (torusFourier k x).re = Real.Angle.cos (freqAngle k x) := by
-  obtain ⟨y, rfl⟩ := torusProj_surjective x
-  rw [torusFourier_torusProj, Complex.exp_ofReal_mul_I_re]
-  simp only [freqAngle, torusProj]
-  rw [← AddCircle.coe_zsmul, ← AddCircle.coe_zsmul, ← AddCircle.coe_add]
-  change _ = Real.Angle.cos (((k 0 • y 0 + k 1 • y 1 : ℝ)) : Real.Angle)
-  rw [Real.Angle.cos_coe]
-  simp only [zsmul_eq_mul]
-
-theorem torusFourier_im (k : Fin 2 → ℤ) (x : Torus2) :
-    (torusFourier k x).im = Real.Angle.sin (freqAngle k x) := by
-  obtain ⟨y, rfl⟩ := torusProj_surjective x
-  rw [torusFourier_torusProj, Complex.exp_ofReal_mul_I_im]
-  simp only [freqAngle, torusProj]
-  rw [← AddCircle.coe_zsmul, ← AddCircle.coe_zsmul, ← AddCircle.coe_add]
-  change _ = Real.Angle.sin (((k 0 • y 0 + k 1 • y 1 : ℝ)) : Real.Angle)
-  rw [Real.Angle.sin_coe]
-  simp only [zsmul_eq_mul]
-
-/-- The torus kernel has exactly the frozen multiplier `exp (-t |k|²)`. -/
-theorem integral_torusHeatKernel_fourier {t : ℝ} (ht : 0 < t) (k : Fin 2 → ℤ) :
-    (∫ x : Torus2, torusHeatKernel t x • torusFourier k x) =
-      (Real.exp (-t * ((k 0 : ℝ)^2 + (k 1 : ℝ)^2)) : ℂ) := by
-  let e := MeasurableEquiv.piFinTwo (fun _ => HeatCircle)
-  have he : MeasurePreserving e (volume : Measure Torus2) (volume.prod volume) :=
-    volume_preserving_piFinTwo (fun _ => HeatCircle)
-  let f (z : HeatCircle) := circleHeatKernel t z • fourier (k 0) z
-  let g (z : HeatCircle) := circleHeatKernel t z • fourier (k 1) z
-  have hcomp : (fun x : Torus2 => torusHeatKernel t x • torusFourier k x) =
-      fun x => f (e x).1 * g (e x).2 := by
-    funext x
-    simp only [f, g, e, torusHeatKernel, Fin.prod_univ_two, torusFourier,
-      ContinuousMap.coe_mk, MeasurableEquiv.piFinTwo_apply, Complex.real_smul,
-      Complex.ofReal_mul]
+/-- Convolution of the two wrapped Gaussian kernels adds the elapsed times. -/
+theorem integral_circleHeatKernel_mul_sub {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    (x : AddCircle (2 * Real.pi)) :
+    (∫ y, circleHeatKernel s y * circleHeatKernel t (x - y)) =
+      circleHeatKernel (s + t) x := by
+  let P : ℝ := 2 * Real.pi
+  let a (r : ℝ) (n : ℤ) : ℂ := (Real.exp (-r * (n : ℝ) ^ 2) : ℂ)
+  let F (n : ℤ) (y : AddCircle P) : ℂ :=
+    (a t n * fourier n x) * (fourier (-n) y * (circleHeatKernel s y : ℂ))
+  have hFi (n : ℤ) : Integrable (F n) := by
+    have hcont : Continuous (F n) := continuous_const.mul
+      ((fourier (-n)).continuous.mul
+        (Complex.continuous_ofReal.comp (continuous_circleHeatKernel hs)))
+    exact hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hFnorm (n : ℤ) (y : AddCircle P) :
+      ‖F n y‖ = ‖a t n * fourier n x‖ * circleHeatKernel s y := by
+    simp only [F, norm_mul, fourier_apply, Circle.norm_coe, mul_one, one_mul,
+      Complex.norm_real, Real.norm_of_nonneg (circleHeatKernel_pos s hs y).le]
+  have hFIntegral (n : ℤ) : (∫ y : AddCircle P, ‖F n y‖) = ‖a t n * fourier n x‖ := by
+    simp_rw [hFnorm]
+    rw [integral_const_mul]
+    change ‖a t n * fourier n x‖ * (∫ y : AddCircle (2 * Real.pi), circleHeatKernel s y) = _
+    rw [integral_circleHeatKernel s hs, mul_one]
+  have hFs : Summable fun n => ∫ y : AddCircle P, ‖F n y‖ := by
+    simpa only [hFIntegral] using summable_norm_circleHeatFourier ht x
+  apply Complex.ofReal_injective
+  rw [← integral_complex_ofReal, circleHeatKernel_eq_tsum_fourier (add_pos hs ht) x]
+  simp only [Complex.ofReal_mul]
+  have hsum (y : AddCircle P) :
+      (circleHeatKernel s y : ℂ) * (circleHeatKernel t (x - y) : ℂ) =
+        (2 * Real.pi : ℂ)⁻¹ * ∑' n, F n y := by
+    rw [circleHeatKernel_eq_tsum_fourier ht (x - y), mul_left_comm, ← tsum_mul_left]
+    congr 1
+    apply tsum_congr
+    intro n
+    rw [heatFourier_sub]
+    dsimp [F, a]
     ring
-  rw [hcomp, he.integral_comp' (fun p : HeatCircle × HeatCircle => f p.1 * g p.2),
-    integral_prod_mul, integral_circleHeatKernel_fourier ht, integral_circleHeatKernel_fourier ht,
-    ← Complex.ofReal_mul, ← Real.exp_add]
-  congr 2
-  ring
-
-/-- The multiplier in the frozen two-dimensional Fourier formula. -/
-@[expose] noncomputable def flatHeatMultiplier (t : ℝ) (k : Fin 2 → ℤ) : ℝ :=
-  Real.exp (-t * ((k 0 : ℝ)^2 + (k 1 : ℝ)^2))
-
-theorem flatHeatMultiplier_eq_prod (t : ℝ) (k : Fin 2 → ℤ) :
-    flatHeatMultiplier t k = Real.exp (-t * (k 0 : ℝ)^2) * Real.exp (-t * (k 1 : ℝ)^2) := by
-  rw [flatHeatMultiplier, ← Real.exp_add]
+  simp_rw [hsum]
+  rw [integral_const_mul, ← integral_tsum_of_summable_integral_norm hFi hFs]
   congr 1
+  apply tsum_congr
+  intro n
+  dsimp only [F]
+  rw [integral_const_mul, integral_fourier_neg_mul_circleHeatKernel hs]
+  change (a t n * fourier n x) * a s n = a (s + t) n * fourier n x
+  rw [mul_right_comm]
+  dsimp [a]
+  rw [← Complex.ofReal_mul, ← Real.exp_add]
+  congr 3
   ring
 
-theorem summable_flatHeatMultiplier {t : ℝ} (ht : 0 < t) :
-    Summable (flatHeatMultiplier t) := by
-  have hp := (summable_circleHeatMultiplier ht).mul_of_nonneg (summable_circleHeatMultiplier ht)
-    (fun _ => (Real.exp_pos _).le) (fun _ => (Real.exp_pos _).le)
-  have h := (piFinTwoEquiv (fun _ : Fin 2 => ℤ)).summable_iff.mpr hp
-  change Summable (fun k : Fin 2 → ℤ =>
-    Real.exp (-t * (k 0 : ℝ)^2) * Real.exp (-t * (k 1 : ℝ)^2)) at h
-  exact h.congr (fun k => (flatHeatMultiplier_eq_prod t k).symm)
+/-- The two-torus heat kernels have the convolution semigroup property. -/
+theorem integral_torusHeatKernel_mul_sub {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x : Torus2) :
+    (∫ y, torusHeatKernel s y * torusHeatKernel t (x - y)) = torusHeatKernel (s + t) x := by
+  let e := MeasurableEquiv.piFinTwo (fun _ => AddCircle (2 * Real.pi))
+  have he : MeasurePreserving e (volume : Measure Torus2) (volume.prod volume) :=
+    volume_preserving_piFinTwo (fun _ => AddCircle (2 * Real.pi))
+  let g : AddCircle (2 * Real.pi) × AddCircle (2 * Real.pi) → ℝ :=
+    fun z =>
+      (circleHeatKernel s z.1 * circleHeatKernel t (x 0 - z.1)) *
+        (circleHeatKernel s z.2 * circleHeatKernel t (x 1 - z.2))
+  have hcomp : (fun y => torusHeatKernel s y * torusHeatKernel t (x - y)) = g ∘ e := by
+    funext y
+    rw [torusHeatKernel, torusHeatKernel, Fin.prod_univ_two, Fin.prod_univ_two]
+    change (circleHeatKernel s (y 0) * circleHeatKernel s (y 1)) *
+        (circleHeatKernel t (x 0 - y 0) * circleHeatKernel t (x 1 - y 1)) = _
+    exact mul_mul_mul_comm _ _ _ _
+  rw [hcomp]
+  change (∫ y : Torus2, g (e y)) = _
+  rw [he.integral_comp' g]
+  change (∫ z, (circleHeatKernel s z.1 * circleHeatKernel t (x 0 - z.1)) *
+    (circleHeatKernel s z.2 * circleHeatKernel t (x 1 - z.2)) ∂(volume.prod volume)) = _
+  rw [integral_prod_mul (fun y => circleHeatKernel s y * circleHeatKernel t (x 0 - y))
+    (fun y => circleHeatKernel s y * circleHeatKernel t (x 1 - y)),
+    integral_circleHeatKernel_mul_sub hs ht,
+    integral_circleHeatKernel_mul_sub hs ht, torusHeatKernel, Fin.prod_univ_two]
 
-/-- The complex Fourier series of the product heat kernel. -/
-theorem hasSum_torusHeatKernel_fourier {t : ℝ} (ht : 0 < t) (x : Torus2) :
-    HasSum (fun k : Fin 2 → ℤ =>
-      ((2 * Real.pi)⁻¹ ^ 2 * flatHeatMultiplier t k) • torusFourier k x)
-      (torusHeatKernel t x : ℂ) := by
-  let c := (2 * Real.pi)⁻¹
-  let f (n : ℤ) : ℂ := ((c * Real.exp (-t * (n : ℝ)^2) : ℝ) : ℂ) * fourier n (x 0)
-  let g (n : ℤ) : ℂ := ((c * Real.exp (-t * (n : ℝ)^2) : ℝ) : ℂ) * fourier n (x 1)
-  have hf : HasSum f (circleHeatKernel t (x 0) : ℂ) := hasSum_circleHeatKernel_fourier ht (x 0)
-  have hg : HasSum g (circleHeatKernel t (x 1) : ℂ) := hasSum_circleHeatKernel_fourier ht (x 1)
-  have hprod := hf.mul hg (summable_mul_of_summable_norm hf.summable.norm hg.summable.norm)
-  have hp := (piFinTwoEquiv (fun _ : Fin 2 => ℤ)).hasSum_iff.mpr hprod
-  have hlimit : (circleHeatKernel t (x 0) : ℂ) * (circleHeatKernel t (x 1) : ℂ) =
-      (torusHeatKernel t x : ℂ) := by
-    simp only [torusHeatKernel, Fin.prod_univ_two, Complex.ofReal_mul]
-  rw [hlimit] at hp
-  apply hp.congr_fun
-  intro k
-  change (c^2 * flatHeatMultiplier t k) • torusFourier k x = f (k 0) * g (k 1)
-  simp only [f, g, flatHeatMultiplier_eq_prod, torusFourier, ContinuousMap.coe_mk,
-    Complex.real_smul, Complex.ofReal_mul, Complex.ofReal_pow]
-  ring
-
-/-- The real cosine form of the kernel series, retaining the full `ℤ²` index. -/
-theorem hasSum_torusHeatKernel_cos {t : ℝ} (ht : 0 < t) (x : Torus2) :
-    HasSum (fun k : Fin 2 → ℤ => ((2 * Real.pi)⁻¹ ^ 2 * flatHeatMultiplier t k) *
-      Real.Angle.cos (freqAngle k x)) (torusHeatKernel t x) := by
-  simpa only [Complex.real_smul, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-    zero_mul, sub_zero, torusFourier_re] using
-    Complex.hasSum_re (hasSum_torusHeatKernel_fourier ht x)
-
-theorem norm_torusFourier (k : Fin 2 → ℤ) (x : Torus2) : ‖torusFourier k x‖ = 1 := by
-  change ‖fourier (k 0) (x 0) * fourier (k 1) (x 1)‖ = 1
-  rw [norm_mul]
-  simp only [fourier_apply, Circle.norm_coe, one_mul]
-
-theorem continuous_freqCos (k : Fin 2 → ℤ) :
-    Continuous (fun x : Torus2 => Real.Angle.cos (freqAngle k x)) := by
-  simpa only [Function.comp_def, torusFourier_re] using
-    Complex.continuous_re.comp (torusFourier k).continuous
-
-theorem continuous_freqSin (k : Fin 2 → ℤ) :
-    Continuous (fun x : Torus2 => Real.Angle.sin (freqAngle k x)) := by
-  simpa only [Function.comp_def, torusFourier_im] using
-    Complex.continuous_im.comp (torusFourier k).continuous
-
-theorem abs_freqCos_le_one (k : Fin 2 → ℤ) (x : Torus2) :
-    |Real.Angle.cos (freqAngle k x)| ≤ 1 := by
-  rw [← torusFourier_re]
-  exact (Complex.abs_re_le_norm _).trans_eq (norm_torusFourier k x)
-
-/-- A scalar term of the absolutely convergent real kernel series. -/
-@[expose] noncomputable def flatHeatCosTerm (t : ℝ) (k : Fin 2 → ℤ) (x : Torus2) : ℝ :=
-  ((2 * Real.pi)⁻¹ ^ 2 * flatHeatMultiplier t k) * Real.Angle.cos (freqAngle k x)
-
-theorem continuous_flatHeatCosTerm (t : ℝ) (k : Fin 2 → ℤ) :
-    Continuous (flatHeatCosTerm t k) :=
-  (continuous_freqCos k).const_mul _
-
-theorem abs_flatHeatCosTerm_le (t : ℝ) (k : Fin 2 → ℤ) (x : Torus2) :
-    |flatHeatCosTerm t k x| ≤ (2 * Real.pi)⁻¹ ^ 2 * flatHeatMultiplier t k := by
-  have hcoeff : 0 ≤ (2 * Real.pi)⁻¹ ^ 2 * flatHeatMultiplier t k :=
-    mul_nonneg (sq_nonneg _) (Real.exp_pos _).le
-  rw [flatHeatCosTerm, abs_mul, abs_of_nonneg hcoeff]
-  exact (mul_le_mul_of_nonneg_left (abs_freqCos_le_one k x) hcoeff).trans_eq (mul_one _)
-
-section RepresentedData
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-
-theorem freqAngle_sub (k : Fin 2 → ℤ) (x y : Torus2) :
-    freqAngle k (x-y) = freqAngle k x - freqAngle k y := by
-  simp only [freqAngle, Pi.sub_apply, smul_sub]
-  abel
-
-theorem freqCos_sub (k : Fin 2 → ℤ) (x y : Torus2) :
-    Real.Angle.cos (freqAngle k (x-y)) =
-      Real.Angle.cos (freqAngle k x) * Real.Angle.cos (freqAngle k y) +
-      Real.Angle.sin (freqAngle k x) * Real.Angle.sin (freqAngle k y) := by
-  rw [freqAngle_sub, sub_eq_add_neg, Real.Angle.cos_add, Real.Angle.cos_neg, Real.Angle.sin_neg]
-  ring
-
-theorem flatHeatOperator_apply_pos_sub {t : ℝ} (ht : 0 < t) (f : C(Torus2, E)) (x : Torus2) :
-    flatHeatOperator t f x = ∫ y, torusHeatKernel t (x - y) • f y := by
-  rw [flatHeatOperator_apply_pos ht]
-  simpa only [torusConvolution, torusHeatJet_value] using
-    (torusConvolution_eq_integral_sub (torusHeatJet ⟨t, ht⟩).1.1 f x)
-
-/-- The kernel series can be integrated term by term against continuous
-Banach-valued data. -/
-theorem hasSum_flatHeatOperator_integral {t : ℝ} (ht : 0 < t)
-    (f : C(Torus2, E)) (x : Torus2) :
-    HasSum (fun k : Fin 2 → ℤ => ∫ y, flatHeatCosTerm t k (x - y) • f y)
-      (flatHeatOperator t f x) := by
-  let F (k : Fin 2 → ℤ) (y : Torus2) := flatHeatCosTerm t k (x - y) • f y
-  have hFcont (k : Fin 2 → ℤ) : Continuous (F k) := by
-    simpa only [F, Function.comp_def, Pi.smul_def', Pi.sub_def, id_eq] using
-      ((continuous_flatHeatCosTerm t k).comp (continuous_const.sub continuous_id)).smul f.continuous
-  have hFint (k : Fin 2 → ℤ) : Integrable (F k) :=
-    (hFcont k).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hbound (k : Fin 2 → ℤ) : (∫ y, ‖F k y‖) ≤
-      ((2 * Real.pi)⁻¹ ^ 2 * flatHeatMultiplier t k) * ∫ y, ‖f y‖ := by
-    rw [← integral_const_mul]
-    apply integral_mono (hFint k).norm
-      ((f.continuous.norm.const_mul _).integrable_of_hasCompactSupport (.of_compactSpace _))
-    intro y
-    change ‖flatHeatCosTerm t k (x-y) • f y‖ ≤ _
-    rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_right (abs_flatHeatCosTerm_le t k (x-y)) (norm_nonneg _)
-  have hsumNorm : Summable (fun k : Fin 2 → ℤ => ∫ y, ‖F k y‖) :=
-    (((summable_flatHeatMultiplier ht).mul_left ((2 * Real.pi)⁻¹ ^ 2)).mul_right
-      (∫ y, ‖f y‖)).of_nonneg_of_le (fun _ => integral_nonneg fun _ => norm_nonneg _) hbound
-  have hsum := hasSum_integral_of_summable_integral_norm hFint hsumNorm
-  have hpoint (y : Torus2) : (∑' k : Fin 2 → ℤ, F k y) = torusHeatKernel t (x-y) • f y :=
-    ((hasSum_torusHeatKernel_cos ht (x-y)).smul_const (f y)).tsum_eq
-  simp_rw [hpoint] at hsum
-  rw [← flatHeatOperator_apply_pos_sub ht f x] at hsum
-  exact hsum
-
-omit [CompleteSpace E] in
-theorem integral_freqCos_sub_smul (k : Fin 2 → ℤ) (f : C(Torus2, E)) (x : Torus2) :
-    (∫ y, Real.Angle.cos (freqAngle k (x-y)) • f y) =
-      Real.Angle.cos (freqAngle k x) • (∫ y, Real.Angle.cos (freqAngle k y) • f y) +
-      Real.Angle.sin (freqAngle k x) • (∫ y, Real.Angle.sin (freqAngle k y) • f y) := by
-  have hc : Integrable (fun y => Real.Angle.cos (freqAngle k y) • f y) :=
-    ((continuous_freqCos k).smul f.continuous).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hs : Integrable (fun y => Real.Angle.sin (freqAngle k y) • f y) :=
-    ((continuous_freqSin k).smul f.continuous).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hci : Integrable (fun y => Real.Angle.cos (freqAngle k x) •
-      (Real.Angle.cos (freqAngle k y) • f y)) := by
-    simpa only [Pi.smul_def] using Integrable.smul (Real.Angle.cos (freqAngle k x)) hc
-  have hsi : Integrable (fun y => Real.Angle.sin (freqAngle k x) •
-      (Real.Angle.sin (freqAngle k y) • f y)) := by
-    simpa only [Pi.smul_def] using Integrable.smul (Real.Angle.sin (freqAngle k x)) hs
-  simp_rw [freqCos_sub, add_smul, mul_smul]
-  rw [integral_add hci hsi, integral_smul, integral_smul]
-
-omit [CompleteSpace E] in
-theorem integral_flatHeatCosTerm_smul (t : ℝ) (k : Fin 2 → ℤ)
-    (f : C(Torus2, E)) (u : TestDual E) (hu : IsRepresentedBy u f) (x : Torus2) :
-    (∫ y, flatHeatCosTerm t k (x-y) • f y) =
-      ((2 * Real.pi)⁻¹ ^ 2 * flatHeatMultiplier t k) •
-        (Real.Angle.cos (freqAngle k x) • u (trigCos k) +
-          Real.Angle.sin (freqAngle k x) • u (trigSin k)) := by
-  have hc : u (trigCos k) = ∫ y, Real.Angle.cos (freqAngle k y) • f y := hu (trigCos k)
-  have hs : u (trigSin k) = ∫ y, Real.Angle.sin (freqAngle k y) • f y := hu (trigSin k)
-  simp_rw [flatHeatCosTerm, mul_smul]
-  rw [integral_smul, integral_smul, integral_freqCos_sub_smul, ← hc, ← hs]
-
-/-- On continuous represented data the frozen Fourier heat flow is exactly the
-mass-one Gaussian heat operator, with the frozen `(2π)⁻²` normalization. -/
-theorem heatFlow_eq_flatHeatOperator_of_isRepresentedBy {t : ℝ} (ht : 0 < t)
-    (f : C(Torus2, E)) (u : TestDual E) (hu : IsRepresentedBy u f) (x : Torus2) :
-    heatFlow t u x = flatHeatOperator t f x := by
-  have hsum := (hasSum_flatHeatOperator_integral ht f x).congr_fun
-    (fun k => (integral_flatHeatCosTerm_smul t k f u hu x).symm)
+private theorem integral_circleHeatKernel_mul_re_fourier_one {t : ℝ} (ht : 0 < t) :
+    (∫ y : AddCircle (2 * Real.pi), circleHeatKernel t y * (fourier 1 y).re) =
+      Real.exp (-t) := by
+  have hcont : Continuous (fun y : AddCircle (2 * Real.pi) =>
+      fourier 1 y * (circleHeatKernel t y : ℂ)) :=
+    (fourier 1).continuous.mul (Complex.continuous_ofReal.comp (continuous_circleHeatKernel ht))
+  have hi : Integrable (fun y : AddCircle (2 * Real.pi) =>
+      fourier 1 y * (circleHeatKernel t y : ℂ)) :=
+    hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hmoment : (∫ y : AddCircle (2 * Real.pi), fourier 1 y * (circleHeatKernel t y : ℂ)) =
+      (Real.exp (-t) : ℂ) := by
+    simpa [fourier_one] using integral_fourier_neg_mul_circleHeatKernel ht (-1)
   calc
-    heatFlow t u x = ∑' k : Fin 2 → ℤ,
-        ((2 * Real.pi)⁻¹ ^ 2 * flatHeatMultiplier t k) •
-          (Real.Angle.cos (freqAngle k x) • u (trigCos k) +
-            Real.Angle.sin (freqAngle k x) • u (trigSin k)) := by
-      rw [heatFlow, ← tsum_const_smul'']
-      simp only [smul_smul, flatHeatMultiplier]
-    _ = flatHeatOperator t f x := hsum.tsum_eq
+    _ = ∫ y : AddCircle (2 * Real.pi), Complex.re (fourier 1 y * (circleHeatKernel t y : ℂ)) := by
+      simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
+      exact integral_congr_ae (Filter.Eventually.of_forall fun _ => mul_comm _ _)
+    _ = Complex.re (∫ y : AddCircle (2 * Real.pi), fourier 1 y * (circleHeatKernel t y : ℂ)) :=
+      Complex.reCLM.integral_comp_comm hi
+    _ = _ := by rw [hmoment]; exact Complex.ofReal_re _
 
-end RepresentedData
+/-- Each coordinate's first real Fourier moment of the torus kernel is the
+unit-frequency heat multiplier. -/
+theorem integral_torusHeatKernel_mul_re_fourier_one {t : ℝ} (ht : 0 < t)
+    (j : Fin 2) :
+    (∫ y : Torus2, torusHeatKernel t y * (fourier 1 (y j)).re) = Real.exp (-t) := by
+  let e := MeasurableEquiv.piFinTwo (fun _ => AddCircle (2 * Real.pi))
+  have he : MeasurePreserving e (volume : Measure Torus2) (volume.prod volume) :=
+    volume_preserving_piFinTwo (fun _ => AddCircle (2 * Real.pi))
+  let k := circleHeatKernel t
+  let m (x : AddCircle (2 * Real.pi)) := k x * (fourier 1 x).re
+  fin_cases j
+  · have h : (fun y : Torus2 => torusHeatKernel t y * (fourier 1 (y 0)).re) =
+        (fun z : AddCircle (2 * Real.pi) × AddCircle (2 * Real.pi) => m z.1 * k z.2) ∘ e := by
+      funext y
+      rw [torusHeatKernel, Fin.prod_univ_two]
+      change k (y 0) * k (y 1) * (fourier 1 (y 0)).re =
+        k (y 0) * (fourier 1 (y 0)).re * k (y 1)
+      exact mul_right_comm _ _ _
+    change (∫ y : Torus2, torusHeatKernel t y * (fourier 1 (y 0)).re) = _
+    rw [h]
+    change (∫ y : Torus2, (fun z => m z.1 * k z.2) (e y)) = _
+    rw [he.integral_comp' (fun z => m z.1 * k z.2), integral_prod_mul m k]
+    dsimp only [m, k]
+    rw [
+      integral_circleHeatKernel_mul_re_fourier_one ht, integral_circleHeatKernel t ht, mul_one]
+  · have h : (fun y : Torus2 => torusHeatKernel t y * (fourier 1 (y 1)).re) =
+        (fun z : AddCircle (2 * Real.pi) × AddCircle (2 * Real.pi) => k z.1 * m z.2) ∘ e := by
+      funext y
+      rw [torusHeatKernel, Fin.prod_univ_two]
+      change k (y 0) * k (y 1) * (fourier 1 (y 1)).re =
+        k (y 0) * (k (y 1) * (fourier 1 (y 1)).re)
+      exact mul_assoc _ _ _
+    change (∫ y : Torus2, torusHeatKernel t y * (fourier 1 (y 1)).re) = _
+    rw [h]
+    change (∫ y : Torus2, (fun z => k z.1 * m z.2) (e y)) = _
+    rw [he.integral_comp' (fun z => k z.1 * m z.2), integral_prod_mul k m]
+    dsimp only [m, k]
+    rw [
+      integral_circleHeatKernel t ht, integral_circleHeatKernel_mul_re_fourier_one ht, one_mul]
 
 end YangMillsGlobal
-
-end

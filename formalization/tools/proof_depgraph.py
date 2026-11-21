@@ -837,7 +837,7 @@ def _closure(nodes: dict[str, Node], roots: Sequence[str]) -> set[str]:
     todo = [root for root in roots if root in nodes]
     while todo:
         identifier = todo.pop()
-        if identifier in seen:
+        if identifier in seen or identifier not in nodes:
             continue
         seen.add(identifier)
         todo.extend(nodes[identifier].deps + nodes[identifier].routes)

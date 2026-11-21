@@ -3,7 +3,7 @@ module
 public import YangMillsGlobal.YMFlow.Gauge.TemporalGauge
 public import YangMillsGlobal.YMFlow.Defs
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
-import YangMillsGlobal.YMFlow.ContinuationBounds
+import YangMillsGlobal.YMFlow.FlowCalculus
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.Deriv.Prod

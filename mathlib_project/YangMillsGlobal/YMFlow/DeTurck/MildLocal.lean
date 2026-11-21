@@ -2,7 +2,7 @@ module
 
 public import YangMillsGlobal.YMFlow.DeTurck.Nonlinear
 public import YangMillsGlobal.YMFlow.DeTurck.TimeConvolution
-public import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
+public import YangMillsGlobal.YMFlow.FlatHeat.FirstJet
 
 /-! # A uniform positive lifespan for the mild DeTurck equation -/
 

@@ -65,6 +65,7 @@ public import YangMillsGlobal.Frozen.Renorm.CasimirVG
 public import YangMillsGlobal.Frozen.Renorm.CRho
 public import YangMillsGlobal.Frozen.Renorm.InnerBil
 public import YangMillsGlobal.Frozen.Renorm.MollifierClass
+public import YangMillsGlobal.Frozen.Renorm.MollifierClassNonempty
 public import YangMillsGlobal.Frozen.Renorm.RenormA
 public import YangMillsGlobal.Frozen.Renorm.RenormPhi
 public import YangMillsGlobal.Frozen.Renorm.RhoEps
@@ -84,6 +85,8 @@ public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNorm
 public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNormCurv
 public import YangMillsGlobal.Frozen.SmoothData.TimeScale1
 public import YangMillsGlobal.Frozen.SmoothData.TimeScale2
+public import YangMillsGlobal.Frozen.SmoothData.TimeScale2Eq
+public import YangMillsGlobal.Frozen.SmoothData.TimeScalePos
 public import YangMillsGlobal.Frozen.SYMHEps.CovCodiff
 public import YangMillsGlobal.Frozen.SYMHEps.IsNoiseApprox
 public import YangMillsGlobal.Frozen.SYMHEps.IsSYMHEpsSol
@@ -163,7 +166,7 @@ cutoff class `mollifierClass` (𝒫), `rhoEps` (ρ_ε), the map `bil` (𝐁 : V 
 maps `casimirGG`, `casimirGV`, `casimirVG`, the renormalisation constants `sigmaSq` (σ²_{ρ,ε}),
 `cRho` (C_ρ), `renormA` (C^A_ρ), `renormPhi` (C^Φ_{ρ,ε}), and the parameters `kappaOf` (κ = ϰ⁶⁴),
 `rOf` (r = ϰ^{−128}). The nonemptiness theorem of 𝒫 (`mollifierClass_nonempty_v1`) is
-`DRAFT_SORRY` and is not imported here.
+sealed and exported here.
 
 Stream E (A-013) under `Frozen/SYMHEps/`: the pairing `pairKernel`, the pathwise noise integral
 `noisePathIntegral`, the noise approximations `IsNoiseApprox` (ξ_{B,ε}, ζ_{B,ε}), the components
@@ -181,7 +184,7 @@ Stream B (A-015, orchestrator Bjoern Bringmann) under `Frozen/SmoothData/`: the 
 `covEnergy` (𝖤), the time scales `timeScale1` (T^{(1)}) and `timeScale2` (T^{(2)}), and the global
 covariant Hölder norms `globalCovHolderNormCurv` (𝒞^α_{A,F}) and `globalCovHolderNorm` (𝒞^α_A).
 The witness-independence theorem of T^{(2)} (`timeScale2_eq_v1`) and the positivity theorem of the
-horizon (`timeScale_pos_v1`) are `DRAFT_SORRY` and are not imported here.
+horizon (`timeScale_pos_v1`) are sealed and exported here.
 
 Stream F (A-016, orchestrator Bjoern Bringmann) under `Frozen/Main/`: the smooth/rough split
 `IsSmoothRoughSplit` (item (iii) of `thm:global_hard`). The theorem `global_hard`

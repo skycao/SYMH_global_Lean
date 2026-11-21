@@ -4,6 +4,7 @@ public import YangMillsGlobal.Frozen.Initial.IsSmoothYMFlowFrom
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import YangMillsGlobal.YMFlow.ContinuationBounds
+import YangMillsGlobal.YMFlow.FlowCalculus
 import YangMillsGlobal.YMFlow.LocalSmooth
 import YangMillsGlobal.YMFlow.SmoothUniqueness
 

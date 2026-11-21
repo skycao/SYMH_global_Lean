@@ -20,7 +20,7 @@ namespace YangMillsGlobal
 (R-008) is not vacuous. -/
 theorem mollifierClass_nonempty : mollifierClass.Nonempty :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.mollifierClass_nonempty
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
