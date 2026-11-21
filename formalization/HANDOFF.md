@@ -88,13 +88,26 @@ The current proof batches and gate reports are recorded in [PROGRESS.md](PROGRES
 The stopped Wiener law is complete through [PR #119](https://github.com/skycao/SYMH_global_Lean/pull/119).
 The actual positive-gap evolution has a continuous spatial kernel with uniqueness and
 composition through [PR #133](https://github.com/skycao/SYMH_global_Lean/pull/133).
-The next #88 step is joint regularity in the two time variables and both spatial variables.
+Joint kernel `C¹` and joint mild solution smoothness on closed slabs are on main through
+[PR #140](https://github.com/skycao/SYMH_global_Lean/pull/140). Both A-008 covariant kernel
+existence and uniqueness theorems are sealed through
+[PR #146](https://github.com/skycao/SYMH_global_Lean/pull/146), which extends the actual
+kernel to joint smoothness on the full approved positive-gap domain. The lead is working on
+rough-data propagation in [#89](https://github.com/skycao/SYMH_global_Lean/issues/89).
 The #99 Fourier coefficient and smooth-test decay estimates are available through
-[PR #132](https://github.com/skycao/SYMH_global_Lean/pull/132). The fixed-input lifetime
+[PR #132](https://github.com/skycao/SYMH_global_Lean/pull/132), and finite-order Fourier density,
+norm separation, and uniformly bounded test pairing are available through
+[PR #139](https://github.com/skycao/SYMH_global_Lean/pull/139).
+The distributional diamagnetism and flat heat comparison with forcing are on main through
+[PR #137](https://github.com/skycao/SYMH_global_Lean/pull/137). The fixed-input lifetime
 criterion is available through [PR #130](https://github.com/skycao/SYMH_global_Lean/pull/130).
+The admissible restart timescale and joint measurability of capped certificate lifetimes
+are available through [PR #136](https://github.com/skycao/SYMH_global_Lean/pull/136).
 The cylindrical integral interfaces, initial-face L² limits and continuous versions are
 available through [PR #129](https://github.com/skycao/SYMH_global_Lean/pull/129) and
-[PR #134](https://github.com/skycao/SYMH_global_Lean/pull/134).
+[PR #134](https://github.com/skycao/SYMH_global_Lean/pull/134). Varying cutoffs, Gaussian
+moments, and simultaneous continuous modifications under a row-increment bound are on main
+through [PR #141](https://github.com/skycao/SYMH_global_Lean/pull/141).
 The [campaign index](https://github.com/skycao/SYMH_global_Lean/issues/96) and
 the live pull requests give the current work and landing queue.
 

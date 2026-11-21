@@ -199,8 +199,9 @@ The [campaign index](https://github.com/skycao/SYMH_global_Lean/issues/96) defin
 
 For each row, the targeted builds, exact-type checks, and standard-axiom checks passed
 on the recorded PR head. `scripts/check_all.sh` and kernel replay passed against
-the current base before merging. Each fresh replay covered 124 project modules in the
-root closure. The PR descriptions record the independent reviews and full verification reports.
+the current base before merging. Fresh replays covered 124 project modules in the
+root closure through #141 and 157 in #146. The PR descriptions record the independent
+reviews and full verification reports.
 
 | Campaign | Delivery | UTC merge | Merge commit | Exact checks | Gate seconds | Individual replays | Report |
 | --- | --- | --- | --- | ---: | ---: | ---: | --- |
@@ -221,6 +222,17 @@ root closure. The PR descriptions record the independent reviews and full verifi
 | #88 | Short-slab L¹ smoothing, actual continuous kernels, fixed-gap uniqueness and composition | 07:58:17 | `df52816c8f09` | 47 | 689.02 | 67 | [PR #133](https://github.com/skycao/SYMH_global_Lean/pull/133) |
 | #106 | Initial-face L² limits, vector covariance and jointly measurable continuous versions | 08:14:39 | `1c0e941ba085` | 59 | 827.56 | 73 | [PR #134](https://github.com/skycao/SYMH_global_Lean/pull/134) |
 | #101 | Backward-weighted p=2 energy, positive time powers, divergence forcing, and real-power formulas off zeros | 08:29:19 | `50f4be319db5` | 21 | 691.41 | 74 | [PR #135](https://github.com/skycao/SYMH_global_Lean/pull/135) |
+| #100 | Admissible restart timescale, perturbation exponents, and joint measurability of capped certificate lifetimes under adapted downward rational sections | 08:46:02 | `6186ae7f6b4c` | 17 | 822.75 | 75 | [PR #136](https://github.com/skycao/SYMH_global_Lean/pull/136) |
+| #97 | Distributional diamagnetism, weak gradient including zeros, and flat heat comparison with forcing | 09:01:40 | `9f69fe1930e0` | 9 | 731.06 | 76 | [PR #137](https://github.com/skycao/SYMH_global_Lean/pull/137) |
+| #99 | Fourier density in every finite-order test seminorm, negative norm separation, and uniform order-six test pairing | 09:18:38 | `a26e3ba2884a` | 30 | 849.88 | 76 | [PR #139](https://github.com/skycao/SYMH_global_Lean/pull/139) |
+| #88 | Canonical kernel joint C¹ through both time faces, arbitrary spatial order and joint smoothness for actual mild paths | 09:35:32 | `21826122143b` | 61 | 787.06 | 82 | [PR #140](https://github.com/skycao/SYMH_global_Lean/pull/140) |
+| #106 | Varying cutoffs and lower-cutoff power envelope, exact Gaussian moments, and joint continuous modifications with a row-increment bound | 09:52:16 | `1d652d01aada` | 41 | 801.61 | 89 | [PR #141](https://github.com/skycao/SYMH_global_Lean/pull/141) |
+| #88 | Joint kernel smoothness and both sealed scalar and curved existence and uniqueness theorems | 10:12:23 | `6ac3b132cf6f` | 10 | 720.88 | 58 | [PR #146](https://github.com/skycao/SYMH_global_Lean/pull/146) |
+
+The A-008 exports `existsUnique_isCovHeatKernel` and `existsUnique_isCovHeatKernelCurv`
+are `PROVED`. Both imported exact types and ABI hashes matched their approved entries,
+and the [independent seal audit](audits/2026-11-21-seal-covariant-heat-kernels.md)
+passed with notes. The fresh replay included both exported anchors.
 
 #112 is complete. The other rows record partial proof support and keep their campaigns open.
 For #88, joint time-space smoothness and the positive-tail classical representation remain
