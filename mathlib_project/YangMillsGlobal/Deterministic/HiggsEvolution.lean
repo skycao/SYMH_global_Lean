@@ -980,6 +980,238 @@ theorem higgsDetLarge_norm_le_iSup_initial (S : YMHSetting n 𝔤 V) {T : ℝ} (
     higgsDetLarge_integral_rpow_le_initial S hp' hA hu heq
       (continuousOn_torus_integral_norm_rpow (by positivity) hc) t ht
 
+/-- Internal weighted integration by parts for any real exponent and a positive shift. -/
+theorem integral_shifted_rpow_mul_flatLap_eq {f : Torus2 → ℝ}
+    (hf : ContDiff ℝ 2 (f ∘ torusProj)) (hf₀ : ∀ x, 0 ≤ f x)
+    {r δ : ℝ} (hδ : 0 < δ) :
+    (∫ x, (f x + δ) ^ r * flatLap f x) =
+      ∫ x, -r * (f x + δ) ^ (r - 1) * ∑ j : Fin 2, (torusPartial j f x) ^ 2 := by
+  let w (x : Torus2) := (f x + δ) ^ r
+  have hpos (x : Torus2) : 0 < f x + δ := add_pos_of_nonneg_of_pos (hf₀ x) hδ
+  have hw : ContDiff ℝ 1 (w ∘ torusProj) :=
+    ((hf.of_le one_le_two).add contDiff_const).rpow_const_of_ne
+      (fun y => (hpos (torusProj y)).ne')
+  have hweight (j : Fin 2) (x : Torus2) :
+      torusPartial j w x = r * (f x + δ) ^ (r - 1) * torusPartial j f x := by
+    obtain ⟨y, rfl⟩ := torusProj_surjective x
+    have hd := hf.differentiable (by norm_num) y
+    have hdw := (hd.hasFDerivAt.add_const δ).rpow_const (p := r)
+      (Or.inl ((hpos (torusProj y)).ne'))
+    change HasFDerivAt (w ∘ torusProj) _ y at hdw
+    rw [torusPartial_torusProj hdw.differentiableAt j, hdw.fderiv, torusPartial_torusProj hd j]
+    rfl
+  have hibp (j : Fin 2) :
+      (∫ x, w x * torusPartial j (torusPartial j f) x) =
+        ∫ x, -r * (f x + δ) ^ (r - 1) * (torusPartial j f x) ^ 2 := by
+    have h := integral_torusPartial_smul_eq_neg hw (higgs_contDiff_partial hf j) j
+    simp only [smul_eq_mul] at h
+    calc
+      _ = -(∫ x, torusPartial j w x * torusPartial j f x) := by linarith only [h]
+      _ = _ := by
+        rw [← integral_neg]
+        apply integral_congr_ae
+        refine Eventually.of_forall fun x => ?_
+        dsimp only
+        rw [hweight]
+        ring
+  have hwc := continuous_of_continuous_comp_torusProj hw.continuous
+  have hshift := (continuous_of_continuous_comp_torusProj hf.continuous).add
+    (continuous_const (y := δ))
+  have hleft (j : Fin 2) : Integrable (fun x => w x * torusPartial j (torusPartial j f) x) :=
+    integrable_torus_of_continuous
+      (hwc.mul (continuous_torusPartial (higgs_contDiff_partial hf j) j))
+  have hright (j : Fin 2) :
+      Integrable (fun x => -r * (f x + δ) ^ (r - 1) * (torusPartial j f x) ^ 2) :=
+    integrable_torus_of_continuous ((continuous_const.mul
+      (hshift.rpow_const (fun x => Or.inl (hpos x).ne'))).mul
+      ((continuous_torusPartial (hf.of_le one_le_two) j).pow 2))
+  change (∫ x, w x * flatLap f x) = _
+  simp only [flatLap, Finset.mul_sum]
+  rw [integral_finsetSum _ (fun j _ => hleft j), integral_finsetSum _ (fun j _ => hright j)]
+  exact Finset.sum_congr rfl fun j _ => hibp j
+
+/-- Internal bound for the squared spatial derivative of the squared Higgs norm. -/
+theorem sq_torusPartial_norm_sq_le_covD (S : YMHSetting n 𝔤 V)
+    {A : Torus2 → OneFormVal 𝔤} {u : Torus2 → V}
+    (hu : ContDiff ℝ 1 (u ∘ torusProj)) (j : Fin 2) (x : Torus2) :
+    (torusPartial j (fun y => ‖u y‖ ^ 2) x) ^ 2 ≤
+      4 * ‖u x‖ ^ 2 * ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) A j u x‖ ^ 2 := by
+  let v := covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) A j u x
+  have hpartial : torusPartial j (fun y => ‖u y‖ ^ 2) x = 2 * inner ℝ (u x) v := by
+    simp only [← real_inner_self_eq_norm_sq]
+    rw [torusPartial_inner_eq_covD_of_skew ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar)
+      S.inner_rhoStar_left A hu hu, real_inner_comm v (u x), ← two_mul]
+  rw [hpartial]
+  calc
+    (2 * inner ℝ (u x) v) ^ 2 ≤ (2 * (‖u x‖ * ‖v‖)) ^ 2 := by
+      apply sq_le_sq.mpr
+      rw [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), abs_of_nonneg (by positivity :
+        0 ≤ 2 * (‖u x‖ * ‖v‖))]
+      exact mul_le_mul_of_nonneg_left (abs_real_inner_le_norm _ _) (by norm_num)
+    _ = _ := by change _ = 4 * ‖u x‖ ^ 2 * ‖v‖ ^ 2; ring
+
+private theorem hasDerivAt_torus_integral_shifted_rpow {p T δ t : ℝ}
+    (hp : 1 ≤ p) (hδ : 0 < δ) (ht : t ∈ Ioo 0 T)
+    {f : ℝ → Torus2 → ℝ} {df : Torus2 → ℝ}
+    (hf : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (hf₀ : ∀ s x, 0 ≤ f s x) (hdf : ∀ x, HasDerivAt (fun s => f s x) (df x) t) :
+    HasDerivAt (fun s => ∫ x, (f s x + δ) ^ (p / 2))
+      (∫ x, p / 2 * ((f t x + δ) ^ (p / 2 - 1) * df x)) t := by
+  let g (s : ℝ) (x : Torus2) := √(f s x + δ)
+  have hpos (s : ℝ) (x : Torus2) : 0 < f s x + δ :=
+    add_pos_of_nonneg_of_pos (hf₀ s x) hδ
+  have hg : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => g q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ) :=
+    (hf.add contDiffOn_const).sqrt (fun q _ => (hpos q.1 (torusProj q.2)).ne')
+  have hpow (s : ℝ) (x : Torus2) : g s x ^ p = (f s x + δ) ^ (p / 2) := by
+    change (√(f s x + δ)) ^ p = _
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (hpos s x).le, show 1 / 2 * p = p / 2 by ring]
+  have hrate (x : Torus2) :
+      p * g t x ^ (p - 1) * deriv (fun s => g s x) t =
+        p / 2 * ((f t x + δ) ^ (p / 2 - 1) * df x) := by
+    have hshift := (hdf x).add_const δ
+    have hroot : DifferentiableAt ℝ (fun s => g s x) t :=
+      (hshift.sqrt (hpos t x).ne').differentiableAt
+    have hleft := hroot.hasDerivAt.rpow_const (p := p) (Or.inr hp)
+    have hright := hshift.rpow_const (p := p / 2) (Or.inl (hpos t x).ne')
+    change HasDerivAt (fun s => (f s x + δ) ^ (p / 2)) _ t at hright
+    simp_rw [hpow] at hleft
+    rw [show p * g t x ^ (p - 1) * deriv (fun s => g s x) t =
+      deriv (fun s => g s x) t * p * g t x ^ (p - 1) by ring, hleft.unique hright]
+    ring
+  have hd := hasDerivAt_torus_integral_rpow_of_contDiffOn hp hg ht
+  simpa only [hpow, hrate] using hd
+
+private theorem higgs_shifted_rpow_gradient_nonpos {p δ f G H : ℝ}
+    (hp : 1 ≤ p) (hp₂ : p ≤ 2) (hδ : 0 < δ) (hf : 0 ≤ f) (hG : 0 ≤ G)
+    (hH : H ≤ 4 * f * G) :
+    -(p / 2 - 1) * (f + δ) ^ (p / 2 - 1 - 1) * H -
+      (f + δ) ^ (p / 2 - 1) * (2 * G + 2 * f ^ 2) ≤ 0 := by
+  have hpos : 0 < f + δ := add_pos_of_nonneg_of_pos hf hδ
+  have hw : 0 ≤ (f + δ) ^ (p / 2 - 1 - 1) := Real.rpow_nonneg hpos.le _
+  have hcoeff : 0 ≤ -(p / 2 - 1) := by linarith
+  have hreact : 0 ≤ (f + δ) ^ (p / 2 - 1) * (2 * f ^ 2) := by positivity
+  calc
+    _ ≤ -(p / 2 - 1) * (f + δ) ^ (p / 2 - 1 - 1) * (4 * f * G) -
+        (f + δ) ^ (p / 2 - 1) * (2 * G) := by
+      have h := mul_le_mul_of_nonneg_left hH (mul_nonneg hcoeff hw)
+      rw [mul_add]
+      linarith only [h, hreact]
+    _ = -(2 * (f + δ) ^ (p / 2 - 1 - 1) * G * (δ + (p - 1) * f)) := by
+      have hwstep : (f + δ) ^ (p / 2 - 1) = (f + δ) ^ (p / 2 - 1 - 1) * (f + δ) := by
+        rw [← Real.rpow_add_one hpos.ne', show p / 2 - 1 - 1 + 1 = p / 2 - 1 by ring]
+      rw [hwstep]
+      ring
+    _ ≤ 0 := neg_nonpos.mpr
+      (mul_nonneg (mul_nonneg (by positivity) hG)
+        (add_nonneg hδ.le (mul_nonneg (sub_nonneg.mpr hp) hf)))
+
+private theorem higgs_integral_shifted_rpow_bochner_nonpos (S : YMHSetting n 𝔤 V)
+    {A : Torus2 → OneFormVal 𝔤} {u : Torus2 → V} {p δ : ℝ}
+    (hp : 1 ≤ p) (hp₂ : p ≤ 2) (hδ : 0 < δ)
+    (hA : ContDiff ℝ 1 (A ∘ torusProj)) (hu : ContDiff ℝ 2 (u ∘ torusProj)) :
+    let f (x : Torus2) := ‖u x‖ ^ 2
+    let g (x : Torus2) := ∑ j : Fin 2,
+      ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) A j u x‖ ^ 2
+    (∫ x, p / 2 * ((f x + δ) ^ (p / 2 - 1) *
+      (flatLap f x - 2 * g x - 2 * ‖u x‖ ^ 4))) ≤ 0 := by
+  intro f g
+  let w (x : Torus2) := (f x + δ) ^ (p / 2 - 1)
+  let H (x : Torus2) := ∑ j : Fin 2, (torusPartial j f x) ^ 2
+  let K (x : Torus2) := -(p / 2 - 1) * (f x + δ) ^ (p / 2 - 1 - 1) * H x
+  let R (x : Torus2) := w x * (2 * g x + 2 * f x ^ 2)
+  have hf : ContDiff ℝ 2 (f ∘ torusProj) := hu.norm_sq ℝ
+  have hfc := continuous_of_continuous_comp_torusProj hf.continuous
+  have hweight (r : ℝ) : Continuous (fun x => (f x + δ) ^ r) :=
+    (hfc.add continuous_const).rpow_const (fun x =>
+      Or.inl (add_pos_of_nonneg_of_pos (sq_nonneg ‖u x‖) hδ).ne')
+  have hH : Continuous H := by
+    simp only [H, Fin.sum_univ_two]
+    exact ((continuous_torusPartial (hf.of_le one_le_two) 0).pow 2).add
+      ((continuous_torusPartial (hf.of_le one_le_two) 1).pow 2)
+  have hK : Integrable K := integrable_torus_of_continuous
+    ((continuous_const.mul (hweight _)).mul hH)
+  have hR : Integrable R := integrable_torus_of_continuous
+    ((hweight _).mul ((continuous_const.mul (continuous_covD_ρStar_norm_sq_sum S hA hu)).add
+      (continuous_const.mul (hfc.pow 2))))
+  have hL : Integrable (fun x => w x * flatLap f x) :=
+    integrable_torus_of_continuous ((hweight _).mul (higgs_continuous_flatLap hf))
+  have hbound (x : Torus2) : H x ≤ 4 * f x * g x := by
+    change (∑ j : Fin 2, (torusPartial j f x) ^ 2) ≤ 4 * f x * g x
+    simp only [g, Finset.mul_sum]
+    exact Finset.sum_le_sum fun j _ => sq_torusPartial_norm_sq_le_covD S
+      (hu.of_le one_le_two) j x
+  have hsign (x : Torus2) : K x - R x ≤ 0 :=
+    higgs_shifted_rpow_gradient_nonpos hp hp₂ hδ (sq_nonneg ‖u x‖)
+      (Finset.sum_nonneg fun _ _ => sq_nonneg _) (hbound x)
+  calc
+    _ = p / 2 * (∫ x, w x * flatLap f x - R x) := by
+      rw [← integral_const_mul]
+      apply integral_congr_ae
+      exact Eventually.of_forall fun x => by dsimp only [R, f, w]; ring
+    _ = p / 2 * (∫ x, K x - R x) := by
+      have hibp : (∫ x, w x * flatLap f x) = ∫ x, K x :=
+        integral_shifted_rpow_mul_flatLap_eq hf (fun x => sq_nonneg ‖u x‖) hδ
+      rw [integral_sub hL hR, integral_sub hK hR, hibp]
+    _ ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by linarith) (integral_nonpos hsign)
+
+/-- Internal `L^p` contraction for every finite `p ≥ 1`, for a solution whose lift is continuous
+on `[0, T] × 𝕋²`, used in the proof of `lemma:shiggsdet-L-infty` (L7033–7035). For `p ≥ 2` it
+follows from `higgsDetLarge_integral_rpow_le_initial`; for `1 ≤ p < 2` the regularised functional
+`∫ (‖u‖² + ε²) ^ (p / 2)` is non-increasing, since by the pointwise bound
+`|∂ⱼ‖u‖²|² ≤ 4 ‖u‖² ‖covD j u‖²` the gradient coefficient becomes
+`(‖u‖² + ε²) ^ (p / 2 - 2) * (ε² + (p - 1) ‖u‖²) ≥ 0`, and then `ε → 0`. -/
+theorem higgsDetLarge_integral_rpow_le_initial_of_one_le (S : YMHSetting n 𝔤 V) {p T : ℝ}
+    (hp : 1 ≤ p) {A : ℝ → Torus2 → OneFormVal 𝔤} {d : ℝ → Torus2 → 𝔤} {u : ℝ → Torus2 → V}
+    (hA : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Ioo 0 T ×ˢ univ))
+    (heq : ∀ t ∈ Ioo 0 T, ∀ x : Torus2, HasDerivAt (fun s => u s x)
+      (covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (A t) (u t) x
+        + S.ρStar (d t x) (u t x) - ‖u t x‖ ^ 2 • u t x) t)
+    (hc : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Icc 0 T ×ˢ univ)) :
+    ∀ t ∈ Icc 0 T, ∫ x, ‖u t x‖ ^ p ≤ ∫ x, ‖u 0 x‖ ^ p := by
+  by_cases hp₂ : 2 ≤ p
+  · exact higgsDetLarge_integral_rpow_le_initial S hp₂ hA hu heq
+      (continuousOn_torus_integral_norm_rpow (by linarith) hc)
+  have huc := continuous_torus_slab_of_continuousOn_lift hc
+  let F (ε s : ℝ) := ∫ x, (‖u s x‖ ^ 2 + ε ^ 2) ^ (p / 2)
+  have hanti (ε : ℝ) (hε : 0 < ε) : AntitoneOn (F ε) (Icc 0 T) := by
+    have hδ : 0 < ε ^ 2 := sq_pos_of_pos hε
+    apply antitoneOn_Icc_of_hasDerivAt_nonpos
+    · exact continuousOn_torus_integral
+        ((huc.norm.pow 2 |>.add continuous_const).rpow_const (fun _ => Or.inr (by linarith)))
+    intro s hs
+    have hAs : ContDiff ℝ 1 (A s ∘ torusProj) :=
+      contDiff_torus_slice_of_contDiffOn_lift (hA.of_le (by simp)) hs
+    have hus : ContDiff ℝ 2 (u s ∘ torusProj) :=
+      contDiff_torus_slice_of_contDiffOn_lift (hu.of_le (by simp)) hs
+    exact ⟨_, hasDerivAt_torus_integral_shifted_rpow hp hδ hs
+      ((hu.of_le (m := 1) (by simp)).norm_sq ℝ) (fun _ _ => sq_nonneg _)
+      (fun x => higgsDetLarge_hasDerivAt_norm_sq S hAs hus x (heq s hs x)),
+      higgs_integral_shifted_rpow_bochner_nonpos S hp (le_of_lt (lt_of_not_ge hp₂)) hδ hAs hus⟩
+  have hparam (s : ℝ) (hs : s ∈ Icc 0 T) : Continuous (fun ε => F ε s) := by
+    have hslice : Continuous (u s) :=
+      huc.comp (continuous_const.prodMk continuous_id : Continuous (fun x : Torus2 =>
+        ((⟨s, hs⟩ : Icc (0 : ℝ) T), x)))
+    have hcont : Continuous (fun q : ℝ × Torus2 => (‖u s q.2‖ ^ 2 + q.1 ^ 2) ^ (p / 2)) :=
+      (((hslice.comp continuous_snd).norm.pow 2).add (continuous_fst.pow 2)).rpow_const
+        (fun _ => Or.inr (by linarith))
+    simpa only [F, setIntegral_univ] using continuous_parametric_integral_of_continuous
+      (μ := (volume : Measure Torus2)) (s := univ) hcont isCompact_univ
+  intro t ht
+  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, ht.1.trans ht.2⟩
+  have hle : F 0 t ≤ F 0 0 :=
+    le_of_tendsto_of_tendsto ((hparam t ht).continuousAt (x := 0)).continuousWithinAt
+      ((hparam 0 h0).continuousAt (x := 0)).continuousWithinAt (by
+        filter_upwards [self_mem_nhdsWithin (s := Ioi (0 : ℝ))] with ε hε
+        exact hanti ε hε h0 ht ht.1)
+  simpa only [F, zero_pow (by decide : (2 : ℕ) ≠ 0), add_zero,
+    higgs_sq_rpow (norm_nonneg _), show 2 * (p / 2) = p by ring] using hle
+
 end YangMillsGlobal
 
 end
