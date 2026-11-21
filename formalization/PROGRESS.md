@@ -17,7 +17,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.isInitialClassFlow_unique` (`isInitialClassFlow_unique_v1`) | `lemma:ymgf-low-regularity-uniqueness`, L6325–6331 (ℐ_T flow) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-initial-class-draft3.md`) |
 | `YangMillsGlobal.existsUnique_isSmoothYMFlowFrom` (`existsUnique_isSmoothYMFlowFrom_v1`) | L1095–1099, L1976, L1997 (B⁺ from smooth data) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-17 (`audits/2026-11-17-preapproval-smooth-flow.md`) |
 | `YangMillsGlobal.gaugeInvNorm_wellDefined` (`gaugeInvNorm_wellDefined_v1`) | `lemma:invnorm-well-def`, L6622–6624 (with the remark L1662–1676) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-gauge-inv-norm-draft2.md`) |
-| `YangMillsGlobal.mollifierClass_nonempty` (`mollifierClass_nonempty_v1`) | `main:eq-mcP`, L1679–1685 (𝒫 ≠ ∅; R-008, R-027 (2)) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-renorm-draft2.md`) |
+| `YangMillsGlobal.mollifierClass_nonempty` (`mollifierClass_nonempty_v1`) | `main:eq-mcP`, L1679–1685 (𝒫 ≠ ∅, R-008 and R-027 (2)) | SEALED (2026-11-20) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-20-seal-mollifier.md) |
 | `YangMillsGlobal.inner_bil` (`inner_bil_v1`) | `intro:eq-bil`, L1108–1110 (defining relation of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key: seal audit PASS WITH NOTES + full fresh kernel replay OK) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.bil_unique` (`bil_unique_v1`) | `intro:eq-bil`, L1108–1110 (uniqueness of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key, as above; its provider uses the SEALED `inner_bil`, so the two stay sealed together, seal audit N2) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.casimir_basis_indep` (`casimir_basis_indep_v1`) | `prelim:def-Casimir-induced`, L3303–3320 (basis independence; R-027 (4)) | SEALED (2026-11-17) | **PROVED** (two-key, as above) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
@@ -104,10 +104,9 @@ orchestrator Bjoern Bringmann), frozen 2026-11-17 under `Frozen/Renorm/`: `molli
 `casimirGG`, `casimirGV`, `casimirVG` (Cov^𝔤_𝔤, Cov^𝔤_V, Cov^V_𝔤, `prelim:def-Casimir-induced`,
 L3303–3320), `sigmaSq`, `cRho` (σ²_{ρ,ε}, C_ρ, L1758–1763), `renormA`, `renormPhi` (C^A_ρ, C^Φ_{ρ,ε},
 L1764–1769); under `Frozen/Params/`: `kappaOf` (κ = ϰ⁶⁴), `rOf` (r = ϰ^{−128}) (L2508–2509). All
-whole-file SEALED definition anchors; the theorems `inner_bil`, `bil_unique`, `casimir_basis_indep`
-above are sealed with providers under `Proofs/Renorm/`; `mollifierClass_nonempty` is `DRAFT_SORRY`
-with an empty quarantined provider `Proofs/Renorm/MollifierClassNonempty.lean`. **Stream C's
-statements are complete**; the quantifier prefix of the main theorems is fixed by R-027 (9).
+whole-file SEALED definition anchors. The theorems `inner_bil`, `bil_unique`, `casimir_basis_indep`,
+and `mollifierClass_nonempty` are sealed with providers under `Proofs/Renorm/`. **Stream C's
+statements are complete.** R-027 (9) fixes the quantifier prefix of the main theorems.
 
 Stream E, noise approximations and SYMH-ε (design items 11, 13; ruling R-028; approval A-013, audit
 `audits/2026-11-18-preapproval-stream-e.md`; orchestrator: the lead orchestrator), frozen 2026-11-18
@@ -190,6 +189,12 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-20 — Mollifier class nonemptiness
+
+- [PR #110](https://github.com/skycao/SYMH_global_Lean/pull/110) landed the quantitative cutoff witness.
+- The [independent seal audit](audits/2026-11-20-seal-mollifier.md) accepted the exact proof routing
+  and source fidelity for the exported A-012 theorem.
 
 ### 2026-11-20 — Smooth Yang–Mills energy and time scales
 

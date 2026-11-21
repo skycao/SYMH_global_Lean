@@ -2962,7 +2962,7 @@
       "definition_closure": [
         {"path": "YangMillsGlobal/Frozen/Renorm/MollifierClass.lean", "sha256": "4af7b90716fd3672bde7fe0bdd918e63f92669d512aab577c4371529f86d92d3"}
       ],
-      "state": "DRAFT_SORRY",
+      "state": "SEALED",
       "prefix_sha256": "8f11c01076c7c5af0bca60f1c4d398f3fd008dad5c3487c13de845057724bf68",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}

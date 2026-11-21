@@ -65,6 +65,7 @@ public import YangMillsGlobal.Frozen.Renorm.CasimirVG
 public import YangMillsGlobal.Frozen.Renorm.CRho
 public import YangMillsGlobal.Frozen.Renorm.InnerBil
 public import YangMillsGlobal.Frozen.Renorm.MollifierClass
+public import YangMillsGlobal.Frozen.Renorm.MollifierClassNonempty
 public import YangMillsGlobal.Frozen.Renorm.RenormA
 public import YangMillsGlobal.Frozen.Renorm.RenormPhi
 public import YangMillsGlobal.Frozen.Renorm.RhoEps
@@ -165,7 +166,7 @@ cutoff class `mollifierClass` (𝒫), `rhoEps` (ρ_ε), the map `bil` (𝐁 : V 
 maps `casimirGG`, `casimirGV`, `casimirVG`, the renormalisation constants `sigmaSq` (σ²_{ρ,ε}),
 `cRho` (C_ρ), `renormA` (C^A_ρ), `renormPhi` (C^Φ_{ρ,ε}), and the parameters `kappaOf` (κ = ϰ⁶⁴),
 `rOf` (r = ϰ^{−128}). The nonemptiness theorem of 𝒫 (`mollifierClass_nonempty_v1`) is
-`DRAFT_SORRY` and is not imported here.
+sealed and exported here.
 
 Stream E (A-013) under `Frozen/SYMHEps/`: the pairing `pairKernel`, the pathwise noise integral
 `noisePathIntegral`, the noise approximations `IsNoiseApprox` (ξ_{B,ε}, ζ_{B,ε}), the components

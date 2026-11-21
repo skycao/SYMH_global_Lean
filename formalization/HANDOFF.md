@@ -26,6 +26,10 @@ decisions remain with the authors.
 Sky Cao authorized sealing ready, previously approved declarations. The lead
 orchestrator uses discretion to batch related statement freezes and seals in one
 landing gate, taking account of approvals, audits, and downstream dependencies.
+Keep proof and review capacity close to fully used with independent work that is
+ready to start. After each worker handoff or landing, check the available worker
+and build capacity and the live issue assignments. Respect the machine's Lean
+process limit and keep the landing queue moving.
 
 The root proof map and source extraction tasks are tracked in [#57](https://github.com/skycao/SYMH_global_Lean/issues/57).
 All fourteen source extraction issues are closed. The last packet, [#60](https://github.com/skycao/SYMH_global_Lean/issues/60#issuecomment-7049838208),
@@ -68,8 +72,8 @@ the weighted Volterra estimate [#78](https://github.com/skycao/SYMH_global_Lean/
 the formal adjoint [#76](https://github.com/skycao/SYMH_global_Lean/pull/76), and
 the kernel uniqueness lemmas [#74](https://github.com/skycao/SYMH_global_Lean/pull/74)
 passed the full landing gate and merged. The mollifier witness provider landed
-through [#110](https://github.com/skycao/SYMH_global_Lean/pull/110) with the
-frozen theorem still quarantined.
+through [#110](https://github.com/skycao/SYMH_global_Lean/pull/110). The public
+`mollifierClass_nonempty` theorem is sealed with this provider.
 
 The flat heat evolution and Duhamel batch is [#90](https://github.com/skycao/SYMH_global_Lean/issues/90).
 The covariant-kernel existence batch is [#88](https://github.com/skycao/SYMH_global_Lean/issues/88).
