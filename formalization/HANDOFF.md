@@ -64,7 +64,10 @@ has its energy identity and proof providers in [PR #113](https://github.com/skyc
 [PR #114](https://github.com/skycao/SYMH_global_Lean/pull/114) seals
 `timeScale2_eq` and `timeScale_pos` together. The first uses compact-interval
 smooth uniqueness from #48. The second uses the energy bound for every witness.
-Wenhao is assigned #43, #44, #91 and #94. Check the live assignee fields before claiming a batch.
+Wenhao's smooth-data flow provider landed in [PR #144](https://github.com/skycao/SYMH_global_Lean/pull/144).
+The combined import was repaired in [PR #149](https://github.com/skycao/SYMH_global_Lean/pull/149),
+and [PR #142](https://github.com/skycao/SYMH_global_Lean/pull/142) seals A-010 and completes #43.
+Wenhao is assigned #44, #91 and #94. Check the live assignee fields before claiming a batch.
 
 The smooth uniqueness batch [#48](https://github.com/skycao/SYMH_global_Lean/issues/48) is complete.
 The circle kernel [#72](https://github.com/skycao/SYMH_global_Lean/issues/72), periodic C¹ space

@@ -15,7 +15,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.existsUnique_isCovHeatPropagation` (`existsUnique_isCovHeatPropagation_v1`) | `notation:linear-propagation`, L6229–6243 (e^{sΔ_A}) | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-16 (`audits/2026-11-16-preapproval-heat-layer.md`) |
 | `YangMillsGlobal.existsUnique_isCovHeatPropagationCurv` (`existsUnique_isCovHeatPropagationCurv_v1`) | `notation:linear-propagation`, L6229–6243 (e^{sΔ^F_A}) | DRAFT_SORRY (2026-11-16) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-16 (`audits/2026-11-16-preapproval-heat-layer.md`) |
 | `YangMillsGlobal.isInitialClassFlow_unique` (`isInitialClassFlow_unique_v1`) | `lemma:ymgf-low-regularity-uniqueness`, L6325–6331 (ℐ_T flow) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-initial-class-draft3.md`) |
-| `YangMillsGlobal.existsUnique_isSmoothYMFlowFrom` (`existsUnique_isSmoothYMFlowFrom_v1`) | L1095–1099, L1976, L1997 (B⁺ from smooth data) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-17 (`audits/2026-11-17-preapproval-smooth-flow.md`) |
+| `YangMillsGlobal.existsUnique_isSmoothYMFlowFrom` (`existsUnique_isSmoothYMFlowFrom_v1`) | L1095–1099, L1976, L1997 (B⁺ from smooth data) | SEALED (2026-11-21) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-21-seal-smooth-ym-flow.md) |
 | `YangMillsGlobal.gaugeInvNorm_wellDefined` (`gaugeInvNorm_wellDefined_v1`) | `lemma:invnorm-well-def`, L6622–6624 (with the remark L1662–1676) | DRAFT_SORRY (2026-11-17) | **FROZEN_UNPROVED** | delta re-audit 2026-11-17 (`audits/2026-11-17-delta-reaudit-gauge-inv-norm-draft2.md`) |
 | `YangMillsGlobal.mollifierClass_nonempty` (`mollifierClass_nonempty_v1`) | `main:eq-mcP`, L1679–1685 (𝒫 ≠ ∅, R-008 and R-027 (2)) | SEALED (2026-11-20) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-20-seal-mollifier.md) |
 | `YangMillsGlobal.inner_bil` (`inner_bil_v1`) | `intro:eq-bil`, L1108–1110 (defining relation of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key: seal audit PASS WITH NOTES + full fresh kernel replay OK) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
@@ -86,9 +86,10 @@ frozen 2026-11-17 under `Frozen/Initial/`: `IsYMFlowFrom` (L1652–1653), `IsIni
 Smooth-flow layer (Stream A's last layer; approval A-010, audit
 `audits/2026-11-17-preapproval-smooth-flow.md`), frozen 2026-11-17 under `Frozen/Initial/`:
 `IsSmoothYMFlowFrom` (B⁺ = Ψ(A⁺), L1976, L1997, L13367), a whole-file SEALED definition anchor;
-the existence-and-uniqueness theorem above is `DRAFT_SORRY`, with an empty quarantined provider
-`Proofs/Initial/ExistsUniqueSmoothYMFlowFrom.lean`. **Stream A's statements are complete**; the
-global covariant Hölder norms moved to stream B (R-023).
+the existence and uniqueness theorem is `SEALED` through the provider
+`Proofs/Initial/ExistsUniqueSmoothYMFlowFrom.lean`. The
+[seal audit](audits/2026-11-21-seal-smooth-ym-flow.md) records the exact checked export.
+The global covariant Hölder norms moved to stream B (R-023).
 
 Stream D, the gauge-invariant norm (design item 14; approval A-011, audits
 `audits/2026-11-17-preapproval-gauge-inv-norm.md`, `audits/2026-11-17-delta-reaudit-gauge-inv-norm-draft2.md`),
@@ -191,6 +192,11 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 ## Integration log
 
 ### 2026-11-21 — Parallel Lean proof batches (UTC)
+
+Wenhao's global smooth Yang–Mills flow provider landed in [PR #144](https://github.com/skycao/SYMH_global_Lean/pull/144).
+[PR #149](https://github.com/skycao/SYMH_global_Lean/pull/149) fixed the combined import with the
+covariant heat kernel by sharing the torus spatial derivative. [PR #142](https://github.com/skycao/SYMH_global_Lean/pull/142)
+seals A-010 and delivers [#43](https://github.com/skycao/SYMH_global_Lean/issues/43).
 
 The flat heat semigroup, its Fourier representation and Duhamel formula landed in [PR #115](https://github.com/skycao/SYMH_global_Lean/pull/115).
 The smooth Yang–Mills continuation bound landed in [PR #116](https://github.com/skycao/SYMH_global_Lean/pull/116).

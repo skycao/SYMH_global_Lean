@@ -42,6 +42,7 @@ public import YangMillsGlobal.Frozen.Initial.CovDOneForm
 public import YangMillsGlobal.Frozen.Initial.CovHolderNorm
 public import YangMillsGlobal.Frozen.Initial.CovHolderNormCurv
 public import YangMillsGlobal.Frozen.Initial.CovHolderNormOf
+public import YangMillsGlobal.Frozen.Initial.ExistsUniqueSmoothYMFlowFrom
 public import YangMillsGlobal.Frozen.Initial.InitialClass
 public import YangMillsGlobal.Frozen.Initial.IsInitialClassFlow
 public import YangMillsGlobal.Frozen.Initial.IsSmoothYMFlowFrom
@@ -155,8 +156,8 @@ Phase 2 initial-class layer (A-009) under `Frozen/Initial/`: the Yang–Mills fl
 `DRAFT_SORRY` and is not imported here.
 
 Stream A's last layer (A-010) under `Frozen/Initial/`: the Yang–Mills gradient flow from smooth
-initial data `IsSmoothYMFlowFrom` (B⁺ = Ψ(A⁺), smooth on [0, ∞) × 𝕋²). Its existence-and-uniqueness
-theorem (`existsUnique_isSmoothYMFlowFrom_v1`) is `DRAFT_SORRY` and is not imported here.
+initial data `IsSmoothYMFlowFrom` (B⁺ = Ψ(A⁺), smooth on [0, ∞) × 𝕋²). Its existence and uniqueness
+theorem `existsUnique_isSmoothYMFlowFrom` is sealed.
 
 Stream D (A-011) under `Frozen/InvNorm/`: the gauge-invariant Hölder norm ‖·‖_{cov,−κ}
 (`covDTwoForm`, `IsGaugeInvNormWitness`, `gaugeInvNormOf`, `gaugeInvNorm`). Its well-definedness
