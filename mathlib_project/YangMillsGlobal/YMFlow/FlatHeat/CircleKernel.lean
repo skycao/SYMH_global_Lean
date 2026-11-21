@@ -108,13 +108,14 @@ theorem circleHeatKernel_pos :
     simp only [neg_mul, ← div_eq_inv_mul, ← neg_div] at h
     exact h.tsum_pos (fun _ => Real.exp_nonneg _) 0 (Real.exp_pos _)
 
-private theorem integral_periodized {g : ℝ → ℝ} (hg : Integrable g)
+private theorem integral_periodized {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {g : ℝ → E} (hg : Integrable g)
     (hc : Continuous g) {u : ℤ → ℝ} (hu : Summable u) (hu₀ : ∀ n, 0 ≤ u n)
     (hbound : ∀ (n : ℤ) x, x ∈ Icc 0 (2 * Real.pi) →
       ‖g (x + (n : ℝ) * (2 * Real.pi))‖ ≤ u n) :
     (∫ x in (0 : ℝ)..(2 * Real.pi),
       ∑' n : ℤ, g (x + (n : ℝ) * (2 * Real.pi))) = ∫ x, g x := by
-  let f (n : ℤ) : C(ℝ, ℝ) := ⟨fun x => g (x + (n : ℝ) * (2 * Real.pi)), by fun_prop⟩
+  let f (n : ℤ) : C(ℝ, E) := ⟨fun x => g (x + (n : ℝ) * (2 * Real.pi)), by fun_prop⟩
   have hs : Summable fun n : ℤ =>
       ‖(f n).restrict (⟨uIcc 0 (2 * Real.pi), isCompact_uIcc⟩ : TopologicalSpace.Compacts ℝ)‖ :=
     hu.of_nonneg_of_le (fun _ => norm_nonneg _) fun n =>
@@ -153,6 +154,55 @@ theorem integral_circleHeatKernel :
     exact inv_mul_cancel₀ (by positivity)
   · rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
     exact gaussian_translate_bound ha (by simpa [abs_of_nonneg hx.1] using hx.2) n
+
+/-- Testing the periodic heat kernel against continuous data is equivalent to testing the
+ordinary Gaussian on the real line against the periodic lift. -/
+theorem integral_circleHeatKernel_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (t : ℝ) (ht : 0 < t) (f : C(AddCircle (2 * Real.pi), E)) :
+    (∫ z, circleHeatKernel t z • f z) =
+      (Real.sqrt (4 * Real.pi * t))⁻¹ •
+        ∫ y : ℝ, Real.exp (-y^2 / (4*t)) • f (y : AddCircle (2 * Real.pi)) := by
+  let P := 2 * Real.pi
+  let a := (4*t)⁻¹
+  let w (y : ℝ) := Real.exp (-a * y^2)
+  let c := (Real.sqrt (4 * Real.pi * t))⁻¹
+  have ha : 0 < a := by dsimp [a]; positivity
+  have hw : Continuous w := by dsimp [w]; fun_prop
+  have hwI : Integrable w := integrable_exp_neg_mul_sq ha
+  let g (y : ℝ) := w y • f (y : AddCircle P)
+  have hg : Continuous g := hw.smul (f.continuous.comp (AddCircle.continuous_mk' P))
+  have hgI : Integrable g :=
+    (hwI.mul_const ‖f‖).mono' hg.aestronglyMeasurable (Eventually.of_forall fun y => by
+      dsimp only [g]
+      rw [norm_smul, Real.norm_of_nonneg (show 0 ≤ w y from Real.exp_nonneg _)]
+      exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm _) (Real.exp_nonneg _))
+  let M := Real.exp (a * P^2 + (2*a*P^2)⁻¹)
+  have hb (n : ℤ) (x : ℝ) (hx : x ∈ Icc 0 P) :
+      ‖g (x + n * P)‖ ≤ (M * Real.exp (-|(n:ℝ)|)) * ‖f‖ := by
+    dsimp only [g]
+    rw [norm_smul, Real.norm_of_nonneg (show 0 ≤ w _ from Real.exp_nonneg _)]
+    exact mul_le_mul (gaussian_translate_bound ha
+      (by simpa [abs_of_nonneg hx.1] using hx.2) n)
+      (f.norm_coe_le_norm _) (norm_nonneg _) (mul_nonneg (Real.exp_nonneg _) (Real.exp_nonneg _))
+  have hper (x : ℝ) (n : ℤ) : ((x + (n:ℝ)*P : ℝ) : AddCircle P) = (x : AddCircle P) := by
+    rw [AddCircle.coe_add, ← zsmul_eq_mul, AddCircle.coe_zsmul, AddCircle.coe_period, smul_zero,
+      add_zero]
+  have hexp (x : ℝ) : -x^2 / (4*t) = -a * x^2 := by dsimp [a]; ring
+  rw [← AddCircle.intervalIntegral_preimage _ 0, zero_add]
+  simp_rw [hexp]
+  have hperiod := integral_periodized hgI hg
+    ((summable_exp_neg_abs_int.mul_left M).mul_right ‖f‖)
+    (fun _ => mul_nonneg (mul_nonneg (Real.exp_nonneg _) (Real.exp_nonneg _)) (norm_nonneg _)) hb
+  change _ = c • ∫ y, g y
+  rw [← hperiod, ← intervalIntegral.integral_smul]
+  apply intervalIntegral.integral_congr
+  intro x _
+  change circleHeatKernel t (x : AddCircle P) • f (x : AddCircle P) =
+    c • ∑' n : ℤ, g (x + n * P)
+  rw [circleHeatKernel_coe t x ht, mul_smul]
+  apply congrArg (c • ·)
+  simp_rw [hexp, g, hper]
+  exact ((summable_gaussian_translates ha x).tsum_smul_const (f (x : AddCircle P))).symm
 
 private abbrev positiveTime : Set (ℝ × ℝ) := Ioi (0 : ℝ) ×ˢ univ
 
