@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.NormPow
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
@@ -800,7 +802,440 @@ theorem contDiff_rpow_norm_sq_add {u : Torus2 → E} (hu : ContDiff ℝ 2 (u ∘
   have hpos : 0 < ‖u (torusProj z)‖ ^ 2 + ε := by positivity
   exact ((Real.contDiffAt_rpow_const_of_ne hpos.ne').comp z hw.contDiffAt).div_const p
 
+omit [FiniteDimensional ℝ E] in
+/-- At a zero of a `C¹` field `U`, for `p > 2` the directional derivative
+`z ↦ D(‖U‖^p)(z) v` has derivative `0`: it is `O(‖U‖^(p-1)) = o(‖z - z₀‖)`. -/
+private theorem covMonoP_hasFDerivAt_fderiv_norm_rpow_of_eq_zero {U : (Fin 2 → ℝ) → E}
+    (hU : ContDiff ℝ 1 U) {p : ℝ} (hp : 2 < p) {z₀ : Fin 2 → ℝ} (hz₀ : U z₀ = 0)
+    (v : Fin 2 → ℝ) :
+    HasFDerivAt (fun z => fderiv ℝ (fun z => ‖U z‖ ^ p) z v)
+      (0 : (Fin 2 → ℝ) →L[ℝ] ℝ) z₀ := by
+  have hp1 : 1 < p := by linarith
+  have hUd : Differentiable ℝ U := hU.differentiable one_ne_zero
+  have hbound (z : Fin 2 → ℝ) :
+      ‖fderiv ℝ (fun z => ‖U z‖ ^ p) z v‖ ≤ p * ‖U z‖ ^ (p - 1) * ‖fderiv ℝ U z‖ * ‖v‖ :=
+    ((fderiv ℝ (fun z => ‖U z‖ ^ p) z).le_opNorm v).trans
+      (mul_le_mul_of_nonneg_right (norm_fderiv_norm_rpow_le hUd hp1) (norm_nonneg v))
+  have hg0 : fderiv ℝ (fun z => ‖U z‖ ^ p) z₀ v = 0 := by
+    have h := hbound z₀
+    rw [hz₀, norm_zero, Real.zero_rpow (sub_pos.2 hp1).ne'] at h
+    simpa using h
+  have hT : Tendsto (fun h : Fin 2 → ℝ => z₀ + h) (𝓝 0) (𝓝 z₀) := by
+    have hc : Continuous (fun h : Fin 2 → ℝ => z₀ + h) := continuous_const.add continuous_id
+    simpa only [add_zero] using hc.tendsto (0 : Fin 2 → ℝ)
+  have hO1 : (fun h : Fin 2 → ℝ => ‖U (z₀ + h)‖) =O[𝓝 0] fun h => ‖h‖ := by
+    have h := ((hUd z₀).hasFDerivAt.isBigO_sub).comp_tendsto hT
+    simp only [Function.comp_def, hz₀, sub_zero, add_sub_cancel_left] at h
+    exact h.norm_norm
+  have hO2 : (fun h : Fin 2 → ℝ => ‖U (z₀ + h)‖ ^ (p - 1)) =O[𝓝 0]
+      fun h => ‖h‖ ^ (p - 1) :=
+    hO1.rpow (sub_pos.2 hp1).le (Eventually.of_forall fun _ => norm_nonneg _)
+  have hO3 : (fun h : Fin 2 → ℝ => ‖h‖ ^ (p - 1)) =o[𝓝 0] fun h => h := by
+    have heq : (fun h : Fin 2 → ℝ => ‖h‖ ^ (p - 1)) = fun h => ‖h‖ ^ (p - 2) * ‖h‖ := by
+      funext h
+      rw [show p - 1 = p - 2 + 1 by ring,
+        Real.rpow_add' (norm_nonneg h) (show (0 : ℝ) < p - 2 + 1 by linarith).ne',
+        Real.rpow_one]
+    have ht : Tendsto (fun h : Fin 2 → ℝ => ‖h‖ ^ (p - 2)) (𝓝 0) (𝓝 0) := by
+      have hc : Continuous fun h : Fin 2 → ℝ => ‖h‖ ^ (p - 2) :=
+        continuous_norm.rpow_const fun _ => Or.inr (by linarith)
+      simpa [Real.zero_rpow (sub_pos.2 hp).ne'] using hc.tendsto 0
+    rw [heq, ← Asymptotics.isLittleO_norm_right]
+    simpa only [one_mul] using
+      ((Asymptotics.isLittleO_one_iff ℝ).2 ht).mul_isBigO
+        (Asymptotics.isBigO_refl (fun h : Fin 2 → ℝ => ‖h‖) (𝓝 0))
+  have hO4 : (fun h : Fin 2 → ℝ => fderiv ℝ (fun z => ‖U z‖ ^ p) (z₀ + h) v) =O[𝓝 0]
+      fun h => ‖U (z₀ + h)‖ ^ (p - 1) := by
+    have hlim : Tendsto (fun h : Fin 2 → ℝ => ‖fderiv ℝ U (z₀ + h)‖) (𝓝 0)
+        (𝓝 ‖fderiv ℝ U z₀‖) :=
+      (((hU.continuous_fderiv one_ne_zero).tendsto z₀).comp hT).norm
+    refine Asymptotics.IsBigO.of_bound (p * (‖fderiv ℝ U z₀‖ + 1) * ‖v‖) ?_
+    filter_upwards [hlim.eventually (gt_mem_nhds (lt_add_one _))] with h hh
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg (U (z₀ + h))) (p - 1))]
+    calc ‖fderiv ℝ (fun z => ‖U z‖ ^ p) (z₀ + h) v‖
+        ≤ p * ‖U (z₀ + h)‖ ^ (p - 1) * ‖fderiv ℝ U (z₀ + h)‖ * ‖v‖ := hbound _
+      _ ≤ p * ‖U (z₀ + h)‖ ^ (p - 1) * (‖fderiv ℝ U z₀‖ + 1) * ‖v‖ :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hh.le
+            (mul_nonneg (by linarith) (Real.rpow_nonneg (norm_nonneg _) _))) (norm_nonneg v)
+      _ = p * (‖fderiv ℝ U z₀‖ + 1) * ‖v‖ * ‖U (z₀ + h)‖ ^ (p - 1) := by ring
+  rw [hasFDerivAt_iff_isLittleO_nhds_zero]
+  simpa only [hg0, sub_zero, zero_apply] using
+    hO4.trans_isLittleO (hO2.trans_isLittleO hO3)
+
+omit [FiniteDimensional ℝ E] in
+/-- For `p > 2`, every second coordinate derivative of `‖u‖^p` vanishes at a zero of a
+field with `C¹` lift. -/
+theorem torusPartial_torusPartial_norm_rpow_eq_zero {u : Torus2 → E}
+    (hu : ContDiff ℝ 1 (u ∘ torusProj)) {p : ℝ} (hp : 2 < p) {x : Torus2} (hx : u x = 0)
+    (i j : Fin 2) :
+    torusPartial i (torusPartial j (fun y => ‖u y‖ ^ p)) x = 0 := by
+  obtain ⟨z₀, rfl⟩ := torusProj_surjective x
+  have hp1 : 1 < p := by linarith
+  have hd : Differentiable ℝ ((fun y => ‖u y‖ ^ p) ∘ torusProj) := fun z =>
+    ((hasFDerivAt_norm_rpow (u (torusProj z)) hp1).comp z
+      ((hu.differentiable one_ne_zero) z).hasFDerivAt).differentiableAt
+  have hA : HasFDerivAt (torusPartial j (fun y => ‖u y‖ ^ p) ∘ torusProj)
+      (0 : (Fin 2 → ℝ) →L[ℝ] ℝ) z₀ := by
+    rw [torusPartial_lift_eq hd j]
+    exact covMonoP_hasFDerivAt_fderiv_norm_rpow_of_eq_zero hu hp hx (Pi.single j 1)
+  rw [torusPartial_torusProj hA.differentiableAt i, hA.fderiv,
+    zero_apply]
+
+/-- **General-`p` covariant monotonicity, pointwise** (`Yang-Mills_Global.tex` L4084–4094,
+`p ≥ 2`), at every point, including the zeros of `u` (`Real.rpow`: `0 ^ 0 = 1` and
+`0 ^ r = 0` for `r ≠ 0`). -/
+theorem hasDerivAt_covariantPowerEnergy_of_skew
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {p : ℝ} (hp : 2 ≤ p)
+    {B : ℝ → Torus2 → OneFormVal 𝔨} {u G : ℝ → Torus2 → E} {K : ℝ → Torus2 → ℝ} {t : ℝ}
+    (hB : ContDiff ℝ 1 (B t ∘ torusProj)) (hu : ContDiff ℝ 2 (u t ∘ torusProj))
+    (x : Torus2) {dK : ℝ} {du : E}
+    (hKd : HasDerivAt (fun s => K s x) dK t) (hud : HasDerivAt (fun s => u s x) du t)
+    (hKeq : dK = -flatLap (K t) x) (hueq : du = covLap act (B t) (u t) x + G t x) :
+    HasDerivAt (fun s => K s x * (‖u s x‖ ^ p / p))
+      (-(flatLap (K t) x) * (‖u t x‖ ^ p / p) +
+        K t x * flatLap (fun y => ‖u t y‖ ^ p / p) x -
+        K t x * ((p - 2) / 4 * ∑ j : Fin 2,
+              (‖u t x‖ ^ ((p - 4) / 2) * torusPartial j (fun y => ‖u t y‖ ^ 2) x) ^ 2 +
+            ‖u t x‖ ^ (p - 2) * ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2 -
+            ‖u t x‖ ^ (p - 2) * inner ℝ (u t x) (G t x))) t := by
+  rcases hp.eq_or_lt with rfl | hp2
+  · -- `p = 2`: formula (4082), since `(2 - 2) / 4 = 0` and `‖u‖ ^ (2 - 2) = 1`.
+    have h := hasDerivAt_weighted_half_norm_sq_covHeat_of_skew act hact hB hu x hKd hud
+      hKeq hueq
+    simp only [Real.rpow_two, sub_self, zero_div, zero_mul, zero_add, Real.rpow_zero, one_mul]
+    convert h using 1
+    ring
+  by_cases hx : u t x = 0
+  · have hp0 : p ≠ 0 := (show (0 : ℝ) < p by linarith).ne'
+    have hp2ne : p - 2 ≠ 0 := (sub_pos.2 hp2).ne'
+    have hp1 : 1 < p := by linarith
+    have hN : HasDerivAt (fun s => ‖u s x‖ ^ p / p) 0 t := by
+      have h1 : HasDerivAt (fun s => ‖u s x‖ ^ p / p)
+          ((((p * ‖u t x‖ ^ (p - 2)) • innerSL ℝ (u t x)) du) / p) t :=
+        ((hasFDerivAt_norm_rpow (u t x) hp1).comp_hasDerivAt (x := t) hud).div_const p
+      simpa [hx] using h1
+    have hd2 (j : Fin 2) : torusPartial j (fun y => ‖u t y‖ ^ 2) x = 0 := by
+      have h := sq_torusPartial_norm_sq_le_of_skew act hact (B t) (hu.of_le one_le_two) j x
+      rw [hx, norm_zero] at h
+      have h0 : torusPartial j (fun y => ‖u t y‖ ^ 2) x ^ 2 = 0 :=
+        le_antisymm (by simpa using h) (sq_nonneg _)
+      exact (pow_eq_zero_iff two_ne_zero).1 h0
+    have hΔ : flatLap (fun y => ‖u t y‖ ^ p / p) x = 0 := by
+      rw [flatLap_div_const]
+      simp only [flatLap,
+        torusPartial_torusPartial_norm_rpow_eq_zero (hu.of_le one_le_two) hp2 hx,
+        Finset.sum_const_zero, zero_div]
+    convert hKd.mul hN using 1
+    simp [hΔ, hd2, hx, Real.zero_rpow hp0, Real.zero_rpow hp2ne]
+  · exact hasDerivAt_weighted_rpow_norm_covHeat_of_skew act hact hp hB hu x hx
+      hKd hud hKeq hueq
+
 end GeneralExponent
+
+/-! ### Weighted `L∞ₜL²ₓ` and `L²ₜₓ` bounds, `p = 2` (L4112–4140) -/
+
+/-- Scalar kickback: `e ≤ a + 2m` and `2d ≤ a + 2m` give `√e + √d ≤ 3 (√a + √m)`. -/
+private theorem covMonoEst_sqrt_add_sqrt_le {e d a m : ℝ} (ha : 0 ≤ a) (hm : 0 ≤ m)
+    (h1 : e ≤ a + 2 * m) (h2 : 2 * d ≤ a + 2 * m) :
+    Real.sqrt e + Real.sqrt d ≤ 3 * (Real.sqrt a + Real.sqrt m) := by
+  have hs := Real.sqrt_nonneg a
+  have hr := Real.sqrt_nonneg m
+  have hsa := Real.sq_sqrt ha
+  have hrm := Real.sq_sqrt hm
+  have he' : Real.sqrt e ≤ Real.sqrt a + 2 * Real.sqrt m := by
+    rw [← Real.sqrt_sq (by positivity : 0 ≤ Real.sqrt a + 2 * Real.sqrt m)]
+    exact Real.sqrt_le_sqrt (by nlinarith [mul_nonneg hs hr])
+  have hd' : Real.sqrt d ≤ Real.sqrt a + Real.sqrt m := by
+    rw [← Real.sqrt_sq (by positivity : 0 ≤ Real.sqrt a + Real.sqrt m)]
+    exact Real.sqrt_le_sqrt (by nlinarith [mul_nonneg hs hr])
+  linarith
+
+/-- Interval `L¹` control of a running integral: `|∫₀^{t₀} g| ≤ ∫₀ᵀ |g|` for `t₀ ∈ [0, T]`. -/
+private theorem covMonoEst_abs_intervalIntegral_le {T t₀ : ℝ} {g : ℝ → ℝ}
+    (hg : ContinuousOn g (Icc 0 T)) (ht₀ : t₀ ∈ Icc (0 : ℝ) T) :
+    |∫ t in (0 : ℝ)..t₀, g t| ≤ ∫ t in (0 : ℝ)..T, |g t| :=
+  (intervalIntegral.abs_integral_le_integral_abs ht₀.1).trans
+    (intervalIntegral.integral_mono_interval le_rfl ht₀.1 ht₀.2
+      (Filter.Eventually.of_forall fun t => abs_nonneg (g t))
+      (hg.abs.mono (uIcc_of_le (ht₀.1.trans ht₀.2)).subset).intervalIntegrable)
+
+/-- Abstract sup form: from `E t + 2 D t ≤ c + 2 F t` on `[0, T]` with `E, D ≥ 0`,
+`sup_t √(E t) + √(D T) ≤ 3 (√c + √(sup_t |F t|))`. -/
+private theorem covMonoEst_sqrt_sup_add_sqrt_le {T : ℝ} (hT : 0 ≤ T) {E D F : ℝ → ℝ} {c : ℝ}
+    (hE : ∀ t ∈ Icc (0 : ℝ) T, 0 ≤ E t) (hD : ∀ t ∈ Icc (0 : ℝ) T, 0 ≤ D t) (hc : 0 ≤ c)
+    (hbdd : BddAbove (range fun t : Icc (0 : ℝ) T => |F t|))
+    (hid : ∀ t ∈ Icc (0 : ℝ) T, E t + 2 * D t ≤ c + 2 * F t) :
+    (⨆ t : Icc (0 : ℝ) T, Real.sqrt (E t)) + Real.sqrt (D T) ≤
+      3 * (Real.sqrt c + Real.sqrt (⨆ t : Icc (0 : ℝ) T, |F t|)) := by
+  have : Nonempty (Icc (0 : ℝ) T) := ⟨⟨0, le_rfl, hT⟩⟩
+  have hT' : T ∈ Icc (0 : ℝ) T := ⟨hT, le_rfl⟩
+  have hM (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) : |F t| ≤ ⨆ s : Icc (0 : ℝ) T, |F s| :=
+    le_ciSup hbdd (⟨t, ht⟩ : Icc (0 : ℝ) T)
+  have hM0 : 0 ≤ ⨆ s : Icc (0 : ℝ) T, |F s| := (abs_nonneg _).trans (hM T hT')
+  have h2 : 2 * D T ≤ c + 2 * ⨆ s : Icc (0 : ℝ) T, |F s| := by
+    linarith [hid T hT', hE T hT', le_abs_self (F T), hM T hT']
+  have hpt (t : Icc (0 : ℝ) T) : Real.sqrt (E t) ≤
+      3 * (Real.sqrt c + Real.sqrt (⨆ s : Icc (0 : ℝ) T, |F s|)) - Real.sqrt (D T) := by
+    have h1 : E t ≤ c + 2 * ⨆ s : Icc (0 : ℝ) T, |F s| := by
+      linarith [hid t t.2, hD t t.2, le_abs_self (F t), hM t t.2]
+    linarith [covMonoEst_sqrt_add_sqrt_le hc hM0 h1 h2]
+  linarith [ciSup_le hpt]
+
+private theorem covMonoEst_continuous_restrict {t T : ℝ}
+    (hsub : Icc (0 : ℝ) t ⊆ Icc 0 T)
+    {F : Type*} [TopologicalSpace F] {g : ℝ → Torus2 → F}
+    (hg : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => g q.1 q.2)) :
+    Continuous (fun q : Icc (0 : ℝ) t × Torus2 => g q.1 q.2) :=
+  hg.comp ((continuous_inclusion hsub).prodMap continuous_id)
+
+/-- **L4130 (`lemma:monotonicity-formula-integrated-initial-bounds`, first bound), `p = 2`.**
+For a skew-adjoint action, `(∂ₜ - Δ_B) u = G` and `(∂ₜ + Δ) K = 0` with `K ≥ 0` on
+`[0, T]`:
+`sup_t ‖K^{1/2} u(t)‖ + ‖K^{1/2} ∇_B u‖_{L²([0,T])}
+  ≤ 3 (‖K(0)^{1/2} u(0)‖ + (sup_{t₀} |∫₀^{t₀} ∫ K ⟨u, G⟩|)^{1/2})`. -/
+theorem covHeat_sqrt_energy_sup_add_sqrt_dissipation_le
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T : ℝ} (hT : 0 ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔨} {u ut G : ℝ → Torus2 → E} {K Kt : ℝ → Torus2 → ℝ}
+    (hKc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => K q.1 q.2))
+    (hKtc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => Kt q.1 q.2))
+    (huc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => u q.1 q.2))
+    (hutc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => ut q.1 q.2))
+    (hGc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => G q.1 q.2))
+    (hDc : ∀ j : Fin 2,
+      Continuous (fun q : Icc (0 : ℝ) T × Torus2 => covD act (B q.1) j (u q.1) q.2))
+    (hKd : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, HasDerivAt (fun s => K s x) (Kt t x) t)
+    (hud : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, HasDerivAt (fun s => u s x) (ut t x) t)
+    (hBs : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 1 (B t ∘ torusProj))
+    (hus : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 2 (u t ∘ torusProj))
+    (hKs : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 2 (K t ∘ torusProj))
+    (hKeq : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, Kt t x = -flatLap (K t) x)
+    (hueq : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, ut t x = covLap act (B t) (u t) x + G t x)
+    (hKnn : ∀ t ∈ Icc (0 : ℝ) T, ∀ x, 0 ≤ K t x) :
+    (⨆ t : Icc (0 : ℝ) T, Real.sqrt (∫ x, K t x * ‖u t x‖ ^ 2)) +
+        Real.sqrt (∫ t in (0 : ℝ)..T,
+          ∫ x, K t x * ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2) ≤
+      3 * (Real.sqrt (∫ x, K 0 x * ‖u 0 x‖ ^ 2) +
+        Real.sqrt (⨆ t : Icc (0 : ℝ) T,
+          |∫ s in (0 : ℝ)..t, ∫ x, K s x * inner ℝ (u s x) (G s x)|)) := by
+  let : CompactSpace (Icc (0 : ℝ) T) := isCompact_iff_compactSpace.mp isCompact_Icc
+  have hE0 (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) : 0 ≤ ∫ x, K t x * ‖u t x‖ ^ 2 :=
+    integral_nonneg fun x => mul_nonneg (hKnn t ht x) (sq_nonneg _)
+  have hFo : ContinuousOn (fun t => ∫ x, K t x * inner ℝ (u t x) (G t x)) (Icc 0 T) :=
+    covMono_continuous_integral (f := fun t x => K t x * inner ℝ (u t x) (G t x))
+      (hKc.mul (huc.inner hGc))
+  refine covMonoEst_sqrt_sup_add_sqrt_le hT
+    (E := fun t => ∫ x, K t x * ‖u t x‖ ^ 2)
+    (D := fun t => ∫ s in (0 : ℝ)..t,
+      ∫ x, K s x * ∑ j : Fin 2, ‖covD act (B s) j (u s) x‖ ^ 2)
+    (F := fun t => ∫ s in (0 : ℝ)..t, ∫ x, K s x * inner ℝ (u s x) (G s x))
+    hE0 (fun t ht => ?_) (hE0 0 ⟨le_rfl, hT⟩)
+    ⟨_, by rintro _ ⟨t, rfl⟩; exact covMonoEst_abs_intervalIntegral_le hFo t.2⟩
+    (fun t ht => ?_)
+  · exact intervalIntegral.integral_nonneg ht.1 fun s hs =>
+      integral_nonneg fun x => mul_nonneg (hKnn s ⟨hs.1, hs.2.trans ht.2⟩ x)
+        (Finset.sum_nonneg fun j _ => sq_nonneg _)
+  · have hsub : Icc (0 : ℝ) t ⊆ Icc 0 T := Icc_subset_Icc le_rfl ht.2
+    have hsub' : Ioo (0 : ℝ) t ⊆ Ioo 0 T := Ioo_subset_Ioo_right ht.2
+    exact (integral_weighted_norm_sq_covHeat_identity act hact ht.1
+      (B := B) (u := u) (ut := ut) (G := G) (K := K) (Kt := Kt)
+      (covMonoEst_continuous_restrict hsub hKc) (covMonoEst_continuous_restrict hsub hKtc)
+      (covMonoEst_continuous_restrict hsub huc) (covMonoEst_continuous_restrict hsub hutc)
+      (covMonoEst_continuous_restrict hsub hGc)
+      (fun j => covMonoEst_continuous_restrict hsub
+        (g := fun s x => covD act (B s) j (u s) x) (hDc j))
+      (fun s hs => hKd s (hsub' hs)) (fun s hs => hud s (hsub' hs))
+      (fun s hs => hBs s (hsub' hs)) (fun s hs => hus s (hsub' hs))
+      (fun s hs => hKs s (hsub' hs)) (fun s hs => hKeq s (hsub' hs))
+      (fun s hs => hueq s (hsub' hs))).le
+
+/-- L4130 with the forcing supremum replaced by its interval `L¹ₜₓ` bound (remark L4137). -/
+theorem covHeat_sqrt_energy_sup_add_sqrt_dissipation_le_of_integral_abs
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T : ℝ} (hT : 0 ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔨} {u ut G : ℝ → Torus2 → E} {K Kt : ℝ → Torus2 → ℝ}
+    (hKc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => K q.1 q.2))
+    (hKtc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => Kt q.1 q.2))
+    (huc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => u q.1 q.2))
+    (hutc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => ut q.1 q.2))
+    (hGc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => G q.1 q.2))
+    (hDc : ∀ j : Fin 2,
+      Continuous (fun q : Icc (0 : ℝ) T × Torus2 => covD act (B q.1) j (u q.1) q.2))
+    (hKd : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, HasDerivAt (fun s => K s x) (Kt t x) t)
+    (hud : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, HasDerivAt (fun s => u s x) (ut t x) t)
+    (hBs : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 1 (B t ∘ torusProj))
+    (hus : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 2 (u t ∘ torusProj))
+    (hKs : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 2 (K t ∘ torusProj))
+    (hKeq : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, Kt t x = -flatLap (K t) x)
+    (hueq : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, ut t x = covLap act (B t) (u t) x + G t x)
+    (hKnn : ∀ t ∈ Icc (0 : ℝ) T, ∀ x, 0 ≤ K t x) :
+    (⨆ t : Icc (0 : ℝ) T, Real.sqrt (∫ x, K t x * ‖u t x‖ ^ 2)) +
+        Real.sqrt (∫ t in (0 : ℝ)..T,
+          ∫ x, K t x * ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2) ≤
+      3 * (Real.sqrt (∫ x, K 0 x * ‖u 0 x‖ ^ 2) +
+        Real.sqrt (∫ t in (0 : ℝ)..T, ∫ x, |K t x * inner ℝ (u t x) (G t x)|)) := by
+  let : CompactSpace (Icc (0 : ℝ) T) := isCompact_iff_compactSpace.mp isCompact_Icc
+  have : Nonempty (Icc (0 : ℝ) T) := ⟨⟨0, le_rfl, hT⟩⟩
+  have hf : Continuous (fun q : Icc (0 : ℝ) T × Torus2 =>
+      K q.1 q.2 * inner ℝ (u q.1 q.2) (G q.1 q.2)) := hKc.mul (huc.inner hGc)
+  have hFo := covMono_continuous_integral
+    (f := fun t x => K t x * inner ℝ (u t x) (G t x)) hf
+  have hFa := covMono_continuous_integral
+    (f := fun t x => |K t x * inner ℝ (u t x) (G t x)|) hf.abs
+  have hL1 : (⨆ t : Icc (0 : ℝ) T,
+      |∫ s in (0 : ℝ)..t, ∫ x, K s x * inner ℝ (u s x) (G s x)|) ≤
+      ∫ t in (0 : ℝ)..T, ∫ x, |K t x * inner ℝ (u t x) (G t x)| :=
+    ciSup_le fun t => (covMonoEst_abs_intervalIntegral_le hFo t.2).trans
+      (intervalIntegral.integral_mono_on hT
+        (hFo.abs.mono (uIcc_of_le hT).subset).intervalIntegrable
+        (hFa.mono (uIcc_of_le hT).subset).intervalIntegrable
+        fun s _ => abs_integral_le_integral_abs)
+  have h := covHeat_sqrt_energy_sup_add_sqrt_dissipation_le act hact hT hKc hKtc huc hutc
+    hGc hDc hKd hud hBs hus hKs hKeq hueq hKnn
+  linarith [Real.sqrt_le_sqrt hL1]
+
+/-- **L4134 (time-weighted bound), `p = 2`, every `α > 0`.** Same hypotheses as
+`covHeat_sqrt_energy_sup_add_sqrt_dissipation_le`:
+`sup_t ‖t^{α/2} K^{1/2} u‖ + ‖t^{α/2} K^{1/2} ∇_B u‖_{L²}
+  ≤ 3 ((sup_{t₀} |∫₀^{t₀} t^α ∫ K⟨u,G⟩|)^{1/2} + (α ∫₀ᵀ t^{α-1} ∫ K|u|²)^{1/2})`. -/
+theorem covHeat_sqrt_rpow_energy_sup_add_sqrt_dissipation_le
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {α : ℝ} (hα : 0 < α) {T : ℝ} (hT : 0 ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔨} {u ut G : ℝ → Torus2 → E} {K Kt : ℝ → Torus2 → ℝ}
+    (hKc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => K q.1 q.2))
+    (hKtc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => Kt q.1 q.2))
+    (huc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => u q.1 q.2))
+    (hutc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => ut q.1 q.2))
+    (hGc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => G q.1 q.2))
+    (hDc : ∀ j : Fin 2,
+      Continuous (fun q : Icc (0 : ℝ) T × Torus2 => covD act (B q.1) j (u q.1) q.2))
+    (hKd : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, HasDerivAt (fun s => K s x) (Kt t x) t)
+    (hud : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, HasDerivAt (fun s => u s x) (ut t x) t)
+    (hBs : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 1 (B t ∘ torusProj))
+    (hus : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 2 (u t ∘ torusProj))
+    (hKs : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 2 (K t ∘ torusProj))
+    (hKeq : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, Kt t x = -flatLap (K t) x)
+    (hueq : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, ut t x = covLap act (B t) (u t) x + G t x)
+    (hKnn : ∀ t ∈ Icc (0 : ℝ) T, ∀ x, 0 ≤ K t x) :
+    (⨆ t : Icc (0 : ℝ) T, Real.sqrt ((t : ℝ) ^ α * ∫ x, K t x * ‖u t x‖ ^ 2)) +
+        Real.sqrt (∫ t in (0 : ℝ)..T,
+          t ^ α * ∫ x, K t x * ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2) ≤
+      3 * (Real.sqrt (α * ∫ t in (0 : ℝ)..T, t ^ (α - 1) * ∫ x, K t x * ‖u t x‖ ^ 2) +
+        Real.sqrt (⨆ t : Icc (0 : ℝ) T,
+          |∫ s in (0 : ℝ)..t, s ^ α * ∫ x, K s x * inner ℝ (u s x) (G s x)|)) := by
+  let : CompactSpace (Icc (0 : ℝ) T) := isCompact_iff_compactSpace.mp isCompact_Icc
+  have hE0 (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) : 0 ≤ ∫ x, K t x * ‖u t x‖ ^ 2 :=
+    integral_nonneg fun x => mul_nonneg (hKnn t ht x) (sq_nonneg _)
+  have hEc : ContinuousOn (fun t => ∫ x, K t x * ‖u t x‖ ^ 2) (Icc 0 T) :=
+    covMono_continuous_integral (f := fun t x => K t x * ‖u t x‖ ^ 2)
+      (hKc.mul (huc.norm.pow 2))
+  have hw : ContinuousOn (fun s : ℝ => s ^ α) (Icc 0 T) := fun t _ =>
+    (Real.continuousAt_rpow_const t α (Or.inr hα.le)).continuousWithinAt
+  have hFo : ContinuousOn (fun t => t ^ α * ∫ x, K t x * inner ℝ (u t x) (G t x))
+      (Icc 0 T) :=
+    hw.mul (covMono_continuous_integral (f := fun t x => K t x * inner ℝ (u t x) (G t x))
+      (hKc.mul (huc.inner hGc)))
+  have hPint : IntervalIntegrable
+      (fun t => t ^ (α - 1) * ∫ x, K t x * ‖u t x‖ ^ 2) volume 0 T :=
+    (intervalIntegral.intervalIntegrable_rpow' (by linarith)).mul_continuousOn
+      (by rwa [uIcc_of_le hT])
+  have hPmono (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) :
+      (∫ s in (0 : ℝ)..t, s ^ (α - 1) * ∫ x, K s x * ‖u s x‖ ^ 2) ≤
+        ∫ s in (0 : ℝ)..T, s ^ (α - 1) * ∫ x, K s x * ‖u s x‖ ^ 2 :=
+    intervalIntegral.integral_mono_interval le_rfl ht.1 ht.2
+      ((ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall fun s hs =>
+        mul_nonneg (Real.rpow_nonneg hs.1.le _) (hE0 s ⟨hs.1.le, hs.2⟩))) hPint
+  refine covMonoEst_sqrt_sup_add_sqrt_le hT
+    (E := fun t => t ^ α * ∫ x, K t x * ‖u t x‖ ^ 2)
+    (D := fun t => ∫ s in (0 : ℝ)..t,
+      s ^ α * ∫ x, K s x * ∑ j : Fin 2, ‖covD act (B s) j (u s) x‖ ^ 2)
+    (F := fun t => ∫ s in (0 : ℝ)..t, s ^ α * ∫ x, K s x * inner ℝ (u s x) (G s x))
+    (c := α * ∫ s in (0 : ℝ)..T, s ^ (α - 1) * ∫ x, K s x * ‖u s x‖ ^ 2)
+    (fun t ht => mul_nonneg (Real.rpow_nonneg ht.1 α) (hE0 t ht)) (fun t ht => ?_)
+    (mul_nonneg hα.le (intervalIntegral.integral_nonneg hT fun s hs =>
+      mul_nonneg (Real.rpow_nonneg hs.1 _) (hE0 s hs)))
+    ⟨_, by rintro _ ⟨t, rfl⟩; exact covMonoEst_abs_intervalIntegral_le hFo t.2⟩
+    (fun t ht => ?_)
+  · exact intervalIntegral.integral_nonneg ht.1 fun s hs =>
+      mul_nonneg (Real.rpow_nonneg hs.1 α) (integral_nonneg fun x => mul_nonneg
+        (hKnn s ⟨hs.1, hs.2.trans ht.2⟩ x) (Finset.sum_nonneg fun j _ => sq_nonneg _))
+  · have hsub : Icc (0 : ℝ) t ⊆ Icc 0 T := Icc_subset_Icc le_rfl ht.2
+    have hsub' : Ioo (0 : ℝ) t ⊆ Ioo 0 T := Ioo_subset_Ioo_right ht.2
+    have hid := integral_rpow_weighted_norm_sq_covHeat_identity act hact hα le_rfl ht.1
+      (B := B) (u := u) (ut := ut) (G := G) (K := K) (Kt := Kt)
+      (covMonoEst_continuous_restrict hsub hKc) (covMonoEst_continuous_restrict hsub hKtc)
+      (covMonoEst_continuous_restrict hsub huc) (covMonoEst_continuous_restrict hsub hutc)
+      (covMonoEst_continuous_restrict hsub hGc)
+      (fun j => covMonoEst_continuous_restrict hsub
+        (g := fun s x => covD act (B s) j (u s) x) (hDc j))
+      (fun s hs => hKd s (hsub' hs)) (fun s hs => hud s (hsub' hs))
+      (fun s hs => hBs s (hsub' hs)) (fun s hs => hus s (hsub' hs))
+      (fun s hs => hKs s (hsub' hs)) (fun s hs => hKeq s (hsub' hs))
+      (fun s hs => hueq s (hsub' hs))
+    rw [Real.zero_rpow hα.ne', zero_mul, zero_add] at hid
+    have hαP := mul_le_mul_of_nonneg_left (hPmono t ht) hα.le
+    linarith [hid, hαP]
+
+/-- L4134 with the forcing supremum replaced by `∫₀ᵀ t^α ∫ |K ⟨u, G⟩|` (remark L4137). -/
+theorem covHeat_sqrt_rpow_energy_sup_add_sqrt_dissipation_le_of_integral_abs
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {α : ℝ} (hα : 0 < α) {T : ℝ} (hT : 0 ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔨} {u ut G : ℝ → Torus2 → E} {K Kt : ℝ → Torus2 → ℝ}
+    (hKc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => K q.1 q.2))
+    (hKtc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => Kt q.1 q.2))
+    (huc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => u q.1 q.2))
+    (hutc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => ut q.1 q.2))
+    (hGc : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => G q.1 q.2))
+    (hDc : ∀ j : Fin 2,
+      Continuous (fun q : Icc (0 : ℝ) T × Torus2 => covD act (B q.1) j (u q.1) q.2))
+    (hKd : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, HasDerivAt (fun s => K s x) (Kt t x) t)
+    (hud : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, HasDerivAt (fun s => u s x) (ut t x) t)
+    (hBs : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 1 (B t ∘ torusProj))
+    (hus : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 2 (u t ∘ torusProj))
+    (hKs : ∀ t ∈ Ioo (0 : ℝ) T, ContDiff ℝ 2 (K t ∘ torusProj))
+    (hKeq : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, Kt t x = -flatLap (K t) x)
+    (hueq : ∀ t ∈ Ioo (0 : ℝ) T, ∀ x, ut t x = covLap act (B t) (u t) x + G t x)
+    (hKnn : ∀ t ∈ Icc (0 : ℝ) T, ∀ x, 0 ≤ K t x) :
+    (⨆ t : Icc (0 : ℝ) T, Real.sqrt ((t : ℝ) ^ α * ∫ x, K t x * ‖u t x‖ ^ 2)) +
+        Real.sqrt (∫ t in (0 : ℝ)..T,
+          t ^ α * ∫ x, K t x * ∑ j : Fin 2, ‖covD act (B t) j (u t) x‖ ^ 2) ≤
+      3 * (Real.sqrt (α * ∫ t in (0 : ℝ)..T, t ^ (α - 1) * ∫ x, K t x * ‖u t x‖ ^ 2) +
+        Real.sqrt (∫ t in (0 : ℝ)..T,
+          t ^ α * ∫ x, |K t x * inner ℝ (u t x) (G t x)|)) := by
+  let : CompactSpace (Icc (0 : ℝ) T) := isCompact_iff_compactSpace.mp isCompact_Icc
+  have : Nonempty (Icc (0 : ℝ) T) := ⟨⟨0, le_rfl, hT⟩⟩
+  have hw : ContinuousOn (fun s : ℝ => s ^ α) (Icc 0 T) := fun t _ =>
+    (Real.continuousAt_rpow_const t α (Or.inr hα.le)).continuousWithinAt
+  have hf : Continuous (fun q : Icc (0 : ℝ) T × Torus2 =>
+      K q.1 q.2 * inner ℝ (u q.1 q.2) (G q.1 q.2)) := hKc.mul (huc.inner hGc)
+  have hFo : ContinuousOn (fun t => t ^ α * ∫ x, K t x * inner ℝ (u t x) (G t x))
+      (Icc 0 T) :=
+    hw.mul (covMono_continuous_integral
+      (f := fun t x => K t x * inner ℝ (u t x) (G t x)) hf)
+  have hFa : ContinuousOn (fun t => t ^ α * ∫ x, |K t x * inner ℝ (u t x) (G t x)|)
+      (Icc 0 T) :=
+    hw.mul (covMono_continuous_integral
+      (f := fun t x => |K t x * inner ℝ (u t x) (G t x)|) hf.abs)
+  have hL1 : (⨆ t : Icc (0 : ℝ) T,
+      |∫ s in (0 : ℝ)..t, s ^ α * ∫ x, K s x * inner ℝ (u s x) (G s x)|) ≤
+      ∫ t in (0 : ℝ)..T, t ^ α * ∫ x, |K t x * inner ℝ (u t x) (G t x)| :=
+    ciSup_le fun t => (covMonoEst_abs_intervalIntegral_le hFo t.2).trans
+      (intervalIntegral.integral_mono_on hT
+        (hFo.abs.mono (uIcc_of_le hT).subset).intervalIntegrable
+        (hFa.mono (uIcc_of_le hT).subset).intervalIntegrable
+        fun s hs => by
+          rw [abs_mul, abs_of_nonneg (Real.rpow_nonneg hs.1 α)]
+          exact mul_le_mul_of_nonneg_left abs_integral_le_integral_abs
+            (Real.rpow_nonneg hs.1 α))
+  have h := covHeat_sqrt_rpow_energy_sup_add_sqrt_dissipation_le act hact hα hT hKc hKtc
+    huc hutc hGc hDc hKd hud hBs hus hKs hKeq hueq hKnn
+  linarith [Real.sqrt_le_sqrt hL1]
 
 end YangMillsGlobal
 
