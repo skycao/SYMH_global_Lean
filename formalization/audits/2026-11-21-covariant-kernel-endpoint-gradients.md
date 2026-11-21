@@ -6,7 +6,10 @@ This partial delivery for [#101](https://github.com/skycao/SYMH_global_Lean/issu
 | --- | --- | --- |
 | `Heat/BackwardRegularity.lean` | `4e97ea86bbe54506b7ef7573bcf534870e7cbbc6a880007a31a81033018af172` | `e668ff2a-e3e1-440f-a679-92e30bcd9ebf`, passed |
 | `Heat/CurvatureGradientLocalization.lean` | `acce4f1e5cd0c5a6c6af7b08306beea66db90928aed13dea841d5919839f204b` | `726c83b8-ac22-4eea-bba7-880eff34acc5`, PASS |
+| `Heat/CurvatureBackwardRegularity.lean` | `c08e18b1a014f40b5445de67e3e8b07bc0705e5398e1281441770092a0f6f11b` | `b998a809-16ec-4aeb-8665-90d6aff7ec27`, PASS |
 
 The scalar source endpoint proof uses the actual backward adjoint, reverses time with the covariant-divergence term, and localizes the forced gradient differential inequality on a selected source window. It gives the covariance integration-by-parts sign and the Gaussian profile with the source-time cutoff and curvature losses. The curved terminal endpoint proof differentiates the actual curvature potential, bounds the tensor forcing by the covariant curvature derivative, and localizes the squared gradient comparison on a terminal window. It gives the full first terminal derivative with the Gaussian scale `(t - s)^(-3/2)`.
 
-The focused builds and all 23 exact importing checks passed with only the standard Lean axioms. The curved source endpoint and higher mixed derivatives remain in #101.
+The curved source endpoint proof adds the derivative of the curvature potential to the reverse-time divergence force. The same selected source window controls both terms, giving the first source derivative of the actual curved adjoint kernel with the stated Gaussian and source-time factors.
+
+The focused builds and all 30 exact importing checks passed with only the standard Lean axioms. The mixed endpoint and higher derivative estimates remain in #101.
