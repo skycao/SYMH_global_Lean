@@ -12,7 +12,8 @@ The initial-face cutoff removal, continuous modifications at fixed regulator and
 | Dyadic cutoff convergence on one event for all cutoffs and bands | `05675d73-d287-4ac3-9233-cdb6586dfb30` |
 | Independence across two admissible profiles in the integrated curvature limit | `8d7f5878-6d93-4d3f-983e-14790bf723f4` |
 | Frozen Higgs projection of cylindrical Wiener noise and scalar integrated moments | `c8410999-f596-4d1f-975e-8f151de39705` |
+| Finite dyadic reconstruction of the undivided regulated curvature and Higgs integrals | `e329bf2b-5013-4d28-bd65-d085b13ffea9` |
 
-The same-noise result gives a quantitative difference bound for the finite integrated band sums and their common almost-sure limit for each fixed spatial point and interval. Its constants follow the dependencies in the checked statements. The higher covariant derivatives, uniform space-time bounds, quadratic renormalization and nonlinear cutoff limits remain in the campaign. Reconstructing the full regulated field from the dyadic bands uses the source partition-of-unity assumption and is in progress.
+The same-noise result gives a quantitative difference bound for the finite integrated band sums and their common almost-sure limit for each fixed spatial point and interval. The source partition of unity identifies the sums with the undivided regulated integrals. Constants have the dependencies in the checked statements. The higher covariant derivatives, uniform space-time bounds, quadratic renormalization and nonlinear cutoff limits remain in the campaign.
 
-The focused build and all 66 exact importing checks passed. The axiom outputs contain only `propext`, `Classical.choice`, and `Quot.sound`.
+The focused build and all 71 exact importing checks passed. The axiom outputs contain only `propext`, `Classical.choice`, and `Quot.sound`.
