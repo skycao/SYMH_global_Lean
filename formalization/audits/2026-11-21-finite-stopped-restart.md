@@ -18,6 +18,14 @@ filtration inherits right continuity from the original filtration, so the
 existing certified lifetime is a stopping time for the elapsed clock. The
 shifted noise is measurable on its elapsed filtration at each fixed time.
 
-The 6519-job focused build and all nine exact importing checks passed.
-The declarations use only the standard Lean axioms. Construction of the
-source's admissible restart states and their global gluing remains in #100.
+`Global/MeasurableRestartState.lean` has SHA-256
+`d55ccc99c115d4902f763dd3f783357b3cc6c17ad0c41b990a237df2756cc4ad`.
+Independent source review `8a4fa43b-132f-4f19-912f-e3dd415685ae` passed
+for these ordinary restart ingredients. A strict-causal duration is read
+from the clipped tested noise before its endpoint. A measurable causal
+state update then gives measurability of the actual composed state in the
+new stopped history, and induction gives the finite state chain.
+
+Both focused builds and all 20 exact importing checks passed with only
+the standard Lean axioms. Applying the composition theorem to the
+source's admissible local solution and gluing it globally remains in #100.
