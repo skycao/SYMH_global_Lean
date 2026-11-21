@@ -718,6 +718,203 @@ theorem sqrt_weighted_oneForm_forced_sup_add_sqrt_dissipation_le
   have h₂ := (Real.sqrt_le_sqrt (le_add_of_nonneg_left hEb)).trans hgenb
   linarith
 
+/-! ### Time-weighted energy with a nonnegative source (order one, smooth slab) -/
+
+/-- Square-root Gronwall with an extra nonnegative source `β`: if
+`E' = 2J + 2L - 2D + β`, then the integrating-factor bound holds with the
+initial energy augmented by `∫ₐᵇ β`. -/
+private theorem forced_sqrt_energy_tail_le {a b : ℝ} (hab : a < b)
+    {En D J L α f β : ℝ → ℝ} (hE : ContinuousOn En (Icc a b)) (hD : ContinuousOn D (Icc a b))
+    (hα : ContinuousOn α (Icc a b)) (hf : ContinuousOn f (Icc a b))
+    (hβ : ContinuousOn β (Icc a b))
+    (hEn : ∀ r ∈ Icc a b, 0 ≤ En r) (hDn : ∀ r ∈ Icc a b, 0 ≤ D r)
+    (hαn : ∀ r ∈ Icc a b, 0 ≤ α r) (hfn : ∀ r ∈ Icc a b, 0 ≤ f r)
+    (hβn : ∀ r ∈ Icc a b, 0 ≤ β r)
+    (hd : ∀ r ∈ Ioo a b, HasDerivAt En (2 * J r + 2 * L r - 2 * D r + β r) r)
+    (hJ : ∀ r ∈ Ioo a b, J r ≤ α r * En r)
+    (hL : ∀ r ∈ Ioo a b, L r ≤ Real.sqrt (En r) * f r)
+    {t : ℝ} (ht : t ∈ Icc a b) :
+    Real.sqrt (En t + 2 * ∫ v in a..t, D v) ≤
+      Real.exp (∫ v in a..t, α v) *
+        (Real.sqrt (En a + ∫ v in a..b, β v) + ∫ v in a..t, f v) := by
+  have hTn (r : ℝ) (hr : r ∈ Icc a b) :
+      0 ≤ (∫ v in a..b, β v) - ∫ v in a..r, β v :=
+    sub_nonneg.mpr (forced_intervalIntegral_mono_upper hab.le hr hβ hβn)
+  have hTc : ContinuousOn (fun r => (∫ v in a..b, β v) - ∫ v in a..r, β v) (Icc a b) :=
+    continuousOn_const.sub (forced_primitive_continuousOn hab.le hβ)
+  have h := forced_sqrt_energy_le
+    (En := fun r => En r + ((∫ v in a..b, β v) - ∫ v in a..r, β v))
+    (D := D) (J := J) (L := L) (α := α) (f := f) hab (hE.add hTc) hD hα hf
+    (fun r hr => add_nonneg (hEn r hr) (hTn r hr)) hDn hαn hfn
+    (fun r hr => by
+      have h1 := (hd r hr).add ((forced_hasDerivAt_slabPrimitive hab.le hβ hr).const_sub
+        (∫ v in a..b, β v))
+      convert h1 using 1
+      ring)
+    (fun r hr => (hJ r hr).trans (mul_le_mul_of_nonneg_left
+      (le_add_of_nonneg_right (hTn r (Ioo_subset_Icc_self hr)))
+      (hαn r (Ioo_subset_Icc_self hr))))
+    (fun r hr => (hL r hr).trans (mul_le_mul_of_nonneg_right
+      (Real.sqrt_le_sqrt (le_add_of_nonneg_right (hTn r (Ioo_subset_Icc_self hr))))
+      (hfn r (Ioo_subset_Icc_self hr))))
+    ht
+  simp only [intervalIntegral.integral_same, sub_zero] at h
+  calc
+    Real.sqrt (En t + 2 * ∫ v in a..t, D v) ≤
+        Real.sqrt (En t + ((∫ v in a..b, β v) - ∫ v in a..t, β v) +
+          2 * ∫ v in a..t, D v) :=
+      Real.sqrt_le_sqrt (by linarith [hTn t ht])
+    _ ≤ _ := h
+
+/-- Time-weighted (`r - a`) weighted energy for a forced one-form solution of
+`∂_t u = Δ_B u + R u + G` on a smooth slab. The time-weight derivative yields the
+nonnegative source `∫ K |u|²`, whose slab integral replaces the initial energy.
+Generic internal helper (applied at order one with `u := ∇_B ψ`); not a source
+result. -/
+theorem sqrt_integral_timeWeighted_oneForm_forced_energy_le
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {a b : ℝ} (hab : a < b) {B : ℝ → Torus2 → OneFormVal 𝔨}
+    {u G : ℝ → Torus2 → OneFormVal E}
+    {R : ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hB : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc a b ×ˢ univ))
+    (hR : Continuous (fun q : Icc a b × Torus2 => R q.1 q.2))
+    (hG : Continuous (fun q : Icc a b × Torus2 => G q.1 q.2))
+    (hu : IsClassicalSolOn
+      (fun r f y => covLapOneForm act (B r) f y + R r y (f y) + G r y) (Icc a b) u)
+    {K : ℝ → Torus2 → ℝ}
+    (hK : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => K q.1 (torusProj q.2))
+      (Icc a b ×ˢ univ))
+    (hKb : ∀ r ∈ Ioo a b, ∀ y, HasDerivAt (fun p => K p y) (-flatLap (K r) y) r)
+    (hKn : ∀ r ∈ Icc a b, ∀ y, 0 ≤ K r y) {t : ℝ} (ht : t ∈ Icc a b) :
+    Real.sqrt ((t - a) * (∫ y, K t y * ‖u t y‖ ^ 2) +
+      2 * ∫ r in a..t, (r - a) * ∫ y, K r y * ∑ i : Fin 2, ∑ j : Fin 2,
+        ‖covD act (B r) j (fun z => u r z i) y‖ ^ 2) ≤
+      Real.exp (∫ r in a..t, ⨆ z : Torus2, ‖R r z‖) *
+        (Real.sqrt (∫ r in a..b, ∫ y, K r y * ‖u r y‖ ^ 2) +
+          ∫ r in a..t, Real.sqrt (r - a) * Real.sqrt (∫ y, K r y * ‖G r y‖ ^ 2)) := by
+  let I := Icc a b
+  let Gd (r : ℝ) (y : Torus2) :=
+    ∑ i : Fin 2, ∑ j : Fin 2, ‖covD act (B r) j (fun z => u r z i) y‖ ^ 2
+  let : NormedAddCommGroup (OneFormVal E →L[ℝ] OneFormVal E) :=
+    ContinuousLinearMap.toNormedAddCommGroup
+  let Rmap : C(I × Torus2, OneFormVal E →L[ℝ] OneFormVal E) := ⟨_, hR⟩
+  have hαEq (r : ℝ) (hr : r ∈ I) : (⨆ z : Torus2, ‖R r z‖) = ‖Rmap.curry ⟨r, hr⟩‖ :=
+    (ContinuousMap.norm_eq_iSup_norm (Rmap.curry ⟨r, hr⟩)).symm
+  have hu₂ : ContDiffOn ℝ 2 (forcedLift u) (I ×ˢ univ) := hu.1.of_le (by simp)
+  have huC : Continuous (fun q : I × Torus2 => u q.1 q.2) :=
+    continuous_torusLift_slab (f := u) hu₂.continuousOn
+  have hKc : Continuous (fun q : I × Torus2 => K q.1 q.2) :=
+    continuous_torusLift_slab (f := K) hK.continuousOn
+  have hU₁ (i : Fin 2) : ContDiffOn ℝ 1 (forcedLift (fun r y => u r y i)) (I ×ˢ univ) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => E) i).contDiff.comp_contDiffOn
+      (hu₂.of_le one_le_two)
+  have hGdc : Continuous (fun q : I × Torus2 => Gd q.1 q.2) :=
+    continuous_finsetSum _ (fun i _ =>
+      continuous_finsetSum _ (fun j _ =>
+        (forced_continuous_rowCovD act hab hB (hU₁ i) j).norm.pow 2))
+  have hSliceR (H : ℝ → Torus2 → ℝ) (hh : Continuous (fun q : I × Torus2 => H q.1 q.2))
+      (r : ℝ) (hr : r ∈ I) : Continuous (H r) := hh.comp
+    (continuous_const (y := (⟨r, hr⟩ : I)) |>.prodMk continuous_id)
+  have hSliceE (H : ℝ → Torus2 → OneFormVal E)
+      (hh : Continuous (fun q : I × Torus2 => H q.1 q.2))
+      (r : ℝ) (hr : r ∈ I) : Continuous (H r) := hh.comp
+    (continuous_const (y := (⟨r, hr⟩ : I)) |>.prodMk continuous_id)
+  have hXc : ContinuousOn (fun r => ∫ y, K r y * ‖u r y‖ ^ 2) I :=
+    forced_continuousOn_rowIntegral (f := fun r y => K r y * ‖u r y‖ ^ 2)
+      (hKc.mul (huC.norm.pow 2))
+  have hXn (r : ℝ) (hr : r ∈ I) : 0 ≤ ∫ y, K r y * ‖u r y‖ ^ 2 :=
+    integral_nonneg fun y => mul_nonneg (hKn r hr y) (sq_nonneg _)
+  have hτc : ContinuousOn (fun r : ℝ => r - a) I := (continuous_sub_right a).continuousOn
+  have hJ₀ (r : ℝ) (hr : r ∈ Ioo a b) :
+      (∫ y, K r y * inner ℝ (u r y) (R r y (u r y))) ≤
+        (⨆ z : Torus2, ‖R r z‖) * ∫ y, K r y * ‖u r y‖ ^ 2 := by
+    have hrI : r ∈ I := Ioo_subset_Icc_self hr
+    rw [← integral_const_mul]
+    refine integral_mono
+      ((hSliceR (fun v y => K v y * inner ℝ (u v y) (R v y (u v y)))
+        (hKc.mul (huC.inner (hR.clm_apply huC))) r hrI).integrable_of_hasCompactSupport
+          (.of_compactSpace _))
+      (((hSliceR (fun v y => K v y * ‖u v y‖ ^ 2) (hKc.mul (huC.norm.pow 2)) r hrI).const_mul
+        (⨆ z : Torus2, ‖R r z‖)).integrable_of_hasCompactSupport (.of_compactSpace _)) ?_
+    intro y
+    have hOp : ‖R r y‖ ≤ ⨆ z : Torus2, ‖R r z‖ := by
+      rw [hαEq r hrI]
+      exact ContinuousMap.norm_coe_le_norm (Rmap.curry ⟨r, hrI⟩) y
+    have hInner : inner ℝ (u r y) (R r y (u r y)) ≤
+        (⨆ z : Torus2, ‖R r z‖) * ‖u r y‖ ^ 2 := calc
+      _ ≤ ‖u r y‖ * ‖R r y (u r y)‖ := real_inner_le_norm _ _
+      _ ≤ ‖u r y‖ * ((⨆ z : Torus2, ‖R r z‖) * ‖u r y‖) :=
+        mul_le_mul_of_nonneg_left (((R r y).le_opNorm (u r y)).trans
+          (mul_le_mul_of_nonneg_right hOp (norm_nonneg _))) (norm_nonneg _)
+      _ = _ := by ring
+    calc
+      K r y * inner ℝ (u r y) (R r y (u r y)) ≤
+          K r y * ((⨆ z : Torus2, ‖R r z‖) * ‖u r y‖ ^ 2) :=
+        mul_le_mul_of_nonneg_left hInner (hKn r hrI y)
+      _ = (⨆ z : Torus2, ‖R r z‖) * (K r y * ‖u r y‖ ^ 2) := by ring
+  have hL₀ (r : ℝ) (hr : r ∈ Ioo a b) :
+      (∫ y, K r y * inner ℝ (u r y) (G r y)) ≤
+        Real.sqrt (∫ y, K r y * ‖u r y‖ ^ 2) * Real.sqrt (∫ y, K r y * ‖G r y‖ ^ 2) := by
+    have hrI : r ∈ I := Ioo_subset_Icc_self hr
+    exact forced_integral_weighted_inner_le (hSliceR K hKc r hrI) (hKn r hrI)
+      (hSliceE u huC r hrI) (hSliceE G hG r hrI)
+  have h := forced_sqrt_energy_tail_le
+    (En := fun r => (r - a) * ∫ y, K r y * ‖u r y‖ ^ 2)
+    (D := fun r => (r - a) * ∫ y, K r y * ∑ i : Fin 2, ∑ j : Fin 2,
+      ‖covD act (B r) j (fun z => u r z i) y‖ ^ 2)
+    (J := fun r => (r - a) * ∫ y, K r y * inner ℝ (u r y) (R r y (u r y)))
+    (L := fun r => (r - a) * ∫ y, K r y * inner ℝ (u r y) (G r y))
+    (α := fun r => ⨆ z : Torus2, ‖R r z‖)
+    (f := fun r => Real.sqrt (r - a) * Real.sqrt (∫ y, K r y * ‖G r y‖ ^ 2))
+    (β := fun r => ∫ y, K r y * ‖u r y‖ ^ 2) hab
+    (hτc.mul hXc)
+    (hτc.mul (forced_continuousOn_rowIntegral (f := fun r y => K r y * Gd r y)
+      (hKc.mul hGdc)))
+    (forced_continuousOn_iSup_norm hR)
+    ((Real.continuous_sqrt.comp_continuousOn hτc).mul
+      (Real.continuous_sqrt.comp_continuousOn (forced_continuousOn_rowIntegral
+        (f := fun r y => K r y * ‖G r y‖ ^ 2) (hKc.mul (hG.norm.pow 2)))))
+    hXc
+    (fun r hr => mul_nonneg (sub_nonneg.mpr hr.1) (hXn r hr))
+    (fun r hr => mul_nonneg (sub_nonneg.mpr hr.1) (integral_nonneg fun y => mul_nonneg
+      (hKn r hr y) (Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => sq_nonneg _)))
+    (fun r _ => Real.iSup_nonneg fun z => ContinuousLinearMap.opNorm_nonneg (R r z))
+    (fun r _ => mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
+    hXn
+    (fun r hr => by
+      have h1 := ((hasDerivAt_id' r).sub_const a).mul
+        (hasDerivAt_integral_weighted_oneForm_norm_sq_forced act hskew hab hB hR hG hu hK
+          hKb hr)
+      convert h1 using 1
+      beta_reduce
+      ring)
+    (fun r hr => by
+      beta_reduce
+      have hτ : 0 ≤ r - a := sub_nonneg.mpr hr.1.le
+      calc
+        (r - a) * (∫ y, K r y * inner ℝ (u r y) (R r y (u r y))) ≤
+            (r - a) * ((⨆ z : Torus2, ‖R r z‖) * ∫ y, K r y * ‖u r y‖ ^ 2) :=
+          mul_le_mul_of_nonneg_left (hJ₀ r hr) hτ
+        _ = (⨆ z : Torus2, ‖R r z‖) * ((r - a) * ∫ y, K r y * ‖u r y‖ ^ 2) := by ring)
+    (fun r hr => by
+      beta_reduce
+      have hτ : 0 ≤ r - a := sub_nonneg.mpr hr.1.le
+      calc
+        (r - a) * (∫ y, K r y * inner ℝ (u r y) (G r y)) ≤
+            (r - a) * (Real.sqrt (∫ y, K r y * ‖u r y‖ ^ 2) *
+              Real.sqrt (∫ y, K r y * ‖G r y‖ ^ 2)) :=
+          mul_le_mul_of_nonneg_left (hL₀ r hr) hτ
+        _ = Real.sqrt ((r - a) * ∫ y, K r y * ‖u r y‖ ^ 2) *
+            (Real.sqrt (r - a) * Real.sqrt (∫ y, K r y * ‖G r y‖ ^ 2)) := by
+          rw [Real.sqrt_mul hτ]
+          linear_combination (-(Real.sqrt (∫ y, K r y * ‖u r y‖ ^ 2) *
+            Real.sqrt (∫ y, K r y * ‖G r y‖ ^ 2))) * Real.mul_self_sqrt hτ)
+    ht
+  simp only [sub_self, zero_mul, zero_add] at h
+  exact h
+
 /-! ### The actual curvature potential `2F_B` (order zero, smooth slab) -/
 
 variable {n : ℕ} {V : Type*}
