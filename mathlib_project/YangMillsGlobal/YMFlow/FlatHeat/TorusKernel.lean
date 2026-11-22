@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.YMFlow.FlatHeat.CircleKernel
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Integral.Prod
 
@@ -125,6 +126,52 @@ theorem exists_integral_norm_iteratedDeriv_torusHeatKernel_le (m n : ℕ) :
   rw [mul_mul_mul_comm, ← Real.rpow_add ht]
   congr 2
   ring
+
+/-- The Euclidean Gaussian derivative identity on a short lift of the
+periodic product kernel has a relative error of order `t ^ 10`. -/
+theorem exists_abs_two_mul_torusPartial_torusHeatKernel_add_le :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 < t → t ≤ 1 → ∀ (z : Fin 2 → ℝ) (j : Fin 2),
+      |z j| ≤ 1 / 10 →
+      |2 * torusPartial j (torusHeatKernel t) (torusProj z) +
+          torusHeatKernel t (torusProj z) * (z j / t)| ≤
+        C * t ^ 10 * torusHeatKernel t (torusProj z) := by
+  obtain ⟨C, hC, hc⟩ := exists_abs_two_mul_deriv_circleHeatKernel_add_le
+  refine ⟨C, hC, ?_⟩
+  intro t ht ht₁ z j hz
+  let k (x : ℝ) := circleHeatKernel t (x : AddCircle (2 * Real.pi))
+  have hk (x : ℝ) : 0 ≤ k x := (circleHeatKernel_pos t ht _).le
+  have hK : torusHeatKernel t (torusProj z) = k (z 0) * k (z 1) := by
+    simp [torusHeatKernel, Fin.prod_univ_two, torusProj, k]
+  fin_cases j
+  · have hcurve : (fun s : ℝ => torusHeatKernel t
+        (torusProj z + Pi.single (0 : Fin 2) (s : AddCircle (2 * Real.pi)))) =
+        fun s => k (z 0 + s) * k (z 1) := by
+      funext s
+      simp [torusHeatKernel, Fin.prod_univ_two, torusProj, k]
+    have hp : torusPartial 0 (torusHeatKernel t) (torusProj z) = deriv k (z 0) * k (z 1) := by
+      rw [torusPartial, hcurve, deriv_mul_const_field, deriv_comp_const_add, add_zero]
+    change |z 0| ≤ 1 / 10 at hz
+    change |2 * torusPartial 0 (torusHeatKernel t) (torusProj z) +
+      torusHeatKernel t (torusProj z) * (z 0 / t)| ≤ _
+    rw [hp, hK, show 2 * (deriv k (z 0) * k (z 1)) + k (z 0) * k (z 1) * (z 0 / t) =
+      (2 * deriv k (z 0) + k (z 0) * (z 0 / t)) * k (z 1) by ring,
+      abs_mul, abs_of_nonneg (hk (z 1)), ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (hc t (z 0) ht ht₁ hz) (hk (z 1))
+  · have hcurve : (fun s : ℝ => torusHeatKernel t
+        (torusProj z + Pi.single (1 : Fin 2) (s : AddCircle (2 * Real.pi)))) =
+        fun s => k (z 0) * k (z 1 + s) := by
+      funext s
+      simp [torusHeatKernel, Fin.prod_univ_two, torusProj, k]
+    have hp : torusPartial 1 (torusHeatKernel t) (torusProj z) = k (z 0) * deriv k (z 1) := by
+      rw [torusPartial, hcurve, deriv_const_mul_field, deriv_comp_const_add, add_zero]
+    change |z 1| ≤ 1 / 10 at hz
+    change |2 * torusPartial 1 (torusHeatKernel t) (torusProj z) +
+      torusHeatKernel t (torusProj z) * (z 1 / t)| ≤ _
+    rw [hp, hK, show 2 * (k (z 0) * deriv k (z 1)) + k (z 0) * k (z 1) * (z 1 / t) =
+      k (z 0) * (2 * deriv k (z 1) + k (z 1) * (z 1 / t)) by ring,
+      abs_mul, abs_of_nonneg (hk (z 0)),
+      show C * t ^ 10 * (k (z 0) * k (z 1)) = k (z 0) * (C * t ^ 10 * k (z 1)) by ring]
+    exact mul_le_mul_of_nonneg_left (hc t (z 1) ht ht₁ hz) (hk (z 0))
 
 end YangMillsGlobal
 

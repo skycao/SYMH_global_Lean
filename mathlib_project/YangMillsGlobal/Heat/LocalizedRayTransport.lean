@@ -2,12 +2,15 @@ module
 
 public import YangMillsGlobal.Heat.TransportInverse
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Normed.Group.AddCircle
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import YangMillsGlobal.YMFlow.TorusCalculus
+import YangMillsGlobal.YMFlow.FlatHeat.TorusTranslation
+import YangMillsGlobal.Heat.RadialTransport
 import Mathlib.Tactic.FinCases
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
@@ -821,6 +824,355 @@ theorem covD_covD_localizedRayTransportField
   covD_covD_localizedRayTransportField_of_differentiable_curvatureIntegral
     act bracket hSkew hBracket hB y (sub_pos.mp (hlag.1.trans hlag.2)) hlag j k e hδ hψ
     (differentiable_actualRayCurvatureIntegral act bracket hSkew hB y hlag j δ)
+
+open Filter
+
+/-- The amplitude cutoff `θ ↦ χ (centredCellLift y θ - y)`, lifted to the plane, is smooth. -/
+private theorem contDiff_centredCellLiftCutoff_torusProj (y : Fin 2 → ℝ)
+    {χ : (Fin 2 → ℝ) → ℝ} (hχs : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10)) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun x : Fin 2 → ℝ => χ (centredCellLift y (torusProj x) - y)) := by
+  rw [contDiff_iff_contDiffAt]
+  intro q
+  by_cases hx : 1 / 10 < ‖torusProj q - torusProj y‖
+  · -- near `q` the torus distance to `y` stays above `1/10`, so `χ` vanishes
+    have hg : Continuous fun z : Fin 2 → ℝ => ‖torusProj z - torusProj y‖ :=
+      (torusProj_isOpenQuotientMap.continuous.sub continuous_const).norm
+    apply (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
+    filter_upwards [(hg.tendsto q).eventually (lt_mem_nhds hx)] with z hz
+    have hz' : 1 / 10 < ‖centredCellLift y (torusProj z) - y‖ := by
+      rw [norm_centredCellLift_sub]; exact hz
+    apply image_eq_zero_of_notMem_tsupport
+    intro hmem
+    have := mem_closedBall_zero_iff.mp (hχ hmem)
+    linarith
+  · have hle := not_lt.mp hx
+    obtain ⟨x', hx'⟩ : ∃ x', centredCellLift y (torusProj q) = x' := ⟨_, rfl⟩
+    rw [← norm_centredCellLift_sub, hx'] at hle
+    have hδ : ∀ i, |(x' - y) i| < Real.pi := fun i =>
+      calc |(x' - y) i| = ‖(x' - y) i‖ := (Real.norm_eq_abs _).symm
+        _ ≤ ‖x' - y‖ := norm_le_pi_norm _ i
+        _ ≤ 1 / 10 := hle
+        _ < Real.pi := by linarith [Real.pi_gt_three]
+    have hloc := eventually_centredCellLift_torusProj (y := y) hδ
+    rw [show y + (x' - y) = x' by simp] at hloc
+    have hproj : torusProj x' = torusProj q := by
+      rw [← hx']; exact torusProj_centredCellLift y _
+    have hshift : Tendsto (fun z : Fin 2 → ℝ => z - (q - x')) (𝓝 q) (𝓝 x') :=
+      (continuous_id.sub continuous_const).tendsto' q x' (sub_sub_cancel _ _)
+    have haff : ContDiff ℝ (⊤ : ℕ∞) (fun z : Fin 2 → ℝ => z - (q - x') - y) :=
+      (contDiff_id.sub contDiff_const).sub contDiff_const
+    refine ((hχs.comp haff).contDiffAt).congr_of_eventuallyEq ?_
+    filter_upwards [hshift.eventually hloc] with z hz
+    have hz' : centredCellLift y (torusProj z) = z - (q - x') := by
+      rw [← torusProj_sub_sub_of_eq hproj z]; exact hz
+    simp only [hz', Function.comp_apply]
+
+/-- At an interior positive lag, the lag derivative and the covariant spatial
+derivatives of the localized actual transport cancel in the radial direction. -/
+private theorem localizedRayTransportField_radial_covariant_sum_eq_zero
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T lag : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ))
+    (y : Fin 2 → ℝ) (hlag : lag ∈ Ioo 0 (T - s)) (e : E)
+    {ψ : (Fin 2 → ℝ) → ℝ} {δ : Fin 2 → ℝ}
+    (hδ : ∀ i, |δ i| < Real.pi) (hψ : ∀ᶠ z in 𝓝 δ, ψ z = 1) :
+    let P := fun z : ℝ × (Fin 2 → ℝ) =>
+      transportAlongRay act hSkew hB.continuousOn y z.1 z.2 1
+    let DP := fderiv ℝ P (lag, δ)
+    lag • DP (1, 0) e + ∑ j : Fin 2, δ j • covD act (B (s + lag)) j
+      (localizedRayTransportField act hSkew hB.continuousOn ψ y lag e)
+      (torusProj (y + δ)) = 0 := by
+  intro P DP
+  set U := localizedRayTransportField act hSkew hB.continuousOn ψ y lag e with hUdef
+  have hU : (fun x : Fin 2 → ℝ => U (torusProj x)) =ᶠ[𝓝 (y + δ)]
+      fun x => P (lag, x - y) e :=
+    localizedRayTransportField_eventuallyEq act hSkew hB.continuousOn y lag e hδ hψ
+  -- `P` is smooth at the interior point `(lag, δ)`
+  have hv : ((lag, δ) : ℝ × (Fin 2 → ℝ)) ∈ Ioo 0 (T - s) ×ˢ (univ : Set (Fin 2 → ℝ)) :=
+    ⟨hlag, mem_univ δ⟩
+  have hP : ContDiffAt ℝ (⊤ : ℕ∞) P (lag, δ) :=
+    (contDiffOn_transportAlongRay act hSkew hB y _ hv).contDiffAt
+      ((isOpen_Ioo.prod isOpen_univ).mem_nhds hv)
+  have hPd : DifferentiableAt ℝ P (lag, δ) := hP.differentiableAt (by simp)
+  -- chain rule through `x ↦ (lag, x - y)`
+  let L : (Fin 2 → ℝ) →L[ℝ] ℝ × (Fin 2 → ℝ) :=
+    (0 : (Fin 2 → ℝ) →L[ℝ] ℝ).prod (ContinuousLinearMap.id ℝ _)
+  have hg : HasFDerivAt (fun x : Fin 2 → ℝ => ((lag, x - y) : ℝ × (Fin 2 → ℝ))) L (y + δ) :=
+    (hasFDerivAt_const lag (y + δ)).prodMk ((hasFDerivAt_id (y + δ)).sub_const y)
+  have hPδ : HasFDerivAt P DP (lag, y + δ - y) := by
+    rw [add_sub_cancel_left]
+    exact hPd.hasFDerivAt
+  have hComp : HasFDerivAt (fun x : Fin 2 → ℝ => P (lag, x - y)) (DP.comp L) (y + δ) := by
+    exact hPδ.comp (y + δ) hg
+  have hF : HasFDerivAt (fun x : Fin 2 → ℝ => P (lag, x - y) e)
+      ((ContinuousLinearMap.apply ℝ E e).comp (DP.comp L)) (y + δ) := by
+    exact (ContinuousLinearMap.apply ℝ E e).hasFDerivAt.comp (y + δ) hComp
+  have hUd := hF.congr_of_eventuallyEq hU
+  have hPart (j : Fin 2) :
+      torusPartial j U (torusProj (y + δ)) = DP (0, Pi.single j 1) e := by
+    rw [torusPartial_torusProj (h := U) (y := y + δ) hUd.differentiableAt]
+    change fderiv ℝ (fun x => U (torusProj x)) (y + δ) (Pi.single j 1) = _
+    rw [hUd.fderiv]
+    simp [L]
+  have hUpt : U (torusProj (y + δ)) = P (lag, δ) e := by
+    simpa only [add_sub_cancel_left] using hU.self_of_nhds
+  have hcov (j : Fin 2) : covD act (B (s + lag)) j U (torusProj (y + δ)) =
+      DP (0, Pi.single j 1) e + act (B (s + lag) (torusProj (y + δ)) j) (P (lag, δ) e) := by
+    rw [covD, hPart j, hUpt]
+  -- the operator radial identity, evaluated on `e`
+  have hRad : lag • DP (1, 0) + ∑ j : Fin 2, δ j • (DP (0, Pi.single j 1) +
+      (act.toContinuousBilinearMap (B (s + lag) (torusProj (y + δ)) j)).comp
+        (P (lag, δ))) = 0 :=
+    transportAlongRay_radial_covariant_sum_eq_zero act hSkew hB y δ hlag
+  have hRe := congrArg (fun X : E →L[ℝ] E => X e) hRad
+  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.sum_apply,
+    ContinuousLinearMap.smul_apply, ContinuousLinearMap.comp_apply,
+    LinearMap.toContinuousBilinearMap_apply, ContinuousLinearMap.zero_apply] at hRe
+  simpa only [hcov] using hRe
+
+/-- The radial identity at every point of the closed support of the amplitude cutoff. -/
+private theorem localizedRayTransportField_radial_covariant_sum_eq_zero_of_mem_tsupport
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T lag : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ))
+    (y : Fin 2 → ℝ) (hlag : lag ∈ Ioo 0 (T - s)) (e : E)
+    {ψ χ : (Fin 2 → ℝ) → ℝ}
+    (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+    (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1) {δ : Fin 2 → ℝ} (hδ : δ ∈ tsupport χ) :
+    let P := fun z : ℝ × (Fin 2 → ℝ) =>
+      transportAlongRay act hSkew hB.continuousOn y z.1 z.2 1
+    let DP := fderiv ℝ P (lag, δ)
+    lag • DP (1, 0) e + ∑ j : Fin 2, δ j • covD act (B (s + lag)) j
+      (localizedRayTransportField act hSkew hB.continuousOn ψ y lag e)
+      (torusProj (y + δ)) = 0 :=
+  localizedRayTransportField_radial_covariant_sum_eq_zero act hSkew hB y hlag e
+    (fun i => by
+      have h1 : ‖δ‖ ≤ 1 / 10 := mem_closedBall_zero_iff.mp (hχ hδ)
+      calc |δ i| = ‖δ i‖ := (Real.norm_eq_abs _).symm
+        _ ≤ ‖δ‖ := norm_le_pi_norm δ i
+        _ ≤ 1 / 10 := h1
+        _ < Real.pi := by linarith [Real.pi_gt_three])
+    (hψχ.filter_mono (nhds_le_nhdsSet hδ))
+
+/-- At fixed terminal position, the time derivative of the actual localized
+transport is its spacetime variation in the pure lag direction. -/
+private theorem hasDerivAt_localizedRayTransportField_time
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ))
+    (ψ : (Fin 2 → ℝ) → ℝ) (y : Fin 2 → ℝ) (e : E) (x : Torus2)
+    {lag : ℝ} (hlag : lag ∈ Ioo 0 (T - s)) :
+    let δ := centredCellLift y x - y
+    let P (q : ℝ × (Fin 2 → ℝ)) := transportAlongRay act hSkew hB.continuousOn y q.1 q.2 1
+    HasDerivAt
+      (fun t => localizedRayTransportField act hSkew hB.continuousOn ψ y (t - s) e x)
+      (ψ δ • fderiv ℝ P (lag, δ) (1, 0) e) (s + lag) := by
+  intro δ P
+  have hOpen : IsOpen (Ioo 0 (T - s) ×ˢ (univ : Set (Fin 2 → ℝ))) :=
+    isOpen_Ioo.prod isOpen_univ
+  have hP : DifferentiableAt ℝ P (lag, δ) :=
+    ((contDiffOn_transportAlongRay act hSkew hB y).contDiffAt
+      (hOpen.mem_nhds ⟨hlag, mem_univ _⟩)).differentiableAt (by simp)
+  have hLine : HasDerivAt (fun t : ℝ => (t - s, δ))
+      ((1 : ℝ), (0 : Fin 2 → ℝ)) (s + lag) :=
+    ((hasDerivAt_id (s + lag)).sub_const s).prodMk (hasDerivAt_const (s + lag) δ)
+  have hAt : HasFDerivAt P (fderiv ℝ P (lag, δ)) (s + lag - s, δ) := by
+    rw [add_sub_cancel_left]
+    exact hP.hasFDerivAt
+  have hTime : HasDerivAt (fun t : ℝ => P (t - s, δ))
+      (fderiv ℝ P (lag, δ) (1, 0)) (s + lag) := by
+    exact hAt.comp_hasDerivAt (s + lag) hLine
+  have hEval : HasDerivAt (fun t : ℝ => P (t - s, δ) e)
+      (fderiv ℝ P (lag, δ) (1, 0) e) (s + lag) := by
+    exact (ContinuousLinearMap.apply ℝ E e).hasFDerivAt.comp_hasDerivAt (s + lag) hTime
+  change HasDerivAt (fun t => ψ δ • P (t - s, δ) e)
+    (ψ δ • fderiv ℝ P (lag, δ) (1, 0) e) (s + lag)
+  exact hEval.const_smul (ψ δ)
+
+/-- Translated full residual of the actual localized transported torus heat field. -/
+theorem exists_hasDerivAt_actualLocalizedTransport_residual
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Ioo 0 (T - s)) (e : E)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+    (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1)
+    (hχs : ContDiff ℝ (⊤ : ℕ∞) χ) (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+    (x : Torus2) :
+    let H : ℝ → Torus2 → ℝ := fun r z => torusHeatKernel (r - s) (z - torusProj y)
+    let χθ : Torus2 → ℝ := fun z => χ (centredCellLift y z - y)
+    let U : ℝ → Torus2 → E := fun r =>
+      localizedRayTransportField act hSkew hB.continuousOn ψ y (r - s) e
+    let v : Fin 2 → ℝ := lag⁻¹ • (centredCellLift y x - y)
+    ∃ d, HasDerivAt (fun r => (H r x * χθ x) • U r x) d (s + lag) ∧
+      d - covLap act (B (s + lag)) (fun z => (H (s + lag) z * χθ z) • U (s + lag) z) x =
+        -(∑ j : Fin 2, (2 * torusPartial j (H (s + lag)) x * torusPartial j χθ x) •
+            U (s + lag) x) -
+          (H (s + lag) x * flatLap χθ x) • U (s + lag) x -
+          (H (s + lag) x * χθ x) • covLap act (B (s + lag)) (U (s + lag)) x -
+          ∑ j : Fin 2,
+            (2 * H (s + lag) x * torusPartial j χθ x +
+              χθ x * (2 * torusPartial j (H (s + lag)) x + H (s + lag) x * v j)) •
+              covD act (B (s + lag)) j (U (s + lag)) x := by
+  intro H χθ U v
+  let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+  let δ := centredCellLift y x - y
+  let P (q : ℝ × (Fin 2 → ℝ)) := transportAlongRay act hSkew hB.continuousOn y q.1 q.2 1
+  let D : E := fderiv ℝ P (lag, δ) (1, 0) e
+  let dU : E := ψ δ • D
+  have hl : lag ≠ 0 := hlag.1.ne'
+
+  have hA : ContDiff ℝ 1 (B (s + lag) ∘ torusProj) := by
+    have hpair : ContDiff ℝ 1 (fun z : Fin 2 → ℝ => (s + lag, z)) :=
+      contDiff_const.prodMk contDiff_id
+    have hmem : s + lag ∈ Icc s T :=
+      ⟨le_add_of_nonneg_right hlag.1.le, by linarith [hlag.2]⟩
+    exact (hB.of_le (by simp)).comp_contDiff hpair (fun _ => ⟨hmem, mem_univ _⟩)
+
+  have hproj (z : Fin 2 → ℝ) : torusProj z - torusProj y = torusProj (z - y) := by
+    funext i
+    change ((z i : ℝ) : AddCircle (2 * Real.pi)) - (y i : AddCircle (2 * Real.pi)) =
+      ((z i - y i : ℝ) : AddCircle (2 * Real.pi))
+    rw [AddCircle.coe_sub]
+  have hH : ContDiff ℝ 2 (H (s + lag) ∘ torusProj) := by
+    have hpair : ContDiff ℝ 2 (fun z : Fin 2 → ℝ => ((lag, z - y) : ℝ × (Fin 2 → ℝ))) :=
+      contDiff_const.prodMk (contDiff_id.sub contDiff_const)
+    have h := (contDiffOn_torusHeatKernel_lift.of_le (by simp)).comp_contDiff hpair
+      (fun _ => ⟨hlag.1, mem_univ _⟩)
+    have heq : H (s + lag) ∘ torusProj =
+        (fun q : ℝ × (Fin 2 → ℝ) => torusHeatKernel q.1 (torusProj q.2)) ∘
+          fun z => (lag, z - y) := by
+      funext z
+      show torusHeatKernel (s + lag - s) (torusProj z - torusProj y) =
+        torusHeatKernel lag (torusProj (z - y))
+      rw [add_sub_cancel_left, hproj]
+    rw [heq]; exact h
+  have hLapH : flatLap (H (s + lag)) x =
+      flatLap (torusHeatKernel lag) (x - torusProj y) := by
+    have hfun : H (s + lag) = fun z => torusHeatKernel lag (z + -torusProj y) := by
+      funext z
+      show torusHeatKernel (s + lag - s) (z - torusProj y) = _
+      rw [add_sub_cancel_left, sub_eq_add_neg]
+    rw [hfun, sub_eq_add_neg]
+    unfold flatLap
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have hin : torusPartial j (fun z => torusHeatKernel lag (z + -torusProj y)) =
+        fun z => torusPartial j (torusHeatKernel lag) (z + -torusProj y) :=
+      funext fun z => torusPartial_translate _ _ z j
+    rw [hin, torusPartial_translate]
+  have hHeat : HasDerivAt (fun r => H r x) (flatLap (H (s + lag)) x) (s + lag) := by
+    have h0 := hasDerivAt_torusHeatKernel_eq_flatLap hlag.1 (x - torusProj y)
+    have h0' : HasDerivAt (fun r => torusHeatKernel r (x - torusProj y))
+        (flatLap (torusHeatKernel lag) (x - torusProj y)) (s + lag - s) := by
+      rw [add_sub_cancel_left]; exact h0
+    rw [hLapH]; exact h0'.comp_sub_const (s + lag) s
+
+  have hχ' : ContDiff ℝ 2 (χθ ∘ torusProj) :=
+    (contDiff_centredCellLiftCutoff_torusProj y hχs hχ).of_le (by simp)
+  have hEqU : U (s + lag) = localizedRayTransportField act hSkew hB.continuousOn ψ y lag e := by
+    show localizedRayTransportField act hSkew hB.continuousOn ψ y (s + lag - s) e = _
+    rw [add_sub_cancel_left]
+  have hU : ContDiff ℝ 2 (U (s + lag) ∘ torusProj) := by
+    have hpair : ContDiff ℝ 2 (fun z : Fin 2 → ℝ => (lag, z)) :=
+      contDiff_const.prodMk contDiff_id
+    have h := ((contDiffOn_localizedRayTransportField_torusProj act hSkew hB y e hψ hρ hψρ).of_le
+      (by simp)).comp_contDiff hpair (fun _ => ⟨hlag, mem_univ _⟩)
+    rw [hEqU]; exact h
+  have hTime : HasDerivAt (fun r => U r x) dU (s + lag) :=
+    hasDerivAt_localizedRayTransportField_time act hSkew hB ψ y e x hlag
+  have hRadial : χθ x ≠ 0 →
+      dU = -∑ j : Fin 2, v j • covD act (B (s + lag)) j (U (s + lag)) x := by
+    intro hχx
+    have hδmem : δ ∈ tsupport χ := subset_tsupport χ (Function.mem_support.mpr hχx)
+    have hψNear : ∀ᶠ z in 𝓝 δ, ψ z = 1 := hψχ.filter_mono (nhds_le_nhdsSet hδmem)
+    have hψ1 : ψ δ = 1 := hψNear.self_of_nhds
+    have hx : x = torusProj (y + δ) := by
+      show x = torusProj (y + (centredCellLift y x - y))
+      rw [add_comm y, sub_add_cancel, torusProj_centredCellLift]
+    have hrad : lag • D + ∑ j : Fin 2, δ j • covD act (B (s + lag)) j
+        (localizedRayTransportField act hSkew hB.continuousOn ψ y lag e)
+        (torusProj (y + δ)) = 0 :=
+      localizedRayTransportField_radial_covariant_sum_eq_zero_of_mem_tsupport
+        act hSkew hB y hlag e hχ hψχ hδmem
+    rw [← hx] at hrad
+    rw [hEqU]
+    calc dU = D := by show ψ δ • D = D; rw [hψ1, one_smul]
+      _ = lag⁻¹ • (lag • D + ∑ j : Fin 2, δ j • covD act (B (s + lag)) j
+              (localizedRayTransportField act hSkew hB.continuousOn ψ y lag e) x) -
+            lag⁻¹ • ∑ j : Fin 2, δ j • covD act (B (s + lag)) j
+              (localizedRayTransportField act hSkew hB.continuousOn ψ y lag e) x := by
+          rw [smul_add, smul_smul, inv_mul_cancel₀ hl, one_smul, add_sub_cancel_right]
+      _ = _ := by
+          rw [hrad, smul_zero, zero_sub, Finset.smul_sum]
+          simp only [v, δ, Pi.smul_apply, smul_eq_mul, mul_smul]
+  exact exists_hasDerivAt_cutoffTransport_residual (H := H) (χ := χθ) (U := U)
+    (t := s + lag) (x := x) (dU := dU) (A := B (s + lag)) act v
+    hA hH hχ' hU hHeat hTime hRadial
+
+private theorem torusProj_sub_residual (a b : Fin 2 → ℝ) :
+    torusProj (a - b) = torusProj a - torusProj b := by
+  funext i; simp [torusProj]
+
+theorem norm_cutoff_smul_periodicImage_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (lag : ℝ), 0 < lag → lag ≤ 1 →
+      ∀ (χ : (Fin 2 → ℝ) → ℝ), Function.support χ ⊆ Metric.closedBall 0 (1 / 10) →
+      ∀ (y : Fin 2 → ℝ) (x : Torus2) (w : Fin 2 → E),
+      ‖χ (centredCellLift y x - y) •
+          ∑ j : Fin 2,
+            (2 * torusPartial j (fun z => torusHeatKernel lag (z - torusProj y)) x +
+              torusHeatKernel lag (x - torusProj y) *
+                ((centredCellLift y x - y) j / lag)) • w j‖ ≤
+        C * lag ^ 10 * torusHeatKernel lag (x - torusProj y) * (∑ j, ‖w j‖) *
+          |χ (centredCellLift y x - y)| := by
+  obtain ⟨C, hC, hK⟩ := exists_abs_two_mul_torusPartial_torusHeatKernel_add_le
+  refine ⟨C, hC, fun lag hlag hlag1 χ hχ y x w => ?_⟩
+  set δ : Fin 2 → ℝ := centredCellLift y x - y with hδ
+  set H : ℝ := torusHeatKernel lag (x - torusProj y) with hH
+  let c : Fin 2 → ℝ := fun j =>
+    2 * torusPartial j (fun z => torusHeatKernel lag (z - torusProj y)) x + H * (δ j / lag)
+  by_cases h0 : χ δ = 0
+  · simp [h0]
+  -- trivial off support; on support, δ is in the closed ball
+  have hball : δ ∈ Metric.closedBall (0 : Fin 2 → ℝ) (1 / 10) := hχ h0
+  have hcoord : ∀ j, |δ j| ≤ 1 / 10 := fun j => by
+    have := (norm_le_pi_norm δ j).trans (mem_closedBall_zero_iff.mp hball)
+    simpa using this
+  -- torusProj δ = x - torusProj y
+  have hproj : torusProj δ = x - torusProj y := by
+    rw [hδ, torusProj_sub_residual, torusProj_centredCellLift]
+  -- translation of the partial
+  have hpart (j : Fin 2) :
+      torusPartial j (fun z => torusHeatKernel lag (z - torusProj y)) x =
+        torusPartial j (torusHeatKernel lag) (torusProj δ) := by
+    have h := torusPartial_translate (torusHeatKernel lag) (-torusProj y) x j
+    simp only [← sub_eq_add_neg] at h
+    rw [hproj]; exact h
+  have hbound (j : Fin 2) : |c j| ≤ C * lag ^ 10 * H := by
+    have := hK lag hlag hlag1 δ j (hcoord j)
+    rw [hproj] at this
+    simpa only [c, hpart j, hproj] using this
+  have hsum : ‖∑ j : Fin 2, c j • w j‖ ≤ C * lag ^ 10 * H * ∑ j, ‖w j‖ := by
+    calc ‖∑ j : Fin 2, c j • w j‖ ≤ ∑ j, ‖c j • w j‖ := norm_sum_le _ _
+      _ ≤ ∑ j, (C * lag ^ 10 * H) * ‖w j‖ :=
+          Finset.sum_le_sum fun j _ => by
+            rw [norm_smul, Real.norm_eq_abs]
+            exact mul_le_mul_of_nonneg_right (hbound j) (norm_nonneg _)
+      _ = C * lag ^ 10 * H * ∑ j, ‖w j‖ := (Finset.mul_sum _ _ _).symm
+  rw [norm_smul, Real.norm_eq_abs]
+  calc |χ δ| * ‖∑ j : Fin 2, c j • w j‖
+      ≤ |χ δ| * (C * lag ^ 10 * H * ∑ j, ‖w j‖) :=
+        mul_le_mul_of_nonneg_left hsum (abs_nonneg _)
+    _ = _ := by ring
 
 end YangMillsGlobal
 
