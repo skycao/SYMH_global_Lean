@@ -65,10 +65,10 @@ section RayCoefficientIntegral
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
-noncomputable local instance : NormedAddCommGroup (E →L[ℝ] E) :=
+noncomputable local instance transportInverseEndomorphismNorm : NormedAddCommGroup (E →L[ℝ] E) :=
   ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
 
-noncomputable local instance : NormedSpace ℝ (E →L[ℝ] E) :=
+noncomputable local instance transportInverseEndomorphismNormedSpace : NormedSpace ℝ (E →L[ℝ] E) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
 /-- Differentiate the conjugation of an operator by the same skew transport
