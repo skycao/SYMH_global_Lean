@@ -60,7 +60,7 @@ private theorem torusPartial_sub_of_contDiff_unique {E : Type*} [NormedAddCommGr
     torusPartial_torusProj hvd, h.fderiv]
   rfl
 
-private theorem contDiff_torusPartial_of_contDiff_two {E : Type*} [NormedAddCommGroup E]
+theorem contDiff_torusPartial_of_contDiff_two {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {u : Torus2 → E} (hu : ContDiff ℝ 2 (u ∘ torusProj)) (j : Fin 2) :
     ContDiff ℝ 1 (torusPartial j u ∘ torusProj) := by
   have hDer : ContDiff ℝ 1 (fderiv ℝ (u ∘ torusProj)) := hu.fderiv_right (by norm_num)
@@ -404,7 +404,7 @@ private theorem integral_inner_torusPartial_eq_neg_unique {u v : Torus2 → E}
   exact eq_neg_of_add_eq_zero_left hZero
 
 omit [FiniteDimensional ℝ E] in
-private theorem integral_inner_torusPartial_add_eq_zero_unique {u w : Torus2 → E}
+theorem integral_inner_torusPartial_add_eq_zero_unique {u w : Torus2 → E}
     (hu : ContDiff ℝ 1 (u ∘ torusProj)) (hw : ContDiff ℝ 1 (w ∘ torusProj)) (j : Fin 2) :
     ∫ x, (inner ℝ (u x) (torusPartial j w x) + inner ℝ (torusPartial j u x) (w x)) = 0 := by
   have huc := continuous_of_continuous_comp_torusProj hu.continuous
@@ -453,11 +453,19 @@ noncomputable def divergenceFormOp (P Q : Fin 2 → Torus2 → E →L[ℝ] E)
     + ∑ j, Q j x (torusPartial j u x) + R x (u x)
 
 /-- The formal adjoint `L* v = Δv − ∑ᵢ Pᵢ* ∂ᵢ v − ∑ᵢ ∂ᵢ(Qᵢ* v) + R* v`. -/
-noncomputable def divergenceFormAdjointOp (P Q : Fin 2 → Torus2 → E →L[ℝ] E)
+@[expose] noncomputable def divergenceFormAdjointOp (P Q : Fin 2 → Torus2 → E →L[ℝ] E)
     (R : Torus2 → E →L[ℝ] E) (v : Torus2 → E) (x : Torus2) : E :=
   flatLap v x - ∑ j, ContinuousLinearMap.adjoint (P j x) (torusPartial j v x)
     - ∑ j, torusPartial j (fun z => ContinuousLinearMap.adjoint (Q j z) (v z)) x
     + ContinuousLinearMap.adjoint (R x) (v x)
+
+/-- Evaluate the divergence-form adjoint at a spatial point. -/
+theorem divergenceFormAdjointOp_apply (P Q : Fin 2 → Torus2 → E →L[ℝ] E)
+    (R : Torus2 → E →L[ℝ] E) (v : Torus2 → E) (x : Torus2) :
+    divergenceFormAdjointOp P Q R v x =
+      flatLap v x - ∑ j, ContinuousLinearMap.adjoint (P j x) (torusPartial j v x)
+        - ∑ j, torusPartial j (fun z => ContinuousLinearMap.adjoint (Q j z) (v z)) x
+        + ContinuousLinearMap.adjoint (R x) (v x) := rfl
 
 /-- `divergenceFormAdjointOp` is the formal adjoint of `divergenceFormOp` on the torus. This is
 `integral_inner_parabolicOperator_eq` with `bⱼ = Pⱼ + Qⱼ` and `c = R + ∑ⱼ ∂ⱼ Pⱼ`, with the
@@ -667,6 +675,43 @@ theorem reversedAdjointHeatOp_eq_divergenceFormAdjointOp
     ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply]
   abel
 
+/-- Moving a divergence `∑ⱼ ∂ⱼ Dⱼ` out of the potential of the formal adjoint: divergence
+coefficients `Pⱼ + Dⱼ`, drift coefficients `Qⱼ − Dⱼ`, potential `R`. No derivative of `D`
+survives, so the energy estimate only sees `‖D‖`. -/
+theorem divergenceFormAdjointOp_add_divergence {P Q D : Fin 2 → Torus2 → E →L[ℝ] E}
+    {R : Torus2 → E →L[ℝ] E} {v : Torus2 → E}
+    (hQ : ∀ j, ContDiff ℝ 1 (Q j ∘ torusProj)) (hD : ∀ j, ContDiff ℝ 1 (D j ∘ torusProj))
+    (hv : ContDiff ℝ 1 (v ∘ torusProj)) (x : Torus2) :
+    divergenceFormAdjointOp P Q (fun y => R y + ∑ j, torusPartial j (D j) y) v x =
+      divergenceFormAdjointOp (fun j y => P j y + D j y) (fun j y => Q j y - D j y) R v x := by
+  have hQa (j : Fin 2) :
+      ContDiff ℝ 1 ((fun z => ContinuousLinearMap.adjoint (Q j z)) ∘ torusProj) :=
+    (uniqAdjointCLM (E := E)).contDiff.comp (hQ j)
+  have hDa (j : Fin 2) :
+      ContDiff ℝ 1 ((fun z => ContinuousLinearMap.adjoint (D j z)) ∘ torusProj) :=
+    (uniqAdjointCLM (E := E)).contDiff.comp (hD j)
+  have hQv (j : Fin 2) :
+      ContDiff ℝ 1 ((fun z => ContinuousLinearMap.adjoint (Q j z) (v z)) ∘ torusProj) :=
+    (hQa j).clm_apply hv
+  have hDv (j : Fin 2) :
+      ContDiff ℝ 1 ((fun z => ContinuousLinearMap.adjoint (D j z) (v z)) ∘ torusProj) :=
+    (hDa j).clm_apply hv
+  have hFlux (j : Fin 2) :
+      torusPartial j (fun z => ContinuousLinearMap.adjoint (Q j z - D j z) (v z)) x =
+        torusPartial j (fun z => ContinuousLinearMap.adjoint (Q j z) (v z)) x -
+          (ContinuousLinearMap.adjoint (torusPartial j (D j) x) (v x) +
+            ContinuousLinearMap.adjoint (D j x) (torusPartial j v x)) := by
+    have hfun : (fun z => ContinuousLinearMap.adjoint (Q j z - D j z) (v z)) =
+        fun z => ContinuousLinearMap.adjoint (Q j z) (v z) -
+          ContinuousLinearMap.adjoint (D j z) (v z) := by
+      funext z
+      rw [map_sub, ContinuousLinearMap.sub_apply]
+    rw [hfun, torusPartial_sub_of_contDiff_unique (hQv j) (hDv j) j x,
+      torusPartial_clm_apply_unique (hDa j) hv j x, torusPartial_adjoint_unique (hD j) j x]
+  simp only [divergenceFormAdjointOp, hFlux, Fin.sum_univ_two, map_add,
+    ContinuousLinearMap.add_apply]
+  abel
+
 /-- With `Bⱼ = Pⱼ + Qⱼ` and `c = R − ∑ⱼ ∂ⱼ Qⱼ`, the classical operator of the lifted mild equation
 is `divergenceFormOp`; both product rules `∂ⱼ(Pⱼ u)` and `∂ⱼ(Pⱼ + Qⱼ)` are used. -/
 theorem torusDivergenceHeatOperator_eq_divergenceFormOp
@@ -826,7 +871,7 @@ theorem two_integral_inner_divergenceFormAdjointOp_add_le {P Q : Fin 2 → Torus
 
 /- Copied from the private `hasDerivAt_rowIntegral`
 (`Heat/CurvatureKernelRowEnergy.lean`, L54–75). -/
-private theorem hasDerivAt_sliceIntegral_unique {a b : ℝ} {f df : ℝ → Torus2 → ℝ}
+theorem hasDerivAt_sliceIntegral_unique {a b : ℝ} {f df : ℝ → Torus2 → ℝ}
     (hf : Continuous (fun q : Icc a b × Torus2 => f q.1 q.2))
     (hdf : Continuous (fun q : Icc a b × Torus2 => df q.1 q.2))
     (hd : ∀ t ∈ Ioo a b, ∀ x, HasDerivAt (fun s => f s x) (df t x) t)
