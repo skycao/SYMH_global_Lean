@@ -24,6 +24,16 @@ negative Hölder initial traces make the terminal pairing vanish. The result sup
 uniqueness input for the local and global comparisons.
 [Issue #94](https://github.com/skycao/SYMH_global_Lean/issues/94) records the proof and landing.
 
+## Shared norms and parameters for local theory
+
+The 47 shared definitions approved in A-017 are exported by `YangMillsGlobal`.
+Use the frozen `Params`, `CurvNorm`, and `Local` modules for #101, #105, #106,
+and #107. The ordered covariant derivative words also remain available through
+`Heat.IteratedCovariantKernelGradients`. Work on dyadic reconstruction, weighted
+nonlinear estimates, and mixed-kernel bounds can proceed in parallel. The local
+well-posedness statement and proof remain tracked by #105.
+[Author approval](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7084245436)
+
 ## 2026-11-20 Phase 3 coordination
 
 Sky Cao granted the lead Codex orchestrator standing authorization in the session

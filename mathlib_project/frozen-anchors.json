@@ -3883,6 +3883,1574 @@
       "prefix_sha256": "536be45cc909d334daa5f639c35b181963a7bfba6fd6e1d40f3efb39dba01e2c",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
+    },
+    {
+      "id": "covariantDerivativeWord_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2540-2546"
+      },
+      "contract": {
+        "id": "notation:higher-derivatives#covariantDerivativeWord",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWord.lean",
+      "export": "YangMillsGlobal.covariantDerivativeWord",
+      "split_policy": {
+        "source_group": "notation:higher-derivatives#covariantDerivativeWord",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "db510b359225c9e206e94c07fba85a1b54389be52be41acbe99e25ac0c361086",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "c9c061a0f7821b34037973ee7ba7d970101471a35159284cee1d03e54a4e468d"
+    },
+    {
+      "id": "covariantDerivativeWords_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2540-2546"
+      },
+      "contract": {
+        "id": "notation:higher-derivatives#covariantDerivativeWords",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWords.lean",
+      "export": "YangMillsGlobal.covariantDerivativeWords",
+      "split_policy": {
+        "source_group": "notation:higher-derivatives#covariantDerivativeWords",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "58a71e05d6a72a15a5cae2fcb045e6151f3f8cdb1cdcbebeec61ca1f251410e7",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "6d21a7e3554b0403326c77321a962f790cd3ed2fa3c72367d669a0c9225d2eab"
+    },
+    {
+      "id": "curvNorm_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:1476-1486"
+      },
+      "contract": {
+        "id": "def:Fnorm#curvNorm",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/CurvNorm/CurvNorm.lean",
+      "export": "YangMillsGlobal.curvNorm",
+      "split_policy": {
+        "source_group": "def:Fnorm#curvNorm",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "f65210c9cb01cc2eefc2c22620331dc196bc27842b0f8acada4225ac00f3f747",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWord.lean", "sha256": "c9c061a0f7821b34037973ee7ba7d970101471a35159284cee1d03e54a4e468d"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWords.lean", "sha256": "6d21a7e3554b0403326c77321a962f790cd3ed2fa3c72367d669a0c9225d2eab"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormDerivativeWord.lean", "sha256": "535f10cc35fcf5396f24de0163ad9116315e5ec5eee55ae9f4d5922dbc0bcf68"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/WeightedTwoFormSup.lean", "sha256": "98ace515fa2e95fb296f0e0f5dcd40a214125db5d19baf8386f466bc6bdab1de"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TwoFormNorm.lean", "sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "a5999265d46106eb4da504eae90d22c9ab84bc3eb6a34ef0fb2b7bd3af244b68"
+    },
+    {
+      "id": "ennrealExpMul_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:4063-4065"
+      },
+      "contract": {
+        "id": "notation:gronwall-loss#ennrealExpMul",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/CurvNorm/EnnrealExpMul.lean",
+      "export": "YangMillsGlobal.ennrealExpMul",
+      "split_policy": {
+        "source_group": "notation:gronwall-loss#ennrealExpMul",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "0a2de2dbdba2436913d785273706ddeabc462a049483a201db101d68e1cc14f0",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "caebd210ae8e1c454869617ab807acaa131f3724ebbc699691e1577c860f2c9a"
+    },
+    {
+      "id": "gronwallFactor_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:4061-4067"
+      },
+      "contract": {
+        "id": "notation:gronwall-loss#gronwallFactor",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/CurvNorm/GronwallFactor.lean",
+      "export": "YangMillsGlobal.gronwallFactor",
+      "split_policy": {
+        "source_group": "notation:gronwall-loss#gronwallFactor",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "400512777a89dc4dae11ce14156139dac85ab69ffba69185cf780567443b65e4",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/EnnrealExpMul.lean", "sha256": "caebd210ae8e1c454869617ab807acaa131f3724ebbc699691e1577c860f2c9a"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormL1LinfNorm.lean", "sha256": "bd9f22082eddaa75f458b7e57b3dd97fd9e70cb22fac083bf5a2bb187aa2940d"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TwoFormNorm.lean", "sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "6630099460fac652e370fdd4223c8982118742b0dfdff3515b1010c56b536e0c"
+    },
+    {
+      "id": "gronwallPertLoss_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:6274-6279"
+      },
+      "contract": {
+        "id": "notation:gronwall-F-pert#gronwallPertLoss",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/CurvNorm/GronwallPertLoss.lean",
+      "export": "YangMillsGlobal.gronwallPertLoss",
+      "split_policy": {
+        "source_group": "notation:gronwall-F-pert#gronwallPertLoss",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "edfcb5440b8533fc4f66fcd395e013a3c978ee4c63e7d0ef62db8b23e08fc28d",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWord.lean", "sha256": "c9c061a0f7821b34037973ee7ba7d970101471a35159284cee1d03e54a4e468d"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWords.lean", "sha256": "6d21a7e3554b0403326c77321a962f790cd3ed2fa3c72367d669a0c9225d2eab"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/CurvNorm.lean", "sha256": "a5999265d46106eb4da504eae90d22c9ab84bc3eb6a34ef0fb2b7bd3af244b68"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/EnnrealExpMul.lean", "sha256": "caebd210ae8e1c454869617ab807acaa131f3724ebbc699691e1577c860f2c9a"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/GronwallFactor.lean", "sha256": "6630099460fac652e370fdd4223c8982118742b0dfdff3515b1010c56b536e0c"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormDerivativeWord.lean", "sha256": "535f10cc35fcf5396f24de0163ad9116315e5ec5eee55ae9f4d5922dbc0bcf68"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormL1LinfNorm.lean", "sha256": "bd9f22082eddaa75f458b7e57b3dd97fd9e70cb22fac083bf5a2bb187aa2940d"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/WeightedTwoFormSup.lean", "sha256": "98ace515fa2e95fb296f0e0f5dcd40a214125db5d19baf8386f466bc6bdab1de"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Curvature.lean", "sha256": "0997cc44c636806fca9fcbef52406c84992983ea22526bf74e28872be5a2df2a"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TorusPartial.lean", "sha256": "058b230feb4070195a9e59d3af1372a34af8732e117c729d7ccca14b4d785364"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TwoFormNorm.lean", "sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "74ef331dfba6096191e0b596cefd3de359f52c6c800832711a7542a6f2dd4e4c"
+    },
+    {
+      "id": "twoFormDerivativeWord_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2540-2546"
+      },
+      "contract": {
+        "id": "notation:higher-derivatives#twoFormDerivativeWord",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormDerivativeWord.lean",
+      "export": "YangMillsGlobal.twoFormDerivativeWord",
+      "split_policy": {
+        "source_group": "notation:higher-derivatives#twoFormDerivativeWord",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "e36ab8e5966851f44423bdd839f991e42cd59b9d76d003a2b21ab621ffca7dfa",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWord.lean", "sha256": "c9c061a0f7821b34037973ee7ba7d970101471a35159284cee1d03e54a4e468d"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "535f10cc35fcf5396f24de0163ad9116315e5ec5eee55ae9f4d5922dbc0bcf68"
+    },
+    {
+      "id": "twoFormL1LinfNorm_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:4063-4065"
+      },
+      "contract": {
+        "id": "notation:gronwall-loss#twoFormL1LinfNorm",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormL1LinfNorm.lean",
+      "export": "YangMillsGlobal.twoFormL1LinfNorm",
+      "split_policy": {
+        "source_group": "notation:gronwall-loss#twoFormL1LinfNorm",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "65a0efe399f1fd0c02e1e1ab20281d474f39822683aafef1d24fabf4c6c9c36a",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TwoFormNorm.lean", "sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "bd9f22082eddaa75f458b7e57b3dd97fd9e70cb22fac083bf5a2bb187aa2940d"
+    },
+    {
+      "id": "weightedTwoFormSup_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:1478-1480"
+      },
+      "contract": {
+        "id": "def:Fnorm#weightedTwoFormSup",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/CurvNorm/WeightedTwoFormSup.lean",
+      "export": "YangMillsGlobal.weightedTwoFormSup",
+      "split_policy": {
+        "source_group": "def:Fnorm#weightedTwoFormSup",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "10c6f00d4b0ee7b168e769e2abb6eee1509206ab1e340f7096574ef47c266d6e",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWord.lean", "sha256": "c9c061a0f7821b34037973ee7ba7d970101471a35159284cee1d03e54a4e468d"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormDerivativeWord.lean", "sha256": "535f10cc35fcf5396f24de0163ad9116315e5ec5eee55ae9f4d5922dbc0bcf68"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TwoFormNorm.lean", "sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "98ace515fa2e95fb296f0e0f5dcd40a214125db5d19baf8386f466bc6bdab1de"
+    },
+    {
+      "id": "dyadicCutoffClass_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2485-2488"
+      },
+      "contract": {
+        "id": "prelim:eq-chi-N#dyadicCutoffClass",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/DyadicCutoffClass.lean",
+      "export": "YangMillsGlobal.dyadicCutoffClass",
+      "split_policy": {
+        "source_group": "prelim:eq-chi-N#dyadicCutoffClass",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "8e7f3fbcc658a3d69049092f59a9268448efe9521ec4e9eba4702698db3e060c",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "fe87d537ec9c1322cfc0720cf474fdfe201aa804dba8ea97b4b8605c156cd309"
+    },
+    {
+      "id": "dyadicCutoffN_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2486-2488"
+      },
+      "contract": {
+        "id": "prelim:eq-chi-N#dyadicCutoffN",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/DyadicCutoffN.lean",
+      "export": "YangMillsGlobal.dyadicCutoffN",
+      "split_policy": {
+        "source_group": "prelim:eq-chi-N#dyadicCutoffN",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "ca07a3f5afea20240b35bb668b1114e3119937a7d9d0e5ba68d5a9fd7212ccbc",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "800d3372f6fc862d666c7e37e31bff3c433fb0951bbc84643e5c84804951bdc7"
+    },
+    {
+      "id": "dyadicDuhamel_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:7887-7894"
+      },
+      "contract": {
+        "id": "local:Duh-LWP-block#dyadicDuhamel",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/DyadicDuhamel.lean",
+      "export": "YangMillsGlobal.dyadicDuhamel",
+      "split_policy": {
+        "source_group": "local:Duh-LWP-block#dyadicDuhamel",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "a02b046d0b9fc7f4a6eaa4cfd63fc6ced6fa0c1e4b0864eba6eed02243c7aa13",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/DyadicCutoffN.lean", "sha256": "800d3372f6fc862d666c7e37e31bff3c433fb0951bbc84643e5c84804951bdc7"},
+        {"path": "YangMillsGlobal/Frozen/Local/DyadicKernel.lean", "sha256": "19337d55be74d315019323b87275cb18281f4f08681607a88a12747786d60b7d"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "affbb184c40d7634ecb5b60c5195453252958207b7eac1025bea8e1e756081b4"
+    },
+    {
+      "id": "dyadicKernel_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:7858-7860"
+      },
+      "contract": {
+        "id": "local:eq-qB-N#dyadicKernel",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/DyadicKernel.lean",
+      "export": "YangMillsGlobal.dyadicKernel",
+      "split_policy": {
+        "source_group": "local:eq-qB-N#dyadicKernel",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "da0b445567b34dda2ffa0767a7de64b06387572c876dad3bd69c85f014e99930",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/DyadicCutoffN.lean", "sha256": "800d3372f6fc862d666c7e37e31bff3c433fb0951bbc84643e5c84804951bdc7"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "19337d55be74d315019323b87275cb18281f4f08681607a88a12747786d60b7d"
+    },
+    {
+      "id": "IsAdRelated_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:968-968"
+      },
+      "contract": {
+        "id": "intro:assumption-setup#IsAdRelated",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/IsAdRelated.lean",
+      "export": "YangMillsGlobal.IsAdRelated",
+      "split_policy": {
+        "source_group": "intro:assumption-setup#IsAdRelated",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "e9c28738aba56c8272b97b3153f896353b91d52a9ec4cd5b8fa6517f236a0384",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "056fe4a2da0fbc10c00d756cf95d9f91b93f3cfd0a40efc3906ca2b7b777f69a"
+    },
+    {
+      "id": "IsParabolicC10On_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8247-8253"
+      },
+      "contract": {
+        "id": "local:def-solution-space#IsParabolicC10On",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/IsParabolicC10On.lean",
+      "export": "YangMillsGlobal.IsParabolicC10On",
+      "split_policy": {
+        "source_group": "local:def-solution-space#IsParabolicC10On",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "dacd6fce7761f47889c97bb8822668c5a50f60f19f5cd760d83c0b1d357afed7",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/ParabolicOrder.lean", "sha256": "89a6b64ebf67f1fce0c20b987d4c809771f3b139ee6ed52ae94ef7290cabe7a8"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean", "sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "de7cbb8c61f7e360f5385fce72ee84798a901cd47b28103aed6f64628a459fe2"
+    },
+    {
+      "id": "IsYEquivariant_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2661-2666"
+      },
+      "contract": {
+        "id": "prelim:def-equivariant#IsYEquivariant",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/IsYEquivariant.lean",
+      "export": "YangMillsGlobal.IsYEquivariant",
+      "split_policy": {
+        "source_group": "prelim:def-equivariant#IsYEquivariant",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "e42275846ed383102db6c29f64a411c86737ebffb0f5372e61cf4ebefbf1c0d2",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/IsAdRelated.lean", "sha256": "056fe4a2da0fbc10c00d756cf95d9f91b93f3cfd0a40efc3906ca2b7b777f69a"},
+        {"path": "YangMillsGlobal/Frozen/Local/IsYRepRelated.lean", "sha256": "da67c92588a3562250d18aa8382c12e0a67cb8672e88719e5f1fa8d46ab33a4e"},
+        {"path": "YangMillsGlobal/Frozen/Noise/NoiseSpace.lean", "sha256": "d1800f57ccda5eda2a0ebd4fe0de964310e1a8cd92fff53df336cbcb8cee0098"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "aa871fc609c09fed6ec169a3f7fa84c6a0a73830477aa6c814f2bfc19b4f5dfe"
+    },
+    {
+      "id": "IsYRepRelated_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8214-8214"
+      },
+      "contract": {
+        "id": "local:notation-unified#IsYRepRelated",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/IsYRepRelated.lean",
+      "export": "YangMillsGlobal.IsYRepRelated",
+      "split_policy": {
+        "source_group": "local:notation-unified#IsYRepRelated",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "bb498713a20ae901aa2f4e3a7ba3db42fd031be7da642388f20679c5fb3d4b63",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/IsAdRelated.lean", "sha256": "056fe4a2da0fbc10c00d756cf95d9f91b93f3cfd0a40efc3906ca2b7b777f69a"},
+        {"path": "YangMillsGlobal/Frozen/Noise/NoiseSpace.lean", "sha256": "d1800f57ccda5eda2a0ebd4fe0de964310e1a8cd92fff53df336cbcb8cee0098"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "da67c92588a3562250d18aa8382c12e0a67cb8672e88719e5f1fa8d46ab33a4e"
+    },
+    {
+      "id": "lossFactor_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8368-8371"
+      },
+      "contract": {
+        "id": "local:eq-lossfactor#lossFactor",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/LossFactor.lean",
+      "export": "YangMillsGlobal.lossFactor",
+      "split_policy": {
+        "source_group": "local:eq-lossfactor#lossFactor",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "4c707e74587af8f897d26128dd9b2c571532b3e14dd18699227ec4d7127c31ca",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWord.lean", "sha256": "c9c061a0f7821b34037973ee7ba7d970101471a35159284cee1d03e54a4e468d"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWords.lean", "sha256": "6d21a7e3554b0403326c77321a962f790cd3ed2fa3c72367d669a0c9225d2eab"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/CurvNorm.lean", "sha256": "a5999265d46106eb4da504eae90d22c9ab84bc3eb6a34ef0fb2b7bd3af244b68"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/EnnrealExpMul.lean", "sha256": "caebd210ae8e1c454869617ab807acaa131f3724ebbc699691e1577c860f2c9a"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/GronwallFactor.lean", "sha256": "6630099460fac652e370fdd4223c8982118742b0dfdff3515b1010c56b536e0c"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormDerivativeWord.lean", "sha256": "535f10cc35fcf5396f24de0163ad9116315e5ec5eee55ae9f4d5922dbc0bcf68"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormL1LinfNorm.lean", "sha256": "bd9f22082eddaa75f458b7e57b3dd97fd9e70cb22fac083bf5a2bb187aa2940d"},
+        {"path": "YangMillsGlobal/Frozen/CurvNorm/WeightedTwoFormSup.lean", "sha256": "98ace515fa2e95fb296f0e0f5dcd40a214125db5d19baf8386f466bc6bdab1de"},
+        {"path": "YangMillsGlobal/Frozen/Params/KappaOf.lean", "sha256": "082646667c953d167b8922cb3199f939f0e4eaa3be6c8c68ce622ee06495c9b3"},
+        {"path": "YangMillsGlobal/Frozen/Params/RoughDataWeightOf.lean", "sha256": "d068c72410804ccefaa69e83a8d8fec049f669a09e4db68eb83240ad4f7b8399"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Curvature.lean", "sha256": "0997cc44c636806fca9fcbef52406c84992983ea22526bf74e28872be5a2df2a"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TorusPartial.lean", "sha256": "058b230feb4070195a9e59d3af1372a34af8732e117c729d7ccca14b4d785364"},
+        {"path": "YangMillsGlobal/Frozen/Setting/TwoFormNorm.lean", "sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "3334e5795f400766fe213efe77accbd0078a5fd1ff6f8eaec7f947bd0dbaf6b2"
+    },
+    {
+      "id": "lowDyadicScale_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:7900-7902"
+      },
+      "contract": {
+        "id": "local:eq-N-lo#lowDyadicScale",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/LowDyadicScale.lean",
+      "export": "YangMillsGlobal.lowDyadicScale",
+      "split_policy": {
+        "source_group": "local:eq-N-lo#lowDyadicScale",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "b2f0d6539f5c60bf3889002d10c383da548ad06d68dbadbeec6aa9b249e7ab8f",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "d69062865815025214dd631a9dea97751775db0df01e6b57c3392952588a9bba"
+    },
+    {
+      "id": "modSolBlockNorm_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8273-8281"
+      },
+      "contract": {
+        "id": "local:eq-modified-solution-space#modSolBlockNorm",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/ModSolBlockNorm.lean",
+      "export": "YangMillsGlobal.modSolBlockNorm",
+      "split_policy": {
+        "source_group": "local:eq-modified-solution-space#modSolBlockNorm",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "7adda5d188410e19d7fb4e368d9d7d530ffabf903e571e53fd43fea521fe9b2f",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/IsParabolicC10On.lean", "sha256": "de7cbb8c61f7e360f5385fce72ee84798a901cd47b28103aed6f64628a459fe2"},
+        {"path": "YangMillsGlobal/Frozen/Local/ParabolicOrder.lean", "sha256": "89a6b64ebf67f1fce0c20b987d4c809771f3b139ee6ed52ae94ef7290cabe7a8"},
+        {"path": "YangMillsGlobal/Frozen/Local/SolBlockNorm.lean", "sha256": "70b00cb84a9e08556be2f872d02aa31dbb4fb4add074d1b4224ecfb0d28a6070"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean", "sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeWords.lean", "sha256": "5f94bbb933c561b9deaa9e9f18d388761686eb856ce4f7ccab36317ea18cf6da"},
+        {"path": "YangMillsGlobal/Frozen/Local/TimeHolderLrENorm.lean", "sha256": "316a50e0428ad34e68ca27bc7f45d3e819e3daf98ff55c2150acc9780ba93219"},
+        {"path": "YangMillsGlobal/Frozen/Local/TimeRegLrENorm.lean", "sha256": "05e5c201713665e3df36299e06f8e43e022efae8c44a28f83b101ade27b45afa"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedSpaceTimeSup.lean", "sha256": "2014636f14adf49a0ce98200ae9b0953da155c5a25dcae0be106304ad3aa9dab"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedWordSup.lean", "sha256": "35544a1f33077a7877192f7c5abe7c4ac4f1e7242d7d60e9d22ef33681daf35f"},
+        {"path": "YangMillsGlobal/Frozen/Params/ROf.lean", "sha256": "bcd3ee9e4df8cccd63b574fbdd6457a7b3d232c81fac1e1f8d80693f1399506c"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "858ad394945f2bf690bed4863a82e432372be74abed48bb176b4877eef73ab4b"
+    },
+    {
+      "id": "modSolNorm_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8283-8287"
+      },
+      "contract": {
+        "id": "local:eq-modified-solution-space-sequence#modSolNorm",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/ModSolNorm.lean",
+      "export": "YangMillsGlobal.modSolNorm",
+      "split_policy": {
+        "source_group": "local:eq-modified-solution-space-sequence#modSolNorm",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "e477b318ce1824af63ca5065548a60c9b1c45844d41c0d028a6e88ee1cd8112a",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/IsParabolicC10On.lean", "sha256": "de7cbb8c61f7e360f5385fce72ee84798a901cd47b28103aed6f64628a459fe2"},
+        {"path": "YangMillsGlobal/Frozen/Local/LowDyadicScale.lean", "sha256": "d69062865815025214dd631a9dea97751775db0df01e6b57c3392952588a9bba"},
+        {"path": "YangMillsGlobal/Frozen/Local/ModSolBlockNorm.lean", "sha256": "858ad394945f2bf690bed4863a82e432372be74abed48bb176b4877eef73ab4b"},
+        {"path": "YangMillsGlobal/Frozen/Local/ParabolicOrder.lean", "sha256": "89a6b64ebf67f1fce0c20b987d4c809771f3b139ee6ed52ae94ef7290cabe7a8"},
+        {"path": "YangMillsGlobal/Frozen/Local/SolBlockNorm.lean", "sha256": "70b00cb84a9e08556be2f872d02aa31dbb4fb4add074d1b4224ecfb0d28a6070"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean", "sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeWords.lean", "sha256": "5f94bbb933c561b9deaa9e9f18d388761686eb856ce4f7ccab36317ea18cf6da"},
+        {"path": "YangMillsGlobal/Frozen/Local/TimeHolderLrENorm.lean", "sha256": "316a50e0428ad34e68ca27bc7f45d3e819e3daf98ff55c2150acc9780ba93219"},
+        {"path": "YangMillsGlobal/Frozen/Local/TimeRegLrENorm.lean", "sha256": "05e5c201713665e3df36299e06f8e43e022efae8c44a28f83b101ade27b45afa"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedSpaceTimeSup.lean", "sha256": "2014636f14adf49a0ce98200ae9b0953da155c5a25dcae0be106304ad3aa9dab"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedWordSup.lean", "sha256": "35544a1f33077a7877192f7c5abe7c4ac4f1e7242d7d60e9d22ef33681daf35f"},
+        {"path": "YangMillsGlobal/Frozen/Params/ROf.lean", "sha256": "bcd3ee9e4df8cccd63b574fbdd6457a7b3d232c81fac1e1f8d80693f1399506c"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "3dd0075796a730423bb75e8a089171a0c5f7a8718e3b2b9d9d10bade461ae001"
+    },
+    {
+      "id": "nlBlockNorm_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8346-8351"
+      },
+      "contract": {
+        "id": "local:eq-nl-norm-M#nlBlockNorm",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/NlBlockNorm.lean",
+      "export": "YangMillsGlobal.nlBlockNorm",
+      "split_policy": {
+        "source_group": "local:eq-nl-norm-M#nlBlockNorm",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "7ea073ab576b595510753f2e87676f9cd0451255a23271b27b226e68591752b7",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/DyadicCutoffN.lean", "sha256": "800d3372f6fc862d666c7e37e31bff3c433fb0951bbc84643e5c84804951bdc7"},
+        {"path": "YangMillsGlobal/Frozen/Local/DyadicDuhamel.lean", "sha256": "affbb184c40d7634ecb5b60c5195453252958207b7eac1025bea8e1e756081b4"},
+        {"path": "YangMillsGlobal/Frozen/Local/DyadicKernel.lean", "sha256": "19337d55be74d315019323b87275cb18281f4f08681607a88a12747786d60b7d"},
+        {"path": "YangMillsGlobal/Frozen/Local/IsParabolicC10On.lean", "sha256": "de7cbb8c61f7e360f5385fce72ee84798a901cd47b28103aed6f64628a459fe2"},
+        {"path": "YangMillsGlobal/Frozen/Local/ParabolicOrder.lean", "sha256": "89a6b64ebf67f1fce0c20b987d4c809771f3b139ee6ed52ae94ef7290cabe7a8"},
+        {"path": "YangMillsGlobal/Frozen/Local/SolBlockNorm.lean", "sha256": "70b00cb84a9e08556be2f872d02aa31dbb4fb4add074d1b4224ecfb0d28a6070"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean", "sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeWords.lean", "sha256": "5f94bbb933c561b9deaa9e9f18d388761686eb856ce4f7ccab36317ea18cf6da"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedSpaceTimeSup.lean", "sha256": "2014636f14adf49a0ce98200ae9b0953da155c5a25dcae0be106304ad3aa9dab"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedWordSup.lean", "sha256": "35544a1f33077a7877192f7c5abe7c4ac4f1e7242d7d60e9d22ef33681daf35f"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "08cfea2973c0b1db5d9e0c19018dce98d5ace92a4ddd182e2c945fbbc8882223"
+    },
+    {
+      "id": "nlNorm_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8353-8355"
+      },
+      "contract": {
+        "id": "local:eq-nl-norm#nlNorm",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/NlNorm.lean",
+      "export": "YangMillsGlobal.nlNorm",
+      "split_policy": {
+        "source_group": "local:eq-nl-norm#nlNorm",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "e799e2a3cfaf7d167e4b210199a1ccb2367ade8b1117e1ea3cf57e07050e308c",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/DyadicCutoffN.lean", "sha256": "800d3372f6fc862d666c7e37e31bff3c433fb0951bbc84643e5c84804951bdc7"},
+        {"path": "YangMillsGlobal/Frozen/Local/DyadicDuhamel.lean", "sha256": "affbb184c40d7634ecb5b60c5195453252958207b7eac1025bea8e1e756081b4"},
+        {"path": "YangMillsGlobal/Frozen/Local/DyadicKernel.lean", "sha256": "19337d55be74d315019323b87275cb18281f4f08681607a88a12747786d60b7d"},
+        {"path": "YangMillsGlobal/Frozen/Local/IsParabolicC10On.lean", "sha256": "de7cbb8c61f7e360f5385fce72ee84798a901cd47b28103aed6f64628a459fe2"},
+        {"path": "YangMillsGlobal/Frozen/Local/LowDyadicScale.lean", "sha256": "d69062865815025214dd631a9dea97751775db0df01e6b57c3392952588a9bba"},
+        {"path": "YangMillsGlobal/Frozen/Local/NlBlockNorm.lean", "sha256": "08cfea2973c0b1db5d9e0c19018dce98d5ace92a4ddd182e2c945fbbc8882223"},
+        {"path": "YangMillsGlobal/Frozen/Local/ParabolicOrder.lean", "sha256": "89a6b64ebf67f1fce0c20b987d4c809771f3b139ee6ed52ae94ef7290cabe7a8"},
+        {"path": "YangMillsGlobal/Frozen/Local/SolBlockNorm.lean", "sha256": "70b00cb84a9e08556be2f872d02aa31dbb4fb4add074d1b4224ecfb0d28a6070"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean", "sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeWords.lean", "sha256": "5f94bbb933c561b9deaa9e9f18d388761686eb856ce4f7ccab36317ea18cf6da"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedSpaceTimeSup.lean", "sha256": "2014636f14adf49a0ce98200ae9b0953da155c5a25dcae0be106304ad3aa9dab"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedWordSup.lean", "sha256": "35544a1f33077a7877192f7c5abe7c4ac4f1e7242d7d60e9d22ef33681daf35f"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "d094bfa5af9afd7178b548947373ad9277034761ffb1cca46b37ecf68d340db8"
+    },
+    {
+      "id": "oneFormAct_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8229-8231"
+      },
+      "contract": {
+        "id": "object:eq-pb-Y#oneFormAct",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/OneFormAct.lean",
+      "export": "YangMillsGlobal.oneFormAct",
+      "split_policy": {
+        "source_group": "object:eq-pb-Y#oneFormAct",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "7df54e00e6c42371f2da522fc10ad9b94228eaa5fa1023ae8c1b965df438cf0a",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "6bf44059e2664ed24d148527142a75aee79299bc0f50e8d1f56ef334c0c7df5e"
+    },
+    {
+      "id": "parabolicOrder_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2550-2552"
+      },
+      "contract": {
+        "id": "notation:space-time-derivatives#parabolicOrder",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/ParabolicOrder.lean",
+      "export": "YangMillsGlobal.parabolicOrder",
+      "split_policy": {
+        "source_group": "notation:space-time-derivatives#parabolicOrder",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "d937e9e0297fdf2cca3d5c1b410bf3ba476b27f420c50cbb1ab6a31723b65c73",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "89a6b64ebf67f1fce0c20b987d4c809771f3b139ee6ed52ae94ef7290cabe7a8"
+    },
+    {
+      "id": "solBlockNorm_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8249-8253"
+      },
+      "contract": {
+        "id": "local:eq-solution-space#solBlockNorm",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/SolBlockNorm.lean",
+      "export": "YangMillsGlobal.solBlockNorm",
+      "split_policy": {
+        "source_group": "local:eq-solution-space#solBlockNorm",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "cc3cdccece1abf6dfb4217fb462ea1a92c0595375b0d0f48adc0f39be35e7450",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/IsParabolicC10On.lean", "sha256": "de7cbb8c61f7e360f5385fce72ee84798a901cd47b28103aed6f64628a459fe2"},
+        {"path": "YangMillsGlobal/Frozen/Local/ParabolicOrder.lean", "sha256": "89a6b64ebf67f1fce0c20b987d4c809771f3b139ee6ed52ae94ef7290cabe7a8"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean", "sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeWords.lean", "sha256": "5f94bbb933c561b9deaa9e9f18d388761686eb856ce4f7ccab36317ea18cf6da"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedSpaceTimeSup.lean", "sha256": "2014636f14adf49a0ce98200ae9b0953da155c5a25dcae0be106304ad3aa9dab"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedWordSup.lean", "sha256": "35544a1f33077a7877192f7c5abe7c4ac4f1e7242d7d60e9d22ef33681daf35f"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "70b00cb84a9e08556be2f872d02aa31dbb4fb4add074d1b4224ecfb0d28a6070"
+    },
+    {
+      "id": "solNorm_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8255-8259"
+      },
+      "contract": {
+        "id": "local:eq-solution-space-sequence#solNorm",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/SolNorm.lean",
+      "export": "YangMillsGlobal.solNorm",
+      "split_policy": {
+        "source_group": "local:eq-solution-space-sequence#solNorm",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "1761509696eda35e7c65ea034ddfdfdf111c8d69df8bf25e99eaefc6bd1702b8",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/IsParabolicC10On.lean", "sha256": "de7cbb8c61f7e360f5385fce72ee84798a901cd47b28103aed6f64628a459fe2"},
+        {"path": "YangMillsGlobal/Frozen/Local/LowDyadicScale.lean", "sha256": "d69062865815025214dd631a9dea97751775db0df01e6b57c3392952588a9bba"},
+        {"path": "YangMillsGlobal/Frozen/Local/ParabolicOrder.lean", "sha256": "89a6b64ebf67f1fce0c20b987d4c809771f3b139ee6ed52ae94ef7290cabe7a8"},
+        {"path": "YangMillsGlobal/Frozen/Local/SolBlockNorm.lean", "sha256": "70b00cb84a9e08556be2f872d02aa31dbb4fb4add074d1b4224ecfb0d28a6070"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean", "sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeWords.lean", "sha256": "5f94bbb933c561b9deaa9e9f18d388761686eb856ce4f7ccab36317ea18cf6da"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedSpaceTimeSup.lean", "sha256": "2014636f14adf49a0ce98200ae9b0953da155c5a25dcae0be106304ad3aa9dab"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedWordSup.lean", "sha256": "35544a1f33077a7877192f7c5abe7c4ac4f1e7242d7d60e9d22ef33681daf35f"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "2b9e8bb535d5ad9b096d07d5ede0eac4c033ba77c1749101b90bde8b39ee47c8"
+    },
+    {
+      "id": "spaceTimeDerivativeWord_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2553-2553"
+      },
+      "contract": {
+        "id": "notation:space-time-derivatives#spaceTimeDerivativeWord",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean",
+      "export": "YangMillsGlobal.spaceTimeDerivativeWord",
+      "split_policy": {
+        "source_group": "notation:space-time-derivatives#spaceTimeDerivativeWord",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "f97701d1ab9a99926105ef7de4b7e4dd927d0edc2f2b909962500cb2aba88aa9",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"
+    },
+    {
+      "id": "spaceTimeWords_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2553-2556"
+      },
+      "contract": {
+        "id": "notation:space-time-derivatives#spaceTimeWords",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/SpaceTimeWords.lean",
+      "export": "YangMillsGlobal.spaceTimeWords",
+      "split_policy": {
+        "source_group": "notation:space-time-derivatives#spaceTimeWords",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "f5de50d961fc18e0a83cb00f859213ede95976146b614f39ef155ead0cd6845b",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "5f94bbb933c561b9deaa9e9f18d388761686eb856ce4f7ccab36317ea18cf6da"
+    },
+    {
+      "id": "timeHolderLrENorm_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:3568-3571"
+      },
+      "contract": {
+        "id": "def:temporal-regularity-space#timeHolderLrENorm",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/TimeHolderLrENorm.lean",
+      "export": "YangMillsGlobal.timeHolderLrENorm",
+      "split_policy": {
+        "source_group": "def:temporal-regularity-space#timeHolderLrENorm",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "2799be8decf0f49a3b3b5beea3fc25e28e477d7a5d8b02611e6b56dfac2d67e0",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "316a50e0428ad34e68ca27bc7f45d3e819e3daf98ff55c2150acc9780ba93219"
+    },
+    {
+      "id": "timeRegLrENorm_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:3567-3577"
+      },
+      "contract": {
+        "id": "def:temporal-regularity-space#timeRegLrENorm",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/TimeRegLrENorm.lean",
+      "export": "YangMillsGlobal.timeRegLrENorm",
+      "split_policy": {
+        "source_group": "def:temporal-regularity-space#timeRegLrENorm",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "30c0150f7b3040754e3607f1f1932210a3e75db6f3c0fbeb5624246429b84049",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/TimeHolderLrENorm.lean", "sha256": "316a50e0428ad34e68ca27bc7f45d3e819e3daf98ff55c2150acc9780ba93219"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "05e5c201713665e3df36299e06f8e43e022efae8c44a28f83b101ade27b45afa"
+    },
+    {
+      "id": "weightedSpaceTimeSup_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2554-2556"
+      },
+      "contract": {
+        "id": "notation:space-time-derivatives#weightedSpaceTimeSup",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/WeightedSpaceTimeSup.lean",
+      "export": "YangMillsGlobal.weightedSpaceTimeSup",
+      "split_policy": {
+        "source_group": "notation:space-time-derivatives#weightedSpaceTimeSup",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "1586b6e761ce6490752bf8bb3d7bb79bdfeeca9c933469929c9ee41a45d978e6",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean", "sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"},
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeWords.lean", "sha256": "5f94bbb933c561b9deaa9e9f18d388761686eb856ce4f7ccab36317ea18cf6da"},
+        {"path": "YangMillsGlobal/Frozen/Local/WeightedWordSup.lean", "sha256": "35544a1f33077a7877192f7c5abe7c4ac4f1e7242d7d60e9d22ef33681daf35f"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "2014636f14adf49a0ce98200ae9b0953da155c5a25dcae0be106304ad3aa9dab"
+    },
+    {
+      "id": "weightedWordSup_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8252-8252"
+      },
+      "contract": {
+        "id": "local:eq-solution-space#weightedWordSup",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/WeightedWordSup.lean",
+      "export": "YangMillsGlobal.weightedWordSup",
+      "split_policy": {
+        "source_group": "local:eq-solution-space#weightedWordSup",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "56e931578999cdcec26c9969a0b63b04dc55cce7d0aa162f4de46467e52a0894",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean", "sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "35544a1f33077a7877192f7c5abe7c4ac4f1e7242d7d60e9d22ef33681daf35f"
+    },
+    {
+      "id": "yAct_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8213-8216"
+      },
+      "contract": {
+        "id": "local:notation-unified#yAct",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/YAct.lean",
+      "export": "YangMillsGlobal.yAct",
+      "split_policy": {
+        "source_group": "local:notation-unified#yAct",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "6944379294751c928911a7c9833c7bb07ad2b956350e98e6e0610ddcfddc5d2a",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Noise/NoiseSpace.lean", "sha256": "d1800f57ccda5eda2a0ebd4fe0de964310e1a8cd92fff53df336cbcb8cee0098"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "55380b570f6a6b68fc994d6c5a7a0f11a9e33474c69acb6ce83764600016d9b8"
+    },
+    {
+      "id": "yEndSum_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8219-8233"
+      },
+      "contract": {
+        "id": "local:notation-unified#yEndSum",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/YEndSum.lean",
+      "export": "YangMillsGlobal.yEndSum",
+      "split_policy": {
+        "source_group": "local:notation-unified#yEndSum",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "99b9003e64762d625e2ef00e55c32a5cb9498ba695ad6bd7f8ce0489e25761ba",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Noise/NoiseSpace.lean", "sha256": "d1800f57ccda5eda2a0ebd4fe0de964310e1a8cd92fff53df336cbcb8cee0098"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "ea1b275fc94c1c4b1bf26a9ec23f0958a7d583bee491dca4796c358741551dde"
+    },
+    {
+      "id": "yInl_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8356-8356"
+      },
+      "contract": {
+        "id": "local:def-nl-norm#yInl",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/YInl.lean",
+      "export": "YangMillsGlobal.yInl",
+      "split_policy": {
+        "source_group": "local:def-nl-norm#yInl",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "e988bcbd980d0d6e14acc28522bed0e8d4eee926ac0c605336da45c5e6af36f3",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Noise/NoiseSpace.lean", "sha256": "d1800f57ccda5eda2a0ebd4fe0de964310e1a8cd92fff53df336cbcb8cee0098"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "1a0b7900bb8cec26922202e06a5295dad102b1fccf57a678b55e7c371853d966"
+    },
+    {
+      "id": "yInr_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8356-8356"
+      },
+      "contract": {
+        "id": "local:def-nl-norm#yInr",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/YInr.lean",
+      "export": "YangMillsGlobal.yInr",
+      "split_policy": {
+        "source_group": "local:def-nl-norm#yInr",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "1e6e147a2bc7080e03b7e5296b2c94256c619a38b998ff315e92692d452cdb43",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Noise/NoiseSpace.lean", "sha256": "d1800f57ccda5eda2a0ebd4fe0de964310e1a8cd92fff53df336cbcb8cee0098"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "6561714c82480341639a05817a90189fa4b446354866756cb97d2e9625554591"
+    },
+    {
+      "id": "yKernel_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:8219-8233"
+      },
+      "contract": {
+        "id": "local:notation-unified#yKernel",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Local/YKernel.lean",
+      "export": "YangMillsGlobal.yKernel",
+      "split_policy": {
+        "source_group": "local:notation-unified#yKernel",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "24af6b91a21c245fd7c90ee887b3c250439753e1011e6180c140ce9987114f3e",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Local/YEndSum.lean", "sha256": "ea1b275fc94c1c4b1bf26a9ec23f0958a7d583bee491dca4796c358741551dde"},
+        {"path": "YangMillsGlobal/Frozen/Noise/NoiseSpace.lean", "sha256": "d1800f57ccda5eda2a0ebd4fe0de964310e1a8cd92fff53df336cbcb8cee0098"},
+        {"path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean", "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"},
+        {"path": "YangMillsGlobal/Frozen/Setting/Torus2.lean", "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "e38d4caa526cb10cff430d25b9c7a81998abec0e60333ee57047b943815a4f8d"
+    },
+    {
+      "id": "deltaLossOf_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2511-2511"
+      },
+      "contract": {
+        "id": "prelim:eq-parameters#deltaLossOf",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Params/DeltaLossOf.lean",
+      "export": "YangMillsGlobal.deltaLossOf",
+      "split_policy": {
+        "source_group": "prelim:eq-parameters#deltaLossOf",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "4ed461c06651f1194a9124cd69d8b28a0ce23b137858153057b828c29b88e9fc",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "63ac1a4e9974ecfd72b5ea95bd739f11bed9ed62d7e2c0ec077c872eb0c01907"
+    },
+    {
+      "id": "lambda1Of_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2502-2502"
+      },
+      "contract": {
+        "id": "prelim:eq-parameters#lambda1Of",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Params/Lambda1Of.lean",
+      "export": "YangMillsGlobal.lambda1Of",
+      "split_policy": {
+        "source_group": "prelim:eq-parameters#lambda1Of",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "9b7d271fe09acf956d9931fcd7aee61b41f8d7ce2cb17205a1cea80040a6f211",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "1f598a55c4acd35d4d4d0c7f8d85f20b4102b285983f4cf7bf8a59ce2a78b22c"
+    },
+    {
+      "id": "lambda2Of_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2501-2501"
+      },
+      "contract": {
+        "id": "prelim:eq-parameters#lambda2Of",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Params/Lambda2Of.lean",
+      "export": "YangMillsGlobal.lambda2Of",
+      "split_policy": {
+        "source_group": "prelim:eq-parameters#lambda2Of",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "90268adf1b73b9ecf68654147858056f06e635bbc7e7a4815a2dc5d779e025b3",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "9a0a28ba6af3bf02d7a9947a43a5fc9abc06c3cc083f8cf42fbe0004444a1ae2"
+    },
+    {
+      "id": "lambdaOf_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2503-2503"
+      },
+      "contract": {
+        "id": "prelim:eq-parameters#lambdaOf",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Params/LambdaOf.lean",
+      "export": "YangMillsGlobal.lambdaOf",
+      "split_policy": {
+        "source_group": "prelim:eq-parameters#lambdaOf",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "4b54340ee8c29198cea97946db5230bd792ec6e76cca7aded75ef92e5a5c2d90",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "003b883103fb43105605ed2ff67e215cfcfc89138646dc383417d084132af59f"
+    },
+    {
+      "id": "reg1Of_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2506-2506"
+      },
+      "contract": {
+        "id": "prelim:eq-parameters#reg1Of",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Params/Reg1Of.lean",
+      "export": "YangMillsGlobal.reg1Of",
+      "split_policy": {
+        "source_group": "prelim:eq-parameters#reg1Of",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "603882db04adc952c5d330b54f1c4a75ee76eb50829e0c6a3161c655be8fba7f",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "7c5bd202db56084c5a0ac2ff77b189dd8763336fa22196b4727e689588076b0b"
+    },
+    {
+      "id": "reg2Of_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2507-2507"
+      },
+      "contract": {
+        "id": "prelim:eq-parameters#reg2Of",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Params/Reg2Of.lean",
+      "export": "YangMillsGlobal.reg2Of",
+      "split_policy": {
+        "source_group": "prelim:eq-parameters#reg2Of",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "b6ce8c3a29096f8da2eeb8f74f439be2d2b611de34873515c9810d13112cd633",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "96d1d7e41c23808f82f7dedb3a942eda262f3e3f37482ff89bf645b06f39fc67"
+    },
+    {
+      "id": "roughDataWeightOf_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:609-609"
+      },
+      "contract": {
+        "id": "prelim:roughDataWeightOf",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Params/RoughDataWeightOf.lean",
+      "export": "YangMillsGlobal.roughDataWeightOf",
+      "split_policy": {
+        "source_group": "prelim:roughDataWeightOf",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "e0be5d4b9b5b742f8b98307f9a6c33a78586c29ab3ed290f4241968943d4970f",
+      "definition_closure": [
+        {"path": "YangMillsGlobal/Frozen/Params/KappaOf.lean", "sha256": "082646667c953d167b8922cb3199f939f0e4eaa3be6c8c68ce622ee06495c9b3"}
+      ],
+      "state": "SEALED",
+      "full_file_sha256": "d068c72410804ccefaa69e83a8d8fec049f669a09e4db68eb83240ad4f7b8399"
+    },
+    {
+      "id": "thetaOf_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2505-2505"
+      },
+      "contract": {
+        "id": "prelim:eq-parameters#thetaOf",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Params/ThetaOf.lean",
+      "export": "YangMillsGlobal.thetaOf",
+      "split_policy": {
+        "source_group": "prelim:eq-parameters#thetaOf",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "d7f351d180d3a84fbc2c46f84bb51592d49cb0ed2c1324fb54a9867383cfde6e",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "c281c9801a9f91f3d1cabd8d8410c3371d0b2a9915e9a46c48dc26a07d999bc7"
+    },
+    {
+      "id": "thetaPrimeOf_v1",
+      "kind": "definition",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-22",
+        "approval_ref": "formalization/RULINGS.md#A-017",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:2504-2504"
+      },
+      "contract": {
+        "id": "prelim:eq-parameters#thetaPrimeOf",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Params/ThetaPrimeOf.lean",
+      "export": "YangMillsGlobal.thetaPrimeOf",
+      "split_policy": {
+        "source_group": "prelim:eq-parameters#thetaPrimeOf",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#A-017"
+      },
+      "abi_sha256": "5b4dc62e6822f0b14052d37e93438aa142a0bf47ba89f853f6c1374c9c08b753",
+      "definition_closure": [],
+      "state": "SEALED",
+      "full_file_sha256": "4a19596a2121e9f167905c48d5045042255d0d343d00ccdd93540a1df450281c"
     }
   ]
 }
