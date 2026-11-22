@@ -7,6 +7,8 @@ public import YangMillsGlobal.Heat.MehlerModel
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -258,6 +260,75 @@ theorem stationaryMehlerF_hasDerivAt_time {t : ℝ} (ht : 0 < t) (x : Fin 2 → 
   exact stationaryMehlerF_hasDerivAt_spectral hT ht x w
 
 end Stationary
+
+/-! ## Gaussian operator bound -/
+
+theorem norm_sq_orthonormalBasis_sum {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ F) (a : ι → ℝ) :
+    ‖∑ i, a i • b i‖ ^ 2 = ∑ i, a i ^ 2 := by
+  rw [← real_inner_self_eq_norm_sq, b.orthonormal.inner_sum a a Finset.univ]
+  simp only [conj_trivial, sq]
+
+/-- ‖Σᵢ cᵢ ⟨bᵢ, w⟩ bᵢ‖ ≤ M ‖w‖ when |cᵢ| ≤ M (Parseval). -/
+theorem norm_spectral_apply_le {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ F) (c : ι → ℝ) {M : ℝ}
+    (hM0 : 0 ≤ M) (hM : ∀ i, |c i| ≤ M) (w : F) :
+    ‖∑ i, c i • (inner ℝ (b i) w • b i)‖ ≤ M * ‖w‖ := by
+  have hw : ‖w‖ ^ 2 = ∑ i, inner ℝ (b i) w ^ 2 := by
+    conv_lhs => rw [← b.sum_repr' w]
+    exact norm_sq_orthonormalBasis_sum b _
+  have key : ‖∑ i, c i • (inner ℝ (b i) w • b i)‖ ^ 2 ≤ (M * ‖w‖) ^ 2 := by
+    simp only [smul_smul]
+    rw [norm_sq_orthonormalBasis_sum, mul_pow, hw, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    rw [mul_pow]
+    have hci : c i ^ 2 ≤ M ^ 2 := by nlinarith [abs_nonneg (c i), sq_abs (c i), hM i]
+    exact mul_le_mul_of_nonneg_right hci (sq_nonneg _)
+  nlinarith [norm_nonneg (∑ i, c i • (inner ℝ (b i) w • b i)), mul_nonneg hM0 (norm_nonneg w)]
+
+section StationaryOperatorNorm
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {T : E →ₗ[ℝ] E} (hT : ∀ u v : E, inner ℝ (T u) v = -inner ℝ u (T v))
+
+omit [FiniteDimensional ℝ E] in
+theorem norm_sq_rotBlock_le {T : E →ₗ[ℝ] E} {K : ℝ} (hK : ∀ u : E, ‖T u‖ ≤ K * ‖u‖)
+    (w : OneFormVal E) : ‖rotBlock T w‖ ^ 2 ≤ K ^ 2 * ‖w‖ ^ 2 := by
+  have hsq : ∀ u : E, ‖T u‖ ^ 2 ≤ K ^ 2 * ‖u‖ ^ 2 := fun u => by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hK u) 2
+  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two, Fin.sum_univ_two,
+    rotBlock_apply_zero, rotBlock_apply_one, norm_neg]
+  linarith [hsq (w 0), hsq (w 1)]
+
+/-- Every eigenvalue of Rot(X) is bounded by any operator bound K of X. -/
+theorem abs_rotEigVal_le {K : ℝ} (hK0 : 0 ≤ K) (hK : ∀ u : E, ‖T u‖ ≤ K * ‖u‖)
+    (i : Fin (Module.finrank ℝ (OneFormVal E))) : |rotEigVal T hT i| ≤ K := by
+  have h1 : ‖rotEigBasis T hT i‖ = 1 := (rotEigBasis T hT).orthonormal.1 i
+  have h2 := norm_sq_rotBlock_le hK (rotEigBasis T hT i)
+  rw [rotBlock_rotEigBasis hT i] at h2
+  simp only [norm_smul, h1, mul_one, one_pow, Real.norm_eq_abs] at h2
+  nlinarith [abs_nonneg (rotEigVal T hT i)]
+
+/-- Real stationary form of (L5464): ‖𝔰_X^F(t, x) w‖ ≤ e^{2Kt} p(t, x) ‖w‖. -/
+theorem norm_stationaryMehlerF_apply_le {t : ℝ} (ht : 0 < t) (x : Fin 2 → ℝ)
+    (w : OneFormVal E) {K : ℝ} (hK0 : 0 ≤ K) (hK : ∀ u : E, ‖T u‖ ≤ K * ‖u‖) :
+    ‖stationaryMehlerF T hT t x w‖ ≤ Real.exp (2 * K * t) * mehlerKernel 0 t x * ‖w‖ := by
+  rw [stationaryMehlerF_apply]
+  refine norm_spectral_apply_le (rotEigBasis T hT) _
+    (mul_pos (Real.exp_pos _) (mehlerKernel_pos 0 ht x)).le (fun i => ?_) w
+  refine (abs_exp_mul_mehlerKernel_le _ ht x).trans
+    (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_) (mehlerKernel_pos 0 ht x).le)
+  exact mul_le_mul_of_nonneg_right (by linarith [abs_rotEigVal_le hT hK0 hK i]) ht.le
+
+/-- Operator-norm form, with K = ‖X‖_op. -/
+theorem norm_stationaryMehlerF_le {t : ℝ} (ht : 0 < t) (x : Fin 2 → ℝ) :
+    ‖stationaryMehlerF T hT t x‖ ≤
+      Real.exp (2 * ‖LinearMap.toContinuousLinearMap T‖ * t) * mehlerKernel 0 t x :=
+  ContinuousLinearMap.opNorm_le_bound _ (mul_pos (Real.exp_pos _) (mehlerKernel_pos 0 ht x)).le
+    fun w => norm_stationaryMehlerF_apply_le hT ht x w (norm_nonneg _)
+      fun u => (LinearMap.toContinuousLinearMap T).le_opNorm u
+
+end StationaryOperatorNorm
 
 end YangMillsGlobal
 
