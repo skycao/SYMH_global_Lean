@@ -262,7 +262,8 @@ private theorem continuousOn_iSup_norm_of_slab
   funext r
   exact (ContinuousMap.norm_eq_iSup_norm (H.curry r)).symm
 
-private theorem norm_curvatureHeatPotential_bracket_le (S : YMHSetting n 𝔨 V)
+/-- The bracket potential is controlled by the independent curvature component. -/
+theorem norm_curvatureHeatPotential_bracket_le (S : YMHSetting n 𝔨 V)
     (A : Torus2 → OneFormVal 𝔨) (x : Torus2) :
     ‖curvatureHeatPotential S S.bracket A x‖ ≤
       2 * ‖S.bracket.toContinuousBilinearMap‖ * ‖curvature S A x 0 1‖ := by
