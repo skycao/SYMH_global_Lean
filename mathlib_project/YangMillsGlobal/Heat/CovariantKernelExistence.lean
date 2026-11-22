@@ -8,6 +8,7 @@ import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Heat.PositiveTimeEvolutionKernelSmooth
 import YangMillsGlobal.Heat.PositiveTimeClassical
+import YangMillsGlobal.YMFlow.Bracket
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 
@@ -237,6 +238,65 @@ private theorem exists_isFundamentalSolOn_ordinaryHeatOperator
   exact ⟨K, isFundamentalSolOn_congr_generator hK
     (fun t _ f _ x => torusDivergenceHeatOperator_corrected D d t f x)⟩
 
+/-- A smooth background gives a scalar covariant heat kernel for every finite-dimensional
+skew action. Uniqueness holds on the positive-lag domain. -/
+theorem exists_isCovHeatKernel_and_unique_on_of_smooth_skewAction
+    {𝔤 E : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
+    [FiniteDimensional ℝ 𝔤] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hB : ContDiffOn ℝ ∞ (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Ioc 0 T ×ˢ univ)) :
+    (∃ p, IsCovHeatKernel act T B p) ∧
+      ∀ p p', IsCovHeatKernel act T B p → IsCovHeatKernel act T B p' →
+        ∀ (s : ℝ) (y : Torus2) (t : ℝ) (x : Torus2), 0 < s → s < t → t ≤ T →
+          p s y t x = p' s y t x := by
+  let A : 𝔤 →L[ℝ] E →L[ℝ] E := act.toContinuousBilinearMap
+  let D (j : Fin 2) (t : ℝ) := covLapFirstOrder A (B t) j
+  let d (t : ℝ) := covLapZerothOrder A (B t)
+  have hD (j : Fin 2) : ContDiffOn ℝ ∞ (fun p : TimeSpace => D j p.1 (torusProj p.2))
+      (Ioc 0 T ×ˢ univ) :=
+    contDiffOn_covLapFirstOrder_lift A hB j
+  have hd : ContDiffOn ℝ ∞ (fun p : TimeSpace => d p.1 (torusProj p.2)) (Ioc 0 T ×ˢ univ) := by
+    apply contDiffOn_positive_of_closedSlabs
+    intro a ha hab
+    have hSlab := hB.mono (positiveSlab_subset ha (le_rfl (a := T)))
+    rw [contDiffOn_infty]
+    intro k
+    exact contDiffOn_covLapZerothOrder_lift A hab (m := (k : ℕ∞ω))
+      (by simpa only [Nat.cast_succ] using (contDiffOn_infty.mp hSlab) k.succ)
+  obtain ⟨p, hp⟩ := exists_isFundamentalSolOn_ordinaryHeatOperator D d hD hd
+  refine ⟨⟨p, ?_⟩, ?_⟩
+  · change IsFundamentalSolOn (fun t => covLap act (B t)) T p
+    apply isFundamentalSolOn_congr_generator hp
+    intro t ht f hf x
+    have hSlice := contDiff_torusLift_slice (f := B) hB ht
+    have hA : (ContinuousLinearMap.coeLM ℝ).comp A.toLinearMap = act := by
+      ext X Y
+      exact act.toContinuousBilinearMap_apply X Y
+    simpa only [ordinaryHeatOperator, D, d, hA] using
+      (covLap_eq_sum_torusPartial_add A (hSlice.of_le (by simp)) hf x).symm
+  · intro p p' hp hp' s y t x hs hst ht
+    apply IsFundamentalSolOn.eqOn_of_classical_unique hp hp' _ s y t x hs hst ht
+    intro r hr u v hu hv h0 z hz
+    exact eqOn_isClassicalSolOn_covLap act hskew hr.2
+      (hB.mono (positiveSlab_subset hr.1 le_rfl)) hu hv h0 ⟨hz.1.le, hz.2⟩
+
+/-- The positive-time adjoint-action heat kernel needed for the connection block of the
+dyadic local theory. -/
+theorem exists_isCovHeatKernel_bracket_and_unique_on
+    {n : ℕ} {𝔤 V : Type*}
+    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    (S : YMHSetting n 𝔤 V) {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Ioc 0 T) B) :
+    (∃ p, IsCovHeatKernel S.bracket T B p) ∧
+      ∀ p p', IsCovHeatKernel S.bracket T B p → IsCovHeatKernel S.bracket T B p' →
+        ∀ (s : ℝ) (y : Torus2) (t : ℝ) (x : Torus2), 0 < s → s < t → t ≤ T →
+          p s y t x = p' s y t x :=
+  exists_isCovHeatKernel_and_unique_on_of_smooth_skewAction S.bracket S.inner_bracket_left hB.1
+
 section Covariant
 
 variable {n : ℕ} {𝔤 V : Type*}
@@ -251,31 +311,9 @@ theorem existsUnique_isCovHeatKernel_of_liftedEvolution (S : YMHSetting n 𝔤 V
       ∀ p p', IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p →
         IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p' →
         ∀ (s : ℝ) (y : Torus2) (t : ℝ) (x : Torus2), 0 < s → s < t → t ≤ T →
-          p s y t x = p' s y t x := by
-  let act : 𝔤 →L[ℝ] V →L[ℝ] V := S.ρStar.toContinuousLinearMap
-  let D (j : Fin 2) (t : ℝ) := covLapFirstOrder act (B t) j
-  let d (t : ℝ) := covLapZerothOrder act (B t)
-  have hD (j : Fin 2) : ContDiffOn ℝ ∞ (fun p : TimeSpace => D j p.1 (torusProj p.2))
-      (Ioc 0 T ×ˢ univ) :=
-    contDiffOn_covLapFirstOrder_lift act hB.1 j
-  have hd : ContDiffOn ℝ ∞ (fun p : TimeSpace => d p.1 (torusProj p.2)) (Ioc 0 T ×ˢ univ) := by
-    apply contDiffOn_positive_of_closedSlabs
-    intro a ha hab
-    have hSlab := hB.1.mono (positiveSlab_subset ha (le_rfl (a := T)))
-    rw [contDiffOn_infty]
-    intro k
-    exact contDiffOn_covLapZerothOrder_lift act hab (m := (k : ℕ∞ω))
-      (by simpa only [Nat.cast_succ] using (contDiffOn_infty.mp hSlab) k.succ)
-  obtain ⟨p, hp⟩ := exists_isFundamentalSolOn_ordinaryHeatOperator D d hD hd
-  refine ⟨⟨p, ?_⟩, isCovHeatKernel_unique_on S hB⟩
-  change IsFundamentalSolOn
-    (fun t => covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B t)) T p
-  apply isFundamentalSolOn_congr_generator hp
-  intro t ht f hf x
-  have hSlice := contDiff_torusLift_slice (f := B) hB.1 ht
-  have hAct : act.toLinearMap = S.ρStar := rfl
-  simpa only [ordinaryHeatOperator, D, d, hAct] using
-    (covLap_eq_sum_torusPartial_add act (hSlice.of_le (by simp)) hf x).symm
+          p s y t x = p' s y t x :=
+  exists_isCovHeatKernel_and_unique_on_of_smooth_skewAction
+    ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) S.inner_rhoStar_left hB.1
 
 /-- Existence and uniqueness of the curvature-coupled heat kernel on the
 paper's one-form carrier, with the curvature term in its generator. -/
