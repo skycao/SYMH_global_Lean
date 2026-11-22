@@ -13,6 +13,7 @@ public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 public import YangMillsGlobal.YMFlow.RoughComparison
 
 import Mathlib.Analysis.InnerProductSpace.Adjoint
+import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
@@ -32,6 +33,8 @@ import YangMillsGlobal.YMFlow.TorusCalculus
 
 Internal helpers for #107, covering the energy remark, rotation and the forcing bound in
 `Yang-Mills_Global.tex` L12462–12478 and L12492–12508.
+The duality reduction of `le:curl_square_expectation_smoothB` (L12481–12486) takes a dense test
+class as an argument.
 -/
 
 public section
@@ -981,5 +984,183 @@ theorem integral_sum_norm_sq_le_finrank_mul_of_dense {α : Type*}
         (integral_congr_ae ((hrow j).fun_comp (fun w => ‖w‖ ^ 2))).symm.trans (hnorm (row j)).symm
     _ ≤ ∑ _j : Fin (Module.finrank ℝ Z), M := Finset.sum_le_sum fun j _ => hrow_bound j
     _ = _ := by simp
+
+/-! ## The duality reduction (L12481–12486) -/
+
+open scoped BoundedContinuousFunction
+
+/-- Internal (L12481–12484, `le:curl_square_expectation_smoothB`, density step of the duality
+characterisation). On a metrizable Borel space with a finite measure `μ`, the `L²(μ; Y)` classes
+with a bounded continuous representative are dense, in the form taken by
+`integral_sum_norm_sq_le_finrank_mul_of_dense`. Restatement of
+`BoundedContinuousFunction.toLp_denseRange` (`μ` is weakly regular, being finite on a
+pseudo-metrizable space) via `BoundedContinuousFunction.coeFn_toLp`. -/
+theorem dense_boundedContinuous_Lp_two {α : Type*} [TopologicalSpace α]
+    [TopologicalSpace.MetrizableSpace α] [MeasurableSpace α] [BorelSpace α]
+    (μ : Measure α) [IsFiniteMeasure μ]
+    (Y : Type*) [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y] :
+    Dense {f : Lp Y 2 μ |
+      ∃ h ∈ range (fun g : α →ᵇ Y => (g : α → Y)), (f : α → Y) =ᵐ[μ] h} := by
+  refine (BoundedContinuousFunction.toLp_denseRange (α := α) Y μ ℝ
+    (p := 2) ENNReal.ofNat_ne_top).mono ?_
+  rintro _ ⟨g, rfl⟩
+  exact ⟨g, mem_range_self g, BoundedContinuousFunction.coeFn_toLp 2 μ ℝ g⟩
+
+/-- Internal (L12481–12484, `le:curl_square_expectation_smoothB`, the slab `(a, σ] × 𝕋²` has
+finite measure). `vol((a, σ] × 𝕋²) = (σ − a)⁺ (2π)²` by `Measure.prod_prod`. Needed to apply
+`dense_boundedContinuous_Lp_two` (or any density argument by uniform approximation) on the
+slab. -/
+theorem isFiniteMeasure_restrict_fst_preimage_Ioc (a σ : ℝ) :
+    IsFiniteMeasure ((volume : Measure (ℝ × Torus2)).restrict (Prod.fst ⁻¹' Ioc a σ)) := by
+  have hslab : (Prod.fst ⁻¹' Ioc a σ : Set (ℝ × Torus2)) =
+      Ioc a σ ×ˢ (univ : Set Torus2) := by ext z; simp
+  rw [isFiniteMeasure_restrict, hslab, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioc]
+  exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
+
+/-- Internal (L12481–12484, `le:curl_square_expectation_smoothB`, columns from rows). If the
+frozen-basis rows `cylindricalKernelRowOn K j r t` are in `L²(volume)`, then for every
+continuous linear `Λ : Y → Z` and `v` the column `(s, y) ↦ Λ (K(s, y) v)` is in `L²` of the slab
+`(r, t] × 𝕋²`. The rows are the adjoint rows `K(s, y)^* b_j` (`cylindricalKernelRow_eq_adjoint`,
+`b` the standard basis), so `K(s, y) v = Σ_j ⟨row_j(s, y), v⟩ b_j`;
+`memLp_indicator_iff_restrict` passes to the slab. -/
+theorem memLp_restrict_apply_of_cylindricalKernelRowOn {Y : Type*} [NormedAddCommGroup Y]
+    [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y] {K : ℝ → Torus2 → Y →L[ℝ] Y} {r t : ℝ}
+    (hF : ∀ j, MemLp (cylindricalKernelRowOn K j r t) 2 volume)
+    {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    (Λ : Y →L[ℝ] Z) (v : Y) :
+    MemLp (fun z : ℝ × Torus2 => Λ (K z.1 z.2 v)) 2
+      ((volume : Measure (ℝ × Torus2)).restrict (Prod.fst ⁻¹' Ioc r t)) := by
+  let S : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc r t
+  let μ := (volume : Measure (ℝ × Torus2)).restrict S
+  let b := stdOrthonormalBasis ℝ Y
+  have hS : MeasurableSet S := measurableSet_Ioc.preimage measurable_fst
+  have hrow (j : Fin (Module.finrank ℝ Y)) :
+      MemLp (fun z : ℝ × Torus2 => (K z.1 z.2).adjoint (b j)) 2 μ := by
+    rw [show (fun z : ℝ × Torus2 => (K z.1 z.2).adjoint (b j)) = cylindricalKernelRow K j
+      from funext fun z => (cylindricalKernelRow_eq_adjoint K j z).symm]
+    exact (memLp_indicator_iff_restrict hS.nullMeasurableSet).1 (hF j)
+  have hterm (j : Fin (Module.finrank ℝ Y)) :
+      MemLp (fun z : ℝ × Torus2 => inner ℝ ((K z.1 z.2).adjoint (b j)) v • Λ (b j)) 2 μ := by
+    let scale := (ContinuousLinearMap.id ℝ ℝ).smulRight (Λ (b j))
+    simpa only [scale, Function.comp_def, ContinuousLinearMap.smulRight_apply,
+      ContinuousLinearMap.id_apply, innerSL_apply_apply, real_inner_comm v] using
+      scale.comp_memLp' ((innerSL ℝ v).comp_memLp' (hrow j))
+  have hcolumn : (fun z : ℝ × Torus2 => Λ (K z.1 z.2 v)) =
+      fun z => ∑ j, inner ℝ ((K z.1 z.2).adjoint (b j)) v • Λ (b j) := by
+    funext z
+    simp only [ContinuousLinearMap.adjoint_inner_left, ← map_smul, ← map_sum, b.sum_repr']
+  rw [hcolumn]
+  exact memLp_finsetSum Finset.univ fun j _ => hterm j
+
+section DualityGaussian
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+  {Ω : Type*} [mΩ : MeasurableSpace Ω]
+  {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W : Ω → ℝ → TestDual Y}
+  [IsProbabilityMeasure P]
+
+/-- Internal (L12481–12484, `le:curl_square_expectation_smoothB`, duality bound for the vector
+integral). For the vector integral `I` assembled from rows representing `K` on `(r, t]`, a
+continuous linear `Λ : Y → Z` and a class `D` of functions square-integrable on the slab
+`(r, t] × 𝕋²` and dense in its `L²`: if `‖∫∫_{(r,t] × 𝕋²} Λ (K(s, y) h(s, y))‖² ≤ M ∫∫ ‖h‖²`
+for every `h ∈ D` and `0 ≤ M`, then `‖Λ I‖²` is integrable and `E‖Λ I‖² ≤ dim Z · M`.
+`IsCylindricalWiener.integral_sq_norm_clm_kernelVectorIntegral` turns the left side into the
+Hilbert–Schmidt integral of `Λ ∘ K`, then `integral_sum_norm_sq_le_finrank_mul_of_dense` with
+columns from `memLp_restrict_apply_of_cylindricalKernelRowOn`. -/
+theorem IsCylindricalWiener.integral_sq_norm_clm_kernelVectorIntegral_le_finrank_mul
+    (hW : IsCylindricalWiener 𝓕 P W) (K : ℝ → Torus2 → Y →L[ℝ] Y) (r t : ℝ)
+    (F : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
+    (hF : ∀ i, (F i : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn K i r t)
+    {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    (Λ : Y →L[ℝ] Z) {D : Set (ℝ × Torus2 → Y)}
+    (hD : ∀ h ∈ D, MemLp h 2 ((volume : Measure (ℝ × Torus2)).restrict (Prod.fst ⁻¹' Ioc r t)))
+    (hDense : Dense {f : Lp Y 2 ((volume : Measure (ℝ × Torus2)).restrict
+        (Prod.fst ⁻¹' Ioc r t)) | ∃ h ∈ D,
+      (f : ℝ × Torus2 → Y) =ᵐ[(volume : Measure (ℝ × Torus2)).restrict
+        (Prod.fst ⁻¹' Ioc r t)] h})
+    {M : ℝ} (hM₀ : 0 ≤ M)
+    (hM : ∀ h ∈ D,
+      ‖∫ z in Prod.fst ⁻¹' Ioc r t, Λ (K z.1 z.2 (h z))‖ ^ 2 ≤
+        M * ∫ z in Prod.fst ⁻¹' Ioc r t, ‖h z‖ ^ 2) :
+    Integrable (fun ω => ‖Λ (hW.cylindricalVectorIntegral F ω)‖ ^ 2) P ∧
+      (∫ ω, ‖Λ (hW.cylindricalVectorIntegral F ω)‖ ^ 2 ∂P) ≤ Module.finrank ℝ Z * M := by
+  have hLp := Λ.comp_memLp' (hW.memLp_cylindricalVectorIntegral F)
+  refine ⟨(memLp_two_iff_integrable_sq_norm hLp.aestronglyMeasurable).1 hLp, ?_⟩
+  rw [hW.integral_sq_norm_clm_kernelVectorIntegral K r t F hF Λ (stdOrthonormalBasis ℝ Y)]
+  have hrow (i : Fin (Module.finrank ℝ Y)) :
+      MemLp (cylindricalKernelRowOn K i r t) 2 volume :=
+    MemLp.ae_eq (hF i) (Lp.memLp (F i : Lp Y 2 (volume : Measure (ℝ × Torus2))))
+  exact integral_sum_norm_sq_le_finrank_mul_of_dense
+    (K := fun z : ℝ × Torus2 => Λ.comp (K z.1 z.2))
+    (memLp_restrict_apply_of_cylindricalKernelRowOn hrow Λ) hD hDense hM₀ hM
+    (stdOrthonormalBasis ℝ Y)
+
+/-- Internal (L12481–12486, `le:curl_square_expectation_smoothB`, duality bound for the field;
+Q1, Q4). If the frozen pathwise integrals `∫_r^T K ξ` converge a.s. as `r ↓ a` to `L`
+(rows square-integrable on `(a, T]`, kernel smooth on the tails `[r, T]`, `r > a`), `D` is a
+class of functions square-integrable on the slab `(a, T] × 𝕋²` and dense in its `L²`, and
+`‖∫∫_{(a,T] × 𝕋²} Λ (K(s, y) h(s, y))‖² ≤ M ∫∫_{(a,T] × 𝕋²} ‖h‖²` for every `h ∈ D` with
+`0 ≤ M`, then `‖Λ L‖²` is integrable and `E‖Λ L‖² ≤ dim Z · M`. In the source `T = σ`,
+`Λ = PiLp.proj 0` (the curl component of the W3-A kernel, `Z = 𝔤`), `∫∫ Λ K h = curl_B u_h(t, x)`,
+giving `E|curl(…)(t, x)|² ≤ dim 𝔤 · sup_{‖h‖ ≤ 1} |curl u_h|²`.
+`ae_eq_vectorIntegralFrom_of_pathwise_tendsto`, then
+`IsCylindricalWiener.integral_sq_norm_clm_kernelVectorIntegral_le_finrank_mul` with the rows
+`cylindricalKernelInputFrom`. -/
+theorem IsCylindricalWiener.integral_sq_norm_clm_le_finrank_mul_of_pathwise_tendsto_from
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ} {T : ℝ≥0}
+    (ha : 0 ≤ a) (haT : a < (T : ℝ)) (hSmooth : KernelSmoothOnTailsFrom K a T)
+    (hF : ∀ j : Fin (Module.finrank ℝ Y), MemLp (cylindricalKernelRowOn K j a T) 2 volume)
+    {L : Ω → Y}
+    (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r T) (𝓝[>] a) (𝓝 (L ω)))
+    {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    (Λ : Y →L[ℝ] Z) {D : Set (ℝ × Torus2 → Y)}
+    (hD : ∀ h ∈ D, MemLp h 2
+      ((volume : Measure (ℝ × Torus2)).restrict (Prod.fst ⁻¹' Ioc a (T : ℝ))))
+    (hDense : Dense {f : Lp Y 2 ((volume : Measure (ℝ × Torus2)).restrict
+        (Prod.fst ⁻¹' Ioc a (T : ℝ))) | ∃ h ∈ D,
+      (f : ℝ × Torus2 → Y) =ᵐ[(volume : Measure (ℝ × Torus2)).restrict
+        (Prod.fst ⁻¹' Ioc a (T : ℝ))] h})
+    {M : ℝ} (hM₀ : 0 ≤ M)
+    (hM : ∀ h ∈ D,
+      ‖∫ z in Prod.fst ⁻¹' Ioc a (T : ℝ), Λ (K z.1 z.2 (h z))‖ ^ 2 ≤
+        M * ∫ z in Prod.fst ⁻¹' Ioc a (T : ℝ), ‖h z‖ ^ 2) :
+    Integrable (fun ω => ‖Λ (L ω)‖ ^ 2) P ∧
+      (∫ ω, ‖Λ (L ω)‖ ^ 2 ∂P) ≤ Module.finrank ℝ Z * M := by
+  have hpath := (hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto ha haT hSmooth hF hL).fun_comp
+    (fun y => ‖Λ y‖ ^ 2)
+  obtain ⟨hint, hbound⟩ := hW.integral_sq_norm_clm_kernelVectorIntegral_le_finrank_mul K a T
+    (fun j => cylindricalKernelInputFrom ha haT hSmooth (hF j))
+    (fun j => (hF j).coeFn_toLp) Λ hD hDense hM₀ hM
+  exact ⟨hint.congr hpath.symm, (integral_congr_ae hpath).le.trans hbound⟩
+
+/-- Internal (L12481–12486, `le:curl_square_expectation_smoothB`, duality bound for the field
+tested on bounded continuous functions; Q1, Q4). The previous lemma with `D` the bounded
+continuous functions on `ℝ × 𝕋²` (in `L²` of the slab by `memLp_top.mono_exponent`, dense by
+`dense_boundedContinuous_Lp_two` and `isFiniteMeasure_restrict_fst_preimage_Ioc`). -/
+theorem IsCylindricalWiener.integral_sq_norm_clm_le_finrank_mul_from_of_boundedContinuous
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ} {T : ℝ≥0}
+    (ha : 0 ≤ a) (haT : a < (T : ℝ)) (hSmooth : KernelSmoothOnTailsFrom K a T)
+    (hF : ∀ j : Fin (Module.finrank ℝ Y), MemLp (cylindricalKernelRowOn K j a T) 2 volume)
+    {L : Ω → Y}
+    (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r T) (𝓝[>] a) (𝓝 (L ω)))
+    {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    (Λ : Y →L[ℝ] Z) {M : ℝ} (hM₀ : 0 ≤ M)
+    (hM : ∀ h : ℝ × Torus2 →ᵇ Y,
+      ‖∫ z in Prod.fst ⁻¹' Ioc a (T : ℝ), Λ (K z.1 z.2 (h z))‖ ^ 2 ≤
+        M * ∫ z in Prod.fst ⁻¹' Ioc a (T : ℝ), ‖h z‖ ^ 2) :
+    Integrable (fun ω => ‖Λ (L ω)‖ ^ 2) P ∧
+      (∫ ω, ‖Λ (L ω)‖ ^ 2 ∂P) ≤ Module.finrank ℝ Z * M := by
+  let μ := (volume : Measure (ℝ × Torus2)).restrict (Prod.fst ⁻¹' Ioc a (T : ℝ))
+  let : IsFiniteMeasure μ := isFiniteMeasure_restrict_fst_preimage_Ioc a T
+  refine hW.integral_sq_norm_clm_le_finrank_mul_of_pathwise_tendsto_from
+    ha haT hSmooth hF hL Λ (D := range (fun g : ℝ × Torus2 →ᵇ Y => (g : ℝ × Torus2 → Y)))
+    ?_ (dense_boundedContinuous_Lp_two μ Y) hM₀ ?_
+  · rintro _ ⟨h, rfl⟩
+    exact (h.memLp_top (μ := μ)).mono_exponent le_top
+  · rintro _ ⟨h, rfl⟩
+    exact hM h
+
+end DualityGaussian
 
 end YangMillsGlobal
