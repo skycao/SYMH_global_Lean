@@ -414,10 +414,10 @@ variable {n : ℕ} {𝔤 V : Type*}
 local notation "E" => OneFormVal 𝔤
 local notation "End" => (E →L[ℝ] E)
 
-noncomputable local instance : NormedAddCommGroup End :=
+noncomputable local instance roughSecondJetWindowEndomorphismNorm : NormedAddCommGroup End :=
   ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
 
-noncomputable local instance : NormedSpace ℝ End :=
+noncomputable local instance roughSecondJetWindowEndomorphismNormedSpace : NormedSpace ℝ End :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
 private theorem rpow_mul_le_unweight {s a z M : ℝ} (hs : 0 < s)
@@ -567,7 +567,8 @@ section RestartEstimate
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-noncomputable local instance : NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+noncomputable local instance roughSecondJetRestartSpace :
+    NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
 
 /-- A known restarted first-jet path with value forcing bounded by the jet
 has a quantitative terminal smoothing bound on a short slab. The smallness
@@ -1099,14 +1100,18 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 local notation "E" => OneFormVal 𝔤
 
-noncomputable local instance : NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
-noncomputable local instance : NormedAddCommGroup (E →L[ℝ] E) :=
+noncomputable local instance roughSecondJetTraceJetSpace :
+    NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+noncomputable local instance roughSecondJetTraceEndomorphismNorm : NormedAddCommGroup (E →L[ℝ] E) :=
   ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
-noncomputable local instance : NormedSpace ℝ (E →L[ℝ] E) :=
+noncomputable local instance roughSecondJetTraceEndomorphismNormedSpace :
+    NormedSpace ℝ (E →L[ℝ] E) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
-noncomputable local instance : NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] E) :=
+noncomputable local instance roughSecondJetTraceDirectionNorm :
+    NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] E) :=
   ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
-noncomputable local instance : NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] E) :=
+noncomputable local instance roughSecondJetTraceDirectionNormedSpace :
+    NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] E) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
 private theorem norm_torusFirstJetPartialCLM_le_of_weighted_value {κ s m : ℝ}
