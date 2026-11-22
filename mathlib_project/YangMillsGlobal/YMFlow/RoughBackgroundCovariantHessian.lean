@@ -3,6 +3,8 @@ module
 public import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
 
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Calculus.ParametricIntegral
+import YangMillsGlobal.Analysis.TorusC1
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Prod
 import YangMillsGlobal.Heat.CovariantGradientLocalization
@@ -288,10 +290,80 @@ private theorem integral_restrict_early_prod {W : Type*} [NormedAddCommGroup W] 
     (t : ℝ) (g : ℝ → C(Torus2, OneFormVal E)) (x : Torus2) : OneFormVal E :=
   ∫ s in 0..(t / 2), ∫ y, q s y t x (g s y)
 
-/-- Both terminal covariant spatial derivatives commute with the genuine
-early Duhamel integral. The resulting Hessian obeys the initial-slab
-curvature estimate. -/
-theorem exists_earlyCovariantCurvatureDuhamel_hessian :
+/-- A family with integrably bounded values and terminal covariant derivatives,
+each member `C¹` on the lift, has a `C¹` parameter integral on the lift. -/
+private theorem contDiff_integral_of_covD_dominated {P : Type*} [MeasurableSpace P]
+    {μ : Measure P} (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {A : Torus2 → OneFormVal 𝔤} (hA : Continuous A)
+    (F : P → Torus2 → E) (f d : P → ℝ) (hf : Integrable f μ) (hd : Integrable d μ)
+    (hF : ∀ x, Integrable (fun p => F p x) μ)
+    (hD : ∀ j x, Integrable (fun p => covD act A j (F p) x) μ)
+    (hBounds : ∀ᵐ p ∂μ, ∀ j x, ‖F p x‖ ≤ f p ∧ ‖covD act A j (F p) x‖ ≤ d p)
+    (hC1 : ∀ᵐ p ∂μ, ContDiff ℝ 1 (F p ∘ torusProj)) :
+    ContDiff ℝ 1 ((fun y => ∫ p, F p y ∂μ) ∘ torusProj) := by
+  let Aop (j : Fin 2) : C(Torus2, E →L[ℝ] E) :=
+    ⟨fun y => act.toContinuousBilinearMap (A y j),
+      act.toContinuousBilinearMap.continuous.comp
+        ((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).continuous.comp hA)⟩
+  have hAop (j : Fin 2) (y : Torus2) (w : E) : Aop j y w = act (A y j) w :=
+    act.toContinuousBilinearMap_apply _ _
+  have hPartial (j : Fin 2) (y : Torus2) (p : P) :
+      torusPartial j (F p) y = covD act A j (F p) y - Aop j y (F p y) := by
+    rw [covD, hAop, add_sub_cancel_right]
+  let v (j : Fin 2) (ξ : Fin 2 → ℝ) (p : P) : E :=
+    covD act A j (F p) (torusProj ξ) - Aop j (torusProj ξ) (F p (torusProj ξ))
+  let proj (j : Fin 2) : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj j
+  let pack (j : Fin 2) : E →L[ℝ] ((Fin 2 → ℝ) →L[ℝ] E) :=
+    ContinuousLinearMap.smulRightL ℝ (Fin 2 → ℝ) E (proj j)
+  have hPack (j : Fin 2) (z : E) : pack j z = (proj j).smulRight z := rfl
+  let F' (ξ : Fin 2 → ℝ) (p : P) : (Fin 2 → ℝ) →L[ℝ] E :=
+    ∑ j : Fin 2, pack j (v j ξ p)
+  let c (j : Fin 2) : ℝ := ‖proj j‖
+  let bound (p : P) : ℝ := ∑ j : Fin 2, c j * (d p + ‖Aop j‖ * f p)
+  have hbound : Integrable bound μ := by
+    exact integrable_finsetSum Finset.univ (f := fun j p => c j * (d p + ‖Aop j‖ * f p))
+      fun j _ => (hd.add (hf.const_mul ‖Aop j‖)).const_mul (c j)
+  have hF'I (ξ : Fin 2 → ℝ) : Integrable (F' ξ) μ := by
+    exact integrable_finsetSum Finset.univ (f := fun j p => pack j (v j ξ p)) fun j _ =>
+      (pack j).integrable_comp
+        ((hD j (torusProj ξ)).sub ((Aop j (torusProj ξ)).integrable_comp (hF (torusProj ξ))))
+  have hF'eq : ∀ᵐ p ∂μ, ∀ ξ, fderiv ℝ (F p ∘ torusProj) ξ = F' ξ p := by
+    filter_upwards [hC1] with p hp ξ
+    rw [← torusSpatialDerivative_torusProj ((hp.differentiable (by simp)) ξ)]
+    simp only [torusSpatialDerivative, hPartial, F', hPack, proj, v]
+  have hBd : ∀ᵐ p ∂μ, ∀ ξ, ‖F' ξ p‖ ≤ bound p := by
+    filter_upwards [hBounds] with p hp ξ
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+    rw [hPack, ContinuousLinearMap.norm_smulRight_apply]
+    exact mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans (add_le_add (hp j _).2
+      (((Aop j (torusProj ξ)).le_opNorm _).trans
+        (mul_le_mul ((Aop j).norm_coe_le_norm _) (hp j _).1
+          (norm_nonneg (F p (torusProj ξ))) (norm_nonneg (Aop j))))))
+      (norm_nonneg (proj j))
+  have hDiff : ∀ᵐ p ∂μ, ∀ η ∈ (univ : Set (Fin 2 → ℝ)),
+      HasFDerivAt (fun ζ => F p (torusProj ζ)) (F' η p) η := by
+    filter_upwards [hC1, hF'eq] with p hp hq η _
+    rw [← hq η]
+    exact ((hp.differentiable (by simp)) η).hasFDerivAt
+  have hCont : ∀ᵐ p ∂μ, Continuous fun ξ => F' ξ p := by
+    filter_upwards [hC1, hF'eq] with p hp hq
+    exact (contDiff_one_iff_fderiv.mp hp).2.congr hq
+  have hDer (ξ : Fin 2 → ℝ) :
+      HasFDerivAt ((fun y => ∫ p, F p y ∂μ) ∘ torusProj) (∫ p, F' ξ p ∂μ) ξ :=
+    hasFDerivAt_integral_of_dominated_of_fderiv_le (μ := μ) (s := univ) (x₀ := ξ)
+      (F := fun η p => F p (torusProj η)) (F' := F') (bound := bound) univ_mem
+      (Eventually.of_forall fun η => (hF (torusProj η)).aestronglyMeasurable)
+      (hF (torusProj ξ)) (hF'I ξ).aestronglyMeasurable
+      (hBd.mono fun p hp η _ => hp η) hbound hDiff
+  rw [contDiff_one_iff_fderiv]
+  refine ⟨fun ξ => (hDer ξ).differentiableAt, ?_⟩
+  rw [show fderiv ℝ ((fun y => ∫ p, F p y ∂μ) ∘ torusProj) = fun ξ => ∫ p, F' ξ p ∂μ from
+    funext fun ξ => (hDer ξ).fderiv]
+  exact continuous_of_dominated (fun ξ => (hF'I ξ).aestronglyMeasurable)
+    (fun ξ => hBd.mono fun p hp => hp ξ) hbound hCont
+
+/-- The early Duhamel integral and its covariant gradient are spatially C¹.
+Both derivative identities and the Hessian bound use the same actual force and kernel. -/
+theorem exists_earlyCovariantCurvatureDuhamel_hessian_withRegularity :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E),
       (∀ X Y v, act (S.bracket X Y) v = act X (act Y v) - act Y (act X v)) →
       (∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w)) →
@@ -299,18 +371,21 @@ theorem exists_earlyCovariantCurvatureDuhamel_hessian :
       ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E},
       IsCovHeatKernelCurv S act T B q → 0 < t → t ≤ T → t ≤ 1 →
       ∀ (g : ℝ → C(Torus2, OneFormVal E)), ContinuousOn g (Ioo 0 t) →
-        IntervalIntegrable (fun s => ‖g s‖) volume 0 t → ∀ x : Torus2,
+        IntervalIntegrable (fun s => ‖g s‖) volume 0 t →
       let u := earlyCovariantCurvatureDuhamel q t g
-      covariantGradientOneForm act (B t) u x =
-        (∫ s in 0..(t / 2), covariantCurvatureHeatGradientIntegral act (B t) q s t (g s) x) ∧
-      covariantHessianOneForm act (B t) u x =
-        (∫ s in 0..(t / 2), covariantCurvatureHeatHessianIntegral act (B t) q s t (g s) x) ∧
-      t * ‖covariantHessianOneForm act (B t) u x‖ ≤
-        C * curvatureHeatHessianFactor S act B 0 t * ∫ s in 0..t, ‖g s‖ := by
+      ContDiff ℝ 1 (u ∘ torusProj) ∧
+      ContDiff ℝ 1 (covariantGradientOneForm act (B t) u ∘ torusProj) ∧
+      ∀ x : Torus2,
+        covariantGradientOneForm act (B t) u x =
+          (∫ s in 0..(t / 2), covariantCurvatureHeatGradientIntegral act (B t) q s t (g s) x) ∧
+        covariantHessianOneForm act (B t) u x =
+          (∫ s in 0..(t / 2), covariantCurvatureHeatHessianIntegral act (B t) q s t (g s) x) ∧
+        t * ‖covariantHessianOneForm act (B t) u x‖ ≤
+          C * curvatureHeatHessianFactor S act B 0 t * ∫ s in 0..t, ‖g s‖ := by
   obtain ⟨C, hC, hEarly⟩ := exists_covariantCurvatureHeatHessian_early_bound
     (𝔤 := 𝔤) (E := E) (V := V) (n := n)
   refine ⟨C, hC, ?_⟩
-  intro S act hAct hSkew t T B hB q hq ht htT ht₁ g hg hgi x u
+  intro S act hAct hSkew t T B hB q hq ht htT ht₁ g hg hgi u
   let P := ℝ × Torus2
   let I := Ioo (0 : ℝ) (t / 2)
   let μ : Measure P := ((volume : Measure ℝ).restrict I).prod (volume : Measure Torus2)
@@ -405,6 +480,41 @@ theorem exists_earlyCovariantCurvatureDuhamel_hessian :
         (π₀ i).contDiff.comp (hF₂ p hp)
       exact (contDiff_covD_comp_torusProj act (m := 1) (u := fun z => F p z i) hB₁
         (by simpa only [one_add_one_eq_two] using h) j).differentiable (by simp)
+  have hValueRegular : ContDiff ℝ 1 (u ∘ torusProj) := by
+    refine (contDiff_piLp 2).2 fun i => ?_
+    have h := contDiff_integral_of_covD_dominated act hBc (μ := μ) (fun p y => F p y i)
+      (b C₀) (b C₁) (hb C₀) (hb C₁) (fun y => (π₀ i).integrable_comp (hFI y))
+      (fun j y => (π₁ i j).integrable_comp (hJ₁I y))
+      (by
+        filter_upwards [hpI] with p hp j y
+        exact ⟨(PiLp.norm_apply_le (F p y) i).trans (hBd p hp y).1,
+          ((PiLp.norm_apply_le (J₁ p y i) j).trans
+            (PiLp.norm_apply_le (J₁ p y) i)).trans (hBd p hp y).2.1⟩)
+      (hpI.mono fun p hp => ((π₀ i).contDiff.comp (hF₂ p hp)).of_le (by norm_num))
+    convert h using 1
+    funext ξ
+    exact hU i (torusProj ξ)
+  have hGradientRegular : ContDiff ℝ 1 (covariantGradientOneForm act A u ∘ torusProj) := by
+    refine (contDiff_piLp 2).2 fun i => (contDiff_piLp 2).2 fun j => ?_
+    have h := contDiff_integral_of_covD_dominated act hBc (μ := μ) (fun p y => J₁ p y i j)
+      (b C₁) (b C₂) (hb C₁) (hb C₂) (fun y => (π₁ i j).integrable_comp (hJ₁I y))
+      (fun k y => (π₂ i j k).integrable_comp (hJ₂I y))
+      (by
+        filter_upwards [hpI] with p hp k y
+        exact ⟨((PiLp.norm_apply_le (J₁ p y i) j).trans
+            (PiLp.norm_apply_le (J₁ p y) i)).trans (hBd p hp y).2.1,
+          ((PiLp.norm_apply_le (J₂ p y i j) k).trans
+            ((PiLp.norm_apply_le (J₂ p y i) j).trans
+              (PiLp.norm_apply_le (J₂ p y) i))).trans (hBd p hp y).2.2⟩)
+      (hpI.mono fun p hp => by
+        have h2 : ContDiff ℝ 2 ((fun z => F p z i) ∘ torusProj) :=
+          (π₀ i).contDiff.comp (hF₂ p hp)
+        exact contDiff_covD_comp_torusProj act (m := 1) (u := fun z => F p z i) hB₁
+          (by simpa only [one_add_one_eq_two] using h2) j)
+    convert h using 1
+    funext ξ
+    exact hDer₁ i j (torusProj ξ)
+  refine ⟨hValueRegular, hGradientRegular, fun x => ?_⟩
   have hG : covariantGradientOneForm act A u x = ∫ p, J₁ p x ∂μ := by
     apply PiLp.ext
     intro i
@@ -427,6 +537,31 @@ theorem exists_earlyCovariantCurvatureDuhamel_hessian :
   refine ⟨hG.trans (integral_restrict_early_prod ht (fun p => J₁ p x) (hJ₁I x)), hH', ?_⟩
   rw [hH']
   exact (hEarly S act hAct hSkew hB hq ht htT ht₁ g hg hgi x).2
+
+/-- Both terminal covariant spatial derivatives commute with the genuine
+early Duhamel integral. The resulting Hessian obeys the initial-slab
+curvature estimate. -/
+theorem exists_earlyCovariantCurvatureDuhamel_hessian :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E),
+      (∀ X Y v, act (S.bracket X Y) v = act X (act Y v) - act Y (act X v)) →
+      (∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w)) →
+      ∀ {t T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T) B →
+      ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E},
+      IsCovHeatKernelCurv S act T B q → 0 < t → t ≤ T → t ≤ 1 →
+      ∀ (g : ℝ → C(Torus2, OneFormVal E)), ContinuousOn g (Ioo 0 t) →
+        IntervalIntegrable (fun s => ‖g s‖) volume 0 t → ∀ x : Torus2,
+      let u := earlyCovariantCurvatureDuhamel q t g
+      covariantGradientOneForm act (B t) u x =
+        (∫ s in 0..(t / 2), covariantCurvatureHeatGradientIntegral act (B t) q s t (g s) x) ∧
+      covariantHessianOneForm act (B t) u x =
+        (∫ s in 0..(t / 2), covariantCurvatureHeatHessianIntegral act (B t) q s t (g s) x) ∧
+      t * ‖covariantHessianOneForm act (B t) u x‖ ≤
+        C * curvatureHeatHessianFactor S act B 0 t * ∫ s in 0..t, ‖g s‖ := by
+  obtain ⟨C, hC, hE⟩ := exists_earlyCovariantCurvatureDuhamel_hessian_withRegularity
+    (n := n) (𝔤 := 𝔤) (E := E) (V := V)
+  refine ⟨C, hC, ?_⟩
+  intro S act hAct hSkew t T B hB q hq ht htT ht₁ g hg hgi x
+  exact (hE S act hAct hSkew hB hq ht htT ht₁ g hg hgi).2.2 x
 
 end Kernel
 
