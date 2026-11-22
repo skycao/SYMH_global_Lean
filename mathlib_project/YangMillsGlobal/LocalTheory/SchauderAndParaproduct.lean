@@ -2,9 +2,11 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Topology.Defs.Filter
 
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Data.Finset.Max
+import Mathlib.Topology.Order.OrderClosed
 
 /-! # Dyadic summation for Schauder and paraproduct estimates
 
@@ -15,6 +17,8 @@ Internal helpers for issue #105, from `Yang-Mills_Global.tex` §7.2–7.3
 public section
 
 open scoped BigOperators
+open Filter
+open scoped Topology
 
 namespace YangMillsGlobal
 
@@ -557,5 +561,335 @@ theorem sum_dyadic_high_high_le {α β γ ν η θ : ℝ} (hθ : 0 < θ) (hθ' :
     _ ≤ 2 * ∑ m ∈ s, ∑ n ∈ s, ordered m n := hsym
     _ ≤ 2 * (A * B * Nlo ^ p) := mul_le_mul_of_nonneg_left hordered (by norm_num)
     _ = _ := by ring
+
+/-- Internal (L8941–8953, proof of `local:lem-product-negative-regularity`): with `ε` small,
+under the printed conditions `α + β > 0` and `γ + ν - η < -1 + α - 2/r`
+(`local:lem-product-neg-c1`, L8925–8927; the others are not used here), the exponents of
+`K`, `M`, `N` in the block bound `K^{γ+ν-η+1-α+2/r+ε} M^{-ε} N^{-α-β+2ε}` are negative, so
+`sup_{K ≥ N_lo} ∑_{M,N ≥ N_lo} K^{γ+ν-η+1-α+2/r+ε} M^{-ε} N^{-α-β+2ε}
+  ≲ N_lo^{-2α-β+γ+ν-η+1+2/r+2ε}`
+(sum of the exponents, L8952): `K^a ≤ N_lo^a` and two dyadic tails. The restricted sums
+(`≪_θ`, `∼_θ`, `≫_θ`) follow by monotonicity in the index set. -/
+theorem eventually_sum_dyadic_product_negative_le {α β γ ν η r : ℝ} (hαβ : 0 < α + β)
+    (hγ : γ + ν - η < -1 + α - 2 / r) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ C : ℝ, 0 < C ∧ ∀ Nlo : ℝ, 1 ≤ Nlo → ∀ K : ℝ, Nlo ≤ K → ∀ L : ℕ,
+      (∑ m ∈ (Finset.range L).filter (fun m => Nlo ≤ (2 : ℝ) ^ m),
+        ∑ n ∈ (Finset.range L).filter (fun n => Nlo ≤ (2 : ℝ) ^ n),
+          (K ^ (γ + ν - η + 1 - α + 2 / r + ε) * ((2 : ℝ) ^ m) ^ (-ε) *
+            ((2 : ℝ) ^ n) ^ (-α - β + 2 * ε))) ≤
+        C * Nlo ^ (-2 * α - β + γ + ν - η + 1 + 2 / r + 2 * ε) := by
+  have hgap : (0 : ℝ) < -1 + α - 2 / r - (γ + ν - η) := sub_pos.mpr hγ
+  filter_upwards [eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := Set.Ioi 0),
+    (eventually_lt_nhds hgap).filter_mono nhdsWithin_le_nhds,
+    (eventually_lt_nhds (half_pos hαβ)).filter_mono nhdsWithin_le_nhds] with ε hε hsmall hhalf
+  have hεpos : 0 < ε := hε
+  let a := γ + ν - η + 1 - α + 2 / r + ε
+  let b := α + β - 2 * ε
+  have ha : a ≤ 0 := by dsimp [a]; linarith
+  have hb : 0 < b := by dsimp [b]; linarith
+  obtain ⟨A, hA, boundM⟩ := sum_dyadic_tail_rpow_neg_le hεpos
+  obtain ⟨B, hB, boundN⟩ := sum_dyadic_tail_rpow_neg_le hb
+  refine ⟨A * B, mul_pos hA hB, ?_⟩
+  intro Nlo hNlo K hK L
+  have hNlo' := zero_lt_one.trans_le hNlo
+  have hK' := hNlo'.trans_le hK
+  let d := fun m : ℕ => (2 : ℝ) ^ m
+  let s := (Finset.range L).filter (fun m => Nlo ≤ d m)
+  have hneg : -α - β + 2 * ε = -b := by dsimp [b]; ring
+  have hexp : a + -ε + -b = -2 * α - β + γ + ν - η + 1 + 2 / r + 2 * ε := by
+    dsimp [a, b]
+    ring
+  rw [hneg, ← hexp]
+  change (∑ m ∈ s, ∑ n ∈ s, K ^ a * d m ^ (-ε) * d n ^ (-b)) ≤ _
+  calc
+    _ = (K ^ a * (∑ m ∈ s, d m ^ (-ε))) * ∑ n ∈ s, d n ^ (-b) := by
+      calc
+        _ = ∑ m ∈ s, (K ^ a * d m ^ (-ε)) * (∑ n ∈ s, d n ^ (-b)) := by
+          simp only [Finset.mul_sum]
+        _ = _ := by rw [← Finset.sum_mul, ← Finset.mul_sum]
+    _ ≤ (Nlo ^ a * (A * Nlo ^ (-ε))) * (B * Nlo ^ (-b)) := by
+      have hKpow := Real.rpow_le_rpow_of_nonpos hNlo' hK ha
+      have hM := boundM Nlo hNlo' L
+      have hN := boundN Nlo hNlo' L
+      change (∑ m ∈ s, d m ^ (-ε)) ≤ A * Nlo ^ (-ε) at hM
+      change (∑ n ∈ s, d n ^ (-b)) ≤ B * Nlo ^ (-b) at hN
+      exact mul_le_mul (mul_le_mul hKpow hM (Finset.sum_nonneg (by intros; positivity))
+        (by positivity)) hN (Finset.sum_nonneg (by intros; positivity)) (by positivity)
+    _ = _ := by
+      rw [Real.rpow_add hNlo' (a + -ε) (-b), Real.rpow_add hNlo' a (-ε)]
+      ring
+
+/-- Internal (L9075–9098, `local:eq-high-high-p1` of `local:lem-high-high`): under the printed
+conditions `α < 0`, `γ + ν - η < 0`, `α + (1-θ)β > 1 + γ + ν - η` and `α + (1-θ)(β-1) > 0`
+(`local:eq-high-high-c1`, L9023–9028, with `0 < θ < 1`; `β > 0` follows, indeed `β > 1`),
+`sup_{K ≥ N_lo} ∑_{M ∼_θ N} (min(K, M) K^{γ+ν-η} M^{-α} N^{-β} + K^{γ+ν-η} M^{-α} N^{1-β})
+  ≲ N_lo^{1+γ+ν-η-α-(1-θ)β}`.
+With `e = α + (1-θ)β > 1 - θ > 0`: the sum in `N > M^{1-θ}` gives `M^{-(1-θ)β}`; for `M ≤ K`
+use `K^{γ+ν-η} ≤ M^{γ+ν-η}` and `1 + γ + ν - η - e < 0`, for `M > K` the tail gives
+`K^{1+γ+ν-η-e} ≤ N_lo^{1+γ+ν-η-e}`. The second part is
+`≲ N_lo^{γ+ν-η-α-(1-θ)(β-1)} ≤ N_lo^{1+γ+ν-η-e}` (since `θ ≥ 0`, `N_lo ≥ 1`). This is
+estimate (e1), with `∇` on one factor; the (e2) core is `sum_dyadic_high_high_le`. -/
+theorem sum_dyadic_high_high_deriv_le {α β γ ν η θ : ℝ} (hθ : 0 < θ) (hθ' : θ < 1)
+    (hα : α < 0) (hγ : γ + ν - η < 0) (h₁ : 1 + γ + ν - η < α + (1 - θ) * β)
+    (h₂ : 0 < α + (1 - θ) * (β - 1)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ Nlo : ℝ, 1 ≤ Nlo → ∀ K : ℝ, Nlo ≤ K → ∀ L : ℕ,
+      (∑ m ∈ (Finset.range L).filter (fun m => Nlo ≤ (2 : ℝ) ^ m),
+        ∑ n ∈ (Finset.range L).filter
+            (fun n => Nlo ≤ (2 : ℝ) ^ n ∧ ¬ ((2 : ℝ) ^ m ≤ ((2 : ℝ) ^ n) ^ (1 - θ)) ∧
+              ¬ ((2 : ℝ) ^ n ≤ ((2 : ℝ) ^ m) ^ (1 - θ))),
+          (min K ((2 : ℝ) ^ m) * K ^ (γ + ν - η) * ((2 : ℝ) ^ m) ^ (-α) * ((2 : ℝ) ^ n) ^ (-β)
+            + K ^ (γ + ν - η) * ((2 : ℝ) ^ m) ^ (-α) * ((2 : ℝ) ^ n) ^ (1 - β))) ≤
+        C * Nlo ^ (1 + γ + ν - η - α - (1 - θ) * β) := by
+  let g := γ + ν - η
+  let e := α + (1 - θ) * β
+  let e' := α + (1 - θ) * (β - 1)
+  let p := 1 + g - e
+  have ht : 0 < 1 - θ := sub_pos.mpr hθ'
+  have hβ : 1 < β := by
+    by_contra! hβ
+    linarith [mul_nonpos_of_nonneg_of_nonpos ht.le (sub_nonpos.mpr hβ)]
+  have he : 0 < e := by dsimp [e]; nlinarith only [ht, h₂]
+  have hp : p < 0 := by dsimp [p, g, e]; linarith only [h₁]
+  have htarget : p = 1 + γ + ν - η - α - (1 - θ) * β := by dsimp [p, g, e]; ring
+  obtain ⟨A, hA, boundβ⟩ := sum_dyadic_tail_rpow_neg_le (zero_lt_one.trans hβ)
+  obtain ⟨B, hB, boundβ'⟩ := sum_dyadic_tail_rpow_neg_le (sub_pos.mpr hβ)
+  obtain ⟨D, hD, boundP⟩ := sum_dyadic_tail_rpow_neg_le (neg_pos.mpr hp)
+  obtain ⟨E, hE, boundE⟩ := sum_dyadic_tail_rpow_neg_le he
+  obtain ⟨F, hF, boundE'⟩ := sum_dyadic_tail_rpow_neg_le h₂
+  refine ⟨A * (D + E) + B * F, by positivity, ?_⟩
+  intro Nlo hNlo K hK L
+  have hNlo' := zero_lt_one.trans_le hNlo
+  have hK' := hNlo'.trans_le hK
+  let d := fun m : ℕ => (2 : ℝ) ^ m
+  let s := (Finset.range L).filter (fun m => Nlo ≤ d m)
+  let t := fun m => (Finset.range L).filter (fun n => Nlo ≤ d n ∧
+    ¬ (d m ≤ d n ^ (1 - θ)) ∧ ¬ (d n ≤ d m ^ (1 - θ)))
+  have hd (m : ℕ) : 0 < d m := by dsimp [d]; positivity
+  have htail (m : ℕ) {b C : ℝ} (bound : ∀ x : ℝ, 0 < x → ∀ L : ℕ,
+      (∑ n ∈ (Finset.range L).filter (fun n => x ≤ d n), d n ^ (-b)) ≤ C * x ^ (-b)) :
+      (∑ n ∈ t m, d n ^ (-b)) ≤ C * d m ^ ((1 - θ) * (-b)) := by
+    rw [Real.rpow_mul (hd m).le]
+    apply sum_dyadic_rpow_le_of_subset _ (bound _ (by positivity) L)
+    intro n hn
+    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hn).1,
+      (lt_of_not_ge (Finset.mem_filter.mp hn).2.2.2).le⟩
+  have hmain : (∑ m ∈ s, min K (d m) * K ^ g * d m ^ (-e)) ≤ (D + E) * Nlo ^ p := by
+    let below : ℕ → Prop := fun m => d m ≤ K
+    rw [← Finset.sum_filter_add_sum_filter_not s below, add_mul]
+    apply add_le_add
+    · calc
+        _ ≤ ∑ m ∈ s.filter below, d m ^ p := by
+          apply Finset.sum_le_sum
+          intro m hm
+          have hmK : d m ≤ K := (Finset.mem_filter.mp hm).2
+          rw [min_eq_right hmK]
+          calc
+            _ ≤ d m * d m ^ g * d m ^ (-e) :=
+              mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+                (Real.rpow_le_rpow_of_nonpos (hd m) hmK hγ.le) (hd m).le) (by positivity)
+            _ = _ := by
+              rw [show p = 1 + g + (-e) by dsimp [p]; ring,
+                Real.rpow_add (hd m), Real.rpow_add (hd m), Real.rpow_one]
+        _ ≤ _ := sum_dyadic_rpow_le_of_subset (Finset.filter_subset _ _)
+          (by simpa only [neg_neg] using boundP Nlo hNlo' L)
+    · calc
+        _ = K ^ (1 + g) * ∑ m ∈ s.filter (fun m => ¬ below m), d m ^ (-e) := by
+          rw [Finset.mul_sum, Real.rpow_add hK', Real.rpow_one]
+          apply Finset.sum_congr rfl
+          intro m hm
+          exact congrArg (fun x => x * K ^ g * d m ^ (-e))
+            (min_eq_left (lt_of_not_ge (Finset.mem_filter.mp hm).2).le)
+        _ ≤ K ^ (1 + g) * (E * K ^ (-e)) := by
+          apply mul_le_mul_of_nonneg_left _ (by positivity)
+          apply sum_dyadic_rpow_le_of_subset _ (boundE K hK' L)
+          intro m hm
+          have hm' := Finset.mem_filter.mp hm
+          exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hm'.1).1, (lt_of_not_ge hm'.2).le⟩
+        _ = E * K ^ p := by
+          rw [show p = (1 + g) + (-e) by dsimp [p]; ring, Real.rpow_add hK' (1 + g) (-e)]
+          ring
+        _ ≤ _ := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hNlo' hK hp.le) hE.le
+  have hderiv : (∑ m ∈ s, K ^ g * d m ^ (-e')) ≤ F * Nlo ^ p := by
+    calc
+      _ = K ^ g * ∑ m ∈ s, d m ^ (-e') := (Finset.mul_sum ..).symm
+      _ ≤ Nlo ^ g * (F * Nlo ^ (-e')) :=
+        mul_le_mul (Real.rpow_le_rpow_of_nonpos hNlo' hK hγ.le) (boundE' Nlo hNlo' L)
+          (Finset.sum_nonneg (by intros; positivity)) (by positivity)
+      _ = F * Nlo ^ (g + -e') := by rw [Real.rpow_add hNlo']; ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hNlo
+        (by dsimp [p, e, e']; nlinarith only [hθ])) hF.le
+  have hβexp : 1 - β = -(β - 1) := by ring
+  rw [← htarget, hβexp]
+  change (∑ m ∈ s, ∑ n ∈ t m, (min K (d m) * K ^ g * d m ^ (-α) * d n ^ (-β) +
+    K ^ g * d m ^ (-α) * d n ^ (-(β - 1)))) ≤ _
+  calc
+    _ ≤ ∑ m ∈ s, (A * (min K (d m) * K ^ g * d m ^ (-e)) + B * (K ^ g * d m ^ (-e'))) := by
+      apply Finset.sum_le_sum
+      intro m _
+      rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+      have hexp (b : ℝ) : d m ^ (-α) * d m ^ ((1 - θ) * (-b)) =
+          d m ^ (-(α + (1 - θ) * b)) := by
+        rw [← Real.rpow_add (hd m)]
+        congr 1
+        ring
+      calc
+        _ ≤ (min K (d m) * K ^ g * d m ^ (-α)) * (A * d m ^ ((1 - θ) * (-β))) +
+            (K ^ g * d m ^ (-α)) * (B * d m ^ ((1 - θ) * (-(β - 1)))) :=
+          add_le_add (mul_le_mul_of_nonneg_left (htail m boundβ) (by positivity))
+            (mul_le_mul_of_nonneg_left (htail m boundβ') (by positivity))
+        _ = _ := by
+          dsimp [e, e']
+          rw [← hexp β, ← hexp (β - 1)]
+          ring
+    _ = A * (∑ m ∈ s, min K (d m) * K ^ g * d m ^ (-e)) +
+        B * (∑ m ∈ s, K ^ g * d m ^ (-e')) := by simp only [Finset.sum_add_distrib, Finset.mul_sum]
+    _ ≤ A * ((D + E) * Nlo ^ p) + B * (F * Nlo ^ p) :=
+      add_le_add (mul_le_mul_of_nonneg_left hmain hA.le) (mul_le_mul_of_nonneg_left hderiv hB.le)
+    _ = _ := by ring
+
+/-- Internal (L9150–9175, `local:eq-high-low-p1` of `local:lem-high-low`, with the choices made
+explicit): `α' ∈ {-1, α}` is chosen per block (the `min`), and `ε' := θ ε / (1 - θ)`, so that
+`(1-θ)ε'/θ = ε ≤ 2ε`. Under the printed conditions `α < 0`, `β < 1`,
+`θ(1+α) > (1-θ)(1-α-β)` and `γ + ν - η < α - (1-θ)/θ (1-α-β) - 2/r`
+(`local:eq-high-low-c1a`, `-c1b`, L9135–9136, with `0 < θ < 1`; `α > -1` follows) and `ε` small,
+`sup_{K ≥ N_lo} ∑_{M ≫_θ N} min_{α' ∈ {-1, α}} K^{γ+ν-η-α'+2/r} M^{α'-α} N^{1-α'-β+ε'}
+  ≲ N_lo^{γ+ν-η-α+2/r+(1-θ)/θ (1-α-β)+2ε}`.
+The sum in `N ≤ M^{1-θ}` (positive exponents) gives
+`K^{γ+ν-η-α+2/r} M^p min(1, (K M^{-θ})^{1+α})` with `p = (1-θ)(1-α-β) + θε > 0` and
+`p - θ(1+α) < 0`; the sum in `M` peaks at `M = K^{1/θ}` with value `K^{γ+ν-η-α+2/r+p/θ}`,
+whose exponent is negative, so `K` may be replaced by `N_lo`. -/
+theorem eventually_sum_dyadic_high_low_le {α β γ ν η θ r : ℝ} (hθ : 0 < θ) (hθ' : θ < 1)
+    (hα : α < 0) (hβ' : β < 1) (h₁ : (1 - θ) * (1 - α - β) < θ * (1 + α))
+    (h₂ : γ + ν - η < α - (1 - θ) / θ * (1 - α - β) - 2 / r) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ C : ℝ, 0 < C ∧ ∀ Nlo : ℝ, 1 ≤ Nlo → ∀ K : ℝ, Nlo ≤ K → ∀ L : ℕ,
+      (∑ m ∈ (Finset.range L).filter (fun m => Nlo ≤ (2 : ℝ) ^ m),
+        ∑ n ∈ (Finset.range L).filter
+            (fun n => Nlo ≤ (2 : ℝ) ^ n ∧ (2 : ℝ) ^ n ≤ ((2 : ℝ) ^ m) ^ (1 - θ)),
+          min (K ^ (γ + ν - η + 1 + 2 / r) * ((2 : ℝ) ^ m) ^ (-1 - α) *
+                ((2 : ℝ) ^ n) ^ (2 - β + θ * ε / (1 - θ)))
+              (K ^ (γ + ν - η - α + 2 / r) * ((2 : ℝ) ^ n) ^ (1 - α - β + θ * ε / (1 - θ)))) ≤
+        C * Nlo ^ (γ + ν - η - α + 2 / r + (1 - θ) / θ * (1 - α - β) + 2 * ε) := by
+  let a := 1 + α
+  let q := 1 - α - β
+  let g := γ + ν - η - α + 2 / r
+  let X := g + (1 - θ) / θ * q
+  have ht : 0 < 1 - θ := sub_pos.mpr hθ'
+  have hq : 0 < q := by dsimp [q]; linarith only [hα, hβ']
+  have hX : X < 0 := by dsimp [X, g, q]; linarith only [h₂]
+  have hgap : 0 < (θ * a - (1 - θ) * q) / θ := div_pos (sub_pos.mpr h₁) hθ
+  filter_upwards [eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := Set.Ioi 0),
+    (eventually_lt_nhds hgap).filter_mono nhdsWithin_le_nhds,
+    (eventually_lt_nhds (neg_pos.mpr hX)).filter_mono nhdsWithin_le_nhds] with ε hε hsmall hdecay
+  have hεpos : 0 < ε := hε
+  let v := θ * ε / (1 - θ)
+  let p := (1 - θ) * q + θ * ε
+  let c := θ * a - p
+  have hv : 0 < v := div_pos (mul_pos hθ hεpos) ht
+  have hp : 0 < p := add_pos (mul_pos ht hq) (mul_pos hθ hεpos)
+  have hc : 0 < c := by
+    have h := (lt_div_iff₀ hθ).mp hsmall
+    dsimp [c, p]
+    linarith only [h]
+  have htv : (1 - θ) * v = θ * ε := by
+    dsimp [v]
+    rw [mul_comm (1 - θ), div_mul_cancel₀ _ ht.ne']
+  have hHeadExp : (1 - θ) * (q + v) = p := by simp only [mul_add, htv, p]
+  have hTailExp : (-1 - α) + (1 - θ) * (2 - β + v) = -c := by
+    rw [mul_add (1 - θ) (2 - β) v, htv]
+    dsimp [c, a, p, q]
+    ring
+  have hHeadScale : (1 / θ) * p = (1 - θ) / θ * q + ε := by
+    dsimp [p]
+    field_simp [hθ.ne']
+  have hTailScale : (1 / θ) * (-c) = (1 - θ) / θ * q + ε - a := by
+    calc
+      _ = (1 / θ) * p - a := by
+        dsimp [c]
+        field_simp [hθ.ne']
+        ring
+      _ = _ := by rw [hHeadScale]
+  obtain ⟨A, hA, boundNHead⟩ := sum_dyadic_low_high_head_le (add_pos hq hv) ht.le
+  obtain ⟨B, hB, boundNTail⟩ := sum_dyadic_low_high_head_le
+    (show 0 < 2 - β + v by linarith only [hβ', hv]) ht.le
+  obtain ⟨D, hD, boundMHead⟩ := sum_dyadic_head_rpow_le hp
+  obtain ⟨E, hE, boundMTail⟩ := sum_dyadic_tail_rpow_neg_le hc
+  refine ⟨A * D + B * E, by positivity, ?_⟩
+  intro Nlo hNlo K hK L
+  have hNlo' := zero_lt_one.trans_le hNlo
+  have hK' := hNlo'.trans_le hK
+  let Y := K ^ (1 / θ)
+  have hY : 0 < Y := Real.rpow_pos_of_pos hK' _
+  let d := fun m : ℕ => (2 : ℝ) ^ m
+  let s := (Finset.range L).filter (fun m => Nlo ≤ d m)
+  let u := fun m => (Finset.range L).filter (fun n => Nlo ≤ d n ∧ d n ≤ d m ^ (1 - θ))
+  let below : ℕ → Prop := fun m => d m ≤ Y
+  let block := fun m n => min (K ^ (g + a) * d m ^ (-1 - α) * d n ^ (2 - β + v))
+    (K ^ g * d n ^ (q + v))
+  have hd (m : ℕ) : 0 < d m := by dsimp [d]; positivity
+  have hd₁ (m : ℕ) : 1 ≤ d m := one_le_pow₀ (by norm_num)
+  have hHead : (∑ m ∈ s.filter below, ∑ n ∈ u m, block m n) ≤ A * D * K ^ (X + ε) := by
+    calc
+      _ ≤ ∑ m ∈ s.filter below, (A * K ^ g) * d m ^ p := by
+        apply Finset.sum_le_sum
+        intro m _
+        calc
+          _ ≤ ∑ n ∈ u m, K ^ g * d n ^ (q + v) :=
+            Finset.sum_le_sum (fun _ _ => min_le_right _ _)
+          _ ≤ K ^ g * (A * d m ^ ((1 - θ) * (q + v))) := by
+            rw [← Finset.mul_sum]
+            exact mul_le_mul_of_nonneg_left (boundNHead Nlo (d m) (hd₁ m) L) (by positivity)
+          _ = _ := by rw [hHeadExp]; ring
+      _ ≤ (A * K ^ g) * (D * Y ^ p) := by
+        rw [← Finset.mul_sum]
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        apply sum_dyadic_rpow_le_of_subset _ (boundMHead Y hY L)
+        intro m hm
+        have hm' := Finset.mem_filter.mp hm
+        exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hm'.1).1, hm'.2⟩
+      _ = _ := by
+        dsimp [Y]
+        rw [← Real.rpow_mul hK'.le, hHeadScale,
+          show X + ε = g + ((1 - θ) / θ * q + ε) by dsimp [X]; ring,
+          Real.rpow_add hK' g ((1 - θ) / θ * q + ε)]
+        ring
+  have hTail : (∑ m ∈ s.filter (fun m => ¬ below m), ∑ n ∈ u m, block m n) ≤
+      B * E * K ^ (X + ε) := by
+    calc
+      _ ≤ ∑ m ∈ s.filter (fun m => ¬ below m), (B * K ^ (g + a)) * d m ^ (-c) := by
+        apply Finset.sum_le_sum
+        intro m _
+        calc
+          _ ≤ ∑ n ∈ u m, K ^ (g + a) * d m ^ (-1 - α) * d n ^ (2 - β + v) :=
+            Finset.sum_le_sum (fun _ _ => min_le_left _ _)
+          _ ≤ (K ^ (g + a) * d m ^ (-1 - α)) * (B * d m ^ ((1 - θ) * (2 - β + v))) := by
+            rw [← Finset.mul_sum]
+            exact mul_le_mul_of_nonneg_left (boundNTail Nlo (d m) (hd₁ m) L) (by positivity)
+          _ = _ := by
+            rw [← hTailExp, Real.rpow_add (hd m) (-1 - α) ((1 - θ) * (2 - β + v))]
+            ring
+      _ ≤ (B * K ^ (g + a)) * (E * Y ^ (-c)) := by
+        rw [← Finset.mul_sum]
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        apply sum_dyadic_rpow_le_of_subset _ (boundMTail Y hY L)
+        intro m hm
+        have hm' := Finset.mem_filter.mp hm
+        exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hm'.1).1, (lt_of_not_ge hm'.2).le⟩
+      _ = _ := by
+        dsimp [Y]
+        rw [← Real.rpow_mul hK'.le, hTailScale,
+          show X + ε = (g + a) + ((1 - θ) / θ * q + ε - a) by dsimp [X]; ring,
+          Real.rpow_add hK' (g + a) ((1 - θ) / θ * q + ε - a)]
+        ring
+  have hbase : γ + ν - η + 1 + 2 / r = g + a := by dsimp [g, a]; ring
+  rw [hbase]
+  change (∑ m ∈ s, ∑ n ∈ u m, block m n) ≤ (A * D + B * E) * Nlo ^ (X + 2 * ε)
+  calc
+    _ ≤ (A * D + B * E) * K ^ (X + ε) := by
+      rw [← Finset.sum_filter_add_sum_filter_not s below, add_mul]
+      exact add_le_add hHead hTail
+    _ ≤ _ := by
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      exact (Real.rpow_le_rpow_of_nonpos hNlo' hK (by linarith only [hdecay])).trans
+        (Real.rpow_le_rpow_of_exponent_le hNlo (by linarith only [hεpos]))
 
 end YangMillsGlobal

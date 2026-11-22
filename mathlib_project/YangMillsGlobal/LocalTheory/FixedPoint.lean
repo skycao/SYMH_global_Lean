@@ -1,6 +1,10 @@
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+
+import YangMillsGlobal.LocalTheory.CovariantAnsatz
+import YangMillsGlobal.LocalTheory.SchauderAndParaproduct
 
 /-!
 # Exponent closure of the local self-map estimate
@@ -169,5 +173,34 @@ theorem eventually_mainSelfMap_exponent_closure {γ₀ : ℝ} (hγ₀ : 2 < γ�
       ring
     _ ≤ T ^ b := by
       simpa only [mul_one] using mul_le_mul_of_nonneg_left hsmall (hpow_nonneg b)
+
+open scoped BigOperators
+
+/-- Internal (L10660–10663, proof of `local:eq-main-R-estimate`): for `λ < 1`,
+`∑_{N ≥ N_lo} N^{-(1-λ)} ≲ T^{(1-λ)/2}` uniformly in `0 < T` (with N_lo as in
+`local:eq-N-lo`): the dyadic tail `sum_dyadic_tail_rpow_neg_le` gives `≲ N_lo^{-(1-λ)}`, and
+`rpow_neg_le_of_isGreatest_lowScale_le` (at `N = N_lo`) gives
+`N_lo^{-(1-λ)} ≤ (128T)^{(1-λ)/2} = 128^{(1-λ)/2} T^{(1-λ)/2}`. -/
+theorem sum_dyadic_ge_lowScale_rpow_le {lam : ℝ} (hlam : lam < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ T : ℝ, 0 < T → ∀ Nlo : ℝ,
+      IsGreatest
+        {N : ℝ | N ∈ Set.range (fun j : ℕ => (2 : ℝ) ^ j) ∧ N ≤ (32 * T) ^ (-(1 / 2 : ℝ))}
+        Nlo →
+      ∀ L : ℕ,
+        (∑ j ∈ (Finset.range L).filter (fun j => Nlo ≤ (2 : ℝ) ^ j),
+          ((2 : ℝ) ^ j) ^ (-(1 - lam))) ≤ C * T ^ ((1 - lam) / 2) := by
+  have hb : 0 < 1 - lam := sub_pos.mpr hlam
+  obtain ⟨Ctail, hCtail, htail⟩ := sum_dyadic_tail_rpow_neg_le hb
+  refine ⟨Ctail * (128 : ℝ) ^ ((1 - lam) / 2), mul_pos hCtail (by positivity), ?_⟩
+  intro T hT Nlo hNlo L
+  have hNlo_pos : 0 < Nlo := by
+    obtain ⟨j, rfl⟩ := hNlo.1.1
+    exact pow_pos (by norm_num) j
+  calc
+    _ ≤ Ctail * Nlo ^ (-(1 - lam)) := htail Nlo hNlo_pos L
+    _ ≤ Ctail * (128 * T) ^ ((1 - lam) / 2) := by
+      exact mul_le_mul_of_nonneg_left
+        (rpow_neg_le_of_isGreatest_lowScale_le hT hNlo hb.le le_rfl) hCtail.le
+    _ = _ := by rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 128) hT.le, mul_assoc]
 
 end YangMillsGlobal
