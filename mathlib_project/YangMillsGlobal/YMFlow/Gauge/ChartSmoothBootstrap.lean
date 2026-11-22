@@ -1123,6 +1123,37 @@ private theorem IsPositiveJetMild.contDiffOn_infty_window {T a c : ℝ}
         (fun j => hasWindowJets_of_contDiffOn_Ioc ha hac hc m j hBg) ih
   exact contDiffOn_infty.mpr fun m => (hJoint m 0).contDiffOn
 
+/-- Joint smoothness of a positive-time mild chart path follows from the
+closed-window bootstrap on intervals around each positive time. -/
+theorem IsPositiveJetMild.contDiffOn_infty_positiveSlab {T : ℝ} (hT : T ≤ 1)
+    {P : Type u} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {U : Set (P × Jet)} (hU : IsOpen U) {Ψ : P × Jet → E} (hΨ : ContDiffOn ℝ ∞ Ψ U)
+    {bg : ℝ → Torus2 → P} {J : C(Ioc (0 : ℝ) T, torusC1Submodule E)}
+    (hBg : ContDiffOn ℝ ∞ (fun z : ℝ × D₂ => bg z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ))
+    (hJ : IsPositiveJetMild Ψ U (fun t => bg t) J)
+    {v : ℝ → Torus2 → E} (hv : ∀ t : Ioc (0 : ℝ) T, (J t).1.1 = v t) :
+    ContDiffOn ℝ ∞ (fun z : ℝ × D₂ => v z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ) := by
+  intro z hz
+  let a := z.1 / 2
+  have ha : 0 < a := half_pos hz.1.1
+  have haz : a < z.1 := half_lt_self hz.1.1
+  have haT : a < T := haz.trans_le hz.1.2
+  have hLen : T - a ≤ 1 := by linarith
+  have hWin : ContDiffOn ℝ ∞ (fun w : ℝ × D₂ => v w.1 (torusProj w.2))
+      (Icc a T ×ˢ univ) := by
+    refine (hJ.contDiffOn_infty_window ha haT le_rfl hLen hU hΨ hBg).congr ?_
+    intro w hw
+    have hwIndex : (chartWindowIndex ha haT.le le_rfl w.1 : ℝ) = w.1 := by
+      change (projIcc a T haT.le w.1 : ℝ) = w.1
+      rw [projIcc_of_mem haT.le hw.1]
+    rw [hv, hwIndex]
+  have hNear : Icc a T ×ˢ (univ : Set D₂) ∈ 𝓝[Ioc 0 T ×ˢ univ] z := by
+    have hTime : ∀ᶠ w : ℝ × D₂ in 𝓝 z, a < w.1 :=
+      continuous_fst.continuousAt.preimage_mem_nhds (Ioi_mem_nhds haz)
+    filter_upwards [self_mem_nhdsWithin, hTime.filter_mono nhdsWithin_le_nhds] with w hw haw
+    exact ⟨⟨haw.le, hw.1.2⟩, mem_univ _⟩
+  exact (hWin z ⟨⟨haz.le, hz.1.2⟩, mem_univ _⟩).mono_of_mem_nhdsWithin hNear
+
 namespace YMHSetting
 
 variable {n : ℕ} {𝔤 : Type u} {V : Type*}

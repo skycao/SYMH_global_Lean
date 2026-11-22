@@ -6,7 +6,11 @@ import YangMillsGlobal.Gauge.GaugeActionApproximation
 import YangMillsGlobal.Gauge.MatrixRepresentation
 import YangMillsGlobal.YMFlow.TorusCalculus
 import YangMillsGlobal.YMFlow.FlowCalculus
+import YangMillsGlobal.YMFlow.Gauge.ChartDeTurckPath
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.NoncommRing
 
 /-! # Differential identities for a relative DeTurck gauge -/
@@ -282,5 +286,107 @@ theorem tendsto_negHolderNorm_gaugePath_trace
     (f := (fun t => negHolderNorm (-κ) (Y - Z t)) ∘ x) N).mp hlim
 
 end YangMillsGlobal
+
+section
+
+namespace YangMillsGlobal.YMHSetting
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  (S : YMHSetting n 𝔤 V)
+
+private theorem torusPartial_sub_of_differentiable_rel {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {u v : Torus2 → E} (hu : Differentiable ℝ (u ∘ torusProj))
+    (hv : Differentiable ℝ (v ∘ torusProj)) (i : Fin 2) (x : Torus2) :
+    torusPartial i (fun y => u y - v y) x = torusPartial i u x - torusPartial i v x := by
+  obtain ⟨z, rfl⟩ := torusProj_surjective x
+  have hd := (hu z).hasFDerivAt.sub (hv z).hasFDerivAt
+  rw [torusPartial_torusProj (h := fun y => u y - v y) hd.differentiableAt,
+    torusPartial_torusProj (hu z), torusPartial_torusProj (hv z)]
+  exact congrArg (fun D : (Fin 2 → ℝ) →L[ℝ] E => D (Pi.single i 1)) hd.fderiv
+
+private theorem covD_sub_fun_rel (A : Torus2 → OneFormVal 𝔤) {f g : Torus2 → 𝔤}
+    (hf : Differentiable ℝ (f ∘ torusProj)) (hg : Differentiable ℝ (g ∘ torusProj))
+    (j : Fin 2) (x : Torus2) :
+    covD S.bracket A j (fun y => f y - g y) x =
+      covD S.bracket A j f x - covD S.bracket A j g x := by
+  simp only [covD]
+  rw [torusPartial_sub_of_differentiable_rel hf hg j x, map_sub]
+  abel
+
+private theorem contDiff_divFlat_of_contDiff_two_rel {B : Torus2 → OneFormVal 𝔤}
+    (hB : ContDiff ℝ 2 (B ∘ torusProj)) : ContDiff ℝ 1 (divFlat B ∘ torusProj) := by
+  have hPart (j : Fin 2) :
+      ContDiff ℝ 1 (torusPartial j (fun y => B y j) ∘ torusProj) := by
+    have hBj : ContDiff ℝ 2 ((fun y => B y j) ∘ torusProj) :=
+      (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).contDiff.comp hB
+    have hDer : ContDiff ℝ 1 (fderiv ℝ ((fun y => B y j) ∘ torusProj)) :=
+      hBj.fderiv_right (by norm_num)
+    have hExact : torusPartial j (fun y => B y j) ∘ torusProj =
+        fun z => fderiv ℝ ((fun y => B y j) ∘ torusProj) z (Pi.single j 1) :=
+      funext fun z => torusPartial_torusProj (hBj.differentiable (by norm_num) z) j
+    rw [hExact]
+    exact hDer.clm_apply contDiff_const
+  simpa only [divFlat, Function.comp_def, Fin.sum_univ_two] using (hPart 0).add (hPart 1)
+
+private theorem hasDerivAt_oneForm_of_components_rel
+    {f : ℝ → OneFormVal 𝔤} {f' : OneFormVal 𝔤} {r : ℝ}
+    (hf : ∀ i : Fin 2, HasDerivAt (fun t => f t i) (f' i) r) : HasDerivAt f f' r := by
+  have h : HasDerivAt (fun t i => f t i) (fun i => f' i) r := hasDerivAt_pi.mpr hf
+  exact (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 2 => 𝔤)).symm.toContinuousLinearMap
+    |>.hasFDerivAt.comp_hasDerivAt r h
+
+/-- Relative DeTurck covariance under a jointly smooth gauge with the
+prescribed right time Maurer–Cartan field. -/
+theorem isDeTurckOn_matrixGaugeActionConn_of_relativeTime
+    {I : Set ℝ} {k : ℝ → Torus2 → S.G} {U : ℝ → Torus2 → OneFormVal 𝔤}
+    (hU : IsDeTurckOn S I U)
+    (hk : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
+      gaugeMatrix S (k z.1) (torusProj z.2)) (I ×ˢ univ))
+    (hkU : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
+      S.matrixGaugeActionConn (k z.1) (U z.1) (torusProj z.2)) (I ×ˢ univ))
+    (hTime : ∀ t ∈ interior I, ∀ x : Torus2, HasDerivAt (fun s => gaugeMatrix S (k s) x)
+      (S.ι (S.matrixAdjointOperator (k t x) (divFlat (U t) x) -
+        divFlat (S.matrixGaugeActionConn (k t) (U t)) x) * gaugeMatrix S (k t) x) t) :
+    IsDeTurckOn S I (fun t => S.matrixGaugeActionConn (k t) (U t)) := by
+  refine ⟨hkU, fun t ht x => ?_⟩
+  have htI : t ∈ I := interior_subset ht
+  have hgs : IsSmoothGauge S (k t) :=
+    contDiff_torus_slice (f := fun s => gaugeMatrix S (k s)) hk htI
+  have hUs : ContDiff ℝ 2 (U t ∘ torusProj) :=
+    (contDiff_torus_slice (f := U) hU.1 htI).of_le (by simp)
+  have hAs : ContDiff ℝ 2 (S.matrixGaugeActionConn (k t) (U t) ∘ torusProj) :=
+    (contDiff_torus_slice (f := fun s => S.matrixGaugeActionConn (k s) (U s)) hkU htI).of_le
+      (by simp)
+  have hdU : Differentiable ℝ (divFlat (U t) ∘ torusProj) :=
+    (contDiff_divFlat_of_contDiff_two_rel hUs).differentiable (by simp)
+  have hdA : Differentiable ℝ (divFlat (S.matrixGaugeActionConn (k t) (U t)) ∘ torusProj) :=
+    (contDiff_divFlat_of_contDiff_two_rel hAs).differentiable (by simp)
+  have hAdU : Differentiable ℝ
+      ((fun y => S.matrixAdjointOperator (k t y) (divFlat (U t) y)) ∘ torusProj) :=
+    fun z => ((S.differentiable_matrixAdjointOperator_comp (k t) hgs) z).clm_apply (hdU z)
+  have hW : S.gaugeTimeRightMaurerCartan k t = fun y =>
+      S.matrixAdjointOperator (k t y) (divFlat (U t) y) -
+        divFlat (S.matrixGaugeActionConn (k t) (U t)) y := by
+    funext y
+    exact S.gaugeTimeRightMaurerCartan_eq_of_hasDerivAt (hTime t ht y)
+  have hComponents (j : Fin 2) :
+      HasDerivAt (fun s => S.matrixGaugeActionConn (k s) (U s) x j)
+        (deturckRhs S (S.matrixGaugeActionConn (k t) (U t)) x j) t := by
+    have h := S.hasDerivAt_matrixGaugeActionConn_time ht k (hk.of_le (by simp)) U
+      (hU.2 t ht x) j
+    have hDiv := S.covDivCurvature_matrixGaugeActionConn (k t) hgs (U t) hUs x j
+    have hCov := S.covD_matrixGaugeActionConn (k t) hgs (U t) hdU j x
+    rw [hW, covD_sub_fun_rel S _ hAdU hdA j x, hCov] at h
+    refine h.congr_deriv ?_
+    simp only [deturckRhs, PiLp.add_apply, PiLp.neg_apply, map_add, map_neg]
+    rw [hDiv]
+    abel
+  exact hasDerivAt_oneForm_of_components_rel hComponents
+
+end YangMillsGlobal.YMHSetting
+
+end
 
 end
