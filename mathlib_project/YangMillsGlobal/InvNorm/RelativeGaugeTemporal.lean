@@ -5,6 +5,7 @@ public import YangMillsGlobal.YMFlow.Gauge.ForwardGaugeComparison
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
 public import YangMillsGlobal.Gauge.MatrixGaugeAction
+public import YangMillsGlobal.YMFlow.Defs
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
