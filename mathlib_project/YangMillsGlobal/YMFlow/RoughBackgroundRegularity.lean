@@ -692,7 +692,8 @@ namespace YangMillsGlobal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-noncomputable local instance : NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+noncomputable local instance roughPositiveRestartC1Space :
+    NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
 
 /-- The genuine spatial first jet of a weighted rough mild path, restricted
 to a positive-time window, obeys the unweighted shifted mild equation. -/
@@ -774,7 +775,8 @@ namespace YangMillsGlobal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-noncomputable local instance : NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+noncomputable local instance roughInitialWindowC1Space :
+    NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
 
 /-- Restricting the forcing of a rough mild trajectory does not change its
 Duhamel term at times in the retained initial window. -/
