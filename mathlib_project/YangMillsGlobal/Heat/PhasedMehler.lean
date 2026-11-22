@@ -245,6 +245,29 @@ theorem mehlerPhase_equation (lam s0 : ℝ) (y : Fin 2 → ℝ) {t : ℝ} (ht : 
   rw [(mehlerPhase_hasDerivAt_time lam s0 y ht x).deriv]
   ring
 
+/-! ## The phased kernel -/
+
+/-- The phase has modulus one. -/
+theorem norm_mehlerPhase (lam s : ℝ) (y : Fin 2 → ℝ) (t : ℝ) (x : Fin 2 → ℝ) :
+    ‖mehlerPhase lam s y t x‖ = |mehlerKernel lam (t - s) (x - y)| := by
+  rw [mehlerPhase, norm_mul, mul_comm Complex.I, Complex.norm_exp_ofReal_mul_I, mul_one,
+    Complex.norm_real, Real.norm_eq_abs]
+
+/-- Scalar (L5463–5466): |𝔪_λ^θ(s, y; t, x)| ≤ p(t − s, x − y) for s < t, all real λ. -/
+theorem norm_mehlerPhase_le_heat (lam s : ℝ) (y : Fin 2 → ℝ) {t : ℝ} (hst : s < t)
+    (x : Fin 2 → ℝ) :
+    ‖mehlerPhase lam s y t x‖ ≤ mehlerKernel 0 (t - s) (x - y) := by
+  rw [norm_mehlerPhase, abs_of_pos (mehlerKernel_pos lam (sub_pos.2 hst) _)]
+  exact mehlerKernel_le_heat lam (sub_pos.2 hst) _
+
+/-- Scalar mode of (L5464): |e^{2λ(t−s)} 𝔪_λ^θ(s, y; t, x)| ≤ e^{2|λ|(t−s)} p(t − s, x − y). -/
+theorem norm_exp_mul_mehlerPhase_le (lam s : ℝ) (y : Fin 2 → ℝ) {t : ℝ} (hst : s < t)
+    (x : Fin 2 → ℝ) :
+    ‖(Real.exp (2 * lam * (t - s)) : ℂ) * mehlerPhase lam s y t x‖ ≤
+      Real.exp (2 * |lam| * (t - s)) * mehlerKernel 0 (t - s) (x - y) := by
+  rw [norm_mul, norm_mehlerPhase, Complex.norm_real, Real.norm_eq_abs, ← abs_mul]
+  exact abs_exp_mul_mehlerKernel_le lam (sub_pos.2 hst) (x - y)
+
 end YangMillsGlobal
 
 end
