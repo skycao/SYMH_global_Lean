@@ -2,6 +2,7 @@ module
 
 public import YangMillsGlobal.Stochastic.CylindricalKernelParametricFrom
 public import YangMillsGlobal.Stochastic.CylindricalKernelCovariantRowBounds
+public import YangMillsGlobal.Stochastic.CylindricalKernelInitialContinuity
 public import Mathlib.Topology.Bases
 import YangMillsGlobal.Stochastic.CylindricalKernelTerminalRegulator
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
@@ -259,6 +260,61 @@ theorem ae_forall_eq_of_boxSlabPoint_eq {a t₀ t₁ : ℝ} (ht : t₀ ≤ t₁)
   filter_upwards [h] with ω hω θ θ' hθ
   exact hω () ⟨(θ, θ'), hθ⟩
 
+omit [IsProbabilityMeasure P] in
+/-- Descend a continuous box-indexed noise version through the space-time quotient.
+The resulting process agrees with the box version simultaneously at every parameter
+on one event of full measure. -/
+theorem exists_continuous_slab_noisePathIntegral_of_unitBox
+    [MeasurableSpace Y] [BorelSpace Y] {a t₀ t₁ : ℝ}
+    (ht : t₀ ≤ t₁) {Φ : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
+    {V : (Fin 3 → unitInterval) × Ω → Y} (hV : Measurable V)
+    (hcont : ∀ ω, Continuous fun θ => V (θ, ω))
+    (hlim : ∀ θ, ∀ᵐ ω ∂P, Tendsto
+      (fun r => noisePathIntegral (W ω)
+        (Φ (boxTerminalTime t₀ t₁ θ) (torusProj (boxCellPoint θ))) r (boxTerminalTime t₀ t₁ θ))
+      (𝓝[>] a) (𝓝 (V (θ, ω)))) :
+    ∃ U : (Icc t₀ t₁ × Torus2) × Ω → Y, Measurable U ∧
+      (∀ ω, Continuous fun p => U (p, ω)) ∧
+      (∀ p : Icc t₀ t₁ × Torus2, ∀ᵐ ω ∂P, Tendsto
+        (fun r => noisePathIntegral (W ω) (Φ p.1 p.2) r p.1)
+        (𝓝[>] a) (𝓝 (U (p, ω)))) ∧
+      (∀ᵐ ω ∂P, ∀ θ, U (boxSlabPoint ht θ, ω) = V (θ, ω)) := by
+  classical
+  have hfib := ae_forall_eq_of_boxSlabPoint_eq (P := P) (W := W) ht
+    (Φ := Φ) hcont hlim
+  obtain ⟨N, hSN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hfib)
+  have hgood : ∀ ω ∉ N, ∀ θ θ', boxSlabPoint ht θ = boxSlabPoint ht θ' →
+      V (θ, ω) = V (θ', ω) := fun ω hω => by
+    by_contra h
+    exact hω (hSN h)
+  let s := Function.surjInv (surjective_boxSlabPoint ht)
+  have hs : ∀ p, boxSlabPoint ht (s p) = p := Function.surjInv_eq (surjective_boxSlabPoint ht)
+  let U : Icc t₀ t₁ × Torus2 → Ω → Y := fun p ω => if ω ∈ N then 0 else V (s p, ω)
+  have hUcont : ∀ ω, Continuous fun p => U p ω := by
+    intro ω
+    by_cases hω : ω ∈ N
+    · simp only [U, ite_eq_left hω]; exact continuous_const
+    · simp only [U, ite_eq_right hω]
+      rw [(isQuotientMap_boxSlabPoint ht).continuous_iff]
+      have he : ((fun p => V (s p, ω)) ∘ boxSlabPoint ht) = fun θ => V (θ, ω) :=
+        funext fun θ => hgood ω hω _ _ (hs _)
+      rw [he]; exact hcont ω
+  have hUmeas : ∀ p, Measurable (U p) := fun p =>
+    Measurable.ite hNm measurable_const (hV.comp (measurable_const.prodMk measurable_id))
+  have hNae : ∀ᵐ ω ∂P, ω ∉ N := by
+    rw [ae_iff]; simpa only [not_not, ofPred_mem_eq] using hN0
+  refine ⟨Function.uncurry U, measurable_uncurry_of_continuous_of_measurable hUcont hUmeas,
+    hUcont, fun p => ?_, ?_⟩
+  · filter_upwards [hlim (s p), hNae] with ω hω hωN
+    simp only [Function.uncurry_apply_pair, U, ite_eq_right hωN]
+    have h1 : boxTerminalTime t₀ t₁ (s p) = p.1 :=
+      congrArg Subtype.val (congrArg Prod.fst (hs p))
+    have h2 : torusProj (boxCellPoint (s p)) = p.2 := congrArg Prod.snd (hs p)
+    simpa only [h1, h2] using hω
+  · filter_upwards [hNae] with ω hω θ
+    simp only [Function.uncurry_apply_pair, U, ite_eq_right hω]
+    exact hgood ω hω _ _ (hs _)
+
 /-- Regularized fundamental noise on the slab `[t₀, t₁] × 𝕋²`, jointly measurable and
 sample-continuous in `(t, x)`, with the fixed-point a.s. pathwise limit. -/
 theorem IsCylindricalWiener.exists_continuous_slab_regularizedFundamentalNoise_movingTerminal
@@ -276,36 +332,106 @@ theorem IsCylindricalWiener.exists_continuous_slab_regularizedFundamentalNoise_m
   obtain ⟨V, hV, hcont, hlim⟩ :=
     hW.exists_continuous_unitBox_regularizedFundamentalNoise_movingTerminal
       hK hρ hε ha hat ht ht₁
-  have hfib := ae_forall_eq_of_boxSlabPoint_eq (P := P) (W := W) ht
-    (Φ := regularizedCovariantHeatKernel K ρ ε) hcont hlim
-  obtain ⟨N, hSN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hfib)
-  have hgood : ∀ ω ∉ N, ∀ θ θ', boxSlabPoint ht θ = boxSlabPoint ht θ' →
-      V (θ, ω) = V (θ', ω) := fun ω hω => by
-    by_contra h
-    exact hω (hSN h)
-  let s := Function.surjInv (surjective_boxSlabPoint ht)
-  have hs : ∀ p, boxSlabPoint ht (s p) = p := Function.surjInv_eq (surjective_boxSlabPoint ht)
-  let U : Icc t₀ t₁ × Torus2 → Ω → Y := fun p ω => if ω ∈ N then 0 else V (s p, ω)
-  have hUcont : ∀ ω, Continuous fun p => U p ω := by
-    intro ω
-    by_cases hω : ω ∈ N
-    · simp only [U, if_pos hω]; exact continuous_const
-    · simp only [U, if_neg hω]
-      rw [(isQuotientMap_boxSlabPoint ht).continuous_iff]
-      have he : ((fun p => V (s p, ω)) ∘ boxSlabPoint ht) = fun θ => V (θ, ω) :=
-        funext fun θ => hgood ω hω _ _ (hs _)
-      rw [he]; exact hcont ω
-  have hUmeas : ∀ p, Measurable (U p) := fun p =>
-    Measurable.ite hNm measurable_const (hV.comp (measurable_const.prodMk measurable_id))
-  refine ⟨Function.uncurry U, measurable_uncurry_of_continuous_of_measurable hUcont hUmeas,
-    hUcont, fun p => ?_⟩
-  have hNae : ∀ᵐ ω ∂P, ω ∉ N := by
-    rw [ae_iff]; simpa only [not_not, setOf_mem_eq] using hN0
-  filter_upwards [hlim (s p), hNae] with ω hω hωN
-  simp only [Function.uncurry_apply_pair, U, if_neg hωN]
-  have h1 : boxTerminalTime t₀ t₁ (s p) = p.1 := congrArg Subtype.val (congrArg Prod.fst (hs p))
-  have h2 : torusProj (boxCellPoint (s p)) = p.2 := congrArg Prod.snd (hs p)
-  simpa only [h1, h2] using hω
+  obtain ⟨U, hU, hUcont, hUlim, _⟩ :=
+    exists_continuous_slab_noisePathIntegral_of_unitBox ht hV hcont hlim
+  exact ⟨U, hU, hUcont, hUlim⟩
+
+omit [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y] [IsProbabilityMeasure P] in
+/-- The supremum of sample path increments transfers under the same surjective
+box cover and almost-sure pointwise agreement on every fibre. -/
+theorem eLpNorm_slab_incrementSup_eq_of_ae_box
+    {t₀ t₁ : ℝ} (ht : t₀ ≤ t₁) {V : (Fin 3 → unitInterval) × Ω → Y}
+    {U : (Icc t₀ t₁ × Torus2) × Ω → Y}
+    (hEq : ∀ᵐ ω ∂P, ∀ θ, U (boxSlabPoint ht θ, ω) = V (θ, ω))
+    {θ : Fin 3 → unitInterval} {q : ℝ≥0∞} :
+    eLpNorm (fun ω => ⨆ p, ‖U (p, ω) - U (boxSlabPoint ht θ, ω)‖ₑ) q P =
+      eLpNorm (fun ω => ⨆ z, ‖V (z, ω) - V (θ, ω)‖ₑ) q P := by
+  apply eLpNorm_congr_ae
+  filter_upwards [hEq] with ω hω
+  refine le_antisymm (iSup_le fun p => ?_) (iSup_le fun z => ?_)
+  · obtain ⟨z, rfl⟩ := surjective_boxSlabPoint ht p
+    rw [hω z, hω θ]
+    exact le_iSup (fun u : Fin 3 → unitInterval => ‖V (u, ω) - V (θ, ω)‖ₑ) z
+  · rw [← hω z, ← hω θ]
+    exact le_iSup (fun p : Icc t₀ t₁ × Torus2 =>
+      ‖U (p, ω) - U (boxSlabPoint ht θ, ω)‖ₑ) (boxSlabPoint ht z)
+
+variable {𝔤 : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
+  [FiniteDimensional ℝ 𝔤]
+
+/-- The full initial lower-cutoff limit of the actual covariant heat kernel is
+sample-continuous on a positive terminal slab and retains its supremum moments. -/
+theorem IsCovHeatKernel.exists_continuous_slab_regularizedNoise_initial
+    [MeasurableSpace Y] [BorelSpace Y]
+    (hW : IsCylindricalWiener 𝓕 P W)
+    (act : 𝔤 →ₗ[ℝ] Y →ₗ[ℝ] Y)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsCovHeatKernel act T B K)
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun u : ℝ × (Fin 2 → ℝ) => B u.1 (torusProj u.2))
+      (Ioc (0 : ℝ) T ×ˢ univ))
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε)
+    {t₀ t₁ : ℝ} (ht₀ : 0 < t₀) (ht : t₀ ≤ t₁) (ht₁ : t₁ ≤ T) :
+    ∃ U : (Icc t₀ t₁ × Torus2) × Ω → Y, Measurable U ∧
+      (∀ ω, Continuous fun p => U (p, ω)) ∧
+      (∀ p : Icc t₀ t₁ × Torus2, ∀ᵐ ω ∂P, Tendsto
+        (fun r => noisePathIntegral (W ω) (regularizedCovariantHeatKernel K ρ ε p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω)))) ∧
+      ∀ p : Icc t₀ t₁ × Torus2, ∃ C : ℝ≥0, ∀ k : ℝ, 7 ≤ k →
+        eLpNorm (fun ω => ⨆ p', ‖U (p', ω) - U (p, ω)‖ₑ) (ENNReal.ofReal k) P ≤
+          ENNReal.ofReal (Real.sqrt (k + 2) * (C : ℝ)) := by
+  let b (θ : Fin 3 → unitInterval) : Ioc (0 : ℝ) T :=
+    ⟨boxTerminalTime t₀ t₁ θ, ht₀.trans_le (boxTerminalTime_mem_Icc ht θ).1,
+      (boxTerminalTime_mem_Icc ht θ).2.trans ht₁⟩
+  have hb : LipschitzWith (t₁ - t₀).toNNReal b := LipschitzWith.of_dist_le_mul fun θ θ' => by
+    simpa only [Subtype.dist_eq, b] using (lipschitzWith_boxTerminalTime ht).dist_le_mul θ θ'
+  obtain ⟨V, hV, hVcont, hVlim, hMom⟩ := hK.exists_continuous_unitBox_regularizedNoise_initial
+    hW 3 act hskew hB hρ hε b boxCellPoint boxCellPoint_mem_cell (t₁ - t₀).toNNReal
+    (2 * Real.pi).toNNReal hb lipschitzWith_boxCellPoint (p₀ := 7) (by norm_num) (by norm_num)
+  obtain ⟨U, hU, hUcont, hUlim, hUeq⟩ :=
+    exists_continuous_slab_noisePathIntegral_of_unitBox (W := W) ht
+      (Φ := regularizedCovariantHeatKernel K ρ ε) hV hVcont hVlim
+  refine ⟨U, hU, hUcont, hUlim, fun p => ?_⟩
+  obtain ⟨θ, rfl⟩ := surjective_boxSlabPoint ht p
+  obtain ⟨C, hC⟩ := hMom θ
+  exact ⟨C, fun k hk => (eLpNorm_slab_incrementSup_eq_of_ae_box ht hUeq).trans_le (hC k hk)⟩
+
+/-- The initial curvature-kernel convolution has continuous sample paths on
+the terminal slab and the same centered supremum moment estimate as on the box. -/
+theorem IsInitialClassFlow.exists_continuous_slab_regularizedCurvatureNoise_initial
+    {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {w : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    (hW : IsCylindricalWiener 𝓕 μ w) {S : YMHSetting n 𝔤 E} {κ T : ℝ}
+    {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hI : IsInitialClassFlow S κ T A₀ B) (hκ : κ < 1)
+    {K : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : IsCovHeatKernelCurv S S.bracket T B K)
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε)
+    {t₀ t₁ : ℝ} (ht₀ : 0 < t₀) (ht : t₀ ≤ t₁) (ht₁ : t₁ ≤ T) :
+    ∃ U : (Icc t₀ t₁ × Torus2) × Ω → OneFormVal 𝔤, Measurable U ∧
+      (∀ ω, Continuous fun p => U (p, ω)) ∧
+      (∀ p : Icc t₀ t₁ × Torus2, ∀ᵐ ω ∂μ, Tendsto
+        (fun r => noisePathIntegral (w ω) (regularizedCovariantHeatKernel K ρ ε p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω)))) ∧
+      ∀ p : Icc t₀ t₁ × Torus2, ∃ C : ℝ≥0, ∀ k : ℝ, 7 ≤ k →
+        eLpNorm (fun ω => ⨆ p', ‖U (p', ω) - U (p, ω)‖ₑ) (ENNReal.ofReal k) μ ≤
+          ENNReal.ofReal (Real.sqrt (k + 2) * (C : ℝ)) := by
+  let b (θ : Fin 3 → unitInterval) : Ioc (0 : ℝ) T :=
+    ⟨boxTerminalTime t₀ t₁ θ, ht₀.trans_le (boxTerminalTime_mem_Icc ht θ).1,
+      (boxTerminalTime_mem_Icc ht θ).2.trans ht₁⟩
+  have hb : LipschitzWith (t₁ - t₀).toNNReal b := LipschitzWith.of_dist_le_mul fun θ θ' => by
+    simpa only [Subtype.dist_eq, b] using (lipschitzWith_boxTerminalTime ht).dist_le_mul θ θ'
+  obtain ⟨V, hV, hVcont, hVlim, hMom⟩ := hI.exists_continuous_unitBox_regularizedCurvatureNoise_initial
+    hW 3 hκ hK hρ hε b boxCellPoint boxCellPoint_mem_cell (t₁ - t₀).toNNReal
+    (2 * Real.pi).toNNReal hb lipschitzWith_boxCellPoint (p₀ := 7) (by norm_num) (by norm_num)
+  obtain ⟨U, hU, hUcont, hUlim, hUeq⟩ :=
+    exists_continuous_slab_noisePathIntegral_of_unitBox (P := μ) (W := w) ht
+      (Φ := regularizedCovariantHeatKernel K ρ ε) hV hVcont hVlim
+  refine ⟨U, hU, hUcont, hUlim, fun p => ?_⟩
+  obtain ⟨θ, rfl⟩ := surjective_boxSlabPoint ht p
+  obtain ⟨C, hC⟩ := hMom θ
+  exact ⟨C, fun k hk => (eLpNorm_slab_incrementSup_eq_of_ae_box ht hUeq).trans_le (hC k hk)⟩
 
 end YangMillsGlobal
 
