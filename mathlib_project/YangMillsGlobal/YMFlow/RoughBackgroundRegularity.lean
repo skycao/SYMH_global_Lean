@@ -47,7 +47,8 @@ private theorem norm_roughRegularityUnweight_le {T b s : ℝ} (hT : 0 ≤ T)
   rw [roughHeatUnweight, norm_smul, Real.norm_of_nonneg hpow]
   exact mul_le_mul_of_nonneg_left (f.norm_coe_le_norm _) hpow
 
-private theorem intervalIntegrable_roughFlatJetDuhamel {T b t : ℝ} (hT : 0 ≤ T)
+/-- The weighted forcing is integrable in the first-jet graph on each positive heat window. -/
+theorem intervalIntegrable_roughFlatJetDuhamel {T b t : ℝ} (hT : 0 ≤ T)
     (hT₁ : T ≤ 1) (hb : b < 1) (f : C(Icc (0 : ℝ) T, C(Torus2, E))) (ht : t ∈ Ioc 0 T) :
     IntervalIntegrable (fun s => flatHeatSmoothing E (t - s) (roughHeatUnweight hT b f s))
       volume 0 t := by

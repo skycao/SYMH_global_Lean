@@ -171,6 +171,18 @@ private theorem hasDerivAt_lateHeatRow {τ s : ℝ} (hs : s < τ) (x y : Torus2)
     funext fun z => torusPartial_heatRow_sub x z j,
     torusPartial_neg_real, torusPartial_heatRow_sub, neg_neg]
 
+/-- The positive-lag flat heat row is a smooth nonnegative backward heat
+weight on the closed slab. -/
+theorem lateHeatRow_backwardWeight {a b τ : ℝ} (hb : b < τ) (x : Torus2) :
+    ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) =>
+        torusHeatKernel (τ - q.1) (x - torusProj q.2)) (Icc a b ×ˢ univ) ∧
+      (∀ r ∈ Ioo a b, ∀ y, HasDerivAt (fun p => torusHeatKernel (τ - p) (x - y))
+        (-flatLap (fun z => torusHeatKernel (τ - r) (x - z)) y) r) ∧
+      (∀ r ∈ Icc a b, ∀ y, 0 ≤ torusHeatKernel (τ - r) (x - y)) :=
+  ⟨(lateHeatRow_contDiffOn hb x).of_le (by simp),
+    fun r hr y => hasDerivAt_lateHeatRow (hr.2.trans hb) x y,
+    fun r hr y => (torusHeatKernel_pos (sub_pos.mpr (hr.2.trans_lt hb)) _).le⟩
+
 section SpatialPairing
 
 variable {𝔤 E : Type*}

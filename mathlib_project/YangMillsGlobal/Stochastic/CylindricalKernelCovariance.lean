@@ -315,6 +315,78 @@ theorem IsCylindricalWiener.integral_sq_norm_noisePathIntegral
   exact (integral_congr_ae (h.fun_comp (fun y => ‖y‖ ^ 2))).trans
     (hW.integral_sq_norm_kernelVectorIntegral K r t F hF)
 
+section SlabWindow
+
+variable {K : ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ} {T : ℝ≥0}
+  (hW : IsCylindricalWiener 𝓕 P W) (ha : 0 ≤ a) (haT : a < (T : ℝ))
+  (hSmooth : KernelSmoothOnTailsFrom K a T)
+  (hF : ∀ j : Fin (Module.finrank ℝ Y), MemLp (cylindricalKernelRowOn K j a T) 2 volume)
+
+/-- The vector integral of the square-integrable rows on `(a,T]`. -/
+@[expose] noncomputable def IsCylindricalWiener.cylindricalKernelVectorIntegralFrom : Ω → Y :=
+  hW.cylindricalVectorIntegral (fun j => cylindricalKernelInputFrom ha haT hSmooth (hF j))
+
+/-- The vector integral on `(a,T]` has the time-space second moment on `(a,T]`. -/
+theorem IsCylindricalWiener.integral_sq_norm_cylindricalKernelVectorIntegralFrom :
+    (∫ ω, ‖hW.cylindricalKernelVectorIntegralFrom ha haT hSmooth hF ω‖ ^ 2 ∂P) =
+      ∫ z in Prod.fst ⁻¹' Ioc a (T : ℝ),
+        ∑ j, ‖(K z.1 z.2).adjoint (stdOrthonormalBasis ℝ Y j)‖ ^ 2 :=
+  hW.integral_sq_norm_kernelVectorIntegral K a T
+    (fun j => cylindricalKernelInputFrom ha haT hSmooth (hF j))
+    (fun j => (hF j).coeFn_toLp)
+
+/-- Exact second moment of the linear readout `⟪v, ·⟫` of the vector
+integral on `(a,T]`. -/
+theorem IsCylindricalWiener.integral_sq_inner_cylindricalKernelVectorIntegralFrom (v : Y) :
+    (∫ ω, inner ℝ v (hW.cylindricalKernelVectorIntegralFrom ha haT hSmooth hF ω) ^ 2 ∂P) =
+      ∫ z in Prod.fst ⁻¹' Ioc a (T : ℝ), ‖(K z.1 z.2).adjoint v‖ ^ 2 := by
+  have h : (∫ ω, inner ℝ v (hW.cylindricalKernelVectorIntegralFrom ha haT hSmooth hF ω) *
+      inner ℝ v (hW.cylindricalKernelVectorIntegralFrom ha haT hSmooth hF ω) ∂P) =
+      ∫ z in Prod.fst ⁻¹' Ioc a (T : ℝ),
+        inner ℝ ((K z.1 z.2).adjoint v) ((K z.1 z.2).adjoint v) :=
+    hW.integral_mul_inner_kernelVectorIntegral K K a T
+      (fun j => cylindricalKernelInputFrom ha haT hSmooth (hF j))
+      (fun j => cylindricalKernelInputFrom ha haT hSmooth (hF j)) v v
+      (fun j => (hF j).coeFn_toLp) (fun j => (hF j).coeFn_toLp)
+  simpa only [pow_two, real_inner_self_eq_norm_sq] using h
+
+/-- Internal conditional identification: an almost-sure full pathwise right
+limit at `a` agrees with the vector integral on `(a,T]`. -/
+theorem IsCylindricalWiener.ae_eq_vectorIntegralFrom_of_pathwise_tendsto {L : Ω → Y}
+    (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r T)
+      (𝓝[>] a) (𝓝 (L ω))) :
+    L =ᵐ[P] hW.cylindricalKernelVectorIntegralFrom ha haT hSmooth hF := by
+  let b := stdOrthonormalBasis ℝ Y
+  have hcoord (j : Fin (Module.finrank ℝ Y)) :
+      (fun ω => inner ℝ (b j) (L ω)) =ᵐ[P]
+        (hW.cylindricalIntegration (cylindricalKernelInputFrom ha haT hSmooth (hF j)) :
+          Ω → ℝ) := by
+    apply hW.ae_eq_inputFrom_of_pathwise_tendsto ha haT hSmooth (hF j)
+    filter_upwards [hL] with ω hω
+    exact ((innerSL ℝ (b j)).continuous.tendsto (L ω)).comp hω
+  filter_upwards [ae_all_iff.2 hcoord] with ω hω
+  calc
+    L ω = ∑ j, inner ℝ (b j) (L ω) • b j := (b.sum_repr' _).symm
+    _ = hW.cylindricalKernelVectorIntegralFrom ha haT hSmooth hF ω := by
+      unfold IsCylindricalWiener.cylindricalKernelVectorIntegralFrom
+        IsCylindricalWiener.cylindricalVectorIntegral
+      exact Finset.sum_congr rfl fun j _ => congrArg (fun c : ℝ => c • b j) (hω j)
+
+include hW ha haT hSmooth hF in
+/-- Internal conditional: if the pathwise right limit at `a` exists almost
+surely, its linear readout has the exact second moment on `(a,T]`. -/
+theorem IsCylindricalWiener.integral_sq_inner_of_pathwise_tendsto_from {L : Ω → Y}
+    (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r T)
+      (𝓝[>] a) (𝓝 (L ω))) (v : Y) :
+    (∫ ω, inner ℝ v (L ω) ^ 2 ∂P) =
+      ∫ z in Prod.fst ⁻¹' Ioc a (T : ℝ), ‖(K z.1 z.2).adjoint v‖ ^ 2 := by
+  rw [← hW.integral_sq_inner_cylindricalKernelVectorIntegralFrom ha haT hSmooth hF v]
+  exact integral_congr_ae
+    ((hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto ha haT hSmooth hF hL).fun_comp
+      (fun y => inner ℝ v y ^ 2))
+
+end SlabWindow
+
 section InitialWindow
 
 variable {K : ℝ → Torus2 → Y →L[ℝ] Y} {T : ℝ≥0}
@@ -340,21 +412,9 @@ agrees with the vector integral of the initial-window rows. -/
 theorem IsCylindricalWiener.ae_eq_initialVector_of_pathwise_tendsto {L : Ω → Y}
     (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r T)
       (𝓝[>] (0 : ℝ)) (𝓝 (L ω))) :
-    L =ᵐ[P] hW.cylindricalKernelInitialVectorIntegral hT hSmooth hF := by
-  let b := stdOrthonormalBasis ℝ Y
-  have hcoord (j : Fin (Module.finrank ℝ Y)) :
-      (fun ω => inner ℝ (b j) (L ω)) =ᵐ[P]
-        (hW.cylindricalIntegration (cylindricalKernelInitialInput hT hSmooth (hF j)) : Ω → ℝ) := by
-    apply hW.ae_eq_initialInput_of_pathwise_tendsto hT hSmooth (hF j)
-    filter_upwards [hL] with ω hω
-    exact ((innerSL ℝ (b j)).continuous.tendsto (L ω)).comp hω
-  filter_upwards [ae_all_iff.2 hcoord] with ω hω
-  calc
-    L ω = ∑ j, inner ℝ (b j) (L ω) • b j := (b.sum_repr' _).symm
-    _ = hW.cylindricalKernelInitialVectorIntegral hT hSmooth hF ω := by
-      unfold IsCylindricalWiener.cylindricalKernelInitialVectorIntegral
-        IsCylindricalWiener.cylindricalVectorIntegral
-      exact Finset.sum_congr rfl fun j _ => congrArg (fun a : ℝ => a • b j) (hω j)
+    L =ᵐ[P] hW.cylindricalKernelInitialVectorIntegral hT hSmooth hF :=
+  hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto (a := 0) le_rfl
+    (NNReal.coe_pos.mpr hT) hSmooth hF hL
 
 end InitialWindow
 
