@@ -7,9 +7,12 @@ public import YangMillsGlobal.Frozen.Heat.CurvAct
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.Curvature2d
@@ -24,6 +27,7 @@ matching and self-adjointness (L5396–5399) and its signed eigenvectors (L5447�
 
 The classical equation is on positive time. The stationary curvature block is expressed
 on the same `OneFormVal` carrier as the covariant curvature operator.
+The scalar Gaussian bound holds for all real Mehler parameters (L5463–5466).
 -/
 
 public section
@@ -290,6 +294,127 @@ theorem rotBlock_pair_neg {T : E →ₗ[ℝ] E} {lam : ℝ} {u v : E}
   constructor <;> refine PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;> simp [hu, hv]
 
 end Rot
+
+/-! ## Two hyperbolic inequalities -/
+
+/-- z ≤ sinh z for z ≥ 0 (monotonicity of sinh w − w). -/
+theorem mehler_self_le_sinh {z : ℝ} (hz : 0 ≤ z) : z ≤ Real.sinh z := by
+  have hg : ∀ w : ℝ, HasDerivAt (fun w : ℝ => Real.sinh w - w) (Real.cosh w - 1) w := fun w =>
+    (Real.hasDerivAt_sinh w).sub (hasDerivAt_id' (x := w))
+  have hmono : Monotone (fun w : ℝ => Real.sinh w - w) :=
+    monotone_of_deriv_nonneg (fun w => (hg w).differentiableAt)
+      (fun w => by rw [(hg w).deriv]; linarith [Real.one_le_cosh w])
+  have h := hmono hz
+  simp only [Real.sinh_zero, sub_zero] at h
+  linarith
+
+private theorem mehler_mul_sinh_nonneg (z : ℝ) : 0 ≤ z * Real.sinh z := by
+  rcases le_total 0 z with hz | hz
+  · exact mul_nonneg hz ((mehler_self_le_sinh hz).trans' hz)
+  · have h := mehler_self_le_sinh (neg_nonneg.2 hz)
+    rw [Real.sinh_neg] at h
+    exact mul_nonneg_of_nonpos_of_nonpos hz (by linarith)
+
+/-- sinh z ≤ z cosh z for z ≥ 0 (i.e. tanh z ≤ z); derivative of z cosh z − sinh z is z sinh z. -/
+theorem mehler_sinh_le_mul_cosh {z : ℝ} (hz : 0 ≤ z) : Real.sinh z ≤ z * Real.cosh z := by
+  have hg : ∀ w : ℝ, HasDerivAt (fun w : ℝ => w * Real.cosh w - Real.sinh w)
+      (w * Real.sinh w) w := fun w =>
+    (((hasDerivAt_id' (x := w)).mul (Real.hasDerivAt_cosh w)).sub
+      (Real.hasDerivAt_sinh w)).congr_deriv (by ring)
+  have hmono : Monotone (fun w : ℝ => w * Real.cosh w - Real.sinh w) :=
+    monotone_of_deriv_nonneg (fun w => (hg w).differentiableAt)
+      (fun w => by rw [(hg w).deriv]; exact mehler_mul_sinh_nonneg w)
+  have h := hmono hz
+  simp only [zero_mul, Real.sinh_zero, sub_zero] at h
+  linarith
+
+/-! ## Evenness in λ -/
+
+theorem mehlerAmp_neg (lam t : ℝ) : mehlerAmp (-lam) t = mehlerAmp lam t := by
+  by_cases h : lam = 0
+  · subst h; rw [neg_zero]
+  · rw [mehlerAmp_of_ne (neg_ne_zero.2 h), mehlerAmp_of_ne h]
+    simp only [neg_mul, Real.sinh_neg, mul_neg, neg_div_neg_eq]
+
+theorem mehlerRate_neg (lam t : ℝ) : mehlerRate (-lam) t = mehlerRate lam t := by
+  by_cases h : lam = 0
+  · subst h; rw [neg_zero]
+  · rw [mehlerRate_of_ne (neg_ne_zero.2 h), mehlerRate_of_ne h]
+    simp only [neg_mul, Real.sinh_neg, Real.cosh_neg, mul_neg, neg_div_neg_eq]
+
+/-! ## Comparison with the heat kernel, λ > 0 -/
+
+private theorem mehlerAmp_bounds_of_pos {lam t : ℝ} (hlam : 0 < lam) (ht : 0 < t) :
+    0 < mehlerAmp lam t ∧ mehlerAmp lam t ≤ mehlerAmp 0 t := by
+  have hz : 0 < lam * t := mul_pos hlam ht
+  have hzs := mehler_self_le_sinh hz.le
+  have hs : 0 < Real.sinh (lam * t) := hz.trans_le hzs
+  have h4π : 0 < 4 * Real.pi := mul_pos four_pos Real.pi_pos
+  rw [mehlerAmp_of_ne hlam.ne', mehlerAmp_zero]
+  refine ⟨div_pos hlam (mul_pos h4π hs), ?_⟩
+  rw [div_le_div_iff₀ (mul_pos h4π hs) (mul_pos h4π ht)]
+  nlinarith [mul_le_mul_of_nonneg_left hzs h4π.le]
+
+private theorem mehlerRate_ge_of_pos {lam t : ℝ} (hlam : 0 < lam) (ht : 0 < t) :
+    mehlerRate 0 t ≤ mehlerRate lam t := by
+  have hz : 0 < lam * t := mul_pos hlam ht
+  have hs : 0 < Real.sinh (lam * t) := hz.trans_le (mehler_self_le_sinh hz.le)
+  have hc := mehler_sinh_le_mul_cosh hz.le
+  rw [mehlerRate_of_ne hlam.ne', mehlerRate_zero,
+    div_le_div_iff₀ (mul_pos four_pos ht) (mul_pos four_pos hs)]
+  nlinarith
+
+/-! ## All real λ -/
+
+theorem mehlerAmp_pos (lam : ℝ) {t : ℝ} (ht : 0 < t) : 0 < mehlerAmp lam t := by
+  rcases lt_trichotomy lam 0 with h | rfl | h
+  · rw [← mehlerAmp_neg lam t]; exact (mehlerAmp_bounds_of_pos (neg_pos.2 h) ht).1
+  · rw [mehlerAmp_zero]; exact div_pos one_pos (mul_pos (mul_pos four_pos Real.pi_pos) ht)
+  · exact (mehlerAmp_bounds_of_pos h ht).1
+
+/-- λ t / sinh(λ t) ≤ 1: the amplitude is at most the heat amplitude 1/(4πt). -/
+theorem mehlerAmp_le_heat (lam : ℝ) {t : ℝ} (ht : 0 < t) : mehlerAmp lam t ≤ mehlerAmp 0 t := by
+  rcases lt_trichotomy lam 0 with h | rfl | h
+  · rw [← mehlerAmp_neg lam t]; exact (mehlerAmp_bounds_of_pos (neg_pos.2 h) ht).2
+  · exact le_rfl
+  · exact (mehlerAmp_bounds_of_pos h ht).2
+
+/-- λ coth(λ t)/4 ≥ 1/(4t): the Gaussian rate is at least the heat rate. -/
+theorem mehlerRate_ge_heat (lam : ℝ) {t : ℝ} (ht : 0 < t) : mehlerRate 0 t ≤ mehlerRate lam t := by
+  rcases lt_trichotomy lam 0 with h | rfl | h
+  · rw [← mehlerRate_neg lam t]; exact mehlerRate_ge_of_pos (neg_pos.2 h) ht
+  · exact le_rfl
+  · exact mehlerRate_ge_of_pos h ht
+
+theorem planeSq_nonneg (x : Fin 2 → ℝ) : 0 ≤ planeSq x := by
+  unfold planeSq; positivity
+
+theorem mehlerKernel_pos (lam : ℝ) {t : ℝ} (ht : 0 < t) (x : Fin 2 → ℝ) :
+    0 < mehlerKernel lam t x :=
+  mul_pos (mehlerAmp_pos lam ht) (Real.exp_pos _)
+
+/-- 𝔪_λ(t, x) ≤ 𝔪_0(t, x) = p^Euc(t, x) for t > 0, all real λ. -/
+theorem mehlerKernel_le_heat (lam : ℝ) {t : ℝ} (ht : 0 < t) (x : Fin 2 → ℝ) :
+    mehlerKernel lam t x ≤ mehlerKernel 0 t x := by
+  unfold mehlerKernel
+  exact mul_le_mul (mehlerAmp_le_heat lam ht)
+    (Real.exp_le_exp.2 (neg_le_neg
+      (mul_le_mul_of_nonneg_right (mehlerRate_ge_heat lam ht) (planeSq_nonneg x))))
+    (Real.exp_pos _).le (mehlerAmp_pos 0 ht).le
+
+/-- Source form: 𝔪_λ(t, x) ≤ (4πt)⁻¹ e^{−|x|²/4t}. -/
+theorem mehlerKernel_le_heat_source (lam : ℝ) {t : ℝ} (ht : 0 < t) (x : Fin 2 → ℝ) :
+    mehlerKernel lam t x ≤ 1 / (4 * Real.pi * t) * Real.exp (-(1 / (4 * t) * planeSq x)) :=
+  (mehlerKernel_le_heat lam ht x).trans_eq (mehlerKernel_zero t x)
+
+/-- The mode factor e^{2λt} of 𝔰_X^F (L5460): |e^{2λt} 𝔪_λ(t, x)| ≤ e^{2|λ|t} p(t, x). -/
+theorem abs_exp_mul_mehlerKernel_le (lam : ℝ) {t : ℝ} (ht : 0 < t) (x : Fin 2 → ℝ) :
+    |Real.exp (2 * lam * t) * mehlerKernel lam t x| ≤
+      Real.exp (2 * |lam| * t) * mehlerKernel 0 t x := by
+  rw [abs_of_pos (mul_pos (Real.exp_pos _) (mehlerKernel_pos lam ht x))]
+  exact mul_le_mul
+    (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (by linarith [le_abs_self lam]) ht.le))
+    (mehlerKernel_le_heat lam ht x) (mehlerKernel_pos lam ht x).le (Real.exp_pos _).le
 
 end YangMillsGlobal
 
