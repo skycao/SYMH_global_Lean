@@ -141,6 +141,10 @@ Typical tasks open to collaborators:
 - A pull request changes **only the files listed in the issue**. It never touches frozen files,
   the manifest, `RULINGS.md`, `PROGRESS.md`, `HANDOFF.md`, the dependency graph, `scripts/` or
   `lakefile.toml`.
+- As a Lean module approaches 1,500 lines, give the next coherent part of the proof its own
+  purpose-named module. Add the new path to the same issue's file list before editing.
+  To extend the scope, post the path, the proof step it will hold, and its main imports on the
+  issue. Plan these splits in the brief for larger proof campaigns.
 - Stage explicit paths (no `git add -A`) and review the staged diff before committing.
 - Unapproved draft statements and scratch probes never go into the repository: drafts live in a
   temporary directory (`mktemp -d`) and are deleted afterwards (HARD RULE 8). The orchestrator
