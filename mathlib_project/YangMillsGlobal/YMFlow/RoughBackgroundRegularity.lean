@@ -10,6 +10,9 @@ import YangMillsGlobal.YMFlow.AdmissibleTimeScale
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-! # Positive-time regularity of rough background DeTurck evolution -/
 
@@ -677,5 +680,228 @@ theorem exists_weighted_flatHeatFirstJet_of_continuous {T : ℝ} (hT : 0 ≤ T) 
 end ContinuousDatum
 
 end YangMillsGlobal
+
+end
+
+public section
+
+open MeasureTheory Set
+open scoped Interval
+
+namespace YangMillsGlobal
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+noncomputable local instance : NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+
+/-- The genuine spatial first jet of a weighted rough mild path, restricted
+to a positive-time window, obeys the unweighted shifted mild equation. -/
+theorem exists_roughMildFirstJet_positive_restart_shift {κ b T m ℓ γ : ℝ}
+    (hκ : 0 < κ) (hT : 0 ≤ T) (hT₁ : T ≤ 1) (hb : b < 1)
+    {u₀ : TestDual E} (hu₀ : u₀ ∈ negHolderSpace (-κ))
+    (f : C(Icc (0 : ℝ) T, C(Torus2, E)))
+    (U : C(Icc (0 : ℝ) T, TorusJetFields E))
+    (J : Icc (0 : ℝ) T → torusC1Submodule E)
+    (hU : ∀ t : Icc (0 : ℝ) T, U t = roughJetWeight γ t (J t))
+    (hJ : ∀ t : Ioc (0 : ℝ) T, ∀ x : Torus2,
+      (J ⟨t, t.property.1.le, t.property.2⟩).1.1 x =
+        heatFlow t u₀ x + (roughFlatJetDuhamel hT b f t).1.1 x)
+    (hm : 0 < m) (hℓ : 0 ≤ ℓ) (hmℓ : m + ℓ ≤ T) :
+    ∃ v : C(Icc (0 : ℝ) ℓ, torusC1Submodule E),
+    ∃ g : C(Icc (0 : ℝ) ℓ, C(Torus2, E)),
+      (∀ t : Icc (0 : ℝ) ℓ, v t =
+        J ⟨m + (t : ℝ), add_nonneg hm.le t.2.1, (add_le_add le_rfl t.2.2).trans hmℓ⟩) ∧
+      (∀ t : Icc (0 : ℝ) ℓ, g t = roughHeatUnweight hT b f (m + (t : ℝ))) ∧
+      ∀ t : Icc (0 : ℝ) ℓ, v t =
+        flatHeatC1 (t : ℝ) (J ⟨m, hm.le, (le_add_of_nonneg_right hℓ).trans hmℓ⟩) +
+          roughFlatJetDuhamel hℓ 0 g (t : ℝ) := by
+  let m₀ : Ioc (0 : ℝ) T := ⟨m, hm, (le_add_of_nonneg_right hℓ).trans hmℓ⟩
+  let shift (t : Icc (0 : ℝ) ℓ) : Ioc (0 : ℝ) T :=
+    ⟨m + (t : ℝ), add_pos_of_pos_of_nonneg hm t.2.1, (add_le_add le_rfl t.2.2).trans hmℓ⟩
+  have hShift : Continuous shift := (continuous_const.add continuous_subtype_val).subtype_mk _
+  let positiveJet (t : Ioc (0 : ℝ) T) := J ⟨t, t.2.1.le, t.2.2⟩
+  let v : C(Icc (0 : ℝ) ℓ, torusC1Submodule E) :=
+    ⟨positiveJet ∘ shift, (continuous_roughMildFirstJet U J hU).comp hShift⟩
+  let fTime (t : Icc (0 : ℝ) ℓ) : Icc (0 : ℝ) T :=
+    ⟨m + (t : ℝ), add_nonneg hm.le t.2.1, (add_le_add le_rfl t.2.2).trans hmℓ⟩
+  have hTime : Continuous (fun t : Icc (0 : ℝ) ℓ => m + (t : ℝ)) :=
+    continuous_const.add continuous_subtype_val
+  have hFTime : Continuous fTime := hTime.subtype_mk _
+  have hPow : Continuous (fun t : Icc (0 : ℝ) ℓ => (m + (t : ℝ)) ^ (-b)) :=
+    hTime.rpow_const (fun t => Or.inl (add_pos_of_pos_of_nonneg hm t.2.1).ne')
+  let g : C(Icc (0 : ℝ) ℓ, C(Torus2, E)) :=
+    ⟨fun t => (m + (t : ℝ)) ^ (-b) • f (fTime t),
+      hPow.smul (f.continuous.comp hFTime)⟩
+  have hg (t : Icc (0 : ℝ) ℓ) :
+      g t = roughHeatUnweight hT b f (m + (t : ℝ)) := by
+    unfold roughHeatUnweight
+    rw [IccExtend_of_mem hT f (fTime t).2]
+    rfl
+  refine ⟨v, g, fun _ => rfl, hg, ?_⟩
+  intro t
+  have hmt : (m₀ : ℝ) ≤ shift t := le_add_of_nonneg_right t.2.1
+  have hRestart := roughMildFirstJet_restart hκ hT hT₁ hb hu₀ f J hJ m₀ (shift t) hmt
+  change v t = flatHeatC1 (m + (t : ℝ) - m) (positiveJet m₀) +
+    ∫ s in m..m + (t : ℝ), flatHeatSmoothing E (m + (t : ℝ) - s)
+      (roughHeatUnweight hT b f s) at hRestart
+  rw [add_sub_cancel_left] at hRestart
+  rw [hRestart]
+  congr 1
+  have hIntegral : (∫ s in (0 : ℝ)..(t : ℝ), flatHeatSmoothing E (m + (t : ℝ) - (s + m))
+      (roughHeatUnweight hT b f (s + m))) =
+      ∫ s in m..m + (t : ℝ), flatHeatSmoothing E (m + (t : ℝ) - s)
+        (roughHeatUnweight hT b f s) := by
+    simpa only [zero_add, add_comm (t : ℝ) m] using
+      intervalIntegral.integral_comp_add_right (a := 0) (b := (t : ℝ))
+        (f := fun s => flatHeatSmoothing E (m + (t : ℝ) - s) (roughHeatUnweight hT b f s)) m
+  rw [← hIntegral]
+  unfold roughFlatJetDuhamel
+  refine intervalIntegral.integral_congr_Ioo_of_le t.2.1 fun s hs => ?_
+  have hsℓ : s ∈ Icc (0 : ℝ) ℓ := ⟨hs.1.le, hs.2.le.trans t.2.2⟩
+  have hUnweight : roughHeatUnweight hℓ 0 g s = roughHeatUnweight hT b f (m + s) := by
+    change s ^ (-(0 : ℝ)) • IccExtend hℓ g s = _
+    rw [neg_zero, Real.rpow_zero, one_smul, IccExtend_of_mem hℓ g hsℓ]
+    exact hg ⟨s, hsℓ⟩
+  change flatHeatSmoothing E (m + (t : ℝ) - (s + m)) (roughHeatUnweight hT b f (s + m)) =
+    flatHeatSmoothing E ((t : ℝ) - s) (roughHeatUnweight hℓ 0 g s)
+  rw [hUnweight, add_comm s m, show m + (t : ℝ) - (m + s) = (t : ℝ) - s by ring]
+
+end YangMillsGlobal
+
+open Set MeasureTheory
+
+namespace YangMillsGlobal
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+noncomputable local instance : NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+
+/-- Restricting the forcing of a rough mild trajectory does not change its
+Duhamel term at times in the retained initial window. -/
+theorem roughFlatJetDuhamel_comp_Icc_initialWindow {T L b : ℝ} (hT : 0 ≤ T) (hL : 0 ≤ L)
+    (hLT : L ≤ T) (f : C(Icc (0 : ℝ) T, C(Torus2, E))) (t : Icc (0 : ℝ) L) :
+    let incl : C(Icc (0 : ℝ) L, Icc (0 : ℝ) T) :=
+      ⟨fun z => ⟨z, z.2.1, z.2.2.trans hLT⟩, continuous_subtype_val.subtype_mk _⟩
+    roughFlatJetDuhamel hL b (f.comp incl) (t : ℝ) =
+      roughFlatJetDuhamel hT b f (t : ℝ) := by
+  intro incl
+  unfold roughFlatJetDuhamel
+  apply intervalIntegral.integral_congr_Ioo_of_le t.2.1
+  intro s hs
+  have hsL : s ∈ Icc (0 : ℝ) L := ⟨hs.1.le, hs.2.le.trans t.2.2⟩
+  have hsT : s ∈ Icc (0 : ℝ) T := ⟨hsL.1, hsL.2.trans hLT⟩
+  dsimp only
+  rw [IccExtend_of_mem hL (f.comp incl) hsL, IccExtend_of_mem hT f hsT]
+  rfl
+
+end YangMillsGlobal
+
+section RoughRestartOverlap
+
+open Set
+open scoped ContDiff
+
+namespace YangMillsGlobal
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+noncomputable local instance :
+    NormedSpace ℝ (torusC1Submodule (OneFormVal 𝔤)) := instNormedSpaceTorusC1
+
+/-- There is one restart length on a compact positive tail of the actual
+rough background mild path. The restarted solution agrees with the original
+jet throughout their common time interval. -/
+theorem exists_backgroundFlatMild_positive_restart_agrees
+    (S : YMHSetting n 𝔤 V) {κ b γ T T₀ a : ℝ}
+    (hκ : 0 < κ) (hT : 0 ≤ T) (hT₁ : T ≤ 1) (hb : b < 1)
+    (hT₀ : 0 < T₀) (hTT₀ : T ≤ T₀) (ha : 0 < a)
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc 0 T₀ ×ˢ univ))
+    {u₀ : TestDual (OneFormVal 𝔤)} (hu₀ : u₀ ∈ negHolderSpace (-κ))
+    (f : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal 𝔤)))
+    (U : C(Icc (0 : ℝ) T, TorusJetFields (OneFormVal 𝔤)))
+    (J : Icc (0 : ℝ) T → torusC1Submodule (OneFormVal 𝔤))
+    (hU : ∀ t : Icc (0 : ℝ) T, U t = roughJetWeight γ t (J t))
+    (hJ : ∀ t : Ioc (0 : ℝ) T, ∀ x : Torus2,
+      (J ⟨t, t.2.1.le, t.2.2⟩).1.1 x =
+        heatFlow t u₀ x + (roughFlatJetDuhamel hT b f t).1.1 x)
+    (hForce : ∀ t : Ioc (0 : ℝ) T, ∀ x : Torus2,
+      roughHeatUnweight hT b f t x =
+        backgroundFlatForcing S (B t) (J ⟨t, t.2.1.le, t.2.2⟩).1.1 x) :
+    ∃ τ₀ : ℝ, 0 < τ₀ ∧ τ₀ ≤ 1 ∧
+      ∀ (m τ : ℝ) (ham : a ≤ m) (hmT : m ≤ T) (hτ : 0 ≤ τ),
+      τ ≤ τ₀ → m + τ ≤ T₀ →
+      ∃ v : C(Icc (0 : ℝ) τ, torusC1Submodule (OneFormVal 𝔤)),
+      ∃ g : C(Icc (0 : ℝ) τ, C(Torus2, OneFormVal 𝔤)),
+        (∀ s x, g s x = backgroundFlatForcing S (B (m + s)) (v s).1.1 x) ∧
+        (∀ s, v s = flatHeatC1 (s : ℝ) (J ⟨m, (ha.trans_le ham).le, hmT⟩) +
+          roughFlatJetDuhamel hτ 0 g s) ∧
+        ∀ (s : Icc (0 : ℝ) τ) (hs : m + (s : ℝ) ≤ T),
+          v s = J ⟨m + (s : ℝ), add_nonneg (ha.trans_le ham).le s.2.1, hs⟩ := by
+  let E := OneFormVal 𝔤
+  let positiveJet (t : Ioc (0 : ℝ) T) := J ⟨t, t.2.1.le, t.2.2⟩
+  let inclusion (t : Icc a T) : Ioc (0 : ℝ) T := ⟨t, ha.trans_le t.2.1, t.2.2⟩
+  have hIn : Continuous inclusion := continuous_subtype_val.subtype_mk _
+  let tail : C(Icc a T, torusC1Submodule E) :=
+    ⟨positiveJet ∘ inclusion, (continuous_roughMildFirstJet U J hU).comp hIn⟩
+  let M := ‖tail‖
+  have hM : 0 ≤ M := norm_nonneg _
+  obtain ⟨τ₀, hτ₀, hτ₀₁, hRestart⟩ := exists_backgroundFlatMild_restart S hT₀ hB M hM
+  refine ⟨τ₀, hτ₀, hτ₀₁, ?_⟩
+  intro m τ ham hmT hτ hτLength hmτT₀
+  have hm : 0 < m := ha.trans_le ham
+  let J₀ := J ⟨m, hm.le, hmT⟩
+  have hJ₀ : ‖J₀‖ ≤ M := tail.norm_coe_le_norm ⟨m, ham, hmT⟩
+  obtain ⟨v, g, hVnorm, hVforce, hVmild, _⟩ :=
+    hRestart hm.le hτ hτLength hmτT₀ J₀ hJ₀
+  refine ⟨v, g, hVforce, hVmild, ?_⟩
+  let ℓ := min τ (T - m)
+  have hℓ : 0 ≤ ℓ := le_min hτ (sub_nonneg.mpr hmT)
+  have hℓτ : ℓ ≤ τ := min_le_left _ _
+  have hmℓ : m + ℓ ≤ T := by
+    have h := min_le_right τ (T - m)
+    linarith
+  obtain ⟨old, oldForce, hOld, hOldForce, hOldMild⟩ :=
+    exists_roughMildFirstJet_positive_restart_shift hκ hT hT₁ hb hu₀ f U J hU hJ hm hℓ hmℓ
+  let incl : C(Icc (0 : ℝ) ℓ, Icc (0 : ℝ) τ) :=
+    ⟨fun s => ⟨s, s.2.1, s.2.2.trans hℓτ⟩, continuous_subtype_val.subtype_mk _⟩
+  let vShort := v.comp incl
+  let gShort := g.comp incl
+  have hVShort : ‖vShort‖ ≤ M + 1 :=
+    (ContinuousMap.norm_le _ (by linarith)).2 fun s =>
+      (v.norm_coe_le_norm (incl s)).trans (hVnorm.trans (by linarith))
+  have hOldNorm : ‖old‖ ≤ M := (ContinuousMap.norm_le _ hM).2 fun s => by
+    rw [hOld s]
+    exact tail.norm_coe_le_norm
+      ⟨m + (s : ℝ), ham.trans (le_add_of_nonneg_right s.2.1),
+        (add_le_add le_rfl s.2.2).trans hmℓ⟩
+  have hOldPhysical (s : Icc (0 : ℝ) ℓ) (x : Torus2) :
+      oldForce s x = backgroundFlatForcing S (B (m + s)) (old s).1.1 x := by
+    let q : Ioc (0 : ℝ) T :=
+      ⟨m + (s : ℝ), add_pos_of_pos_of_nonneg hm s.2.1, (add_le_add le_rfl s.2.2).trans hmℓ⟩
+    rw [hOldForce s, hOld s]
+    exact hForce q x
+  have hVShortMild (s : Icc (0 : ℝ) ℓ) :
+      vShort s = flatHeatC1 (s : ℝ) J₀ + roughFlatJetDuhamel hℓ 0 gShort s := by
+    change v (incl s) = _
+    rw [hVmild (incl s)]
+    exact congrArg (fun z => flatHeatC1 (s : ℝ) J₀ + z)
+      (roughFlatJetDuhamel_comp_Icc_initialWindow hτ hℓ hℓτ g s).symm
+  obtain ⟨u, k, _, _, _, hUni⟩ :=
+    hRestart hm.le hℓ (hℓτ.trans hτLength) (hmℓ.trans hTT₀) J₀ hJ₀
+  have hVeq := hUni vShort gShort hVShort (fun s x => hVforce (incl s) x) hVShortMild
+  have hOldEq := hUni old oldForce (hOldNorm.trans (by linarith)) hOldPhysical hOldMild
+  intro s hs
+  let p : Icc (0 : ℝ) ℓ := ⟨s, s.2.1, le_min s.2.2 (by linarith)⟩
+  have heq := congrArg (fun w : C(Icc (0 : ℝ) ℓ, torusC1Submodule E) => w p)
+    (hVeq.trans hOldEq.symm)
+  exact heq.trans (hOld p)
+
+end YangMillsGlobal
+
+end RoughRestartOverlap
 
 end
