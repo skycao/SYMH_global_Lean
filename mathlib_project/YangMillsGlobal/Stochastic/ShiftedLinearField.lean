@@ -6,14 +6,17 @@ public import YangMillsGlobal.Stochastic.RefinedExpectations
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
+import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.LocalAtTarget
 import YangMillsGlobal.Heat.CurvatureKernelBounds
 import YangMillsGlobal.Heat.KernelComposition
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Stochastic.CylindricalKernelLowerCutoffFrom
+import YangMillsGlobal.Stochastic.SlabTestDensity
 import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 import YangMillsGlobal.YMFlow.TorusCalculus
 
@@ -29,11 +32,17 @@ The hypothesis `hK` specifies the direct curl and negative codifferential kernel
 `a < s < t`. The kernel is smooth through `s = σ` and agrees with the Q1 composite
 through `σ` for `s < σ`.
 
+For smooth forcing supported strictly inside the slab, integrating the direct kernel
+gives the covariant curl and negative codifferential of the Duhamel field.
+
 The hypothesis `hL` names the almost-sure pathwise limit of `∫_r^σ K ξ` as `r ↓ a`.
 It is supplied for every `a ≥ 0` by
 `IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel_shift`
 (and at `a = 0` also by
-`IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel`). -/
+`IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel`).
+
+The last two sections reduce the second moment of the field to a bound on the smooth test
+class of `SlabTestDensity`, first for an abstract kernel and then for the actual curl. -/
 
 public section
 
@@ -616,6 +625,251 @@ theorem exists_norm_curlDivKernel_shift_le (S : YMHSetting n 𝔤 V) {a : ℝ}
       _ = _ := by rw [integral_const_mul, hmass, mul_one]
   · exact ⟨1, zero_lt_one, fun s hs => (haσ (hs.1.trans_le hs.2)).elim⟩
 
+/-- Internal (L12484–12485, `∫∫ K h = (curl_B u_h, −∇_B^* u_h)(t, x)` for the direct kernel; Q1,
+Q4). For `σ < t ≤ a + 2`, the direct curl/div kernel `K` of `ShiftedLinearField` (`hK`) and `h`
+in the test class (C^∞ lift, time support in `[c, d] ⊆ (a, σ)`), the slab integral of `K h` is
+integrable and its components are the curl and minus the codifferential at `x` of
+`u_h(t, ·) = ∫_a^t ∫ 𝔮_B(s, y; t, ·) h(s, y)`. Both sides live on `s ∈ [c, d]`, where
+`(s, y, x') ↦ q(s − a, y; t − a, x')` is jointly C^∞ (frozen smoothness, `t − a > d − a`), so
+`∂_{x'}` passes under `∫∫` (compact domain: reuse the private
+`shifted_torusPartial_integral_of_joint_contDiff` already in `ShiftedLinearField`, hence the
+placement there; no new copy), then Fubini on `volume = vol_ℝ ⊗ vol_𝕋²`. No `hB` is needed: the
+joint smoothness comes from `hq.1`. If `σ ≤ a` or `c > d`, then `h = 0` and both sides vanish. -/
+theorem integral_curlDivKernel_shift_eq_covariantCurl_duhamel (S : YMHSetting n 𝔤 V) {a : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q) {σ t : ℝ}
+    (hσt : σ < t) (ht : t ≤ a + 2) (A : Torus2 → OneFormVal 𝔤) (x : Torus2)
+    {K : ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ s ∈ Ioo a t, ∀ y v,
+      K s y v 0 = covariantCurl S A (fun x' => q (s - a) y (t - a) x' v) x ∧
+      K s y v 1 = -covCodiff S.bracket A (fun x' => q (s - a) y (t - a) x' v) x)
+    {h : ℝ × Torus2 → OneFormVal 𝔤}
+    (hh : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => h (p.1, torusProj p.2)))
+    {c d : ℝ} (hac : a < c) (hdσ : d < σ)
+    (hsupp : ∀ z : ℝ × Torus2, z.1 ∉ Icc c d → h z = 0) :
+    Integrable (fun z : ℝ × Torus2 => K z.1 z.2 (h z))
+        ((volume : Measure (ℝ × Torus2)).restrict (Prod.fst ⁻¹' Ioc a σ)) ∧
+      (∫ z in Prod.fst ⁻¹' Ioc a σ, K z.1 z.2 (h z) 0) =
+        covariantCurl S A (fun x' => ∫ s in a..t, ∫ y, q (s - a) y (t - a) x' (h (s, y))) x ∧
+      (∫ z in Prod.fst ⁻¹' Ioc a σ, K z.1 z.2 (h z) 1) =
+        -covCodiff S.bracket A
+          (fun x' => ∫ s in a..t, ∫ y, q (s - a) y (t - a) x' (h (s, y))) x := by
+  by_cases hcd : c ≤ d
+  swap
+  · have hzero (z : ℝ × Torus2) : h z = 0 :=
+      hsupp z fun hz => hcd (hz.1.trans hz.2)
+    simp [hzero, covariantCurl, covCodiff, covD, torusPartial]
+  have hct : c < t := hcd.trans_lt (hdσ.trans hσt)
+  have hinside : Icc c d ⊆ Ioo a t :=
+    fun _ hs => ⟨hac.trans_le hs.1, hs.2.trans_lt (hdσ.trans hσt)⟩
+  let C := Icc c d ×ˢ (univ : Set Torus2)
+  let slab : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc a σ
+  let μ := (volume : Measure (ℝ × Torus2)).restrict C
+  have hC : IsCompact C := isCompact_Icc.prod isCompact_univ
+  have hslab : MeasurableSet slab := measurableSet_Ioc.preimage measurable_fst
+  have hCslab : C ⊆ slab := fun _ hz => ⟨hac.trans_le hz.1.1, hz.1.2.trans hdσ.le⟩
+  have hμ : μ = ((volume : Measure ℝ).restrict (Icc c d)).prod volume := by
+    rw [Measure.restrict_prod_eq_prod_univ, ← Measure.volume_eq_prod]
+  -- The forcing makes the lifted integrand zero outside the compact time support.
+  let F (w : Torus2) (z : ℝ × Torus2) := q (z.1 - a) z.2 (t - a) w (h z)
+  let lift (p : (ShiftedCover × ShiftedCover) × ℝ) :=
+    F (torusProj p.1.1) (p.2, torusProj p.1.2)
+  have hLift : ContDiff ℝ 1 lift := by
+    have hqOn : ContDiffOn ℝ 1
+        (fun p : (ShiftedCover × ShiftedCover) × ℝ =>
+          q (p.2 - a) (torusProj p.1.2) (t - a) (torusProj p.1.1))
+        (Prod.snd ⁻¹' Ioo a t) := by
+      apply (hq.1.of_le (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)).comp
+        ((contDiff_snd.sub contDiff_const).prodMk
+          ((contDiff_snd.comp contDiff_fst).prodMk
+            (contDiff_const.prodMk (contDiff_fst.comp contDiff_fst)))).contDiffOn
+      intro p (hp : p.2 ∈ Ioo a t)
+      exact ⟨sub_pos.mpr hp.1, sub_lt_sub_right hp.2 a, by linarith⟩
+    have hhLift : ContDiff ℝ 1 (fun p : (ShiftedCover × ShiftedCover) × ℝ =>
+        h (p.2, torusProj p.1.2)) :=
+      (hh.of_le (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)).comp
+        (contDiff_snd.prodMk (contDiff_snd.comp contDiff_fst))
+    have hOn : ContDiffOn ℝ 1 lift (Prod.snd ⁻¹' Ioo a t) :=
+      hqOn.clm_apply hhLift.contDiffOn
+    rw [contDiff_iff_contDiffAt]
+    intro p
+    by_cases hp : p.2 ∈ Ioo a t
+    · exact hOn.contDiffAt ((isOpen_Ioo.preimage continuous_snd).mem_nhds hp)
+    · have hm : ∀ᶠ v : (ShiftedCover × ShiftedCover) × ℝ in 𝓝 p, v.2 ∉ Icc c d :=
+        (isClosed_Icc.isOpen_compl.preimage continuous_snd).mem_nhds (fun hc => hp (hinside hc))
+      apply (contDiffAt_const (c := (0 : OneFormVal 𝔤))).congr_of_eventuallyEq
+      filter_upwards [hm] with v hv
+      exact show lift v = 0 by simp [lift, F, hsupp (v.2, torusProj v.1.2) hv]
+  -- Integrate time while retaining joint differentiability in both spatial variables.
+  let : NormedAddCommGroup ((ShiftedCover × ShiftedCover) →L[ℝ] OneFormVal 𝔤) :=
+    ContinuousLinearMap.toNormedAddCommGroup
+  let D (p : ShiftedCover × ShiftedCover) (s : ℝ) :
+      (ShiftedCover × ShiftedCover) →L[ℝ] OneFormVal 𝔤 :=
+    (fderiv ℝ lift (p, s)).comp (ContinuousLinearMap.inl ℝ _ ℝ)
+  have hD : Continuous (Function.uncurry D) :=
+    (hLift.continuous_fderiv (by simp)).clm_comp_const _
+  have hLiftDeriv (p : ShiftedCover × ShiftedCover) (s : ℝ) :
+      HasFDerivAt (fun v => lift (v, s)) (D p s) p := by
+    simpa only [D, Function.comp_def] using
+      ((hLift.differentiable (by simp) (p, s)).hasFDerivAt.comp p
+        (hasFDerivAt_prodMk_left (𝕜 := ℝ) p s))
+  have hDInt (p : ShiftedCover × ShiftedCover) :
+      IntegrableOn (D p) (Icc c d) volume := by
+    have hDp : Continuous (D p) := hD.comp (continuous_const.prodMk continuous_id)
+    exact hDp.integrableOn_Icc
+  have hTime (p : ShiftedCover × ShiftedCover) :
+      HasFDerivAt (fun v => ∫ s in Icc c d, lift (v, s))
+        (∫ s in Icc c d, D p s) p := by
+    obtain ⟨U, hU, hUp⟩ := exists_compact_mem_nhds p
+    obtain ⟨M, hM⟩ := (hU.prod isCompact_Icc).exists_bound_of_continuousOn hD.continuousOn
+    have hSlice (v : ShiftedCover × ShiftedCover) : Continuous (fun s => lift (v, s)) :=
+      hLift.continuous.comp (continuous_const.prodMk continuous_id)
+    refine hasFDerivAt_integral_of_dominated_of_fderiv_le
+      (F := fun v s => lift (v, s)) (F' := D) (bound := fun _ => M)
+      hUp (Eventually.of_forall fun v => (hSlice v).aestronglyMeasurable)
+      ((hSlice p).continuousOn.integrableOn_compact isCompact_Icc) (hDInt p).1 ?_ ?_ ?_
+    · filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs v hv using
+        hM (v, s) ⟨hv, hs⟩
+    · exact integrableOn_const isCompact_Icc.measure_ne_top
+    · exact Eventually.of_forall fun s v _ => hLiftDeriv v s
+  let G (w y : Torus2) := ∫ s in Icc c d, F w (s, y)
+  have hG : ContDiff ℝ 1 (shifted_pairLift G) := contDiff_one_iff_hasFDerivAt.2
+    ⟨_, continuous_parametric_integral_of_continuous hD isCompact_Icc, hTime⟩
+  -- Compute the spatial partials of the time integral on the covering space.
+  let P := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤)
+  let J (L : OneFormVal 𝔤 →L[ℝ] 𝔤) (j : Fin 2) (z : ℝ × Torus2) :=
+    torusPartial j (fun w => L (F w z)) x
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  have hPartial (L : OneFormVal 𝔤 →L[ℝ] 𝔤) (j : Fin 2) (s : ℝ) (η : ShiftedCover) :
+      J L j (s, torusProj η) = L (D (ξ, η) s (Pi.single j 1, 0)) := by
+    have hf := L.contDiff.comp
+      (hLift.comp (contDiff_id.prodMk (contDiff_const (c := s))))
+    have hDf := L.hasFDerivAt.comp (ξ, η) (hLiftDeriv (ξ, η) s)
+    exact (shifted_torusPartial_first_lift
+      (f := fun w y => L (F w (s, y))) hf j ξ η).trans
+      (congrArg (fun M : (ShiftedCover × ShiftedCover) →L[ℝ] 𝔤 =>
+        M (Pi.single j 1, 0)) hDf.fderiv)
+  have hGPartial (L : OneFormVal 𝔤 →L[ℝ] 𝔤) (j : Fin 2) (y : Torus2) :
+      torusPartial j (fun w => L (G w y)) (torusProj ξ) =
+        ∫ s in Icc c d, J L j (s, y) := by
+    obtain ⟨η, rfl⟩ := torusProj_surjective y
+    let e : ShiftedCover × ShiftedCover := (Pi.single j 1, 0)
+    let eval := L.comp (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) e)
+    have hd : HasFDerivAt (shifted_pairLift (fun w y => L (G w y)))
+        (L.comp (∫ s in Icc c d, D (ξ, η) s)) (ξ, η) :=
+      L.hasFDerivAt.comp (ξ, η) (hTime (ξ, η))
+    rw [shifted_torusPartial_first_lift (f := fun w y => L (G w y))
+      (L.contDiff.comp hG) j ξ η, hd.fderiv]
+    change eval (∫ s in Icc c d, D (ξ, η) s) = _
+    refine (ContinuousLinearMap.integral_comp_comm (𝕜 := ℝ) (Fₗ := 𝔤)
+      eval (hDInt (ξ, η))).symm.trans ?_
+    exact setIntegral_congr_fun measurableSet_Icc fun s _ => (hPartial L j s η).symm
+  -- Descend continuity to the torus to obtain integrability on the support slab.
+  have hQuot : IsOpenQuotientMap (Prod.map (id : ℝ → ℝ) torusProj) :=
+    IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap
+  have hFCont (w : Torus2) : Continuous (F w) := by
+    obtain ⟨η, rfl⟩ := torusProj_surjective w
+    apply hQuot.continuous_comp_iff.1
+    exact hLift.continuous.comp ((continuous_const.prodMk continuous_snd).prodMk continuous_fst)
+  have hJCont (L : OneFormVal 𝔤 →L[ℝ] 𝔤) (j : Fin 2) : Continuous (J L j) := by
+    apply hQuot.continuous_comp_iff.1
+    change Continuous (fun p : ℝ × ShiftedCover => J L j (p.1, torusProj p.2))
+    simp_rw [hPartial]
+    exact (L.comp (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) (Pi.single j 1, 0))).continuous.comp
+      (hD.comp ((continuous_const.prodMk continuous_snd).prodMk continuous_fst))
+  have hFInt (w : Torus2) : Integrable (F w) μ :=
+    (hFCont w).continuousOn.integrableOn_compact hC
+  have hJInt (L : OneFormVal 𝔤 →L[ℝ] 𝔤) (j : Fin 2) : Integrable (J L j) μ :=
+    (hJCont L j).continuousOn.integrableOn_compact hC
+  have hRight (f : ℝ × Torus2 → 𝔤) (hf : Integrable f μ) :
+      (∫ z, f z ∂μ) = ∫ y, ∫ s in Icc c d, f (s, y) := by
+    rw [hμ] at hf ⊢
+    exact integral_prod_symm f hf
+  -- Fubini identifies the support integral with both orders of integration.
+  let u (w : Torus2) := ∫ z, F w z ∂μ
+  have huSwap (w : Torus2) : u w = ∫ y, G w y := by
+    have hi := hFInt w
+    rw [hμ] at hi
+    dsimp only [u]
+    rw [hμ]
+    exact integral_prod_symm _ hi
+  have hu (w : Torus2) : u w = ∫ s in a..t, ∫ y, F w (s, y) := by
+    have hi := hFInt w
+    rw [hμ] at hi
+    dsimp only [u]
+    rw [hμ, integral_prod _ hi, intervalIntegral.integral_of_le (hac.trans hct).le]
+    symm
+    refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
+      (fun _ hs => ⟨(hinside hs).1, (hinside hs).2.le⟩) ?_
+    intro s hs
+    simp [F, hsupp (s, _) hs.2]
+  have hUPartial (L : OneFormVal 𝔤 →L[ℝ] 𝔤) (j : Fin 2) :
+      torusPartial j (fun w => L (u w)) (torusProj ξ) = ∫ z, J L j z ∂μ := by
+    have hLG (w : Torus2) : L (u w) = ∫ y, L (G w y) := by
+      rw [huSwap]
+      have hGw := shifted_continuous_first_slice_of_pair hG.continuous w
+      exact (L.integral_comp_comm (hGw.integrable_of_hasCompactSupport (.of_compactSpace _))).symm
+    simp_rw [hLG]
+    rw [shifted_torusPartial_integral_of_joint_contDiff
+      (f := fun w y => L (G w y)) (L.contDiff.comp hG), hRight (J L j) (hJInt L j)]
+    exact integral_congr_ae (Eventually.of_forall (hGPartial L j))
+  have hCov (j i : Fin 2) :
+      covD S.bracket A j (fun w => u w i) (torusProj ξ) =
+        ∫ z, covD S.bracket A j (fun w => F w z i) (torusProj ξ) ∂μ := by
+    let L := (S.bracket (A (torusProj ξ) j)).toContinuousLinearMap.comp (P i)
+    have hleft := hJInt (P i) j
+    have hright := L.integrable_comp (hFInt (torusProj ξ))
+    change torusPartial j (fun w => P i (u w)) (torusProj ξ) + L (u (torusProj ξ)) =
+      ∫ z, J (P i) j z + L (F (torusProj ξ) z) ∂μ
+    rw [hUPartial]
+    dsimp only [u]
+    rw [← L.integral_comp_comm (hFInt _), integral_add hleft hright]
+  have hCovInt (j i : Fin 2) :
+      Integrable (fun z => covD S.bracket A j (fun w => F w z i) (torusProj ξ)) μ :=
+    (hJInt (P i) j).add
+      (((S.bracket (A (torusProj ξ) j)).toContinuousLinearMap.comp (P i)).integrable_comp
+        (hFInt (torusProj ξ)))
+  -- The direct kernel agrees with the differentiated integrand on the support slab.
+  let k (z : ℝ × Torus2) := K z.1 z.2 (h z)
+  have hkzero (z : ℝ × Torus2) (hz : z ∉ C) : k z = 0 := by
+    simp [k, hsupp z (fun hs => hz ⟨hs, mem_univ _⟩)]
+  have hhCont : Continuous h := hQuot.continuous_comp_iff.1 hh.continuous
+  have hKCont : ContinuousOn (fun z : ℝ × Torus2 => K z.1 z.2) C := by
+    have hKOn : ContinuousOn (fun z : ℝ × ShiftedCover => K z.1 (torusProj z.2))
+        ((Prod.map (id : ℝ → ℝ) torusProj) ⁻¹' C) := by
+      refine (contDiffOn_shiftedCurlDiv_lift S hq ht A (torusProj ξ) hK).continuousOn.mono ?_
+      intro z (hz : (z.1, torusProj z.2) ∈ C)
+      exact ⟨hinside hz.1, mem_univ _⟩
+    apply continuousOn_iff_continuous_domRestrict.2
+    apply (hQuot.restrictPreimage C).continuous_comp_iff.1
+    exact continuousOn_iff_continuous_domRestrict.1 hKOn
+  have hkInt : IntegrableOn k C volume :=
+    (hKCont.clm_apply hhCont.continuousOn).integrableOn_compact hC
+  have hkRestrict (i : Fin 2) :
+      (∫ z in slab, k z i) = ∫ z, k z i ∂μ := by
+    refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hslab hCslab ?_
+    intro z (hz : z ∈ slab \ C)
+    rw [hkzero z hz.2]
+    rfl
+  refine ⟨hkInt.of_forall_sdiff_eq_zero hslab (fun z hz => hkzero z hz.2), ?_, ?_⟩
+  · change (∫ z in slab, k z 0) =
+      covariantCurl S A (fun w => ∫ s in a..t, ∫ y, F w (s, y)) (torusProj ξ)
+    simp_rw [← hu]
+    rw [hkRestrict, covariantCurl, hCov, hCov, ← integral_sub (hCovInt 0 1) (hCovInt 1 0)]
+    apply integral_congr_ae
+    filter_upwards [ae_restrict_mem hC.measurableSet] with z hz
+    exact (hK z.1 (hinside hz.1) z.2 (h z)).1
+  · change (∫ z in slab, k z 1) =
+      -covCodiff S.bracket A (fun w => ∫ s in a..t, ∫ y, F w (s, y)) (torusProj ξ)
+    simp_rw [← hu]
+    rw [hkRestrict, covCodiff, neg_neg, Fin.sum_univ_two, hCov, hCov,
+      ← integral_add (hCovInt 0 0) (hCovInt 1 1)]
+    apply integral_congr_ae
+    filter_upwards [ae_restrict_mem hC.measurableSet] with z hz
+    simpa only [covCodiff, neg_neg, Fin.sum_univ_two] using
+      (hK z.1 (hinside hz.1) z.2 (h z)).2
+
 end Kernel
 
 /-! ## Slab second moments (conditional on the pathwise limit) -/
@@ -928,5 +1182,103 @@ theorem IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel_sh
   exact hW.exists_ae_tendsto_noisePathIntegral_of_norm_le_from ha haσ hSmooth hC
 
 end GaussianShift
+
+/-! ## The duality reduction on the smooth test class (L12481–12486) -/
+
+section DualityGaussianSmooth
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+  {Ω : Type*} [mΩ : MeasurableSpace Ω]
+  {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W : Ω → ℝ → TestDual Y}
+  [IsProbabilityMeasure P]
+
+/-- Internal (L12481–12486, duality bound for the field tested on the smooth class; Q1, Q4).
+`IsCylindricalWiener.integral_sq_norm_clm_le_finrank_mul_of_pathwise_tendsto_from` with `D` the
+smooth test class: `hD` by `memLp_two_restrict_fst_preimage_Ioc_of_continuous` (continuity of `h`
+from its C^∞ lift through the open quotient map), density by `dense_contDiff_timeSupport_Lp_two`.
+A reduction lemma: `hM` is the dual (`sup_h`) side of the duality characterisation. It mirrors
+`IsCylindricalWiener.integral_sq_norm_clm_le_finrank_mul_from_of_boundedContinuous`. -/
+theorem IsCylindricalWiener.integral_sq_norm_clm_le_finrank_mul_from_of_contDiff
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ} {T : ℝ≥0}
+    (ha : 0 ≤ a) (haT : a < (T : ℝ)) (hSmooth : KernelSmoothOnTailsFrom K a T)
+    (hF : ∀ j : Fin (Module.finrank ℝ Y), MemLp (cylindricalKernelRowOn K j a T) 2 volume)
+    {L : Ω → Y}
+    (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r T) (𝓝[>] a) (𝓝 (L ω)))
+    {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    (Λ : Y →L[ℝ] Z) {M : ℝ} (hM₀ : 0 ≤ M)
+    (hM : ∀ h : ℝ × Torus2 → Y,
+      ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => h (p.1, torusProj p.2)) →
+      ∀ c d : ℝ, a < c → d < (T : ℝ) → (∀ z : ℝ × Torus2, z.1 ∉ Icc c d → h z = 0) →
+      ‖∫ z in Prod.fst ⁻¹' Ioc a (T : ℝ), Λ (K z.1 z.2 (h z))‖ ^ 2 ≤
+        M * ∫ z in Prod.fst ⁻¹' Ioc a (T : ℝ), ‖h z‖ ^ 2) :
+    Integrable (fun ω => ‖Λ (L ω)‖ ^ 2) P ∧
+      (∫ ω, ‖Λ (L ω)‖ ^ 2 ∂P) ≤ Module.finrank ℝ Z * M := by
+  let D : Set (ℝ × Torus2 → Y) :=
+    {h | ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => h (p.1, torusProj p.2)) ∧
+      ∃ c d : ℝ, a < c ∧ d < (T : ℝ) ∧ ∀ z : ℝ × Torus2, z.1 ∉ Icc c d → h z = 0}
+  refine hW.integral_sq_norm_clm_le_finrank_mul_of_pathwise_tendsto_from
+    ha haT hSmooth hF hL Λ (D := D) ?_ (dense_contDiff_timeSupport_Lp_two a T Y) hM₀ ?_
+  · rintro h ⟨hh, _⟩
+    have hQuot : IsOpenQuotientMap (Prod.map (id : ℝ → ℝ) torusProj) :=
+      IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap
+    exact memLp_two_restrict_fst_preimage_Ioc_of_continuous a T
+      (hQuot.continuous_comp_iff.mp hh.continuous)
+  · rintro h ⟨hh, c, d, hac, hdT, hsupp⟩
+    exact hM h hh c d hac hdT hsupp
+
+end DualityGaussianSmooth
+
+section DualityCurl
+
+variable {Ω : Type*} [mΩ : MeasurableSpace Ω]
+  {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+  [IsProbabilityMeasure P]
+
+/-- Internal (L12481–12486, `E|curl(…)(t, x)|² ≲ sup_h |curl_B u_h(t, x)|²` for the actual
+shifted field; Q1, Q4). Let `B` be a Yang–Mills flow on `[a, a + 2]`, `0 ≤ a < σ < t ≤ a + 2`,
+`K` the direct curl/div kernel and `L` the a.s. limit `r ↓ a` of `∫_r^σ K ξ`. If
+`|curl_A u_h(t, x)|² ≤ M ‖h‖²_{L²((a,σ] × 𝕋²)}` for every `h` in the smooth test class, where
+`u_h(t, ·) = ∫_a^t ∫ 𝔮_B(s, y; t, ·) h(s, y)`, then `E|L₀|² ≤ dim 𝔤 · M`. A reduction lemma
+(`hM` is the dual side). Route: `kernelSmoothOnTailsFrom_curlDivKernel_shift`,
+`exists_norm_curlDivKernel_shift_le`, `memLp_cylindricalKernelRowOn_of_norm_le`, then
+`IsCylindricalWiener.integral_sq_norm_clm_le_finrank_mul_from_of_contDiff` with
+`Λ = PiLp.proj 0` (reduces by `rfl`), its `hM` from
+`integral_curlDivKernel_shift_eq_covariantCurl_duhamel`; `hL` is the output of
+`IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel_shift`. A conditional
+helper: the source-facing `le:curl_square_expectation_smoothB` must discharge `hM`, never carry
+it. -/
+theorem IsCylindricalWiener.integral_sq_norm_curl_shift_le_finrank_mul_of_duhamel_bound
+    (S : YMHSetting n 𝔤 V) (hW : IsCylindricalWiener 𝓕 P W) {a : ℝ} (ha : 0 ≤ a)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q) {σ : ℝ≥0} {t : ℝ}
+    (haσ : a < (σ : ℝ)) (hσt : (σ : ℝ) < t) (ht : t ≤ a + 2) (A : Torus2 → OneFormVal 𝔤)
+    (x : Torus2) {K : ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ s ∈ Ioo a t, ∀ y v,
+      K s y v 0 = covariantCurl S A (fun x' => q (s - a) y (t - a) x' v) x ∧
+      K s y v 1 = -covCodiff S.bracket A (fun x' => q (s - a) y (t - a) x' v) x)
+    {L : Ω → OneFormVal 𝔤}
+    (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r σ) (𝓝[>] a) (𝓝 (L ω)))
+    {M : ℝ} (hM₀ : 0 ≤ M)
+    (hM : ∀ h : ℝ × Torus2 → OneFormVal 𝔤,
+      ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => h (p.1, torusProj p.2)) →
+      ∀ c d : ℝ, a < c → d < (σ : ℝ) → (∀ z : ℝ × Torus2, z.1 ∉ Icc c d → h z = 0) →
+      ‖covariantCurl S A
+          (fun x' => ∫ s in a..t, ∫ y, q (s - a) y (t - a) x' (h (s, y))) x‖ ^ 2 ≤
+        M * ∫ z in Prod.fst ⁻¹' Ioc a (σ : ℝ), ‖h z‖ ^ 2) :
+    Integrable (fun ω => ‖L ω 0‖ ^ 2) P ∧
+      (∫ ω, ‖L ω 0‖ ^ 2 ∂P) ≤ Module.finrank ℝ 𝔤 * M := by
+  have hSmooth := kernelSmoothOnTailsFrom_curlDivKernel_shift S hq hσt ht A x hK
+  obtain ⟨C, _, hC⟩ := exists_norm_curlDivKernel_shift_le S hB hq hσt ht A x hK
+  refine hW.integral_sq_norm_clm_le_finrank_mul_from_of_contDiff ha haσ hSmooth
+    (memLp_cylindricalKernelRowOn_of_norm_le hSmooth hC) hL
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 0) hM₀ ?_
+  intro h hh c d hac hdσ hsupp
+  change ‖∫ z in Prod.fst ⁻¹' Ioc a (σ : ℝ), K z.1 z.2 (h z) 0‖ ^ 2 ≤ _
+  rw [(integral_curlDivKernel_shift_eq_covariantCurl_duhamel
+    S hq hσt ht A x hK hh hac hdσ hsupp).2.1]
+  exact hM h hh c d hac hdσ hsupp
+
+end DualityCurl
 
 end YangMillsGlobal
