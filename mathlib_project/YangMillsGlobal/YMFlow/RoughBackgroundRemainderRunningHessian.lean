@@ -1,0 +1,519 @@
+module
+
+public import YangMillsGlobal.YMFlow.RoughBackgroundRemainderHessianSplit
+public import YangMillsGlobal.YMFlow.RoughBackgroundRemainderForceBounds
+import YangMillsGlobal.Heat.HigherCovariantCommutation
+public import YangMillsGlobal.Heat.HigherCurvatureKernelGradients
+import YangMillsGlobal.Heat.PositiveTimeEvolution
+public import YangMillsGlobal.Heat.CurvatureKernelBounds
+import YangMillsGlobal.YMFlow.RoughBackgroundLateHessianLimit
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+
+/-! # Order-two estimate for the actual rough remainder along the rough Duhamel path -/
+
+public section
+
+open Filter MeasureTheory Set
+
+namespace YangMillsGlobal
+
+open Proofs
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+private theorem continuousOn_iSup_norm_of_torusSlab
+    {W : Type*} [NormedAddCommGroup W] {F : ℝ → Torus2 → W} {s t : ℝ}
+    (hF : Continuous (fun q : Icc s t × Torus2 => F q.1 q.2)) :
+    ContinuousOn (fun r => ⨆ z : Torus2, ‖F r z‖) (Icc s t) := by
+  let H : C(Icc s t × Torus2, W) := ⟨_, hF⟩
+  rw [continuousOn_iff_continuous_domRestrict]
+  convert H.curry.continuous.norm using 1
+  funext r
+  exact (ContinuousMap.norm_eq_iSup_norm (H.curry r)).symm
+
+private noncomputable abbrev curvatureNorm01 (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (r : ℝ) :=
+  ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖
+
+private noncomputable abbrev curvatureGradNorm01 (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (r : ℝ) :=
+  ⨆ z : Torus2, ‖covariantGradient S.bracket (B r) (fun y => curvature S (B r) y 0 1) z‖
+
+private noncomputable abbrev curvatureHessNorm01 (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (r : ℝ) :=
+  ⨆ z : Torus2, ‖covariantHessian S.bracket (B r) (fun y => curvature S (B r) y 0 1) z‖
+
+/-- Curvature loss in the early and late Hessian estimates along the smooth background. -/
+noncomputable def roughRemainderHessianFactor (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (C₁ C₂ t : ℝ) : ℝ :=
+  C₁ * curvatureHeatHessianFactor S S.bracket B 0 t +
+    Real.exp (∫ s in (t / 2)..t, 96 * ‖S.bracket.toContinuousBilinearMap‖ *
+      curvatureNorm01 S B s) *
+      (768 * ‖S.bracket.toContinuousBilinearMap‖ *
+        (2 * (Real.exp (∫ r in 0..t, ⨆ z : Torus2,
+              ‖curvatureHeatPotential S S.bracket (B r) z‖) +
+            C₂ * curvatureHeatGradientFactor S S.bracket B 0 t) *
+          ((∫ s in (t / 2)..t, Real.sqrt s * curvatureGradNorm01 S B s) +
+            ∫ s in (t / 2)..t, s * curvatureHessNorm01 S B s)) + 24)
+
+private theorem norm_le_iSup_norm_of_torusSlab
+    {W : Type*} [NormedAddCommGroup W] {F : ℝ → Torus2 → W} {s t r : ℝ}
+    (hF : Continuous (fun q : Icc s t × Torus2 => F q.1 q.2)) (hr : r ∈ Icc s t)
+    (z : Torus2) : ‖F r z‖ ≤ ⨆ x : Torus2, ‖F r x‖ := by
+  let H : C(Icc s t × Torus2, W) := ⟨_, hF⟩
+  have hz := (H.curry ⟨r, hr⟩).norm_coe_le_norm z
+  rwa [ContinuousMap.norm_eq_iSup_norm] at hz
+
+private theorem background_curvature_runningProfiles
+    (S : YMHSetting n 𝔤 V) {T₀ : ℝ} (hT₀ : 0 < T₀)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T₀) B) :
+    ContinuousOn (fun r => ⨆ z : Torus2,
+      ‖curvatureHeatPotential S S.bracket (B r) z‖) (Icc 0 T₀) ∧
+    ContinuousOn (curvatureNorm01 S B) (Icc 0 T₀) ∧
+    ContinuousOn (curvatureGradNorm01 S B) (Icc 0 T₀) ∧
+    ContinuousOn (curvatureHessNorm01 S B) (Icc 0 T₀) ∧
+    (∀ s ∈ Icc 0 T₀, ∀ y, ‖curvature S (B s) y 0 1‖ ≤ curvatureNorm01 S B s) ∧
+    (∀ s ∈ Icc 0 T₀, ∀ y (i j d : Fin 2),
+      ‖covD S.bracket (B s) d (fun z => curvature S (B s) z i j) y‖ ≤
+        curvatureGradNorm01 S B s) ∧
+    (∀ s ∈ Icc 0 T₀, ∀ y (i j d e : Fin 2),
+      ‖covD S.bracket (B s) e (covD S.bracket (B s) d
+        (fun z => curvature S (B s) z i j)) y‖ ≤ curvatureHessNorm01 S B s) := by
+  have hF (i j : Fin 2) : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × (Fin 2 → ℝ) => curvature S (B p.1) (torusProj p.2) i j)
+      (Icc 0 T₀ ×ˢ univ) :=
+    contDiffOn_curvature_torusLift S hT₀ (m := (⊤ : ℕ∞)) (by simpa using hB.1) i j
+  have hD (i j d : Fin 2) : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × (Fin 2 → ℝ) =>
+        covD S.bracket (B p.1) d (fun z => curvature S (B p.1) z i j) (torusProj p.2))
+      (Icc 0 T₀ ×ˢ univ) :=
+    contDiffOn_covD_torusLift S.bracket hT₀ (m := (⊤ : ℕ∞))
+      (u := fun r z => curvature S (B r) z i j) hB.1 (by simpa using hF i j) d
+  have hDD (i j d e : Fin 2) : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × (Fin 2 → ℝ) => covD S.bracket (B p.1) e
+        (covD S.bracket (B p.1) d (fun z => curvature S (B p.1) z i j)) (torusProj p.2))
+      (Icc 0 T₀ ×ˢ univ) :=
+    contDiffOn_covD_torusLift S.bracket hT₀ (m := (⊤ : ℕ∞))
+      (u := fun r => covD S.bracket (B r) d (fun z => curvature S (B r) z i j)) hB.1
+      (by simpa using hD i j d) e
+  have hcurv : Continuous (fun q : Icc (0 : ℝ) T₀ × Torus2 => curvature S (B q.1) q.2) :=
+    continuous_pi fun i => continuous_pi fun j =>
+      continuous_torusLift_slab (f := fun r x => curvature S (B r) x i j) (hF i j).continuousOn
+  have hP : Continuous (fun q : Icc (0 : ℝ) T₀ × Torus2 =>
+      curvatureHeatPotential S S.bracket (B q.1) q.2) := by
+    change Continuous (fun q : Icc (0 : ℝ) T₀ × Torus2 =>
+      (2 : ℝ) • curvatureHeatAction S.bracket (curvature S (B q.1) q.2))
+    exact ((curvatureHeatAction S.bracket).continuous.comp hcurv).const_smul (2 : ℝ)
+  have hF01 : Continuous (fun q : Icc (0 : ℝ) T₀ × Torus2 => curvature S (B q.1) q.2 0 1) :=
+    continuous_torusLift_slab (f := fun r x => curvature S (B r) x 0 1) (hF 0 1).continuousOn
+  have hGrad : Continuous (fun q : Icc (0 : ℝ) T₀ × Torus2 =>
+      covariantGradient S.bracket (B q.1) (fun y => curvature S (B q.1) y 0 1) q.2) :=
+    (PiLp.continuous_toLp 2 (fun _ : Fin 2 => 𝔤)).comp (continuous_pi fun d =>
+      continuous_torusLift_slab
+        (f := fun r x => covD S.bracket (B r) d (fun y => curvature S (B r) y 0 1) x)
+        (hD 0 1 d).continuousOn)
+  have hHess : Continuous (fun q : Icc (0 : ℝ) T₀ × Torus2 =>
+      covariantHessian S.bracket (B q.1) (fun y => curvature S (B q.1) y 0 1) q.2) :=
+    (PiLp.continuous_toLp 2 (fun _ : Fin 2 => OneFormVal 𝔤)).comp (continuous_pi fun d =>
+      (PiLp.continuous_toLp 2 (fun _ : Fin 2 => 𝔤)).comp (continuous_pi fun e =>
+        continuous_torusLift_slab (f := fun r x => covD S.bracket (B r) e
+          (covD S.bracket (B r) d (fun y => curvature S (B r) y 0 1)) x)
+          (hDD 0 1 d e).continuousOn))
+  refine ⟨continuousOn_iSup_norm_of_torusSlab hP, continuousOn_iSup_norm_of_torusSlab hF01,
+    continuousOn_iSup_norm_of_torusSlab hGrad, continuousOn_iSup_norm_of_torusSlab hHess,
+    ?_, ?_, ?_⟩
+  · intro s hs y
+    exact norm_le_iSup_norm_of_torusSlab
+      (F := fun r x => curvature S (B r) x 0 1) hF01 hs y
+  · intro s hs y i j d
+    exact (Proofs.curvature_component_jet_norm_le S (B s) y i j d 0).2.1.trans
+      (norm_le_iSup_norm_of_torusSlab
+        (F := fun r x => covariantGradient S.bracket (B r)
+          (fun z => curvature S (B r) z 0 1) x) hGrad hs y)
+  · intro s hs y i j d e
+    exact (Proofs.curvature_component_jet_norm_le S (B s) y i j d e).2.2.trans
+      (norm_le_iSup_norm_of_torusSlab
+        (F := fun r x => covariantHessian S.bracket (B r)
+          (fun z => curvature S (B r) z 0 1) x) hHess hs y)
+
+private theorem roughRemainder_hessianFactor_algebra
+    {a g h e p w C₁ C₂ : ℝ} (ha : 0 ≤ a) (hg : 0 ≤ g) (hh : 0 ≤ h)
+    (hp₀ : 0 ≤ p) (hw₀ : 0 ≤ w) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂)
+    (he : e ≤ Real.exp (48 * a)) (hp : p ≤ (1 + C₂) * Real.exp (2 * a) * (1 + g))
+    (hw : w ≤ g + h) :
+    C₁ * (Real.exp (54 * a) * (1 + g ^ 2 + h)) + e * (768 * p * w + 24) ≤
+      (C₁ + 768 * C₂ + 792) * (Real.exp (54 * a) * (1 + g + h) ^ 2) := by
+  let Q := (1 + g + h) ^ 2
+  have hQ : 1 ≤ Q := by
+    dsimp only [Q]
+    have hn : 1 ≤ 1 + g + h := by linarith
+    simpa only [one_pow] using pow_le_pow_left₀ zero_le_one hn 2
+  have hH : 1 + g ^ 2 + h ≤ Q := by
+    dsimp only [Q]
+    nlinarith [sq_nonneg h, mul_nonneg hg hh]
+  have hG : (1 + g) * (g + h) ≤ Q := by
+    dsimp only [Q]
+    rw [pow_two]
+    have hgl : 1 + g ≤ 1 + g + h := by linarith
+    have hgr : g + h ≤ 1 + g + h := by linarith
+    exact mul_le_mul hgl hgr (by positivity) (by positivity)
+  have hW : p * w ≤ (1 + C₂) * Real.exp (2 * a) * Q := by
+    have hcoeff : 0 ≤ (1 + C₂) * Real.exp (2 * a) := by positivity
+    calc
+      _ ≤ ((1 + C₂) * Real.exp (2 * a) * (1 + g)) * (g + h) :=
+        mul_le_mul hp hw hw₀ (hp₀.trans hp)
+      _ = ((1 + C₂) * Real.exp (2 * a)) * ((1 + g) * (g + h)) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left hG hcoeff
+  have hE : e * (p * w) ≤ (1 + C₂) * (Real.exp (54 * a) * Q) := by
+    calc
+      _ ≤ Real.exp (48 * a) * ((1 + C₂) * Real.exp (2 * a) * Q) :=
+        mul_le_mul he hW (mul_nonneg hp₀ hw₀) (Real.exp_nonneg _)
+      _ = (1 + C₂) * (Real.exp (48 * a + 2 * a) * Q) := by rw [Real.exp_add]; ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left
+        (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (by linarith)) (sq_nonneg _)) (by positivity)
+  have hEs : e ≤ Real.exp (54 * a) * Q := by
+    calc
+      _ ≤ Real.exp (48 * a) * 1 := by simpa only [mul_one] using he
+      _ ≤ _ := mul_le_mul (Real.exp_le_exp.mpr (by linarith)) hQ zero_le_one (Real.exp_nonneg _)
+  have hHs : C₁ * (Real.exp (54 * a) * (1 + g ^ 2 + h)) ≤
+      C₁ * (Real.exp (54 * a) * Q) :=
+    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hH (Real.exp_nonneg _)) hC₁
+  calc
+    _ = C₁ * (Real.exp (54 * a) * (1 + g ^ 2 + h)) + (768 * (e * (p * w)) + 24 * e) := by ring
+    _ ≤ C₁ * (Real.exp (54 * a) * Q) +
+        (768 * ((1 + C₂) * (Real.exp (54 * a) * Q)) + 24 * (Real.exp (54 * a) * Q)) := by
+      exact add_le_add hHs (add_le_add (mul_le_mul_of_nonneg_left hE (by norm_num))
+        (mul_le_mul_of_nonneg_left hEs (by norm_num)))
+    _ = _ := by dsimp only [Q]; ring
+
+/-- The full-slab weighted curvature integrals bound the Hessian factor at every earlier time. -/
+theorem roughRemainderHessianFactor_le_fullSlab (S : YMHSetting n 𝔤 V) {T₀ : ℝ}
+    (hT₀ : 0 < T₀) {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T₀) B)
+    {C₁ C₂ T t : ℝ} (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (ht : 0 < t) (htT : t ≤ T)
+    (hTT₀ : T ≤ T₀) :
+    roughRemainderHessianFactor S B C₁ C₂ t ≤
+      (C₁ + 768 * C₂ + 792) *
+        (Real.exp (54 * curvature01ActionL1 S S.bracket B 0 T) *
+          (1 + weightedCurvatureGradient01L1 S S.bracket B 0 T +
+            weightedCurvatureHessian01L1 S S.bracket B 0 T) ^ 2) := by
+  obtain ⟨hPc, hF₀c, hF₁c, hF₂c, h₀, -, -⟩ := background_curvature_runningProfiles S hT₀ hB
+  have hT := ht.trans_le htT
+  have hTT : Icc 0 T ⊆ Icc 0 T₀ := Icc_subset_Icc_right hTT₀
+  have htT' : Icc 0 t ⊆ Icc 0 T := Icc_subset_Icc_right htT
+  let c := 2 * ‖S.bracket.toContinuousBilinearMap‖
+  let f₀ (r : ℝ) := c * curvatureNorm01 S B r
+  let f₁ (r : ℝ) := Real.sqrt r * (c * curvatureGradNorm01 S B r)
+  let f₂ (r : ℝ) := r * (c * curvatureHessNorm01 S B r)
+  have hc : 0 ≤ c := by dsimp [c]; positivity
+  have hf₀ : ContinuousOn f₀ (Icc 0 T) := (hF₀c.mono hTT).const_mul c
+  have hf₁ : ContinuousOn f₁ (Icc 0 T) :=
+    Real.continuous_sqrt.continuousOn.mul ((hF₁c.mono hTT).const_mul c)
+  have hf₂ : ContinuousOn f₂ (Icc 0 T) :=
+    continuous_id.continuousOn.mul ((hF₂c.mono hTT).const_mul c)
+  have hn₀ (r : ℝ) : 0 ≤ f₀ r :=
+    mul_nonneg hc (Real.iSup_nonneg fun _ => norm_nonneg _)
+  have hn₁ (r : ℝ) : 0 ≤ f₁ r := mul_nonneg (Real.sqrt_nonneg _)
+    (mul_nonneg hc (Real.iSup_nonneg fun _ => norm_nonneg _))
+  have hn₂ (r : ℝ) (hr : 0 ≤ r) : 0 ≤ f₂ r :=
+    mul_nonneg hr (mul_nonneg hc (Real.iSup_nonneg fun _ => norm_nonneg _))
+  let a := ∫ r in 0..T, f₀ r
+  let g := ∫ r in 0..T, f₁ r
+  let h := ∫ r in 0..T, f₂ r
+  have ha : 0 ≤ a := intervalIntegral.integral_nonneg hT.le fun r _ => hn₀ r
+  have hg : 0 ≤ g := intervalIntegral.integral_nonneg hT.le fun r _ => hn₁ r
+  have hh : 0 ≤ h := intervalIntegral.integral_nonneg hT.le fun r hr => hn₂ r hr.1
+  have hmono {f : ℝ → ℝ} (hf : ContinuousOn f (Icc 0 T))
+      (hn : ∀ r ∈ Ioc 0 T, 0 ≤ f r) {s : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
+      (∫ r in s..t, f r) ≤ ∫ r in 0..T, f r :=
+    intervalIntegral.integral_mono_interval hs hst htT
+      ((ae_restrict_mem measurableSet_Ioc).mono hn) (hf.intervalIntegrable_of_Icc hT.le)
+  let P (r : ℝ) := ⨆ z : Torus2, ‖curvatureHeatPotential S S.bracket (B r) z‖
+  let p := ∫ r in 0..t, P r
+  have hp : p ≤ a := by
+    calc
+      _ ≤ ∫ r in 0..t, f₀ r := by
+        refine intervalIntegral.integral_mono_on ht.le
+          ((hPc.mono (htT'.trans hTT)).intervalIntegrable_of_Icc ht.le)
+          ((hf₀.mono htT').intervalIntegrable_of_Icc ht.le) ?_
+        intro r hr
+        apply ciSup_le
+        intro z
+        exact (Proofs.norm_curvatureHeatPotential_bracket_le S (B r) z).trans
+          (mul_le_mul_of_nonneg_left (h₀ r (hTT (htT' hr)) z) hc)
+      _ ≤ _ := hmono hf₀ (fun r _ => hn₀ r) le_rfl ht.le
+  have hgt : 0 ≤ weightedCurvatureGradient01L1 S S.bracket B 0 t := by
+    simpa only [weightedCurvatureGradient01L1, sub_zero] using
+      (intervalIntegral.integral_nonneg ht.le fun r _ => hn₁ r)
+  have hgtg : weightedCurvatureGradient01L1 S S.bracket B 0 t ≤ g := by
+    simpa only [weightedCurvatureGradient01L1, sub_zero] using
+      hmono hf₁ (fun r _ => hn₁ r) le_rfl ht.le
+  have hGrad : curvatureHeatGradientFactor S S.bracket B 0 t ≤ Real.exp (2 * a) * (1 + g) := by
+    unfold curvatureHeatGradientFactor
+    exact mul_le_mul (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hp (by norm_num)))
+      (add_le_add le_rfl hgtg) (by linarith [hgt]) (Real.exp_nonneg _)
+  have hHess : curvatureHeatHessianFactor S S.bracket B 0 t ≤
+      Real.exp (54 * a) * (1 + g ^ 2 + h) := by
+    have hB₃ : ContDiffOn ℝ 3
+        (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2)) (Icc 0 T₀ ×ˢ univ) :=
+      hB.1.of_le (by simp)
+    calc
+      _ ≤ curvatureHeatHessianFactor S S.bracket B 0 T :=
+        curvatureHeatHessianFactor_le_final S S.bracket ht.le htT hT
+          (hB₃.mono (prod_mono_left hTT))
+      _ = _ := by
+        simp only [curvatureHeatHessianFactor, curvatureHessianWindowControl, curvature01ActionL1,
+          weightedCurvatureGradient01L1, weightedCurvatureHessian01L1, sub_zero, add_assoc,
+          a, g, h, f₀, f₁, f₂, c]
+  let e := Real.exp (∫ r in (t / 2)..t, 96 * ‖S.bracket.toContinuousBilinearMap‖ *
+    curvatureNorm01 S B r)
+  have hs : 0 ≤ t / 2 := (half_pos ht).le
+  have hst : t / 2 ≤ t := half_le_self ht.le
+  have he : e ≤ Real.exp (48 * a) := by
+    apply Real.exp_le_exp.mpr
+    calc
+      _ = 48 * ∫ r in (t / 2)..t, f₀ r := by
+        rw [← intervalIntegral.integral_const_mul]
+        apply intervalIntegral.integral_congr
+        intro r _
+        dsimp only [f₀, c]
+        ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (hmono hf₀ (fun r _ => hn₀ r) hs hst) (by norm_num)
+  let W₁ := ∫ r in (t / 2)..t, Real.sqrt r * curvatureGradNorm01 S B r
+  let W₂ := ∫ r in (t / 2)..t, r * curvatureHessNorm01 S B r
+  let w := c * (W₁ + W₂)
+  have hW₁ : c * W₁ = ∫ r in (t / 2)..t, f₁ r := by
+    dsimp only [W₁]
+    rw [← intervalIntegral.integral_const_mul]
+    apply intervalIntegral.integral_congr
+    intro r _
+    dsimp only [f₁]
+    ring
+  have hW₂ : c * W₂ = ∫ r in (t / 2)..t, f₂ r := by
+    dsimp only [W₂]
+    rw [← intervalIntegral.integral_const_mul]
+    apply intervalIntegral.integral_congr
+    intro r _
+    dsimp only [f₂]
+    ring
+  have hw : w ≤ g + h := by
+    dsimp only [w]
+    rw [mul_add, hW₁, hW₂]
+    exact add_le_add (hmono hf₁ (fun r _ => hn₁ r) hs hst)
+      (hmono hf₂ (fun r hr => hn₂ r hr.1.le) hs hst)
+  have hw₀ : 0 ≤ w := by
+    dsimp only [w]
+    rw [mul_add, hW₁, hW₂]
+    exact add_nonneg (intervalIntegral.integral_nonneg hst fun r _ => hn₁ r)
+      (intervalIntegral.integral_nonneg hst fun r hr => hn₂ r (hs.trans hr.1))
+  let q := Real.exp p + C₂ * curvatureHeatGradientFactor S S.bracket B 0 t
+  have hq₀ : 0 ≤ q := add_nonneg (Real.exp_nonneg _) (mul_nonneg hC₂
+    (curvatureHeatGradientFactor_nonneg S S.bracket B ht.le))
+  have hq : q ≤ (1 + C₂) * Real.exp (2 * a) * (1 + g) := by
+    have hPexp : Real.exp p ≤ Real.exp (2 * a) * (1 + g) := by
+      calc
+        _ ≤ Real.exp (2 * a) * 1 := by
+          rw [mul_one]; exact Real.exp_le_exp.mpr (by linarith)
+        _ ≤ _ := mul_le_mul_of_nonneg_left (by linarith) (Real.exp_nonneg _)
+    calc
+      _ ≤ Real.exp (2 * a) * (1 + g) + C₂ * (Real.exp (2 * a) * (1 + g)) :=
+        add_le_add hPexp (mul_le_mul_of_nonneg_left hGrad hC₂)
+      _ = _ := by ring
+  calc
+    _ = C₁ * curvatureHeatHessianFactor S S.bracket B 0 t + e * (768 * q * w + 24) := by
+      unfold roughRemainderHessianFactor
+      dsimp only [e, p, P, q, w, W₁, W₂, c]
+      ring
+    _ ≤ C₁ * (Real.exp (54 * a) * (1 + g ^ 2 + h)) + e * (768 * q * w + 24) :=
+      add_le_add (mul_le_mul_of_nonneg_left hHess hC₁) le_rfl
+    _ ≤ (C₁ + 768 * C₂ + 792) * (Real.exp (54 * a) * (1 + g + h) ^ 2) :=
+      roughRemainder_hessianFactor_algebra ha hg hh hq₀ hw₀ hC₁ hC₂ he hq hw
+    _ = _ := by
+      simp only [curvature01ActionL1, weightedCurvatureGradient01L1, weightedCurvatureHessian01L1,
+        sub_zero, a, g, h, f₀, f₁, f₂, c]
+
+/-- Collects the four force integrals in the early-late Hessian bound. -/
+private theorem roughRemainder_hessian_assembly_le {a E β P W N Vv Q L R Z : ℝ}
+    (ha : 0 ≤ a) (hE : 0 ≤ E) (hβ : 0 ≤ β) (hP : 0 ≤ P) (hW : 0 ≤ W)
+    (hN : N ≤ R) (hV : Vv ≤ R) (hQ : Q ≤ R) (hL : L ≤ R)
+    (hZ : Z ≤ a * N + E * (768 * β * (P * W * (N + Vv)) + 8 * Q + 16 * L)) :
+    Z ≤ (a + E * (768 * β * (2 * P * W) + 24)) * R := by
+  have hPW : 0 ≤ 768 * β * (P * W) := by positivity
+  have h₁ : 768 * β * (P * W * (N + Vv)) ≤ 768 * β * (P * W * (R + R)) := by
+    calc 768 * β * (P * W * (N + Vv)) = 768 * β * (P * W) * (N + Vv) := by ring
+      _ ≤ 768 * β * (P * W) * (R + R) := mul_le_mul_of_nonneg_left (add_le_add hN hV) hPW
+      _ = _ := by ring
+  have h₂ : 768 * β * (P * W * (N + Vv)) + 8 * Q + 16 * L ≤
+      768 * β * (P * W * (R + R)) + 8 * R + 16 * R :=
+    add_le_add (add_le_add h₁ (mul_le_mul_of_nonneg_left hQ (by norm_num)))
+      (mul_le_mul_of_nonneg_left hL (by norm_num))
+  calc Z ≤ _ := hZ
+    _ ≤ a * R + E * (768 * β * (P * W * (R + R)) + 8 * R + 16 * R) :=
+      add_le_add (mul_le_mul_of_nonneg_left hN ha) (mul_le_mul_of_nonneg_left h₂ hE)
+    _ = _ := by ring
+
+/-- The four integrated force bounds control the actual Hessian remainder at time t. -/
+theorem exists_roughRemainder_covariantHessian_le_of_forceIntegrals :
+    ∃ C₁ C₂ : ℝ, 0 < C₁ ∧ 0 < C₂ ∧ ∀ (S : YMHSetting n 𝔤 V) {T₀ : ℝ}, 0 < T₀ →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T₀) B →
+      ∀ {T t R : ℝ}, T ≤ T₀ → 0 < t → t ≤ T → t ≤ 1 →
+      ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+        IsCovHeatKernelCurv S S.bracket T₀ B q →
+      ∀ {κ : ℝ} {u₀ : TestDual (OneFormVal 𝔤)} {v : ℝ → Torus2 → OneFormVal 𝔤},
+        IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v →
+      ∀ {u G : ℝ → C(Torus2, OneFormVal 𝔤)}
+        (JG : C(Ioc (0 : ℝ) T, torusC1Submodule (OneFormVal 𝔤))),
+        ContinuousOn G (Ioc 0 T) → IntervalIntegrable (fun s => ‖G s‖) volume 0 T →
+        (∀ s : Ioc (0 : ℝ) T, (JG s).1.1 = G s) →
+        (∀ s ∈ Ioc 0 T, ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) →
+        (∀ i : Fin 2, Continuous (fun s : Ioc (0 : ℝ) T =>
+          backgroundDeturckForceSpatialNorm S B (fun r => u r) i s)) →
+        (∀ r ∈ Ioc 0 T, ContDiff ℝ 2 (u r ∘ torusProj)) →
+        (∀ r ∈ Ioc 0 T, ∀ x, u r x - v r x = ∫ s in 0..r, ∫ y, q s y r x (G s y)) →
+        IntervalIntegrable (backgroundDeturckForceSpatialNorm S B (fun r => u r) 0) volume 0 t →
+        (∫ s in 0..t, backgroundDeturckForceSpatialNorm S B (fun r => u r) 0 s) ≤ R →
+        (∀ w ∈ Icc 0 t, IntervalIntegrable (fun s => (w - s) ^ (-(1 / 2 : ℝ)) *
+            backgroundDeturckForceTimeWeight S B (fun r => u r) 0 s) volume 0 w ∧
+          (∫ s in 0..w, (w - s) ^ (-(1 / 2 : ℝ)) *
+            backgroundDeturckForceTimeWeight S B (fun r => u r) 0 s) ≤ R) →
+        IntervalIntegrable (fun s =>
+          backgroundDeturckForceTimeWeight S B (fun r => u r) 1 s ^ 2) volume 0 t →
+        Real.sqrt (∫ s in 0..t,
+          backgroundDeturckForceTimeWeight S B (fun r => u r) 1 s ^ 2) ≤ R →
+        IntervalIntegrable (fun s => (t - s) ^ (-(1 / 2 : ℝ)) *
+          backgroundDeturckForceTimeWeight S B (fun r => u r) 1 s) volume 0 t →
+        (∫ s in 0..t, (t - s) ^ (-(1 / 2 : ℝ)) *
+          backgroundDeturckForceTimeWeight S B (fun r => u r) 1 s) ≤ R →
+        ∀ x, t * ‖covariantHessianOneForm S.bracket (B t) (fun y => u t y - v t y) x‖ ≤
+          roughRemainderHessianFactor S B C₁ C₂ t * R := by
+  obtain ⟨C₁, C₂, hC₁, hC₂, hEL⟩ := exists_roughRemainder_covariantHessian_early_late_le
+    (𝔤 := 𝔤) (V := V) (n := n)
+  refine ⟨C₁, C₂, hC₁, hC₂, ?_⟩
+  intro S T₀ hT₀ B hB
+  obtain ⟨hPc, hF₀c, hFc, hF₂c, h₀, h₁, h₂⟩ := background_curvature_runningProfiles S hT₀ hB
+  intro T t R hTT₀ ht htT ht₁ q hq κ u₀ v hv u G JG hGc hGI hJG hGval hM hu₂ hRep
+    hF0I hF0 hV₀ hW1I hW1 hV1I hV1 x
+  have htT₀ : t ≤ T₀ := htT.trans hTT₀
+  have hsub : Icc (t / 2) t ⊆ Icc 0 T₀ := fun s hs => ⟨(half_pos ht).le.trans hs.1, hs.2.trans htT₀⟩
+  haveI : Nonempty (Icc (0 : ℝ) t) := ⟨⟨0, le_rfl, ht.le⟩⟩
+  have hBdd : BddAbove (range fun w : Icc (0 : ℝ) t => ∫ s in 0..(w : ℝ),
+      ((w : ℝ) - s) ^ (-(1 / 2 : ℝ)) * backgroundDeturckForceTimeWeight S B (fun r => u r) 0 s) :=
+    ⟨R, by rintro _ ⟨w, rfl⟩; exact (hV₀ w w.2).2⟩
+  have hSup : (⨆ w : Icc (0 : ℝ) t, ∫ s in 0..(w : ℝ), ((w : ℝ) - s) ^ (-(1 / 2 : ℝ)) *
+      backgroundDeturckForceTimeWeight S B (fun r => u r) 0 s) ≤ R :=
+    ciSup_le fun w => (hV₀ w w.2).2
+  have hsub₀ : Icc 0 t ⊆ Icc 0 T₀ := Icc_subset_Icc_right htT₀
+  obtain ⟨_, -, -, -, hH⟩ := hEL S hTT₀ ht htT ht₁ hB (hPc.mono hsub₀) (hFc.mono hsub₀) hq
+    (m₀ := curvatureNorm01 S B) (m₁ := curvatureGradNorm01 S B) (m₂ := curvatureHessNorm01 S B)
+    (hF₀c.mono hsub) (hFc.mono hsub) (hF₂c.mono hsub)
+    (fun s hs y => h₀ s (hsub hs) y) (fun s hs y i j d => h₁ s (hsub hs) y i j d)
+    (fun s hs y i j d e => h₂ s (hsub hs) y i j d e) le_rfl le_rfl
+    hv JG hGc hGI hJG hGval hM hu₂ hRep hF0I (fun w hw => (hV₀ w hw).1) hBdd hW1I hV1I
+  have hHess : 0 ≤ curvatureHeatHessianFactor S S.bracket B 0 t := by
+    have h : 0 ≤ weightedCurvatureHessian01L1 S S.bracket B 0 t := by
+      apply intervalIntegral.integral_nonneg ht.le
+      intro r hr
+      exact mul_nonneg (sub_nonneg.2 hr.1)
+        (mul_nonneg (by positivity) (Real.iSup_nonneg fun _ => norm_nonneg _))
+    unfold curvatureHeatHessianFactor curvatureHessianWindowControl
+    exact mul_nonneg (Real.exp_nonneg _)
+      (by linarith [sq_nonneg (weightedCurvatureGradient01L1 S S.bracket B 0 t)])
+  have hP : 0 ≤ Real.exp (∫ r in 0..t, ⨆ z : Torus2,
+      ‖curvatureHeatPotential S S.bracket (B r) z‖) +
+        C₂ * curvatureHeatGradientFactor S S.bracket B 0 t :=
+    add_nonneg (Real.exp_nonneg _)
+      (mul_nonneg hC₂.le (curvatureHeatGradientFactor_nonneg S S.bracket B ht.le))
+  have hW : 0 ≤ (∫ s in (t / 2)..t, Real.sqrt s * curvatureGradNorm01 S B s) +
+      ∫ s in (t / 2)..t, s * curvatureHessNorm01 S B s :=
+    add_nonneg
+      (intervalIntegral.integral_nonneg (half_le_self ht.le) fun s _ =>
+        mul_nonneg (Real.sqrt_nonneg _) (Real.iSup_nonneg fun _ => norm_nonneg _))
+      (intervalIntegral.integral_nonneg (half_le_self ht.le) fun s hs =>
+        mul_nonneg ((half_pos ht).le.trans hs.1) (Real.iSup_nonneg fun _ => norm_nonneg _))
+  unfold roughRemainderHessianFactor
+  exact roughRemainder_hessian_assembly_le (mul_nonneg hC₁.le hHess) (Real.exp_nonneg _)
+    (ContinuousLinearMap.opNorm_nonneg S.bracket.toContinuousBilinearMap)
+    hP hW hF0 hSup hW1 hV1 (hH x)
+
+
+/-- The actual Hessian remainder is controlled by the running norm at the
+same terminal time, with the curvature losses of the heat kernel estimate. -/
+theorem exists_backgroundDeturck_roughRemainder_covariantHessian_runningTimeBound
+    (S : YMHSetting n 𝔤 V) {κ T₀ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2)
+    (hT₀ : 0 < T₀) (hT₁ : T₀ ≤ 1)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T₀) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T₀ B q)
+    {u₀ : TestDual (OneFormVal 𝔤)} (hu₀ : u₀ ∈ negHolderSpace (-κ))
+    {v : ℝ → Torus2 → OneFormVal 𝔤} (hv : IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v) :
+    ∃ C C₁ C₂ : ℝ, 0 ≤ C ∧ 0 < C₁ ∧ 0 < C₂ ∧
+      ∃ T : Ioc (0 : ℝ) T₀,
+      ∃ u : ℝ → C(Torus2, OneFormVal 𝔤), ∃ W : ℝ → TestDual (OneFormVal 𝔤),
+      ∃ G : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ JG : C(Ioc (0 : ℝ) T, torusC1Submodule (OneFormVal 𝔤)),
+      ∃ A : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal 𝔤)),
+      ∃ D : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal 𝔤))),
+      ∃ H : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal (OneFormVal 𝔤)))),
+      ∃ X : C(Icc (0 : ℝ) T, ℝ),
+        X ⟨0, le_rfl, T.2.1.le⟩ = 0 ∧ (∀ t, 0 ≤ X t) ∧
+        (∀ (t : Icc (0 : ℝ) T) (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
+          let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
+          ‖(A z, D z, H z)‖ ≤ X t) ∧
+        (∀ (t : Icc (0 : ℝ) T) {M : ℝ}, 0 ≤ M →
+          (∀ (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
+            let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
+            ‖(A z, D z, H z)‖ ≤ M) → X t ≤ M) ∧
+        (∀ (s : Icc (0 : ℝ) T), 0 < (s : ℝ) → ∀ x,
+          A s x = (s : ℝ) ^ (κ / 2) • u s x ∧
+          (∀ i j, D s x i j = (s : ℝ) ^ ((1 + κ) / 2) •
+            covD S.bracket (B s) j (fun y => u s y i) x) ∧
+          ∀ i j k, H s x i j k = (s : ℝ) ^ (1 + κ / 2) •
+            covariantHessianOneForm S.bracket (B s) (u s) x i j k) ∧
+        IsContNegHolderOn (-κ) (Icc 0 (T : ℝ)) W ∧ W 0 = u₀ ∧
+        ContinuousOn G (Ioc 0 (T : ℝ)) ∧ IntervalIntegrable (fun s => ‖G s‖) volume 0 T ∧
+        (∀ s : Ioc (0 : ℝ) T, (JG s).1.1 = G s) ∧
+        (∀ s ∈ Ioc (0 : ℝ) (T : ℝ), ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) ∧
+        (∀ i : Fin 2, Continuous (fun s : Ioc (0 : ℝ) T =>
+          backgroundDeturckForceSpatialNorm S B (fun r => u r) i s)) ∧
+        (∀ t ∈ Ioc 0 (T : ℝ), IsRepresentedBy (W t) (u t) ∧
+          ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
+            u t x - v t x = ∫ s in 0..t, ∫ y, q s y t x (G s y)) ∧
+        ∀ (t : ℝ) (ht : t ∈ Ioc 0 (T : ℝ)) (x : Torus2),
+          t ^ (κ / 2) * (t * ‖covariantHessianOneForm S.bracket (B t)
+              (fun y => u t y - v t y) x‖) ≤
+            roughRemainderHessianFactor S B C₁ C₂ t *
+              (C * (X ⟨t, ht.1.le, ht.2⟩ ^ 2 * t ^ ((1 - κ) / 2) +
+                X ⟨t, ht.1.le, ht.2⟩ ^ 3 * t ^ (1 - κ))) := by
+  obtain ⟨C₁, C₂, hC₁, hC₂, hHess⟩ :=
+    exists_roughRemainder_covariantHessian_le_of_forceIntegrals (n := n) (𝔤 := 𝔤) (V := V)
+  obtain ⟨C, hC, T, u, W, G, JG, A, D, H, X, hX₀, hXpos, hXle, hXmin, hJets, hW, hW₀,
+    hGc, hGi, hJG, hG, hMc, hReg, hFinal⟩ :=
+    exists_backgroundDeturck_roughRemainder_withRunningForceTimeBounds S hκ hκ' hT₀ hT₁
+      hB hq hu₀ hv
+  refine ⟨C, C₁, C₂, hC, hC₁, hC₂, T, u, W, G, JG, A, D, H, X,
+    hX₀, hXpos, hXle, hXmin, hJets, hW, hW₀, hGc, hGi, hJG, hG, hMc, hReg, ?_⟩
+  intro t ht x
+  obtain ⟨⟨hF0I, hF0⟩, hV, -, -⟩ := hFinal t ht
+  have hTt : t ≤ 1 := ht.2.trans (T.2.2.trans hT₁)
+  have hBound := hHess S hT₀ hB (T := (T : ℝ)) (t := t) T.2.2 ht.1 ht.2 hTt hq hv JG
+    hGc hGi hJG hG
+    hMc (fun r hr => (hReg r hr).2.1) (fun r hr => (hReg r hr).2.2) hF0I hF0
+    (hV 0).2.2 (hV 1).1 (hV 1).2.1
+    ((hV 1).2.2 t ⟨ht.1.le, le_rfl⟩).1 ((hV 1).2.2 t ⟨ht.1.le, le_rfl⟩).2 x
+  have e₁ : t ^ (κ / 2) * t ^ (1 / 2 - κ) = t ^ ((1 - κ) / 2) := by
+    rw [← Real.rpow_add ht.1]; congr 1; ring
+  have e₂ : t ^ (κ / 2) * t ^ (1 - 3 * κ / 2) = t ^ (1 - κ) := by
+    rw [← Real.rpow_add ht.1]; congr 1; ring
+  calc t ^ (κ / 2) * (t * ‖covariantHessianOneForm S.bracket (B t)
+          (fun y => u t y - v t y) x‖)
+      ≤ t ^ (κ / 2) * _ := mul_le_mul_of_nonneg_left hBound (Real.rpow_nonneg ht.1.le _)
+    _ = _ := by
+      rw [← e₁, ← e₂]; ring
+
+
+end YangMillsGlobal
+
+end
