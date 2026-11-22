@@ -14,14 +14,21 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.LocalAtTarget
 import YangMillsGlobal.Heat.CurvatureKernelBounds
+import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Heat.PositiveTimeKernelRepresentation
 import YangMillsGlobal.Stochastic.RefinedExpectations
+import YangMillsGlobal.Stochastic.RefinedFluctuations
+import YangMillsGlobal.Stochastic.ShiftedLinearField
+import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
+import YangMillsGlobal.YMFlow.RoughBackgroundCovariantRemainder
+import YangMillsGlobal.YMFlow.RoughBackgroundSmoothForcedEvolution
 import YangMillsGlobal.YMFlow.TorusCalculus
 
 /-! # Duhamel smoothing for the refined stochastic estimates
 
 Internal helpers for #107, covering `Yang-Mills_Global.tex` L12543–12546.
+The shifted-slab results identify the classical Duhamel solution and give its smoothing estimate.
 -/
 
 public section
@@ -665,6 +672,164 @@ theorem exists_integral_norm_rpow_duhamel_isCovHeatKernelCurv_le (p : ℝ) (hp :
     Real.mul_rpow hD (Real.sqrt_nonneg _), Real.sqrt_eq_rpow, ← Real.rpow_mul hW,
     show 1 / 2 * p = p / 2 by ring] at hpFinal
   exact hpFinal
+
+/-! ## Duhamel solution and smoothing on a shifted slab -/
+
+section ShiftedDuhamel
+
+open scoped ContDiff
+
+private theorem intervalIntegral_comp_add_left_from_zero {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (f : ℝ → E) (a b : ℝ) :
+    (∫ r in (0 : ℝ)..b - a, f (a + r)) = ∫ r in a..b, f r := by
+  simpa only [add_zero, add_sub_cancel] using
+    (intervalIntegral.integral_comp_add_left (a := 0) (b := b - a) f a)
+
+/-- Internal (L12487–12491, `e:uh_equ`, the solution `u_h` as a Duhamel integral; Q4). For a
+Yang–Mills flow `B` on `[a, a + 2]`, the kernel `q` of `B(a + ·)` and a forcing `h` smooth on the
+closed slab, `u(t, x) = ∫_a^t ∫ 𝔮_B(s, y; t, x) h(s, y) dy ds` is a classical solution of
+`∂_t u = Δ_B u + 2 ad(F_B) u + h` (`covLapCurv`) on `[a, a + 2]` (and `u(a) = 0` trivially).
+Route: `exists_smooth_forcedCovLapCurvSlab_zero` gives a smooth zero-datum solution `w` on the
+closed slab; `covariantCurvature_eq_duhamel_of_zero_initial_limit` for the translated flow
+(`exists_isCovHeatKernelCurv_comp_const_add`, `b = t − a`, `w(a + ·) → 0` by continuity) gives
+`w(t) = ∫_0^{t−a} ∫ q(r, y; t − a, x) h(a + r, y)`, then `r = s − a`; so `u = w` on the slab. -/
+theorem isClassicalSolOn_duhamel_isCovHeatKernelCurv_shift (S : YMHSetting n 𝔤 V) {a : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q)
+    {h : ℝ → Torus2 → OneFormVal 𝔤}
+    (hh : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => h p.1 (torusProj p.2))
+      (Icc a (a + 2) ×ˢ univ)) :
+    IsClassicalSolOn (fun r f y => covLapCurv S S.bracket (B r) f y + h r y) (Icc a (a + 2))
+      (fun t x => ∫ s in a..t, ∫ y, q (s - a) y (t - a) x (h s y)) := by
+  have ha₂ : a < a + 2 := by linarith
+  obtain ⟨w, P, hw, hw₀, _, hP⟩ :=
+    exists_smooth_forcedCovLapCurvSlab_zero S S.bracket ha₂ hB.1 hh
+  have hShift : MapsTo (fun r : ℝ => a + r) (Icc 0 2) (Icc a (a + 2)) := by
+    intro r hr
+    exact ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  have hB' : IsYMFlowOn S (Icc 0 2) (fun r => B (a + r)) :=
+    (hB.comp_const_add a).mono hShift
+  have hw' : ContinuousOn (fun r => w (a + r)) (Icc 0 2) :=
+    (show ContinuousOn w (Icc a (a + 2)) from
+      fun t ht => (hP t ht).1.continuousWithinAt).comp
+        (continuous_const.add continuous_id).continuousOn hShift
+  have hZero : Tendsto (fun r => w (a + r)) (𝓝[>] 0) (𝓝 0) := by
+    have hc := hw'.continuousWithinAt (left_mem_Icc.mpr (by norm_num : (0 : ℝ) ≤ 2))
+    rw [ContinuousWithinAt, nhdsWithin_Icc_eq_nhdsGE (by norm_num : (0 : ℝ) < 2),
+      add_zero, hw₀] at hc
+    exact hc.mono_left (nhdsWithin_mono _ Ioi_subset_Ici_self)
+  let H : C(Icc a (a + 2) × Torus2, OneFormVal 𝔤) :=
+    ⟨_, continuous_torusLift_slab (f := h) hh.continuousOn⟩
+  let G : ℝ → C(Torus2, OneFormVal 𝔤) := IccExtend ha₂.le H.curry
+  have hGc : Continuous (fun r => G (a + r)) :=
+    (continuous_IccExtend_iff.mpr H.curry.continuous).comp (continuous_const.add continuous_id)
+  have hG (r : ℝ) (hr : r ∈ Icc a (a + 2)) (x : Torus2) : G r x = h r x := by
+    change IccExtend ha₂.le H.curry r x = _
+    rw [IccExtend_of_mem ha₂.le H.curry hr]
+    rfl
+  let u (t : ℝ) (x : Torus2) := ∫ s in a..t, ∫ y, q (s - a) y (t - a) x (h s y)
+  have hu (t : ℝ) (ht : t ∈ Icc a (a + 2)) : u t = w t := by
+    rcases ht.1.eq_or_lt with heq | hlt
+    · subst t
+      funext x
+      simp [u, hw₀]
+    have hb : 0 < t - a := sub_pos.mpr hlt
+    have hb₂ : t - a ≤ 2 := by linarith [ht.2]
+    have hSub : Ioc (0 : ℝ) (t - a) ⊆ Icc 0 2 :=
+      Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hb₂)
+    funext x
+    have heq := covariantCurvature_eq_duhamel_of_zero_initial_limit S S.bracket
+      S.inner_bracket_left hb hb₂ hB' hq (fun r => w (a + r)) (fun r => G (a + r))
+      (hw'.mono hSub) hZero hGc.continuousOn (hGc.norm.continuousOn.intervalIntegrable_of_Icc hb.le)
+      (fun r hr => contDiff_torusLift_slice (f := fun s y => w s y) (hw.of_le (by simp))
+        (hShift (hSub (Ioo_subset_Ioc_self hr)))) (fun r hr => ?_) x
+    · calc
+        u t x = ∫ r in (0 : ℝ)..t - a, ∫ y, q r y (t - a) x (h (a + r) y) := by
+          symm
+          simpa only [add_sub_cancel_left] using intervalIntegral_comp_add_left_from_zero
+            (fun s => ∫ y, q (s - a) y (t - a) x (h s y)) a t
+        _ = ∫ r in (0 : ℝ)..t - a, ∫ y, q r y (t - a) x (G (a + r) y) := by
+          apply intervalIntegral.integral_congr_Ioo_of_le hb.le
+          intro r hr
+          simp only [hG _ (hShift (hSub (Ioo_subset_Ioc_self hr)))]
+        _ = w t x := by simpa only [add_sub_cancel] using heq.symm
+    · have hr' : a + r ∈ Ioo a (a + 2) :=
+        ⟨by linarith [hr.1], by linarith [hr.2]⟩
+      have hD := (hP (a + r) (Ioo_subset_Icc_self hr')).1.hasDerivAt (Icc_mem_nhds hr'.1 hr'.2)
+      refine ⟨P (a + r) - G (a + r), ?_, fun y => ?_⟩
+      · simpa only [sub_add_cancel, Function.comp_def, one_smul] using
+          hD.scomp r ((hasDerivAt_id r).const_add a)
+      · rw [ContinuousMap.sub_apply, (hP _ (Ioo_subset_Icc_self hr')).2,
+          hG _ (Ioo_subset_Icc_self hr'), add_sub_cancel_right]
+  change IsClassicalSolOn _ _ u
+  refine ⟨hw.congr (fun p hp => congrFun (hu p.1 hp.1) (torusProj p.2)), ?_⟩
+  intro t ht x
+  have ht' : t ∈ Ioo a (a + 2) := by simpa only [interior_Icc] using ht
+  have ht'' : t ∈ Icc a (a + 2) := Ioo_subset_Icc_self ht'
+  have hD := (hP t ht'').1.hasDerivAt (Icc_mem_nhds ht'.1 ht'.2)
+  have hEval := (ContinuousMap.evalCLM (R := ℝ) (M := OneFormVal 𝔤) x).hasFDerivAt (x := w t)
+  rw [hu t ht'']
+  refine ((hEval.comp_hasDerivAt t hD).congr_deriv ((hP t ht'').2 x)).congr_of_eventuallyEq ?_
+  filter_upwards [Icc_mem_nhds ht'.1 ht'.2] with r hr
+  exact congrFun (hu r hr) x
+
+/-- Internal (L12524–12527, L12543–12546, `e:uh_estimate_lem` in the Q4 slab, no jump; Q6). For
+each `p ≥ 2` there is `C(p)` such that for a Yang–Mills flow on `[a, a + 2]`, the kernel `q` of
+`B(a + ·)`, `a < σ`, `a < s ≤ a + 2` and `h` continuous on `[a, σ] × 𝕋²`,
+`‖∫_a^{s∧σ} ∫ 𝔮_B(r, y; s, ·) h(r, y)‖ᵖ_{Lᵖ} ≤ (C G_s (s∧σ − a)^{1/p})ᵖ ‖h‖ᵖ_{L²((a,σ)×𝕋²)}`,
+`G_s = exp(2‖ad‖ ∫_a^s sup|F_B|)`. Translation of
+`exists_integral_norm_rpow_duhamel_isCovHeatKernelCurv_le` (`T = 2`, flow `B(a + ·)`, which is
+YM on `Ioc 0 2`; `r ↦ r − a` in all time integrals, `min s σ − a = min (s − a) (σ − a)`).
+The interval integrability of `r ↦ sup_z |F_{B(a+r)}(z)|` needs measurability as well as the
+bound on the closed slab: take continuity of the sup on the slab (the slab-continuity lemmas
+`continuous_curvature_slab`, `continuousOn_iSup_norm_of_slab` are private on main; reprove or
+copy, as `ShiftedLinearField` already does for the bound). -/
+theorem exists_integral_norm_rpow_duhamel_isCovHeatKernelCurv_shift_le (p : ℝ) (hp : 2 ≤ p) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {a σ s : ℝ}
+      {B : ℝ → Torus2 → OneFormVal 𝔤}
+      {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      {h : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Icc a (a + 2)) B →
+      IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q →
+      a < σ → a < s → s ≤ a + 2 →
+      ContinuousOn (fun z : ℝ × Torus2 => h z.1 z.2) (Icc a σ ×ˢ univ) →
+        (∫ x, ‖∫ r in a..min s σ, ∫ y, q (r - a) y (s - a) x (h r y)‖ ^ p) ≤
+          (C * Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+              ∫ r in a..s, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) *
+            (min s σ - a) ^ (1 / p)) ^ p *
+          (∫ r in a..σ, ∫ y, ‖h r y‖ ^ 2) ^ (p / 2) := by
+  obtain ⟨C, hC, hEstimate⟩ :=
+    exists_integral_norm_rpow_duhamel_isCovHeatKernelCurv_le (n := n) (𝔤 := 𝔤) (V := V) p hp
+  refine ⟨C, hC, fun S a σ s B q h hB hq hσ hs hs₂ hh => ?_⟩
+  have hB' : IsYMFlowOn S (Icc 0 2) (fun r => B (a + r)) :=
+    (hB.comp_const_add a).mono fun r hr =>
+      show a + r ∈ Icc a (a + 2) from ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  have hCurv := continuous_curvature_on_torus_slab S (B := fun r => B (a + r))
+    (by norm_num : (0 : ℝ) < 2)
+    (hB'.1.of_le (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
+  have hSup := (continuousOn_iSup_norm_torus_slab
+    (F := fun r z => curvature S (B (a + r)) z 0 1)
+    ((continuous_apply 1).comp ((continuous_apply 0).comp hCurv))).1
+  have hh' : ContinuousOn (fun z : ℝ × Torus2 => h (a + z.1) z.2)
+      (Icc 0 (σ - a) ×ˢ univ) := by
+    apply hh.comp ((continuous_const.add continuous_fst).prodMk continuous_snd).continuousOn
+    intro z hz
+    have hz' : a + z.1 ∈ Icc a σ := ⟨by linarith [hz.1.1], by linarith [hz.1.2]⟩
+    exact ⟨hz', hz.2⟩
+  have H := hEstimate S (h := fun r y => h (a + r) y) (hB'.mono Ioc_subset_Icc_self) hq le_rfl
+    (hSup.intervalIntegrable_of_Icc (by norm_num))
+    (sub_pos.mpr hσ) (sub_pos.mpr hs) (by linarith) hh'
+  have hDuhamel (x : Torus2) :
+      (∫ r in (0 : ℝ)..min s σ - a, ∫ y, q r y (s - a) x (h (a + r) y)) =
+        ∫ r in a..min s σ, ∫ y, q (r - a) y (s - a) x (h r y) := by
+    simpa only [add_sub_cancel_left] using intervalIntegral_comp_add_left_from_zero
+      (fun r => ∫ y, q (r - a) y (s - a) x (h r y)) a (min s σ)
+  simpa only [min_sub_sub_right, hDuhamel,
+    intervalIntegral_comp_add_left_from_zero (fun r => ⨆ z, ‖curvature S (B r) z 0 1‖) a s,
+    intervalIntegral_comp_add_left_from_zero (fun r => ∫ y, ‖h r y‖ ^ 2) a σ] using H
+
+end ShiftedDuhamel
 
 end YangMillsGlobal
 
