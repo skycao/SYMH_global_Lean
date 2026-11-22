@@ -7,6 +7,7 @@ public import YangMillsGlobal.Frozen.Analysis.NegHolderNorm
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
 public import YangMillsGlobal.YMFlow.RoughBackground
+public import YangMillsGlobal.YMFlow.RoughBackgroundWeightedForce
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
@@ -27,6 +28,7 @@ import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.FlatHeat.FirstJet
 import YangMillsGlobal.YMFlow.RoughBackgroundClassical
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantSmoothing
+import YangMillsGlobal.YMFlow.RoughBackgroundForceGraph
 
 /-! # Covariant variation of constants for the background remainder -/
 
@@ -1173,10 +1175,9 @@ private theorem unweight_apply_weight {E : Type*}
   rw [map_smul, smul_smul, smul_smul, ← Real.rpow_add hs, ← Real.rpow_add hs,
     show -(p + q) + p + q = 0 by ring, Real.rpow_zero, one_smul]
 
-/-- The constructed rough background solution and the frozen linear
-propagation of its datum have the stated nonlinear covariant remainder
-on the constructed short slab. -/
-theorem exists_backgroundDeturck_roughRemainder (S : YMHSetting n 𝔤 V)
+/-- The constructed rough background remainder has the covariant Duhamel formula
+with the same actual force, continuous in its spatial first jet for positive times. -/
+theorem exists_backgroundDeturck_roughRemainder_withForceGraph (S : YMHSetting n 𝔤 V)
     {κ T₀ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT₀ : 0 < T₀) (hT₁ : T₀ ≤ 1)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T₀) B)
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
@@ -1184,12 +1185,17 @@ theorem exists_backgroundDeturck_roughRemainder (S : YMHSetting n 𝔤 V)
     {u₀ : TestDual (OneFormVal 𝔤)} (hu₀ : u₀ ∈ negHolderSpace (-κ))
     {v : ℝ → Torus2 → OneFormVal 𝔤} (hv : IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v) :
     ∃ T ∈ Ioc (0 : ℝ) T₀, ∃ u : ℝ → C(Torus2, OneFormVal 𝔤),
-      ∃ W : ℝ → TestDual (OneFormVal 𝔤),
+      ∃ W : ℝ → TestDual (OneFormVal 𝔤), ∃ G : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ JG : C(Ioc (0 : ℝ) T, torusC1Submodule (OneFormVal 𝔤)),
         IsContNegHolderOn (-κ) (Icc 0 T) W ∧ W 0 = u₀ ∧
-          ∀ t ∈ Ioc 0 T, IsRepresentedBy (W t) (u t) ∧
-            ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
-              u t x - v t x = ∫ s in 0..t, ∫ y,
-                q s y t x (backgroundDeturckForce S (B s) (u s) y) := by
+        ContinuousOn G (Ioc 0 T) ∧ IntervalIntegrable (fun s => ‖G s‖) volume 0 T ∧
+        (∀ s : Ioc (0 : ℝ) T, (JG s).1.1 = G s) ∧
+        (∀ s ∈ Ioc 0 T, ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) ∧
+        (∀ i : Fin 2, Continuous (fun s : Ioc (0 : ℝ) T =>
+          backgroundDeturckForceSpatialNorm S B (fun r => u r) i s)) ∧
+        ∀ t ∈ Ioc 0 T, IsRepresentedBy (W t) (u t) ∧
+          ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
+            u t x - v t x = ∫ s in 0..t, ∫ y, q s y t x (G s y) := by
   let E := OneFormVal 𝔤
   obtain ⟨T, U, f, J, W, _, hU, hMild, hTrace, hTrace₀, hRep⟩ :=
     exists_backgroundDeturck_roughMild S hκ hκ' hT₀ hT₁ hB hu₀
@@ -1352,12 +1358,51 @@ theorem exists_backgroundDeturck_roughRemainder (S : YMHSetting n 𝔤 V)
     dsimp only [u, j]
     rw [projIcc_of_mem hT (Ioc_subset_Icc_self hs)]
     exact hRep ⟨s, hs⟩
-  refine ⟨T, T.property, u, W, hTrace, hTrace₀, fun s hs => ⟨hRep' s hs, hU₂ s hs, ?_⟩⟩
+  obtain ⟨JG, hJG, hM⟩ := exists_roughMildBackgroundForceGraph_positive S hκ
+    T.property.1 T.property.2 hT' hb hB hu₀ f J hJc hJ hF
+  have hJG' (s : Ioc (0 : ℝ) (T : ℝ)) : (JG s).1.1 = G s :=
+    ContinuousMap.ext fun x => (hJG s x).trans (hGval s s.property x).symm
+  refine ⟨T, T.property, u, W, G, JG, hTrace, hTrace₀, hG, hGI, hJG', hGval, hM,
+    fun s hs => ⟨hRep' s hs, hU₂ s hs, ?_⟩⟩
   intro x
-  exact backgroundDeturck_remainder_eq_covariantDuhamel S hκ (by linarith only [hκ'])
+  have h := backgroundDeturck_remainder_eq_covariantDuhamel S hκ (by linarith only [hκ'])
     T.property.1 T.property.2 hB hq hv u G
     (fun r hr => (hTime r hr).continuousWithinAt) hG hGI W hTrace hTrace₀ hRep'
     hU₂ hEq hGval hs x
+  rw [h]
+  apply intervalIntegral.integral_congr_Ioo_of_le hs.1.le
+  intro r hr
+  have hr' : r ∈ Ioc (0 : ℝ) (T : ℝ) := ⟨hr.1, hr.2.le.trans hs.2⟩
+  apply integral_congr_ae
+  filter_upwards with y
+  exact congrArg (q r y s x) (hGval r hr' y).symm
+
+/-- The nonlinear covariant Duhamel remainder for the constructed rough background. -/
+theorem exists_backgroundDeturck_roughRemainder (S : YMHSetting n 𝔤 V)
+    {κ T₀ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT₀ : 0 < T₀) (hT₁ : T₀ ≤ 1)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T₀) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T₀ B q)
+    {u₀ : TestDual (OneFormVal 𝔤)} (hu₀ : u₀ ∈ negHolderSpace (-κ))
+    {v : ℝ → Torus2 → OneFormVal 𝔤} (hv : IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v) :
+    ∃ T ∈ Ioc (0 : ℝ) T₀, ∃ u : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ W : ℝ → TestDual (OneFormVal 𝔤),
+        IsContNegHolderOn (-κ) (Icc 0 T) W ∧ W 0 = u₀ ∧
+          ∀ t ∈ Ioc 0 T, IsRepresentedBy (W t) (u t) ∧
+            ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
+              u t x - v t x = ∫ s in 0..t, ∫ y,
+                q s y t x (backgroundDeturckForce S (B s) (u s) y) := by
+  obtain ⟨T, hT, u, W, G, JG, hW, hW₀, _, _, _, hG, _, hR⟩ :=
+    exists_backgroundDeturck_roughRemainder_withForceGraph S hκ hκ' hT₀ hT₁ hB hq hu₀ hv
+  refine ⟨T, hT, u, W, hW, hW₀, fun t ht => ?_⟩
+  obtain ⟨hRep, hCont, hEq⟩ := hR t ht
+  refine ⟨hRep, hCont, fun x => ?_⟩
+  rw [hEq x]
+  apply intervalIntegral.integral_congr_Ioo_of_le ht.1.le
+  intro s hs
+  apply integral_congr_ae
+  filter_upwards with y
+  exact congrArg (q s y t x) (hG s ⟨hs.1, hs.2.le.trans ht.2⟩ y)
 
 end BackgroundDifference
 
