@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.SYMHEps.UniquenessEstimates
 public import YangMillsGlobal.Heat.FormalAdjoint
 public import YangMillsGlobal.Heat.PositiveTimeDuality
+public import YangMillsGlobal.Heat.PositiveTimeHigherTimeSpaceRegularity
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
@@ -112,7 +113,7 @@ theorem norm_sq_smul_sub_norm_sq_smul_eq_cubicDiffCLM (u v : V) :
 
 /-- Zeroth-order dependence of the Higgs difference on `a = A − A'` at `x`:
 `a ↦ ∑_j (2 ρ_*(a_j) ∂_j Φ + ρ_*(a_j) ρ_*(A_j) Φ + ρ_*(A'_j) ρ_*(a_j) Φ + ρ_*([a_j, B_j]) Φ)`. -/
-noncomputable def symhHiggsDiffConnCoeff (S : YMHSetting n 𝔤 V)
+@[expose] noncomputable def symhHiggsDiffConnCoeff (S : YMHSetting n 𝔤 V)
     (A A' B : Torus2 → OneFormVal 𝔤) (Φ : Torus2 → V) (x : Torus2) :
     OneFormVal 𝔤 →ₗ[ℝ] V where
   toFun a := ∑ j : Fin 2,
@@ -130,7 +131,7 @@ noncomputable def symhHiggsDiffConnCoeff (S : YMHSetting n 𝔤 V)
 
 /-- Zeroth-order dependence of the Higgs difference on `w = Φ − Φ'` at `x`:
 `∑_j ρ_*(A'_j)² + ρ_*(div B + ∑_j [A'_j, B_j]) − cubicDiffCLM Φ Φ' + C^Φ`. -/
-noncomputable def symhHiggsDiffHiggsCoeff (S : YMHSetting n 𝔤 V) (CΦ : V →ₗ[ℝ] V)
+@[expose] noncomputable def symhHiggsDiffHiggsCoeff (S : YMHSetting n 𝔤 V) (CΦ : V →ₗ[ℝ] V)
     (A' B : Torus2 → OneFormVal 𝔤) (Φ Φ' : Torus2 → V) (x : Torus2) : V →L[ℝ] V :=
   (∑ j : Fin 2, (S.ρStar (A' x j)).comp (S.ρStar (A' x j)))
     + S.ρStar (divFlat B x + ∑ j : Fin 2, S.bracket (A' x j) (B x j))
@@ -196,7 +197,7 @@ private theorem symhRhoStarCovD_apply (S : YMHSetting n 𝔤 V) (A : Torus2 → 
 
 /-- Zeroth-order dependence of the Higgs-current difference on `a = A − A'` at `x`, component
 `k`: `a ↦ 𝐁(Φ' ⊗ ρ_*(a_k) Φ)`. -/
-noncomputable def symhCurrentDiffConnCoeff (S : YMHSetting n 𝔤 V) (Φ Φ' : Torus2 → V)
+@[expose] noncomputable def symhCurrentDiffConnCoeff (S : YMHSetting n 𝔤 V) (Φ Φ' : Torus2 → V)
     (k : Fin 2) (x : Torus2) : OneFormVal 𝔤 →ₗ[ℝ] 𝔤 where
   toFun a := bil S (Φ' x ⊗ₜ[ℝ] S.ρStar (a k) (Φ x))
   map_add' a b := by
@@ -208,7 +209,7 @@ noncomputable def symhCurrentDiffConnCoeff (S : YMHSetting n 𝔤 V) (Φ Φ' : T
 
 /-- Zeroth-order dependence of the Higgs-current difference on `w = Φ − Φ'` at `x`, component
 `k`: `w ↦ 𝐁(w ⊗ ∇_{A,k} Φ) + 𝐁(Φ' ⊗ ρ_*(A'_k) w)`. -/
-noncomputable def symhCurrentDiffHiggsCoeff (S : YMHSetting n 𝔤 V)
+@[expose] noncomputable def symhCurrentDiffHiggsCoeff (S : YMHSetting n 𝔤 V)
     (A A' : Torus2 → OneFormVal 𝔤) (Φ Φ' : Torus2 → V) (k : Fin 2) (x : Torus2) :
     V →ₗ[ℝ] 𝔤 where
   toFun w := bil S (w ⊗ₜ[ℝ] (torusPartial k Φ x + S.ρStar (A x k) (Φ x)))
@@ -261,7 +262,7 @@ theorem symhHiggsCurrent_sub_eq (S : YMHSetting n 𝔤 V) {A A' : Torus2 → One
 /-- Zeroth-order dependence of the DeTurck-nonlinearity difference on `a = A − A'` at `x`,
 component `i`: `a ↦ ∑_j (2[a_j, ∂_j A_i] − [a_j, ∂_i A_j] + [a_j, [A_j, A_i]]
 + [A'_j, [a_j, A_i]] + [A'_j, [A'_j, a_i]])`. -/
-noncomputable def deturckDiffZerothComp (S : YMHSetting n 𝔤 V)
+@[expose] noncomputable def deturckDiffZerothComp (S : YMHSetting n 𝔤 V)
     (A A' : Torus2 → OneFormVal 𝔤) (i : Fin 2) (x : Torus2) : OneFormVal 𝔤 →ₗ[ℝ] 𝔤 where
   toFun a := ∑ j : Fin 2,
     ((2 : ℝ) • S.bracket (a j) (torusPartial j (fun y => A y i) x)
@@ -666,6 +667,25 @@ theorem reversedAdjointHeatOp_eq_divergenceFormAdjointOp
     ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply]
   abel
 
+/-- With `Bⱼ = Pⱼ + Qⱼ` and `c = R − ∑ⱼ ∂ⱼ Qⱼ`, the classical operator of the lifted mild equation
+is `divergenceFormOp`; both product rules `∂ⱼ(Pⱼ u)` and `∂ⱼ(Pⱼ + Qⱼ)` are used. -/
+theorem torusDivergenceHeatOperator_eq_divergenceFormOp
+    {P Q : ℝ → Fin 2 → Torus2 → E →L[ℝ] E} {R : ℝ → Torus2 → E →L[ℝ] E} {t : ℝ}
+    (hP : ∀ j, ContDiff ℝ 1 (P t j ∘ torusProj)) (hQ : ∀ j, ContDiff ℝ 1 (Q t j ∘ torusProj))
+    {u : Torus2 → E} (hu : ContDiff ℝ 1 (u ∘ torusProj)) (x : Torus2) :
+    torusDivergenceHeatOperator (fun j t y => P t j y + Q t j y)
+        (fun t y => R t y - ∑ j, torusPartial j (Q t j) y) t u x =
+      divergenceFormOp (P t) (Q t) (R t) u x := by
+  have hPu (j : Fin 2) : torusPartial j (fun z => P t j z (u z)) x =
+      torusPartial j (P t j) x (u x) + P t j x (torusPartial j u x) :=
+    torusPartial_clm_apply_unique (hP j) hu j x
+  have hPQ (j : Fin 2) : torusPartial j (fun y => P t j y + Q t j y) x =
+      torusPartial j (P t j) x + torusPartial j (Q t j) x :=
+    torusPartial_add_of_contDiff_unique (hP j) (hQ j) j x
+  simp only [torusDivergenceHeatOperator, divergenceFormOp, flatLap, hPu, hPQ,
+    Fin.sum_univ_two, ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply]
+  abel
+
 end DivergenceForm
 
 
@@ -1026,7 +1046,7 @@ theorem symhDiffSingleCLM_apply (j : Fin 2) (c : 𝔤) :
   rfl
 
 /-- The background flux `a ↦ ∑_j [a_j, B_j(x)]`. -/
-noncomputable def symhDiffFluxLM (S : YMHSetting n 𝔤 V) (B : Torus2 → OneFormVal 𝔤)
+@[expose] noncomputable def symhDiffFluxLM (S : YMHSetting n 𝔤 V) (B : Torus2 → OneFormVal 𝔤)
     (x : Torus2) : OneFormVal 𝔤 →ₗ[ℝ] 𝔤 where
   toFun a := ∑ j : Fin 2, S.bracket (a j) (B x j)
   map_add' a b := by
@@ -1036,7 +1056,7 @@ noncomputable def symhDiffFluxLM (S : YMHSetting n 𝔤 V) (B : Torus2 → OneFo
       Finset.smul_sum]
 
 /-- Divergence coefficient `P_j(x)(a, w) = (−(∑_i [a_i, B_i(x)]) e_j, 0)`. -/
-noncomputable def symhDiffDivCoeff (S : YMHSetting n 𝔤 V) (B : Torus2 → OneFormVal 𝔤)
+@[expose] noncomputable def symhDiffDivCoeff (S : YMHSetting n 𝔤 V) (B : Torus2 → OneFormVal 𝔤)
     (j : Fin 2) (x : Torus2) :
     WithLp 2 (OneFormVal 𝔤 × V) →L[ℝ] WithLp 2 (OneFormVal 𝔤 × V) :=
   (-symhDiffSingleCLM j).comp (LinearMap.toContinuousLinearMap
@@ -1087,7 +1107,7 @@ theorem symhDiffDriftCoeff_apply (S : YMHSetting n 𝔤 V) (A' : Torus2 → OneF
   rfl
 
 /-- Zeroth-order connection component `k` of the coupled difference. -/
-noncomputable def symhConnDiffZerothComp (S : YMHSetting n 𝔤 V) (CA : 𝔤 →ₗ[ℝ] 𝔤)
+@[expose] noncomputable def symhConnDiffZerothComp (S : YMHSetting n 𝔤 V) (CA : 𝔤 →ₗ[ℝ] 𝔤)
     (A A' B : Torus2 → OneFormVal 𝔤) (Φ Φ' : Torus2 → V) (k : Fin 2) (x : Torus2) :
     OneFormVal 𝔤 × V →ₗ[ℝ] 𝔤 where
   toFun p := deturckDiffZerothComp S A A' k x p.1
