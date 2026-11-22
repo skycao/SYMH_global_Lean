@@ -298,7 +298,8 @@ private theorem covD_neg (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E) (A : Torus2 �
     covD act A j (fun z => -u z) x = -covD act A j u x := by
   simp [covD, torusPartial, deriv.fun_neg, add_comm]
 
-private theorem curvature_component_jet_norm_le
+/-- The independent curvature component bounds every component through order two. -/
+theorem curvature_component_jet_norm_le
     (S : YMHSetting n 𝔨 V) (A : Torus2 → OneFormVal 𝔨) (x : Torus2)
     (i l j k : Fin 2) :
     let F := fun i l z => curvature S A z i l
