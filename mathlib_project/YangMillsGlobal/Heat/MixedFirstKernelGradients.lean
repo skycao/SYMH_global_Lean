@@ -362,7 +362,9 @@ private theorem oneFormKernelConnection_skew
 end YangMills
 
 omit [CompleteSpace W] in
-private theorem covDTerminalKernel_apply
+/-- Internal. Pointwise form of the terminal covariant derivative of a kernel: for `K` with a
+`C¹` lift, `(covDTerminalKernel C j K)(x) w = ∂_j (K · w)(x) + C(x) (K(x) w)`. -/
+theorem covDTerminalKernel_apply
     (C : Torus2 → W →L[ℝ] W) {K : Torus2 → W →L[ℝ] W}
     (hK : ContDiff ℝ 1 (K ∘ torusProj)) (j : Fin 2) (x : Torus2) (w : W) :
     covDTerminalKernel C j K x w =
