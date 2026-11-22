@@ -3,9 +3,9 @@ module
 public import YangMillsGlobal.Frozen.Analysis.NegHolderNorm
 public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
 public import YangMillsGlobal.Frozen.Setting.TorusPartial
+public import YangMillsGlobal.Heat.PositiveTimeParametrix
 public import Mathlib.Topology.MetricSpace.Holder
 import YangMillsGlobal.Gauge.RoughGaugeAction
-import YangMillsGlobal.Heat.PositiveTimeParametrix
 
 /-! # Differentiation of Hölder fields in the negative Hölder norm -/
 
@@ -103,7 +103,9 @@ private theorem le_of_geometric_recurrence {F : ℕ → ℝ} {A B r : ℝ}
     simpa only [zero_mul, add_zero] using (hr.mul_const (B - K)).const_add K
   exact le_of_tendsto_of_tendsto' tendsto_const_nhds hlim (fun n => hN n 0)
 
-private theorem scaled_flatHeatEvolutionPartial_le (j : Fin 2) {κ : ℝ}
+/-- The coordinate derivative of the heat evolution has a uniform weighted bound
+in terms of the Hölder constant of the initial field. -/
+theorem exists_scaled_norm_flatHeatEvolutionPartial_le_of_holderWith (j : Fin 2) {κ : ℝ}
     (hκ₀ : 0 < κ) (hκ₁ : κ < 1) :
     ∃ C ≥ (0 : ℝ), ∀ {L : ℝ≥0} (f : C(Torus2, E)), HolderWith L (1 - κ).toNNReal f →
       ∀ (t : ℝ≥0), 0 < (t : ℝ) →
@@ -192,7 +194,8 @@ theorem exists_negHolderNorm_torusPartial_le_of_holderWith (j : Fin 2) {κ : ℝ
     ∃ C ≥ (0 : ℝ), ∀ {L : ℝ≥0} (f : C(Torus2, E)), HolderWith L (1 - κ).toNNReal f →
       ContDiff ℝ 1 (f ∘ torusProj) → ∀ U : TestDual E, IsRepresentedBy U (torusPartial j f) →
       negHolderNorm (-κ) U ≤ ENNReal.ofReal (C * (L : ℝ)) := by
-  obtain ⟨C, hC₀, hScaled⟩ := scaled_flatHeatEvolutionPartial_le (E := E) j hκ₀ hκ₁
+  obtain ⟨C, hC₀, hScaled⟩ :=
+    exists_scaled_norm_flatHeatEvolutionPartial_le_of_holderWith (E := E) j hκ₀ hκ₁
   refine ⟨C, hC₀, ?_⟩
   intro L f hf hC U hU
   let f' : C(Torus2, E) := ⟨torusPartial j f, continuous_torusPartial hC j⟩
