@@ -22,6 +22,7 @@ import Mathlib.Tactic.Ring
 import YangMillsGlobal.Gauge.MatrixRepresentation
 import YangMillsGlobal.Heat.PositiveTimeKernelRepresentation
 import YangMillsGlobal.InvNorm.GaugeInvariance
+import YangMillsGlobal.InvNorm.RelativeGaugeDeTurck
 import YangMillsGlobal.YMFlow.DeTurck.Translation
 import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 import YangMillsGlobal.YMFlow.FlowCalculus
@@ -1115,9 +1116,147 @@ private theorem relativeChartJetMild_gauge_eq
   exact S.hasDerivAt_relativeChartGauge_of_chartHeat hhref (hSmooth t q.2) hβ hPart
     hInv ((hHeat q x).hasDerivAt (Ioc_mem_nhds ht.1 ht.2))
 
+/-- The exponentiated reference gauge `exp(u)·href` has a jointly smooth matrix
+on any slab on which the chart is jointly smooth. -/
+private theorem contDiffOn_gaugeExpReference_matrix {I : Set ℝ}
+    (href : Torus2 → S.G) (hhref : IsSmoothGauge S href) {u : ℝ → Torus2 → 𝔤}
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
+      (I ×ˢ univ)) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
+      gaugeMatrix S (fun y => S.gaugeExpElement (u z.1 y) * href y) (torusProj z.2))
+      (I ×ˢ univ) := by
+  have hE : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
+      ((S.gaugeExpElement (u z.1 (torusProj z.2))).1 : GaugeMatrixSpace n)) (I ×ˢ univ) := by
+    simp only [S.coe_gaugeExpElement]
+    exact contDiffOn_pi.mpr fun i => contDiffOn_pi.mpr fun j =>
+      (S.contDiff_gaugeExpMatrix_coordinate i j).comp_contDiffOn hu
+  have hH : ContDiff ℝ (⊤ : ℕ∞)
+      (fun z : ℝ × (Fin 2 → ℝ) => gaugeMatrix S href (torusProj z.2)) :=
+    (show ContDiff ℝ (⊤ : ℕ∞) (gaugeMatrix S href ∘ torusProj) from hhref).comp contDiff_snd
+  refine (((gaugeMatrixMulCLM (n := n)).contDiff.comp_contDiffOn hE).clm_apply
+    hH.contDiffOn).congr fun z _ => ?_
+  have hM : gaugeMatrix S (fun y => S.gaugeExpElement (u z.1 y) * href y) (torusProj z.2) =
+      ((S.gaugeExpElement (u z.1 (torusProj z.2))).1 : GaugeMatrixSpace n) *
+        gaugeMatrix S href (torusProj z.2) :=
+    S.gaugeMatrix_mul (fun y => S.gaugeExpElement (u z.1 y)) href (torusProj z.2)
+  exact hM
+
+/-- On the positive slab, the action of `exp(u)·href` on a jointly smooth
+connection is the chart connection of the relative background, hence jointly smooth. -/
+private theorem contDiffOn_matrixGaugeActionConn_gaugeExpReference_Ioc {T : ℝ}
+    (href : Torus2 → S.G) (hhref : IsSmoothGauge S href)
+    {u : ℝ → Torus2 → 𝔤} {U : ℝ → Torus2 → OneFormVal 𝔤}
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ))
+    (hU : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => U z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ)) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
+      S.matrixGaugeActionConn (fun y => S.gaugeExpElement (u z.1 y) * href y) (U z.1)
+        (torusProj z.2)) (Ioc 0 T ×ˢ univ) := by
+  have hβ : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
+      S.matrixGaugeActionConn href (U z.1) (torusProj z.2)) (Ioc 0 T ×ˢ univ) :=
+    (S.contDiffOn_actualRelativePair href hhref hU).fst
+  have hChart : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
+      S.gaugeExpChartConnection (u z.1) (S.matrixGaugeActionConn href (U z.1))
+        (torusProj z.2)) (Ioc 0 T ×ˢ univ) := by
+    apply (contDiffOn_piLp 2).2
+    intro j
+    let p := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j
+    have hJ := contDiffOn_torusPartial_Ioc (f := u) (m := (⊤ : ℕ∞))
+      (by simpa only [ENat.coe_top_add_one] using hu) j
+    exact ((S.contDiff_gaugeExpAdjoint.comp_contDiffOn hu).clm_apply
+      (p.contDiff.comp_contDiffOn hβ)).sub
+      ((S.contDiff_gaugeExpRightLogDifferential.comp_contDiffOn hu).clm_apply hJ)
+  refine hChart.congr fun z hz => ?_
+  have hs : ContDiff ℝ (⊤ : ℕ∞) (u z.1 ∘ torusProj) :=
+    contDiff_lift_slice_of_contDiffOn (B := u) hu hz.1
+  have hk : (fun y => S.gaugeExpElement (u z.1 y) * href y) =
+      (fun y => S.gaugeExpElement (u z.1 y)) * href := rfl
+  rw [hk, S.matrixGaugeActionConn_mul (S.isSmoothGauge_gaugeExpElement hs) hhref,
+    S.matrixGaugeActionConn_gaugeExpElement_eq_chartConnection hs]
+
+/-- The derivative weight of the actual relative chart gives the same
+positive-time value weight for the gauge-transformed connection. -/
+private theorem exists_timeWeighted_relativeExpGaugeAction_le
+    {κ T R K : ℝ} (hκ : 0 ≤ κ) (hT : T ≤ 1) (hR : 0 ≤ R)
+    (href : Torus2 → S.G) (hhref : IsSmoothGauge S href)
+    (U : ℝ → Torus2 → OneFormVal 𝔤)
+    (hU : ∀ t ∈ Ioc 0 T, ∀ x, t ^ (κ / 2) * ‖U t x‖ ≤ K)
+    (J : ℝ → torusC1Submodule 𝔤)
+    (hSmooth : ∀ t ∈ Ioc 0 T, ContDiff ℝ (⊤ : ℕ∞) ((J t).1.1 ∘ torusProj))
+    (hJet : ∀ t ∈ Ioc 0 T, ‖roughJetSplitWeight (κ / 2) t (J t)‖ ≤ R) :
+    ∃ M : ℝ, ∀ t ∈ Ioc 0 T, ∀ x, t ^ (κ / 2) *
+      ‖S.matrixGaugeActionConn (fun y => S.gaugeExpElement ((J t).1.1 y) * href y) (U t) x‖ ≤ M := by
+  obtain ⟨C, hC, hRef⟩ := S.exists_timeWeighted_matrixGaugeActionConn_le href hhref
+  let B (t : ℝ) := S.matrixGaugeActionConn href (U t)
+  let K₀ := C + max K 0
+  have hK₀ : 0 ≤ K₀ := add_nonneg hC (le_max_right _ _)
+  have hBg : ∀ t ∈ Ioc 0 T, ∀ x, t ^ (κ / 2) * ‖B t x‖ ≤ K₀ :=
+    hRef hκ hT (fun t ht x => (hU t ht x).trans (le_max_left _ _))
+  let A := Metric.closedBall (0 : 𝔤) R
+  have hA : IsCompact A := isCompact_closedBall _ _
+  obtain ⟨L, hL⟩ := hA.exists_bound_of_continuousOn
+    S.contDiff_gaugeExpRightLogDifferential.continuous.continuousOn
+  let L₀ := max L 0
+  have hL₀ : 0 ≤ L₀ := le_max_right _ _
+  refine ⟨2 * (K₀ + L₀ * R), ?_⟩
+  intro t ht x
+  let w := t ^ (κ / 2)
+  have hw : 0 ≤ w := Real.rpow_nonneg ht.1.le _
+  have hE := S.isSmoothGauge_gaugeExpElement (hSmooth t ht)
+  have hEq : S.matrixGaugeActionConn
+      (fun y => S.gaugeExpElement ((J t).1.1 y) * href y) (U t) =
+        S.gaugeExpChartConnection (J t).1.1 (B t) := by
+    rw [show (fun y => S.gaugeExpElement ((J t).1.1 y) * href y) =
+      (fun y => S.gaugeExpElement ((J t).1.1 y)) * href from rfl,
+      S.matrixGaugeActionConn_mul hE hhref,
+      S.matrixGaugeActionConn_gaugeExpElement_eq_chartConnection (hSmooth t ht)]
+  rw [hEq]
+  have hux : (J t).1.1 x ∈ A := by
+    rw [show A = Metric.closedBall (0 : 𝔤) R from rfl, Metric.mem_closedBall, dist_zero_right]
+    exact ((J t).1.1.norm_coe_le_norm x).trans ((le_max_left _ _).trans (hJet t ht))
+  have hD : w * ‖(J t).1.2 x‖ ≤ R := by
+    have h := ((roughJetSplitWeight (κ / 2) t (J t)).2.norm_coe_le_norm x).trans
+      ((le_max_right _ _).trans (hJet t ht))
+    change ‖(w • (J t).1.2) x‖ ≤ R at h
+    simpa only [ContinuousMap.smul_apply, norm_smul, Real.norm_of_nonneg hw] using h
+  have hPartial (j : Fin 2) : w * ‖torusPartial j (J t).1.1 x‖ ≤ R := by
+    rw [torusPartial_eq_torusC1Submodule_snd]
+    have h := ((J t).1.2 x).le_opNorm (Pi.single j (1 : ℝ))
+    simp only [Pi.norm_single, norm_one, mul_one] at h
+    exact (mul_le_mul_of_nonneg_left h hw).trans hD
+  let W : OneFormVal 𝔤 := w • S.gaugeExpChartConnection (J t).1.1 (B t) x
+  have hComponent (j : Fin 2) : ‖W j‖ ≤ K₀ + L₀ * R := by
+    have hKx : ‖S.gaugeExpRightLogDifferential ((J t).1.1 x)‖ ≤ L₀ :=
+      (hL _ hux).trans (le_max_left _ _)
+    have hAd : ‖S.gaugeExpAdjoint ((J t).1.1 x) (B t x j)‖ ≤ ‖B t x‖ := by
+      rw [S.gaugeExpAdjoint_eq, S.norm_matrixAdjointOperator_apply]
+      exact PiLp.norm_apply_le (B t x) j
+    have hLog : ‖S.gaugeExpRightLogDifferential ((J t).1.1 x)
+        (torusPartial j (J t).1.1 x)‖ ≤ L₀ * ‖torusPartial j (J t).1.1 x‖ :=
+      ((S.gaugeExpRightLogDifferential ((J t).1.1 x)).le_opNorm _).trans
+        (mul_le_mul_of_nonneg_right hKx (norm_nonneg _))
+    change ‖w • (S.gaugeExpAdjoint ((J t).1.1 x) (B t x j) -
+      S.gaugeExpRightLogDifferential ((J t).1.1 x) (torusPartial j (J t).1.1 x))‖ ≤ _
+    rw [norm_smul, Real.norm_of_nonneg hw]
+    calc
+      _ ≤ w * (‖B t x‖ + L₀ * ‖torusPartial j (J t).1.1 x‖) :=
+        mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans (add_le_add hAd hLog)) hw
+      _ = w * ‖B t x‖ + L₀ * (w * ‖torusPartial j (J t).1.1 x‖) := by ring
+      _ ≤ _ := add_le_add (hBg t ht x) (mul_le_mul_of_nonneg_left (hPartial j) hL₀)
+  have hNonneg : 0 ≤ K₀ + L₀ * R := add_nonneg hK₀ (mul_nonneg hL₀ hR)
+  have hNorm : ‖W‖ ≤ 2 * (K₀ + L₀ * R) := by
+    apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg zero_le_two hNonneg)).mp
+    rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
+    have hsq (j : Fin 2) := pow_le_pow_left₀ (norm_nonneg _) (hComponent j) 2
+    nlinarith only [hsq 0, hsq 1, sq_nonneg (K₀ + L₀ * R)]
+  simpa only [W, norm_smul, Real.norm_of_nonneg hw, w] using hNorm
+
 /-- The relative exponential chart supplies a positive-time gauge solving
-the relative DeTurck equation and attaining the prescribed Hölder trace. -/
-theorem exists_actualRelativeDeTurckGauge
+the relative DeTurck equation and attaining the prescribed Hölder trace.
+The gauge and its action are jointly smooth. The transformed connection
+obeys a value bound with the same time weight as the original connection. -/
+theorem exists_actualRelativeDeTurckGauge_with_weighted_action
     {κ T₀ K : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S (1 - κ) g)
     (hT₀ : 0 < T₀) (hT₀₁ : T₀ ≤ 1)
     (U : ℝ → C(Torus2, OneFormVal 𝔤)) (hUc : ContinuousOn U (Ioc 0 T₀))
@@ -1126,12 +1265,18 @@ theorem exists_actualRelativeDeTurckGauge
     (hUK : ∀ t ∈ Ioc 0 T₀, t ^ (κ / 2) * ‖U t‖ ≤ K) :
     ∃ τ ∈ Ioc (0 : ℝ) T₀, ∃ k : ℝ → Torus2 → S.G,
       (∀ t ∈ Ioc (0 : ℝ) τ, IsSmoothGauge S (k t)) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
+        gaugeMatrix S (k z.1) (torusProj z.2)) (Ioc 0 τ ×ˢ univ) ∧
+      ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
+        S.matrixGaugeActionConn (k z.1) (U z.1) (torusProj z.2)) (Ioc 0 τ ×ˢ univ) ∧
       (∀ t ∈ Ioc (0 : ℝ) τ, ∀ x : Torus2,
         HasDerivAt (fun s => gaugeMatrix S (k s) x)
           (S.ι (S.matrixAdjointOperator (k t x) (divFlat (U t) x) -
             divFlat (S.matrixGaugeActionConn (k t) (U t)) x) * gaugeMatrix S (k t) x) t) ∧
       Tendsto (fun t => holderNormLtOne (1 - κ) (gaugeMatrix S g - gaugeMatrix S (k t)))
-        (𝓝[Ioc 0 τ] 0) (𝓝 0) := by
+        (𝓝[Ioc 0 τ] 0) (𝓝 0) ∧
+      ∃ M : ℝ, ∀ t ∈ Ioc (0 : ℝ) τ, ∀ x : Torus2,
+        t ^ (κ / 2) * ‖S.matrixGaugeActionConn (k t) (U t) x‖ ≤ M := by
   have hκ₀ : 0 < κ := by linarith [hg.2.1]
   have hκ₁ : κ < 1 / 2 := by linarith [hg.1]
   have hUd (t : ℝ) (ht : t ∈ Ioc 0 T₀) : Differentiable ℝ ((U t : Torus2 → _) ∘ torusProj) :=
@@ -1154,19 +1299,90 @@ theorem exists_actualRelativeDeTurckGauge
     congrArg (fun J : torusC1Submodule 𝔤 => (J.1.1 : Torus2 → 𝔤)) (hJ t)
   obtain ⟨hSmooth, hDeriv⟩ := S.relativeChartJetMild_gauge_eq hT₁ href hhref
     (U := fun t x => U t x) (hU.mono hsub) J hM u hu
+  have huSlab : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
+      (Ioc 0 (T : ℝ) ×ˢ univ) :=
+    IsPositiveJetMild.contDiffOn_infty_positiveSlab hT₁
+      S.isOpen_gaugeExpChartPointwiseForce_domain S.contDiffOn_gaugeExpChartPointwiseForce
+      (bg := fun t x =>
+        (S.matrixGaugeActionConn href (U t) x, S.relativeReferenceDefect href (U t) x))
+      (S.contDiffOn_actualRelativePair href hhref (U := fun t x => U t x) (hU.mono hsub))
+      hM hu
+  have hkSlab := S.contDiffOn_gaugeExpReference_matrix (I := Ioc 0 (T : ℝ)) href hhref huSlab
+  have hkU := S.contDiffOn_matrixGaugeActionConn_gaugeExpReference_Ioc href hhref huSlab
+    (U := fun t x => U t x) (hU.mono hsub)
   let τ := (T : ℝ) / 2
   have hτ : 0 < τ := half_pos T.2.1
   have hτT : τ < (T : ℝ) := half_lt_self T.2.1
   have hτsub : Ioc 0 τ ⊆ Ioc (0 : ℝ) (T : ℝ) :=
     fun _ ht => ⟨ht.1, ht.2.trans hτT.le⟩
+  have hτslab : Ioc 0 τ ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioc (0 : ℝ) (T : ℝ) ×ˢ univ :=
+    fun _ hz => ⟨hτsub hz.1, hz.2⟩
   have hTrace : Tendsto (fun t => holderNormLtOne (1 - κ) (u t - ⇑z₀))
       (𝓝[Ioc 0 (T : ℝ)] 0) (𝓝 0) :=
     tendsto_holderNormLtOne_relativeChartMildJet_sub_initialLog hκ₀ (by linarith)
       hb T.2.1.le hT₁ z₀ hz₀ f
   have hExp := S.tendsto_holderNormLtOne_gaugeExpReference_sub hκ₀ hκ₁ hhref hzexp hz₀.1 hTrace
+  have hWeightedJet (t : ℝ) (ht : t ∈ Ioc (0 : ℝ) (T : ℝ)) :
+      ‖roughJetSplitWeight (κ / 2) t (relativeChartMildJet z₀ T.2.1.le b f t)‖ ≤ ‖A‖ := by
+    have hEq := (hA ⟨t, ht⟩).1
+    rw [← hEq]
+    exact A.norm_coe_le_norm _
+  obtain ⟨M, hWeighted⟩ := S.exists_timeWeighted_relativeExpGaugeAction_le hκ₀.le hT₁
+    (norm_nonneg A) href hhref (fun t x => U t x)
+    (fun t ht x => (mul_le_mul_of_nonneg_left ((U t).norm_coe_le_norm x)
+      (Real.rpow_nonneg ht.1.le _)).trans (hUK t ⟨ht.1, ht.2.trans T.2.2⟩))
+    (relativeChartMildJet z₀ T.2.1.le b f)
+    (fun t ht => contDiff_lift_slice_of_contDiffOn (B := u) huSlab ht) hWeightedJet
   exact ⟨τ, ⟨hτ, hτT.le.trans T.2.2⟩, k, fun t ht => hSmooth t (hτsub ht),
+    hkSlab.mono hτslab, hkU.mono hτslab,
     fun t ht => hDeriv t ⟨ht.1, ht.2.trans_lt hτT⟩,
-    hExp.mono_left (nhdsWithin_mono _ hτsub)⟩
+    hExp.mono_left (nhdsWithin_mono _ hτsub), M, fun t ht => hWeighted t (hτsub ht)⟩
+
+/-- The relative exponential chart supplies a positive-time gauge solving
+the relative DeTurck equation and attaining the prescribed Hölder trace. -/
+theorem exists_actualRelativeDeTurckGauge
+    {κ T₀ K : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S (1 - κ) g)
+    (hT₀ : 0 < T₀) (hT₀₁ : T₀ ≤ 1)
+    (U : ℝ → C(Torus2, OneFormVal 𝔤)) (hUc : ContinuousOn U (Ioc 0 T₀))
+    (hU : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => U p.1 (torusProj p.2))
+      (Ioc 0 T₀ ×ˢ univ))
+    (hUK : ∀ t ∈ Ioc 0 T₀, t ^ (κ / 2) * ‖U t‖ ≤ K) :
+    ∃ τ ∈ Ioc (0 : ℝ) T₀, ∃ k : ℝ → Torus2 → S.G,
+      (∀ t ∈ Ioc (0 : ℝ) τ, IsSmoothGauge S (k t)) ∧
+      (∀ t ∈ Ioc (0 : ℝ) τ, ∀ x : Torus2,
+        HasDerivAt (fun s => gaugeMatrix S (k s) x)
+          (S.ι (S.matrixAdjointOperator (k t x) (divFlat (U t) x) -
+            divFlat (S.matrixGaugeActionConn (k t) (U t)) x) * gaugeMatrix S (k t) x) t) ∧
+      Tendsto (fun t => holderNormLtOne (1 - κ) (gaugeMatrix S g - gaugeMatrix S (k t)))
+        (𝓝[Ioc 0 τ] 0) (𝓝 0) := by
+  obtain ⟨τ, hτ, k, hSmooth, _, _, hTime, hTrace, _⟩ :=
+    S.exists_actualRelativeDeTurckGauge_with_weighted_action hg hT₀ hT₀₁ U hUc hU hUK
+  exact ⟨τ, hτ, k, hSmooth, hTime, hTrace⟩
+
+/-- The actual relative gauge maps a DeTurck trajectory to a second
+DeTurck trajectory with the required positive-time value bound. -/
+theorem exists_actualRelativeGauge_isDeTurckOn
+    {κ T₀ K : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S (1 - κ) g)
+    (hT₀ : 0 < T₀) (hT₀₁ : T₀ ≤ 1)
+    (U : ℝ → C(Torus2, OneFormVal 𝔤)) (hUc : ContinuousOn U (Ioc 0 T₀))
+    (hU : IsDeTurckOn S (Ioc 0 T₀) (fun t x => U t x))
+    (hUK : ∀ t ∈ Ioc 0 T₀, t ^ (κ / 2) * ‖U t‖ ≤ K) :
+    ∃ τ ∈ Ioc (0 : ℝ) T₀, ∃ k : ℝ → Torus2 → S.G,
+      (∀ t ∈ Ioc (0 : ℝ) τ, IsSmoothGauge S (k t)) ∧
+      IsDeTurckOn S (Ioc 0 τ) (fun t => S.matrixGaugeActionConn (k t) (U t)) ∧
+      Tendsto (fun t => holderNormLtOne (1 - κ) (gaugeMatrix S g - gaugeMatrix S (k t)))
+        (𝓝[Ioc 0 τ] 0) (𝓝 0) ∧
+      ∃ M : ℝ, ∀ t ∈ Ioc (0 : ℝ) τ, ∀ x : Torus2,
+        t ^ (κ / 2) * ‖S.matrixGaugeActionConn (k t) (U t) x‖ ≤ M := by
+  obtain ⟨τ, hτ, k, hSmooth, hMatrix, hAction, hTime, hTrace, hBound⟩ :=
+    S.exists_actualRelativeDeTurckGauge_with_weighted_action hg hT₀ hT₀₁ U hUc hU.1 hUK
+  have hsub : Ioc (0 : ℝ) τ ⊆ Ioc 0 T₀ := Ioc_subset_Ioc_right hτ.2
+  have hUτ : IsDeTurckOn S (Ioc 0 τ) (fun t x => U t x) :=
+    ⟨hU.1.mono (fun _ hp => ⟨hsub hp.1, hp.2⟩),
+      fun t ht x => hU.2 t (interior_mono hsub ht) x⟩
+  have hDeTurck := S.isDeTurckOn_matrixGaugeActionConn_of_relativeTime hUτ hMatrix hAction
+    (fun t ht => hTime t (interior_subset ht))
+  exact ⟨τ, hτ, k, hSmooth, hDeTurck, hTrace, hBound⟩
 
 end YangMillsGlobal.YMHSetting
 
