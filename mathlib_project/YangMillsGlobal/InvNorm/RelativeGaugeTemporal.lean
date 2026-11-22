@@ -4,10 +4,14 @@ public import YangMillsGlobal.Frozen.Gauge.IsSmoothGauge
 public import YangMillsGlobal.YMFlow.Gauge.ForwardGaugeComparison
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
+public import YangMillsGlobal.Gauge.MatrixGaugeAction
+public import YangMillsGlobal.YMFlow.Defs
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Order.DenselyOrdered
+import YangMillsGlobal.Gauge.MatrixRepresentation
+import YangMillsGlobal.InvNorm.RelativeGaugeDeTurck
 
 /-! # The relative gauge equations and their initial trace -/
 
@@ -121,5 +125,142 @@ theorem eqOn_relativeGauge_of_temporalEquations
   have hEq := eqOn_of_forwardGauge_hasDerivAt S hT (W := fun r => A₁ r x) hG hH h₀ hD₁ hD₂ ht
   have hcanc := congrArg (fun k : S.G => k * (g₂ t x)⁻¹) hEq
   simpa [G, H, mul_assoc] using hcanc
+
+namespace YMHSetting
+
+variable (S : YMHSetting n 𝔤 V)
+
+private theorem eqOn_forwardGauge_of_leftEndpoint
+    {a b : ℝ} (hab : a < b) {g h : ℝ → S.G} {A : ℝ → GaugeMatrixSpace n}
+    (hg : ContinuousOn (fun r => ((g r).1 : GaugeMatrixSpace n)) (Icc a b))
+    (hh : ContinuousOn (fun r => ((h r).1 : GaugeMatrixSpace n)) (Icc a b))
+    (h0 : g a = h a)
+    (hg' : ∀ r ∈ Ioo a b,
+      HasDerivAt (fun s => ((g s).1 : GaugeMatrixSpace n)) (A r * (g r).1) r)
+    (hh' : ∀ r ∈ Ioo a b,
+      HasDerivAt (fun s => ((h s).1 : GaugeMatrixSpace n)) (A r * (h r).1) r) :
+    EqOn g h (Icc a b) := by
+  have hClosed : MapsTo (fun r : ℝ => a + r) (Icc 0 (b - a)) (Icc a b) := by
+    intro r hr
+    exact ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  have hOpen : MapsTo (fun r : ℝ => a + r) (Ioo 0 (b - a)) (Ioo a b) := by
+    intro r hr
+    exact ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  have hcont : Continuous (fun r : ℝ => a + r) := continuous_const.add continuous_id
+  have hShift (u : ℝ → S.G)
+      (hu : ∀ r ∈ Ioo a b,
+        HasDerivAt (fun s => ((u s).1 : GaugeMatrixSpace n)) (A r * (u r).1) r)
+      (r : ℝ) (hr : r ∈ Ioo 0 (b - a)) :
+      HasDerivAt (fun s => ((u (a + s)).1 : GaugeMatrixSpace n))
+        (A (a + r) * (u (a + r)).1) r := by
+    simpa only [Function.comp_def, one_smul] using
+      (hu (a + r) (hOpen hr)).scomp r ((hasDerivAt_id r).const_add a)
+  have hEq := eqOn_of_forwardGauge_hasDerivAt S (sub_pos.2 hab)
+    (g := fun r => g (a + r)) (h := fun r => h (a + r)) (W := fun r => A (a + r))
+    (hg.comp hcont.continuousOn hClosed) (hh.comp hcont.continuousOn hClosed)
+    (by simpa only [add_zero] using h0) (hShift g hg') (hShift h hh')
+  intro t ht
+  have ht' : t - a ∈ Icc (0 : ℝ) (b - a) :=
+    ⟨sub_nonneg.2 ht.1, sub_le_sub_right ht.2 a⟩
+  have htAdd : a + (t - a) = t := (add_comm _ _).trans (sub_add_cancel _ _)
+  simpa only [htAdd] using hEq ht'
+
+private theorem matrixGaugeActionConn_one_internal (A : Torus2 → OneFormVal 𝔤) :
+    S.matrixGaugeActionConn (1 : Torus2 → S.G) A = A := by
+  funext x
+  apply PiLp.ext
+  intro j
+  change S.matrixAdjointOperator (1 : S.G) (A x j) -
+    S.gaugeRightMaurerCartan (1 : Torus2 → S.G) j x = A x j
+  have hAd : S.matrixAdjointOperator (1 : S.G) (A x j) = A x j := by
+    apply S.ι_injective
+    rw [S.iota_matrixAdjointOperator]
+    change S.matrixOf 1 * S.ι (A x j) * S.matrixOf ((1 : S.G)⁻¹) = _
+    simp only [inv_one, S.matrixOf_one, one_mul, mul_one]
+  have hTor : gaugeMatrix S (1 : Torus2 → S.G) = fun _ => (1 : GaugeMatrixSpace n) :=
+    funext fun _ => S.matrixOf_one
+  rw [hAd, gaugeRightMaurerCartan, hTor]
+  simp [torusPartial]
+
+/-- The three temporal equations yield one fixed smooth gauge connecting
+the underlying connections on their common positive-time slab. -/
+theorem exists_fixed_smoothGauge_of_actualRelativeDeTurck
+    {τ : ℝ} (hτ : 0 < τ)
+    {g₁ g₂ h : ℝ → Torus2 → S.G} {U₁ U₂ B₁ B₂ : ℝ → Torus2 → OneFormVal 𝔤}
+    (hg₁ : ∀ t ∈ Ioc (0 : ℝ) τ, IsSmoothGauge S (g₁ t))
+    (hg₂ : ∀ t ∈ Ioc (0 : ℝ) τ, IsSmoothGauge S (g₂ t))
+    (hh : ∀ t ∈ Ioc (0 : ℝ) τ, IsSmoothGauge S (h t))
+    (hg₁' : ∀ t ∈ Ioc (0 : ℝ) τ, ∀ x, HasDerivAt (fun r => gaugeMatrix S (g₁ r) x)
+      (S.ι (-divFlat (U₁ t) x) * gaugeMatrix S (g₁ t) x) t)
+    (hg₂' : ∀ t ∈ Ioc (0 : ℝ) τ, ∀ x, HasDerivAt (fun r => gaugeMatrix S (g₂ r) x)
+      (S.ι (-divFlat (U₂ t) x) * gaugeMatrix S (g₂ t) x) t)
+    (hU₁ : ∀ t ∈ Ioc (0 : ℝ) τ, U₁ t = S.matrixGaugeActionConn (g₁ t) (B₁ t))
+    (hU₂ : ∀ t ∈ Ioc (0 : ℝ) τ, U₂ t = S.matrixGaugeActionConn (g₂ t) (B₂ t))
+    (hh' : ∀ t ∈ Ioc (0 : ℝ) τ, ∀ x, HasDerivAt (fun s => gaugeMatrix S (h s) x)
+      (S.ι (S.matrixAdjointOperator (h t x) (divFlat (U₂ t) x) -
+        divFlat (S.matrixGaugeActionConn (h t) (U₂ t)) x) * gaugeMatrix S (h t) x) t)
+    (hspat : EqOn (fun t => S.matrixGaugeActionConn (h t) (U₂ t)) U₁ (Ioc 0 τ)) :
+    ∃ k : Torus2 → S.G, IsSmoothGauge S k ∧
+      EqOn (fun t => (g₁ t)⁻¹ * h t * g₂ t) (fun _ => k) (Ioc 0 τ) ∧
+      EqOn (fun t => S.matrixGaugeActionConn k (B₂ t)) B₁ (Ioc 0 τ) := by
+  let K (t : ℝ) : Torus2 → S.G := (g₁ t)⁻¹ * h t * g₂ t
+  have hτI : τ ∈ Ioc (0 : ℝ) τ := ⟨hτ, le_rfl⟩
+  have hk : IsSmoothGauge S (K τ) := S.isSmoothGauge_mul
+    (S.isSmoothGauge_mul (S.isSmoothGauge_inv (hg₁ τ hτI)) (hh τ hτI)) (hg₂ τ hτI)
+  have hMul {f g : ℝ → GaugeMatrixSpace n} {f' g' : GaugeMatrixSpace n} {r : ℝ}
+      (hf : HasDerivAt f f' r) (hg : HasDerivAt g g' r) :
+      HasDerivAt (fun s => f s * g s) (f' * g r + f r * g') r := by
+    simpa only [gaugeMatrixMulCLM_apply, Function.comp_def] using
+      ((gaugeMatrixMulCLM (n := n)).hasFDerivAt.comp_hasDerivAt r hf).clm_apply hg
+  have hConst (t : ℝ) (ht : t ∈ Ioc (0 : ℝ) τ) : K t = K τ := by
+    rcases lt_or_eq_of_le ht.2 with hlt | heq
+    · funext x
+      let G (r : ℝ) : S.G := h r x * g₂ r x
+      let H (r : ℝ) : S.G := g₁ r x * K t x
+      let A (r : ℝ) := S.ι (-divFlat (U₁ r) x)
+      have hDg (r : ℝ) (hr : r ∈ Ioc (0 : ℝ) τ) :
+          HasDerivAt (fun s => ((G s).1 : GaugeMatrixSpace n)) (A r * (G r).1) r := by
+        have hR := S.hasDerivAt_relativeGauge_of_relativeDeTurck (hh' r hr x) (hspat hr)
+        have hD := hMul hR (hg₂' r hr x)
+        apply hD.congr_deriv
+        change (A r * gaugeMatrix S (h r) x - gaugeMatrix S (h r) x *
+              S.ι (-divFlat (U₂ r) x)) * gaugeMatrix S (g₂ r) x +
+            gaugeMatrix S (h r) x * (S.ι (-divFlat (U₂ r) x) * gaugeMatrix S (g₂ r) x) =
+          A r * (gaugeMatrix S (h r) x * gaugeMatrix S (g₂ r) x)
+        simp only [sub_mul, mul_assoc, sub_add_cancel]
+      have hDh (r : ℝ) (hr : r ∈ Ioc (0 : ℝ) τ) :
+          HasDerivAt (fun s => ((H s).1 : GaugeMatrixSpace n)) (A r * (H r).1) r := by
+        have hD := hMul (hg₁' r hr x)
+          (hasDerivAt_const r ((K t x).1 : GaugeMatrixSpace n))
+        apply hD.congr_deriv
+        change (A r * gaugeMatrix S (g₁ r) x) * (K t x).1 + gaugeMatrix S (g₁ r) x * 0 =
+          A r * (gaugeMatrix S (g₁ r) x * (K t x).1)
+        simp only [mul_zero, add_zero, mul_assoc]
+      have htSub : Icc t τ ⊆ Ioc (0 : ℝ) τ := fun _ hr => ⟨ht.1.trans_le hr.1, hr.2⟩
+      have hG : ContinuousOn (fun s => ((G s).1 : GaugeMatrixSpace n)) (Icc t τ) :=
+        fun r hr => (hDg r (htSub hr)).continuousAt.continuousWithinAt
+      have hH : ContinuousOn (fun s => ((H s).1 : GaugeMatrixSpace n)) (Icc t τ) :=
+        fun r hr => (hDh r (htSub hr)).continuousAt.continuousWithinAt
+      have h0 : G t = H t := by
+        simp [G, H, K, mul_assoc]
+      have hEq := S.eqOn_forwardGauge_of_leftEndpoint hlt hG hH h0
+        (fun r hr => hDg r (htSub (Ioo_subset_Icc_self hr)))
+        (fun r hr => hDh r (htSub (Ioo_subset_Icc_self hr))) ⟨hlt.le, le_rfl⟩
+      have hResult := congrArg (fun k : S.G => (g₁ τ x)⁻¹ * k) hEq
+      simpa [G, H, K, mul_assoc] using hResult.symm
+    · rw [heq]
+  refine ⟨K τ, hk, hConst, fun t ht => ?_⟩
+  rw [← hConst t ht]
+  change S.matrixGaugeActionConn ((g₁ t)⁻¹ * h t * g₂ t) (B₂ t) = B₁ t
+  have hspat' : S.matrixGaugeActionConn (h t) (U₂ t) = U₁ t := hspat ht
+  rw [S.matrixGaugeActionConn_mul
+      (S.isSmoothGauge_mul (S.isSmoothGauge_inv (hg₁ t ht)) (hh t ht)) (hg₂ t ht),
+    ← hU₂ t ht,
+    S.matrixGaugeActionConn_mul (S.isSmoothGauge_inv (hg₁ t ht)) (hh t ht),
+    hspat', hU₁ t ht,
+    ← S.matrixGaugeActionConn_mul (S.isSmoothGauge_inv (hg₁ t ht)) (hg₁ t ht),
+    inv_mul_cancel, S.matrixGaugeActionConn_one_internal]
+
+end YMHSetting
 
 end YangMillsGlobal
