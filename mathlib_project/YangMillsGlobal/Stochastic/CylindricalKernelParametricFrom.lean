@@ -4,7 +4,9 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import YangMillsGlobal.Stochastic.CylindricalKernelParametricPower
 import YangMillsGlobal.Stochastic.CylindricalKernelLowerCutoffFrom
+import YangMillsGlobal.Stochastic.CylindricalKernelContinuousModification
 import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.Tactic.Positivity
 
 public section
 
@@ -236,5 +238,81 @@ theorem IsCylindricalWiener.exists_continuous_varyingTerminal_noisePathIntegralF
       (𝓝[>] a) (𝓝 z)) heq).mpr hω
   · intro x hx
     exact (hVeq x).trans (hZero x hx)
+
+/-- Per-row Hölder bounds give the Euclidean row-distance bound used by the
+box Kolmogorov criterion. -/
+theorem sqrt_sum_norm_sub_sq_le_of_holderWith
+    {A : Type*} [PseudoMetricSpace A] {m : ℕ} {E : Type*} [NormedAddCommGroup E]
+    (F : A → Fin m → E) {C α : ℝ≥0} (h : ∀ j, HolderWith C α (fun x => F x j))
+    (x y : A) :
+    Real.sqrt (∑ j, ‖F x j - F y j‖ ^ 2) ≤ Real.sqrt m * ((C : ℝ) * dist x y ^ (α : ℝ)) := by
+  set M : ℝ := (C : ℝ) * dist x y ^ (α : ℝ) with hM
+  have hM0 : 0 ≤ M := by positivity
+  have hterm : ∀ j, ‖F x j - F y j‖ ≤ M := fun j => by
+    rw [← dist_eq_norm]
+    exact (h j).dist_le x y
+  calc
+    Real.sqrt (∑ j, ‖F x j - F y j‖ ^ 2) ≤ Real.sqrt (∑ _j : Fin m, M ^ 2) :=
+      Real.sqrt_le_sqrt (Finset.sum_le_sum fun j _ =>
+        pow_le_pow_left₀ (norm_nonneg _) (hterm j) 2)
+    _ = Real.sqrt (m * M ^ 2) := by
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    _ = Real.sqrt m * M := by
+      rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq hM0]
+
+
+/-- Space–time version on a proper slab: parameters in a box (e.g. a Lipschitz
+parametrisation of terminal time and torus cell), moving terminal `u`, fixed
+start `a`. -/
+theorem IsCylindricalWiener.exists_continuous_unitBox_varyingTerminal_noisePathIntegralFrom_of_power
+    [MeasurableSpace Y] [BorelSpace Y] (hW : IsCylindricalWiener 𝓕 P W) (d : ℕ)
+    {a : ℝ} (ha : 0 ≤ a) {T : ℝ≥0}
+    (u : (Fin d → unitInterval) → Icc a (T : ℝ))
+    (K : (Fin d → unitInterval) → ℝ → Torus2 → Y →L[ℝ] Y)
+    (A B D : ℝ≥0) (hu : LipschitzWith A u)
+    {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ : γ < 1 / 2)
+    (hSmooth : ∀ x, a < (u x : ℝ) →
+      KernelSmoothOnTailsFrom (K x) a ⟨u x, ha.trans (u x).2.1⟩)
+    (hB : ∀ x, ∀ s ∈ Ioc a (u x : ℝ), ∀ z, ‖K x s z‖ ≤ (B : ℝ) * (s - a) ^ (-γ))
+    (hD : ∀ x y, ∀ s ∈ Ioc a (min (u x : ℝ) (u y : ℝ)),
+      ∀ z, ‖K x s z - K y s z‖ ≤ (D : ℝ) * dist x y * (s - a) ^ (-γ)) :
+    ∃ V : (Fin d → unitInterval) × Ω → Y, Measurable V ∧
+      (∀ ω, Continuous (fun x => V (x, ω))) ∧
+      (∀ x, a < (u x : ℝ) →
+        ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) (K x) r (u x))
+          (𝓝[>] a) (𝓝 (V (x, ω)))) ∧
+      (∀ x, (u x : ℝ) = a → (fun ω => V (x, ω)) =ᵐ[P] 0) := by
+  let b (x : Fin d → unitInterval) : ℝ≥0 := ⟨u x, ha.trans (u x).2.1⟩
+  have hRows (x : Fin d → unitInterval) :=
+    hW.exists_powerWindowRowsFrom (K x) (b := b x) ha (u x).2.1
+      (hSmooth x) hγ₀ hγ B (hB x)
+  choose F hF hLimit hZero using hRows
+  have hR (x y : Fin d → unitInterval) : edist x y ≤ ((1 : ℝ≥0) : ℝ≥0∞) := by
+    rw [ENNReal.coe_one, edist_dist, ← ENNReal.ofReal_one]
+    apply ENNReal.ofReal_le_ofReal
+    apply (dist_pi_le_iff zero_le_one).2
+    intro j
+    rw [Subtype.dist_eq, Real.dist_eq, abs_le]
+    exact ⟨by linarith [(x j).2.1, (y j).2.2], by linarith [(x j).2.2, (y j).2.1]⟩
+  obtain ⟨C, hC⟩ := exists_holderWith_cylindricalKernelRows_fixedStart_of_shiftedPower
+    u K F A B D 1 hu hR hγ₀ hγ hF hB hD
+  have hα : 0 < 1 / 2 - γ := sub_pos.mpr hγ
+  have hαc : (((1 / 2 - γ : ℝ).toNNReal : ℝ≥0) : ℝ) = 1 / 2 - γ :=
+    Real.coe_toNNReal _ hα.le
+  obtain ⟨V, hV, hCont, hVeq⟩ :=
+    hW.exists_continuous_modification_unitBox_cylindricalVectorIntegral d F
+      (γ := 1 / 2 - γ) (C := Real.sqrt (Module.finrank ℝ Y) * (C : ℝ)) hα (by positivity)
+      (fun x y => by
+        have h := sqrt_sum_norm_sub_sq_le_of_holderWith F hC x y
+        rw [hαc] at h
+        simpa only [mul_assoc] using h)
+  refine ⟨V, hV, hCont, ?_, ?_⟩
+  · intro x hx
+    filter_upwards [hLimit x hx, hVeq x] with ω hω heq
+    exact (congrArg (fun z : Y => Tendsto (fun r => noisePathIntegral (W ω) (K x) r (u x))
+      (𝓝[>] a) (𝓝 z)) heq).mpr hω
+  · intro x hx
+    exact (hVeq x).trans (hZero x hx)
+
 
 end YangMillsGlobal
