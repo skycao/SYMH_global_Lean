@@ -4,6 +4,15 @@ public import YangMillsGlobal.Stochastic.HiggsDuhamelClosedRows
 public import YangMillsGlobal.Stochastic.SharpHiggsDerivativeRows
 public import YangMillsGlobal.Stochastic.DerivativeDuhamelWickTime
 
+public import Mathlib.Topology.MetricSpace.Lipschitz
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.Normed.Operator.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.LocalAtTarget
@@ -728,5 +737,274 @@ theorem exists_derivativeDuhamelHiggsWick_eLpNorm_le_fullInterval :
       _ = _ := by dsimp only [Ctime, width]; ring
 
 end HiggsMoment
+
+section TerminalKernelLipschitz
+
+open Proofs
+
+private abbrev TerminalKernelCover := ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ)
+
+private def terminalKernelPositiveSlab (T : ℝ) : Set TerminalKernelCover :=
+  {p | 0 < p.1 ∧ p.1 < p.2.2.1 ∧ p.2.2.1 ≤ T}
+
+private theorem uniqueDiffOn_terminalKernelPositiveSlab {T : ℝ} (hT : 0 < T) :
+    UniqueDiffOn ℝ (terminalKernelPositiveSlab T) := by
+  let X := Fin 2 → ℝ
+  let a : TerminalKernelCover →ₗ[ℝ] ℝ := LinearMap.fst ℝ ℝ (X × ℝ × X)
+  let b : TerminalKernelCover →ₗ[ℝ] ℝ := (LinearMap.fst ℝ ℝ X).comp
+    ((LinearMap.snd ℝ X (ℝ × X)).comp (LinearMap.snd ℝ ℝ (X × ℝ × X)))
+  have hConv : Convex ℝ (terminalKernelPositiveSlab T) := by
+    rw [show terminalKernelPositiveSlab T = ({p | 0 < a p} ∩ {p | 0 < (b - a) p}) ∩
+        {p | b p ≤ T} by
+      ext p
+      change (0 < p.1 ∧ p.1 < p.2.2.1 ∧ p.2.2.1 ≤ T) ↔
+        (0 < p.1 ∧ 0 < p.2.2.1 - p.1) ∧ p.2.2.1 ≤ T
+      simp only [sub_pos, and_assoc]]
+    exact ((convex_halfSpace_gt a.isLinear (0 : ℝ)).inter
+      (convex_halfSpace_gt (b - a).isLinear (0 : ℝ))).inter (convex_halfSpace_le b.isLinear T)
+  let O : Set TerminalKernelCover := {p | 0 < p.1 ∧ p.1 < p.2.2.1 ∧ p.2.2.1 < T}
+  have hb : Continuous (fun p : TerminalKernelCover => p.2.2.1) :=
+    continuous_fst.comp (continuous_snd.comp continuous_snd)
+  have hOpen : IsOpen O := (isOpen_lt continuous_const continuous_fst).inter
+    ((isOpen_lt continuous_fst hb).inter (isOpen_lt hb continuous_const))
+  have hSub : O ⊆ terminalKernelPositiveSlab T := fun _ hp => ⟨hp.1, hp.2.1, hp.2.2.le⟩
+  let q : TerminalKernelCover := (T / 3, 0, 2 * T / 3, 0)
+  have hq : q ∈ O := ⟨by dsimp only [q]; linarith, by dsimp only [q]; linarith,
+    by dsimp only [q]; linarith⟩
+  exact uniqueDiffOn_convex hConv ⟨q, interior_maximal hSub hOpen hq⟩
+
+private theorem exists_torusProj_mem_closed_cell (x : Torus2) :
+    ∃ ξ ∈ Icc (0 : Fin 2 → ℝ) (fun _ => 2 * Real.pi), torusProj ξ = x := by
+  let ξ (j : Fin 2) : ℝ := AddCircle.equivIco (2 * Real.pi) 0 (x j)
+  refine ⟨ξ, ⟨fun j => (AddCircle.equivIco _ _ (x j)).2.1, fun j => ?_⟩, ?_⟩
+  · have h : ξ j < (0 : ℝ) + 2 * Real.pi := (AddCircle.equivIco _ _ (x j)).2.2
+    simpa only [zero_add] using h.le
+  · exact funext fun _ => AddCircle.coe_equivIco
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- On a fixed compact positive-lag region the actual differentiated band
+has a uniform terminal-time Lipschitz constant over both spatial variables. -/
+theorem exists_lipschitzOnWith_lagLocalizedDuhamelHiggsTerminalKernel_positive_lag
+    (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 < T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}
+    (hp : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p)
+    (k : Fin 2) {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) (M : ℝ)
+    {a δ : ℝ} (ha : 0 < a) (hδ : 0 < δ) :
+    ∃ C : ℝ≥0, ∀ s ≥ a, ∀ x y : Torus2,
+      LipschitzOnWith C (fun t => lagLocalizedDuhamelHiggsTerminalKernel S B p k χ M t x s y)
+        (Icc (s + δ) T) := by
+  let D := terminalKernelPositiveSlab T
+  let F (z : TerminalKernelCover) := lagLocalizedDuhamelHiggsTerminalKernel S B p k χ M
+    z.2.2.1 (torusProj z.2.2.2) z.1 (torusProj z.2.1)
+  have ht : ContDiff ℝ 1 (fun z : TerminalKernelCover => z.2.2.1) :=
+    contDiff_fst.comp (contDiff_snd.comp contDiff_snd)
+  have hWeight : ContDiff ℝ 1 (fun z : TerminalKernelCover => χ (M ^ 2 * (z.2.2.1 - z.1))) :=
+    hχ.comp (contDiff_const.mul (ht.sub contDiff_fst))
+  have hF : ContDiffOn ℝ 1 F D := hWeight.contDiffOn.smul
+    ((contDiffOn_higgsTerminalGradientKernel S hT hB hp k).of_le (by simp))
+  let Q : Set (Fin 2 → ℝ) := Icc 0 (fun _ => 2 * Real.pi)
+  let K₀ : Set TerminalKernelCover := Icc a T ×ˢ (Q ×ˢ (Icc a T ×ˢ Q))
+  let K : Set TerminalKernelCover := K₀ ∩ {z | z.1 + δ ≤ z.2.2.1}
+  have hc₀ : IsCompact K₀ := isCompact_Icc.prod
+    (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc))
+  have htime : Continuous (fun z : TerminalKernelCover => z.2.2.1) :=
+    continuous_fst.comp (continuous_snd.comp continuous_snd)
+  have hc : IsCompact K := hc₀.inter_right (isClosed_le (continuous_fst.add continuous_const) htime)
+  have hKD : K ⊆ D := by
+    intro z hz
+    exact ⟨ha.trans_le hz.1.1.1, (lt_add_of_pos_right _ hδ).trans_le hz.2, hz.1.2.2.1.2⟩
+  let W (z : TerminalKernelCover) := fderivWithin ℝ F D z
+  let : NormedAddCommGroup (TerminalKernelCover →L[ℝ] V →L[ℝ] V) :=
+    ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
+  have hW : ContinuousOn W D :=
+    (hF.fderivWithin (uniqueDiffOn_terminalKernelPositiveSlab hT) (m := 0) (by simp)).continuousOn
+  obtain ⟨C, hC⟩ := hc.exists_bound_of_continuousOn (f := W) (hW.mono hKD)
+  let w : TerminalKernelCover := (0, 0, 1, 0)
+  refine ⟨C.toNNReal * ‖w‖₊, fun s hs x y => ?_⟩
+  obtain ⟨ξ, hξ, rfl⟩ := exists_torusProj_mem_closed_cell x
+  obtain ⟨η, hη, rfl⟩ := exists_torusProj_mem_closed_cell y
+  let path (t : ℝ) : TerminalKernelCover := (s, η, t, ξ)
+  have hK : MapsTo path (Icc (s + δ) T) K := by
+    intro t ht
+    have hst := (lt_add_of_pos_right s hδ).le.trans ht.1
+    exact ⟨⟨⟨hs, hst.trans ht.2⟩, hη, ⟨hs.trans hst, ht.2⟩, hξ⟩, ht.1⟩
+  have hmaps : MapsTo path (Icc (s + δ) T) D := fun _ ht => hKD (hK ht)
+  have hPath (t : ℝ) : HasDerivAt path w t := by
+    have h := ((hasDerivAt_id' t).smul_const w).const_add ((s, η, 0, ξ) : TerminalKernelCover)
+    rw [one_smul] at h
+    refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t' => ?_)
+    simp [path, w]
+  change LipschitzOnWith _ (F ∘ path) (Icc (s + δ) T)
+  apply (convex_Icc _ _).lipschitzOnWith_of_nnnorm_hasDerivWithin_le
+    (f' := fun t => W (path t) w)
+  · intro t htm
+    exact ((hF.differentiableOn (by simp) (path t) (hmaps htm)).hasFDerivWithinAt)
+      |>.comp_hasDerivWithinAt t (hPath t).hasDerivWithinAt hmaps
+  · intro t htm
+    change (‖W (path t) w‖₊ : ℝ) ≤ ((C.toNNReal * ‖w‖₊ : ℝ≥0) : ℝ)
+    simp only [NNReal.coe_mul, coe_nnnorm]
+    exact ((W (path t)).le_opNorm w).trans
+      (mul_le_mul_of_nonneg_right ((hC _ (hK htm)).trans (Real.le_coe_toNNReal _)) (norm_nonneg _))
+end TerminalKernelLipschitz
+
+section CutoffLipschitz
+
+/-- A row that vanishes up to the start of its positive-lag region keeps the
+same terminal-time Lipschitz constant across the cutoff. -/
+theorem lipschitzOnWith_of_eq_zero_on_Iic
+    {E : Type*} [PseudoMetricSpace E] [Zero E] {K : ℝ≥0} {f : ℝ → E}
+    {a b c : ℝ} (hc : c ≤ b)
+    (hZero : ∀ t ≤ c, f t = 0)
+    (hLip : LipschitzOnWith K f (Icc (max a c) b)) :
+    LipschitzOnWith K f (Icc a b) := by
+  have hEq (t : ℝ) : f t = f (max c t) := by
+    by_cases ht : c ≤ t
+    · rw [max_eq_right ht]
+    · rw [max_eq_left (le_of_not_ge ht), hZero t (le_of_not_ge ht), hZero c le_rfl]
+  have hMaps (t : ℝ) (ht : t ∈ Icc a b) : max c t ∈ Icc (max a c) b :=
+    ⟨max_le (ht.1.trans (le_max_right _ _)) (le_max_left _ _), max_le hc ht.2⟩
+  have hMax : LipschitzWith 1 (fun t : ℝ => max c t) := by
+    have h : LipschitzWith 1 (fun t : ℝ => max t c) := LipschitzWith.id.max_const c
+    simpa only [max_comm] using h
+  apply LipschitzOnWith.of_dist_le_mul
+  intro t ht t' ht'
+  rw [hEq t, hEq t']
+  exact ((hLip.dist_le_mul (max c t) (hMaps t ht) (max c t') (hMaps t' ht')).trans
+    (mul_le_mul_of_nonneg_left (by simpa only [NNReal.coe_one, one_mul] using hMax.dist_le_mul t t')
+      K.coe_nonneg))
+end CutoffLipschitz
+
+section IntegralLipschitz
+
+/-- Parameter-Lipschitz bound for `t ↦ ∫ a, (O t a).comp (Q a) ∂μ` on `U`, from a
+pointwise Lipschitz bound on `O` in `t` and a uniform operator-norm bound on `Q`. -/
+theorem lipschitzOnWith_integral_clm_comp
+    {A V : Type*} [MeasurableSpace A] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [CompleteSpace V] {μ : Measure A} [IsFiniteMeasure μ] {U : Set ℝ}
+    (O : ℝ → A → V →L[ℝ] V) (Q : A → V →L[ℝ] V) {K CQ : ℝ≥0}
+    (hO : ∀ a, LipschitzOnWith K (fun t => O t a) U)
+    (hQ : ∀ a, ‖Q a‖ ≤ CQ)
+    (hInt : ∀ t ∈ U, Integrable (fun a => (O t a).comp (Q a)) μ) :
+    LipschitzOnWith (K * CQ * (μ Set.univ).toNNReal)
+      (fun t => ∫ a, (O t a).comp (Q a) ∂μ) U := by
+  refine LipschitzOnWith.of_dist_le_mul fun t ht t' ht' => ?_
+  rw [dist_eq_norm, ← integral_sub (hInt t ht) (hInt t' ht')]
+  have hb : ∀ a, ‖(O t a).comp (Q a) - (O t' a).comp (Q a)‖
+      ≤ (K : ℝ) * CQ * dist t t' := by
+    intro a
+    rw [← ContinuousLinearMap.sub_comp]
+    calc ‖(O t a - O t' a).comp (Q a)‖ ≤ ‖O t a - O t' a‖ * ‖Q a‖ :=
+          ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ ((K : ℝ) * dist t t') * CQ := by
+          refine mul_le_mul ?_ (hQ a) (norm_nonneg _) (by positivity)
+          rw [← dist_eq_norm]
+          exact (hO a).dist_le_mul t ht t' ht'
+      _ = (K : ℝ) * CQ * dist t t' := by ring
+  calc _ ≤ ((K : ℝ) * CQ * dist t t') * μ.real Set.univ :=
+        norm_integral_le_of_norm_le_const (Filter.Eventually.of_forall hb)
+    _ = ((K * CQ * (μ Set.univ).toNNReal : ℝ≥0) : ℝ) * dist t t' := by
+        simp only [Measure.real, NNReal.coe_mul, ENNReal.coe_toNNReal_eq_toReal]
+        ring
+end IntegralLipschitz
+
+section TerminalLipschitz
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- At fixed positive regularization and lag cutoffs, the actual differentiated
+Higgs Duhamel row is Lipschitz in its terminal time. The constant is allowed
+to depend on the bands and the fixed inner row. -/
+theorem exists_lipschitzOnWith_derivativeDuhamelHiggs_row_time
+    (S : YMHSetting n 𝔤 V) {B : ℝ → Torus2 → OneFormVal 𝔤} {T r : ℝ}
+    (hB : IsYMFlowOn S (Ioc 0 T) B) (hT : 0 < T) (hr : 0 < r)
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}
+    (hp : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p)
+    (k : Fin 2) (x y : Torus2)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ 1 χ)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (ε : ℝ) {M N : ℝ} (hM : 0 < M) (hN : 0 < N) :
+    ∃ K : ℝ≥0,
+      LipschitzOnWith K (fun t => derivativeDuhamelHiggsKernel S B p k ρ χ ε M N r y t x)
+        (Icc 0 T) := by
+  let I := fixedIntermediateTime N T
+  let U := Icc (0 : ℝ) T
+  let A := I × Torus2
+  let ν : Measure I := (volume : Measure ℝ).comap Subtype.val
+  have : IsFiniteMeasure ν := ⟨by
+    have hI : MeasurableSet I := measurableSet_Icc
+    change ((volume : Measure ℝ).comap (Subtype.val : I → ℝ)) univ < ∞
+    rw [comap_subtype_coe_apply hI, image_univ, Subtype.range_coe]
+    exact isCompact_Icc.measure_lt_top⟩
+  let : CompactSpace I := isCompact_iff_compactSpace.mp isCompact_Icc
+  let : CompactSpace U := isCompact_iff_compactSpace.mp isCompact_Icc
+  let O (t : ℝ) (a : A) :=
+    lagLocalizedDuhamelHiggsTerminalKernel S B p k χ M t x a.1 a.2
+  let Q (a : A) := lagLocalizedCovariantHeatKernel p ρ χ ε N a.1 a.2 r y
+  have hO : Continuous (fun a : U × A => O a.1 a.2) :=
+    continuous_lagLocalizedDuhamelHiggsTerminalKernel_time S hB hT hp k x hχ.continuous hSupp hM
+      (fun _ hs => (show 0 < (N ^ 2)⁻¹ / 16 by positivity).trans_le hs.1)
+  have hSub : I ⊆ Iic T := fun _ hs => hs.2
+  have hQ : Continuous Q := continuous_lagLocalizedKernel_fixed_source_timeSpace hr
+    (show IsFundamentalSolOn
+      (fun u => covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B u)) T p from hp)
+    hSub hρ hχ.continuous hSupp ε hN y
+  let δ := (M ^ 2)⁻¹ / 64
+  have hδ : 0 < δ := by dsimp only [δ]; positivity
+  have hδ' : δ < (M ^ 2)⁻¹ / 32 := by
+    dsimp only [δ]
+    linarith [show 0 < (M ^ 2)⁻¹ from inv_pos.mpr (pow_pos hM 2)]
+  have ha : 0 < (N ^ 2)⁻¹ / 16 := by positivity
+  obtain ⟨K, hK⟩ :=
+    exists_lipschitzOnWith_lagLocalizedDuhamelHiggsTerminalKernel_positive_lag
+      S hT hB hp k hχ M ha hδ
+  have hLipO (a : A) : LipschitzOnWith K (fun t => O t a) U := by
+    let s : ℝ := a.1
+    have hs : (N ^ 2)⁻¹ / 16 ≤ s := a.1.2.1
+    have hRight : 0 < s + δ := add_pos (ha.trans_le hs) hδ
+    have hZero (t : ℝ) (ht : t ≤ s + δ) : O t a = 0 := by
+      have hLag : t - s < (M ^ 2)⁻¹ / 32 :=
+        (show t - s ≤ δ by linarith).trans_lt hδ'
+      change lagLocalizedDuhamelHiggsTerminalKernel S B p k χ M t x s a.2 = 0
+      rw [lagLocalizedDuhamelHiggsTerminalKernel, chi_eq_zero_of_small_lag hSupp hM hLag, zero_smul]
+    by_cases hc : s + δ ≤ T
+    · refine lipschitzOnWith_of_eq_zero_on_Iic hc hZero ?_
+      rw [max_eq_right hRight.le]
+      exact hK s hs x a.2
+    · apply LipschitzOnWith.of_dist_le_mul
+      intro t ht t' ht'
+      rw [hZero _ (ht.2.trans (lt_of_not_ge hc).le), hZero _ (ht'.2.trans (lt_of_not_ge hc).le),
+        dist_self]
+      positivity
+  obtain ⟨CQ₀, hCQ₀⟩ := (isCompact_univ : IsCompact (univ : Set A)).exists_bound_of_continuousOn
+    hQ.continuousOn
+  let CQ := CQ₀.toNNReal
+  have hCQ (a : A) : ‖Q a‖ ≤ (CQ : ℝ) :=
+    (hCQ₀ a (mem_univ _)).trans (Real.le_coe_toNNReal _)
+  have hInt (t : ℝ) (ht : t ∈ U) : Integrable (fun a : A => (O t a).comp (Q a)) (ν.prod volume) :=
+    ((hO.comp (continuous_const.prodMk continuous_id) :
+      Continuous (fun a : A => O (⟨t, ht⟩ : U) a)).clm_comp hQ).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
+  have hLip := lipschitzOnWith_integral_clm_comp (μ := ν.prod volume) O Q hLipO hCQ hInt
+  have hEq (t : ℝ) (ht : t ∈ U) :
+      (∫ a : A, (O t a).comp (Q a) ∂(ν.prod volume)) =
+        derivativeDuhamelHiggsKernel S B p k ρ χ ε M N r y t x := by
+    rw [integral_prod _ (hInt t ht), duhamel_row_eq_fixed_setIntegral S B p k ρ hSupp ε hM hN hr.le
+      ht.2 x y]
+    exact integral_subtype_comap (μ := (volume : Measure ℝ))
+      (show MeasurableSet I from measurableSet_Icc)
+      (fun s => ∫ z : Torus2, (lagLocalizedDuhamelHiggsTerminalKernel S B p k χ M t x s z).comp
+        (lagLocalizedCovariantHeatKernel p ρ χ ε N s z r y))
+  refine ⟨K * CQ * ((ν.prod (volume : Measure Torus2)) univ).toNNReal,
+    LipschitzOnWith.of_dist_le_mul fun t ht t' ht' => ?_⟩
+  rw [← hEq t ht, ← hEq t' ht']
+  exact hLip.dist_le_mul t ht t' ht'
+
+end TerminalLipschitz
 
 end YangMillsGlobal
