@@ -435,4 +435,198 @@ theorem IsInitialClassFlow.exists_continuous_slab_regularizedCurvatureNoise_init
 
 end YangMillsGlobal
 
+
+namespace YangMillsGlobal
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+variable {Ω : Type*} [MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 ‹MeasurableSpace Ω›}
+  {P : Measure Ω} {W : Ω → ℝ → TestDual Y}
+
+/-! ### Closed terminal slab `[0, t₁]` by clamping to a positive slab
+
+Retract `(t, x) ↦ (max t a, x)`. Sample paths stay continuous for every `ω`; the lower-cutoff
+limit is claimed only for `0 < t`; supremum moments transfer by surjectivity. -/
+
+/-- Clamp the terminal time from `[0, t₁]` up to `[a, t₁]`. -/
+private noncomputable def slabClamp {a t₁ : ℝ} (hat : a ≤ t₁) (s : Icc (0 : ℝ) t₁) :
+    Icc a t₁ :=
+  ⟨max (s : ℝ) a, le_max_right _ _, max_le s.2.2 hat⟩
+
+/-- The clamp on the space-time slab. -/
+private noncomputable def slabRetraction {a t₁ : ℝ} (hat : a ≤ t₁)
+    (p : Icc (0 : ℝ) t₁ × Torus2) : Icc a t₁ × Torus2 :=
+  (slabClamp hat p.1, p.2)
+
+private theorem continuous_slabClamp {a t₁ : ℝ} (hat : a ≤ t₁) :
+    Continuous (slabClamp hat) := by
+  unfold slabClamp
+  exact Continuous.subtype_mk (continuous_subtype_val.max continuous_const) _
+
+private theorem continuous_slabRetraction {a t₁ : ℝ} (hat : a ≤ t₁) :
+    Continuous (slabRetraction hat) := by
+  unfold slabRetraction
+  exact ((continuous_slabClamp hat).comp continuous_fst).prodMk continuous_snd
+
+private theorem surjective_slabClamp {a t₁ : ℝ} (ha : 0 < a) (hat : a ≤ t₁) :
+    Function.Surjective (slabClamp hat) := by
+  intro q
+  refine ⟨⟨(q : ℝ), ha.le.trans q.2.1, q.2.2⟩, Subtype.ext ?_⟩
+  exact max_eq_left q.2.1
+
+private theorem surjective_slabRetraction {a t₁ : ℝ} (ha : 0 < a) (hat : a ≤ t₁) :
+    Function.Surjective (slabRetraction hat) := by
+  rintro ⟨q, y⟩
+  obtain ⟨s, hs⟩ := surjective_slabClamp ha hat q
+  refine ⟨(s, y), ?_⟩
+  show (slabClamp hat s, y) = (q, y)
+  rw [hs]
+
+/-- Extend a positive-slab version by clamping the terminal time to the
+initial positive slice, while preserving the supremum moments. -/
+private theorem exists_continuous_slab_clamp_extension_initial
+    [MeasurableSpace Y] [BorelSpace Y]
+    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {ε : ℝ} (hε : 0 < ε) {a t₁ : ℝ} (ha : 0 < a) (haε : a ≤ ε ^ 2) (hat : a ≤ t₁)
+    {U : (Icc a t₁ × Torus2) × Ω → Y} (hU : Measurable U)
+    (hUcont : ∀ ω, Continuous fun p => U (p, ω))
+    (hUlim : ∀ p : Icc a t₁ × Torus2, ∀ᵐ ω ∂P, Tendsto
+      (fun r => noisePathIntegral (W ω) (regularizedCovariantHeatKernel K ρ ε p.1 p.2) r p.1)
+      (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω))))
+    (hMom : ∀ p : Icc a t₁ × Torus2, ∃ C : ℝ≥0, ∀ k : ℝ, 7 ≤ k →
+      eLpNorm (fun ω => ⨆ p', ‖U (p', ω) - U (p, ω)‖ₑ) (ENNReal.ofReal k) P ≤
+        ENNReal.ofReal (Real.sqrt (k + 2) * (C : ℝ))) :
+    ∃ U' : (Icc (0 : ℝ) t₁ × Torus2) × Ω → Y, Measurable U' ∧
+      (∀ ω, Continuous fun p => U' (p, ω)) ∧
+      (∀ᵐ ω ∂P, ∀ p : Icc (0 : ℝ) t₁ × Torus2,
+        (p.1 : ℝ) ≤ a → U' (p, ω) = 0) ∧
+      (∀ p : Icc (0 : ℝ) t₁ × Torus2, 0 < (p.1 : ℝ) → ∀ᵐ ω ∂P, Tendsto
+        (fun r => noisePathIntegral (W ω) (regularizedCovariantHeatKernel K ρ ε p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (U' (p, ω)))) ∧
+      (∀ p : Icc (0 : ℝ) t₁ × Torus2, ∃ C : ℝ≥0, ∀ k : ℝ, 7 ≤ k →
+        eLpNorm (fun ω => ⨆ p', ‖U' (p', ω) - U' (p, ω)‖ₑ) (ENNReal.ofReal k) P ≤
+          ENNReal.ofReal (Real.sqrt (k + 2) * (C : ℝ))) := by
+  classical
+  have hcont : ∀ ω, Continuous fun p : Icc (0 : ℝ) t₁ × Torus2 =>
+      U (slabRetraction hat p, ω) := fun ω =>
+    (hUcont ω).comp (continuous_slabRetraction hat)
+  have hmeas : ∀ p : Icc (0 : ℝ) t₁ × Torus2, Measurable fun ω =>
+      U (slabRetraction hat p, ω) := fun p =>
+    hU.comp (measurable_const.prodMk measurable_id)
+  let atA : Icc a t₁ := ⟨a, le_rfl, hat⟩
+  have hAtA (x : Torus2) : ∀ᵐ ω ∂P, U ((atA, x), ω) = 0 := by
+    filter_upwards [hUlim (atA, x)] with ω hω
+    have hz : ∀ᶠ r in 𝓝[>] (0 : ℝ),
+        noisePathIntegral (W ω) (regularizedCovariantHeatKernel K ρ ε a x) r a = 0 := by
+      filter_upwards [Ioo_mem_nhdsGT ha] with r hr
+      exact noisePathIntegral_regularizedCovariantHeatKernel_eq_zero_of_short
+        (W ω) K hρ hε x hr.2.le (by linarith [hr.1])
+    exact tendsto_nhds_unique (hω.congr' hz) tendsto_const_nhds
+  have hAll := ae_forall_eq_of_continuous_of_forall_ae_eq
+    (B := Torus2) (ι := Unit) (P := P)
+    (fun _ x ω => U ((atA, x), ω)) (fun _ _ _ => (0 : Y))
+    (fun _ ω => (hUcont ω).comp (continuous_const.prodMk continuous_id))
+    (fun _ _ => continuous_const) (fun _ x => hAtA x)
+  have hClamp (p : Icc (0 : ℝ) t₁ × Torus2) (hp : (p.1 : ℝ) ≤ a) :
+      slabRetraction hat p = (atA, p.2) :=
+    Prod.ext (Subtype.ext (max_eq_right hp)) rfl
+  refine ⟨Function.uncurry fun p ω => U (slabRetraction hat p, ω),
+    measurable_uncurry_of_continuous_of_measurable hcont hmeas, hcont, ?_, ?_, ?_⟩
+  · filter_upwards [hAll] with ω hω p hp
+    change U (slabRetraction hat p, ω) = 0
+    rw [hClamp p hp]
+    exact hω () p.2
+  · intro p hp
+    by_cases hpa : a ≤ (p.1 : ℝ)
+    · -- terminal time already at least `a`: the clamp fixes the terminal time
+      have h1 : ((slabRetraction hat p).1 : ℝ) = p.1 := max_eq_left hpa
+      filter_upwards [hUlim (slabRetraction hat p)] with ω hω
+      rw [h1] at hω
+      exact hω
+    · -- The clamp evaluates the positive-slab process at its zero initial slice.
+      have hlt : (p.1 : ℝ) < a := lt_of_not_ge hpa
+      filter_upwards [hAtA p.2] with ω hω
+      show Tendsto _ _ (𝓝 (U (slabRetraction hat p, ω)))
+      rw [hClamp p hlt.le, hω]
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [Ioo_mem_nhdsGT hp] with r hr
+      exact (noisePathIntegral_regularizedCovariantHeatKernel_eq_zero_of_short
+        (W ω) K hρ hε p.2 hr.2.le (by linarith [hr.1, hlt, haε])).symm
+  · intro p
+    obtain ⟨C, hC⟩ := hMom (slabRetraction hat p)
+    have key : ∀ ω, (⨆ p' : Icc (0 : ℝ) t₁ × Torus2,
+        ‖U (slabRetraction hat p', ω) - U (slabRetraction hat p, ω)‖ₑ) =
+        ⨆ q : Icc a t₁ × Torus2, ‖U (q, ω) - U (slabRetraction hat p, ω)‖ₑ :=
+      fun ω => (surjective_slabRetraction ha hat).iSup_comp
+        (fun q : Icc a t₁ × Torus2 => ‖U (q, ω) - U (slabRetraction hat p, ω)‖ₑ)
+    refine ⟨C, fun k hk => ?_⟩
+    exact (congrArg (fun f : Ω → ℝ≥0∞ => eLpNorm f (ENNReal.ofReal k) P)
+      (funext key)).trans_le (hC k hk)
+
+variable {𝔤 : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
+  [FiniteDimensional ℝ 𝔤]
+
+/-- Initial lower-cutoff noise of the actual covariant heat kernel on the closed slab
+`[0, t₁] × 𝕋²`: sample-continuous for every `ω`, the lower-cutoff limit almost surely at each
+positive terminal time, and the pointwise supremum moments. -/
+theorem IsCovHeatKernel.exists_continuous_closedSlab_regularizedNoise_initial
+    [MeasurableSpace Y] [BorelSpace Y] [IsProbabilityMeasure P]
+    (hW : IsCylindricalWiener 𝓕 P W)
+    (act : 𝔤 →ₗ[ℝ] Y →ₗ[ℝ] Y)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsCovHeatKernel act T B K)
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun u : ℝ × (Fin 2 → ℝ) => B u.1 (torusProj u.2))
+      (Ioc (0 : ℝ) T ×ˢ univ))
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε)
+    {t₁ : ℝ} (ht₁ : 0 < t₁) (hT : t₁ ≤ T) :
+    ∃ U : (Icc (0 : ℝ) t₁ × Torus2) × Ω → Y, Measurable U ∧
+      (∀ ω, Continuous fun p => U (p, ω)) ∧
+      (∀ᵐ ω ∂P, ∀ p : Icc (0 : ℝ) t₁ × Torus2,
+        (p.1 : ℝ) ≤ min t₁ (ε ^ 2) → U (p, ω) = 0) ∧
+      (∀ p : Icc (0 : ℝ) t₁ × Torus2, 0 < (p.1 : ℝ) → ∀ᵐ ω ∂P, Tendsto
+        (fun r => noisePathIntegral (W ω) (regularizedCovariantHeatKernel K ρ ε p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω)))) ∧
+      ∀ p : Icc (0 : ℝ) t₁ × Torus2, ∃ C : ℝ≥0, ∀ k : ℝ, 7 ≤ k →
+        eLpNorm (fun ω => ⨆ p', ‖U (p', ω) - U (p, ω)‖ₑ) (ENNReal.ofReal k) P ≤
+          ENNReal.ofReal (Real.sqrt (k + 2) * (C : ℝ)) := by
+  have hε2 : 0 < ε ^ 2 := pow_pos hε 2
+  obtain ⟨U, hU, hc, hl, hm⟩ :=
+    hK.exists_continuous_slab_regularizedNoise_initial hW act hskew hB hρ hε
+      (t₀ := min t₁ (ε ^ 2)) (t₁ := t₁) (lt_min ht₁ hε2) (min_le_left _ _) hT
+  exact exists_continuous_slab_clamp_extension_initial (P := P) (W := W) hρ hε
+    (lt_min ht₁ hε2) (min_le_right _ _) (min_le_left _ _) hU hc hl hm
+
+/-- The initial curvature-kernel convolution on the closed slab `[0, t₁] × 𝕋²`, with the same
+guarantees as the covariant heat-kernel version. -/
+theorem IsInitialClassFlow.exists_continuous_closedSlab_regularizedCurvatureNoise_initial
+    {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {w : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    (hW : IsCylindricalWiener 𝓕 μ w) {S : YMHSetting n 𝔤 E} {κ T : ℝ}
+    {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hI : IsInitialClassFlow S κ T A₀ B) (hκ : κ < 1)
+    {K : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : IsCovHeatKernelCurv S S.bracket T B K)
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε)
+    {t₁ : ℝ} (ht₁ : 0 < t₁) (hT : t₁ ≤ T) :
+    ∃ U : (Icc (0 : ℝ) t₁ × Torus2) × Ω → OneFormVal 𝔤, Measurable U ∧
+      (∀ ω, Continuous fun p => U (p, ω)) ∧
+      (∀ᵐ ω ∂μ, ∀ p : Icc (0 : ℝ) t₁ × Torus2,
+        (p.1 : ℝ) ≤ min t₁ (ε ^ 2) → U (p, ω) = 0) ∧
+      (∀ p : Icc (0 : ℝ) t₁ × Torus2, 0 < (p.1 : ℝ) → ∀ᵐ ω ∂μ, Tendsto
+        (fun r => noisePathIntegral (w ω) (regularizedCovariantHeatKernel K ρ ε p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω)))) ∧
+      ∀ p : Icc (0 : ℝ) t₁ × Torus2, ∃ C : ℝ≥0, ∀ k : ℝ, 7 ≤ k →
+        eLpNorm (fun ω => ⨆ p', ‖U (p', ω) - U (p, ω)‖ₑ) (ENNReal.ofReal k) μ ≤
+          ENNReal.ofReal (Real.sqrt (k + 2) * (C : ℝ)) := by
+  have hε2 : 0 < ε ^ 2 := pow_pos hε 2
+  obtain ⟨U, hU, hc, hl, hm⟩ :=
+    hI.exists_continuous_slab_regularizedCurvatureNoise_initial hW hκ hK hρ hε
+      (t₀ := min t₁ (ε ^ 2)) (t₁ := t₁) (lt_min ht₁ hε2) (min_le_left _ _) hT
+  exact exists_continuous_slab_clamp_extension_initial (P := μ) (W := w) hρ hε
+    (lt_min ht₁ hε2) (min_le_right _ _) (min_le_left _ _) hU hc hl hm
+
+
+end YangMillsGlobal
+
 end
