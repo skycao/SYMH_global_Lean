@@ -13,6 +13,7 @@ import Mathlib.Topology.LocalAtTarget
 import YangMillsGlobal.Heat.CurvatureKernelBounds
 import YangMillsGlobal.Heat.KernelComposition
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Stochastic.CylindricalKernelLowerCutoffFrom
 import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 import YangMillsGlobal.YMFlow.TorusCalculus
 
@@ -29,8 +30,10 @@ The hypothesis `hK` specifies the direct curl and negative codifferential kernel
 through `σ` for `s < σ`.
 
 The hypothesis `hL` names the almost-sure pathwise limit of `∫_r^σ K ξ` as `r ↓ a`.
-The final theorem supplies this limit at `a = 0`. For `a > 0` it follows from the
-slab-start extension of PR #211. -/
+It is supplied for every `a ≥ 0` by
+`IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel_shift`
+(and at `a = 0` also by
+`IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel`). -/
 
 public section
 
@@ -731,6 +734,29 @@ theorem IsCylindricalWiener.integral_sq_norm_clm_eq_of_pathwise_tendsto_from
   filter_upwards [ae_mem_open_shifted_slab a T] with z hz
   exact hK z.1 hz z.2
 
+/-- Internal (L12450–12459, Q1 on the slab `(a, T]`). If `K` is smooth on the tails of `(a, T]`
+and bounded there, `‖K(s, y)‖ ≤ C`, the frozen pathwise integrals `∫_r^T K ξ` converge almost
+surely as `r ↓ a`. So the hypothesis `hL` of the slab-start lemmas above is satisfiable for
+bounded kernels. Route:
+`IsCylindricalWiener.exists_continuous_lowerCutoffFrom_noisePathIntegral_of_power` (PR #211) with
+`γ = 0` and the constant `max C 0`; that lemma needs `[MeasurableSpace Y] [BorelSpace Y]`,
+supplied locally by `borel Y` (the conclusion does not mention it). -/
+theorem IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_of_norm_le_from
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ} {T : ℝ≥0}
+    (ha : 0 ≤ a) (haT : a < (T : ℝ)) (hSmooth : KernelSmoothOnTailsFrom K a T) {C : ℝ}
+    (hC : ∀ s ∈ Ioc a (T : ℝ), ∀ y, ‖K s y‖ ≤ C) :
+    ∃ L : Ω → Y, ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) K r T) (𝓝[>] a) (𝓝 (L ω)) := by
+  let : MeasurableSpace Y := borel Y
+  have : BorelSpace Y := ⟨rfl⟩
+  have hpower (s : ℝ) (hs : s ∈ Ioc a (T : ℝ)) (y : Torus2) :
+      ‖K s y‖ ≤ max C 0 * (s - a) ^ (-(0 : ℝ)) := by
+    simpa only [neg_zero, Real.rpow_zero, mul_one] using (hC s hs y).trans (le_max_left C 0)
+  obtain ⟨_, _, _, _, _, hLimit⟩ :=
+    hW.exists_continuous_lowerCutoffFrom_noisePathIntegral_of_power ha haT hSmooth
+      (γ := 0) le_rfl (by norm_num) ⟨max C 0, le_max_right _ _⟩ hpower
+  exact ⟨_, hLimit.mono (fun _ h => h.2)⟩
+
 end GaussianSlab
 
 /-! ## The shifted field's curl and divergence (Gaussian half, no jump) -/
@@ -840,8 +866,8 @@ satisfiable at `a = 0`). Route: `kernelSmoothOnTailsFrom_curlDivKernel_shift` an
 `IsCylindricalWiener.exists_continuous_lowerCutoff_noisePathIntegral_of_power` with `γ = 0`.
 That lemma needs `[MeasurableSpace Y] [BorelSpace Y]`, which `OneFormVal 𝔤` does not carry
 (`𝔤` has no measurable structure here): use `letI := borel (OneFormVal 𝔤)` locally; the
-conclusion does not mention it. For `a > 0` the same statement follows from the slab-start
-version of PR #211. -/
+conclusion does not mention it. For general `a ≥ 0` see
+`IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel_shift` below. -/
 theorem IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel
     (S : YMHSetting n 𝔤 V) (hW : IsCylindricalWiener 𝓕 P W)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 2) B)
@@ -874,6 +900,32 @@ theorem IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel
     hW.exists_continuous_lowerCutoff_noisePathIntegral_of_power hσ hSmooth
       (γ := 0) le_rfl (by norm_num) ⟨C, hC₀.le⟩ hpower
   exact ⟨_, hLimit.mono (fun _ h => h.2)⟩
+
+/-- Internal (L12450–12459 and Q1, Q4, slab start `a ≥ 0`). For a Yang–Mills flow on
+`[a, a + 2]`, `a < σ < t ≤ a + 2` and the direct curl/div kernel `K` of the kernel `q` of the
+translated flow `B(a + ·)`, the frozen integrals `∫_r^σ K ξ` converge almost surely as `r ↓ a`.
+So the hypothesis `hL` of
+`IsCylindricalWiener.integral_sq_norm_curl_eq_div_shift_of_pathwise_tendsto` and
+`IsCylindricalWiener.integral_sq_norm_curl_shift_of_pathwise_tendsto` is satisfiable; at
+`a = 0` it recovers `IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel`
+(up to `0 + τ = τ`, `s − 0 = s`). Route:
+`kernelSmoothOnTailsFrom_curlDivKernel_shift`, `exists_norm_curlDivKernel_shift_le`, then
+`IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_of_norm_le_from`. -/
+theorem IsCylindricalWiener.exists_ae_tendsto_noisePathIntegral_curlDivKernel_shift
+    (S : YMHSetting n 𝔤 V) (hW : IsCylindricalWiener 𝓕 P W) {a : ℝ} (ha : 0 ≤ a)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q) {σ : ℝ≥0} {t : ℝ}
+    (haσ : a < (σ : ℝ)) (hσt : (σ : ℝ) < t) (ht : t ≤ a + 2) (A : Torus2 → OneFormVal 𝔤)
+    (x : Torus2) {K : ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ s ∈ Ioo a t, ∀ y v,
+      K s y v 0 = covariantCurl S A (fun x' => q (s - a) y (t - a) x' v) x ∧
+      K s y v 1 = -covCodiff S.bracket A (fun x' => q (s - a) y (t - a) x' v) x) :
+    ∃ L : Ω → OneFormVal 𝔤, ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) K r σ) (𝓝[>] a) (𝓝 (L ω)) := by
+  have hSmooth := kernelSmoothOnTailsFrom_curlDivKernel_shift S hq hσt ht A x hK
+  obtain ⟨C, _, hC⟩ := exists_norm_curlDivKernel_shift_le S hB hq hσt ht A x hK
+  exact hW.exists_ae_tendsto_noisePathIntegral_of_norm_le_from ha haσ hSmooth hC
 
 end GaussianShift
 
