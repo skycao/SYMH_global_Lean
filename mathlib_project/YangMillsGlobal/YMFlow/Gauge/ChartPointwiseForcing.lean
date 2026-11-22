@@ -245,7 +245,8 @@ section
 variable {P X Y : Type*} [TopologicalSpace P]
   [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
-private theorem chartPairJetPath (A : C(P, torusC1Submodule X)) (B : C(P, torusC1Submodule Y)) :
+/-- Pair two continuous paths of spatial first jets. -/
+theorem exists_torusPairJetPath (A : C(P, torusC1Submodule X)) (B : C(P, torusC1Submodule Y)) :
     ∃ Z : C(P, torusC1Submodule (X × Y)),
       (∀ t x, (Z t).1.1 x = ((A t).1.1 x, (B t).1.1 x)) ∧
       ∀ t x, (Z t).1.2 x = ((A t).1.2 x).prod ((B t).1.2 x) := by
@@ -322,8 +323,8 @@ private theorem exists_chartStateJetPath
       ∀ (i : Fin 2) t x, (Z t).1.2 x (Pi.single i 1) =
         (torusFirstJetPartialCLM i (Bg t) x, (W i t).1.1 x, (W i t).1.2 x) := by
   obtain ⟨D, hD, hDPart⟩ := exists_torusGradientFirstJetPath J W hW
-  obtain ⟨Jd, hJd, hJdD⟩ := chartPairJetPath J D
-  obtain ⟨Z, hZ, hZD⟩ := chartPairJetPath Bg Jd
+  obtain ⟨Jd, hJd, hJdD⟩ := exists_torusPairJetPath J D
+  obtain ⟨Z, hZ, hZD⟩ := exists_torusPairJetPath Bg Jd
   refine ⟨Z, fun t x => ?_, fun i t x => ?_⟩
   · rw [hZ, hJd, hD]
   · rw [hZD, hJdD]
@@ -344,7 +345,7 @@ private theorem chartDifferentiatedPointwiseSmooth {Ψ : Point → E} {U : Set P
 /-- The once-differentiated force is again a smooth first-jet nonlinearity.
 Its background consists of the original pointwise state and the
 coordinate derivative of the original background. -/
-theorem exists_differentiatedTorusJetForcing
+theorem exists_differentiatedTorusJetForcing_withBackground
     {Ψ : Point → E} {U : Set Point} (hU : IsOpen U) (hΨ : ContDiffOn ℝ 2 Ψ U)
     (Bg : C(I, torusC1Submodule P)) (BgPart : Fin 2 → C(I, torusC1Submodule P))
     (hBgPart : ∀ i t, (BgPart i t).1.1 = torusFirstJetPartialCLM i (Bg t))
@@ -357,20 +358,22 @@ theorem exists_differentiatedTorusJetForcing
       IsOpen Ω ∧ ContDiffOn ℝ 1 Φ Ω ∧
         (∀ t x, (F t).1.1 x = Ψ ((Bg t).1.1 x, (J t).1.1 x, (J t).1.2 x)) ∧
         (∀ i t x, ((Dbg i t).1.1 x, (W i t).1.1 x, (W i t).1.2 x) ∈ Ω) ∧
-        ∀ i t x, torusFirstJetPartialCLM i (F t) x =
-          Φ ((Dbg i t).1.1 x, (W i t).1.1 x, (W i t).1.2 x) := by
+        (∀ i t x, torusFirstJetPartialCLM i (F t) x =
+          Φ ((Dbg i t).1.1 x, (W i t).1.1 x, (W i t).1.2 x)) ∧
+        ∀ i t x, (Dbg i t).1.1 x =
+          (((Bg t).1.1 x, (J t).1.1 x, (J t).1.2 x), (BgPart i t).1.1 x) := by
   obtain ⟨Z, hv, hZD⟩ := exists_chartStateJetPath Bg J W hW
   have hZin (t : I) (x : Torus2) : (Z t).1.1 x ∈ U := by rw [hv]; exact hin t x
   obtain ⟨F, hF, hFD⟩ := exists_composedTorusJet_of_contDiffOn_open hU
     (hΨ.of_le (by norm_num)) Z hZin
-  have hBg' (i : Fin 2) := chartPairJetPath Z (BgPart i)
+  have hBg' (i : Fin 2) := exists_torusPairJetPath Z (BgPart i)
   choose Dbg hDbg _ using hBg'
   let Ω : Set ((Point × P) × Jet) := {q | q.1.1 ∈ U}
   let Φ (q : (Point × P) × Jet) := fderiv ℝ Ψ q.1.1 (q.1.2, q.2)
   have hProj : Continuous (fun q : (Point × P) × Jet => q.1.1) :=
     continuous_fst.comp continuous_fst
   refine ⟨F, Dbg, hU.preimage hProj, chartDifferentiatedPointwiseSmooth hU hΨ,
-    fun t x => (hF t x).trans (congrArg Ψ (hv t x)), ?_, ?_⟩
+    fun t x => (hF t x).trans (congrArg Ψ (hv t x)), ?_, ?_, ?_⟩
   · intro i t x
     change ((Dbg i t).1.1 x).1 ∈ U
     rw [hDbg]
@@ -386,6 +389,30 @@ theorem exists_differentiatedTorusJetForcing
     show fderiv ℝ Ψ ((Z t).1.1 x) ((BgPart i t).1.1 x, (W i t).1.1 x, (W i t).1.2 x) =
       fderiv ℝ Ψ ((Dbg i t).1.1 x).1 (((Dbg i t).1.1 x).2, (W i t).1.1 x, (W i t).1.2 x)
     rw [hBase, hBgDir]
+  · intro i t x
+    rw [hDbg, hv]
+
+/-- The once-differentiated force is again a smooth first-jet nonlinearity.
+Its background consists of the original pointwise state and the
+coordinate derivative of the original background. -/
+theorem exists_differentiatedTorusJetForcing
+    {Ψ : Point → E} {U : Set Point} (hU : IsOpen U) (hΨ : ContDiffOn ℝ 2 Ψ U)
+    (Bg : C(I, torusC1Submodule P)) (BgPart : Fin 2 → C(I, torusC1Submodule P))
+    (hBgPart : ∀ i t, (BgPart i t).1.1 = torusFirstJetPartialCLM i (Bg t))
+    (J : C(I, torusC1Submodule E)) (W : Fin 2 → C(I, torusC1Submodule E))
+    (hW : ∀ i t, (W i t).1.1 = torusFirstJetPartialCLM i (J t))
+    (hin : ∀ t x, ((Bg t).1.1 x, (J t).1.1 x, (J t).1.2 x) ∈ U) :
+    ∃ F : C(I, torusC1Submodule E), ∃ Dbg : Fin 2 → C(I, torusC1Submodule (Point × P)),
+      let Ω : Set ((Point × P) × Jet) := {q | q.1.1 ∈ U}
+      let Φ (q : (Point × P) × Jet) := fderiv ℝ Ψ q.1.1 (q.1.2, q.2)
+      IsOpen Ω ∧ ContDiffOn ℝ 1 Φ Ω ∧
+        (∀ t x, (F t).1.1 x = Ψ ((Bg t).1.1 x, (J t).1.1 x, (J t).1.2 x)) ∧
+        (∀ i t x, ((Dbg i t).1.1 x, (W i t).1.1 x, (W i t).1.2 x) ∈ Ω) ∧
+        ∀ i t x, torusFirstJetPartialCLM i (F t) x =
+          Φ ((Dbg i t).1.1 x, (W i t).1.1 x, (W i t).1.2 x) := by
+  obtain ⟨F, Dbg, hΩ, hΦ, hF, hDmem, hDF, -⟩ :=
+    exists_differentiatedTorusJetForcing_withBackground hU hΨ Bg BgPart hBgPart J W hW hin
+  exact ⟨F, Dbg, hΩ, hΦ, hF, hDmem, hDF⟩
 
 end
 
