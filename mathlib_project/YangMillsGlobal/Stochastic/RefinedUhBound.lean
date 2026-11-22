@@ -4,9 +4,11 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
+public import YangMillsGlobal.YMFlow.RoughComparison
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.L2Space
@@ -14,14 +16,17 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.LocalAtTarget
 import YangMillsGlobal.Heat.CurvatureKernelBounds
+import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Heat.PositiveTimeKernelRepresentation
 import YangMillsGlobal.Stochastic.RefinedExpectations
 import YangMillsGlobal.Stochastic.RefinedFluctuations
 import YangMillsGlobal.Stochastic.ShiftedLinearField
 import YangMillsGlobal.YMFlow.Bracket
+import YangMillsGlobal.YMFlow.CovariantCurlEvolution
 import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantRemainder
+import YangMillsGlobal.YMFlow.RoughBackgroundScalarDuhamel
 import YangMillsGlobal.YMFlow.RoughBackgroundSmoothForcedEvolution
 import YangMillsGlobal.YMFlow.TorusCalculus
 
@@ -830,6 +835,128 @@ theorem exists_integral_norm_rpow_duhamel_isCovHeatKernelCurv_shift_le (p : ℝ)
     intervalIntegral_comp_add_left_from_zero (fun r => ∫ y, ‖h r y‖ ^ 2) a σ] using H
 
 end ShiftedDuhamel
+
+/-! ## The curl of the Duhamel response for smooth forcing (L12492–12507, no jump) -/
+
+section SmoothForcingCurl
+
+open scoped ContDiff
+
+private theorem continuousOn_torus_of_lift_slab {E : Type*} [TopologicalSpace E]
+    {a b : ℝ} {F : ℝ → Torus2 → E}
+    (hF : ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) => F z.1 (torusProj z.2)) (Icc a b ×ˢ univ)) :
+    ContinuousOn (fun z : ℝ × Torus2 => F z.1 z.2) (Icc a b ×ˢ univ) := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  exact (continuous_torusLift_slab hF).comp
+    (((continuous_fst.comp continuous_subtype_val).subtype_mk (fun z => z.property.1)).prodMk
+      (continuous_snd.comp continuous_subtype_val))
+
+/-- Internal (L12492–12499, `e:vh_duhamel`, smooth `h`, no jump; Q4). For a Yang–Mills flow on
+`[a, a + 2]`, the kernels `𝔮_B`, `𝔭_B` of `B(a + ·)`, `h` smooth on `ℝ × 𝕋²` and
+`u_h(t, ·) = ∫_a^t ∫ 𝔮_B(s, y; t, ·) h(s, y)`, for `t ∈ (a, a + 2]`:
+`curl_B u_h(t, x) = ∫_a^t ∫ 𝔭_B(curl_B h) − ∫_a^t ∫ 𝔭_B(2 ad(∇²F¹²) u²)
+− ∫_a^t ∫ 𝔭_B(2 ad(∇¹F¹²) u¹)` (Lean indices 1 ↔ source 2, 0 ↔ source 1). Route:
+`isClassicalSolOn_duhamel_isCovHeatKernelCurv_shift` →
+`IsYMFlowOn.isClassicalSolOn_covariantCurl_forced` → scalar D5, split by
+`integrable_intervalIntegrable_isCovHeatKernel_bracket_shift`. -/
+theorem covariantCurl_duhamel_isCovHeatKernelCurv_shift_eq (S : YMHSetting n 𝔤 V) {a : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q)
+    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤}
+    (hp : IsCovHeatKernel S.bracket 2 (fun τ => B (a + τ)) p)
+    {h : ℝ × Torus2 → OneFormVal 𝔤}
+    (hh : ContDiff ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => h (z.1, torusProj z.2)))
+    {t : ℝ} (ht : t ∈ Ioc a (a + 2)) (x : Torus2) :
+    covariantCurl S (B t)
+        (fun x' => ∫ s in a..t, ∫ y, q (s - a) y (t - a) x' (h (s, y))) x =
+      (∫ s in a..t, ∫ y, p (s - a) y (t - a) x
+          (covariantCurl S (B s) (fun y' => h (s, y')) y)) -
+      (∫ s in a..t, ∫ y, p (s - a) y (t - a) x ((2 : ℝ) • S.bracket
+          (covD S.bracket (B s) 1 (fun y' => curvature S (B s) y' 0 1) y)
+          ((∫ r in a..s, ∫ z, q (r - a) z (s - a) y (h (r, z))) 1))) -
+      (∫ s in a..t, ∫ y, p (s - a) y (t - a) x ((2 : ℝ) • S.bracket
+          (covD S.bracket (B s) 0 (fun y' => curvature S (B s) y' 0 1) y)
+          ((∫ r in a..s, ∫ z, q (r - a) z (s - a) y (h (r, z))) 0))) := by
+  have ha : a < a + 2 := by linarith
+  let Ψ : ℝ → Torus2 → OneFormVal 𝔤 :=
+    fun s y => ∫ r in a..s, ∫ z, q (r - a) z (s - a) y (h (r, z))
+  let dF (j : Fin 2) (s : ℝ) (y : Torus2) : 𝔤 :=
+    covD S.bracket (B s) j (fun y' => curvature S (B s) y' 0 1) y
+  let f₀ (s : ℝ) (y : Torus2) : 𝔤 := covariantCurl S (B s) (fun y' => h (s, y')) y
+  let f₁ (s : ℝ) (y : Torus2) : 𝔤 := (2 : ℝ) • S.bracket (dF 1 s y) (Ψ s y 1)
+  let f₂ (s : ℝ) (y : Torus2) : 𝔤 := (2 : ℝ) • S.bracket (dF 0 s y) (Ψ s y 0)
+  -- Step 1: `u_h` is the one-form Duhamel response.
+  have hΨ := isClassicalSolOn_duhamel_isCovHeatKernelCurv_shift S hB hq
+    (h := fun s y => h (s, y)) hh.contDiffOn
+  -- Step 2: the forced curl equation (`YMFlow/CovariantCurlEvolution`).
+  have hgSlice : ∀ s ∈ Icc a (a + 2), ContDiff ℝ 1 ((fun y => h (s, y)) ∘ torusProj) :=
+    fun s _ => (hh.comp (contDiff_const.prodMk contDiff_id)).of_le
+      (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
+  have hv := IsYMFlowOn.isClassicalSolOn_covariantCurl_forced ha hB hΨ hgSlice
+  have hv' : IsClassicalSolOn
+      (fun r φ y => covLap S.bracket (B r) φ y + (f₀ r y - f₁ r y - f₂ r y))
+      (Icc a (a + 2)) (fun s => covariantCurl S (B s) (Ψ s)) :=
+    ⟨hv.1, fun r hr y => (hv.2 r hr y).congr_deriv (by simp only [f₀, f₁, f₂, dF, Ψ]; abel)⟩
+  have hv₀ : ∀ y, covariantCurl S (B a) (Ψ a) y = 0 := fun y => by
+    simp [Ψ, covariantCurl, covD, torusPartial]
+  -- Step 3: each forcing piece is smooth on the closed slab.
+  have hhj (j : Fin 2) : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun z : ℝ × (Fin 2 → ℝ) => h (z.1, torusProj z.2) j) (Icc a (a + 2) ×ˢ univ) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).contDiff.comp_contDiffOn hh.contDiffOn
+  have hf₀ : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => f₀ z.1 (torusProj z.2))
+      (Icc a (a + 2) ×ˢ univ) :=
+    (Proofs.contDiffOn_covD_torusLift S.bracket ha (m := (⊤ : ℕ∞)) hB.1
+        (u := fun s y => h (s, y) 1) (by simpa using hhj 1) 0).sub
+      (Proofs.contDiffOn_covD_torusLift S.bracket ha (m := (⊤ : ℕ∞)) hB.1
+        (u := fun s y => h (s, y) 0) (by simpa using hhj 0) 1)
+  have hcurv : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun z : ℝ × (Fin 2 → ℝ) => curvature S (B z.1) (torusProj z.2) 0 1)
+      (Icc a (a + 2) ×ˢ univ) :=
+    Proofs.contDiffOn_curvature_torusLift S ha (m := (⊤ : ℕ∞)) (by simpa using hB.1) 0 1
+  have hdF (j : Fin 2) : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun z : ℝ × (Fin 2 → ℝ) => dF j z.1 (torusProj z.2)) (Icc a (a + 2) ×ˢ univ) :=
+    Proofs.contDiffOn_covD_torusLift S.bracket ha (m := (⊤ : ℕ∞)) hB.1
+      (u := fun s y => curvature S (B s) y 0 1) (by simpa using hcurv) j
+  have hΨj (k : Fin 2) : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun z : ℝ × (Fin 2 → ℝ) => Ψ z.1 (torusProj z.2) k) (Icc a (a + 2) ×ˢ univ) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) k).contDiff.comp_contDiffOn hΨ.1
+  have hbr (j k : Fin 2) : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
+      (2 : ℝ) • S.bracket (dF j z.1 (torusProj z.2)) (Ψ z.1 (torusProj z.2) k))
+      (Icc a (a + 2) ×ˢ univ) :=
+    ((((S.bracket.toContinuousBilinearMap.contDiff.comp_contDiffOn (hdF j)).clm_apply
+      (hΨj k)).const_smul (2 : ℝ))).congr fun z _ => by
+        simp only [Function.comp_apply, LinearMap.toContinuousBilinearMap_apply]
+  have hc₀ := continuousOn_torus_of_lift_slab (F := f₀) hf₀.continuousOn
+  have hc₁ := continuousOn_torus_of_lift_slab (F := f₁) (hbr 1 1).continuousOn
+  have hc₂ := continuousOn_torus_of_lift_slab (F := f₂) (hbr 0 0).continuousOn
+  -- Step 4: the scalar Duhamel representation on the total forcing.
+  have hrep := eq_duhamel_isCovHeatKernel_bracket_shift_of_isClassicalSolOn S hB hp
+    (f := fun s y => f₀ s y - f₁ s y - f₂ s y) ((hc₀.sub hc₁).sub hc₂) hv' hv₀ t ht x
+  -- Step 5: split the three pieces.
+  obtain ⟨hy₀, hI₀⟩ :=
+    integrable_intervalIntegrable_isCovHeatKernel_bracket_shift S hB hp hc₀ ht x
+  obtain ⟨hy₁, hI₁⟩ :=
+    integrable_intervalIntegrable_isCovHeatKernel_bracket_shift S hB hp hc₁ ht x
+  obtain ⟨hy₂, hI₂⟩ :=
+    integrable_intervalIntegrable_isCovHeatKernel_bracket_shift S hB hp hc₂ ht x
+  have hI₀₁ : IntervalIntegrable (fun s => (∫ y, p (s - a) y (t - a) x (f₀ s y)) -
+      ∫ y, p (s - a) y (t - a) x (f₁ s y)) volume a t := hI₀.sub hI₁
+  change covariantCurl S (B t) (Ψ t) x = _
+  rw [hrep]
+  calc
+    _ = ∫ s in a..t, ((∫ y, p (s - a) y (t - a) x (f₀ s y)) -
+          (∫ y, p (s - a) y (t - a) x (f₁ s y))) -
+          ∫ y, p (s - a) y (t - a) x (f₂ s y) := by
+      refine intervalIntegral.integral_congr_Ioo_of_le ht.1.le fun s hs => ?_
+      have h₀₁ : Integrable (fun y => p (s - a) y (t - a) x (f₀ s y) -
+          p (s - a) y (t - a) x (f₁ s y)) := (hy₀ s hs).sub (hy₁ s hs)
+      simp only [map_sub]
+      rw [integral_sub h₀₁ (hy₂ s hs), integral_sub (hy₀ s hs) (hy₁ s hs)]
+    _ = _ := by
+      rw [intervalIntegral.integral_sub hI₀₁ hI₂, intervalIntegral.integral_sub hI₀ hI₁]
+
+end SmoothForcingCurl
 
 end YangMillsGlobal
 
