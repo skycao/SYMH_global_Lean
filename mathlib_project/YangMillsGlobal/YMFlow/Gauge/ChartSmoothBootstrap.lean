@@ -656,13 +656,15 @@ section JointWindowTimeDerivative
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
-noncomputable local instance : NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] E) :=
+noncomputable local instance jointWindowDerivativeNorm : NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] E) :=
   ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
 
-noncomputable local instance : NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] E) :=
+noncomputable local instance jointWindowDerivativeNormedSpace :
+    NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] E) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
-noncomputable local instance : NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+noncomputable local instance jointWindowFirstJetSpace :
+    NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
 
 /-- The same continuous forcing on the whole closed window gives the classical
 time derivative of the restarted positive jet path at each time. -/
@@ -838,10 +840,10 @@ section WindowJets
 variable {I E F : Type*} [TopologicalSpace I] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-noncomputable local instance : NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] E) :=
+noncomputable local instance windowJetsDirectionNorm : NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] E) :=
   ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
 
-noncomputable local instance : NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] E) :=
+noncomputable local instance windowJetsDirectionNormedSpace : NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] E) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
 /-- Joint regularity of a field and its spatial derivatives on a fixed slab. -/
@@ -955,10 +957,10 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 local notation "D₂" => (Fin 2 → ℝ)
 local notation "Jet" => (E × (D₂ →L[ℝ] E))
 
-noncomputable local instance : NormedAddCommGroup (D₂ →L[ℝ] E) :=
+noncomputable local instance jointBootstrapDirectionNorm : NormedAddCommGroup (D₂ →L[ℝ] E) :=
   ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
 
-noncomputable local instance : NormedSpace ℝ (D₂ →L[ℝ] E) :=
+noncomputable local instance jointBootstrapDirectionNormedSpace : NormedSpace ℝ (D₂ →L[ℝ] E) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
 private noncomputable def chartWindowIndex {a c T : ℝ} (ha : 0 < a) (hac : a ≤ c) (hc : c ≤ T)
