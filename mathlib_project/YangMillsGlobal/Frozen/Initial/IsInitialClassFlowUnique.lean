@@ -36,7 +36,7 @@ theorem isInitialClassFlow_unique (S : YMHSetting n 𝔤 V) {κ T : ℝ}
     (hB' : IsInitialClassFlow S κ T A₀ B') :
     ∀ t ∈ Set.Ioc 0 T, B t = B' t :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.isInitialClassFlow_unique S hκ hκ' hB hB'
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

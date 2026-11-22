@@ -52,6 +52,7 @@ public import YangMillsGlobal.Frozen.Initial.CovHolderNormOf
 public import YangMillsGlobal.Frozen.Initial.ExistsUniqueSmoothYMFlowFrom
 public import YangMillsGlobal.Frozen.Initial.InitialClass
 public import YangMillsGlobal.Frozen.Initial.IsInitialClassFlow
+public import YangMillsGlobal.Frozen.Initial.IsInitialClassFlowUnique
 public import YangMillsGlobal.Frozen.Initial.IsSmoothYMFlowFrom
 public import YangMillsGlobal.Frozen.Initial.IsYMFlowFrom
 public import YangMillsGlobal.Frozen.InvNorm.CovDTwoForm
@@ -160,8 +161,8 @@ The rough propagation existence and uniqueness theorems
 Phase 2 initial-class layer (A-009) under `Frozen/Initial/`: the Yang–Mills flow from rough data
 `IsYMFlowFrom`, the flow part of ℐ_T `IsInitialClassFlow`, the covariant Hölder norms
 (`covDOneForm`, `covHolderNormOf`, `covHolderNorm`, `covHolderNormCurv`) and the initial class
-`InitialClass` (ℐ_T). The uniqueness theorem of the ℐ_T flow (`isInitialClassFlow_unique_v1`) is
-`DRAFT_SORRY` and is not imported here.
+`InitialClass` (ℐ_T). The uniqueness theorem of the ℐ_T flow
+`isInitialClassFlow_unique` is sealed.
 
 Stream A's last layer (A-010) under `Frozen/Initial/`: the Yang–Mills gradient flow from smooth
 initial data `IsSmoothYMFlowFrom` (B⁺ = Ψ(A⁺), smooth on [0, ∞) × 𝕋²). Its existence and uniqueness

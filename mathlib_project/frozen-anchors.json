@@ -2487,7 +2487,7 @@
         {"path": "YangMillsGlobal/Frozen/Setting/TwoFormNorm.lean", "sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"},
         {"path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean", "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"}
       ],
-      "state": "DRAFT_SORRY",
+      "state": "SEALED",
       "prefix_sha256": "74db372dab0f05d993014d72beeb8476175c2fe5a58151137210c357735b39fa",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
