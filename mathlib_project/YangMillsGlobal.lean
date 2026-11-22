@@ -1,5 +1,8 @@
 module
 
+public import YangMillsGlobal.Deterministic.DecreaseEnergy
+public import YangMillsGlobal.Deterministic.HiggsEvolution
+public import YangMillsGlobal.Deterministic.RestartEstimates
 public import YangMillsGlobal.Frozen.Prelim.Gronwall
 public import YangMillsGlobal.Frozen.Prelim.SupermartingaleZ
 public import YangMillsGlobal.Frozen.Analysis.CNorm
