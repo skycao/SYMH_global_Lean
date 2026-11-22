@@ -7,6 +7,9 @@ public import YangMillsGlobal.Frozen.Analysis.NegHolderNorm
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
 public import YangMillsGlobal.YMFlow.RoughBackground
+public import YangMillsGlobal.YMFlow.RoughBackgroundMild
+public import YangMillsGlobal.YMFlow.RoughBackgroundNormalizedForce
+public import YangMillsGlobal.YMFlow.RoughBackgroundRegularity
 public import YangMillsGlobal.YMFlow.RoughBackgroundWeightedForce
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -1175,29 +1178,43 @@ private theorem unweight_apply_weight {E : Type*}
   rw [map_smul, smul_smul, smul_smul, ← Real.rpow_add hs, ← Real.rpow_add hs,
     show -(p + q) + p + q = 0 by ring, Real.rpow_zero, one_smul]
 
-/-- The constructed rough background remainder has the covariant Duhamel formula
-with the same actual force, continuous in its spatial first jet for positive times. -/
-theorem exists_backgroundDeturck_roughRemainder_withForceGraph (S : YMHSetting n 𝔤 V)
+/-- The actual covariant remainder with the weighted flat first jet and
+continuous first-jet paths for the coordinate derivatives of the same perturbation. -/
+theorem exists_backgroundDeturck_roughRemainder_withWeightedJet (S : YMHSetting n 𝔤 V)
     {κ T₀ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT₀ : 0 < T₀) (hT₁ : T₀ ≤ 1)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T₀) B)
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hq : IsCovHeatKernelCurv S S.bracket T₀ B q)
     {u₀ : TestDual (OneFormVal 𝔤)} (hu₀ : u₀ ∈ negHolderSpace (-κ))
     {v : ℝ → Torus2 → OneFormVal 𝔤} (hv : IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v) :
-    ∃ T ∈ Ioc (0 : ℝ) T₀, ∃ u : ℝ → C(Torus2, OneFormVal 𝔤),
+    ∃ T : Ioc (0 : ℝ) T₀, ∃ u : ℝ → C(Torus2, OneFormVal 𝔤),
       ∃ W : ℝ → TestDual (OneFormVal 𝔤), ∃ G : ℝ → C(Torus2, OneFormVal 𝔤),
       ∃ JG : C(Ioc (0 : ℝ) T, torusC1Submodule (OneFormVal 𝔤)),
-        IsContNegHolderOn (-κ) (Icc 0 T) W ∧ W 0 = u₀ ∧
-        ContinuousOn G (Ioc 0 T) ∧ IntervalIntegrable (fun s => ‖G s‖) volume 0 T ∧
+      ∃ U : C(Icc (0 : ℝ) (T : ℝ), TorusJetFields (OneFormVal 𝔤)),
+      ∃ f : C(Icc (0 : ℝ) (T : ℝ), C(Torus2, OneFormVal 𝔤)),
+      ∃ J : Icc (0 : ℝ) (T : ℝ) → torusC1Submodule (OneFormVal 𝔤),
+      ∃ P : Fin 2 → C(Ioc (0 : ℝ) (T : ℝ), torusC1Submodule (OneFormVal 𝔤)),
+        U ⟨0, le_rfl, T.property.1.le⟩ = 0 ∧
+        (∀ t : Icc (0 : ℝ) (T : ℝ), U t = roughJetWeight (κ / 2) t (J t)) ∧
+        (∀ s : ℝ, u s = (J (projIcc 0 (T : ℝ) T.property.1.le s)).1.1) ∧
+        (∀ i (s : Ioc (0 : ℝ) (T : ℝ)), (P i s).1.1 =
+          torusFirstJetPartialCLM i (J (projIcc 0 (T : ℝ) T.property.1.le s))) ∧
+        (∀ s : Ioc (0 : ℝ) (T : ℝ), ∀ x : Torus2,
+          let z : Icc (0 : ℝ) (T : ℝ) := ⟨s, s.property.1.le, s.property.2⟩
+          ((s : ℝ) ^ (-(κ + 1 / 2)) • f z) x = backgroundFlatForcing S (B s) (J z).1.1 x ∧
+          (J z).1.1 x = heatFlow s u₀ x +
+            (roughFlatJetDuhamel T.property.1.le (κ + 1 / 2) f s).1.1 x) ∧
+        IsContNegHolderOn (-κ) (Icc 0 (T : ℝ)) W ∧ W 0 = u₀ ∧
+        ContinuousOn G (Ioc 0 (T : ℝ)) ∧ IntervalIntegrable (fun s => ‖G s‖) volume 0 T ∧
         (∀ s : Ioc (0 : ℝ) T, (JG s).1.1 = G s) ∧
-        (∀ s ∈ Ioc 0 T, ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) ∧
+        (∀ s ∈ Ioc 0 (T : ℝ), ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) ∧
         (∀ i : Fin 2, Continuous (fun s : Ioc (0 : ℝ) T =>
           backgroundDeturckForceSpatialNorm S B (fun r => u r) i s)) ∧
-        ∀ t ∈ Ioc 0 T, IsRepresentedBy (W t) (u t) ∧
+        ∀ t ∈ Ioc 0 (T : ℝ), IsRepresentedBy (W t) (u t) ∧
           ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
             u t x - v t x = ∫ s in 0..t, ∫ y, q s y t x (G s y) := by
   let E := OneFormVal 𝔤
-  obtain ⟨T, U, f, J, W, _, hU, hMild, hTrace, hTrace₀, hRep⟩ :=
+  obtain ⟨T, U, f, J, W, hU₀, hU, hMild, hTrace, hTrace₀, hRep⟩ :=
     exists_backgroundDeturck_roughMild S hκ hκ' hT₀ hT₁ hB hu₀
   have hT : 0 ≤ (T : ℝ) := T.property.1.le
   have hT' : (T : ℝ) ≤ 1 := T.property.2.trans hT₁
@@ -1362,7 +1379,8 @@ theorem exists_backgroundDeturck_roughRemainder_withForceGraph (S : YMHSetting n
     T.property.1 T.property.2 hT' hb hB hu₀ f J hJc hJ hF
   have hJG' (s : Ioc (0 : ℝ) (T : ℝ)) : (JG s).1.1 = G s :=
     ContinuousMap.ext fun x => (hJG s x).trans (hGval s s.property x).symm
-  refine ⟨T, T.property, u, W, G, JG, hTrace, hTrace₀, hG, hGI, hJG', hGval, hM,
+  refine ⟨T, u, W, G, JG, U, f, J, P, hU₀, hU, fun _ => rfl, hP, hMild,
+    hTrace, hTrace₀, hG, hGI, hJG', hGval, hM,
     fun s hs => ⟨hRep' s hs, hU₂ s hs, ?_⟩⟩
   intro x
   have h := backgroundDeturck_remainder_eq_covariantDuhamel S hκ (by linarith only [hκ'])
@@ -1376,6 +1394,31 @@ theorem exists_backgroundDeturck_roughRemainder_withForceGraph (S : YMHSetting n
   apply integral_congr_ae
   filter_upwards with y
   exact congrArg (q r y s x) (hGval r hr' y).symm
+
+/-- The covariant Duhamel remainder with its actual spatial force graph. -/
+theorem exists_backgroundDeturck_roughRemainder_withForceGraph (S : YMHSetting n 𝔤 V)
+    {κ T₀ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT₀ : 0 < T₀) (hT₁ : T₀ ≤ 1)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T₀) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T₀ B q)
+    {u₀ : TestDual (OneFormVal 𝔤)} (hu₀ : u₀ ∈ negHolderSpace (-κ))
+    {v : ℝ → Torus2 → OneFormVal 𝔤} (hv : IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v) :
+    ∃ T ∈ Ioc (0 : ℝ) T₀, ∃ u : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ W : ℝ → TestDual (OneFormVal 𝔤), ∃ G : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ JG : C(Ioc (0 : ℝ) T, torusC1Submodule (OneFormVal 𝔤)),
+        IsContNegHolderOn (-κ) (Icc 0 T) W ∧ W 0 = u₀ ∧
+        ContinuousOn G (Ioc 0 T) ∧ IntervalIntegrable (fun s => ‖G s‖) volume 0 T ∧
+        (∀ s : Ioc (0 : ℝ) T, (JG s).1.1 = G s) ∧
+        (∀ s ∈ Ioc 0 T, ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) ∧
+        (∀ i : Fin 2, Continuous (fun s : Ioc (0 : ℝ) T =>
+          backgroundDeturckForceSpatialNorm S B (fun r => u r) i s)) ∧
+        ∀ t ∈ Ioc 0 T, IsRepresentedBy (W t) (u t) ∧
+          ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
+            u t x - v t x = ∫ s in 0..t, ∫ y, q s y t x (G s y) := by
+  obtain ⟨T, u, W, G, JG, _, _, _, _, _, _, _, _, _, hTrace, hTrace₀, hG, hGI,
+      hJG, hGval, hM, hRemainder⟩ :=
+    exists_backgroundDeturck_roughRemainder_withWeightedJet S hκ hκ' hT₀ hT₁ hB hq hu₀ hv
+  exact ⟨T, T.property, u, W, G, JG, hTrace, hTrace₀, hG, hGI, hJG, hGval, hM, hRemainder⟩
 
 /-- The nonlinear covariant Duhamel remainder for the constructed rough background. -/
 theorem exists_backgroundDeturck_roughRemainder (S : YMHSetting n 𝔤 V)

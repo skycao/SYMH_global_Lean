@@ -498,6 +498,61 @@ private theorem firstJetPartial_comm (J : torusC1Submodule E)
   simpa only [torusFirstJetPartialCLM_apply, hV] using
     torusPartial_commute_lift (contDiff_two_of_torusFirstJet_partials J W hW) i j x
 
+/-- The spatial derivative of a restarted mild path with known second jets
+satisfies the differentiated mild equation. The terms outside the drift
+contain only first derivatives of the original path and coefficients. -/
+theorem exists_firstJetNondivergence_of_flatMild {T : ℝ} (hT : 0 ≤ T)
+    (J : C(Icc (0 : ℝ) T, torusC1Submodule E))
+    (W : Fin 2 → C(Icc (0 : ℝ) T, torusC1Submodule E))
+    (A : Fin 2 → C(Icc (0 : ℝ) T, torusC1Submodule (E →L[ℝ] E)))
+    (Q : C(Icc (0 : ℝ) T, torusC1Submodule E))
+    (hW : ∀ i t, (W i t).1.1 = torusFirstJetPartialCLM i (J t))
+    (hMild : ∀ t : Icc (0 : ℝ) T, (J t).1.1 = flatHeatOperator t (J ⟨0, le_rfl, hT⟩).1.1 +
+      ∫ s in (0 : ℝ)..(t : ℝ), flatHeatOperator ((t : ℝ) - s)
+        ((∑ j, torusFieldApply (IccExtend hT (A j) s).1.1
+          (IccExtend hT (W j) s).1.1) + (IccExtend hT Q s).1.1)) :
+    ∃ D : Fin 2 → C(Icc (0 : ℝ) T, C(Torus2, E)),
+      (∀ i s, D i s =
+        (∑ j, torusFieldApply (A j s).1.1 (torusFirstJetPartialCLM j (W i s))) +
+          ((∑ j, torusFieldApply (torusFirstJetPartialCLM i (A j s)) (W j s).1.1) +
+            torusFirstJetPartialCLM i (Q s))) ∧
+      ∀ i (t : Icc (0 : ℝ) T), (W i t).1.1 = flatHeatOperator t (W i ⟨0, le_rfl, hT⟩).1.1 +
+        ∫ s in (0 : ℝ)..(t : ℝ), flatHeatOperator ((t : ℝ) - s) (IccExtend hT (D i) s) := by
+  let I := Icc (0 : ℝ) T
+  let z : I := ⟨0, le_rfl, hT⟩
+  let F₀ (s : I) := (∑ j, torusFirstJetFieldApply (A j s) (W j s)) + Q s
+  have hF₀ : Continuous F₀ := by
+    apply Continuous.add _ Q.continuous
+    exact continuous_finsetSum _ fun j _ =>
+      continuous_torusFirstJetFieldApply.comp ((A j).continuous.prodMk (W j).continuous)
+  let F : C(I, torusC1Submodule E) := ⟨F₀, hF₀⟩
+  have hF (s : I) : (F s).1.1 =
+      (∑ j, torusFieldApply (A j s).1.1 (W j s).1.1) + (Q s).1.1 := by
+    rw [← torusC1ValueCLM_apply]
+    change torusC1ValueCLM (F₀ s) = _
+    simp only [F₀, map_add, map_sum, torusC1ValueCLM_apply, torusFirstJetFieldApply_value]
+  let D (i : Fin 2) : C(I, C(Torus2, E)) :=
+    ⟨fun s => torusFirstJetPartialCLM i (F s),
+      (torusFirstJetPartialCLM i).continuous.comp F.continuous⟩
+  refine ⟨D, ?_, ?_⟩
+  · intro i s
+    change torusFirstJetPartialCLM i (F₀ s) = _
+    simp only [F₀, map_add, map_sum, firstJetPartial_torusFirstJetFieldApply, Finset.sum_add_distrib]
+    simp only [firstJetPartial_comm (J s) (fun k => W k s) (fun k => hW k s) i]
+    abel
+  · intro i t
+    have hValue : (J t).1.1 = flatHeatOperator t (J z).1.1 +
+        ∫ s in (0 : ℝ)..(t : ℝ), flatHeatOperator ((t : ℝ) - s) (IccExtend hT F s).1.1 := by
+      rw [hMild]
+      apply congrArg (fun v : C(Torus2, E) => flatHeatOperator t (J z).1.1 + v)
+      apply intervalIntegral.integral_congr
+      intro s _
+      exact congrArg (flatHeatOperator ((t : ℝ) - s)) (hF (projIcc 0 T hT s)).symm
+    simp only [hW]
+    have h := firstJetPartial_flatHeat_value_restart_of_forceJet hT J F z t t.property.1
+      (by simpa only [z, sub_zero] using hValue) i
+    simpa only [z, sub_zero, Set.IccExtend, Function.comp_def, D, ContinuousMap.coe_mk] using h
+
 /-- A second application of the positive-time graph gain. The graph of
 the original force and its differentiated coefficient terms are built
 from the known first and second spatial jets. -/
@@ -524,48 +579,19 @@ theorem exists_secondJetPartials_of_flatMild_short (M : ℝ) (hM : 0 ≤ M) :
   refine ⟨δ, hδ, ?_⟩
   intro T hT hTδ J W A Q DA DQ hBound hW hDA hDQ hMild
   let I := Icc (0 : ℝ) T
-  let z : I := ⟨0, le_rfl, hT⟩
-  let F₀ (s : I) := (∑ j, torusFirstJetFieldApply (A j s) (W j s)) + Q s
-  have hF₀ : Continuous F₀ := by
-    apply Continuous.add _ Q.continuous
-    exact continuous_finsetSum _ fun j _ =>
-      continuous_torusFirstJetFieldApply.comp ((A j).continuous.prodMk (W j).continuous)
-  let F : C(I, torusC1Submodule E) := ⟨F₀, hF₀⟩
-  have hF (s : I) : (F s).1.1 =
-      (∑ j, torusFieldApply (A j s).1.1 (W j s).1.1) + (Q s).1.1 := by
-    rw [← torusC1ValueCLM_apply]
-    change torusC1ValueCLM (F₀ s) = _
-    simp only [F₀, map_add, map_sum, torusC1ValueCLM_apply, torusFirstJetFieldApply_value]
+  obtain ⟨D, hD, hRest⟩ := exists_firstJetNondivergence_of_flatMild hT J W A Q hW hMild
   let G₀ (i : Fin 2) (s : I) := (∑ j, torusFirstJetFieldApply (DA i j s) (W j s)) + DQ i s
   have hG₀ (i : Fin 2) : Continuous (G₀ i) := by
     apply Continuous.add _ (DQ i).continuous
     exact continuous_finsetSum _ fun j _ =>
       continuous_torusFirstJetFieldApply.comp ((DA i j).continuous.prodMk (W j).continuous)
   let G (i : Fin 2) : C(I, torusC1Submodule E) := ⟨G₀ i, hG₀ i⟩
-  let D (i : Fin 2) : C(I, C(Torus2, E)) :=
-    ⟨fun s => torusFirstJetPartialCLM i (F s),
-      (torusFirstJetPartialCLM i).continuous.comp F.continuous⟩
   have hForce (i : Fin 2) (s : I) : D i s =
       (∑ j, torusFieldApply (A j s).1.1 (torusFirstJetPartialCLM j (W i s))) + (G i s).1.1 := by
+    rw [hD]
     rw [← torusC1ValueCLM_apply]
-    change torusFirstJetPartialCLM i (F₀ s) = _ + torusC1ValueCLM (G₀ i s)
-    simp only [F₀, G₀, map_add, map_sum, torusC1ValueCLM_apply, torusFirstJetFieldApply_value,
-      firstJetPartial_torusFirstJetFieldApply, hDA, hDQ, Finset.sum_add_distrib]
-    simp only [firstJetPartial_comm (J s) (fun k => W k s) (fun k => hW k s) i]
-    abel
-  have hValue (t : I) : (J t).1.1 = flatHeatOperator t (J z).1.1 +
-      ∫ s in (0 : ℝ)..(t : ℝ), flatHeatOperator ((t : ℝ) - s) (IccExtend hT F s).1.1 := by
-    rw [hMild]
-    apply congrArg (fun v : C(Torus2, E) => flatHeatOperator t (J z).1.1 + v)
-    apply intervalIntegral.integral_congr
-    intro s _
-    exact congrArg (flatHeatOperator ((t : ℝ) - s)) (hF (projIcc 0 T hT s)).symm
-  have hRest (i : Fin 2) (t : I) : (W i t).1.1 = flatHeatOperator t (W i z).1.1 +
-      ∫ s in (0 : ℝ)..(t : ℝ), flatHeatOperator ((t : ℝ) - s) (IccExtend hT (D i) s) := by
-    simp only [hW]
-    have h := firstJetPartial_flatHeat_value_restart_of_forceJet hT J F z t t.property.1
-      (by simpa only [z, sub_zero] using hValue t) i
-    simpa only [z, sub_zero, Set.IccExtend, Function.comp_def, D, ContinuousMap.coe_mk] using h
+    change _ = _ + torusC1ValueCLM (G₀ i s)
+    simp only [G₀, map_add, map_sum, torusC1ValueCLM_apply, torusFirstJetFieldApply_value, hDA, hDQ]
   have hOut (i : Fin 2) :=
     hGain hT hTδ (W i) (D i) A (G i) hBound (hForce i) (hRest i)
   choose Z hZ using hOut
