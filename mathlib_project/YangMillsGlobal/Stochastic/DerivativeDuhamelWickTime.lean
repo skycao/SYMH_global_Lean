@@ -855,7 +855,8 @@ private theorem inner_centeredPairLp_eq
       rw [ha, hc, RCLike.inner_apply, conj_trivial, mul_comm]
     _ = _ := hW.integral_centeredPair_mul_centeredPair_cylindricalIntegration ![a, b, c, d]
 
-private theorem continuous_centeredPairLp_of_continuous
+/-- Continuous cylindrical rows give a continuous centered pair in `L²`. -/
+theorem continuous_centeredPairLp_of_continuous
     {A : Type*} [TopologicalSpace A]
     (hW : IsCylindricalWiener 𝓕 P w) {a b : A → cylindricalIntervalClosure Y}
     (ha : Continuous a) (hb : Continuous b) :
@@ -885,7 +886,8 @@ private theorem continuous_centeredPairLp_of_continuous
   change Tendsto Z (𝓝 s) (𝓝 (Z s))
   exact tendsto_iff_dist_tendsto_zero.2 (by simpa only [dist_self] using hd.tendsto s)
 
-private theorem ae_closedTest_zero_outside_lag
+/-- An indicator test vanishes almost everywhere outside its terminal lag window. -/
+theorem ae_closedTest_zero_outside_lag
     {K : ℝ → Torus2 → Y →L[ℝ] Y} {t R : ℝ} {u : Y} {f : cylindricalIntervalClosure Y}
     (hf : (f : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
       (Prod.fst ⁻¹' Ioc (0 : ℝ) t).indicator (fun z => (K z.1 z.2).adjoint u))
@@ -918,7 +920,8 @@ private theorem inner_closedTest_eq_zero_of_separated
   · rw [hw (hGap.trans_le (sub_le_sub_left (le_of_not_gt h) t)), inner_zero_right]
     rfl
 
-private theorem inner_centeredPairLp_eq_zero_of_separated
+/-- Centered pairs at times separated by the shorter lag window are orthogonal. -/
+theorem inner_centeredPairLp_eq_zero_of_separated
     (hW : IsCylindricalWiener 𝓕 P w) {T R₁ R₂ : ℝ}
     (a b : Icc (0 : ℝ) T → cylindricalIntervalClosure Y)
     (ha : ∀ t : Icc (0 : ℝ) T, ∀ᵐ z ∂(volume : Measure (ℝ × Torus2)),
@@ -949,6 +952,19 @@ private theorem inner_centeredPairLp_eq_zero_of_separated
     rw [inner_closedTest_eq_zero_of_separated h₁ hv hGap',
       inner_closedTest_eq_zero_of_separated h₂ hv hGap', mul_zero, zero_mul, add_zero]
 
+/-- The second-moment norm of a centered pair is bounded by the product of the row norms. -/
+theorem norm_centeredPairLp_le_row_norms
+    (hW : IsCylindricalWiener 𝓕 P w) (a b : cylindricalIntervalClosure Y) :
+    ‖hW.centeredPairLp a b‖ ≤ Real.sqrt 2 * (‖a‖ * ‖b‖) := by
+  have hab : inner ℝ a b * inner ℝ b a ≤ (‖a‖ * ‖b‖) ^ 2 := by
+    rw [real_inner_comm a b, ← pow_two, ← sq_abs (inner ℝ a b)]
+    exact pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm a b) 2
+  apply (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp
+  rw [mul_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2),
+    ← real_inner_self_eq_norm_sq (hW.centeredPairLp a b), inner_centeredPairLp_eq]
+  simp only [real_inner_self_eq_norm_sq]
+  nlinarith only [hab]
+
 end TimeCovariance
 
 section TimeMoment
@@ -956,6 +972,61 @@ section TimeMoment
 variable {Y Ω : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
   [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   [IsProbabilityMeasure P] {w : Ω → ℝ → TestDual Y}
+
+/-- The ordinary time integral of a jointly measurable version of a
+continuous second-chaos family has the covariance bandwidth gain.
+The coefficient is any valid uniform bound on its second moment norm. -/
+theorem IsCylindricalWiener.intervalIntegral_eLpNorm_le_of_secondChaos_covarianceSupport
+    (hW : IsCylindricalWiener 𝓕 P w) {T R B : ℝ} (hT : 0 ≤ T) (hR : 0 ≤ R) (hB : 0 ≤ B)
+    (Z : Icc (0 : ℝ) T → Lp ℝ 2 P) (hZ : Continuous Z)
+    (hChaos : ∀ t, Z t ∈ hW.secondChaos)
+    {Q : Icc (0 : ℝ) T × Ω → ℝ} (hQ : Measurable Q)
+    (hAe : ∀ t, (fun ω => Q (t, ω)) =ᵐ[P] Z t)
+    (hNorm : ∀ t, ‖Z t‖ ≤ B)
+    (hOrth : ∀ s t : Icc (0 : ℝ) T, R < |(t : ℝ) - s| → inner ℝ (Z s) (Z t) = 0)
+    {l r : ℝ} (hl : 0 ≤ l) (hlr : l ≤ r) (hr : r ≤ T) :
+    let f (t : ℝ) (ω : Ω) := Q (projIcc (0 : ℝ) T hT t, ω)
+    (∀ᵐ ω ∂P, IntervalIntegrable (fun t => f t ω) volume l r) ∧
+      ∀ p : ℝ, 1 ≤ p →
+        MemLp (fun ω => ∫ t in l..r, f t ω) (ENNReal.ofReal p) P ∧
+        eLpNorm (fun ω => ∫ t in l..r, f t ω) (ENNReal.ofReal p) P ≤
+          ENNReal.ofReal (24 * p * (Real.sqrt ((r - l) * min (r - l) (2 * R)) * B)) := by
+  intro f
+  let η : Measure ℝ := volume.restrict (Ioc l r)
+  let c := projIcc (0 : ℝ) T hT
+  let V : ℝ → Lp ℝ 2 P := Z ∘ c
+  have hV : Continuous V := hZ.comp continuous_projIcc
+  have hInt : Integrable V η := (intervalIntegrable_iff_integrableOn_Ioc_of_le hlr).1
+    (hV.continuousOn.intervalIntegrable_of_Icc hlr)
+  have hf : Measurable (fun z : ℝ × Ω => f z.1 z.2) :=
+    hQ.comp ((continuous_projIcc.measurable.comp measurable_fst).prodMk measurable_snd)
+  obtain ⟨hProd, hEq⟩ := integrable_and_ae_integral_eq_integral_Lp_two_of_joint
+    hInt hf (ae_of_all η fun t => hAe (c t))
+  let F : Lp ℝ 2 P := ∫ t, V t ∂η
+  have hAE : (fun ω => ∫ t in l..r, f t ω) =ᵐ[P] F := by
+    simpa only [intervalIntegral.integral_of_le hlr] using hEq
+  have hFChaos : F ∈ hW.secondChaos :=
+    hW.integral_mem_secondChaos hInt (ae_of_all η fun t => hChaos (c t))
+  have hc {t : ℝ} (h : t ∈ Ioc l r) : (c t : ℝ) = t := by
+    change (projIcc (0 : ℝ) T hT t : ℝ) = t
+    rw [coe_projIcc, min_eq_right (h.2.trans hr), max_eq_right (hl.trans h.1.le)]
+  have hSquare : ‖F‖ ^ 2 ≤ (r - l) * min (r - l) (2 * R) * B ^ 2 :=
+    norm_setIntegral_Ioc_sq_le_of_inner_eq_zero hlr hR (sq_nonneg _) hInt
+      (fun t _ => pow_le_pow_left₀ (norm_nonneg _) (hNorm (c t)) 2)
+      (fun s hs t ht h => hOrth (c s) (c t) (by simpa only [hc hs, hc ht] using h))
+  have hnonneg : 0 ≤ (r - l) * min (r - l) (2 * R) :=
+    mul_nonneg (sub_nonneg.2 hlr) (le_min (sub_nonneg.2 hlr) (by positivity))
+  have hF : ‖F‖ ≤ Real.sqrt ((r - l) * min (r - l) (2 * R)) * B := by
+    apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (Real.sqrt_nonneg _) hB)).mp
+    rwa [mul_pow, Real.sq_sqrt hnonneg]
+  refine ⟨hProd.prod_left_ae.mono (fun _ h =>
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hlr).2 h), fun p hp => ?_⟩
+  have hMoment : eLpNorm (fun ω => ∫ t in l..r, f t ω) (ENNReal.ofReal p) P ≤
+      ENNReal.ofReal (24 * p * (Real.sqrt ((r - l) * min (r - l) (2 * R)) * B)) := by
+    rw [eLpNorm_congr_ae hAE]
+    exact (hW.eLpNorm_le_of_mem_secondChaos hFChaos hp).trans
+      (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hF (by positivity)))
+  exact ⟨memLp_iff.2 (hMoment.trans_lt ENNReal.ofReal_lt_top), hMoment⟩
 
 private theorem intervalIntegral_centeredPair_moment_of_separated
     (hW : IsCylindricalWiener 𝓕 P w) {T R B : ℝ} (hT : 0 ≤ T) (hR : 0 ≤ R) (hB : 0 ≤ B)
@@ -973,45 +1044,10 @@ private theorem intervalIntegral_centeredPair_moment_of_separated
         MemLp (fun ω => ∫ t in l..r, J t ω) (ENNReal.ofReal p) P ∧
         eLpNorm (fun ω => ∫ t in l..r, J t ω) (ENNReal.ofReal p) P ≤
           ENNReal.ofReal (24 * p * (Real.sqrt ((r - l) * min (r - l) (2 * R)) * B)) := by
-  intro J
-  let η : Measure ℝ := volume.restrict (Ioc l r)
-  let c := projIcc (0 : ℝ) T hT
-  let V (t : ℝ) := hW.centeredPairLp (a (c t)) (b (c t))
-  have hV : Continuous V :=
-    continuous_centeredPairLp_of_continuous hW
-      (ha.comp continuous_projIcc) (hb.comp continuous_projIcc)
-  have hInt : Integrable V η := (intervalIntegrable_iff_integrableOn_Ioc_of_le hlr).1
-    (hV.continuousOn.intervalIntegrable_of_Icc hlr)
-  have hq : Measurable (fun z : ℝ × Ω => J z.1 z.2) :=
-    hQ.comp ((continuous_projIcc.measurable.comp measurable_fst).prodMk measurable_snd)
-  obtain ⟨hProd, hEq⟩ := integrable_and_ae_integral_eq_integral_Lp_two_of_joint
-    hInt hq (ae_of_all η fun t => hAe (c t))
-  let F : Lp ℝ 2 P := ∫ t, V t ∂η
-  have hAE : (fun ω => ∫ t in l..r, J t ω) =ᵐ[P] F := by
-    simpa only [intervalIntegral.integral_of_le hlr] using hEq
-  have hChaos : F ∈ hW.secondChaos :=
-    hW.integral_mem_secondChaos hInt
-      (ae_of_all η fun t => hW.centeredPairLp_mem_secondChaos (a (c t)) (b (c t)))
-  have hc {t : ℝ} (h : t ∈ Ioc l r) : (c t : ℝ) = t := by
-    change (projIcc (0 : ℝ) T hT t : ℝ) = t
-    rw [coe_projIcc, min_eq_right (h.2.trans hr), max_eq_right (hl.trans h.1.le)]
-  have hSquare : ‖F‖ ^ 2 ≤ (r - l) * min (r - l) (2 * R) * B ^ 2 :=
-    norm_setIntegral_Ioc_sq_le_of_inner_eq_zero hlr hR (sq_nonneg _) hInt
-      (fun t _ => pow_le_pow_left₀ (norm_nonneg _) (hNorm (c t)) 2)
-      (fun s hs t ht h => hOrth (c s) (c t) (by simpa only [hc hs, hc ht] using h))
-  have hnonneg : 0 ≤ (r - l) * min (r - l) (2 * R) :=
-    mul_nonneg (sub_nonneg.2 hlr) (le_min (sub_nonneg.2 hlr) (by positivity))
-  have hF : ‖F‖ ≤ Real.sqrt ((r - l) * min (r - l) (2 * R)) * B := by
-    apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (Real.sqrt_nonneg _) hB)).1
-    rwa [mul_pow, Real.sq_sqrt hnonneg]
-  refine ⟨hProd.prod_left_ae.mono (fun _ h =>
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le hlr).2 h), fun p hp => ?_⟩
-  have hMoment : eLpNorm (fun ω => ∫ t in l..r, J t ω) (ENNReal.ofReal p) P ≤
-      ENNReal.ofReal (24 * p * (Real.sqrt ((r - l) * min (r - l) (2 * R)) * B)) := by
-    rw [eLpNorm_congr_ae hAE]
-    exact (hW.eLpNorm_le_of_mem_secondChaos hChaos hp).trans
-      (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hF (by positivity)))
-  exact ⟨memLp_iff.2 (hMoment.trans_lt ENNReal.ofReal_lt_top), hMoment⟩
+  exact hW.intervalIntegral_eLpNorm_le_of_secondChaos_covarianceSupport hT hR hB
+    (fun t => hW.centeredPairLp (a t) (b t))
+    (continuous_centeredPairLp_of_continuous hW ha hb)
+    (fun t => hW.centeredPairLp_mem_secondChaos (a t) (b t)) hQ hAe hNorm hOrth hl hlr hr
 
 end TimeMoment
 
@@ -1048,7 +1084,8 @@ variable {n : ℕ} {𝔤 V Ω : Type*} [NormedAddCommGroup 𝔤] [InnerProductSp
   [FiniteDimensional ℝ V] [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
   {P : Measure Ω} [IsProbabilityMeasure P] {w : Ω → ℝ → TestDual (OneFormVal 𝔤)}
 
-private theorem lagLocalized_eq_zero_of_lag_upper
+/-- A lag-localized kernel vanishes past the upper edge of its dyadic band. -/
+theorem lagLocalized_eq_zero_of_lag_upper
     {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
     (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
     {χ : ℝ → ℝ} (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
