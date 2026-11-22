@@ -3,9 +3,11 @@ module
 public import YangMillsGlobal.InvNorm.GaugeInvariance
 public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionConn
 import YangMillsGlobal.Gauge.GaugeActionApproximation
+import YangMillsGlobal.Gauge.MatrixRepresentation
 import YangMillsGlobal.YMFlow.TorusCalculus
 import YangMillsGlobal.YMFlow.FlowCalculus
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Tactic.NoncommRing
 
 /-! # Differential identities for a relative DeTurck gauge -/
 
@@ -31,6 +33,121 @@ variable (S : YMHSetting n 𝔤 V)
 /-- Right Maurer–Cartan coefficient ι⁻¹((∂_j g) g⁻¹). -/
 @[expose] noncomputable def gaugeRightMaurerCartan (g : Torus2 → S.G) (j : Fin 2) (x : Torus2) : 𝔤 :=
   S.matrixRightLieOperator (gaugeMatrix S g⁻¹ x) (torusPartial j (gaugeMatrix S g) x)
+
+theorem gaugeMatrix_mul (h g : Torus2 → S.G) (x : Torus2) :
+    gaugeMatrix S (h * g) x = gaugeMatrix S h x * gaugeMatrix S g x := by
+  change S.matrixOf (h x * g x) = S.matrixOf (h x) * S.matrixOf (g x)
+  exact S.matrixOf_mul (h x) (g x)
+
+/-- The pointwise product of smooth gauge maps is smooth. -/
+theorem isSmoothGauge_mul {h g : Torus2 → S.G} (hh : IsSmoothGauge S h)
+    (hg : IsSmoothGauge S g) : IsSmoothGauge S (h * g) := by
+  change ContDiff ℝ _ (gaugeMatrix S (h * g) ∘ torusProj)
+  simp only [Function.comp_def, S.gaugeMatrix_mul]
+  have h := ((gaugeMatrixMulCLM (n := n)).contDiff.comp hh).clm_apply hg
+  simpa only [Function.comp_def, gaugeMatrixMulCLM_apply] using h
+
+/-- The ordinary matrix product rule on a torus coordinate line. -/
+theorem torusPartial_gaugeMatrix_mul {h g : Torus2 → S.G} (hh : IsSmoothGauge S h)
+    (hg : IsSmoothGauge S g) (j : Fin 2) (x : Torus2) :
+    torusPartial j (gaugeMatrix S (h * g)) x =
+      torusPartial j (gaugeMatrix S h) x * gaugeMatrix S g x +
+        gaugeMatrix S h x * torusPartial j (gaugeMatrix S g) x := by
+  obtain ⟨y, rfl⟩ := torusProj_surjective x
+  let line (t : ℝ) := torusProj (y + t • Pi.single j (1 : ℝ))
+  have hF := hasDerivAt_torusLine ((S.differentiable_gaugeMatrix_comp h hh) y) j
+  have hG := hasDerivAt_torusLine ((S.differentiable_gaugeMatrix_comp g hg) y) j
+  have hProd : HasDerivAt
+      (fun t : ℝ => (gaugeMatrix S h (line t) * gaugeMatrix S g (line t) : GaugeMatrixSpace n))
+      (torusPartial j (gaugeMatrix S h) (torusProj y) * gaugeMatrix S g (line 0) +
+        gaugeMatrix S h (line 0) * torusPartial j (gaugeMatrix S g) (torusProj y)) 0 := by
+    simpa only [line, Function.comp_def, gaugeMatrixMulCLM_apply] using
+      ((gaugeMatrixMulCLM (n := n)).hasFDerivAt.comp_hasDerivAt (0 : ℝ) hF).clm_apply hG
+  have hLine : HasDerivAt (fun t : ℝ => (gaugeMatrix S (h * g) (line t) : GaugeMatrixSpace n))
+      (torusPartial j (gaugeMatrix S (h * g)) (torusProj y)) 0 :=
+    hasDerivAt_torusLine
+      ((S.differentiable_gaugeMatrix_comp (h * g) (S.isSmoothGauge_mul hh hg)) y) j
+  simp only [S.gaugeMatrix_mul] at hLine
+  simpa only [line, zero_smul, add_zero] using hLine.unique hProd
+
+theorem matrixAdjointOperator_mul (h g : S.G) (X : 𝔤) :
+    S.matrixAdjointOperator (h * g) X =
+      S.matrixAdjointOperator h (S.matrixAdjointOperator g X) := by
+  apply S.ι_injective
+  rw [S.iota_matrixAdjointOperator, S.iota_matrixAdjointOperator, S.iota_matrixAdjointOperator]
+  change S.matrixOf (h * g) * S.ι X * S.matrixOf ((h * g)⁻¹) =
+    S.matrixOf h * (S.matrixOf g * S.ι X * S.matrixOf g⁻¹) * S.matrixOf h⁻¹
+  simp only [mul_inv_rev, S.matrixOf_mul, mul_assoc]
+
+/-- The embedded right Maurer–Cartan term of a smooth gauge. -/
+theorem iota_gaugeRightMaurerCartan (g : Torus2 → S.G) (hg : IsSmoothGauge S g)
+    (j : Fin 2) (x : Torus2) :
+    S.ι (S.gaugeRightMaurerCartan g j x) =
+      torusPartial j (gaugeMatrix S g) x * gaugeMatrix S g⁻¹ x := by
+  rw [gaugeRightMaurerCartan, matrixRightLieOperator_apply]
+  exact S.iota_iotaLeftInverse_of_mem_range (S.torusPartial_gaugeMatrix_mul_inv_mem_range g hg x j)
+
+/-- The right Maurer–Cartan term of a product of smooth gauges. -/
+theorem gaugeRightMaurerCartan_mul {h g : Torus2 → S.G} (hh : IsSmoothGauge S h)
+    (hg : IsSmoothGauge S g) (j : Fin 2) (x : Torus2) :
+    S.gaugeRightMaurerCartan (h * g) j x = S.gaugeRightMaurerCartan h j x +
+      S.matrixAdjointOperator (h x) (S.gaugeRightMaurerCartan g j x) := by
+  apply S.ι_injective
+  have hInv : gaugeMatrix S (h * g)⁻¹ x = gaugeMatrix S g⁻¹ x * gaugeMatrix S h⁻¹ x := by
+    change S.matrixOf ((h x * g x)⁻¹) = S.matrixOf ((g x)⁻¹) * S.matrixOf ((h x)⁻¹)
+    rw [mul_inv_rev, S.matrixOf_mul]
+  have hCancel : gaugeMatrix S g x * gaugeMatrix S g⁻¹ x = 1 := by
+    change S.matrixOf (g x) * S.matrixOf ((g x)⁻¹) = 1
+    rw [← S.matrixOf_mul, mul_inv_cancel, S.matrixOf_one]
+  rw [S.iota_gaugeRightMaurerCartan (h * g) (S.isSmoothGauge_mul hh hg),
+    S.torusPartial_gaugeMatrix_mul hh hg, hInv, map_add,
+    S.iota_gaugeRightMaurerCartan h hh, S.iota_matrixAdjointOperator,
+    S.iota_gaugeRightMaurerCartan g hg]
+  calc
+    _ = torusPartial j (gaugeMatrix S h) x * (gaugeMatrix S g x * gaugeMatrix S g⁻¹ x) *
+          gaugeMatrix S h⁻¹ x +
+        gaugeMatrix S h x * (torusPartial j (gaugeMatrix S g) x * gaugeMatrix S g⁻¹ x) *
+          gaugeMatrix S h⁻¹ x := by noncomm_ring
+    _ = _ := by
+      rw [hCancel, mul_one]
+      rfl
+
+/-- The actual connection action of a product of smooth gauges is their successive action. -/
+theorem matrixGaugeActionConn_mul {h g : Torus2 → S.G} (hh : IsSmoothGauge S h)
+    (hg : IsSmoothGauge S g) (A : Torus2 → OneFormVal 𝔤) :
+    S.matrixGaugeActionConn (h * g) A =
+      S.matrixGaugeActionConn h (S.matrixGaugeActionConn g A) := by
+  funext x
+  apply PiLp.ext
+  intro j
+  change S.matrixAdjointOperator (h x * g x) (A x j) -
+      S.gaugeRightMaurerCartan (h * g) j x =
+    S.matrixAdjointOperator (h x)
+        (S.matrixAdjointOperator (g x) (A x j) - S.gaugeRightMaurerCartan g j x) -
+      S.gaugeRightMaurerCartan h j x
+  rw [S.matrixAdjointOperator_mul, S.gaugeRightMaurerCartan_mul hh hg, map_sub]
+  abel
+
+/-- Smooth inverse gauges are obtained by transposing the matrix field. -/
+theorem isSmoothGauge_inv {g : Torus2 → S.G} (hg : IsSmoothGauge S g) :
+    IsSmoothGauge S g⁻¹ := by
+  change ContDiff ℝ _ (gaugeMatrix S g⁻¹ ∘ torusProj)
+  have hT : gaugeMatrix S g⁻¹ ∘ torusProj =
+      fun y => (gaugeMatrix S g (torusProj y)).transpose :=
+    funext fun y => S.gaugeMatrix_inv_eq_transpose g (torusProj y)
+  rw [hT]
+  let tr : GaugeMatrixSpace n →L[ℝ] GaugeMatrixSpace n :=
+    (Matrix.transposeLinearEquiv (Fin n) (Fin n) ℝ ℝ).toLinearMap.toContinuousLinearMap
+  exact tr.contDiff.comp hg
+
+/-- The relative gauge transports the actual first transformed connection to
+the second, with the same underlying connection in both actions. -/
+theorem matrixGaugeActionConn_relative {g g' : Torus2 → S.G}
+    (hg : IsSmoothGauge S g) (hg' : IsSmoothGauge S g') (A : Torus2 → OneFormVal 𝔤) :
+    S.matrixGaugeActionConn (g' * g⁻¹) (S.matrixGaugeActionConn g A) =
+      S.matrixGaugeActionConn g' A := by
+  rw [← S.matrixGaugeActionConn_mul (S.isSmoothGauge_mul hg' (S.isSmoothGauge_inv hg)) hg,
+    mul_assoc, inv_mul_cancel, mul_one]
 
 private theorem torusPartial_sub_of_differentiable {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {u v : Torus2 → E} (hu : Differentiable ℝ (u ∘ torusProj))
