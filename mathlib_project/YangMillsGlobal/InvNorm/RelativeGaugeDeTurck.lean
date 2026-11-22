@@ -1,0 +1,169 @@
+module
+
+public import YangMillsGlobal.InvNorm.GaugeInvariance
+public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionConn
+import YangMillsGlobal.Gauge.GaugeActionApproximation
+import YangMillsGlobal.YMFlow.TorusCalculus
+import YangMillsGlobal.YMFlow.FlowCalculus
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+
+/-! # Differential identities for a relative DeTurck gauge -/
+
+public section
+
+open Filter Set
+open scoped ContDiff ENNReal Matrix.Norms.Elementwise Topology
+
+namespace YangMillsGlobal
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+noncomputable local instance {n : ℕ} : TopologicalSpace (GaugeMatrixSpace n) :=
+  let m : MetricSpace (GaugeMatrixSpace n) := inferInstance
+  m.toPseudoMetricSpace.toUniformSpace.toTopologicalSpace
+
+namespace YMHSetting
+
+variable (S : YMHSetting n 𝔤 V)
+
+/-- Right Maurer–Cartan coefficient ι⁻¹((∂_j g) g⁻¹). -/
+@[expose] noncomputable def gaugeRightMaurerCartan (g : Torus2 → S.G) (j : Fin 2) (x : Torus2) : 𝔤 :=
+  S.matrixRightLieOperator (gaugeMatrix S g⁻¹ x) (torusPartial j (gaugeMatrix S g) x)
+
+private theorem torusPartial_sub_of_differentiable {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {u v : Torus2 → E} (hu : Differentiable ℝ (u ∘ torusProj))
+    (hv : Differentiable ℝ (v ∘ torusProj)) (i : Fin 2) (x : Torus2) :
+    torusPartial i (fun y => u y - v y) x = torusPartial i u x - torusPartial i v x := by
+  obtain ⟨z, rfl⟩ := torusProj_surjective x
+  have hd := (hu z).hasFDerivAt.sub (hv z).hasFDerivAt
+  rw [torusPartial_torusProj (h := fun y => u y - v y) hd.differentiableAt,
+    torusPartial_torusProj (hu z), torusPartial_torusProj (hv z)]
+  exact congrArg (fun D : (Fin 2 → ℝ) →L[ℝ] E => D (Pi.single i 1)) hd.fderiv
+
+theorem differentiable_gaugeRightMaurerCartan_comp (g : Torus2 → S.G) (hg : IsSmoothGauge S g)
+    (j : Fin 2) : Differentiable ℝ (S.gaugeRightMaurerCartan g j ∘ torusProj) := by
+  have hN := S.differentiable_gaugeMatrix_inv_comp g hg
+  have h2 : ContDiff ℝ 2 (gaugeMatrix S g ∘ torusProj) := hg.of_le (by simp)
+  have hD : Differentiable ℝ (torusPartial j (gaugeMatrix S g) ∘ torusProj) := by
+    rw [show torusPartial j (gaugeMatrix S g) ∘ torusProj =
+        (ContinuousLinearMap.apply ℝ (GaugeMatrixSpace n) (Pi.single j 1)) ∘
+          fderiv ℝ (gaugeMatrix S g ∘ torusProj) from
+      funext fun y => torusPartial_torusProj (h2.differentiable (by simp) y) j]
+    exact (ContinuousLinearMap.apply ℝ _ _).differentiable.comp
+      ((h2.fderiv_right (m := 1) (by norm_num)).differentiable (by simp))
+  exact fun y => (S.matrixRightLieOperatorCLM.differentiableAt.comp y (hN y)).clm_apply (hD y)
+
+/-- ∂_j(Ad_g v) = Ad_g ∂_j v + [X_j, Ad_g v]; the case A = 0 of `covD_matrixGaugeActionConn`. -/
+theorem torusPartial_matrixAdjointOperator_apply (g : Torus2 → S.G) (hg : IsSmoothGauge S g)
+    {v : Torus2 → 𝔤} (hv : Differentiable ℝ (v ∘ torusProj)) (j : Fin 2) (x : Torus2) :
+    torusPartial j (fun y => S.matrixAdjointOperator (g y) (v y)) x =
+      S.matrixAdjointOperator (g x) (torusPartial j v x) +
+        S.bracket (S.gaugeRightMaurerCartan g j x) (S.matrixAdjointOperator (g x) (v x)) := by
+  have h : torusPartial j (fun y => S.matrixAdjointOperator (g y) (v y)) x +
+      S.bracket (S.matrixAdjointOperator (g x) ((0 : Torus2 → OneFormVal 𝔤) x j) -
+        S.gaugeRightMaurerCartan g j x) (S.matrixAdjointOperator (g x) (v x)) =
+      S.matrixAdjointOperator (g x)
+        (torusPartial j v x + S.bracket ((0 : Torus2 → OneFormVal 𝔤) x j) (v x)) :=
+    S.covD_matrixGaugeActionConn g hg 0 hv j x
+  simp only [Pi.zero_apply, PiLp.zero_apply, map_zero, LinearMap.zero_apply, zero_sub,
+    map_neg, LinearMap.neg_apply, add_zero] at h
+  rw [← h]; abel
+
+/-- Relative DeTurck identity: the background divergence cancels. -/
+theorem matrixAdjointOperator_divFlat_sub_divFlat_matrixGaugeActionConn
+    (g : Torus2 → S.G) (hg : IsSmoothGauge S g) (A : Torus2 → OneFormVal 𝔤)
+    (hA : Differentiable ℝ (A ∘ torusProj)) (x : Torus2) :
+    S.matrixAdjointOperator (g x) (divFlat A x) - divFlat (S.matrixGaugeActionConn g A) x =
+      ∑ j : Fin 2, (torusPartial j (S.gaugeRightMaurerCartan g j) x -
+        S.bracket (S.gaugeRightMaurerCartan g j x) (S.matrixAdjointOperator (g x) (A x j))) := by
+  have hAj (j : Fin 2) : Differentiable ℝ ((fun y => A y j) ∘ torusProj) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).differentiable.comp hA
+  have hcomp (j : Fin 2) : torusPartial j (fun y => S.matrixGaugeActionConn g A y j) x =
+      S.matrixAdjointOperator (g x) (torusPartial j (fun y => A y j) x) +
+        S.bracket (S.gaugeRightMaurerCartan g j x) (S.matrixAdjointOperator (g x) (A x j)) -
+        torusPartial j (S.gaugeRightMaurerCartan g j) x := by
+    rw [← S.torusPartial_matrixAdjointOperator_apply g hg (hAj j) j x]
+    have hAdA : Differentiable ℝ
+        ((fun y => S.matrixAdjointOperator (g y) (A y j)) ∘ torusProj) :=
+      fun y => ((S.differentiable_matrixAdjointOperator_comp g hg) y).clm_apply (hAj j y)
+    exact torusPartial_sub_of_differentiable
+      hAdA (S.differentiable_gaugeRightMaurerCartan_comp g hg j) j x
+  simp only [divFlat, hcomp, map_sum]
+  rw [← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun j _ => by abel
+
+theorem iota_matrixAdjointOperator_mul (k : S.G) (X : 𝔤) :
+    S.ι (S.matrixAdjointOperator k X) * (k.1 : GaugeMatrixSpace n) =
+      (k.1 : GaugeMatrixSpace n) * S.ι X := by
+  have h1 : ((k⁻¹).1 : GaugeMatrixSpace n) * (k.1 : GaugeMatrixSpace n) = 1 :=
+    congrArg Subtype.val (inv_mul_cancel k.1)
+  rw [S.iota_matrixAdjointOperator, mul_assoc, h1, mul_one]
+
+/-- The relative DeTurck equation gives the time derivative of the matrix gauge relating the two connections. -/
+theorem hasDerivAt_relativeGauge_of_relativeDeTurck {h : ℝ → Torus2 → S.G}
+    {U₁ U₂ : ℝ → Torus2 → OneFormVal 𝔤} {t : ℝ} {x : Torus2}
+    (hrel : HasDerivAt (fun r => gaugeMatrix S (h r) x)
+      (S.ι (S.matrixAdjointOperator (h t x) (divFlat (U₂ t) x) -
+        divFlat (S.matrixGaugeActionConn (h t) (U₂ t)) x) * gaugeMatrix S (h t) x) t)
+    (hspat : S.matrixGaugeActionConn (h t) (U₂ t) = U₁ t) :
+    HasDerivAt (fun r => gaugeMatrix S (h r) x)
+      (S.ι (-divFlat (U₁ t) x) * gaugeMatrix S (h t) x -
+        gaugeMatrix S (h t) x * S.ι (-divFlat (U₂ t) x)) t := by
+  have hk : S.ι (S.matrixAdjointOperator (h t x) (divFlat (U₂ t) x)) * gaugeMatrix S (h t) x =
+      gaugeMatrix S (h t) x * S.ι (divFlat (U₂ t) x) :=
+    S.iota_matrixAdjointOperator_mul (h t x) _
+  apply hrel.congr_deriv
+  rw [hspat, map_sub, sub_mul, hk, map_neg, map_neg, neg_mul, mul_neg, sub_neg_eq_add]
+  abel
+
+end YMHSetting
+end YangMillsGlobal
+
+namespace YangMillsGlobal
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Trace bridge for a positive-time smooth gauge path converging to a rough gauge `k`
+in `𝒞^{1−κ}`: the gauged connections `h(t)•B(t)` converge in `𝒞^{−κ}` to the rough
+action `k • W(0)`. -/
+theorem tendsto_negHolderNorm_gaugePath_trace
+    (S : YMHSetting n 𝔤 V) {κ T : ℝ} {k : Torus2 → S.G}
+    {h : ℝ → Torus2 → S.G} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {W Z : ℝ → TestDual (OneFormVal 𝔤)} {Y : TestDual (OneFormVal 𝔤)}
+    (hAct : IsGaugeActionConn S κ k (W 0) Y)
+    (hh : ∀ t ∈ Ioc 0 T, IsSmoothGauge S (h t))
+    (hB : ∀ t ∈ Ioc 0 T, ContDiff ℝ (⊤ : ℕ∞) (B t ∘ torusProj))
+    (hRepW : ∀ t ∈ Ioc 0 T, IsRepresentedBy (W t) (B t))
+    (hRepZ : ∀ t ∈ Ioc 0 T, IsRepresentedBy (Z t) (S.matrixGaugeActionConn (h t) (B t)))
+    (hW : Tendsto (fun t => negHolderNorm (-κ) (W t - W 0)) (𝓝[Ioc 0 T] 0) (𝓝 0))
+    (hk : Tendsto (fun t => holderNormLtOne (1 - κ) (gaugeMatrix S k - gaugeMatrix S (h t)))
+      (𝓝[Ioc 0 T] 0) (𝓝 0)) :
+    Tendsto (fun t => negHolderNorm (-κ) (Y - Z t)) (𝓝[Ioc 0 T] 0) (𝓝 0) := by
+  rw [tendsto_iff_seq_tendsto]
+  intro x hx
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (tendsto_nhdsWithin_iff.mp hx).2
+  let y (m : ℕ) : ℝ := x (m + N)
+  have hy (m : ℕ) : y m ∈ Ioc 0 T := hN (m + N) (Nat.le_add_left N m)
+  have hyl : Tendsto y atTop (𝓝[Ioc 0 T] 0) := hx.comp (tendsto_add_atTop_nat N)
+  have hneg (t : ℝ) : negHolderNorm (-κ) (W t - W 0) = negHolderNorm (-κ) (W 0 - W t) := by
+    rw [← negHolderNorm_neg (-κ) (W 0 - W t), neg_sub]
+  have hA : Tendsto (fun m => negHolderNorm (-κ) (W 0 - W (y m))) atTop (𝓝 0) :=
+    (hW.comp hyl).congr fun m => hneg (y m)
+  have hG : Tendsto (fun m => holderNormLtOne (1 - κ)
+      (gaugeMatrix S k - gaugeMatrix S (h (y m)))) atTop (𝓝 0) := hk.comp hyl
+  have hlim := hAct.2.2 (fun m => h (y m)) (fun m => B (y m))
+    (fun m => S.matrixGaugeActionConn (h (y m)) (B (y m))) (fun m => W (y m))
+    (fun m => Z (y m))
+    (fun m => ⟨hh _ (hy m), hB _ (hy m),
+      S.isSmoothGaugeActionConn_matrixGaugeActionConn _ (hh _ (hy m)) _,
+      hRepW _ (hy m), hRepZ _ (hy m)⟩) hG hA
+  exact (tendsto_add_atTop_iff_nat
+    (f := (fun t => negHolderNorm (-κ) (Y - Z t)) ∘ x) N).mp hlim
+
+end YangMillsGlobal
+
+end
