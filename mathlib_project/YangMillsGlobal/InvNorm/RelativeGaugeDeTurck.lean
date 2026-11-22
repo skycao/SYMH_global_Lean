@@ -26,7 +26,8 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-noncomputable local instance {n : ℕ} : TopologicalSpace (GaugeMatrixSpace n) :=
+noncomputable local instance relativeDeTurckMatrixTopology {n : ℕ} :
+    TopologicalSpace (GaugeMatrixSpace n) :=
   let m : MetricSpace (GaugeMatrixSpace n) := inferInstance
   m.toPseudoMetricSpace.toUniformSpace.toTopologicalSpace
 

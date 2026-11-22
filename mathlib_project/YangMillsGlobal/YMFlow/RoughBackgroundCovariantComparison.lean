@@ -4,10 +4,20 @@ public import YangMillsGlobal.YMFlow.RoughBackgroundCovariantRemainder
 public import YangMillsGlobal.YMFlow.RoughBackgroundCovariantSmoothing
 public import YangMillsGlobal.YMFlow.RoughBackgroundWeightedForce
 public import YangMillsGlobal.Heat.HigherCurvatureKernelGradients
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
+public import YangMillsGlobal.Frozen.Initial.CovDOneForm
+public import YangMillsGlobal.Frozen.Initial.CovHolderNormOf
+public import YangMillsGlobal.Frozen.Initial.CovHolderNormCurv
 
+import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagationCurv
+import YangMillsGlobal.Heat.CovariantIntegralCalculus
 import YangMillsGlobal.Heat.HigherCovariantCommutation
+import YangMillsGlobal.Heat.KernelUniqueness
+import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Prelim.CovariantCommutators
 import YangMillsGlobal.YMFlow.Bracket
+import YangMillsGlobal.YMFlow.TorusCalculus
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
@@ -16,7 +26,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 public section
 
 open Filter MeasureTheory Set
-open scoped ContDiff Interval Topology
+open scoped ContDiff ENNReal Interval Topology
 
 namespace YangMillsGlobal
 
@@ -554,7 +564,383 @@ theorem exists_covariantCurvatureHeatHessian_early_bound :
       mul_le_mul_of_nonneg_left (hNorm.trans (mul_le_mul_of_nonneg_left hFull hK)) ht.le
     _ = _ := by dsimp only [K, M]; field_simp [ht.ne']
 
+/-- A positive-time slice of the actual curvature heat propagation evolves
+under the same kernel from that slice. -/
+theorem IsCovHeatPropagationCurv.eq_kernelIntegral_of_pos
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {u₀ : TestDual (OneFormVal 𝔤)} {v : ℝ → Torus2 → OneFormVal 𝔤}
+    (hv : IsCovHeatPropagationCurv S S.bracket κ T B u₀ v)
+    {s t : ℝ} (hs : 0 < s) (hst : s < t) (ht : t ≤ T) (x : Torus2) :
+    v t x = ∫ y, q s y t x (v s y) := by
+  have hsT : s < T := hst.trans_le ht
+  have hSub : Icc s T ⊆ Ioc 0 T := fun r hr => ⟨hs.trans_le hr.1, hr.2⟩
+  have hv₀ : ContDiff ℝ (⊤ : ℕ∞) (v s ∘ torusProj) :=
+    contDiff_torusLift_slice hv.1.1 ⟨hs, hsT.le⟩
+  obtain ⟨w, hw, hw₀, hwq⟩ := hq.2 s ⟨hs, hsT⟩ (v s) hv₀
+  have hv' : IsClassicalSolOn (fun r => covLapCurv S S.bracket (B r)) (Icc s T) v :=
+    ⟨hv.1.1.mono (prod_mono_left hSub),
+      fun r hr y => hv.1.2 r (interior_mono hSub hr) y⟩
+  have hBs := hB.1.mono (prod_mono_left hSub)
+  have hEq := eqOn_isClassicalSolOn_covLapCurv S S.bracket S.inner_bracket_left
+    hsT hBs hv' hw hw₀.symm
+  exact (congrFun (hEq ⟨hst.le, ht⟩) x).trans (hwq t ⟨hst, ht⟩ x)
+
+/-- Joint continuity on the compact source and terminal tori supplies the
+domination bounds needed to commute a covariant derivative with integration. -/
+private theorem covD_integral_of_continuous_torusPair
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (A : Torus2 → OneFormVal 𝔤) (hA : Continuous A)
+    (j : Fin 2) {F : Torus2 → Torus2 → E}
+    (hF : Continuous (fun p : Torus2 × Torus2 => F p.1 p.2))
+    (hD : Continuous (fun p : Torus2 × Torus2 => covD act A j (F p.1) p.2))
+    (hDiff : ∀ y, Differentiable ℝ (F y ∘ torusProj)) (x : Torus2) :
+    covD act A j (fun z => ∫ y, F y z) x = ∫ y, covD act A j (F y) x := by
+  have hCompact : IsCompact (univ : Set (Torus2 × Torus2)) := isCompact_univ
+  obtain ⟨C, hC⟩ := hCompact.exists_bound_of_continuousOn hF.continuousOn
+  obtain ⟨D, hD'⟩ := hCompact.exists_bound_of_continuousOn hD.continuousOn
+  refine covD_integral_of_dominated act A hA j F (fun _ => C) (fun _ => D)
+    (integrable_const _) (integrable_const _) ?_ ?_ ?_ (ae_of_all _ hDiff) x
+  · intro z
+    exact (hF.comp (continuous_id.prodMk continuous_const)).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
+  · intro z
+    exact (hD.comp (continuous_id.prodMk continuous_const)).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
+  · exact ae_of_all _ fun y z => ⟨hC (y, z) (mem_univ _), hD' (y, z) (mem_univ _)⟩
+
+private theorem continuous_oneForm_of_components {P W : Type*}
+    [TopologicalSpace P] [NormedAddCommGroup W] [InnerProductSpace ℝ W] {F : P → OneFormVal W}
+    (hF : ∀ i : Fin 2, Continuous (fun p => F p i)) : Continuous F := by
+  let e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 2 => W)
+  have h : Continuous (fun p => e (F p)) := continuous_pi hF
+  simpa only [Function.comp_def, ContinuousLinearEquiv.symm_apply_apply] using e.symm.continuous.comp h
+
+/-- Two terminal covariant derivatives commute with the integral of a
+smooth family whose ordered derivatives are jointly continuous on the tori. -/
+private theorem covariantHessianOneForm_integral_of_continuous_torusPair
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (A : Torus2 → OneFormVal 𝔤)
+    (hA : ContDiff ℝ 1 (A ∘ torusProj)) {F : Torus2 → Torus2 → OneFormVal E}
+    (hF : Continuous (fun p : Torus2 × Torus2 => F p.1 p.2))
+    (hF₂ : ∀ y, ContDiff ℝ 2 (F y ∘ torusProj))
+    (hG : ∀ i j : Fin 2, Continuous (fun p : Torus2 × Torus2 =>
+      covariantGradientOneForm act A (F p.1) p.2 i j))
+    (hH : ∀ i j k : Fin 2, Continuous (fun p : Torus2 × Torus2 =>
+      covariantHessianOneForm act A (F p.1) p.2 i j k)) (x : Torus2) :
+    covariantHessianOneForm act A (fun z => ∫ y, F y z) x =
+      ∫ y, covariantHessianOneForm act A (F y) x := by
+  have hAc : Continuous A := continuous_of_continuous_comp_torusProj hA.continuous
+  let fi (i : Fin 2) (y z : Torus2) := F y z i
+  let Gi (i j : Fin 2) (y z : Torus2) := covD act A j (fi i y) z
+  have hFInt (z : Torus2) : Integrable (fun y => F y z) :=
+    (hF.comp (continuous_id.prodMk continuous_const)).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
+  have hfi₂ (i : Fin 2) (y : Torus2) : ContDiff ℝ 2 (fi i y ∘ torusProj) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => E) i).contDiff.comp (hF₂ y)
+  have hFirst (i j : Fin 2) :
+      (fun z => covariantGradientOneForm act A (fun w => ∫ y, F y w) z i j) =
+        fun z => ∫ y, Gi i j y z := by
+    funext z
+    let P := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => E) i
+    have hProj (w : Torus2) : ((∫ y, F y w) : OneFormVal E) i = ∫ y, fi i y w :=
+      (P.integral_comp_comm (hFInt w)).symm
+    change covD act A j (fun w => ((∫ y, F y w) : OneFormVal E) i) z = _
+    rw [funext hProj]
+    exact covD_integral_of_continuous_torusPair act A hAc j (F := fi i) (P.continuous.comp hF)
+      (hG i j) (fun y => (hfi₂ i y).differentiable (by simp)) z
+  have hHInt : Integrable (fun y => covariantHessianOneForm act A (F y) x) := by
+    refine Continuous.integrable_of_hasCompactSupport ?_ (.of_compactSpace _)
+    apply continuous_oneForm_of_components
+    intro i
+    apply continuous_oneForm_of_components
+    intro j
+    apply continuous_oneForm_of_components
+    intro k
+    exact (hH i j k).comp (continuous_id.prodMk continuous_const)
+  apply PiLp.ext
+  intro i
+  apply PiLp.ext
+  intro j
+  apply PiLp.ext
+  intro k
+  let P : OneFormVal (OneFormVal (OneFormVal E)) →L[ℝ] E :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => E) k).comp
+      ((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => OneFormVal E) j).comp
+        (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => OneFormVal (OneFormVal E)) i))
+  have hProj : ((∫ y, covariantHessianOneForm act A (F y) x) :
+        OneFormVal (OneFormVal (OneFormVal E))) i j k =
+        ∫ y, covariantHessianOneForm act A (F y) x i j k :=
+    (P.integral_comp_comm hHInt).symm
+  rw [hProj, Proofs.covariantHessianOneForm_apply, hFirst i j]
+  exact covD_integral_of_continuous_torusPair act A hAc k (F := Gi i j) (hG i j) (hH i j k)
+    (fun y => (contDiff_covD_comp_torusProj act (m := 1) hA
+      (by simpa only [one_add_one_eq_two] using hfi₂ i y) j).differentiable (by simp)) x
+
+private theorem curvatureKernel_contDiff_and_jets_torusPair
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {s t T : ℝ} (hs : 0 < s) (hst : s < t) (ht : t ≤ T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiff ℝ 1 (B t ∘ torusProj))
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (g : C(Torus2, OneFormVal E)) :
+    Continuous (fun p : Torus2 × Torus2 => q s p.1 t p.2 (g p.1)) ∧
+    (∀ y : Torus2, ContDiff ℝ 2 (fun z => q s y t (torusProj z) (g y))) ∧
+    (∀ i j : Fin 2, Continuous (fun p : Torus2 × Torus2 =>
+      covariantGradientOneForm act (B t) (fun z => q s p.1 t z (g p.1)) p.2 i j)) ∧
+    (∀ i j k : Fin 2, Continuous (fun p : Torus2 × Torus2 =>
+      covariantHessianOneForm act (B t) (fun z => q s p.1 t z (g p.1)) p.2 i j k)) := by
+  let X := Fin 2 → ℝ
+  let P := X × OneFormVal E
+  let U (p : P) (z : Torus2) := q s (torusProj p.1) t z p.2
+  let Q (p : P × X) : ℝ × X × ℝ × X := (s, p.1.1, t, p.2)
+  have hQ : ContDiff ℝ 2 Q :=
+    contDiff_const.prodMk ((contDiff_fst.comp contDiff_fst).prodMk
+      (contDiff_const.prodMk contDiff_snd))
+  have hMaps : MapsTo Q ((univ : Set P) ×ˢ (univ : Set X))
+      {p : ℝ × X × ℝ × X | 0 < p.1 ∧ p.1 < p.2.2.1 ∧ p.2.2.1 ≤ T} :=
+    fun _ _ => ⟨hs, hst, ht⟩
+  have hUL : ContDiffOn ℝ 2 (fun p : P × X => U p.1 (torusProj p.2))
+      ((univ : Set P) ×ˢ univ) := by
+    have hk := (hq.1.of_le (by simp : (2 : ℕ∞ω) ≤ (⊤ : ℕ∞))).comp hQ.contDiffOn hMaps
+    exact hk.clm_apply (contDiff_snd.comp_contDiffOn contDiff_fst.contDiffOn)
+  let lift (p : X × X) : P × X := ((p.1, g (torusProj p.1)), p.2)
+  have hlift : Continuous lift :=
+    (continuous_fst.prodMk (g.continuous.comp
+      (torusProj_isOpenQuotientMap.continuous.comp continuous_fst))).prodMk continuous_snd
+  have hmem (p : X × X) : lift p ∈ (univ : Set P) ×ˢ (univ : Set X) :=
+    ⟨mem_univ _, mem_univ _⟩
+  have hquot := torusProj_isOpenQuotientMap.prodMap torusProj_isOpenQuotientMap
+  have hUᵢ (i : Fin 2) : ContDiffOn ℝ 2 (fun p : P × X => U p.1 (torusProj p.2) i)
+      ((univ : Set P) ×ˢ univ) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => E) i).contDiff.comp_contDiffOn hUL
+  have hDᵢⱼ (i j : Fin 2) : ContDiffOn ℝ 1
+      (fun p : P × X => covD act (B t) j (fun z => U p.1 z i) (torusProj p.2))
+      ((univ : Set P) ×ˢ univ) :=
+    contDiffOn_covD_torusParameter act (B t) isOpen_univ (u := fun p z => U p z i) hB
+      (by simpa only [one_add_one_eq_two] using hUᵢ i) j
+  refine ⟨?_, fun y => ?_, fun i j => ?_, fun i j k => ?_⟩
+  · exact hquot.continuous_comp_iff.mp (hUL.continuousOn.comp_continuous hlift hmem)
+  · obtain ⟨η, rfl⟩ := torusProj_surjective y
+    have h := contDiffOn_univ.mp (show ContDiffOn ℝ 2
+      (fun p : P × X => U p.1 (torusProj p.2)) univ by simpa only [univ_prod_univ] using hUL)
+    exact h.comp (contDiff_const.prodMk contDiff_id :
+      ContDiff ℝ 2 (fun z : X => (((η, g (torusProj η)) : P), z)))
+  · exact hquot.continuous_comp_iff.mp ((hDᵢⱼ i j).continuousOn.comp_continuous hlift hmem)
+  · have hH := contDiffOn_covD_torusParameter act (B t) isOpen_univ (m := 0)
+      (u := fun p => covD act (B t) j (fun z => U p z i)) (hB.of_le (by simp))
+      (by simpa only [zero_add] using hDᵢⱼ i j) k
+    exact hquot.continuous_comp_iff.mp (hH.continuousOn.comp_continuous hlift hmem)
+
+/-- The Hessian of the actual curvature heat propagation is the Hessian kernel
+integral with the propagation's own positive-time restart data. -/
+theorem IsCovHeatPropagationCurv.covariantHessian_eq_kernelIntegral_of_pos
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {u₀ : TestDual (OneFormVal 𝔤)} {v : ℝ → Torus2 → OneFormVal 𝔤}
+    (hv : IsCovHeatPropagationCurv S S.bracket κ T B u₀ v)
+    {s t : ℝ} (hs : 0 < s) (hst : s < t) (ht : t ≤ T)
+    (g : C(Torus2, OneFormVal 𝔤)) (hg : (g : Torus2 → OneFormVal 𝔤) = v s) (x : Torus2) :
+    covariantHessianOneForm S.bracket (B t) (v t) x =
+      covariantCurvatureHeatHessianIntegral S.bracket (B t) q s t g x := by
+  have hBt : ContDiff ℝ 1 (B t ∘ torusProj) :=
+    (contDiff_torusLift_slice hB.1 ⟨hs.trans hst, ht⟩).of_le (by simp)
+  obtain ⟨hF, hF₂, hG, hH⟩ := curvatureKernel_contDiff_and_jets_torusPair S S.bracket
+    hs hst ht hBt hq g
+  have heq : v t = fun z => ∫ y, q s y t z (g y) := by
+    rw [hg]
+    exact funext (IsCovHeatPropagationCurv.eq_kernelIntegral_of_pos hB hq hv hs hst ht)
+  rw [heq]
+  exact covariantHessianOneForm_integral_of_continuous_torusPair S.bracket (B t) hBt
+    (F := fun y z => q s y t z (g y)) hF hF₂ hG hH x
+
+/-- The value term of the first-order covariant Hölder norm controls the
+actual positive-time data used to restart the propagator. -/
+theorem weighted_norm_restartData_le_covHolderNormOf
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {v : ℝ → Torus2 → OneFormVal 𝔤} {s : ℝ} (hκ : 0 ≤ κ)
+    (hs : s ∈ Ioc 0 T) (hs₁ : s ≤ 1) (g : C(Torus2, OneFormVal 𝔤))
+    (hg : (g : Torus2 → OneFormVal 𝔤) = v s)
+    (hfin : covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v ≠ ⊤) :
+    s ^ (κ / 2) * ‖g‖ ≤
+      (covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v).toReal := by
+  let K := covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v
+  have hW := Real.rpow_nonneg hs.1.le (κ / 2)
+  have hpoint : ENNReal.ofReal (s ^ (κ / 2)) * ‖g‖ₑ ≤ K := by
+    unfold K covHolderNormOf
+    refine le_sup_of_le_left ?_
+    refine le_iSup_of_le s (le_iSup_of_le hs ?_)
+    rw [neg_neg, min_eq_left (Real.rpow_le_one hs.1.le hs₁ (by positivity))]
+    rw [ContinuousMap.enorm_eq_iSup_enorm, hg]
+  rw [← ofReal_norm, ← ENNReal.ofReal_mul hW] at hpoint
+  exact (ENNReal.toReal_ofReal (mul_nonneg hW (norm_nonneg _))).symm.trans_le
+    (ENNReal.toReal_mono hfin hpoint)
+
+/-- Half-time restart yields the weighted Hessian bound for the actual
+covariant heat propagation from its first-order covariant Hölder norm. -/
+theorem exists_weighted_covariantHessian_isCovHeatPropagationCurv_le :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {κ T : ℝ}
+      {B : ℝ → Torus2 → OneFormVal 𝔤}, 0 ≤ κ → IsYMFlowOn S (Ioc 0 T) B →
+      ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+        IsCovHeatKernelCurv S S.bracket T B q →
+      ∀ {u₀ : TestDual (OneFormVal 𝔤)} {v : ℝ → Torus2 → OneFormVal 𝔤},
+        IsCovHeatPropagationCurv S S.bracket κ T B u₀ v →
+        covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v ≠ ⊤ →
+      ∀ {t : ℝ}, t ∈ Ioc 0 T → t ≤ 1 → ∀ x : Torus2,
+        t ^ (1 + κ / 2) * ‖covariantHessianOneForm S.bracket (B t) (v t) x‖ ≤
+          C * (2 : ℝ) ^ (κ / 2) * curvatureHeatHessianFactor S S.bracket B (t / 2) t *
+            (covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v).toReal := by
+  obtain ⟨C, hC, hbound⟩ :=
+    exists_norm_covariantCurvatureHeatHessianIntegral_le (n := n) (𝔤 := 𝔤) (V := V) (E := 𝔤)
+  refine ⟨2 * C, by positivity, ?_⟩
+  intro S κ T B hκ hB q hq u₀ v hv hfin t ht ht₁ x
+  let s := t / 2
+  have hs : 0 < s := half_pos ht.1
+  have hst : s < t := by dsimp only [s]; linarith only [ht.1]
+  have hsT : s ∈ Ioc 0 T := ⟨hs, hst.le.trans ht.2⟩
+  have hs₁ := hst.le.trans ht₁
+  let g : C(Torus2, OneFormVal 𝔤) :=
+    ⟨v s, continuous_of_continuous_comp_torusProj (contDiff_torusLift_slice hv.1.1 hsT).continuous⟩
+  have hLag : t - s ≤ 1 := (sub_le_self t hs.le).trans ht₁
+  have hH := hbound S S.bracket S.bracket_act S.inner_bracket_left hB hq hs hst ht.2 hLag g x
+  have hEq := IsCovHeatPropagationCurv.covariantHessian_eq_kernelIntegral_of_pos
+    hB hq hv hs hst ht.2 g rfl x
+  have hData := weighted_norm_restartData_le_covHolderNormOf (S := S) (B := B)
+    hκ hsT hs₁ g rfl hfin
+  let M := curvatureHeatHessianFactor S S.bracket B s t
+  have hM : 0 ≤ M := mul_nonneg (Real.exp_nonneg _)
+    (add_nonneg zero_le_one
+      (Proofs.exists_terminal_window_curvatureHessian_rate_le S S.bracket hB hs hst ht.2).1)
+  have htPow : t ^ (1 + κ / 2) = t * t ^ (κ / 2) := by
+    rw [Real.rpow_add ht.1, Real.rpow_one]
+  have hSplit : t ^ (κ / 2) = (2 : ℝ) ^ (κ / 2) * s ^ (κ / 2) := by
+    rw [← Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) hs.le]
+    congr 1
+    dsimp only [s]
+    ring
+  have htLag : t - s = t / 2 := by dsimp only [s]; ring
+  rw [hEq]
+  calc
+    _ ≤ t ^ (1 + κ / 2) * (C * M * ‖g‖ / (t - s)) :=
+      mul_le_mul_of_nonneg_left hH (Real.rpow_nonneg ht.1.le _)
+    _ = 2 * C * (2 : ℝ) ^ (κ / 2) * M * (s ^ (κ / 2) * ‖g‖) := by
+      rw [htPow, hSplit, htLag]
+      field_simp [ne_of_gt ht.1]
+    _ ≤ _ := mul_le_mul_of_nonneg_left hData (by positivity)
+
+/-- The actual curvature heat propagation has a weighted first-jet bound from
+its own positive-time value bound. -/
+theorem exists_weighted_covariantGradient_isCovHeatPropagationCurv_le :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {κ T : ℝ}
+      {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 T) B →
+      ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+        IsCovHeatKernelCurv S S.bracket T B q →
+      ∀ {u₀ : TestDual (OneFormVal 𝔤)} {v : ℝ → Torus2 → OneFormVal 𝔤},
+        IsCovHeatPropagationCurv S S.bracket κ T B u₀ v →
+      ∃ A : ℝ, 0 ≤ A ∧
+        (∀ t ∈ Ioc 0 T, ∀ x, t ^ (κ / 2) * ‖v t x‖ ≤ A) ∧
+        ∀ t ∈ Ioc 0 T, t ≤ 1 → ∀ x : Torus2,
+          t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B t) (v t) x‖ ≤
+            C * (2 : ℝ) ^ (κ / 2) * curvatureHeatGradientFactor S S.bracket B (t / 2) t * A := by
+  obtain ⟨C, hC, hbound⟩ :=
+    exists_norm_covariantCurvatureHeatGradientIntegral_le (n := n) (𝔨 := 𝔤) (V := V) (E := 𝔤)
+  refine ⟨Real.sqrt 2 * C, mul_pos (Real.sqrt_pos.2 (by norm_num)) hC, ?_⟩
+  intro S κ T B hB q hq u₀ v hv
+  obtain ⟨M, hM⟩ := hv.2.2
+  let A := max M 0
+  have hA : 0 ≤ A := le_max_right _ _
+  have hVal (r : ℝ) (hr : r ∈ Ioc 0 T) (x : Torus2) : r ^ (κ / 2) * ‖v r x‖ ≤ A :=
+    (hM r hr x).trans (le_max_left _ _)
+  refine ⟨A, hA, hVal, fun t ht ht₁ x => ?_⟩
+  let s := t / 2
+  have hs : 0 < s := half_pos ht.1
+  have hst : s < t := by dsimp only [s]; linarith only [ht.1]
+  have hsT : s ∈ Ioc 0 T := ⟨hs, hst.le.trans ht.2⟩
+  let g : C(Torus2, OneFormVal 𝔤) :=
+    ⟨v s, continuous_of_continuous_comp_torusProj (contDiff_torusLift_slice hv.1.1 hsT).continuous⟩
+  have hpow : 0 < s ^ (κ / 2) := Real.rpow_pos_of_pos hs _
+  have hgn : ‖g‖ ≤ A / s ^ (κ / 2) := by
+    apply (ContinuousMap.norm_le g (div_nonneg hA hpow.le)).2
+    intro x
+    change ‖v s x‖ ≤ A / s ^ (κ / 2)
+    rw [le_div_iff₀ hpow, mul_comm]
+    exact hVal s hsT x
+  have hData : s ^ (κ / 2) * ‖g‖ ≤ A := by
+    rw [mul_comm]
+    exact (le_div_iff₀ hpow).1 hgn
+  obtain ⟨J, hJ, hJ'⟩ := exists_covariantCurvatureHeatJet S S.bracket hq hs hst ht.2 g
+  have hRestart : v t = J.1.1 := funext fun x =>
+    (hv.eq_kernelIntegral_of_pos hB hq hs hst ht.2 x).trans (hJ x).symm
+  have hLag : t - s ≤ 1 := (sub_le_self t hs.le).trans ht₁
+  have hH := hbound S S.bracket S.bracket_act S.inner_bracket_left hB hq hs hst ht.2 hLag g x
+  let Γ := curvatureHeatGradientFactor S S.bracket B s t
+  have hΓ : 0 ≤ Γ := by
+    have h : 0 ≤ weightedCurvatureGradient01L1 S S.bracket B s t := by
+      apply intervalIntegral.integral_nonneg hst.le
+      intro r _
+      exact mul_nonneg (Real.sqrt_nonneg _)
+        (mul_nonneg (by positivity) (Real.iSup_nonneg fun _ => norm_nonneg _))
+    exact mul_nonneg (Real.exp_nonneg _) (add_nonneg zero_le_one h)
+  have htPow : t ^ ((1 + κ) / 2) = t ^ (κ / 2) * Real.sqrt t := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add ht.1]
+    congr 1
+    ring
+  have htLag : t - s = s := by dsimp only [s]; ring
+  have hSplit : t ^ (κ / 2) = (2 : ℝ) ^ (κ / 2) * s ^ (κ / 2) := by
+    rw [← Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) hs.le]
+    congr 1
+    dsimp only [s]
+    ring
+  have hSqrt : Real.sqrt t = Real.sqrt 2 * Real.sqrt s := by
+    rw [← Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]
+    congr 1
+    dsimp only [s]
+    ring
+  rw [hRestart, hJ' x]
+  calc
+    _ ≤ t ^ ((1 + κ) / 2) * (C * Γ * ‖g‖ / Real.sqrt (t - s)) :=
+      mul_le_mul_of_nonneg_left hH (Real.rpow_nonneg ht.1.le _)
+    _ = Real.sqrt 2 * C * (2 : ℝ) ^ (κ / 2) * Γ * (s ^ (κ / 2) * ‖g‖) := by
+      rw [htPow, htLag, hSplit, hSqrt]
+      field_simp [(Real.sqrt_pos.2 hs).ne']
+    _ ≤ _ := mul_le_mul_of_nonneg_left hData (by positivity)
+
 end CovariantHessian
+
+theorem covHolderNormOf_congr_Ioc {E : Type*} [NormedAddCommGroup E]
+    (D : ℝ → Fin 2 → (Torus2 → E) → Torus2 → E) (α T : ℝ)
+    {v v' : ℝ → Torus2 → E} (h : ∀ t ∈ Set.Ioc (0 : ℝ) T, v t = v' t) :
+    covHolderNormOf D α T v = covHolderNormOf D α T v' := by
+  unfold covHolderNormOf
+  congr 1
+  · refine iSup_congr fun s => iSup_congr fun hs => ?_
+    rw [h s hs]
+  · refine iSup_congr fun s => iSup_congr fun hs => ?_
+    rw [h s hs]
+/-- On the uniqueness class, the frozen norm equals the weighted norm of the selected
+curvature heat propagation. -/
+theorem covHolderNormCurv_eq_covHolderNormOf_of_isCovHeatPropagationCurv
+    (S : YMHSetting n 𝔤 V) {κ α T : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {u₀ : TestDual (OneFormVal 𝔤)} (hκ : 0 < κ)
+    (hκ' : κ < 1 / 2) (hT : 0 < T) (hB : IsYMFlowOn S (Set.Ioc 0 T) B)
+    (hBcont : ∃ A : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn (-κ) (Set.Icc 0 T) A ∧
+      ∀ t ∈ Set.Ioc 0 T, IsRepresentedBy (A t) (B t))
+    (hF : ∃ C : ℝ, ∀ t ∈ Set.Ioc 0 T, ∀ x : Torus2,
+      t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B t) x) ≤ C)
+    (hDF : ∃ C : ℝ, ∀ t ∈ Set.Ioc 0 T, ∀ x : Torus2,
+      t ^ ((2 + κ) / 2) * ‖covDivCurvature S (B t) x‖ ≤ C)
+    (hu₀ : u₀ ∈ negHolderSpace (-κ))
+    {v : ℝ → Torus2 → OneFormVal 𝔤}
+    (hv : IsCovHeatPropagationCurv S S.bracket κ T B u₀ v) :
+    covHolderNormCurv S S.bracket κ α T B u₀ =
+      covHolderNormOf (fun s i => covDOneForm S.bracket (B s) i) α T v := by
+  obtain ⟨_, huniq⟩ :=
+    existsUnique_isCovHeatPropagationCurv S hκ hκ' hT hB hBcont hF hDF hu₀
+  unfold covHolderNormCurv
+  refine le_antisymm (iInf_le_of_le v (iInf_le_of_le hv le_rfl)) ?_
+  refine le_iInf fun u => le_iInf fun hu => ?_
+  exact (covHolderNormOf_congr_Ioc _ α T (huniq v u hv hu)).le
 
 end YangMillsGlobal
 
