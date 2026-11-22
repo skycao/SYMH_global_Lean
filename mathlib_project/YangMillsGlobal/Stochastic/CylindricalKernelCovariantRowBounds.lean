@@ -6,6 +6,7 @@ public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Renorm.MollifierClass
 public import YangMillsGlobal.Frozen.Renorm.RhoEps
 
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.TangentCone.Real
 
@@ -235,6 +236,89 @@ theorem exists_regularizedCovariantHeatKernel_bounds
         push_cast
         rw [mul_assoc]
         exact mul_le_mul_of_nonneg_left hdist D.coe_nonneg
+
+/-- The actual derivative of the time regulator at the given length scale. -/
+theorem deriv_rhoEps_eq_sq_inv_mul_deriv {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (ε t : ℝ) :
+    deriv (rhoEps ρ ε) t = (ε ^ 2)⁻¹ * deriv ρ ((ε ^ 2)⁻¹ * t) := by
+  let a := (ε ^ 2)⁻¹
+  have hInner : HasDerivAt (fun s : ℝ => a * s) a t := by
+    simpa only [id_eq, mul_one] using (hasDerivAt_id t).const_mul a
+  have hOuter : HasDerivAt ρ (deriv ρ (a * t)) (a * t) :=
+    (hρ.1.differentiable (by simp) (a * t)).hasDerivAt
+  have h := hOuter.comp t hInner
+  have hf : (ρ ∘ fun s : ℝ => a * s) = rhoEps ρ ε := by
+    funext s
+    simp only [Function.comp_apply, rhoEps, a, zpow_neg]
+    rfl
+  rw [hf] at h
+  exact h.deriv.trans (mul_comm _ _)
+
+/-- Smoothness of the regulator derivative in both its positive cutoff scale and
+the time variable. -/
+theorem contDiffOn_deriv_rhoEps_joint {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × ℝ => deriv (rhoEps ρ p.1) p.2)
+      (Ioi (0 : ℝ) ×ˢ (univ : Set ℝ)) := by
+  let A := Ioi (0 : ℝ) ×ˢ (univ : Set ℝ)
+  let a (p : ℝ × ℝ) : ℝ := (p.1 ^ 2)⁻¹
+  have ha : ContDiffOn ℝ (⊤ : ℕ∞) a A :=
+    (contDiff_fst.pow 2).contDiffOn.inv fun p hp => pow_ne_zero 2 (ne_of_gt hp.1)
+  have hd : ContDiff ℝ (⊤ : ℕ∞) (deriv ρ) := (contDiff_infty_iff_deriv.1 hρ.1).2
+  refine (ha.mul (hd.comp_contDiffOn (ha.mul contDiff_snd.contDiffOn))).congr ?_
+  intro p _
+  exact deriv_rhoEps_eq_sq_inv_mul_deriv hρ p.1 p.2
+
+/-- The actual scalar regulator derivative is jointly Lipschitz on each
+compact parameter rectangle with a positive lower cutoff scale. -/
+theorem exists_lipschitzOnWith_deriv_rhoEps_joint {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {ε₀ ε₁ a b : ℝ} (hε₀ : 0 < ε₀) :
+    ∃ L : ℝ≥0, LipschitzOnWith L (fun p : ℝ × ℝ => deriv (rhoEps ρ p.1) p.2)
+      (Icc ε₀ ε₁ ×ˢ Icc a b) := by
+  have hsub : Icc ε₀ ε₁ ×ˢ Icc a b ⊆ Ioi (0 : ℝ) ×ˢ (univ : Set ℝ) :=
+    fun p hp => ⟨hε₀.trans_le hp.1.1, mem_univ _⟩
+  exact ((contDiffOn_deriv_rhoEps_joint hρ).mono hsub).exists_lipschitzOnWith (by simp)
+    ((convex_Icc _ _).prod (convex_Icc _ _)) (isCompact_Icc.prod isCompact_Icc)
+
+/-- Varying the cutoff scale on a compact positive interval gives a uniform
+operator-norm Lipschitz estimate on each compact positive-gap kernel slab. -/
+theorem exists_regularizedCovariantHeatKernel_scale_lipschitz
+    {L : ℝ → (Torus2 → Y) → Torus2 → Y} {T r₀ δ ε₀ ε₁ : ℝ}
+    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsFundamentalSolOn L T K)
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hr₀ : 0 < r₀) (hrT : r₀ ≤ T) (hδ : 0 < δ) (hε₀ : 0 < ε₀) :
+    ∃ C : ℝ≥0, ∀ ε ∈ Icc ε₀ ε₁, ∀ ε' ∈ Icc ε₀ ε₁,
+      ∀ b ∈ Icc r₀ T, ∀ r ∈ Icc r₀ T, δ ≤ b - r →
+      ∀ x : Fin 2 → ℝ, (∀ j, x j ∈ Icc 0 (2 * Real.pi)) → ∀ y : Torus2,
+        ‖regularizedCovariantHeatKernel K ρ ε b (torusProj x) r y -
+          regularizedCovariantHeatKernel K ρ ε' b (torusProj x) r y‖ ≤
+          (C : ℝ) * |ε - ε'| := by
+  obtain ⟨A, hA⟩ :=
+    exists_lipschitzOnWith_deriv_rhoEps_joint (ε₁ := ε₁) (a := δ) (b := T) hρ hε₀
+  let F (z : KernelLift) : Y →L[ℝ] Y :=
+    K z.1 (torusProj z.2.1) z.2.2.1 (torusProj z.2.2.2)
+  have hF : ContDiffOn ℝ (⊤ : ℕ∞) F (kernelDomain T) :=
+    hK.1.mono (fun _ hz => mem_kernelDomain.1 hz)
+  obtain ⟨B, hB⟩ := (isCompact_kernelSlab r₀ δ T).exists_bound_of_continuousOn
+    (hF.continuousOn.mono (kernelSlab_subset_domain hr₀ hδ))
+  refine ⟨A * B.toNNReal, fun ε hε ε' hε' b hb r hr hgap x hx y => ?_⟩
+  have hcell : x ∈ torusCell := ⟨fun j => (hx j).1, fun j => (hx j).2⟩
+  have hmem : ((r, covariantCellLift y, b, x) : KernelLift) ∈ kernelSlab r₀ δ T :=
+    ⟨⟨hr, covariantCellLift_mem y, hb, hcell⟩, hgap⟩
+  have hnorm : ‖K r y b (torusProj x)‖ ≤ (B.toNNReal : ℝ) := by
+    simpa only [F, torusProj_covariantCellLift] using
+      (hB _ hmem).trans (Real.le_coe_toNNReal B)
+  have hlag : b - r ∈ Icc δ T := ⟨hgap, by linarith [hb.2, hr.1]⟩
+  have hscale : |deriv (rhoEps ρ ε) (b - r) - deriv (rhoEps ρ ε') (b - r)| ≤
+      (A : ℝ) * |ε - ε'| := by
+    have h := hA.dist_le_mul (ε, b - r) ⟨hε, hlag⟩ (ε', b - r) ⟨hε', hlag⟩
+    have hmax : max |ε - ε'| 0 = |ε - ε'| := max_eq_left (abs_nonneg (ε - ε'))
+    simpa only [Prod.dist_eq, dist_self, Real.dist_eq, hmax] using h
+  rw [regularizedCovariantHeatKernel, regularizedCovariantHeatKernel, ← sub_smul,
+    norm_smul, Real.norm_eq_abs]
+  calc
+    _ ≤ ((A : ℝ) * |ε - ε'|) * (B.toNNReal : ℝ) :=
+      mul_le_mul hscale hnorm (norm_nonneg _) (mul_nonneg A.coe_nonneg (abs_nonneg _))
+    _ = _ := by push_cast; ring
 
 /-- The deterministic (L^2) row pairs noise with the adjoint of the
 actual regularized operator applied to the output basis vector. -/
