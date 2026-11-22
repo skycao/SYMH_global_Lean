@@ -403,16 +403,14 @@ the actual covariant background DeTurck force. -/
     (Real.sqrt (∫ s in 0..t, W j s ^ 2) +
       ⨆ v : Icc (0 : ℝ) t, ∫ s in 0..(v : ℝ), ((v : ℝ) - s) ^ (-(1 / 2 : ℝ)) * W j s)
 
-/-- All five time-integral contributions to the order-two force norm for
-the actual background DeTurck force. The two inverse-root integrals are
-bounded uniformly over all upper limits in the initial slab. -/
-theorem exists_backgroundDeturckForceTimeBounds (S : YMHSetting n 𝔤 V)
+/-- All five time-integral contributions to the actual order-two DeTurck force norm.
+Spatially C² slices and continuity of the two force sup norms suffice. -/
+theorem exists_backgroundDeturckForceTimeBounds_of_spatialRegularity (S : YMHSetting n 𝔤 V)
     {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {T M : ℝ}, 0 ≤ M → ∀ {B u : ℝ → Torus2 → OneFormVal 𝔤},
-      (∀ a ∈ Ioo 0 T, ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) =>
-        B p.1 (torusProj p.2)) (Icc a T ×ˢ univ)) →
-      (∀ a ∈ Ioo 0 T, ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) =>
-        u p.1 (torusProj p.2)) (Icc a T ×ˢ univ)) →
+      (∀ s ∈ Ioc 0 T, ContDiff ℝ 2 (B s ∘ torusProj)) →
+      (∀ s ∈ Ioc 0 T, ContDiff ℝ 2 (u s ∘ torusProj)) →
+      (∀ j : Fin 2, ContinuousOn (backgroundDeturckForceSpatialNorm S B u j) (Ioc 0 T)) →
       (∀ s ∈ Ioc 0 T, ∀ x, ‖u s x‖ ≤ M * s ^ (-(κ / 2))) →
       (∀ s ∈ Ioc 0 T, ∀ i j x,
         ‖covD S.bracket (B s) i (fun y => u s y j) x‖ ≤ M * s ^ (-((1 + κ) / 2))) →
@@ -442,7 +440,7 @@ theorem exists_backgroundDeturckForceTimeBounds (S : YMHSetting n 𝔤 V)
   let K := K₀ + K₂ + Kβ
   have hK : 0 ≤ K := by dsimp only [K]; positivity
   refine ⟨D * K, mul_nonneg hD hK, ?_⟩
-  intro T M hM B u hB hu hu₀ hu₁ hu₂ t ht
+  intro T M hM B u hB hu hFc hu₀ hu₁ hu₂ t ht
   let R (s : ℝ) := M ^ 2 * s ^ (1 / 2 - κ) + M ^ 3 * s ^ (1 - 3 * κ / 2)
   let A := D * M ^ 2
   let C := D * M ^ 3
@@ -459,8 +457,6 @@ theorem exists_backgroundDeturckForceTimeBounds (S : YMHSetting n 𝔤 V)
       _ = _ := by ring
   let F := backgroundDeturckForceSpatialNorm S B u
   let W := backgroundDeturckForceTimeWeight S B u
-  have hFc (j : Fin 2) : ContinuousOn (F j) (Ioc 0 T) :=
-    continuousOn_backgroundDeturckForceSpatialNorm S hB hu j
   have hF₀ (j : Fin 2) (s : ℝ) : 0 ≤ F j s :=
     backgroundDeturckForceSpatialNorm_nonneg S B u j s
   have hWc (j : Fin 2) : ContinuousOn (W j) (Ioc 0 T) :=
@@ -470,10 +466,7 @@ theorem exists_backgroundDeturckForceTimeBounds (S : YMHSetting n 𝔤 V)
   have hFs (j : Fin 2) (s : ℝ) (hs : s ∈ Ioc 0 T) :
       F j s ≤ D * (M ^ 2 * s ^ (-(κ + (((j : ℕ) : ℝ) + 1) / 2)) +
           M ^ 3 * s ^ (-(3 * κ + ((j : ℕ) : ℝ)) / 2)) := by
-    have ha : s / 2 ∈ Ioo 0 T := ⟨half_pos hs.1, (half_lt_self hs.1).trans_le hs.2⟩
-    have hsa : s ∈ Icc (s / 2) T := ⟨(half_lt_self hs.1).le, hs.2⟩
-    exact hSpatial hM hs.1 (contDiff_torusLift_slice (hB _ ha) hsa)
-      (contDiff_torusLift_slice (hu _ ha) hsa) (hu₀ s hs) (hu₁ s hs) (hu₂ s hs) j
+    exact hSpatial hM hs.1 (hB s hs) (hu s hs) (hu₀ s hs) (hu₁ s hs) (hu₂ s hs) j
   have hRaw (s : ℝ) (hs : s ∈ Ioc 0 T) :
       F 0 s ≤ A * s ^ (-(κ + 1 / 2)) + C * s ^ (-(3 * κ / 2)) := by
     apply (hFs 0 s hs).trans_eq
@@ -556,6 +549,44 @@ theorem exists_backgroundDeturckForceTimeBounds (S : YMHSetting n 𝔤 V)
       dsimp only [R]
       ring
     _ = _ := by rw [hP, hQ]
+
+/-- The five force time integrals when the background and perturbation are jointly C²
+on the positive slabs. -/
+theorem exists_backgroundDeturckForceTimeBounds (S : YMHSetting n 𝔤 V)
+    {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {T M : ℝ}, 0 ≤ M → ∀ {B u : ℝ → Torus2 → OneFormVal 𝔤},
+      (∀ a ∈ Ioo 0 T, ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) =>
+        B p.1 (torusProj p.2)) (Icc a T ×ˢ univ)) →
+      (∀ a ∈ Ioo 0 T, ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) =>
+        u p.1 (torusProj p.2)) (Icc a T ×ˢ univ)) →
+      (∀ s ∈ Ioc 0 T, ∀ x, ‖u s x‖ ≤ M * s ^ (-(κ / 2))) →
+      (∀ s ∈ Ioc 0 T, ∀ i j x,
+        ‖covD S.bracket (B s) i (fun y => u s y j) x‖ ≤ M * s ^ (-((1 + κ) / 2))) →
+      (∀ s ∈ Ioc 0 T, ∀ l i j x,
+        ‖covD S.bracket (B s) l (covD S.bracket (B s) i (fun y => u s y j)) x‖ ≤
+          M * s ^ (-((2 + κ) / 2))) →
+      ∀ t ∈ Ioc 0 T,
+        let R := C * (M ^ 2 * t ^ (1 / 2 - κ) + M ^ 3 * t ^ (1 - 3 * κ / 2))
+        let F := backgroundDeturckForceSpatialNorm S B u 0
+        let W := backgroundDeturckForceTimeWeight S B u
+        (IntervalIntegrable F volume 0 t ∧ (∫ s in 0..t, F s) ≤ R) ∧
+        (∀ j, IntervalIntegrable (fun s => W j s ^ 2) volume 0 t ∧
+          Real.sqrt (∫ s in 0..t, W j s ^ 2) ≤ R ∧
+          ∀ v ∈ Icc 0 t,
+            IntervalIntegrable (fun s => (v - s) ^ (-(1 / 2 : ℝ)) * W j s) volume 0 v ∧
+            (∫ s in 0..v, (v - s) ^ (-(1 / 2 : ℝ)) * W j s) ≤ R) ∧
+        backgroundDeturckForceN2 S B u t ≤ 5 * R ∧
+        t ^ (κ / 2) * backgroundDeturckForceN2 S B u t ≤
+          5 * C * (M ^ 2 * t ^ ((1 - κ) / 2) + M ^ 3 * t ^ (1 - κ)) := by
+  obtain ⟨C, hC, hTime⟩ := exists_backgroundDeturckForceTimeBounds_of_spatialRegularity S hκ hκ'
+  refine ⟨C, hC, fun {T M} hM {B u} hB hu => ?_⟩
+  have hSlice {v : ℝ → Torus2 → OneFormVal 𝔤}
+      (hv : ∀ a ∈ Ioo 0 T, ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) =>
+        v p.1 (torusProj p.2)) (Icc a T ×ˢ univ)) (s : ℝ) (hs : s ∈ Ioc 0 T) :
+      ContDiff ℝ 2 (v s ∘ torusProj) := by
+    have ha : s / 2 ∈ Ioo 0 T := ⟨half_pos hs.1, (half_lt_self hs.1).trans_le hs.2⟩
+    exact contDiff_torusLift_slice (hv _ ha) ⟨(half_lt_self hs.1).le, hs.2⟩
+  exact hTime hM (hSlice hB) (hSlice hu) (continuousOn_backgroundDeturckForceSpatialNorm S hB hu)
 
 end ForceNorms
 
