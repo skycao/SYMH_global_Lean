@@ -210,8 +210,8 @@ source `G = F_B(t)` in one slot; the curl pairing of L13973 is a sum of two such
 `‖∫_x ⟨G, U(x, ·)⟩‖_{L^p} ≤ √(p + 2) Gr_{[a,t]}(2‖[·,·]‖F_B) (σ − a)^{1/2} ‖∇^k_{B(t)} G‖_{L²}`
 (with `√(p + 2) ≤ √2 p^{1/2}` this is the printed bound; `‖∇^k G‖ ≤ ‖∇_B G‖`). Route:
 `IsCylindricalWiener.eLpNorm_integral_inner_slabField_le` with W5-B; integration by parts per
-component (`integral_inner_covD_eq_neg`, with the column form of `∇^k 𝔮 e_i` from the local copy
-of the private `covDTerminalKernel_apply`), `∫_x ⟨G, ∇^k 𝔮 e_i⟩ = −∫_x ⟨∇^k G, 𝔮 e_i⟩`; the slab
+component (`integral_inner_covD_eq_neg`, with the column form of `∇^k 𝔮 e_i` from
+`Proofs.covDTerminalKernel_apply`), `∫_x ⟨G, ∇^k 𝔮 e_i⟩ = −∫_x ⟨∇^k G, 𝔮 e_i⟩`; the slab
 translation `measurePreserving_sub_fst_restrict_slab`; and
 `setIntegral_sum_sq_integral_inner_isCovHeatKernelCurv_le` for `B(a + ·)` on `[0, 2]`, window
 `(0, σ − a]`, `ψ = ∇^k G` (exponent by `intervalIntegral.integral_comp_add_left`). -/

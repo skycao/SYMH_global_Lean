@@ -9,6 +9,7 @@ import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import YangMillsGlobal.Heat.CurvatureKernelBounds
 import YangMillsGlobal.Heat.KernelComposition
+import YangMillsGlobal.Heat.MixedFirstKernelGradients
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 
@@ -441,16 +442,6 @@ theorem terminalGradientKernel_shift_eq_integral_comp (S : YMHSetting n 𝔤 V) 
     funext (isCovHeatKernelCurv_shift_eq_integral_comp S hB hq hmt ht s hs (torusProj η))]
   exact shiftedField_covDTerminalKernel_comp_integral hA hQ _ k x
 
-private theorem shiftedField_covDTerminalKernel_apply
-    {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
-    (C : Torus2 → W →L[ℝ] W) {K : Torus2 → W →L[ℝ] W}
-    (hK : ContDiff ℝ 1 (K ∘ torusProj)) (j : Fin 2) (x : Torus2) (w : W) :
-    covDTerminalKernel C j K x w =
-      torusPartial j (fun z => K z w) x + C x (K x w) := by
-  rw [covDTerminalKernel, add_apply, ContinuousLinearMap.comp_apply]
-  exact congrArg (· + C x (K x w))
-    (shiftedField_torusPartial_clm_comp (ContinuousLinearMap.apply ℝ W w) hK j x).symm
-
 private theorem shiftedField_oneFormKernelConnection_apply (S : YMHSetting n 𝔤 V)
     (A : Torus2 → OneFormVal 𝔤) (k : Fin 2) (x : Torus2) (v : OneFormVal 𝔤) (i : Fin 2) :
     oneFormKernelConnection S.bracket A k x v i = S.bracket (A x k) (v i) := by
@@ -468,7 +459,7 @@ the direct curl/div kernel `K` of `ShiftedLinearField` with `A = B(t)`, for `a <
 component `1` (minus the codifferential), with `∇^k 𝔮 = ∇^k q(s − a, y; t − a, x)`. Unfold
 `covariantCurl`, `covCodiff`, `covD`, `curvatureTerminalGradientKernel`, `covDTerminalKernel`
 and `oneFormKernelConnection` (diagonal action), with `torusPartial` of the CLM-valued column
-applied to `v` (local copy of the private `covDTerminalKernel_apply`) and `a + (t − a) = t`. -/
+applied to `v` (`Proofs.covDTerminalKernel_apply`) and `a + (t − a) = t`. -/
 theorem curlDivKernel_shift_eq_terminalGradientKernel (S : YMHSetting n 𝔤 V) {a : ℝ}
     {B : ℝ → Torus2 → OneFormVal 𝔤}
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
@@ -500,7 +491,7 @@ theorem curlDivKernel_shift_eq_terminalGradientKernel (S : YMHSetting n 𝔤 V) 
         covD S.bracket (B t) k (fun z => Q z v i) x := by
     change covDTerminalKernel (oneFormKernelConnection S.bracket (B (a + (t - a))) k)
       k Q x v i = _
-    rw [show a + (t - a) = t by ring, shiftedField_covDTerminalKernel_apply _ hQ]
+    rw [show a + (t - a) = t by ring, Proofs.covDTerminalKernel_apply _ hQ]
     change torusPartial k (fun z => Q z v) x i +
       oneFormKernelConnection S.bracket (B t) k x (Q x v) i = _
     rw [shiftedField_oneFormKernelConnection_apply S]

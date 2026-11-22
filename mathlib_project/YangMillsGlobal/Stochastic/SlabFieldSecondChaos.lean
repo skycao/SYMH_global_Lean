@@ -28,20 +28,6 @@ variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDim
   {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W : Ω → ℝ → TestDual Y}
   [IsProbabilityMeasure P]
 
-private theorem inner_centeredPairLp_slabField
-    (hW : IsCylindricalWiener 𝓕 P W) (a b c d : cylindricalIntervalClosure Y) :
-    inner ℝ (hW.centeredPairLp a b) (hW.centeredPairLp c d) =
-      inner ℝ a c * inner ℝ b d + inner ℝ a d * inner ℝ b c := by
-  rw [L2.inner_def]
-  calc
-    _ = ∫ ω, (hW.cylindricalIntegration a ω * hW.cylindricalIntegration b ω - inner ℝ a b) *
-        (hW.cylindricalIntegration c ω * hW.cylindricalIntegration d ω - inner ℝ c d) ∂P := by
-      apply integral_congr_ae
-      filter_upwards [hW.ae_centeredPairLp a b, hW.ae_centeredPairLp c d] with ω ha hc
-      change inner ℝ (hW.centeredPairLp a b ω) (hW.centeredPairLp c d ω) = _
-      rw [ha, hc, RCLike.inner_apply, conj_trivial, mul_comm]
-    _ = _ := hW.integral_centeredPair_mul_centeredPair_cylindricalIntegration ![a, b, c, d]
-
 private theorem integrable_of_uniform_bound_slabField
     {A E : Type*} [MeasurableSpace A] [NormedAddCommGroup E]
     {μ : Measure A} [IsFiniteMeasure μ] {f : A → E} (hf : AEStronglyMeasurable f μ)
@@ -456,7 +442,7 @@ private theorem inner_centered_slabField_rows_eq_kernel
   rw [show (∫ z, B z * A z ∂μ.prod μ) = _ from hL, show (∫ z, B z * _ ∂μ.prod μ) = _ from hT]
   rw [sum_inner]
   simp_rw [inner_sum, real_inner_smul_left, real_inner_smul_right,
-    inner_centeredPairLp_slabField, h11, h12, h21, h22, mul_add, Finset.sum_add_distrib]
+    inner_centeredPairLp_eq, h11, h12, h21, h22, mul_add, Finset.sum_add_distrib]
 
 private theorem norm_sq_integral_centered_slabField
     (hW : IsCylindricalWiener 𝓕 P W)
@@ -668,8 +654,8 @@ lemma; `continuous_centeredPairLp_of_continuous`); integrate in `x` in `L²(P)`
 `U₁, U₂`), membership by `IsCylindricalWiener.integral_mem_secondChaos` and
 `centeredPairLp_mem_secondChaos`; no double Wiener–Itô integral is needed. The norm, by the
 scalar double-integral route (no `Y`-valued ω-Fubini): `integral_inner` twice, then
-`IsCylindricalWiener.integral_centeredPair_mul_centeredPair_cylindricalIntegration` (local copy of
-the private `inner_centeredPairLp_eq`) gives `‖𝒦‖² + ⟨𝒦, 𝒦ᵀ⟩` after a four-fold scalar Fubini
+`IsCylindricalWiener.integral_centeredPair_mul_centeredPair_cylindricalIntegration` (via
+`inner_centeredPairLp_eq`) gives `‖𝒦‖² + ⟨𝒦, 𝒦ᵀ⟩` after a four-fold scalar Fubini
 (`integral_integral_swap`) over `(x, x', z₁, z₂)`, and Cauchy–Schwarz bounds
 `⟨𝒦, 𝒦ᵀ⟩ ≤ ‖𝒦‖‖𝒦ᵀ‖ = ‖𝒦‖²`. Parseval in `e`. -/
 theorem IsCylindricalWiener.exists_mem_secondChaos_integral_bilinear_slabField

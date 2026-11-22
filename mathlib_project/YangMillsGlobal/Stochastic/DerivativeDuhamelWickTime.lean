@@ -841,7 +841,9 @@ variable {Y Ω : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [Finite
   [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   [IsProbabilityMeasure P] {w : Ω → ℝ → TestDual Y}
 
-private theorem inner_centeredPairLp_eq
+/-- Internal (Isserlis for centered pairs). `E[(I(a)I(b) − ⟨a, b⟩)(I(c)I(d) − ⟨c, d⟩)] =
+⟨a, c⟩⟨b, d⟩ + ⟨a, d⟩⟨b, c⟩`, as an inner product of `centeredPairLp` in `L²(P)`. -/
+theorem inner_centeredPairLp_eq
     (hW : IsCylindricalWiener 𝓕 P w) (a b c d : cylindricalIntervalClosure Y) :
     inner ℝ (hW.centeredPairLp a b) (hW.centeredPairLp c d) =
       inner ℝ a c * inner ℝ b d + inner ℝ a d * inner ℝ b c := by
