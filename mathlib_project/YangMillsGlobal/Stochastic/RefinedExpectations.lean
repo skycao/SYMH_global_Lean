@@ -8,6 +8,7 @@ public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.SYMHEps.CovCodiff
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Heat.MehlerModel
+public import YangMillsGlobal.Stochastic.CylindricalKernelCovariance
 public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 public import YangMillsGlobal.YMFlow.RoughComparison
 
@@ -36,7 +37,7 @@ Internal helpers for #107, covering the energy remark, rotation and the forcing 
 public section
 
 open MeasureTheory Set
-open scoped ContDiff Topology
+open scoped Topology
 
 namespace YangMillsGlobal
 
@@ -580,5 +581,405 @@ theorem exists_norm_sq_integral_isCovHeatKernel_curl_forcing_le :
       mul_le_mul_of_nonneg_right (hbound _ hr hlag) (integral_nonneg fun _ => sq_nonneg _)
     _ ≤ _ := mul_le_mul_of_nonneg_left
       (integral_norm_sq_covHeat_curl_forcing_le S haσ hB hh hu hu₀) (div_nonneg hC.le hr.le)
+
+open Filter ProbabilityTheory
+open scoped ENNReal NNReal InnerProductSpace
+
+private theorem sum_norm_sq_eq_sum_adjoint_norm_sq {Y Z : Type*}
+    [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+    [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (e : OrthonormalBasis ι ℝ Y) (f : OrthonormalBasis κ ℝ Z) (K : Y →L[ℝ] Z) :
+    ∑ i, ‖K (e i)‖ ^ 2 = ∑ j, ‖K.adjoint (f j)‖ ^ 2 := by
+  simp_rw [← f.sum_sq_inner_right (K (e _)), ← ContinuousLinearMap.adjoint_inner_left]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun j _ => e.sum_sq_inner_left (K.adjoint (f j))
+
+/-! ## Gaussian half of `le:curl_square_expectation_smoothB` (L12470–12486), no jump
+→ Stochastic/RefinedExpectations.lean
+
+The shifted field is not defined (Q1: it is the pathwise improper limit `r ↓ 0` of the frozen
+`noisePathIntegral` of the composed kernel; curl/div are the integrals of the differentiated
+kernel). The lemmas take the pathwise limit `L` as a hypothesis-named variable (`hL` says only
+that `L` is that limit) and the kernel `K` with its regularity. -/
+
+section Gaussian
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+  {Ω : Type*} [mΩ : MeasurableSpace Ω]
+  {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W : Ω → ℝ → TestDual Y}
+  [IsProbabilityMeasure P]
+
+/-- Internal (L12480–12483, core covariance step). For a vector integral `I` assembled from
+rows representing `K` on the slab `(r, t]`, every continuous linear `Λ : Y → Z` and every
+orthonormal basis `e` of `Y`, `E‖Λ I‖² = ∫∫_{(r,t] × 𝕋²} Σ_i ‖Λ (K(s, y) e_i)‖²`. Route:
+`‖Λ I‖² = Σ_k ⟨Λ^* f_k, I⟩²` (`f` an orthonormal basis of `Z`), each term by
+`integral_mul_inner_kernelVectorIntegral` (integrable: `memLp_cylindricalVectorIntegral`), then
+`Σ_k ‖K^* Λ^* f_k‖² = Σ_i ‖Λ K e_i‖²` (HS norm of the adjoint). `Λ = id` is
+`integral_sq_norm_kernelVectorIntegral` up to the basis change. -/
+theorem IsCylindricalWiener.integral_sq_norm_clm_kernelVectorIntegral
+    (hW : IsCylindricalWiener 𝓕 P W) (K : ℝ → Torus2 → Y →L[ℝ] Y) (r t : ℝ)
+    (F : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
+    (hF : ∀ i, (F i : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn K i r t)
+    {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    (Λ : Y →L[ℝ] Z) {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ Y) :
+    (∫ ω, ‖Λ (hW.cylindricalVectorIntegral F ω)‖ ^ 2 ∂P) =
+      ∫ z in Prod.fst ⁻¹' Ioc r t, ∑ i, ‖Λ (K z.1 z.2 (e i))‖ ^ 2 := by
+  let f := stdOrthonormalBasis ℝ Z
+  let I := hW.cylindricalVectorIntegral F
+  let u (j : Fin (Module.finrank ℝ Z)) := Λ.adjoint (f j)
+  let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc r t
+  have hD : MeasurableSet D := measurableSet_Ioc.preimage measurable_fst
+  have hcoord (ω : Ω) :
+      ‖Λ (I ω)‖ ^ 2 = ∑ j, (inner ℝ (u j) (I ω)) ^ 2 := by
+    simp only [u, ContinuousLinearMap.adjoint_inner_left]
+    exact (f.sum_sq_inner_right (Λ (I ω))).symm
+  have hI (j : Fin (Module.finrank ℝ Z)) :
+      Integrable (fun ω => (inner ℝ (u j) (I ω)) ^ 2) P :=
+    ((innerSL ℝ (u j)).comp_memLp' (hW.memLp_cylindricalVectorIntegral F)).integrable_sq
+  have hrow (j : Fin (Module.finrank ℝ Z)) :
+      IntegrableOn (fun z : ℝ × Torus2 => ‖(K z.1 z.2).adjoint (u j)‖ ^ 2) D := by
+    let G : Lp Y 2 (volume : Measure (ℝ × Torus2)) :=
+      cylindricalVectorTest F (innerSL ℝ (u j))
+    have hG : Integrable (fun z => ‖G z‖ ^ 2) volume :=
+      (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable G)).1 (Lp.memLp G)
+    refine hG.integrableOn.congr ?_
+    filter_upwards [ae_restrict_mem hD,
+      ae_restrict_of_ae (ae_cylindricalVectorTest_eq_adjoint K r t F (u j) hF)] with z hz hGz
+    rw [show G z = D.indicator (fun p => (K p.1 p.2).adjoint (u j)) z from hGz,
+      indicator_of_mem hz]
+  change (∫ ω, ‖Λ (I ω)‖ ^ 2 ∂P) = ∫ z in D, ∑ i, ‖Λ (K z.1 z.2 (e i))‖ ^ 2
+  simp_rw [hcoord]
+  rw [integral_finsetSum _ (fun j _ => hI j)]
+  calc
+    _ = ∑ j, ∫ z in D, ‖(K z.1 z.2).adjoint (u j)‖ ^ 2 := by
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simpa only [I, D, pow_two, real_inner_self_eq_norm_mul_norm] using
+        hW.integral_mul_inner_kernelVectorIntegral K K r t F F (u j) (u j) hF hF
+    _ = ∫ z in D, ∑ j, ‖(K z.1 z.2).adjoint (u j)‖ ^ 2 :=
+      (integral_finsetSum _ (fun j _ => hrow j)).symm
+    _ = _ := by
+      apply integral_congr_ae
+      exact Eventually.of_forall fun z => by
+        simpa only [ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.comp_apply, u] using
+          (sum_norm_sq_eq_sum_adjoint_norm_sq e f (Λ.comp (K z.1 z.2))).symm
+
+/-- Internal (L12480–12483, proper slab). On a smooth compact slab `[r, t] ⊆ U`, the frozen
+path integral satisfies `E‖Λ ∫_r^t K ξ‖² = ∫∫_{(r,t] × 𝕋²} Σ_i ‖Λ (K(s, y) e_i)‖²`.
+Corollary of `exists_ae_noisePathIntegral_eq_cylindricalVectorIntegral` and
+`IsCylindricalWiener.integral_sq_norm_clm_kernelVectorIntegral` (as
+`integral_sq_norm_noisePathIntegral` is for `Λ = id`). -/
+theorem IsCylindricalWiener.integral_sq_norm_clm_noisePathIntegral
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y}
+    {U : Set ℝ} {r t : ℝ≥0} (hU : IsOpen U) (hrt : r ≤ t) (hS : Icc (r : ℝ) (t : ℝ) ⊆ U)
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2)) (U ×ˢ (univ : Set (Fin 2 → ℝ))))
+    {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    (Λ : Y →L[ℝ] Z) {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ Y) :
+    (∫ ω, ‖Λ (noisePathIntegral (W ω) K r t)‖ ^ 2 ∂P) =
+      ∫ z in Prod.fst ⁻¹' Ioc (r : ℝ) (t : ℝ), ∑ i, ‖Λ (K z.1 z.2 (e i))‖ ^ 2 := by
+  obtain ⟨F, hF, hpath⟩ := hW.exists_ae_noisePathIntegral_eq_cylindricalVectorIntegral hU hrt hS hK
+  exact (integral_congr_ae (hpath.fun_comp (fun y => ‖Λ y‖ ^ 2))).trans
+    (hW.integral_sq_norm_clm_kernelVectorIntegral K r t F hF Λ e)
+
+/-- Internal (L12480–12483, first equality of the duality display; Q1). If the frozen pathwise
+integrals `∫_r^T K ξ` converge a.s. as `r ↓ 0` to `L`, then for every continuous linear map
+`Λ : Y → Z` and every orthonormal basis `e` of `Y`,
+`E‖Λ L‖² = ∫∫_{(0,T] × 𝕋²} Σ_i ‖Λ (K(s, y) e_i)‖²` (a Hilbert–Schmidt norm, independent of `e`).
+Corollary: `ae_eq_initialVector_of_pathwise_tendsto` identifies `L` with the initial-window
+vector integral, then `IsCylindricalWiener.integral_sq_norm_clm_kernelVectorIntegral` with
+rows `(hF j).coeFn_toLp`. `Λ = id` gives the full second moment; `Λ = PiLp.proj` gives one
+component. -/
+theorem IsCylindricalWiener.integral_sq_norm_clm_of_pathwise_tendsto
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {T : ℝ≥0} (hT : 0 < T)
+    (hSmooth : KernelSmoothOnPositiveTails K T)
+    (hF : ∀ j : Fin (Module.finrank ℝ Y), MemLp (cylindricalKernelRowOn K j 0 T) 2 volume)
+    {L : Ω → Y}
+    (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r T)
+      (𝓝[>] (0 : ℝ)) (𝓝 (L ω)))
+    {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    (Λ : Y →L[ℝ] Z) {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ Y) :
+    (∫ ω, ‖Λ (L ω)‖ ^ 2 ∂P) =
+      ∫ z in Prod.fst ⁻¹' Ioc (0 : ℝ) (T : ℝ), ∑ i, ‖Λ (K z.1 z.2 (e i))‖ ^ 2 := by
+  have hpath := hW.ae_eq_initialVector_of_pathwise_tendsto hT hSmooth hF hL
+  exact (integral_congr_ae (hpath.fun_comp (fun y => ‖Λ y‖ ^ 2))).trans
+    (hW.integral_sq_norm_clm_kernelVectorIntegral K 0 T
+      (fun j => cylindricalKernelInitialInput hT hSmooth (hF j))
+      (fun j => (hF j).coeFn_toLp) Λ e)
+
+/-- Internal (L12471–12478, abstract `E|curl|² = E|div|²` step). If two continuous linear
+maps `Λ₁, Λ₂ : Y → Z` have equal Hilbert–Schmidt sums against `K(s, y)` for `0 < s < T`, then
+the pathwise limit `L` has `E‖Λ₁ L‖² = E‖Λ₂ L‖²`. Both sides are given by
+`IsCylindricalWiener.integral_sq_norm_clm_of_pathwise_tendsto` with
+`e = stdOrthonormalBasis`; the integrands agree off the null slice `s = T`. -/
+theorem IsCylindricalWiener.integral_sq_norm_clm_eq_of_pathwise_tendsto
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {T : ℝ≥0} (hT : 0 < T)
+    (hSmooth : KernelSmoothOnPositiveTails K T)
+    (hF : ∀ j : Fin (Module.finrank ℝ Y), MemLp (cylindricalKernelRowOn K j 0 T) 2 volume)
+    {L : Ω → Y} (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r T)
+      (𝓝[>] (0 : ℝ)) (𝓝 (L ω)))
+    {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    (Λ₁ Λ₂ : Y →L[ℝ] Z)
+    (hK : ∀ s ∈ Ioo (0 : ℝ) T, ∀ y, ∑ i, ‖Λ₁ (K s y (stdOrthonormalBasis ℝ Y i))‖ ^ 2 =
+      ∑ i, ‖Λ₂ (K s y (stdOrthonormalBasis ℝ Y i))‖ ^ 2) :
+    (∫ ω, ‖Λ₁ (L ω)‖ ^ 2 ∂P) = ∫ ω, ‖Λ₂ (L ω)‖ ^ 2 ∂P := by
+  rw [hW.integral_sq_norm_clm_of_pathwise_tendsto hT hSmooth hF hL Λ₁ (stdOrthonormalBasis ℝ Y),
+    hW.integral_sq_norm_clm_of_pathwise_tendsto hT hSmooth hF hL Λ₂ (stdOrthonormalBasis ℝ Y)]
+  have hnull : ∀ᵐ z : ℝ × Torus2 ∂volume, z.1 ≠ (T : ℝ) := by
+    apply ae_iff.2
+    rw [show {z : ℝ × Torus2 | ¬ z.1 ≠ (T : ℝ)} = {(T : ℝ)} ×ˢ (univ : Set Torus2) by
+      ext z
+      simp]
+    change ((volume : Measure ℝ).prod (volume : Measure Torus2))
+      ({(T : ℝ)} ×ˢ (univ : Set Torus2)) = 0
+    rw [Measure.prod_prod, measure_singleton, zero_mul]
+  apply integral_congr_ae
+  filter_upwards [ae_restrict_mem (measurableSet_Ioc.preimage measurable_fst),
+    ae_restrict_of_ae hnull] with z hz hne
+  exact hK z.1 ⟨hz.1, lt_of_le_of_ne hz.2 hne⟩ z.2
+
+end Gaussian
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+omit [FiniteDimensional ℝ 𝔤] in
+/-- Internal (L12471–12478, composite of rotation-commuting kernels; Q1). For operator
+kernels `A, A' : α → (𝔤² →L W)` with `A z w = −A' z (R w)` and `Q : α → (𝔤² →L 𝔤²)` commuting
+with `R = rotBlock id`, the composite `∫ A(z) Q(z) dz` (Bochner integral in the operator space)
+satisfies `(∫ A Q) v = −(∫ A' Q)(R v)`. Pointwise `A z ∘ Q z = −(A' z ∘ Q z) ∘ R`; precomposition
+with the isometry `R` is a continuous linear equivalence of the operator space, so it commutes
+with the integral without any integrability hypothesis. -/
+theorem integral_clm_comp_rotBlock_eq_neg {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {Wt : Type*} [NormedAddCommGroup Wt] [InnerProductSpace ℝ Wt] [FiniteDimensional ℝ Wt]
+    (A A' : α → OneFormVal 𝔤 →L[ℝ] Wt) (Q : α → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)
+    (hA : ∀ z w, A z w = -A' z (rotBlock LinearMap.id w))
+    (hQ : ∀ z w, Q z (rotBlock LinearMap.id w) = rotBlock LinearMap.id (Q z w))
+    (v : OneFormVal 𝔤) :
+    (∫ z, (A z).comp (Q z) ∂μ) v = -(∫ z, (A' z).comp (Q z) ∂μ) (rotBlock LinearMap.id v) := by
+  let R : OneFormVal 𝔤 ≃L[ℝ] OneFormVal 𝔤 := refinedRotation.toContinuousLinearEquiv
+  let E := R.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ Wt)
+  have hcomp (z : α) : (A z).comp (Q z) = -E ((A' z).comp (Q z)) := by
+    ext w
+    change A z (Q z w) = -A' z (Q z (rotBlock LinearMap.id w))
+    rw [hA, hQ]
+  simp_rw [hcomp]
+  rw [integral_neg, ContinuousLinearEquiv.integral_comp_comm (𝕜 := ℝ)
+    (E := OneFormVal 𝔤 →L[ℝ] Wt) (F := OneFormVal 𝔤 →L[ℝ] Wt) E]
+  rfl
+
+/-- Internal (L12471–12481, the curl and div kernels of the composed kernel; Q1). For covariant
+kernels `𝔮₁` (background `B₁`, the factor `𝔮(s, y; σ, z)`) and `𝔮₂` (background `B₂`, the factor
+`𝔮(σ, z; t, x)`) of Yang–Mills flows (no jump: `B₁ = B₂`, `𝔮₁ = 𝔮₂`), any connection `A`
+(in the source `A = B(t)`) and `x`, the curl and codifferential of the columns
+`x' ↦ 𝔮₂(σ, z; t, x') w` at `x` are continuous linear in `w` (smoothness in the target), and
+the Hilbert–Schmidt norms of the two composites `∫ (curl_x 𝔮₂)(σ, z; t, x) 𝔮₁(s, y; σ, z) dz`
+and `∫ (∇_x^* 𝔮₂)(σ, z; t, x) 𝔮₁(s, y; σ, z) dz` agree for `0 < s < σ`. Route:
+`covariantCurl_isCovHeatKernelCurv_eq_neg_covCodiff_rotBlock` (for `𝔮₂`) gives
+`A_c z w = −A_d z (R w)`; `isCovHeatKernelCurv_rotBlock_comm` (for `𝔮₁`) gives the commutation;
+then `integral_clm_comp_rotBlock_eq_neg`, `norm_neg` and `sum_norm_sq_apply_rotBlock_id_eq`.
+The two-kernel form covers distinct smooth backgrounds `B₁`, `B₂` (each a Yang–Mills flow on its
+own `(0, Tᵢ]`), but not the Q2 jump: there the outgoing factor is the propagation of
+`𝔮₋(s, y; σ, ·) v` along `B₊` from time `σ` (frozen `IsCovHeatPropagationCurv`), which needs an
+analogue of `isCovHeatKernelCurv_rotBlock_comm` for that propagation. -/
+theorem exists_clm_covariantCurl_covCodiff_comp_isCovHeatKernelCurv (S : YMHSetting n 𝔤 V)
+    {T₁ T₂ : ℝ} {B₁ B₂ : ℝ → Torus2 → OneFormVal 𝔤} (hT₁ : 0 < T₁)
+    (hB₁ : IsYMFlowOn S (Ioc 0 T₁) B₁) (hT₂ : 0 < T₂) (hB₂ : IsYMFlowOn S (Ioc 0 T₂) B₂)
+    {q₁ q₂ : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq₁ : IsCovHeatKernelCurv S S.bracket T₁ B₁ q₁)
+    (hq₂ : IsCovHeatKernelCurv S S.bracket T₂ B₂ q₂) {σ t : ℝ} (hσ : 0 < σ) (hσT₁ : σ ≤ T₁)
+    (hσt : σ < t) (ht : t ≤ T₂) (A : Torus2 → OneFormVal 𝔤) (x : Torus2) {ι : Type*}
+    [Fintype ι] (e : OrthonormalBasis ι ℝ (OneFormVal 𝔤)) :
+    ∃ Ac Ad : Torus2 → OneFormVal 𝔤 →L[ℝ] 𝔤,
+      (∀ z w, Ac z w = covariantCurl S A (fun x' => q₂ σ z t x' w) x) ∧
+      (∀ z w, Ad z w = covCodiff S.bracket A (fun x' => q₂ σ z t x' w) x) ∧
+      ∀ s ∈ Ioo 0 σ, ∀ y : Torus2,
+        ∑ i, ‖(∫ z, (Ac z).comp (q₁ s y σ z)) (e i)‖ ^ 2 =
+          ∑ i, ‖(∫ z, (Ad z).comp (q₁ s y σ z)) (e i)‖ ^ 2 := by
+  let P (j : Fin 2) := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j
+  let D (z : Torus2) : OneFormVal 𝔤 →ₗ[ℝ] 𝔤 :=
+    -∑ j : Fin 2, ((P j).toLinearMap.comp (torusPartial j (q₂ σ z t) x).toLinearMap +
+      (S.bracket (A x j)).comp ((P j).toLinearMap.comp (q₂ σ z t x).toLinearMap))
+  let Ad (z : Torus2) := (D z).toContinuousLinearMap
+  have hAd (z : Torus2) (w : OneFormVal 𝔤) :
+      Ad z w = covCodiff S.bracket A (fun x' => q₂ σ z t x' w) x := by
+    let Q := q₂ σ z t
+    have hQ : ContDiff ℝ (⊤ : ℕ∞) (Q ∘ torusProj) := by
+      obtain ⟨η, hη⟩ := torusProj_surjective z
+      let lift (ξ : Fin 2 → ℝ) := (σ, η, t, ξ)
+      have hlift : ContDiff ℝ (⊤ : ℕ∞) lift :=
+        contDiff_const.prodMk (contDiff_const.prodMk (contDiff_const.prodMk contDiff_id))
+      simpa only [lift, Q, Function.comp_def, hη] using
+        hq₂.1.comp_contDiff hlift (fun _ => ⟨hσ, hσt, ht⟩)
+    have hj (j : Fin 2) :
+        torusPartial j (fun z => Q z w j) x = P j (torusPartial j Q x w) := by
+      obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+      have hd := hQ.differentiable (by simp) ξ
+      let ev := (P j).comp (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) w)
+      have hcomp := ev.hasFDerivAt.comp ξ hd.hasFDerivAt
+      exact (torusPartial_torusProj hcomp.differentiableAt j).trans (by
+        change fderiv ℝ (ev ∘ Q ∘ torusProj) ξ (Pi.single j 1) = _
+        rw [hcomp.fderiv, torusPartial_torusProj hd]
+        rfl)
+    dsimp only [Q] at hj
+    change D z w = _
+    simp only [D, covCodiff, covD, LinearMap.neg_apply, LinearMap.sum_apply,
+      LinearMap.add_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hj]
+    rfl
+  let Ac (z : Torus2) := -(Ad z).comp refinedRotation.toLinearIsometry.toContinuousLinearMap
+  have hAc (z : Torus2) (w : OneFormVal 𝔤) : Ac z w = -Ad z (rotBlock LinearMap.id w) := rfl
+  refine ⟨Ac, Ad, fun z w => ?_, hAd, fun s hs y => ?_⟩
+  · rw [hAc, hAd]
+    exact (covariantCurl_isCovHeatKernelCurv_eq_neg_covCodiff_rotBlock
+      S hT₂ hB₂ hq₂ hσ hσt ht z A w x).symm
+  · have hQ := fun z w => isCovHeatKernelCurv_rotBlock_comm
+      S hT₁ hB₁ hq₁ hs.1 hs.2 hσT₁ y z w
+    simp_rw [integral_clm_comp_rotBlock_eq_neg Ac Ad (q₁ s y σ) hAc hQ, norm_neg]
+    exact sum_norm_sq_apply_rotBlock_id_eq (∫ z, (Ad z).comp (q₁ s y σ z)).toLinearMap e
+
+section GaussianCurl
+
+variable {Ω : Type*} [mΩ : MeasurableSpace Ω]
+  {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+  [IsProbabilityMeasure P]
+
+/-- Internal (L12471–12478, `E|curl|² = E|div|²` for the shifted field; Q1). Let the
+`𝔤²`-valued kernel `K(s, y)` have components the composed curl and div kernels on `(0, σ)`
+(`K e₀ = ∫ A_c 𝔮₁`, `K e₁ = −∫ A_d 𝔮₁`, `div = −∇^*`), with `A_c, A_d` the curl/codifferential
+column maps of `𝔮₂(σ, ·; t, ·)` at `x`. If `L` is the a.s. pathwise limit `r ↓ 0` of the frozen
+integrals `∫_r^σ K ξ`, then `E|L₀|² = E|L₁|²`, i.e. `E|curl(…)(t, x)|² = E|div(…)(t, x)|²`.
+Corollary of `IsCylindricalWiener.integral_sq_norm_clm_eq_of_pathwise_tendsto` with
+`Λ₁ = PiLp.proj 0`, `Λ₂ = PiLp.proj 1`; its hypothesis `hK` is the pointwise identity of
+`exists_clm_covariantCurl_covCodiff_comp_isCovHeatKernelCurv` with `e = stdOrthonormalBasis`
+(rewritten by `hK₀`, `hK₁`, `hAc`, `hAd` and `norm_neg`). -/
+theorem IsCylindricalWiener.integral_sq_norm_curl_eq_div_of_pathwise_tendsto
+    (S : YMHSetting n 𝔤 V) (hW : IsCylindricalWiener 𝓕 P W)
+    {T₁ T₂ : ℝ} {B₁ B₂ : ℝ → Torus2 → OneFormVal 𝔤} (hT₁ : 0 < T₁)
+    (hB₁ : IsYMFlowOn S (Ioc 0 T₁) B₁) (hT₂ : 0 < T₂) (hB₂ : IsYMFlowOn S (Ioc 0 T₂) B₂)
+    {q₁ q₂ : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq₁ : IsCovHeatKernelCurv S S.bracket T₁ B₁ q₁)
+    (hq₂ : IsCovHeatKernelCurv S S.bracket T₂ B₂ q₂) {σ : ℝ≥0} {t : ℝ} (hσ : 0 < σ)
+    (hσT₁ : (σ : ℝ) ≤ T₁) (hσt : (σ : ℝ) < t) (ht : t ≤ T₂) (A : Torus2 → OneFormVal 𝔤)
+    (x : Torus2) {Ac Ad : Torus2 → OneFormVal 𝔤 →L[ℝ] 𝔤}
+    (hAc : ∀ z w, Ac z w = covariantCurl S A (fun x' => q₂ σ z t x' w) x)
+    (hAd : ∀ z w, Ad z w = covCodiff S.bracket A (fun x' => q₂ σ z t x' w) x)
+    {K : ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK₀ : ∀ s ∈ Ioo (0 : ℝ) σ, ∀ y v, K s y v 0 = (∫ z, (Ac z).comp (q₁ s y σ z)) v)
+    (hK₁ : ∀ s ∈ Ioo (0 : ℝ) σ, ∀ y v, K s y v 1 = -(∫ z, (Ad z).comp (q₁ s y σ z)) v)
+    (hSmooth : KernelSmoothOnPositiveTails K σ)
+    (hF : ∀ j : Fin (Module.finrank ℝ (OneFormVal 𝔤)),
+      MemLp (cylindricalKernelRowOn K j 0 σ) 2 volume)
+    {L : Ω → OneFormVal 𝔤}
+    (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r σ)
+      (𝓝[>] (0 : ℝ)) (𝓝 (L ω))) :
+    (∫ ω, ‖L ω 0‖ ^ 2 ∂P) = ∫ ω, ‖L ω 1‖ ^ 2 ∂P := by
+  let e := stdOrthonormalBasis ℝ (OneFormVal 𝔤)
+  obtain ⟨Ac', Ad', hAc', hAd', hsum⟩ :=
+    exists_clm_covariantCurl_covCodiff_comp_isCovHeatKernelCurv S hT₁ hB₁ hT₂ hB₂
+      hq₁ hq₂ (NNReal.coe_pos.mpr hσ) hσT₁ hσt ht A x e
+  have hc : Ac' = Ac :=
+    funext fun z => ContinuousLinearMap.ext fun w => (hAc' z w).trans (hAc z w).symm
+  have hd : Ad' = Ad :=
+    funext fun z => ContinuousLinearMap.ext fun w => (hAd' z w).trans (hAd z w).symm
+  subst Ac'
+  subst Ad'
+  let proj := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤)
+  refine hW.integral_sq_norm_clm_eq_of_pathwise_tendsto hσ hSmooth hF hL (proj 0) (proj 1)
+    fun s hs y => ?_
+  change ∑ i, ‖K s y (e i) 0‖ ^ 2 = ∑ i, ‖K s y (e i) 1‖ ^ 2
+  simp_rw [hK₀ s hs y, hK₁ s hs y, norm_neg]
+  exact hsum s hs y
+
+end GaussianCurl
+
+/-- Internal (L12484, the duality characterisation of `L²`, dense-class homogeneous form). Let
+`K : α → (Y →L Z)` have square-integrable columns and let `D` be a class of `L²` functions whose
+classes are dense in `L²(μ; Y)` (in the source: smooth one-forms on the slab). If
+`‖∫ K(p) h(p) dμ‖² ≤ M ‖h‖²_{L²}` for every `h ∈ D` and `0 ≤ M`, then
+`∫ Σ_i ‖K(p) e_i‖² dμ ≤ dim Z · M`. Each adjoint row `k_j = K^* f_j` (`f_j` an orthonormal basis
+of `Z`) is in `L²`, and `h ↦ ⟨f_j, ∫ K h⟩ = ⟨k_j, h⟩_{L²}` is continuous on `L²`, so the bound
+`|⟨k_j, h⟩|² ≤ M ‖h‖²` passes from `D` to all of `L²`; `h = k_j` gives `‖k_j‖²_{L²} ≤ M`, and
+`Σ_j ‖k_j‖²_{L²} = ∫ ‖K‖²_HS`. (`0 ≤ M` is needed when `D` carries no information, e.g. `Lp`
+trivial.) In the source `α = (0, σ] × 𝕋²`, `Y = 𝔤²`, `Z = 𝔤`, `K` the curl kernel and
+`∫ K h = curl_B u_h(t, x)`. -/
+theorem integral_sum_norm_sq_le_finrank_mul_of_dense {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {Y Z : Type*}
+    [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+    [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+    {K : α → Y →L[ℝ] Z} (hK : ∀ v, MemLp (fun p => K p v) 2 μ) {D : Set (α → Y)}
+    (hD : ∀ h ∈ D, MemLp h 2 μ)
+    (hDense : Dense {f : Lp Y 2 μ | ∃ h ∈ D, (f : α → Y) =ᵐ[μ] h}) {M : ℝ} (hM₀ : 0 ≤ M)
+    (hM : ∀ h ∈ D, ‖∫ p, K p (h p) ∂μ‖ ^ 2 ≤ M * ∫ p, ‖h p‖ ^ 2 ∂μ)
+    {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ Y) :
+    (∫ p, ∑ i, ‖K p (e i)‖ ^ 2 ∂μ) ≤ Module.finrank ℝ Z * M := by
+  let f := stdOrthonormalBasis ℝ Z
+  let k (j : Fin (Module.finrank ℝ Z)) (p : α) := (K p).adjoint (f j)
+  have hk (j : Fin (Module.finrank ℝ Z)) : MemLp (k j) 2 μ := by
+    have he (i : ι) :
+        MemLp (fun p => inner ℝ (e i) (k j p) • e i) 2 μ := by
+      let S := (ContinuousLinearMap.id ℝ ℝ).smulRight (e i)
+      simpa only [k, ContinuousLinearMap.adjoint_inner_right, real_inner_comm,
+        ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply, S,
+        innerSL_apply_apply, Function.comp_def] using
+        S.comp_memLp' ((innerSL ℝ (f j)).comp_memLp' (hK (e i)))
+    simpa only [e.sum_repr'] using memLp_finsetSum Finset.univ (fun i _ => he i)
+  let row (j : Fin (Module.finrank ℝ Z)) := (hk j).toLp (k j)
+  have hrow (j : Fin (Module.finrank ℝ Z)) : (row j : α → Y) =ᵐ[μ] k j := (hk j).coeFn_toLp
+  have hnorm (g : Lp Y 2 μ) : ‖g‖ ^ 2 = ∫ p, ‖g p‖ ^ 2 ∂μ := by
+    simp only [← real_inner_self_eq_norm_sq, L2.inner_def]
+  have hbound (j : Fin (Module.finrank ℝ Z)) (g : Lp Y 2 μ) :
+      (inner ℝ (row j) g) ^ 2 ≤ M * ‖g‖ ^ 2 := by
+    apply hDense.induction (P := fun g => (inner ℝ (row j) g) ^ 2 ≤ M * ‖g‖ ^ 2) _ _ g
+    · rintro g ⟨h, hh, hgh⟩
+      let hLp := (hD h hh).toLp h
+      have hg (i : Fin (Module.finrank ℝ Z)) :
+          Integrable (fun p => inner ℝ (k i p) (h p)) μ := by
+        refine (L2.integrable_inner (𝕜 := ℝ) (row i) hLp).congr ?_
+        filter_upwards [hrow i, (hD h hh).coeFn_toLp] with p hp hph
+        rw [hp, hph]
+      have hi : Integrable (fun p => K p (h p)) μ := by
+        have hsum := integrable_finsetSum Finset.univ
+          (fun i _ => (hg i).smul_const (f i))
+        simpa only [k, ContinuousLinearMap.adjoint_inner_left, f.sum_repr'] using hsum
+      have hinner : inner ℝ (row j) g = inner ℝ (f j) (∫ p, K p (h p) ∂μ) := by
+        rw [L2.inner_def, ← integral_inner hi]
+        apply integral_congr_ae
+        filter_upwards [hrow j, hgh] with p hp hpg
+        rw [hp, hpg]
+        exact ContinuousLinearMap.adjoint_inner_left (K p) (h p) (f j)
+      have hle : |inner ℝ (row j) g| ≤ ‖∫ p, K p (h p) ∂μ‖ := by
+        rw [hinner]
+        simpa only [f.orthonormal.norm_eq_one j, one_mul] using
+          abs_real_inner_le_norm (f j) (∫ p, K p (h p) ∂μ)
+      calc
+        _ ≤ ‖∫ p, K p (h p) ∂μ‖ ^ 2 := by
+          simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hle 2
+        _ ≤ M * ∫ p, ‖h p‖ ^ 2 ∂μ := hM h hh
+        _ = _ := by
+          have heq : (∫ p, ‖g p‖ ^ 2 ∂μ) = ∫ p, ‖h p‖ ^ 2 ∂μ :=
+            integral_congr_ae (hgh.fun_comp fun w => ‖w‖ ^ 2)
+          rw [hnorm, heq]
+    · exact isClosed_le ((innerSL ℝ (row j)).continuous.pow 2)
+        (continuous_const.mul (continuous_norm.pow 2))
+  have hrow_bound (j : Fin (Module.finrank ℝ Z)) : ‖row j‖ ^ 2 ≤ M := by
+    have hj := hbound j (row j)
+    rw [real_inner_self_eq_norm_sq] at hj
+    by_cases hzero : ‖row j‖ = 0
+    · simpa [hzero] using hM₀
+    · rw [pow_two (‖row j‖ ^ 2)] at hj
+      exact le_of_mul_le_mul_right hj (sq_pos_of_ne_zero hzero)
+  calc
+    (∫ p, ∑ i, ‖K p (e i)‖ ^ 2 ∂μ) = ∫ p, ∑ j, ‖k j p‖ ^ 2 ∂μ := by
+      exact integral_congr_ae (Eventually.of_forall fun p =>
+        sum_norm_sq_eq_sum_adjoint_norm_sq e f (K p))
+    _ = ∑ j, ‖row j‖ ^ 2 := by
+      rw [integral_finsetSum _ fun j _ =>
+        (memLp_two_iff_integrable_sq_norm (hk j).aestronglyMeasurable).1 (hk j)]
+      exact Finset.sum_congr rfl fun j _ =>
+        (integral_congr_ae ((hrow j).fun_comp (fun w => ‖w‖ ^ 2))).symm.trans (hnorm (row j)).symm
+    _ ≤ ∑ _j : Fin (Module.finrank ℝ Z), M := Finset.sum_le_sum fun j _ => hrow_bound j
+    _ = _ := by simp
 
 end YangMillsGlobal
