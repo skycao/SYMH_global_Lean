@@ -1170,4 +1170,47 @@ theorem fderivWithin_connectionAlongRay_param_apply
 
 end YangMillsGlobal
 
+
+namespace YangMillsGlobal
+
+open Filter MeasureTheory Set
+open scoped ContDiff Interval InnerProductSpace Topology
+
+variable {𝔤 E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- The actual ray transport is differentiable within the closed lag slab. -/
+theorem differentiableWithinAt_transportAlongRay_lagWalls
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) (hsT : s < T)
+    {p : ℝ × (Fin 2 → ℝ)} (hp : p.1 ∈ Icc 0 (T - s)) {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) :
+    DifferentiableWithinAt ℝ (fun q : ℝ × (Fin 2 → ℝ) =>
+      transportAlongRay act hSkew hB.continuousOn y q.1 q.2 r)
+      (Icc 0 (T - s) ×ˢ univ) p := by
+  obtain ⟨Φ, hloc, hVar⟩ := exists_rayTransport_lagWall_core act hB y hsT
+  have hpS : p ∈ Icc 0 (T - s) ×ˢ (univ : Set (Fin 2 → ℝ)) := ⟨hp, mem_univ _⟩
+  have hActual (q : ℝ × (Fin 2 → ℝ)) (hq : q ∈ Icc 0 (T - s) ×ˢ (univ : Set (Fin 2 → ℝ)))
+      (t : Icc (0 : ℝ) 1) :
+      transportAlongRay act hSkew hB.continuousOn y q.1 q.2 t = Φ q t := by
+    have hP := transportAlongRay_spec act hSkew hB.continuousOn y q.2 hq.1
+    exact hloc q hq _ hP.1 hP.2.1 t
+  obtain ⟨Φ', hΦ', -⟩ := hVar p hpS
+  let ev : C(Icc (0 : ℝ) 1, E →L[ℝ] E) →L[ℝ] (E →L[ℝ] E) :=
+    ContinuousMap.evalCLM ℝ ⟨r, hr⟩
+  have hEval : HasFDerivWithinAt (fun q => Φ q ⟨r, hr⟩) (ev.comp Φ')
+      (Icc 0 (T - s) ×ˢ univ) p := by
+    apply HasFDerivWithinAt.of_isLittleOTVS
+    have he := ev.isBigOTVS_comp.trans_isLittleOTVS hΦ'.isLittleOTVS
+    simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, ContinuousMap.sub_apply,
+      ContinuousMap.evalCLM_apply, ev] using he
+  exact (hEval.congr (f₁ := fun q : ℝ × (Fin 2 → ℝ) =>
+      transportAlongRay act hSkew hB.continuousOn y q.1 q.2 r)
+    (fun q hq => hActual q hq ⟨r, hr⟩) (hActual p hpS ⟨r, hr⟩)).differentiableWithinAt
+
+end YangMillsGlobal
+
 end
