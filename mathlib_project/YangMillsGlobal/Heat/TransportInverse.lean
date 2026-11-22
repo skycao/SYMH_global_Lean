@@ -504,4 +504,227 @@ end CurvatureVariation
 
 end YangMillsGlobal
 
+
+open Filter MeasureTheory Set
+open scoped ContDiff Interval InnerProductSpace Topology
+
+namespace YangMillsGlobal
+
+variable {𝔤 E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+omit [FiniteDimensional ℝ 𝔤] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- Continuity in the ray parameter of the within-slab lag derivative of the actual
+ray coefficient, at a lag wall or interior. -/
+theorem continuousOn_fderivWithin_connectionAlongRay_apply_lagWalls
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) (hsT : s < T)
+    {p : ℝ × (Fin 2 → ℝ)} (hp : p.1 ∈ Icc 0 (T - s)) (v : ℝ × (Fin 2 → ℝ)) :
+    ContinuousOn (fun r => fderivWithin ℝ (fun q : ℝ × (Fin 2 → ℝ) =>
+      connectionAlongRay B s y q.1 q.2 r) (Icc 0 (T - s) ×ˢ univ) p v) (Icc 0 1) := by
+  let ray (r : ℝ) : ℝ × (Fin 2 → ℝ) := (s + r * p.1, y + r • p.2)
+  have hRay : Continuous ray :=
+    (continuous_const.add (continuous_id.mul continuous_const)).prodMk
+      (continuous_const.add (continuous_id.smul continuous_const))
+  have hMaps : MapsTo ray (Icc 0 1) (Icc s T ×ˢ (univ : Set (Fin 2 → ℝ))) := by
+    intro r hr
+    have hle : r * p.1 ≤ p.1 := mul_le_of_le_one_left hp.1 hr.2
+    refine ⟨⟨?_, ?_⟩, mem_univ _⟩
+    · exact le_add_of_nonneg_right (mul_nonneg hr.1 hp.1)
+    · change s + r * p.1 ≤ T
+      linarith [hp.2]
+  have hSlab : UniqueDiffOn ℝ (Icc s T ×ˢ (univ : Set (Fin 2 → ℝ))) :=
+    (uniqueDiffOn_Icc hsT).prod uniqueDiffOn_univ
+  have hA : ContinuousOn (fun r => B (s + r * p.1) (torusProj (y + r • p.2))) (Icc 0 1) :=
+    hB.continuousOn.comp hRay.continuousOn hMaps
+  have hJ : ContinuousOn (fun r => fderivWithin ℝ
+      (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2)) (Icc s T ×ˢ univ) (ray r))
+      (Icc 0 1) :=
+    (hB.fderivWithin hSlab (m := 0) (by simp)).continuousOn.comp hRay.continuousOn hMaps
+  have hSum (f : ℝ → OneFormVal 𝔤) (hf : ContinuousOn f (Icc (0 : ℝ) 1))
+      (δ : Fin 2 → ℝ) : ContinuousOn (fun r => ∑ j : Fin 2, δ j • f r j) (Icc 0 1) := by
+    simp only [Fin.sum_univ_two]
+    exact (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 0).continuous.comp_continuousOn
+      hf).const_smul (δ 0)).add (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 1).continuous.comp_continuousOn
+      hf).const_smul (δ 1))
+  have hN := hSum _ hA v.2
+  have hApp : ContinuousOn (fun r => (fderivWithin ℝ
+      (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2)) (Icc s T ×ˢ univ) (ray r)) v)
+      (Icc 0 1) := hJ.clm_apply continuousOn_const
+  have hM := hSum _ hApp p.2
+  exact (hN.add (continuousOn_id.smul hM)).congr fun r hr =>
+    fderivWithin_connectionAlongRay_param_apply hB y hsT hp v hr
+
+/-- Lag-wall version of `adjoint_comp_fderiv_transportAlongRay_eq_integral`. -/
+theorem adjoint_comp_fderivWithin_transportAlongRay_eq_integral_lagWalls
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) (hsT : s < T)
+    {p : ℝ × (Fin 2 → ℝ)} (hp : p.1 ∈ Icc 0 (T - s)) (v : ℝ × (Fin 2 → ℝ)) :
+    let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+    let P (q : ℝ × (Fin 2 → ℝ)) := transportAlongRay act hSkew hB.continuousOn y q.1 q.2
+    let Z (r : ℝ) := fderivWithin ℝ (fun q => P q r) (Icc 0 (T - s) ×ˢ univ) p v
+    (P p 1).adjoint.comp (Z 1) = -∫ r in (0 : ℝ)..1,
+      (P p r).adjoint.comp ((act.toContinuousBilinearMap (fderivWithin ℝ
+        (fun q : ℝ × (Fin 2 → ℝ) => connectionAlongRay B s y q.1 q.2 r)
+        (Icc 0 (T - s) ×ˢ univ) p v)).comp (P p r)) := by
+  intro _ P Z
+  let A (r : ℝ) := act.toContinuousBilinearMap (connectionAlongRay B s y p.1 p.2 r)
+  let D (r : ℝ) := act.toContinuousBilinearMap (fderivWithin ℝ
+    (fun q : ℝ × (Fin 2 → ℝ) => connectionAlongRay B s y q.1 q.2 r)
+    (Icc 0 (T - s) ×ˢ univ) p v)
+  let F (r : ℝ) := -((D r).comp (P p r))
+  have hA (r : ℝ) (_ : r ∈ Ioo (0 : ℝ) 1) : (A r).adjoint = -(A r) := by
+    apply ContinuousLinearMap.ext
+    intro u
+    apply ext_inner_right ℝ
+    intro w
+    rw [ContinuousLinearMap.adjoint_inner_left, neg_apply, inner_neg_left]
+    calc
+      inner ℝ u (A r w) = inner ℝ (A r w) u := real_inner_comm _ _
+      _ = -inner ℝ w (A r u) := hSkew (connectionAlongRay B s y p.1 p.2 r) w u
+      _ = -inner ℝ (A r u) w := congrArg Neg.neg (real_inner_comm _ _)
+  have hP (r : ℝ) (hr : r ∈ Icc (0 : ℝ) 1) :
+      HasDerivWithinAt (P p) (-((A r).comp (P p r))) (Icc 0 1) r := by
+    simpa only [A, ContinuousLinearMap.neg_comp] using
+      (transportAlongRay_spec act hSkew hB.continuousOn y p.2 hp).2.1 r hr
+  have hZ (r : ℝ) (hr : r ∈ Icc (0 : ℝ) 1) :
+      HasDerivWithinAt Z (-((A r).comp (Z r)) + F r) (Icc 0 1) r := by
+    have h := hasDerivWithinAt_fderivWithin_transportAlongRay_lagWalls
+      act hSkew hB y hsT hp v hr
+    refine h.congr_deriv ?_
+    simp only [D, Z, A, F, P, ContinuousLinearMap.neg_comp, sub_eq_add_neg]
+    abel
+  have hPc : ContinuousOn (P p) (Icc 0 1) := fun r hr => (hP r hr).continuousWithinAt
+  have hZc : ContinuousOn Z (Icc 0 1) := fun r hr => (hZ r hr).continuousWithinAt
+  have hDc : ContinuousOn D (Icc 0 1) :=
+    act.toContinuousBilinearMap.continuous.comp_continuousOn
+      (continuousOn_fderivWithin_connectionAlongRay_apply_lagWalls hB y hsT hp v)
+  have hFc : ContinuousOn F (Icc 0 1) := (hDc.clm_comp hPc).neg
+  have hZ₀ : Z 0 = 0 := by
+    dsimp only [Z, P]
+    rw [fderivWithin_transportAlongRay_zero_lagWalls act hSkew hB.continuousOn y hsT hp,
+      zero_apply]
+  have h := adjoint_comp_rayVariation_eq_integral hA hPc hZc hFc hZ₀
+    (fun r hr => (hP r (Ioo_subset_Icc_self hr)).hasDerivAt (Icc_mem_nhds hr.1 hr.2))
+    (fun r hr => (hZ r (Ioo_subset_Icc_self hr)).hasDerivAt (Icc_mem_nhds hr.1 hr.2))
+  simpa only [F, D, ContinuousLinearMap.comp_neg, intervalIntegral.integral_neg] using h
+
+/-- Lag-wall (closed slab, one-sided in lag) version of
+`adjoint_comp_covariantVariation_transportAlongRay`. -/
+theorem adjoint_comp_covariantVariation_transportAlongRay_lagWalls
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (bracket : 𝔤 →L[ℝ] 𝔤 →L[ℝ] 𝔤)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hBracket : ∀ X Y, act.toContinuousBilinearMap (bracket X Y) =
+      (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
+        (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) (hsT : s < T)
+    {p : ℝ × (Fin 2 → ℝ)} (hp : p.1 ∈ Icc 0 (T - s)) (v : ℝ × (Fin 2 → ℝ)) :
+    let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+    let P (q : ℝ × (Fin 2 → ℝ)) := transportAlongRay act hSkew hB.continuousOn y q.1 q.2
+    let C := connectionAlongRay B s y p.1 p.2
+    let A (r : ℝ) := B (s + r * p.1) (torusProj (y + r • p.2))
+    let N (r : ℝ) := ∑ j : Fin 2, v.2 j • A r j
+    let J (r : ℝ) := fderivWithin ℝ
+      (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2)) (Icc s T ×ˢ univ)
+      (s + r * p.1, y + r • p.2)
+    let D (r : ℝ) := ∑ j : Fin 2, v.2 j • J r p j
+    let M (r : ℝ) := ∑ j : Fin 2, p.2 j • J r v j
+    (P p 1).adjoint.comp
+      (fderivWithin ℝ (fun q => P q 1) (Icc 0 (T - s) ×ˢ univ) p v +
+        (act.toContinuousBilinearMap (N 1)).comp (P p 1)) =
+      ∫ r in (0 : ℝ)..1,
+        r • (P p r).adjoint.comp
+          ((act.toContinuousBilinearMap (D r - M r - bracket (N r) (C r))).comp (P p r)) := by
+  intro _ P C A N J D M
+  let ρ := act.toContinuousBilinearMap
+  let ray (r : ℝ) := (s + r * p.1, y + r • p.2)
+  have hRay : Continuous ray :=
+    (continuous_const.add (continuous_id.mul continuous_const)).prodMk
+      (continuous_const.add (continuous_id.smul continuous_const))
+  have hMaps : MapsTo ray (Icc 0 1) (Icc s T ×ˢ (univ : Set (Fin 2 → ℝ))) := by
+    intro r hr
+    have hle : r * p.1 ≤ p.1 := mul_le_of_le_one_left hp.1 hr.2
+    refine ⟨⟨?_, ?_⟩, mem_univ _⟩
+    · exact le_add_of_nonneg_right (mul_nonneg hr.1 hp.1)
+    · change s + r * p.1 ≤ T
+      linarith [hp.2]
+  have hA : ContinuousOn A (Icc 0 1) := hB.continuousOn.comp hRay.continuousOn hMaps
+  have hSlab : UniqueDiffOn ℝ (Icc s T ×ˢ (univ : Set (Fin 2 → ℝ))) :=
+    (uniqueDiffOn_Icc hsT).prod uniqueDiffOn_univ
+  have hJ : ContinuousOn J (Icc 0 1) :=
+    (hB.fderivWithin hSlab (m := 0) (by simp)).continuousOn.comp hRay.continuousOn hMaps
+  have hSum (f : ℝ → OneFormVal 𝔤) (hf : ContinuousOn f (Icc (0 : ℝ) 1))
+      (δ : Fin 2 → ℝ) : ContinuousOn (fun r => ∑ j : Fin 2, δ j • f r j) (Icc 0 1) := by
+    simp only [Fin.sum_univ_two]
+    exact (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 0).continuous.comp_continuousOn hf).const_smul
+      (δ 0)).add (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 1).continuous.comp_continuousOn hf).const_smul
+      (δ 1))
+  have hC : ContinuousOn C (Icc 0 1) := hSum A hA p.2
+  have hN : ContinuousOn N (Icc 0 1) := hSum A hA v.2
+  have hD : ContinuousOn D (Icc 0 1) := hSum _ (hJ.clm_apply continuousOn_const) v.2
+  have hM : ContinuousOn M (Icc 0 1) := hSum _ (hJ.clm_apply continuousOn_const) p.2
+  have hρ (r : ℝ) (_ : r ∈ Ioo 0 1) : (ρ (C r)).adjoint = -ρ (C r) := by
+    apply ContinuousLinearMap.ext
+    intro u
+    apply ext_inner_right ℝ
+    intro w
+    rw [ContinuousLinearMap.adjoint_inner_left, neg_apply, inner_neg_left]
+    calc
+      inner ℝ u (ρ (C r) w) = inner ℝ (ρ (C r) w) u := real_inner_comm _ _
+      _ = -inner ℝ w (ρ (C r) u) := hSkew (C r) w u
+      _ = -inner ℝ (ρ (C r) u) w := congrArg Neg.neg (real_inner_comm _ _)
+  have hPw := (transportAlongRay_spec act hSkew hB.continuousOn y p.2 hp).2.1
+  have hP : ContinuousOn (P p) (Icc 0 1) := fun r hr => (hPw r hr).continuousWithinAt
+  have hPt (r : ℝ) (hr : r ∈ Ioo 0 1) :
+      HasDerivAt (P p) (-((ρ (C r)).comp (P p r))) r := by
+    simpa only [ContinuousLinearMap.neg_comp] using
+      (hPw r (Ioo_subset_Icc_self hr)).hasDerivAt (Icc_mem_nhds hr.1 hr.2)
+  have hNt (r : ℝ) (hr : r ∈ Ioo 0 1) : HasDerivAt N (D r) r :=
+    (hasDerivWithinAt_rayVariationCoefficient hB y hp v.2
+      (Ioo_subset_Icc_self hr)).hasDerivAt (Icc_mem_nhds hr.1 hr.2)
+  have hEq := adjoint_comp_fderivWithin_transportAlongRay_eq_integral_lagWalls act hSkew hB y hsT hp v
+  have hIntEq := integral_adjoint_rayCoefficientVariation_eq_endpoint_add
+    ρ bracket hBracket hρ hPt hNt hP hC hN hD hM
+  have hIntegrands :
+      (∫ r in (0 : ℝ)..1, (P p r).adjoint.comp
+        ((ρ (fderivWithin ℝ (fun q : ℝ × (Fin 2 → ℝ) =>
+          connectionAlongRay B s y q.1 q.2 r) (Icc 0 (T - s) ×ˢ univ) p v)).comp (P p r))) =
+      ∫ r in (0 : ℝ)..1, (P p r).adjoint.comp ((ρ (N r + r • M r)).comp (P p r)) := by
+    apply intervalIntegral.integral_congr
+    intro r hr
+    rw [uIcc_of_le zero_le_one] at hr
+    change (P p r).adjoint.comp ((ρ (fderivWithin ℝ (fun q : ℝ × (Fin 2 → ℝ) =>
+      connectionAlongRay B s y q.1 q.2 r) (Icc 0 (T - s) ×ˢ univ) p v)).comp (P p r)) =
+      (P p r).adjoint.comp ((ρ (N r + r • M r)).comp (P p r))
+    rw [fderivWithin_connectionAlongRay_param_apply hB y hsT hp v hr]
+  change (P p 1).adjoint.comp (fderivWithin ℝ (fun q => P q 1) (Icc 0 (T - s) ×ˢ univ) p v) =
+    -∫ r in (0 : ℝ)..1, (P p r).adjoint.comp
+      ((ρ (fderivWithin ℝ (fun q : ℝ × (Fin 2 → ℝ) =>
+        connectionAlongRay B s y q.1 q.2 r) (Icc 0 (T - s) ×ˢ univ) p v)).comp (P p r)) at hEq
+  rw [ContinuousLinearMap.comp_add, hEq, hIntegrands, hIntEq]
+  calc
+    _ = -(∫ r in (0 : ℝ)..1,
+          r • (P p r).adjoint.comp ((ρ (M r - D r + bracket (N r) (C r))).comp (P p r))) := by
+      abel
+    _ = _ := by
+      rw [← intervalIntegral.integral_neg]
+      apply intervalIntegral.integral_congr
+      intro r _
+      have hCurv : D r - M r - bracket (N r) (C r) =
+          -(M r - D r + bracket (N r) (C r)) := by abel
+      change -(r • (P p r).adjoint.comp ((ρ (M r - D r +
+        bracket (N r) (C r))).comp (P p r))) =
+        r • (P p r).adjoint.comp ((ρ (D r - M r - bracket (N r) (C r))).comp (P p r))
+      rw [hCurv]
+      simp only [map_neg, ContinuousLinearMap.neg_comp, ContinuousLinearMap.comp_neg, smul_neg]
+
+end YangMillsGlobal
+
 end
