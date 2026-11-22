@@ -1,0 +1,189 @@
+module
+
+public import YangMillsGlobal.InvNorm.RelativeGaugeClassicalTrajectory
+public import YangMillsGlobal.YMFlow.DeTurck.RoughComparison
+public import YangMillsGlobal.YMFlow.DeTurck.RoughDifference
+import YangMillsGlobal.InvNorm.RelativeGaugeDeTurck
+import YangMillsGlobal.Heat.RoughPropagation
+import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Gauge.GaugeActionApproximation
+import YangMillsGlobal.YMFlow.TorusCalculus
+
+/-! # Short-time comparison after the actual relative gauge (internal) -/
+
+public section
+
+open Filter Set YangMillsGlobal.Proofs.RoughDeTurckResearch
+open scoped ContDiff ENNReal Matrix.Norms.Elementwise Topology
+
+namespace YangMillsGlobal.YMHSetting
+
+noncomputable local instance relativeComparisonMatrixTopology {n : ℕ} :
+    TopologicalSpace (GaugeMatrixSpace n) :=
+  let m : MetricSpace (GaugeMatrixSpace n) := inferInstance
+  m.toPseudoMetricSpace.toUniformSpace.toTopologicalSpace
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  (S : YMHSetting n 𝔤 V)
+
+private theorem continuousOn_pathSlice_of_slab {f : ℝ → Torus2 → OneFormVal 𝔤} {I : Set ℝ}
+    (hf : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2)) (I ×ˢ univ)) :
+    ContinuousOn (roughDeTurckPathSlice f) I := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  let H : C(I × Torus2, OneFormVal 𝔤) := ⟨_, continuous_torusLift_slab hf⟩
+  apply H.curry.continuous.congr
+  intro s
+  apply ContinuousMap.ext
+  intro x
+  exact (roughDeTurckPathSlice_apply (H.curry s).continuous x).symm
+
+private theorem coe_pathSlice_of_slab {B : ℝ → Torus2 → OneFormVal 𝔤} {I : Set ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2)) (I ×ˢ univ))
+    {t : ℝ} (ht : t ∈ I) : ⇑(roughDeTurckPathSlice B t) = B t :=
+  funext (roughDeTurckPathSlice_apply
+    (continuous_of_continuous_comp_torusProj (contDiff_torusLift_slice hB ht).continuous))
+
+private theorem negHolderNorm_zero_of_neg' {α : ℝ} (hα : α < 0) :
+    negHolderNorm α (0 : TestDual (OneFormVal 𝔤)) = 0 := by
+  haveI : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ _
+  simpa using (isRepresentedBy_torusContinuousTestDual
+    (0 : C(Torus2, OneFormVal 𝔤))).negHolderNorm_le hα 0
+
+/-- Positive-time continuous-field distributions, with prescribed value `Y` at `t = 0`. -/
+private noncomputable def tracedFieldPath (Y : TestDual (OneFormVal 𝔤))
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (t : ℝ) : TestDual (OneFormVal 𝔤) :=
+  if t = 0 then Y else torusContinuousTestDual (roughDeTurckPathSlice B t)
+
+private theorem tracedFieldPath_zero (Y : TestDual (OneFormVal 𝔤)) (B : ℝ → Torus2 → OneFormVal 𝔤) :
+    tracedFieldPath Y B 0 = Y := if_pos rfl
+
+private theorem tracedFieldPath_of_pos {Y : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {t : ℝ} (ht : 0 < t) :
+    tracedFieldPath Y B t = torusContinuousTestDual (roughDeTurckPathSlice B t) := if_neg ht.ne'
+
+private theorem isRepresentedBy_tracedFieldPath {Y : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {τ : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Ioc 0 τ ×ˢ univ)) {t : ℝ} (ht : t ∈ Ioc 0 τ) :
+    IsRepresentedBy (tracedFieldPath Y B t) (B t) := by
+  have h := isRepresentedBy_torusContinuousTestDual (roughDeTurckPathSlice B t)
+  rw [coe_pathSlice_of_slab hB ht] at h
+  rwa [tracedFieldPath_of_pos ht.1]
+
+/-- A slab-smooth field whose represented distributions converge to `Y` at `0⁺`
+extends by `Y` to a `C⁰_t 𝒞^{-κ}` path on `[0, τ]`. -/
+private theorem isContNegHolderOn_tracedFieldPath {κ τ : ℝ} (hκ : 0 < κ) (hτ : 0 < τ)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {Y : TestDual (OneFormVal 𝔤)}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Ioc 0 τ ×ˢ univ))
+    (hY : Tendsto (fun t => negHolderNorm (-κ) (Y - tracedFieldPath Y B t))
+      (𝓝[Ioc 0 τ] 0) (𝓝 0)) :
+    IsContNegHolderOn (-κ) (Icc 0 τ) (tracedFieldPath Y B) := by
+  haveI : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ _
+  have hα : -κ < 0 := neg_lt_zero.mpr hκ
+  let F := roughDeTurckPathSlice B
+  let r (m : ℕ) : ℝ := τ / ((m + 1 : ℕ) : ℝ)
+  have hr (m : ℕ) : r m ∈ Ioc 0 τ :=
+    ⟨div_pos hτ (Nat.cast_pos.mpr m.succ_pos),
+      div_le_self hτ.le (Nat.one_le_cast.mpr m.succ_pos)⟩
+  have hrLim : Tendsto r atTop (𝓝[Ioc 0 τ] 0) :=
+    tendsto_nhdsWithin_iff.mpr ⟨(tendsto_const_div_atTop_nhds_zero_nat τ).comp
+      (tendsto_add_atTop_nat 1), .of_forall hr⟩
+  have hSeq := hY.comp hrLim
+  have hYd : IsDistribution Y := by
+    obtain ⟨m, hm⟩ := (ENNReal.tendsto_nhds_zero.mp hSeq 1 one_pos).exists
+    have hd : IsDistribution (Y - tracedFieldPath Y B (r m)) := by
+      by_contra h
+      exact (ne_top_of_le_ne_top ENNReal.one_ne_top hm) (by simp [negHolderNorm, h])
+    rw [tracedFieldPath_of_pos (hr m).1] at hd
+    change IsDistribution (Y - torusContinuousTestDual (F (r m))) at hd
+    simpa only [sub_add_cancel] using hd.add (isDistribution_torusContinuousTestDual (F (r m)))
+  refine ⟨fun t ht => ?_, fun t ht => ?_⟩
+  · rcases ht.1.eq_or_lt with h0 | ht0
+    · subst h0
+      rw [tracedFieldPath_zero]
+      exact ⟨hYd, fun m => B (r m), fun m => tracedFieldPath Y B (r m),
+        fun m => ⟨contDiff_torusLift_slice hB (hr m), isRepresentedBy_tracedFieldPath hB (hr m)⟩,
+        hSeq⟩
+    · rw [tracedFieldPath_of_pos ht0]
+      exact torusContinuousTestDual_mem_negHolderSpace hα _
+  · rcases ht.1.eq_or_lt with h0 | ht0
+    · subst h0
+      rw [tracedFieldPath_zero, ← Ioc_insert_left hτ.le, nhdsWithin_insert, tendsto_sup]
+      refine ⟨?_, hY.congr' (.of_forall fun s => by rw [← negHolderNorm_neg, neg_sub])⟩
+      rw [tendsto_pure_left]
+      intro s hs
+      show negHolderNorm (-κ) (tracedFieldPath Y B 0 - Y) ∈ s
+      rw [tracedFieldPath_zero, sub_self, negHolderNorm_zero_of_neg' hα]
+      exact mem_of_mem_nhds hs
+    · have hIoc : Ioc 0 τ ∈ 𝓝[Icc 0 τ] t :=
+        mem_nhdsWithin.mpr ⟨Ioi 0, isOpen_Ioi, ht0, fun s hs => ⟨hs.1, hs.2.2⟩⟩
+      have hFc : ContinuousWithinAt F (Icc 0 τ) t :=
+        ((continuousOn_pathSlice_of_slab hB.continuousOn) t ⟨ht0, ht.2⟩).mono_of_mem_nhdsWithin hIoc
+      have hlim := tendsto_negHolderNorm_sub_of_isRepresentedBy hα hFc.tendsto
+        (fun s => isRepresentedBy_torusContinuousTestDual (F s))
+        (isRepresentedBy_torusContinuousTestDual (F t))
+      rw [tracedFieldPath_of_pos ht0]
+      exact hlim.congr' (eventually_of_mem hIoc fun s hs => by
+        simp only [tracedFieldPath_of_pos hs.1, F])
+
+/-- The actual relative gauge transforms the DeTurck field into any other
+DeTurck field whose represented trace is the rough gauge action of the original
+trace, on a common short positive interval. -/
+theorem exists_actualRelativeGauge_eqOn_of_gaugeActionTrace
+    {κ T₀ K M₀' : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S (1 - κ) g)
+    (hT₀ : 0 < T₀) (hT₀₁ : T₀ ≤ 1)
+    (U : ℝ → C(Torus2, OneFormVal 𝔤)) (hUc : ContinuousOn U (Ioc 0 T₀))
+    (hU : IsDeTurckOn S (Ioc 0 T₀) (fun t x => U t x))
+    (hUK : ∀ t ∈ Ioc 0 T₀, t ^ (κ / 2) * ‖U t‖ ≤ K)
+    {W : ℝ → TestDual (OneFormVal 𝔤)} (hW : IsContNegHolderOn (-κ) (Icc 0 T₀) W)
+    (hRep : ∀ s ∈ Ioc 0 T₀, IsRepresentedBy (W s) (U s))
+    {Y : TestDual (OneFormVal 𝔤)} (hAct : IsGaugeActionConn S κ g (W 0) Y)
+    {U' : ℝ → Torus2 → OneFormVal 𝔤} (hU' : IsDeTurckOn S (Ioc 0 T₀) U')
+    {W' : ℝ → TestDual (OneFormVal 𝔤)} (hW' : IsContNegHolderOn (-κ) (Icc 0 T₀) W')
+    (hW'0 : W' 0 = Y) (hRep' : ∀ s ∈ Ioc 0 T₀, IsRepresentedBy (W' s) (U' s))
+    (h₀' : ∀ s ∈ Ioc 0 T₀, ∀ x, s ^ (κ / 2) * ‖U' s x‖ ≤ M₀') :
+    ∃ τ ∈ Ioc (0 : ℝ) T₀, ∃ k : ℝ → Torus2 → S.G,
+      (∀ t ∈ Ioc (0 : ℝ) τ, IsSmoothGauge S (k t)) ∧
+      Tendsto (fun t => holderNormLtOne (1 - κ) (gaugeMatrix S g - gaugeMatrix S (k t)))
+        (𝓝[Ioc 0 τ] 0) (𝓝 0) ∧
+      EqOn (fun t => S.matrixGaugeActionConn (k t) (U t)) U' (Ioc 0 τ) := by
+  have hκ₀ : 0 < κ := by linarith [hg.2.1]
+  have hκ₁ : κ < 1 / 2 := by linarith [hg.1]
+  obtain ⟨τ, hτ, k, hSmooth, hDeTurck, hTrace, M, hM⟩ :=
+    S.exists_actualRelativeGauge_isDeTurckOn hg hT₀ hT₀₁ U hUc hU hUK
+  have hsub : Ioc (0 : ℝ) τ ⊆ Ioc 0 T₀ := Ioc_subset_Ioc_right hτ.2
+  have hsubI : Icc (0 : ℝ) τ ⊆ Icc 0 T₀ := Icc_subset_Icc_right hτ.2
+  let B (t : ℝ) : Torus2 → OneFormVal 𝔤 := S.matrixGaugeActionConn (k t) (U t)
+  let Z := tracedFieldPath Y B
+  have hRepZ (s : ℝ) (hs : s ∈ Ioc 0 τ) : IsRepresentedBy (Z s) (B s) :=
+    isRepresentedBy_tracedFieldPath hDeTurck.1 hs
+  have hZ0 : Tendsto (fun t => negHolderNorm (-κ) (Y - Z t)) (𝓝[Ioc 0 τ] 0) (𝓝 0) :=
+    tendsto_negHolderNorm_gaugePath_trace S (T := τ) (B := fun t => ⇑(U t)) hAct hSmooth
+      (fun t ht => contDiff_torusLift_slice (f := fun s x => U s x) hU.1 (hsub ht))
+      (fun t ht => hRep t (hsub ht)) hRepZ
+      ((hW.2 0 ⟨le_rfl, hT₀.le⟩).mono_left
+        (nhdsWithin_mono _ (Ioc_subset_Icc_self.trans hsubI)))
+      hTrace
+  have hZ : IsContNegHolderOn (-κ) (Icc 0 τ) Z :=
+    isContNegHolderOn_tracedFieldPath hκ₀ hτ.1 hDeTurck.1 hZ0
+  have hU'τ : IsDeTurckOn S (Ioc 0 τ) U' :=
+    ⟨hU'.1.mono (fun _ hp => ⟨hsub hp.1, hp.2⟩),
+      fun t ht x => hU'.2 t (interior_mono hsub ht) x⟩
+  have hW'τ : IsContNegHolderOn (-κ) (Icc 0 τ) W' :=
+    ⟨fun t ht => hW'.1 t (hsubI ht),
+      fun t ht => (hW'.2 t (hsubI ht)).mono_left (nhdsWithin_mono _ hsubI)⟩
+  have hEq : Z 0 = W' 0 := (tracedFieldPath_zero Y B).trans hW'0.symm
+  obtain ⟨τ', hτ', hEqOn⟩ :=
+    Proofs.RoughDeTurckResearch.exists_short_isDeTurckOn_eq_of_common_trace_of_value_bounds S
+      hκ₀ hκ₁ hτ.1 (hτ.2.trans hT₀₁) hDeTurck hU'τ hZ hW'τ hEq hRepZ
+      (fun s hs => hRep' s (hsub hs)) hM (fun s hs => h₀' s (hsub hs))
+  exact ⟨τ', ⟨hτ'.1, hτ'.2.trans hτ.2⟩, k,
+    fun t ht => hSmooth t (Ioc_subset_Ioc_right hτ'.2 ht),
+    hTrace.mono_left (nhdsWithin_mono _ (Ioc_subset_Ioc_right hτ'.2)), hEqOn⟩
+
+end YangMillsGlobal.YMHSetting
+
+end
