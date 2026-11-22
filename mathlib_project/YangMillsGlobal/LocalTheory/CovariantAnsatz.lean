@@ -2,6 +2,8 @@ module
 
 public import YangMillsGlobal.Frozen.Renorm.RhoEps
 public import YangMillsGlobal.Frozen.Renorm.MollifierClass
+public import YangMillsGlobal.Frozen.Renorm.RenormA
+public import YangMillsGlobal.Frozen.Renorm.RenormPhi
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 
@@ -216,5 +218,91 @@ theorem hasSum_indicator_chi_sq_ge_lowScale {χ : ℝ → ℝ}
   change HasSum ({j : ℕ | Nlo ≤ (2 : ℝ) ^ j}.indicator f) 1
   rw [hindicator, ← htotal]
   exact hsum.hasSum
+
+/-- Internal (L7938–7943, `local:eq-ll-theta`): for `0 < θ < 1` and `M, N ≥ 1`, the resonant
+relation `M ∼_θ N` (neither `M ≤ N^{1-θ}` nor `N ≤ M^{1-θ}`) holds iff
+`max(M, N)^{1-θ} < min(M, N)`, as stated after the definition. For `M ≤ N` the condition
+`N > M^{1-θ}` follows from `M > N^{1-θ} ≥ M^{1-θ}`; symmetrically for `N ≤ M`. -/
+theorem not_le_rpow_and_not_le_rpow_iff_max_rpow_lt_min {θ M N : ℝ} (hθ' : θ < 1)
+    (hM : 1 ≤ M) (hN : 1 ≤ N) :
+    (¬ M ≤ N ^ (1 - θ) ∧ ¬ N ≤ M ^ (1 - θ)) ↔ max M N ^ (1 - θ) < min M N := by
+  simp only [not_le]
+  have hexponent : 0 ≤ 1 - θ := sub_nonneg.mpr hθ'.le
+  rcases le_total M N with hMN | hNM
+  · rw [max_eq_right hMN, min_eq_left hMN]
+    have hpow := Real.rpow_le_rpow (zero_le_one.trans hM) hMN hexponent
+    exact ⟨And.left, fun h => ⟨h, (hpow.trans_lt h).trans_le hMN⟩⟩
+  · rw [max_eq_left hNM, min_eq_right hNM]
+    have hpow := Real.rpow_le_rpow (zero_le_one.trans hN) hNM hexponent
+    exact ⟨And.right, fun h => ⟨(hpow.trans_lt h).trans_le hNM, h⟩⟩
+
+/-- Internal (L7938–7943, trichotomy of `≪_θ`, `≫_θ`, `∼_θ`): for `θ > 0` and `M, N ≥ 1`,
+`M ≪_θ N` and `M ≫_θ N` hold simultaneously only for `M = N = 1`; hence on dyadic scales
+`≥ N_lo ≥ 2` exactly one of `M ≪_θ N`, `M ≫_θ N`, `M ∼_θ N` holds. Both relations give
+`M ≤ N^{1-θ} ≤ N ≤ M^{1-θ} ≤ M`, so `M = N ≤ M^{1-θ}`, which forces `M = 1` since `θ > 0`. -/
+theorem le_rpow_and_le_rpow_iff_eq_one {θ M N : ℝ} (hθ : 0 < θ) (hM : 1 ≤ M) (hN : 1 ≤ N) :
+    (M ≤ N ^ (1 - θ) ∧ N ≤ M ^ (1 - θ)) ↔ (M = 1 ∧ N = 1) := by
+  constructor
+  · rintro ⟨hMN, hNM⟩
+    have hexponent : 1 - θ < 1 := sub_lt_self 1 hθ
+    have hpowM : M ^ (1 - θ) ≤ M := by
+      simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le hM hexponent.le
+    have hpowN : N ^ (1 - θ) ≤ N := by
+      simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le hN hexponent.le
+    have heq : N = M := le_antisymm (hNM.trans hpowM) (hMN.trans hpowN)
+    subst N
+    have hMone : M = 1 := by
+      refine le_antisymm (le_of_not_gt ?_) hM
+      intro hgt
+      have hlt : M ^ (1 - θ) < M := by
+        simpa only [Real.rpow_one] using Real.rpow_lt_rpow_of_exponent_lt hgt hexponent
+      exact hlt.not_ge hNM
+    exact ⟨hMone, hMone⟩
+  · rintro ⟨rfl, rfl⟩
+    simp only [Real.one_rpow, le_refl, and_self]
+
+section Counterterms
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Internal (L8192, connection part): the highlighted counterterms of
+`local:eq-Y-final-new-1`, `-1p`, `-2` (L8133, L8137, L8140),
+`(σ²_{ρ,ε} + C_ρ)(Cov^𝔤_𝔤 Ψ + Cov^𝔤_V Ψ + (Cov^𝔤_𝔤 + Cov^𝔤_V) W)`, of `-8`, `-9` (L8155, L8157),
+`-σ²_{ρ,ε} Cov^𝔤_𝔤 (Ψ + W) - σ²_{ρ,ε} Cov^𝔤_V (Ψ + W)`, and of `-10` (L8159),
+`-(1/8π) Cov^𝔤_V (Ψ + W)`, add up to the counterterm `C^A_ρ (Ψ + W)` of `local:eq-Z-new-7`
+(L7787), by `main:eq-renormalization-operators` (L1765–1768). Stated pointwise for one
+`𝔤`-component (`Ψ` the linear object, `W` the remainder); the `σ²` terms cancel by linearity. -/
+theorem counterterms_Y_sum_eq_renormA (S : YMHSetting n 𝔤 V) (ρ : ℝ → ℝ) (ε : ℝ) (Ψ W : 𝔤) :
+    (sigmaSq ρ ε + cRho ρ ε) • casimirGG S (stdOrthonormalBasis ℝ 𝔤) Ψ
+      + (sigmaSq ρ ε + cRho ρ ε) • casimirGV S (stdOrthonormalBasis ℝ V) Ψ
+      + (sigmaSq ρ ε + cRho ρ ε) •
+          (casimirGG S (stdOrthonormalBasis ℝ 𝔤) + casimirGV S (stdOrthonormalBasis ℝ V)) W
+      - sigmaSq ρ ε • casimirGG S (stdOrthonormalBasis ℝ 𝔤) (Ψ + W)
+      - sigmaSq ρ ε • casimirGV S (stdOrthonormalBasis ℝ V) (Ψ + W)
+      - (1 / (8 * Real.pi)) • casimirGV S (stdOrthonormalBasis ℝ V) (Ψ + W) =
+      renormA S ρ ε (Ψ + W) := by
+  simp only [renormA, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.add_apply, map_add]
+  module
+
+/-- Internal (L8192, Higgs part): the highlighted counterterms of `local:eq-y-final-new-1`,
+`-2` (L8168, L8173), `(σ²_{ρ,ε} + C_ρ)(Cov^V_𝔤 Φ + Cov^V_𝔤 φ)`, of `-6` (L8186),
+`-2σ²_{ρ,ε} Cov^V_𝔤 (Φ + φ)`, of `-7` (L8188), `(dim V + 2) σ²_{ρ,ε} (Φ + φ)`, and of `-last`
+(L8189), `-𝖬 (Φ + φ)`, add up to the counterterm `C^Φ_{ρ,ε} (Φ + φ)` of `local:eq-z-new-4`
+(L7795), by `main:eq-renormalization-operators` (L1765–1768): `(σ² + C_ρ) - 2σ² = -σ² + C_ρ`.
+Stated pointwise (`Φ` the linear object, `φ` the remainder). -/
+theorem counterterms_y_sum_eq_renormPhi (S : YMHSetting n 𝔤 V) (ρ : ℝ → ℝ) (ε : ℝ) (Φ φ : V) :
+    (sigmaSq ρ ε + cRho ρ ε) • casimirVG S (stdOrthonormalBasis ℝ 𝔤) Φ
+      + (sigmaSq ρ ε + cRho ρ ε) • casimirVG S (stdOrthonormalBasis ℝ 𝔤) φ
+      - (2 * sigmaSq ρ ε) • casimirVG S (stdOrthonormalBasis ℝ 𝔤) (Φ + φ)
+      + (((Module.finrank ℝ V : ℝ) + 2) * sigmaSq ρ ε) • (Φ + φ)
+      - S.mass (Φ + φ) =
+      renormPhi S ρ ε (Φ + φ) := by
+  simp only [renormPhi, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.add_apply,
+    LinearMap.id_apply, ContinuousLinearMap.coe_coe, map_add]
+  module
+
+end Counterterms
 
 end YangMillsGlobal
