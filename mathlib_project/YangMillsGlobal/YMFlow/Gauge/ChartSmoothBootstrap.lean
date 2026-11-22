@@ -7,6 +7,9 @@ public import YangMillsGlobal.YMFlow.FlatHeat.FirstJet
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import YangMillsGlobal.YMFlow.FlatHeat.NonlinearJetGain
 import YangMillsGlobal.YMFlow.Gauge.ChartRestart
+import YangMillsGlobal.YMFlow.SlabCalculus
+import YangMillsGlobal.YMFlow.RoughBackgroundClassical
+import YangMillsGlobal.YMFlow.RoughBackgroundPositiveRegularity
 import YangMillsGlobal.YMFlow.FlowCalculus
 import YangMillsGlobal.YMFlow.TorusCalculus
 import YangMillsGlobal.Heat.PositiveTimeKernel
@@ -14,8 +17,10 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Topology.Order.ProjIcc
 
-/-! # Spatial smoothing bootstrap for positive-slab semilinear jet heat paths -/
+/-! # Spatial and joint smoothing of positive-slab semilinear jet heat paths -/
 
 public section
 
@@ -641,5 +646,519 @@ theorem contDiff_infty_gaugeExpChartMild_positive {T b : ℝ}
   exact contDiff_infty_of_forall_hasTorusJetPaths hAll t
 
 end YangMillsGlobal.YMHSetting
+
+open MeasureTheory
+open scoped Interval
+
+namespace YangMillsGlobal
+
+section JointWindowTimeDerivative
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+noncomputable local instance : NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] E) :=
+  ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
+
+noncomputable local instance : NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] E) :=
+  ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
+
+noncomputable local instance : NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+
+/-- The same continuous forcing on the whole closed window gives the classical
+time derivative of the restarted positive jet path at each time. -/
+theorem IsPositiveJetMild.exists_window_derivative {T : ℝ}
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {U : Set (P × (E × ((Fin 2 → ℝ) →L[ℝ] E)))} {Ψ : P × (E × ((Fin 2 → ℝ) →L[ℝ] E)) → E} {bg : Ioc (0 : ℝ) T → Torus2 → P}
+    {J : C(Ioc (0 : ℝ) T, torusC1Submodule E)} (hJ : IsPositiveJetMild Ψ U bg J)
+    (W : Fin 2 → C(Ioc (0 : ℝ) T, torusC1Submodule E))
+    (hW : ∀ i t, (W i t).1.1 = torusFirstJetPartialCLM i (J t))
+    {a c : ℝ} (ha : 0 < a) (hac : a ≤ c) (hc : c ≤ T) (hlen : c - a ≤ 1) :
+    let e : Icc a c → Ioc (0 : ℝ) T := fun s => ⟨s, ha.trans_le s.2.1, s.2.2.trans hc⟩
+    ∃ F : C(Icc a c, C(Torus2, E)),
+      (∀ t x, F t x = Ψ (bg (e t) x, (J (e t)).1.1 x, (J (e t)).1.2 x)) ∧
+      ∀ t : Icc a c, HasDerivWithinAt (fun s : ℝ => (J (e (projIcc a c hac s))).1.1)
+        ((∑ j, torusFirstJetPartialCLM j (W j (e t))) + F t) (Icc a c) t := by
+  intro e
+  -- time bookkeeping for the clamped window index
+  have hev (v : ℝ) (hv : v ∈ Icc a c) : ((e (projIcc a c hac v) : Ioc (0 : ℝ) T) : ℝ) = v :=
+    congrArg (fun q : Icc a c => ((e q : Ioc (0 : ℝ) T) : ℝ)) (projIcc_of_mem hac hv)
+  have hpt (q : Ioc (0 : ℝ) T) (v : ℝ) (hv : v ∈ Icc a c) (hqv : (q : ℝ) = v) :
+      q = e (projIcc a c hac v) :=
+    Subtype.ext (hqv.trans (hev v hv).symm)
+  have he : Continuous e := continuous_subtype_val.subtype_mk _
+  have hep : Continuous (fun s : ℝ => e (projIcc a c hac s)) := he.comp continuous_projIcc
+  -- the forcing on the whole window, from the restart at `a`
+  have hℓ : 0 ≤ c - a := sub_nonneg.mpr hac
+  have haℓ : a + (c - a) ≤ T := by linarith only [hc]
+  obtain ⟨g, hg, -⟩ := hJ.2 a (c - a) ha hℓ hlen haℓ
+  let Fv : ℝ → C(Torus2, E) := fun v => IccExtend hℓ g (v - a)
+  have hFc : ContinuousOn Fv (Icc a c) :=
+    ((g.continuous.Icc_extend' (h := hℓ)).comp (continuous_id.sub continuous_const)).continuousOn
+  have hFv (v : ℝ) (hv : v ∈ Icc a c) (x : Torus2) :
+      Fv v x = Ψ (bg (e (projIcc a c hac v)) x, (J (e (projIcc a c hac v))).1.1 x,
+        (J (e (projIcc a c hac v))).1.2 x) := by
+    have hx : v - a ∈ Icc (0 : ℝ) (c - a) := ⟨sub_nonneg.mpr hv.1, sub_le_sub_right hv.2 a⟩
+    have hq := hpt (positiveSlabShift ha haℓ ⟨v - a, hx⟩) v hv
+      (by change a + (v - a) = v; ring)
+    change IccExtend hℓ g (v - a) x = _
+    rw [IccExtend_of_mem hℓ g hx, hg, hq]
+  -- second spatial order and the Laplacian from the first-jet partial paths
+  have hU₂ : ∀ s ∈ Icc a c, ContDiff ℝ 2 ((J (e (projIcc a c hac s))).1.1 ∘ torusProj) :=
+    fun s _ => contDiff_two_of_torusFirstJet_partials _
+      (fun j => W j (e (projIcc a c hac s))) (fun j => hW j _)
+  have hLap : ∀ s (hs : s ∈ Icc a c),
+      (∑ j, torusFirstJetPartialCLM j (W j (e (projIcc a c hac s)))) =
+        flatLaplacianMap (J (e (projIcc a c hac s))).1.1 (hU₂ s hs) :=
+    fun s hs => (flatLaplacianMap_eq_sum_of_firstJets _ _ (fun j => hW j _) (hU₂ s hs)).symm
+  have hΔ : ContinuousOn
+      (fun s : ℝ => ∑ j, torusFirstJetPartialCLM j (W j (e (projIcc a c hac s)))) (Icc a c) :=
+    (continuous_finsetSum (s := Finset.univ) fun (j : Fin 2) _ =>
+      (torusFirstJetPartialCLM j).continuous.comp ((W j).continuous.comp hep)).continuousOn
+  -- the mild equation between any two window times, by restarting at the left one
+  have hRst : ∀ r ∈ Icc a c, ∀ s ∈ Icc a c, r ≤ s →
+      (J (e (projIcc a c hac s))).1.1 =
+        flatHeatOperator (s - r) (J (e (projIcc a c hac r))).1.1 +
+          ∫ v in r..s, flatHeatOperator (s - v) (Fv v) := by
+    intro r hr s hs hrs
+    rcases hrs.eq_or_lt with rfl | hlt
+    · simp only [sub_self, flatHeatOperator_zero, ContinuousLinearMap.id_apply,
+        intervalIntegral.integral_same, add_zero]
+    have hr0 : 0 < r := ha.trans_le hr.1
+    have hm : 0 ≤ s - r := sub_nonneg.mpr hrs
+    have hpos : 0 < s - r := sub_pos.mpr hlt
+    have hm1 : s - r ≤ 1 := by linarith only [hr.1, hs.2, hlen]
+    have hrm : r + (s - r) ≤ T := by linarith only [hs.2, hc]
+    obtain ⟨g', hg', hR'⟩ := hJ.2 r (s - r) hr0 hm hm1 hrm
+    have hq₀ := hpt (positiveSlabShift hr0 hrm ⟨0, le_rfl, hm⟩) r hr
+      (by change r + 0 = r; ring)
+    have hq₁ := hpt (positiveSlabShift hr0 hrm ⟨s - r, hm, le_rfl⟩) s hs
+      (by change r + (s - r) = s; ring)
+    have hV : (J (e (projIcc a c hac s))).1.1 =
+        flatHeatOperator (s - r) (J (e (projIcc a c hac r))).1.1 +
+          (roughFlatJetDuhamel hm 0 g' (s - r)).1.1 :=
+      calc (J (e (projIcc a c hac s))).1.1
+          = (J (positiveSlabShift hr0 hrm ⟨s - r, hm, le_rfl⟩)).1.1 := by rw [hq₁]
+        _ = (flatHeatC1 (s - r) (J (positiveSlabShift hr0 hrm ⟨0, le_rfl, hm⟩))).1.1 +
+              (roughFlatJetDuhamel hm 0 g' (s - r)).1.1 :=
+            congrArg (fun z : torusC1Submodule E => z.1.1) (hR' ⟨s - r, hm, le_rfl⟩)
+        _ = flatHeatOperator (s - r) (J (e (projIcc a c hac r))).1.1 +
+              (roughFlatJetDuhamel hm 0 g' (s - r)).1.1 := by
+            rw [flatHeatC1_value, hq₀]
+    have hShift : (∫ v in r..s, flatHeatOperator (s - r - (v - r))
+          (roughHeatUnweight hm 0 g' (v - r))) =
+        ∫ v in (0 : ℝ)..(s - r), flatHeatOperator (s - r - v) (roughHeatUnweight hm 0 g' v) := by
+      simpa only [sub_self] using intervalIntegral.integral_comp_sub_right (a := r) (b := s)
+        (fun v => flatHeatOperator (s - r - v) (roughHeatUnweight hm 0 g' v)) r
+    rw [hV, roughFlatJetDuhamel_value_eq_integral (b := 0) (t := s - r) hm hm1 zero_lt_one g'
+      ⟨hpos, le_rfl⟩, ← hShift]
+    congr 1
+    apply intervalIntegral.integral_congr_Ioo_of_le hrs
+    intro v hv
+    have hvI : v ∈ Icc a c := ⟨hr.1.trans hv.1.le, hv.2.le.trans hs.2⟩
+    have hvr : v - r ∈ Icc (0 : ℝ) (s - r) :=
+      ⟨sub_nonneg.mpr hv.1.le, sub_le_sub_right hv.2.le r⟩
+    have hq := hpt (positiveSlabShift hr0 hrm ⟨v - r, hvr⟩) v hvI
+      (by change r + (v - r) = v; ring)
+    have hU : roughHeatUnweight hm 0 g' (v - r) = Fv v := by
+      rw [roughHeatUnweight, neg_zero, Real.rpow_zero, one_smul, IccExtend_of_mem hm g' hvr]
+      ext x
+      rw [hg', hFv v hvI x, hq]
+    change flatHeatOperator (s - r - (v - r)) (roughHeatUnweight hm 0 g' (v - r)) =
+      flatHeatOperator (s - v) (Fv v)
+    rw [hU, show s - r - (v - r) = s - v by ring]
+  let F : C(Icc a c, C(Torus2, E)) :=
+    ⟨fun t => Fv t, continuousOn_iff_continuous_restrict.mp hFc⟩
+  refine ⟨F, ?_, fun t => ?_⟩
+  · intro t x
+    change Fv t x = _
+    rw [hFv t t.2 x, projIcc_of_mem hac t.2]
+  · have hD : HasDerivWithinAt (fun s : ℝ => (J (e (projIcc a c hac s))).1.1)
+        ((∑ j, torusFirstJetPartialCLM j (W j (e (projIcc a c hac t)))) + Fv t) (Icc a c) t :=
+      hasDerivWithinAt_of_flatMild_restart hac
+        (u := fun s => (J (e (projIcc a c hac s))).1.1)
+        (Δ := fun s => ∑ j, torusFirstJetPartialCLM j (W j (e (projIcc a c hac s))))
+        (F := Fv) hU₂ hLap hΔ hFc hRst t.2
+    rw [projIcc_of_mem hac t.2] at hD
+    exact hD
+
+/-- On a fixed positive window, joint regularity of the differentiated
+spatial paths and background upgrades joint regularity of the same mild field. -/
+theorem IsPositiveJetMild.contDiffOn_succ_window {T : ℝ}
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {U : Set (P × (E × ((Fin 2 → ℝ) →L[ℝ] E)))}
+    {Ψ : P × (E × ((Fin 2 → ℝ) →L[ℝ] E)) → E} {bg : Ioc (0 : ℝ) T → Torus2 → P}
+    {J : C(Ioc (0 : ℝ) T, torusC1Submodule E)} (hJ : IsPositiveJetMild Ψ U bg J)
+    (W : Fin 2 → C(Ioc (0 : ℝ) T, torusC1Submodule E))
+    (hW : ∀ i t, (W i t).1.1 = torusFirstJetPartialCLM i (J t))
+    {a c : ℝ} (ha : 0 < a) (hac : a < c) (hc : c ≤ T) (hlen : c - a ≤ 1)
+    (m : ℕ) (hΨ : ContDiffOn ℝ m Ψ U) :
+    let e : Icc a c → Ioc (0 : ℝ) T := fun s => ⟨s, ha.trans_le s.2.1, s.2.2.trans hc⟩
+    let A := Icc a c ×ˢ (univ : Set (Fin 2 → ℝ))
+    let r (s : ℝ) := e (projIcc a c hac.le s)
+    let u (z : ℝ × (Fin 2 → ℝ)) := (J (r z.1)).1.1 (torusProj z.2)
+    let D (z : ℝ × (Fin 2 → ℝ)) := (J (r z.1)).1.2 (torusProj z.2)
+    ContDiffOn ℝ m (fun z : ℝ × (Fin 2 → ℝ) => bg (r z.1) (torusProj z.2)) A →
+    ContDiffOn ℝ m u A →
+    ContDiffOn ℝ m D A →
+    (∀ j, ContDiffOn ℝ m (fun z : ℝ × (Fin 2 → ℝ) =>
+      torusFirstJetPartialCLM j (W j (r z.1)) (torusProj z.2)) A) →
+    ContDiffOn ℝ (m + 1 : ℕ) u A := by
+  intro e A r u D hBg hu hD hSecond
+  obtain ⟨F, hF, hDer⟩ := hJ.exists_window_derivative W hW ha hac.le hc hlen
+  let v (z : ℝ × (Fin 2 → ℝ)) :=
+    (∑ j, torusFirstJetPartialCLM j (W j (r z.1)) (torusProj z.2)) +
+      Ψ (bg (r z.1) (torusProj z.2), u z, D z)
+  have hV : ContDiffOn ℝ m v A := by
+    have hForce := hΨ.comp (hBg.prodMk (hu.prodMk hD)) (fun z _ => hJ.1 (r z.1) (torusProj z.2))
+    simpa only [v, Fin.sum_univ_two, Function.comp_apply] using ((hSecond 0).add (hSecond 1)).add hForce
+  let L : E →L[ℝ] ℝ →L[ℝ] E :=
+    (ContinuousLinearMap.smulRightL ℝ ℝ E) (ContinuousLinearMap.id ℝ ℝ)
+  refine contDiffOn_slab_succ_of_partials hac m hu.continuousOn
+    (L.contDiff.comp_contDiffOn hV) hD ?_ ?_
+  · intro z hz
+    let q : Icc a c := ⟨z.1, Ioo_subset_Icc_self hz⟩
+    have hq : projIcc a c hac.le z.1 = q := projIcc_of_mem hac.le q.2
+    have hDeriv := (hDer q).hasDerivAt (Icc_mem_nhds hz.1 hz.2)
+    have hValue := (ContinuousMap.evalCLM ℝ (torusProj z.2)).hasFDerivAt.comp_hasDerivAt (q : ℝ) hDeriv
+    change HasFDerivAt (fun s => u (s, z.2)) (L (v z)) z.1
+    have hVeq : v z =
+        (ContinuousMap.evalCLM ℝ (torusProj z.2))
+          ((∑ j, torusFirstJetPartialCLM j (W j (e q))) + F q) := by
+      simp only [v, r, u, D, e, hq, ContinuousMap.evalCLM_apply, ContinuousMap.add_apply,
+        ContinuousMap.sum_apply, hF]
+    rw [hVeq]
+    exact hValue.hasFDerivAt
+  · intro z _
+    exact (J (r z.1)).2 z.2
+
+end JointWindowTimeDerivative
+
+section WindowJets
+
+variable {I E F : Type*} [TopologicalSpace I] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+noncomputable local instance : NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] E) :=
+  ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
+
+noncomputable local instance : NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] E) :=
+  ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
+
+/-- Joint regularity of a field and its spatial derivatives on a fixed slab. -/
+@[expose] def HasWindowJets (e : ℝ → I) (A : Set (ℝ × (Fin 2 → ℝ))) (m : ℕ) :
+    ℕ → (I → Torus2 → E) → Prop
+  | 0, u => ContDiffOn ℝ m (fun z => u (e z.1) (torusProj z.2)) A
+  | k + 1, u => HasWindowJets e A m 0 u ∧
+      ∀ i : Fin 2, HasWindowJets e A m k (fun t => torusPartial i (u t))
+
+variable {e : ℝ → I} {A : Set (ℝ × (Fin 2 → ℝ))} {m : ℕ}
+
+theorem hasWindowJets_zero_iff {u : I → Torus2 → E} :
+    HasWindowJets e A m 0 u ↔ ContDiffOn ℝ m (fun z => u (e z.1) (torusProj z.2)) A := by
+  simp only [HasWindowJets]
+
+theorem hasWindowJets_succ_iff {k : ℕ} {u : I → Torus2 → E} :
+    HasWindowJets e A m (k + 1) u ↔ HasWindowJets e A m 0 u ∧
+      ∀ i : Fin 2, HasWindowJets e A m k (fun t => torusPartial i (u t)) := by
+  simp only [HasWindowJets]
+
+theorem HasWindowJets.base {k : ℕ} {u : I → Torus2 → E} (h : HasWindowJets e A m k u) :
+    HasWindowJets e A m 0 u := by
+  cases k with
+  | zero => exact h
+  | succ k => exact (hasWindowJets_succ_iff.mp h).1
+
+theorem HasWindowJets.contDiffOn {k : ℕ} {u : I → Torus2 → E} (h : HasWindowJets e A m k u) :
+    ContDiffOn ℝ m (fun z => u (e z.1) (torusProj z.2)) A :=
+  hasWindowJets_zero_iff.mp h.base
+
+theorem HasWindowJets.part {k : ℕ} {u : I → Torus2 → E}
+    (h : HasWindowJets e A m (k + 1) u) (i : Fin 2) :
+    HasWindowJets e A m k (fun t => torusPartial i (u t)) :=
+  (hasWindowJets_succ_iff.mp h).2 i
+
+theorem HasWindowJets.congr {k : ℕ} {u v : I → Torus2 → E}
+    (h : HasWindowJets e A m k u) (huv : ∀ t x, u t x = v t x) :
+    HasWindowJets e A m k v := by
+  have hEq : u = v := funext fun t => funext (huv t)
+  rwa [← hEq]
+
+theorem HasWindowJets.map_clm (L : E →L[ℝ] F) {k : ℕ} :
+    ∀ {u : I → Torus2 → E}, HasTorusJetPaths k u → HasWindowJets e A m k u →
+      HasWindowJets e A m k (fun t x => L (u t x)) := by
+  induction k with
+  | zero =>
+    intro u _ hu
+    exact hasWindowJets_zero_iff.mpr (L.contDiff.comp_contDiffOn hu.contDiffOn)
+  | succ k ih =>
+    intro u hTorus hu
+    obtain ⟨hU, hPart⟩ := hasTorusJetPaths_succ_iff.mp hTorus
+    refine hasWindowJets_succ_iff.mpr
+      ⟨hasWindowJets_zero_iff.mpr (L.contDiff.comp_contDiffOn hu.contDiffOn), fun i => ?_⟩
+    exact (ih (hPart i) (hu.part i)).congr fun t x =>
+      (torusPartial_clm_comp L (hU.contDiff_one t) i x).symm
+
+theorem HasWindowJets.pair {k : ℕ} :
+    ∀ {u : I → Torus2 → E} {v : I → Torus2 → F},
+      HasTorusJetPaths k u → HasTorusJetPaths k v →
+      HasWindowJets e A m k u → HasWindowJets e A m k v →
+      HasWindowJets e A m k (fun t x => (u t x, v t x)) := by
+  induction k with
+  | zero =>
+    intro u v _ _ hu hv
+    exact hasWindowJets_zero_iff.mpr (hu.contDiffOn.prodMk hv.contDiffOn)
+  | succ k ih =>
+    intro u v hU hV hu hv
+    obtain ⟨hUt, hUp⟩ := hasTorusJetPaths_succ_iff.mp hU
+    obtain ⟨hVt, hVp⟩ := hasTorusJetPaths_succ_iff.mp hV
+    refine hasWindowJets_succ_iff.mpr
+      ⟨hasWindowJets_zero_iff.mpr (hu.contDiffOn.prodMk hv.contDiffOn), fun i => ?_⟩
+    exact (ih (hUp i) (hVp i) (hu.part i) (hv.part i)).congr fun t x =>
+      (torusPartial_prodMk (hUt.contDiff_one t) (hVt.contDiff_one t) i x).symm
+
+theorem HasWindowJets.spatialDerivative {k : ℕ} {u : I → Torus2 → E}
+    (hU : HasTorusJetPaths (k + 1) u) (hu : HasWindowJets e A m (k + 1) u) :
+    HasWindowJets e A m k (fun t x => torusSpatialDerivative (u t) x) := by
+  obtain ⟨-, hPart⟩ := hasTorusJetPaths_succ_iff.mp hU
+  apply (HasWindowJets.map_clm torusGradientAssemble ((hPart 0).pair (hPart 1))
+    (HasWindowJets.pair (hPart 0) (hPart 1) (hu.part 0) (hu.part 1))).congr
+  exact fun t x => (torusSpatialDerivative_eq_assemble (u t) x).symm
+
+theorem HasTorusJetPaths.windowZero (he : Continuous e) {k : ℕ} :
+    ∀ {u : I → Torus2 → E}, HasTorusJetPaths k u → HasWindowJets e A 0 k u := by
+  have hBase (u : I → Torus2 → E) (hu : HasTorusJetPaths 0 u) : HasWindowJets e A 0 0 u := by
+    obtain ⟨J, hJ⟩ := hasTorusJetPaths_zero_iff.mp hu
+    apply hasWindowJets_zero_iff.mpr
+    rw [Nat.cast_zero, contDiffOn_zero]
+    have hj : Continuous (fun z : ℝ × (Fin 2 → ℝ) => (J (e z.1)).1.1 (torusProj z.2)) := by
+      have hVal : Continuous (fun z : ℝ × (Fin 2 → ℝ) => (J (e z.1)).1.1) :=
+        (continuous_fst.comp continuous_subtype_val).comp (J.continuous.comp (he.comp continuous_fst))
+      exact continuous_eval.comp (hVal.prodMk (torusProj_isOpenQuotientMap.continuous.comp continuous_snd))
+    exact hj.continuousOn.congr fun _ _ => (hJ _ _).symm
+  induction k with
+  | zero =>
+    intro u hu
+    exact hBase u hu
+  | succ k ih =>
+    intro u hu
+    obtain ⟨hU, hp⟩ := hasTorusJetPaths_succ_iff.mp hu
+    exact hasWindowJets_succ_iff.mpr ⟨hBase u hU, fun i => ih (hp i)⟩
+
+end WindowJets
+
+section JointBootstrap
+
+universe u
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+local notation "D₂" => (Fin 2 → ℝ)
+local notation "Jet" => (E × (D₂ →L[ℝ] E))
+
+noncomputable local instance : NormedAddCommGroup (D₂ →L[ℝ] E) :=
+  ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
+
+noncomputable local instance : NormedSpace ℝ (D₂ →L[ℝ] E) :=
+  ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
+
+private noncomputable def chartWindowIndex {a c T : ℝ} (ha : 0 < a) (hac : a ≤ c) (hc : c ≤ T)
+    (t : ℝ) : Ioc (0 : ℝ) T :=
+  let q := projIcc a c hac t
+  ⟨q, ha.trans_le q.2.1, q.2.2.trans hc⟩
+
+private theorem continuous_chartWindowIndex {a c T : ℝ} (ha : 0 < a) (hac : a ≤ c) (hc : c ≤ T) :
+    Continuous (chartWindowIndex ha hac hc) :=
+  (continuous_subtype_val.comp continuous_projIcc).subtype_mk _
+
+private theorem IsPositiveJetMild.hasWindowJets_base_succ {T a c : ℝ}
+    (ha : 0 < a) (hac : a < c) (hc : c ≤ T) (hlen : c - a ≤ 1)
+    {P : Type u} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {U : Set (P × Jet)} {Ψ : P × Jet → E} (m : ℕ) (hΨ : ContDiffOn ℝ m Ψ U)
+    {bg : Ioc (0 : ℝ) T → Torus2 → P} {J : C(Ioc (0 : ℝ) T, torusC1Submodule E)}
+    (hJ : IsPositiveJetMild Ψ U bg J)
+    (hTorus : HasTorusJetPaths 2 (fun t x => (J t).1.1 x))
+    (hBg : HasWindowJets (chartWindowIndex ha hac.le hc) (Icc a c ×ˢ (univ : Set D₂)) m 0 bg)
+    (hField : HasWindowJets (chartWindowIndex ha hac.le hc) (Icc a c ×ˢ (univ : Set D₂)) m 2
+      (fun t x => (J t).1.1 x)) :
+    HasWindowJets (chartWindowIndex ha hac.le hc) (Icc a c ×ˢ (univ : Set D₂)) (m + 1) 0
+      (fun t x => (J t).1.1 x) := by
+  obtain ⟨-, hTorusPart⟩ := hasTorusJetPaths_succ_iff.mp hTorus
+  have hex (i : Fin 2) := hasTorusJetPaths_zero_iff.mp (hTorusPart i).base
+  choose W hWVal using hex
+  have hW (i : Fin 2) (t : Ioc (0 : ℝ) T) :
+      (W i t).1.1 = torusFirstJetPartialCLM i (J t) := by
+    ext x
+    rw [torusFirstJetPartialCLM_apply]
+    exact hWVal i t x
+  have hGrad := (HasWindowJets.spatialDerivative hTorus hField).base.congr
+    (fun t x => (torusC1Submodule_snd_eq_torusSpatialDerivative (J t) x).symm)
+  apply hasWindowJets_zero_iff.mpr
+  apply hJ.contDiffOn_succ_window W hW ha hac hc hlen m hΨ
+    hBg.contDiffOn hField.contDiffOn hGrad.contDiffOn
+  intro j
+  have hSecond := (hField.part j).part j
+  have hSame := hSecond.congr
+    (v := fun t x => torusFirstJetPartialCLM j (W j t) x) (by
+      intro t x
+      rw [torusFirstJetPartialCLM_apply]
+      exact congrArg (fun f : Torus2 → E => torusPartial j f x) (funext (hWVal j t)).symm)
+  simpa only [chartWindowIndex] using hSame.contDiffOn
+
+/-- An induction on the spatial derivatives of the restarted equation raises
+the joint order simultaneously for every spatial derivative. -/
+private theorem IsPositiveJetMild.hasWindowJets_succ {T a c : ℝ}
+    (ha : 0 < a) (hac : a < c) (hc : c ≤ T) (hlen : c - a ≤ 1) (m k : ℕ) :
+    ∀ {P : Type u} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+      {U : Set (P × Jet)}, IsOpen U → ∀ {Ψ : P × Jet → E}, ContDiffOn ℝ ∞ Ψ U →
+      ∀ (bg : Ioc (0 : ℝ) T → Torus2 → P) (J : C(Ioc (0 : ℝ) T, torusC1Submodule E)),
+      (∀ j, HasTorusJetPaths j bg) → IsPositiveJetMild Ψ U bg J →
+      (∀ j, HasWindowJets (chartWindowIndex ha hac.le hc) (Icc a c ×ˢ (univ : Set D₂)) m j bg) →
+      (∀ j, HasWindowJets (chartWindowIndex ha hac.le hc) (Icc a c ×ˢ (univ : Set D₂)) m j
+        (fun t x => (J t).1.1 x)) →
+      HasWindowJets (chartWindowIndex ha hac.le hc) (Icc a c ×ˢ (univ : Set D₂)) (m + 1) k
+        (fun t x => (J t).1.1 x) := by
+  induction k with
+  | zero =>
+    intro P _ _ _ U hU Ψ hΨ bg J hBgT hJ hBg hOrd
+    have hJ₂ := (IsPositiveJetMild.hasTorusJetPaths 2 hU hΨ bg J (hBgT 2) hJ).pred
+    exact hJ.hasWindowJets_base_succ ha hac hc hlen m
+      (contDiffOn_infty.mp hΨ m) hJ₂ (hBg 0) (hOrd 2)
+  | succ k ih =>
+    intro P _ _ _ U hU Ψ hΨ bg J hBgT hJ hBg hOrd
+    have hBase := (ih hU hΨ bg J hBgT hJ hBg hOrd).base
+    obtain ⟨Bg, hBgVal⟩ := hasTorusJetPaths_zero_iff.mp (hBgT 0)
+    obtain rfl : (fun t x => (Bg t).1.1 x) = bg := funext fun t => funext fun x => hBgVal t x
+    have hJT (j : ℕ) : HasTorusJetPaths j (fun t x => (J t).1.1 x) :=
+      (IsPositiveJetMild.hasTorusJetPaths j hU hΨ _ J (hBgT j) hJ).pred
+    have hBgEx (i : Fin 2) := hasTorusJetPaths_zero_iff.mp
+      ((hasTorusJetPaths_succ_iff.mp (hBgT 1)).2 i)
+    choose BP hBPVal using hBgEx
+    have hBP (i : Fin 2) (t : Ioc (0 : ℝ) T) : (BP i t).1.1 = torusFirstJetPartialCLM i (Bg t) := by
+      ext x
+      rw [torusFirstJetPartialCLM_apply]
+      exact hBPVal i t x
+    have hWEx (i : Fin 2) := hasTorusJetPaths_zero_iff.mp
+      ((hasTorusJetPaths_succ_iff.mp (hJT 1)).2 i)
+    choose W hWVal using hWEx
+    have hW (i : Fin 2) (t : Ioc (0 : ℝ) T) : (W i t).1.1 = torusFirstJetPartialCLM i (J t) := by
+      ext x
+      rw [torusFirstJetPartialCLM_apply]
+      exact hWVal i t x
+    refine hasWindowJets_succ_iff.mpr ⟨hBase, fun i => ?_⟩
+    have hSys := hJ.coordDeriv hU (hΨ.of_le (by simp)) Bg BP hBP J W hW i
+    have hΦ := contDiffOn_infty_differentiatedJetForce hU hΨ
+    have hΩ : IsOpen {q : ((P × Jet) × P) × Jet | q.1.1 ∈ U} :=
+      hU.preimage (continuous_fst.comp continuous_fst)
+    have htGrad (j : ℕ) : HasTorusJetPaths j (fun t x => (J t).1.2 x) :=
+      (hJT (j + 1)).spatialDerivative.congr
+        (fun t x => (torusC1Submodule_snd_eq_torusSpatialDerivative (J t) x).symm)
+    have htBP (j : ℕ) : HasTorusJetPaths j (fun t x => (BP i t).1.1 x) :=
+      ((hasTorusJetPaths_succ_iff.mp (hBgT (j + 1))).2 i).congr
+        (fun t x => (hBPVal i t x).symm)
+    have hjGrad (j : ℕ) := (HasWindowJets.spatialDerivative (hJT (j + 1)) (hOrd (j + 1))).congr
+      (fun t x => (torusC1Submodule_snd_eq_torusSpatialDerivative (J t) x).symm)
+    have hjBP (j : ℕ) := ((hBg (j + 1)).part i).congr (fun t x => (hBPVal i t x).symm)
+    have htNew (j : ℕ) := ((hBgT j).pair ((hJT j).pair (htGrad j))).pair (htBP j)
+    have hjNew (j : ℕ) :=
+      HasWindowJets.pair ((hBgT j).pair ((hJT j).pair (htGrad j))) (htBP j)
+        (HasWindowJets.pair (hBgT j) ((hJT j).pair (htGrad j))
+          (hBg j) (HasWindowJets.pair (hJT j) (htGrad j) (hOrd j) (hjGrad j))) (hjBP j)
+    have hjW (j : ℕ) := ((hOrd (j + 1)).part i).congr (fun t x => (hWVal i t x).symm)
+    exact (ih hΩ hΦ _ (W i) htNew hSys hjNew hjW).congr (fun t x => hWVal i t x)
+
+private theorem hasWindowJets_of_contDiffOn_Ioc {T a c : ℝ}
+    (ha : 0 < a) (hac : a < c) (hc : c ≤ T) (m k : ℕ) :
+    ∀ {f : ℝ → Torus2 → E},
+      ContDiffOn ℝ ∞ (fun z : ℝ × D₂ => f z.1 (torusProj z.2))
+        (Ioc 0 T ×ˢ univ) →
+      HasWindowJets (chartWindowIndex ha hac.le hc) (Icc a c ×ˢ (univ : Set D₂)) m k
+        (fun (t : Ioc (0 : ℝ) T) => f t) := by
+  have hBase (f : ℝ → Torus2 → E)
+      (hf : ContDiffOn ℝ ∞ (fun z : ℝ × D₂ => f z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ)) :
+      HasWindowJets (chartWindowIndex ha hac.le hc) (Icc a c ×ˢ (univ : Set D₂)) m 0
+        (fun (t : Ioc (0 : ℝ) T) => f t) := by
+    apply hasWindowJets_zero_iff.mpr
+    change ContDiffOn ℝ m (fun z : ℝ × D₂ =>
+      f (chartWindowIndex ha hac.le hc z.1) (torusProj z.2)) (Icc a c ×ˢ univ)
+    refine ((contDiffOn_infty.mp hf m).mono ?_).congr ?_
+    · intro z hz
+      exact ⟨⟨ha.trans_le hz.1.1, hz.1.2.trans hc⟩, mem_univ _⟩
+    · intro z hz
+      simp only [chartWindowIndex, projIcc_of_mem hac.le hz.1]
+  induction k with
+  | zero =>
+    intro f hf
+    exact hBase f hf
+  | succ k ih =>
+    intro f hf
+    refine hasWindowJets_succ_iff.mpr ⟨hBase f hf, fun i => ih (f := fun t => torusPartial i (f t)) ?_⟩
+    exact contDiffOn_infty.mpr fun j => contDiffOn_torusPartial_Ioc (f := f)
+      (by simpa only [Nat.cast_succ] using contDiffOn_infty.mp hf (j + 1)) i
+
+/-- A restarted positive jet path with a jointly smooth background is jointly
+smooth on every nontrivial positive closed time window. -/
+private theorem IsPositiveJetMild.contDiffOn_infty_window {T a c : ℝ}
+    (ha : 0 < a) (hac : a < c) (hc : c ≤ T) (hlen : c - a ≤ 1)
+    {P : Type u} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {U : Set (P × Jet)} (hU : IsOpen U) {Ψ : P × Jet → E} (hΨ : ContDiffOn ℝ ∞ Ψ U)
+    {bg : ℝ → Torus2 → P} {J : C(Ioc (0 : ℝ) T, torusC1Submodule E)}
+    (hBg : ContDiffOn ℝ ∞ (fun z : ℝ × D₂ => bg z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ))
+    (hJ : IsPositiveJetMild Ψ U (fun t => bg t) J) :
+    ContDiffOn ℝ ∞ (fun z : ℝ × D₂ =>
+      (J (chartWindowIndex ha hac.le hc z.1)).1.1 (torusProj z.2)) (Icc a c ×ˢ univ) := by
+  have hBgT (k : ℕ) := hasTorusJetPaths_of_contDiffOn_Ioc (f := bg) k hBg
+  have hJoint (m : ℕ) : ∀ k : ℕ,
+      HasWindowJets (chartWindowIndex ha hac.le hc) (Icc a c ×ˢ (univ : Set D₂)) m k
+        (fun t x => (J t).1.1 x) := by
+    induction m with
+    | zero =>
+      intro k
+      exact (IsPositiveJetMild.hasTorusJetPaths k hU hΨ _ J (hBgT k) hJ).pred.windowZero
+        (continuous_chartWindowIndex ha hac.le hc)
+    | succ m ih =>
+      intro k
+      exact IsPositiveJetMild.hasWindowJets_succ ha hac hc hlen m k hU hΨ _ J hBgT hJ
+        (fun j => hasWindowJets_of_contDiffOn_Ioc ha hac hc m j hBg) ih
+  exact contDiffOn_infty.mpr fun m => (hJoint m 0).contDiffOn
+
+namespace YMHSetting
+
+variable {n : ℕ} {𝔤 : Type u} {V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  (S : YMHSetting n 𝔤 V)
+
+/-- The actual exponential-chart mild path is jointly smooth on a closed
+positive slab, including its terminal slice. -/
+theorem contDiffOn_infty_gaugeExpChartMild_positive_slab {T b : ℝ}
+    (hT : 0 ≤ T) (hT₁ : T ≤ 1) (hb : b < 1)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    (J : C(Icc (0 : ℝ) T, torusC1Submodule 𝔤)) (f : C(Icc (0 : ℝ) T, C(Torus2, 𝔤)))
+    (hJ : ∀ t : Icc (0 : ℝ) T, J t = roughFlatJetDuhamel hT b f t)
+    (hForce : ∀ (t : Ioc (0 : ℝ) T) x,
+      let q : Icc (0 : ℝ) T := ⟨t, t.2.1.le, t.2.2⟩
+      (S.gaugeExpRightLogDifferential ((J q).1.1 x)).IsInvertible ∧
+        roughHeatUnweight hT b f t x = S.gaugeExpChartForcing (J q).1.1 (B t) x)
+    {a c : ℝ} (ha : 0 < a) (hac : a < c) (hc : c ≤ T) :
+    ContDiffOn ℝ ∞ (fun z : ℝ × D₂ =>
+      (J (projIcc 0 T hT z.1)).1.1 (torusProj z.2)) (Icc a c ×ˢ univ) := by
+  have hLen : c - a ≤ 1 := by linarith [hc.trans hT₁]
+  have hSys := S.isPositiveJetMild_gaugeExpChartMild hT hT₁ hb J f hJ hForce
+  have hReg := hSys.contDiffOn_infty_window
+    (bg := fun t x => (B t x, divFlat (B t) x)) ha hac hc hLen
+    S.isOpen_gaugeExpChartPointwiseForce_domain S.contDiffOn_gaugeExpChartPointwiseForce
+    (contDiffOn_gaugeChartBackground_Ioc hB.1)
+  apply hReg.congr
+  intro z hz
+  have hzT : z.1 ∈ Icc (0 : ℝ) T := ⟨ha.le.trans hz.1.1, hz.1.2.trans hc⟩
+  rw [projIcc_of_mem hT hzT]
+  simp only [chartWindowIndex, positiveSlabRestrict, ContinuousMap.comp_apply,
+    ContinuousMap.coe_mk, projIcc_of_mem hac.le hz.1]
+
+end YMHSetting
+
+end JointBootstrap
+
+end YangMillsGlobal
 
 end
