@@ -4,6 +4,7 @@ public import YangMillsGlobal.YMFlow.RoughBackgroundRegularity
 public import YangMillsGlobal.YMFlow.FlatHeat.FirstJet
 import YangMillsGlobal.Heat.PositiveTimeKernel
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import YangMillsGlobal.YMFlow.RoughBackgroundPositiveRegularity
 
 /-! # Restarting a zero-datum rough Duhamel jet at a positive time -/
 
@@ -90,6 +91,60 @@ theorem exists_roughFlatJet_path_restart_shift {T b m ℓ : ℝ} (hT : 0 ≤ T) 
             roughFlatJetDuhamel hℓ 0 g (t : ℝ) := by
   obtain ⟨g, hg, hEq⟩ := exists_roughFlatJetDuhamel_restart_shift hT hT₁ hb f hm hℓ hmℓ
   exact ⟨g, hg, fun t => by rw [hJ, hJ]; exact hEq t⟩
+
+end YangMillsGlobal
+
+
+namespace YangMillsGlobal
+
+open MeasureTheory Set
+open scoped Interval
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+noncomputable local instance chartDifferentiatedRestartJetSpace :
+    NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+
+/-- The actual first derivative of an unweighted restarted mild path
+obeys the graph-valued mild equation with the differentiated forcing.
+The spatial forcing graph includes the restart and terminal slices. -/
+theorem exists_roughFlatJetMild_differentiated_restart {T : ℝ} (hT : 0 ≤ T) (hT₁ : T ≤ 1)
+    (J : C(Icc (0 : ℝ) T, torusC1Submodule E)) (F : C(Icc (0 : ℝ) T, torusC1Submodule E))
+    (f : C(Icc (0 : ℝ) T, C(Torus2, E))) (hf : ∀ t, f t = (F t).1.1)
+    (hJ : ∀ t : Icc (0 : ℝ) T, J t =
+      flatHeatC1 t (J ⟨0, le_rfl, hT⟩) + roughFlatJetDuhamel hT 0 f t)
+    (W : Fin 2 → C(Icc (0 : ℝ) T, torusC1Submodule E))
+    (hW : ∀ i t, (W i t).1.1 = torusFirstJetPartialCLM i (J t)) :
+    ∃ G : Fin 2 → C(Icc (0 : ℝ) T, C(Torus2, E)),
+      (∀ i t, G i t = torusFirstJetPartialCLM i (F t)) ∧
+      ∀ i (t : Icc (0 : ℝ) T), W i t =
+        flatHeatC1 t (W i ⟨0, le_rfl, hT⟩) + roughFlatJetDuhamel hT 0 (G i) t := by
+  let z : Icc (0 : ℝ) T := ⟨0, le_rfl, hT⟩
+  let G (i : Fin 2) : C(Icc (0 : ℝ) T, C(Torus2, E)) :=
+    ⟨fun t => torusFirstJetPartialCLM i (F t),
+      (torusFirstJetPartialCLM i).continuous.comp F.continuous⟩
+  refine ⟨G, fun _ _ => rfl, fun i t => ?_⟩
+  by_cases ht : 0 < (t : ℝ)
+  · have hJv : (J t).1.1 =
+        flatHeatOperator ((t : ℝ) - (z : ℝ)) (J z).1.1 +
+        ∫ s in (z : ℝ)..(t : ℝ), flatHeatOperator ((t : ℝ) - s) (IccExtend hT F s).1.1 := by
+      rw [hJ]
+      change (flatHeatC1 t (J z)).1.1 + (roughFlatJetDuhamel hT 0 f t).1.1 = _
+      rw [flatHeatC1_value, roughFlatJetDuhamel_value_eq_integral hT hT₁ zero_lt_one f ⟨ht, t.2.2⟩]
+      simp only [z, sub_zero, roughHeatUnweight, neg_zero, Real.rpow_zero, one_smul]
+      apply congrArg (fun R : C(Torus2, E) => flatHeatOperator t (J z).1.1 + R)
+      apply intervalIntegral.integral_congr
+      intro s _
+      exact congrArg (flatHeatOperator ((t : ℝ) - s)) (hf (projIcc 0 T hT s))
+    have h := firstJetPartial_flatHeat_value_restart_of_forceJet hT J F z t t.2.1 hJv i
+    apply torusC1ValueCLM_injective (E := E)
+    simp only [map_add, torusC1ValueCLM_apply, hW, flatHeatC1_value]
+    rw [roughFlatJetDuhamel_value_eq_integral hT hT₁ zero_lt_one (G i) ⟨ht, t.2.2⟩]
+    simpa only [G, z, sub_zero, Set.IccExtend, Function.comp_def, ContinuousMap.coe_mk,
+      roughHeatUnweight, neg_zero, Real.rpow_zero, one_smul] using h
+  · have h0 : t = z := Subtype.ext (le_antisymm (le_of_not_gt ht) t.2.1)
+    subst t
+    simp only [z, flatHeatC1_zero, roughFlatJetDuhamel, intervalIntegral.integral_same, add_zero]
 
 end YangMillsGlobal
 
