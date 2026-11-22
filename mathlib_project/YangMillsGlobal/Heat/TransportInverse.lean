@@ -727,4 +727,103 @@ theorem adjoint_comp_covariantVariation_transportAlongRay_lagWalls
 
 end YangMillsGlobal
 
+
+namespace YangMillsGlobal
+
+open Filter MeasureTheory Set
+open scoped ContDiff Interval InnerProductSpace Topology
+
+variable {𝔤 E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- Terminal-lag-wall covariant gradient of the actual transported field. -/
+theorem covD_actualTransport_lagWalls
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (bracket : 𝔤 →L[ℝ] 𝔤 →L[ℝ] 𝔤)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hBracket : ∀ X Y, act.toContinuousBilinearMap (bracket X Y) =
+      (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
+        (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) (hsT : s < T)
+    {lag : ℝ} (hlag : lag ∈ Icc 0 (T - s)) (δ : Fin 2 → ℝ) (j : Fin 2) (e : E)
+    {U : Torus2 → E}
+    (hU : (fun x : Fin 2 → ℝ => U (torusProj x)) =ᶠ[𝓝 (y + δ)]
+      fun x => transportAlongRay act hSkew hB.continuousOn y lag (x - y) 1 e) :
+    let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+    let P (q : ℝ × (Fin 2 → ℝ)) := transportAlongRay act hSkew hB.continuousOn y q.1 q.2
+    let p : ℝ × (Fin 2 → ℝ) := (lag, δ)
+    let v : ℝ × (Fin 2 → ℝ) := (0, Pi.single j 1)
+    let C := connectionAlongRay B s y p.1 p.2
+    let A (r : ℝ) := B (s + r * p.1) (torusProj (y + r • p.2))
+    let N (r : ℝ) := ∑ i : Fin 2, v.2 i • A r i
+    let J (r : ℝ) := fderivWithin ℝ
+      (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2)) (Icc s T ×ˢ univ)
+      (s + r * p.1, y + r • p.2)
+    let D (r : ℝ) := ∑ i : Fin 2, v.2 i • J r p i
+    let M (r : ℝ) := ∑ i : Fin 2, p.2 i • J r v i
+    covD act (B (s + lag)) j U (torusProj (y + δ)) =
+      ((P p 1).comp (∫ r in (0 : ℝ)..1, r • (P p r).adjoint.comp
+        ((act.toContinuousBilinearMap (D r - M r - bracket (N r) (C r))).comp (P p r)))) e := by
+  intro _ P p v C A N J D M
+  set S : Set (ℝ × (Fin 2 → ℝ)) := Icc 0 (T - s) ×ˢ univ with hS
+  have hpS : p ∈ S := ⟨hlag, mem_univ _⟩
+  have hSu : UniqueDiffOn ℝ S := (uniqueDiffOn_Icc (sub_pos.mpr hsT)).prod uniqueDiffOn_univ
+  have hmain := adjoint_comp_covariantVariation_transportAlongRay_lagWalls
+    act bracket hSkew hBracket hB y hsT (p := p) hlag v
+  have hinv : (P p 1).comp (P p 1).adjoint = ContinuousLinearMap.id ℝ E :=
+    (transportAlongRay_adjoint_inverse act hSkew hB.continuousOn y p.2
+    (r := 1) hlag ⟨zero_le_one, le_rfl⟩).2
+  -- Z + ρ(N 1) P 1 = P 1 ∘ I
+  set Z := fderivWithin ℝ (fun q => P q 1) S p v with hZ
+  set I := ∫ r in (0 : ℝ)..1, r • (P p r).adjoint.comp
+    ((act.toContinuousBilinearMap (D r - M r - bracket (N r) (C r))).comp (P p r)) with hI
+  have hrec : Z + (act.toContinuousBilinearMap (N 1)).comp (P p 1) = (P p 1).comp I := by
+    change (P p 1).adjoint.comp (Z + (act.toContinuousBilinearMap (N 1)).comp (P p 1)) = I at hmain
+    have h := congrArg (fun X : E →L[ℝ] E => (P p 1).comp X) hmain
+    change (P p 1).comp ((P p 1).adjoint.comp
+      (Z + (act.toContinuousBilinearMap (N 1)).comp (P p 1))) = (P p 1).comp I at h
+    rw [← ContinuousLinearMap.comp_assoc, hinv, ContinuousLinearMap.id_comp] at h
+    exact h
+  -- spatial slice: Z e = derivative of the lifted field
+  have hd := differentiableWithinAt_transportAlongRay_lagWalls act hSkew hB y hsT hlag
+    (r := 1) (p := p) ⟨zero_le_one, le_rfl⟩
+  have hF : HasFDerivWithinAt (fun q => P q 1 e)
+      ((ContinuousLinearMap.apply ℝ E e).comp (fderivWithin ℝ (fun q => P q 1) S p)) S p :=
+    (ContinuousLinearMap.apply ℝ E e).hasFDerivAt.comp_hasFDerivWithinAt p
+      hd.hasFDerivWithinAt
+  let L : (Fin 2 → ℝ) →L[ℝ] ℝ × (Fin 2 → ℝ) :=
+    (0 : (Fin 2 → ℝ) →L[ℝ] ℝ).prod (ContinuousLinearMap.id ℝ _)
+  have hg : HasFDerivAt (fun w : Fin 2 → ℝ => ((lag, w) : ℝ × (Fin 2 → ℝ))) L δ :=
+    (hasFDerivAt_const lag δ).prodMk (hasFDerivAt_id δ)
+  have hSlice := hF.comp_hasFDerivAt δ hg
+    (Filter.Eventually.of_forall fun w => (show ((lag, w) : ℝ × (Fin 2 → ℝ)) ∈ S from
+      ⟨hlag, mem_univ _⟩))
+  -- translate by y to match `hU`
+  have hTr : HasFDerivAt (fun x : Fin 2 → ℝ => x - y) (ContinuousLinearMap.id ℝ _) (y + δ) :=
+    (hasFDerivAt_id _).sub_const y
+  have hBase : y + δ - y = δ := add_sub_cancel_left y δ
+  have hShift : HasFDerivAt (fun w : Fin 2 → ℝ => P (lag, w) 1 e)
+      (((ContinuousLinearMap.apply ℝ E e).comp
+        (fderivWithin ℝ (fun q => P q 1) S p)).comp L) (y + δ - y) := by
+    rw [hBase]
+    exact hSlice
+  have hSlice' := hShift.comp (y + δ) hTr
+  have hUd := hSlice'.congr_of_eventuallyEq hU
+  have hPart : torusPartial j U (torusProj (y + δ)) = Z e := by
+    rw [torusPartial_torusProj hUd.differentiableAt]
+    change fderiv ℝ (fun x => U (torusProj x)) (y + δ) (Pi.single j 1) = Z e
+    rw [hUd.fderiv]
+    simp [L, hZ, v]
+  have hUpt : U (torusProj (y + δ)) = P p 1 e := by
+    simpa using hU.self_of_nhds
+  have hN1 : N 1 = B (s + lag) (torusProj (y + δ)) j := by
+    simp [N, A, v, p, Fin.sum_univ_two, Pi.single_apply]
+  rw [covD, hPart, hUpt]
+  have := congrArg (fun X : E →L[ℝ] E => X e) hrec
+  simpa [hN1] using this
+
+end YangMillsGlobal
+
 end
