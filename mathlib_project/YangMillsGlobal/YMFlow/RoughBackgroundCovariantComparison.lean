@@ -334,6 +334,50 @@ theorem curvatureHeatHessianFactor_le_initial
     (add_nonneg zero_le_one (add_nonneg (sq_nonneg _) hn₂)) (Real.exp_nonneg _)
   exact add_le_add le_rfl (add_le_add (pow_le_pow_left₀ hn₁ hd₁ 2) hd₂)
 
+/-- The full initial-slab factor for the Hessian kernel bound increases with the
+terminal time of the slab. -/
+theorem curvatureHeatHessianFactor_le_final
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {t b : ℝ}
+    (ht : 0 ≤ t) (htb : t ≤ b) (hb : 0 < b) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ 3 (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2)) (Icc 0 b ×ˢ univ)) :
+    curvatureHeatHessianFactor S act B 0 t ≤ curvatureHeatHessianFactor S act B 0 b := by
+  let F (r : ℝ) (x : Torus2) := curvature S (B r) x 0 1
+  let L := 2 * ‖act.toContinuousBilinearMap‖
+  let f₀ (r : ℝ) := L * ⨆ z : Torus2, ‖F r z‖
+  let f₁ (r : ℝ) := L * ⨆ z : Torus2, ‖covariantGradient S.bracket (B r) (F r) z‖
+  let f₂ (r : ℝ) := L * ⨆ z : Torus2, ‖covariantHessian S.bracket (B r) (F r) z‖
+  have hL : 0 ≤ L := by dsimp only [L]; positivity
+  have f₀_nn (r : ℝ) : 0 ≤ f₀ r := mul_nonneg hL (Real.iSup_nonneg fun _ => norm_nonneg _)
+  have f₁_nn (r : ℝ) : 0 ≤ f₁ r := mul_nonneg hL (Real.iSup_nonneg fun _ => norm_nonneg _)
+  have f₂_nn (r : ℝ) : 0 ≤ f₂ r := mul_nonneg hL (Real.iSup_nonneg fun _ => norm_nonneg _)
+  obtain ⟨h₀, h₁, h₂⟩ := continuousOn_curvatureHessianFactor_inputs S hb hB
+  have hMono {f : ℝ → ℝ} (hc : ContinuousOn f (Icc 0 b))
+      (hn : ∀ r ∈ Ioc 0 b, 0 ≤ f r) : (∫ r in 0..t, f r) ≤ ∫ r in 0..b, f r :=
+    intervalIntegral.integral_mono_interval le_rfl ht htb
+      ((ae_restrict_mem measurableSet_Ioc).mono hn)
+      (hc.intervalIntegrable_of_Icc (ht.trans htb))
+  have hz : curvature01ActionL1 S act B 0 t ≤ curvature01ActionL1 S act B 0 b :=
+    hMono (h₀.const_mul L) (fun r _ => f₀_nn r)
+  have hd₁ : weightedCurvatureGradient01L1 S act B 0 t ≤
+      weightedCurvatureGradient01L1 S act B 0 b := by
+    simpa only [weightedCurvatureGradient01L1, sub_zero] using
+      hMono (f := fun r => Real.sqrt r * f₁ r)
+        (Real.continuous_sqrt.continuousOn.mul (h₁.const_mul L))
+        (fun r _ => mul_nonneg (Real.sqrt_nonneg _) (f₁_nn r))
+  have hd₂ : weightedCurvatureHessian01L1 S act B 0 t ≤
+      weightedCurvatureHessian01L1 S act B 0 b := by
+    simpa only [weightedCurvatureHessian01L1, sub_zero] using
+      hMono (f := fun r => r * f₂ r) (continuous_id.continuousOn.mul (h₂.const_mul L))
+        (fun r hr => mul_nonneg hr.1.le (f₂_nn r))
+  have hn₁ : 0 ≤ weightedCurvatureGradient01L1 S act B 0 t :=
+    intervalIntegral.integral_nonneg ht fun r _ => mul_nonneg (Real.sqrt_nonneg _) (f₁_nn r)
+  have hn₂ : 0 ≤ weightedCurvatureHessian01L1 S act B 0 t :=
+    intervalIntegral.integral_nonneg ht fun r hr => mul_nonneg (sub_nonneg.mpr hr.1) (f₂_nn r)
+  unfold curvatureHeatHessianFactor curvatureHessianWindowControl
+  exact mul_le_mul (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hz (by norm_num)))
+    (add_le_add le_rfl (add_le_add (pow_le_pow_left₀ hn₁ hd₁ 2) hd₂))
+    (add_nonneg zero_le_one (add_nonneg (sq_nonneg _) hn₂)) (Real.exp_nonneg _)
+
 private theorem contDiffOn_covD_torusParameter {P W : Type*}
     [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup W] [NormedSpace ℝ W]
     [FiniteDimensional ℝ W]
