@@ -64,7 +64,7 @@ several collaborators can contribute at the same time. Item numbers refer to the
 | Initial class ℐ_T (8) | L1649–1658 | **frozen** (A-009), with the ℐ_T-flow uniqueness theorem (R-022 (9)) |
 | Mollifier class 𝒫, ρ_ε; renormalisation constants, Casimir operators (11, 12) | L1679–1690, L1758–1770, L3303 | **frozen** (A-012; R-027), with `mollifierClass_nonempty` `DRAFT_SORRY` |
 | Noise approximations ξ_{B,ε}, ζ_{B,ε} (11) | L1692–1701 | **frozen** (A-013; R-028), as the predicate `IsNoiseApprox` |
-| SYMH-ε and its solution map 𝒮_{T,ρ,ε} (13) | L1705–1720 | **frozen** (A-013; R-028): `IsSYMHEpsSol` and the uniqueness theorem `DRAFT_SORRY`; no solution map |
+| SYMH-ε and its solution map 𝒮_{T,ρ,ε} (13) | L1705–1720 | **frozen** (A-013, R-028), with `IsSYMHEpsSol` and the sealed uniqueness theorem |
 | Gauge-invariant norm ‖·‖_{cov,−κ} (14) | L1928–1933, `lemma:invnorm-well-def` L6622–6624 | **frozen** (A-011; R-024), with the well-definedness theorem `DRAFT_SORRY` |
 | Monotone quantity 𝖤 (15) | L1963–1967 | **frozen** (A-015; R-030) as `covEnergy` |
 | YM gradient flow B⁺ = Ψ(A⁺) from smooth data | L1095–1099, L1976, L1997, L13367 | **frozen** (A-010; R-023 (2), (3)) |

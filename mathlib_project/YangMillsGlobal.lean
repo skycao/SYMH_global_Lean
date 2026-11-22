@@ -100,6 +100,7 @@ public import YangMillsGlobal.Frozen.SmoothData.TimeScalePos
 public import YangMillsGlobal.Frozen.SYMHEps.CovCodiff
 public import YangMillsGlobal.Frozen.SYMHEps.IsNoiseApprox
 public import YangMillsGlobal.Frozen.SYMHEps.IsSYMHEpsSol
+public import YangMillsGlobal.Frozen.SYMHEps.IsSYMHEpsSolUnique
 public import YangMillsGlobal.Frozen.SYMHEps.NoiseConn
 public import YangMillsGlobal.Frozen.SYMHEps.NoiseHiggs
 public import YangMillsGlobal.Frozen.SYMHEps.NoisePathIntegral
@@ -181,8 +182,7 @@ Stream E (A-013) under `Frozen/SYMHEps/`: the pairing `pairKernel`, the pathwise
 `noisePathIntegral`, the noise approximations `IsNoiseApprox` (ξ_{B,ε}, ζ_{B,ε}), the components
 `noiseConn`, `noiseHiggs` of the 𝒴-valued noise, the codifferential `covCodiff` (∇_A^*), the
 right-hand sides `symhEpsRhsConn`, `symhEpsRhsHiggs` and the solution predicate `IsSYMHEpsSol` of
-SYMH-ε. Its uniqueness theorem (`isSYMHEpsSol_unique_v1`) is `DRAFT_SORRY` and is not imported
-here.
+SYMH-ε. It exports the sealed uniqueness theorem `isSYMHEpsSol_unique_v1`.
 
 Main theorems (A-014) under `Frozen/Main/`: item (i) on one interval `IsSYMHLimitOn` and the
 global-solution predicate `IsGlobalSYMHSol` (items (i)–(ii), shared by `thm:global_soft` and

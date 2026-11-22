@@ -21,7 +21,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.inner_bil` (`inner_bil_v1`) | `intro:eq-bil`, L1108–1110 (defining relation of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key: seal audit PASS WITH NOTES + full fresh kernel replay OK) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.bil_unique` (`bil_unique_v1`) | `intro:eq-bil`, L1108–1110 (uniqueness of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key, as above; its provider uses the SEALED `inner_bil`, so the two stay sealed together, seal audit N2) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.casimir_basis_indep` (`casimir_basis_indep_v1`) | `prelim:def-Casimir-induced`, L3303–3320 (basis independence; R-027 (4)) | SEALED (2026-11-17) | **PROVED** (two-key, as above) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
-| `YangMillsGlobal.isSYMHEpsSol_unique` (`isSYMHEpsSol_unique_v1`) | `main:eq-data-to-solution`, L1716 (uniqueness of SYMH-ε solutions; R-028 (7), (10)) | DRAFT_SORRY (2026-11-18) | **FROZEN_UNPROVED** (no proof in the source; audit F3: SOURCE_GAP when the graph is built) | pre-approval audit 2026-11-18 (`audits/2026-11-18-preapproval-stream-e.md`) |
+| `YangMillsGlobal.isSYMHEpsSol_unique` (`isSYMHEpsSol_unique_v1`) | `main:eq-data-to-solution`, L1716 (uniqueness of SYMH-ε solutions, R-028 (7), (10)) | SEALED (2026-11-22) | **PROVED** (independent seal audit and full landing gate) | [seal audit](audits/2026-11-22-seal-symh-eps-uniqueness.md) |
 | `YangMillsGlobal.global_soft` (`global_soft_v1`) | `thm:global_soft`, L1940–1954 (R-029) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** | delta re-audit 2026-11-19 (`audits/2026-11-19-delta-reaudit-main-soft-draft2.md`) |
 | `YangMillsGlobal.timeScale2_eq` (`timeScale2_eq_v1`) | `main:eq-time-step-2`, L1994–1996 (T^{(2)} independent of the witness flow, R-030 (7)) | SEALED (2026-11-20) | **PROVED** (seal audit and full gate recorded in [PR #114](https://github.com/skycao/SYMH_global_Lean/pull/114)) | [seal audit](audits/2026-11-20-seal-time-scales.md) |
 | `YangMillsGlobal.timeScale_pos` (`timeScale_pos_v1`) | `main:def-time-scales`, L1986–1998 (positive horizon for smooth A, R-030 (8)) | SEALED (2026-11-20) | **PROVED** (seal audit and full gate recorded in [PR #114](https://github.com/skycao/SYMH_global_Lean/pull/114)) | [seal audit](audits/2026-11-20-seal-time-scales.md) |
@@ -115,16 +115,17 @@ under `Frozen/SYMHEps/`: `pairKernel` (∫ K(y) u(y) dy for an operator-valued k
 (the pathwise integral over [r, t] by parts), `IsNoiseApprox` (ξ_{B,ε}, ζ_{B,ε} as improper limits
 r ↓ 0, L1692–1701), `noiseConn`, `noiseHiggs` (components of the 𝒴-valued noise), `covCodiff`
 (∇_A^* on one-forms), `symhEpsRhsConn`, `symhEpsRhsHiggs` (L1709–1711), `IsSYMHEpsSol` (SYMH-ε
-solutions in the class of R-028 (7), L1705–1720). All whole-file SEALED definition anchors; the
-uniqueness theorem above is `DRAFT_SORRY` with an empty quarantined provider
-`Proofs/SYMHEps/IsSYMHEpsSolUnique.lean`. **Stream E's statements are complete.**
+solutions in the class of R-028 (7), L1705–1720). These are whole-file SEALED definition anchors.
+The uniqueness theorem is sealed through its registered provider in
+`Proofs/SYMHEps/IsSYMHEpsSolUnique.lean`. The proof uses the shifted positive-slab adjoint and
+negative Hölder trace continuity at time zero. **Stream E's statements are complete.**
 
 **Proof obligations owed by the main theorems (audit F4; not hypotheses):** for the random
 background of each interval (𝓕_{t_m}-measurable, independent of the shifted noise): (1) almost
 sure existence of the limits in `IsNoiseApprox` for all (t, x) at once (Wiener-integral
 identification and a Kolmogorov-type argument; R-021 (6)); (2) smoothness of ξ_{B,ε}, ζ_{B,ε} on
 (0, T) × 𝕋², needed for smooth SYMH-ε solutions; (3) existence of the ε-solutions on the whole
-interval. A possible tool for (1)–(2) and for `isSYMHEpsSol_unique`: a subcritical improvement of
+interval. A possible tool for (1)–(2) is a subcritical improvement of
 `prop:qB-mixed-derivatives-ptwise-bounds` (`source-notes/stream-e.md`, answer to Q2).
 
 Main theorems, part 1 (ruling R-029; approval A-014, audits
