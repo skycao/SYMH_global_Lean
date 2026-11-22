@@ -15,6 +15,15 @@ lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com
 [release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); all
 three have their statements complete and their tracking issues closed.
 
+## Regularized SYMH uniqueness
+
+The approved A-013 uniqueness theorem is sealed and exported by `YangMillsGlobal`. For two
+actual solutions with common data and forcings, the registered provider controls the same
+positive-slab adjoint uniformly as the cutoff goes to zero. Backward heat smoothing and the
+negative Hölder initial traces make the terminal pairing vanish. The result supplies the
+uniqueness input for the local and global comparisons.
+[Issue #94](https://github.com/skycao/SYMH_global_Lean/issues/94) records the proof and landing.
+
 ## 2026-11-20 Phase 3 coordination
 
 Sky Cao granted the lead Codex orchestrator standing authorization in the session

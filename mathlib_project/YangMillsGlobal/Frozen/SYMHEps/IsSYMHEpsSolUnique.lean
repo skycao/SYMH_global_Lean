@@ -37,7 +37,7 @@ theorem isSYMHEpsSol_unique (S : YMHSetting n 𝔤 V) {κ T : ℝ} {A₀ : TestD
     (h' : IsSYMHEpsSol S κ T A₀ Φ₀ B CA CΦ ξε ζε A' Φ') :
     ∀ t ∈ Set.Ioc 0 T, A t = A' t ∧ Φ t = Φ' t :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.isSYMHEpsSol_unique S hκ hκ' hB h h'
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
