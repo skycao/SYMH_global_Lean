@@ -450,8 +450,8 @@ theorem exists_norm_curvatureTerminalGradientKernel_le_comp :
       have hpos := torusHeatKernel_pos (add_pos h₈ (sub_pos.mpr hsr)) (x - y)
       gcongr
 
-/-- The terminal covariant derivative is jointly continuous at positive source gaps. -/
-private theorem fluctuation_continuous_terminalGradient (S : YMHSetting n 𝔤 V)
+/-- Internal (L13231–13261). Joint continuity of the terminal derivative at positive gaps. -/
+theorem fluctuation_continuous_terminalGradient (S : YMHSetting n 𝔤 V)
     {B : ℝ → Torus2 → OneFormVal 𝔤} {T t : ℝ} (ht : t ≤ T)
     (hB : Continuous (B t))
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
