@@ -518,7 +518,9 @@ variable {Y Ω : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [Finite
   [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   [IsProbabilityMeasure P] {w : Ω → ℝ → TestDual Y}
 
-private theorem exists_measurable_centeredCylindricalPair_family
+/-- Two continuous families of cylindrical tests admit jointly measurable noise variables
+and a jointly measurable centered product. -/
+theorem exists_measurable_centeredCylindricalPair_family
     {A : Type*} [TopologicalSpace A] [CompactSpace A] [MeasurableSpace A] [OpensMeasurableSpace A]
     (hW : IsCylindricalWiener 𝓕 P w)
     (a b : A → cylindricalIntervalClosure Y) (ha : Continuous a) (hb : Continuous b) :
