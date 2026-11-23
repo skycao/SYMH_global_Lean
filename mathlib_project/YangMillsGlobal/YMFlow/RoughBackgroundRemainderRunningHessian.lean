@@ -587,9 +587,8 @@ private theorem runningJet_weight_powers {t : ℝ} (ht : 0 < t) (κ M : ℝ) :
   · rw [mul_left_comm, ← Real.rpow_add ht]; congr 2; ring
   · rw [mul_left_comm, ← Real.rpow_add ht]; congr 2; ring
 
-/-- On the same weighted rough trajectory, the value, covariant gradient and
-covariant Hessian of the Duhamel remainder share the running norm bound. -/
-theorem exists_backgroundDeturck_roughRemainder_runningJetBounds
+/-- The value, gradient and Hessian remainder bounds on a supplied flat mild trajectory. -/
+theorem exists_backgroundDeturck_roughRemainder_runningJetBounds_of_mild_uniform
     (S : YMHSetting n 𝔤 V) {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
     ∃ C K C₁ C₂ : ℝ, 0 ≤ C ∧ 0 ≤ K ∧ 0 < C₁ ∧ 0 < C₂ ∧
     ∀ {T₀ : ℝ}, 0 < T₀ → T₀ ≤ 1 →
@@ -598,7 +597,17 @@ theorem exists_backgroundDeturck_roughRemainder_runningJetBounds
       IsCovHeatKernelCurv S S.bracket T₀ B q →
     ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
     ∀ {v : ℝ → Torus2 → OneFormVal 𝔤}, IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v →
-      ∃ T : Ioc (0 : ℝ) T₀,
+      ∀ (T : Ioc (0 : ℝ) T₀)
+        (U : C(Icc (0 : ℝ) (T : ℝ), TorusJetFields (OneFormVal 𝔤)))
+        (f : C(Icc (0 : ℝ) (T : ℝ), C(Torus2, OneFormVal 𝔤)))
+        (J : Icc (0 : ℝ) (T : ℝ) → torusC1Submodule (OneFormVal 𝔤))
+        (_hU₀ : U ⟨0, le_rfl, T.property.1.le⟩ = 0)
+        (_hU : ∀ t : Icc (0 : ℝ) (T : ℝ), U t = roughJetWeight (κ / 2) t (J t))
+        (_hMild : ∀ s : Ioc (0 : ℝ) (T : ℝ), ∀ x : Torus2,
+          let z : Icc (0 : ℝ) (T : ℝ) := ⟨s, s.property.1.le, s.property.2⟩
+          ((s : ℝ) ^ (-(κ + 1 / 2)) • f z) x = backgroundFlatForcing S (B s) (J z).1.1 x ∧
+          (J z).1.1 x = heatFlow s u₀ x +
+            (roughFlatJetDuhamel T.property.1.le (κ + 1 / 2) f s).1.1 x),
       ∃ u : ℝ → C(Torus2, OneFormVal 𝔤), ∃ W : ℝ → TestDual (OneFormVal 𝔤),
       ∃ G : ℝ → C(Torus2, OneFormVal 𝔤),
       ∃ JG : C(Ioc (0 : ℝ) T, torusC1Submodule (OneFormVal 𝔤)),
@@ -606,6 +615,7 @@ theorem exists_backgroundDeturck_roughRemainder_runningJetBounds
       ∃ D : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal 𝔤))),
       ∃ H : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal (OneFormVal 𝔤)))),
       ∃ X : C(Icc (0 : ℝ) T, ℝ),
+        (∀ s : ℝ, u s = (J (projIcc 0 (T : ℝ) T.2.1.le s)).1.1) ∧
         X ⟨0, le_rfl, T.2.1.le⟩ = 0 ∧ (∀ t, 0 ≤ X t) ∧
         (∀ (t : Icc (0 : ℝ) T) (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
           let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
@@ -645,16 +655,17 @@ theorem exists_backgroundDeturck_roughRemainder_runningJetBounds
               (C * (X ⟨t, ht.1.le, ht.2⟩ ^ 2 * t ^ ((1 - κ) / 2) +
                 X ⟨t, ht.1.le, ht.2⟩ ^ 3 * t ^ (1 - κ))) := by
   obtain ⟨C, hC, hGraph⟩ :=
-    exists_backgroundDeturck_roughRemainder_withRunningForceTimeBounds_uniform S hκ hκ'
+    exists_backgroundDeturck_roughRemainder_withRunningForceTimeBounds_of_mild_uniform S hκ hκ'
   obtain ⟨Kh, hKh, hHeat⟩ := exists_covariantCurvatureDuhamel_firstJet
     (𝔨 := 𝔤) (E := 𝔤) (V := V) (n := n)
   obtain ⟨C₁, C₂, hC₁, hC₂, hHess⟩ :=
     exists_roughRemainder_covariantHessian_le_of_forceIntegrals (n := n) (𝔤 := 𝔤) (V := V)
   refine ⟨C, C * (1 + 2 * Kh), C₁, C₂, hC, mul_nonneg hC (by positivity), hC₁, hC₂, ?_⟩
-  intro T₀ hT₀ hT₁ B hB q hq u₀ hu₀ v hv
-  obtain ⟨T, u, W, G, JG, A, D, H, X, hX₀, hXpos, hXle, hXmin, hJets, hW, hW₀,
-    hGc, hGi, hJG, hG, hMc, hReg, hFinal⟩ := hGraph hT₀ hT₁ hB hq hu₀ hv
-  refine ⟨T, u, W, G, JG, A, D, H, X, hX₀, hXpos, hXle, hXmin, hJets, hW, hW₀,
+  intro T₀ hT₀ hT₁ B hB q hq u₀ hu₀ v hv T U f J hU₀ hU hMild
+  obtain ⟨u, W, G, JG, A, D, H, X, hu, hX₀, hXpos, hXle, hXmin, hJets, hW, hW₀,
+    hGc, hGi, hJG, hG, hMc, hReg, hFinal⟩ :=
+    hGraph hT₀ hT₁ hB hq hu₀ hv T U f J hU₀ hU hMild
+  refine ⟨u, W, G, JG, A, D, H, X, hu, hX₀, hXpos, hXle, hXmin, hJets, hW, hW₀,
     hGc, hGi, hJG, hG, hMc, hReg, ?_⟩
   intro t ht x
   obtain ⟨⟨hF0I, hF0⟩, hV, -, -⟩ := hFinal t ht
@@ -735,6 +746,73 @@ theorem exists_backgroundDeturck_roughRemainder_runningJetBounds
         mul_le_mul_of_nonneg_left hBound (Real.rpow_nonneg ht.1.le _)
       _ = roughRemainderHessianFactor S B C₁ C₂ t * (C * (t ^ (κ / 2) * P)) := by ring
       _ = _ := by dsimp only [P]; rw [runningJet_weight_powers ht.1]
+
+/-- On the same weighted rough trajectory, the value, covariant gradient and
+covariant Hessian of the Duhamel remainder share the running norm bound. -/
+theorem exists_backgroundDeturck_roughRemainder_runningJetBounds
+    (S : YMHSetting n 𝔤 V) {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ C K C₁ C₂ : ℝ, 0 ≤ C ∧ 0 ≤ K ∧ 0 < C₁ ∧ 0 < C₂ ∧
+    ∀ {T₀ : ℝ}, 0 < T₀ → T₀ ≤ 1 →
+    ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T₀) B →
+    ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+      IsCovHeatKernelCurv S S.bracket T₀ B q →
+    ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
+    ∀ {v : ℝ → Torus2 → OneFormVal 𝔤}, IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v →
+      ∃ T : Ioc (0 : ℝ) T₀,
+      ∃ u : ℝ → C(Torus2, OneFormVal 𝔤), ∃ W : ℝ → TestDual (OneFormVal 𝔤),
+      ∃ G : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ JG : C(Ioc (0 : ℝ) T, torusC1Submodule (OneFormVal 𝔤)),
+      ∃ A : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal 𝔤)),
+      ∃ D : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal 𝔤))),
+      ∃ H : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal (OneFormVal 𝔤)))),
+      ∃ X : C(Icc (0 : ℝ) T, ℝ),
+        X ⟨0, le_rfl, T.2.1.le⟩ = 0 ∧ (∀ t, 0 ≤ X t) ∧
+        (∀ (t : Icc (0 : ℝ) T) (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
+          let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
+          ‖(A z, D z, H z)‖ ≤ X t) ∧
+        (∀ (t : Icc (0 : ℝ) T) {M : ℝ}, 0 ≤ M →
+          (∀ (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
+            let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
+            ‖(A z, D z, H z)‖ ≤ M) → X t ≤ M) ∧
+        (∀ (s : Icc (0 : ℝ) T), 0 < (s : ℝ) → ∀ x,
+          A s x = (s : ℝ) ^ (κ / 2) • u s x ∧
+          (∀ i j, D s x i j = (s : ℝ) ^ ((1 + κ) / 2) •
+            covD S.bracket (B s) j (fun y => u s y i) x) ∧
+          ∀ i j k, H s x i j k = (s : ℝ) ^ (1 + κ / 2) •
+            covariantHessianOneForm S.bracket (B s) (u s) x i j k) ∧
+        IsContNegHolderOn (-κ) (Icc 0 (T : ℝ)) W ∧ W 0 = u₀ ∧
+        ContinuousOn G (Ioc 0 (T : ℝ)) ∧ IntervalIntegrable (fun s => ‖G s‖) volume 0 T ∧
+        (∀ s : Ioc (0 : ℝ) T, (JG s).1.1 = G s) ∧
+        (∀ s ∈ Ioc (0 : ℝ) (T : ℝ), ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) ∧
+        (∀ i : Fin 2, Continuous (fun s : Ioc (0 : ℝ) T =>
+          backgroundDeturckForceSpatialNorm S B (fun r => u r) i s)) ∧
+        (∀ t ∈ Ioc 0 (T : ℝ), IsRepresentedBy (W t) (u t) ∧
+          ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
+            u t x - v t x = ∫ s in 0..t, ∫ y, q s y t x (G s y)) ∧
+        ∀ (t : ℝ) (ht : t ∈ Ioc 0 (T : ℝ)) (x : Torus2),
+          t ^ (κ / 2) * ‖u t x - v t x‖ ≤
+            K * curvatureHeatGradientFactor S S.bracket B 0 t *
+              (X ⟨t, ht.1.le, ht.2⟩ ^ 2 * t ^ ((1 - κ) / 2) +
+                X ⟨t, ht.1.le, ht.2⟩ ^ 3 * t ^ (1 - κ)) ∧
+          t ^ ((1 + κ) / 2) *
+              ‖covariantGradientOneForm S.bracket (B t) (fun y => u t y - v t y) x‖ ≤
+            K * curvatureHeatGradientFactor S S.bracket B 0 t *
+              (X ⟨t, ht.1.le, ht.2⟩ ^ 2 * t ^ ((1 - κ) / 2) +
+                X ⟨t, ht.1.le, ht.2⟩ ^ 3 * t ^ (1 - κ)) ∧
+          t ^ (κ / 2) * (t * ‖covariantHessianOneForm S.bracket (B t)
+              (fun y => u t y - v t y) x‖) ≤
+            roughRemainderHessianFactor S B C₁ C₂ t *
+              (C * (X ⟨t, ht.1.le, ht.2⟩ ^ 2 * t ^ ((1 - κ) / 2) +
+                X ⟨t, ht.1.le, ht.2⟩ ^ 3 * t ^ (1 - κ))) := by
+  obtain ⟨C, K, C₁, C₂, hC, hK, hC₁, hC₂, hMain⟩ :=
+    exists_backgroundDeturck_roughRemainder_runningJetBounds_of_mild_uniform S hκ hκ'
+  refine ⟨C, K, C₁, C₂, hC, hK, hC₁, hC₂, ?_⟩
+  intro T₀ hT₀ hT₁ B hB q hq u₀ hu₀ v hv
+  obtain ⟨T, U, f, J, _W, hU₀, hU, hMild, _⟩ :=
+    exists_backgroundDeturck_roughMild S hκ hκ' hT₀ hT₁ hB hu₀
+  obtain ⟨u, W, G, JG, A, D, H, X, _, h⟩ :=
+    hMain hT₀ hT₁ hB hq hu₀ hv T U f J hU₀ hU hMild
+  exact ⟨T, u, W, G, JG, A, D, H, X, h⟩
 
 /-! ## Full-slab bounds for the actual restarted curvature propagator -/
 
