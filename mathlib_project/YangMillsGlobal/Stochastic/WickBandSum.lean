@@ -17,18 +17,19 @@ open scoped ENNReal InnerProductSpace NNReal TensorProduct Topology
 
 namespace YangMillsGlobal
 
-/-- The negative temporal norm of a jointly measurable field is independent of its
-pointwise almost-sure representative on the positive time slab. -/
-theorem ae_timeRegLrENorm_congr_of_neg
-    {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
+private theorem ae_slab_and_time_sections_eq
+    {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
     [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-    {P : Measure Ω} [SFinite P] {T a : ℝ} (ha : a < 0) (r : ℝ≥0∞)
+    {P : Measure Ω} [SFinite P] {T : ℝ}
     {F G : ℝ → Torus2 → Ω → E}
     (hF : Measurable (fun z : (ℝ × Torus2) × Ω => F z.1.1 z.1.2 z.2))
     (hG : Measurable (fun z : (ℝ × Torus2) × Ω => G z.1.1 z.1.2 z.2))
     (hEq : ∀ t ∈ Ioc (0 : ℝ) T, ∀ x, (fun ω => F t x ω) =ᵐ[P] fun ω => G t x ω) :
-    (fun ω => timeRegLrENorm T a r (fun t x => F t x ω)) =ᵐ[P]
-      fun ω => timeRegLrENorm T a r (fun t x => G t x ω) := by
+    ∀ᵐ ω ∂P, ((fun z : ℝ × Torus2 => F z.1 z.2 ω) =ᵐ[
+        (volume.restrict (Ioc (0 : ℝ) T)).prod (volume : Measure Torus2)]
+        fun z => G z.1 z.2 ω) ∧
+      ∀ᵐ x ∂(volume : Measure Torus2),
+        (fun t => F t x ω) =ᵐ[volume.restrict (Ioc (0 : ℝ) T)] fun t => G t x ω := by
   let η : Measure ℝ := volume.restrict (Ioc (0 : ℝ) T)
   let μ := η.prod (volume : Measure Torus2)
   have hSet : MeasurableSet {z : (ℝ × Torus2) × Ω | F z.1.1 z.1.2 z.2 = G z.1.1 z.1.2 z.2} :=
@@ -44,25 +45,63 @@ theorem ae_timeRegLrENorm_congr_of_neg
   have hSwap : ∀ᵐ ω ∂P, ∀ᵐ z ∂μ, F z.1 z.2 ω = G z.1 z.2 ω :=
     (Measure.ae_ae_comm (p := fun (z : ℝ × Torus2) ω => F z.1 z.2 ω = G z.1 z.2 ω) hSet).mp hProd
   filter_upwards [hSwap] with ω hω
-  let f (t : ℝ) (x : Torus2) := F t x ω
-  let g (t : ℝ) (x : Torus2) := G t x ω
-  have hFG : Function.uncurry f =ᵐ[μ] Function.uncurry g := hω
-  have hSections : ∀ᵐ x ∂(volume : Measure Torus2), (fun t => f t x) =ᵐ[η] fun t => g t x :=
-    (Measure.ae_ae_comm (p := fun t x => f t x = g t x)
+  refine ⟨hω, ?_⟩
+  exact (Measure.ae_ae_comm (p := fun t x => F t x ω = G t x ω)
       (measurableSet_eq_fun (hF.comp (measurable_id.prodMk measurable_const))
         (hG.comp (measurable_id.prodMk measurable_const)))).mp (Measure.ae_ae_of_ae_prod hω)
+
+private theorem timePrimitive_congr_ae_sections
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T : ℝ}
+    {f g : ℝ → Torus2 → E}
+    (hSections : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun t => f t x) =ᵐ[volume.restrict (Ioc (0 : ℝ) T)] fun t => g t x)
+    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) T) :
+    (fun x => ∫ s in (0 : ℝ)..t, f s x) =ᵐ[volume] fun x => ∫ s in (0 : ℝ)..t, g s x := by
+  filter_upwards [hSections] with x hx
+  rw [intervalIntegral.integral_of_le ht.1, intervalIntegral.integral_of_le ht.1]
+  exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right ht.2) hx)
+
+/-- The primitives of two jointly measurable representatives agree almost surely for
+every terminal time if the fields agree almost surely at each positive time and point. -/
+theorem ae_timePrimitive_congr
+    {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    {P : Measure Ω} [SFinite P] {T : ℝ} {F G : ℝ → Torus2 → Ω → E}
+    (hF : Measurable (fun z : (ℝ × Torus2) × Ω => F z.1.1 z.1.2 z.2))
+    (hG : Measurable (fun z : (ℝ × Torus2) × Ω => G z.1.1 z.1.2 z.2))
+    (hEq : ∀ t ∈ Ioc (0 : ℝ) T, ∀ x, (fun ω => F t x ω) =ᵐ[P] fun ω => G t x ω) :
+    ∀ᵐ ω ∂P, ∀ t ∈ Icc (0 : ℝ) T,
+      (fun x => ∫ s in (0 : ℝ)..t, F s x ω) =ᵐ[volume]
+        fun x => ∫ s in (0 : ℝ)..t, G s x ω :=
+  (ae_slab_and_time_sections_eq hF hG hEq).mono fun _ h _ ht =>
+    timePrimitive_congr_ae_sections h.2 ht
+
+/-- The negative temporal norm of a jointly measurable field is independent of its
+pointwise almost-sure representative on the positive time slab. -/
+theorem ae_timeRegLrENorm_congr_of_neg
+    {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    {P : Measure Ω} [SFinite P] {T a : ℝ} (ha : a < 0) (r : ℝ≥0∞)
+    {F G : ℝ → Torus2 → Ω → E}
+    (hF : Measurable (fun z : (ℝ × Torus2) × Ω => F z.1.1 z.1.2 z.2))
+    (hG : Measurable (fun z : (ℝ × Torus2) × Ω => G z.1.1 z.1.2 z.2))
+    (hEq : ∀ t ∈ Ioc (0 : ℝ) T, ∀ x, (fun ω => F t x ω) =ᵐ[P] fun ω => G t x ω) :
+    (fun ω => timeRegLrENorm T a r (fun t x => F t x ω)) =ᵐ[P]
+      fun ω => timeRegLrENorm T a r (fun t x => G t x ω) := by
+  filter_upwards [ae_slab_and_time_sections_eq hF hG hEq] with ω hω
+  let μ := (volume.restrict (Ioc (0 : ℝ) T)).prod (volume : Measure Torus2)
+  let f (t : ℝ) (x : Torus2) := F t x ω
+  let g (t : ℝ) (x : Torus2) := G t x ω
+  have hFG : Function.uncurry f =ᵐ[μ] Function.uncurry g := hω.1
   have hMeas : AEStronglyMeasurable (Function.uncurry f) μ ↔
       AEStronglyMeasurable (Function.uncurry g) μ :=
     ⟨fun hf => hf.congr hFG, fun hg => hg.congr hFG.symm⟩
   have hInt : (∀ᵐ x ∂(volume : Measure Torus2), IntegrableOn (fun s => f s x) (Ioc 0 T)) ↔
       (∀ᵐ x ∂(volume : Measure Torus2), IntegrableOn (fun s => g s x) (Ioc 0 T)) := by
-    exact ⟨fun hf => (hf.and hSections).mono fun _ h => h.1.congr h.2,
-      fun hg => (hg.and hSections).mono fun _ h => h.1.congr h.2.symm⟩
-  have hPrimitive (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) :
-      (fun x => ∫ s in (0 : ℝ)..t, f s x) =ᵐ[volume] fun x => ∫ s in (0 : ℝ)..t, g s x := by
-    filter_upwards [hSections] with x hx
-    rw [intervalIntegral.integral_of_le ht.1, intervalIntegral.integral_of_le ht.1]
-    exact integral_congr_ae (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right ht.2) hx)
+    exact ⟨fun hf => (hf.and hω.2).mono fun _ h => h.1.congr h.2,
+      fun hg => (hg.and hω.2).mono fun _ h => h.1.congr h.2.symm⟩
+  have hPrimitive (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) :=
+    timePrimitive_congr_ae_sections hω.2 ht
   change timeRegLrENorm T a r f = timeRegLrENorm T a r g
   rw [timeRegLrENorm, timeRegLrENorm, ite_eq_left ha, ite_eq_left ha]
   by_cases hf : AEStronglyMeasurable (Function.uncurry f) μ ∧
