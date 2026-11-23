@@ -1,10 +1,13 @@
 module
 
+public import YangMillsGlobal.Heat.OperatorColumnLaplacian
 public import YangMillsGlobal.Heat.StationaryMehlerLocalized
 public import YangMillsGlobal.YMFlow.Defs
+import YangMillsGlobal.Heat.CurvatureGradientLocalization
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
 
 /-! # The stationary remainder equation in Cartesian form (internal ingredients)
@@ -171,6 +174,121 @@ theorem cutoff_sub_stationaryMehlerF_hasDerivAt_forced {χ : (Fin 2 → ℝ) →
   module
 
 end Forced
+
+section ActualTransport
+
+variable {n : ℕ} {𝔤 E V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Internal helper (L5705–5723). At an interior positive lag and on the transport cutoff
+plateau, `χ (v − 𝔰_X^F(· − s))` for the lifted ray-transport conjugate `v` of the actual
+curvature kernel column satisfies the forced stationary equation for the curvature
+action at its source. The forcing `G` is the conjugated right side (L5590) minus
+the stationary reaction and Cartesian drift. -/
+theorem cutoff_sub_stationaryMehlerF_hasDerivAt_transportConjugated
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s t T : ℝ} (hs : 0 < s) (ht : t ∈ Ioo s T)
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ))
+    {K : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hK : IsCovHeatKernelCurv S act T B K) (y : Fin 2 → ℝ) (e : OneFormVal E)
+    {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
+    {χ : (Fin 2 → ℝ) → ℝ} (hχ : ContDiff ℝ 2 χ) (x : Fin 2 → ℝ)
+    (hplateau : ∀ᶠ z in 𝓝 (torusProj (y + x)), ψ (centredCellLift y z - y) = 1) :
+    let _ : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+    let D := oneFormDiagonalAction act
+    let P (r : ℝ) (z : Torus2) := localizedRayTransportOperator D
+      (oneFormDiagonalAction_inner_skew act hSkew) hB.continuousOn ψ y (r - s) z
+    let Q (r : ℝ) (z : Torus2) := K s (torusProj y) r z e
+    let u (r : ℝ) (z : Torus2) := (P r z).adjoint (Q r z)
+    let v (r : ℝ) (z : Fin 2 → ℝ) := u r (torusProj (y + z))
+    let θ := torusProj (y + x)
+    let X := act (curvature S (B s) (torusProj y) 0 1)
+    let hX : ∀ u v : E, inner ℝ (X u) v = -inner ℝ u (X v) := hSkew _
+    let G : OneFormVal E :=
+      -(P t θ).adjoint ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ)
+          (v t x))
+        + (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
+            (covD (leftOperatorAct D) (B t) j (P t) θ (planePartialV j (v t) x)))
+        + (2 : ℝ) • (P t θ).adjoint (curvAct S act (B t) θ (Q t θ))
+        - ((2 : ℝ) • rotBlock X (v t x) + (planeSq x / 4) • diagBlock (X ∘ₗ X) (v t x)
+          + diagBlock X (planeAngularV (v t) x))
+    HasDerivAt (fun r => χ x • (v r x - stationaryMehlerF X hX (r - s) x e))
+      (planeLapV (fun z => χ z • (v t z - stationaryMehlerF X hX (t - s) z e)) x
+        + (2 : ℝ) • rotBlock X (χ x • (v t x - stationaryMehlerF X hX (t - s) x e))
+        + (planeSq x / 4) •
+            diagBlock (X ∘ₗ X) (χ x • (v t x - stationaryMehlerF X hX (t - s) x e))
+        + diagBlock X
+            (planeAngularV (fun z => χ z • (v t z - stationaryMehlerF X hX (t - s) z e)) x)
+        + χ x • G
+        - ∑ j : Fin 2, (2 * planePartial j χ x) •
+            planePartialV j (fun z => v t z - stationaryMehlerF X hX (t - s) z e) x
+        - planeLap χ x • (v t x - stationaryMehlerF X hX (t - s) x e)
+        - planeAngularV χ x •
+            diagBlock X (v t x - stationaryMehlerF X hX (t - s) x e)) t := by
+  intro _ D P Q u v θ X hX G
+  have h : deriv (fun r => v r x) t - flatLap (u t) θ =
+      -(P t θ).adjoint ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ)
+          (v t x))
+        + (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
+            (covD (leftOperatorAct D) (B t) j (P t) θ (torusPartial j (u t) θ)))
+        + (2 : ℝ) • (P t θ).adjoint (curvAct S act (B t) θ (Q t θ)) :=
+    deriv_transportConjugated_isCovHeatKernelCurv_column S act hSkew hs ht hB hK y e
+      hψ hρ hψρ hplateau
+  let a := (s + t) / 2
+  have hsa : s < a := by dsimp [a]; linarith [ht.1]
+  have hat : a < t := by dsimp [a]; linarith [ht.1]
+  have hKcl : IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc a T) Q :=
+    Proofs.isClassicalSolOn_isCovHeatKernelCurv_column S act hSkew hs hsa
+      (hat.trans ht.2) le_rfl (hB.mono (Set.prod_mono (Icc_subset_Icc_left hsa.le) subset_rfl))
+      hK (torusProj y) e
+  have hQs : ContDiff ℝ 2 (Q t ∘ torusProj) :=
+    (hKcl.1.comp_contDiff (contDiff_const.prodMk contDiff_id)
+      (fun _ => ⟨⟨hat.le, ht.2.le⟩, mem_univ _⟩)).of_le (by simp)
+  have hQt : DifferentiableAt ℝ (fun r => Q r θ) t :=
+    (hKcl.2 t (by rw [interior_Icc]; exact ⟨hat, ht.2⟩) θ).differentiableAt
+  have hLag : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) =>
+      P q.1 (torusProj q.2)) (Ioo s T ×ˢ univ) := by
+    have hshift : ContDiff ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => (q.1 - s, q.2)) :=
+      (contDiff_fst.sub contDiff_const).prodMk contDiff_snd
+    exact (contDiffOn_localizedRayTransportOperator D (oneFormDiagonalAction_inner_skew act hSkew)
+      hB y hψ hρ hψρ).comp hshift.contDiffOn
+      (fun q hq => ⟨⟨sub_pos.mpr hq.1.1, sub_lt_sub_right hq.1.2 s⟩, hq.2⟩)
+  have hPs : ContDiff ℝ 2 (P t ∘ torusProj) :=
+    (hLag.comp_contDiff (contDiff_const.prodMk contDiff_id)
+      (fun _ => ⟨ht, mem_univ _⟩)).of_le (by simp)
+  have hline : ContDiffOn ℝ (⊤ : ℕ∞) (fun r => P r θ) (Ioo s T) :=
+    hLag.comp (contDiff_id.prodMk (contDiff_const (c := y + x))).contDiffOn
+      (fun r hr => ⟨hr, mem_univ (y + x)⟩)
+  have hPt : DifferentiableAt ℝ (fun r => P r θ) t :=
+    (hline.contDiffAt (isOpen_Ioo.mem_nhds ht)).differentiableAt (by simp)
+  let adj : (OneFormVal E →L[ℝ] OneFormVal E) →L[ℝ] OneFormVal E →L[ℝ] OneFormVal E :=
+    ContinuousLinearMap.adjoint.toLinearIsometry.toContinuousLinearMap
+  have hus : ContDiff ℝ 2 (u t ∘ torusProj) := (adj.contDiff.comp hPs).clm_apply hQs
+  have hv : ContDiff ℝ 2 (v t) :=
+    hus.comp (contDiff_const.add contDiff_id :
+      ContDiff ℝ 2 (fun z : Fin 2 → ℝ => y + z))
+  have hvd : DifferentiableAt ℝ (fun r => v r x) t :=
+    (adj.differentiableAt.comp t hPt).clm_apply hQt
+  have hLapEq : planeLapV (v t) x = flatLap (u t) θ := planeLapV_torusLift (u t) y x
+  have hPart (j : Fin 2) : planePartialV j (v t) x = torusPartial j (u t) θ :=
+    planePartialV_torusLift (u t) y j x
+  have hvt : HasDerivAt (fun r => v r x)
+      (planeLapV (v t) x + (2 : ℝ) • rotBlock X (v t x)
+        + (planeSq x / 4) • diagBlock (X ∘ₗ X) (v t x)
+        + diagBlock X (planeAngularV (v t) x) + G) t := by
+    refine hvd.hasDerivAt.congr_deriv ?_
+    rw [eq_add_of_sub_eq' h, hLapEq]
+    simp only [G, hPart]
+    abel
+  exact cutoff_sub_stationaryMehlerF_hasDerivAt_forced hX hχ ht.1 hv x e hvt
+
+end ActualTransport
+
 
 end YangMillsGlobal
 
