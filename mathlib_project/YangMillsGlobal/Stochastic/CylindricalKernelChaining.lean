@@ -26,7 +26,8 @@ private theorem eLpNorm_ofReal_eq_lintegral {E : Type*} [ENorm E] [TopologicalSp
   rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (ENNReal.ofReal_ne_zero_iff.2 hp)
     ENNReal.ofReal_ne_top hX, ENNReal.toReal_ofReal hp.le, one_div]
 
-private theorem eLpNorm_iSup_enorm_le {E ι : Type*} [NormedAddCommGroup E] [Fintype ι]
+private theorem eLpNorm_iSup_enorm_le {E ι : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    [Fintype ι]
     {X : ι → Ω → E} (hX : ∀ i, StronglyMeasurable (X i)) {p : ℝ} (hp : 0 < p)
     {B : ℝ≥0∞} (hB : ∀ i, eLpNorm (X i) (ENNReal.ofReal p) P ≤ B) :
     eLpNorm (fun ω => ⨆ i, ‖X i ω‖ₑ) (ENNReal.ofReal p) P ≤
@@ -91,6 +92,36 @@ private theorem eLpNorm_ennreal_tsum_le {U : ℕ → Ω → ℝ≥0∞} (hU : �
       rw [eLpNorm_ofReal_eq_lintegral (hS n).aestronglyMeasurable hp₀]
       simp only [enorm_eq_self]
     _ ≤ _ := (eLpNorm_sum_le (s := Finset.range n) (f := U) hq).trans (sum_le_tsum _)
+
+/-- A sum of weighted finite suprema has a moment bound from the individual moments. -/
+theorem eLpNorm_tsum_weighted_iSup_ennreal_le
+    {ι : ℕ → Type*} [∀ n, Fintype (ι n)] {D : ∀ n, ι n → Ω → ℝ≥0∞}
+    (hD : ∀ n i, Measurable (D n i)) {p : ℝ} (hp : 1 ≤ p)
+    (a B : ℕ → ℝ≥0∞) (ha : ∀ n, a n ≠ ∞)
+    (hB : ∀ n i, eLpNorm (D n i) (ENNReal.ofReal p) P ≤ B n) :
+    eLpNorm (fun ω => ∑' n, a n * ⨆ i, D n i ω) (ENNReal.ofReal p) P ≤
+      ∑' n, a n * ((Fintype.card (ι n) : ℝ≥0∞) ^ p⁻¹ * B n) := by
+  have hp₀ : 0 < p := zero_lt_one.trans_le hp
+  let U (n : ℕ) (ω : Ω) := ⨆ i, D n i ω
+  have hU (n : ℕ) : Measurable (U n) := Measurable.iSup (hD n)
+  have hV (n : ℕ) : Measurable (fun ω => a n * U n ω) :=
+    measurable_const.mul (hU n)
+  have hSup (n : ℕ) :
+      eLpNorm (U n) (ENNReal.ofReal p) P ≤ (Fintype.card (ι n) : ℝ≥0∞) ^ p⁻¹ * B n := by
+    simpa only [U, enorm_eq_self] using
+      (eLpNorm_iSup_enorm_le (fun i => (hD n i).stronglyMeasurable) hp₀ (hB n))
+  have hWeight (n : ℕ) :
+      eLpNorm (fun ω => a n * U n ω) (ENNReal.ofReal p) P =
+        a n * eLpNorm (U n) (ENNReal.ofReal p) P := by
+    rw [eLpNorm_ofReal_eq_lintegral (hV n).aestronglyMeasurable hp₀,
+      eLpNorm_ofReal_eq_lintegral (hU n).aestronglyMeasurable hp₀]
+    simp only [enorm_eq_self, ENNReal.mul_rpow_of_nonneg _ _ hp₀.le]
+    rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hp₀.le (ha n)),
+      ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp₀.le), ENNReal.rpow_rpow_inv hp₀.ne']
+  refine (eLpNorm_ennreal_tsum_le hV hp).trans (tsum_le_tsum fun n => ?_)
+  rw [hWeight n]
+  gcongr
+  exact hSup n
 
 variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
   {𝓕 : Filtration ℝ≥0 mΩ} {W : Ω → ℝ → TestDual Y} [IsProbabilityMeasure P]

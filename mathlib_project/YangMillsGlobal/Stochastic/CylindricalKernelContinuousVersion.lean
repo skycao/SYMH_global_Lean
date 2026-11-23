@@ -200,15 +200,15 @@ private theorem dyadicTime_succ_even (n j : ℕ) (hj : j ≤ 2 ^ n)
   exact mul_div_mul_left _ _ (by norm_num : (2 : ℝ) ≠ 0)
 
 private theorem dyadicIndex_le_add_one (n : ℕ) (s t : unitInterval)
-    (h : dist s t < (2 : ℝ)⁻¹ ^ n) : dyadicIndex n s ≤ dyadicIndex n t + 1 := by
+    (h : dist s t ≤ (2 : ℝ)⁻¹ ^ n) : dyadicIndex n s ≤ dyadicIndex n t + 1 := by
   let a := (2 : ℝ) ^ n
   have ha : 0 < a := by positivity
   rw [Subtype.dist_eq, Real.dist_eq, inv_pow, ← one_div] at h
-  change |(s : ℝ) - (t : ℝ)| < 1 / a at h
-  have habs := (lt_div_iff₀ ha).1 h
-  have hst : a * (s : ℝ) - a * (t : ℝ) < 1 := by
+  change |(s : ℝ) - (t : ℝ)| ≤ 1 / a at h
+  have habs := (le_div_iff₀ ha).1 h
+  have hst : a * (s : ℝ) - a * (t : ℝ) ≤ 1 := by
     rw [← mul_sub, mul_comm a]
-    exact (mul_le_mul_of_nonneg_right (le_abs_self _) ha.le).trans_lt habs
+    exact (mul_le_mul_of_nonneg_right (le_abs_self _) ha.le).trans habs
   have hs := (dyadicIndex_spec n s).1
   have ht := (dyadicIndex_spec n t).2
   have hh : ((dyadicIndex n s : ℕ) : ℝ) < ((dyadicIndex n t + 2 : ℕ) : ℝ) := by
@@ -221,25 +221,197 @@ private theorem dyadicTime_congr (n j k : ℕ) (h : j = k)
   subst k
   rfl
 
+private theorem dyadicLower_succ_cases (n : ℕ) (t : unitInterval) :
+    dyadicLower n t = dyadicLower (n + 1) t ∨
+      ∃ j : Fin (2 ^ (n + 1)),
+        dyadicLower n t = dyadicTime (n + 1) j j.isLt.le ∧
+        dyadicLower (n + 1) t = dyadicTime (n + 1) (j + 1) (Nat.succ_le_of_lt j.isLt) := by
+  have hj := dyadicIndex_le (n + 1) t
+  rcases dyadicIndex_succ n t with he | ho
+  · have he' : 2 * dyadicIndex n t ≤ 2 ^ (n + 1) := he ▸ hj
+    exact Or.inl ((dyadicTime_congr _ _ _ he _ _).trans
+      (dyadicTime_succ_even _ _ _ he')).symm
+  · let j : Fin (2 ^ (n + 1)) := ⟨2 * dyadicIndex n t, by omega⟩
+    exact Or.inr ⟨j, (dyadicTime_succ_even _ _ _ j.isLt.le).symm,
+      dyadicTime_congr _ _ _ ho _ _⟩
+
+private theorem dyadicLower_close_cases (n : ℕ) (s t : unitInterval)
+    (hst : dist s t ≤ (2 : ℝ)⁻¹ ^ n) :
+    dyadicLower n s = dyadicLower n t ∨
+      ∃ j : Fin (2 ^ n),
+        (dyadicLower n s = dyadicTime n j j.isLt.le ∧
+          dyadicLower n t = dyadicTime n (j + 1) (Nat.succ_le_of_lt j.isLt)) ∨
+        (dyadicLower n t = dyadicTime n j j.isLt.le ∧
+          dyadicLower n s = dyadicTime n (j + 1) (Nat.succ_le_of_lt j.isLt)) := by
+  have h₁ := dyadicIndex_le_add_one n s t hst
+  have h₂ := dyadicIndex_le_add_one n t s (by rwa [dist_comm])
+  have hadj (u v : unitInterval) (h : dyadicIndex n u + 1 = dyadicIndex n v) :
+      ∃ j : Fin (2 ^ n), dyadicLower n u = dyadicTime n j j.isLt.le ∧
+        dyadicLower n v = dyadicTime n (j + 1) (Nat.succ_le_of_lt j.isLt) := by
+    have hle := dyadicIndex_le n v
+    let j : Fin (2 ^ n) := ⟨dyadicIndex n u, by omega⟩
+    exact ⟨j, rfl, dyadicTime_congr _ _ _ h.symm _ _⟩
+  rcases (by omega : dyadicIndex n s = dyadicIndex n t ∨
+      dyadicIndex n s + 1 = dyadicIndex n t ∨ dyadicIndex n t + 1 = dyadicIndex n s)
+    with he | hst' | hts'
+  · exact Or.inl (dyadicTime_congr _ _ _ he _ _)
+  · obtain ⟨j, h₁, h₂⟩ := hadj s t hst'
+    exact Or.inr ⟨j, Or.inl ⟨h₁, h₂⟩⟩
+  · obtain ⟨j, h₁, h₂⟩ := hadj t s hts'
+    exact Or.inr ⟨j, Or.inr ⟨h₁, h₂⟩⟩
+
+private theorem tendsto_dyadicLower (u : unitInterval) :
+    Tendsto (fun n => dyadicLower n u) atTop (𝓝 u) := by
+  rw [tendsto_iff_dist_tendsto_zero]
+  exact squeeze_zero (fun _ => dist_nonneg) (fun n => dist_dyadicLower_le n u)
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))
+
+/-- Dyadic adjacent increments bound a lower semicontinuous extended distance
+on the whole unit interval. -/
+theorem holder_bound_of_dyadic_adjacent {δ : unitInterval → unitInterval → ℝ≥0∞}
+    (hzero : ∀ t, δ t t = 0) (hsym : ∀ s t, δ s t = δ t s)
+    (htri : ∀ s u t, δ s t ≤ δ s u + δ u t)
+    (hlim : ∀ s t {u v : ℕ → unitInterval}, Tendsto u atTop (𝓝 s) →
+      Tendsto v atTop (𝓝 t) → δ s t ≤ liminf (fun n => δ (u n) (v n)) atTop)
+    {γ : ℝ} (hγ : 0 ≤ γ) (hγ₁ : γ ≤ 1) {K : ℕ → ℝ≥0∞}
+    (hGrid : ∀ n (j : Fin (2 ^ n)), δ (dyadicTime n j j.isLt.le)
+      (dyadicTime n (j + 1) (Nat.succ_le_of_lt j.isLt)) ≤ K n) (s t : unitInterval) :
+    δ s t ≤ 6 * (∑' n, ENNReal.ofReal (((2 : ℝ) ^ n) ^ γ) * K n) *
+      ENNReal.ofReal (dist s t ^ γ) := by
+  by_cases heq : s = t
+  · subst t
+    simp only [hzero, zero_le]
+  have hdist : 0 < dist s t := dist_pos.mpr heq
+  have hd₁ : dist s t ≤ 1 := by
+    rw [Subtype.dist_eq, Real.dist_eq]
+    exact abs_le.mpr ⟨by linarith [s.2.1, t.2.2], by linarith [s.2.2, t.2.1]⟩
+  obtain ⟨m, hm₁, hm₂⟩ := exists_nat_pow_near
+    (show (1 : ℝ) ≤ 1 / dist s t from (le_div_iff₀ hdist).2 (by simpa))
+    (by norm_num : (1 : ℝ) < 2)
+  have hm : dist s t ≤ (2 : ℝ)⁻¹ ^ m := by
+    rw [inv_pow, ← one_div]
+    exact (le_div_iff₀ (by positivity)).2 (by
+      simpa only [mul_comm] using (le_div_iff₀ hdist).1 hm₁)
+  have hHi : 1 < (2 : ℝ) ^ (m + 1) * dist s t := (div_lt_iff₀ hdist).1 hm₂
+  let a (n : ℕ) := ENNReal.ofReal (((2 : ℝ) ^ n) ^ γ)
+  let W := ∑' n, a n * K n
+  let R := ENNReal.ofReal (dist s t ^ γ)
+  have ha : Monotone a := fun i j hij => ENNReal.ofReal_le_ofReal
+    (Real.rpow_le_rpow (by positivity) (pow_le_pow_right₀ (by norm_num) hij) hγ)
+  have hScale : 1 ≤ 2 * a m * R := by
+    have hp : (1 : ℝ) ≤ ((2 : ℝ) ^ (m + 1) * dist s t) ^ γ :=
+      Real.one_le_rpow hHi.le hγ
+    rw [pow_succ, Real.mul_rpow (by positivity) hdist.le,
+      Real.mul_rpow (by positivity) (by norm_num : (0 : ℝ) ≤ 2)] at hp
+    have hTwo : (2 : ℝ) ^ γ ≤ 2 := by
+      simpa only [Real.rpow_one] using
+        Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) hγ₁
+    have hsR : (1 : ℝ) ≤ 2 * (((2 : ℝ) ^ m) ^ γ) * dist s t ^ γ := hp.trans
+      (mul_le_mul_of_nonneg_right (by
+        rw [mul_comm 2]
+        exact mul_le_mul_of_nonneg_left hTwo (by positivity)) (by positivity))
+    simpa only [a, R, ENNReal.ofReal_one, ENNReal.ofReal_ofNat,
+      ENNReal.ofReal_mul (by positivity : 0 ≤ (2 : ℝ) * (((2 : ℝ) ^ m) ^ γ)),
+      ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2)] using ENNReal.ofReal_le_ofReal hsR
+  have hEdge (u : unitInterval) (n : ℕ) :
+      δ (dyadicLower n u) (dyadicLower (n + 1) u) ≤ K (n + 1) := by
+    rcases dyadicLower_succ_cases n u with he | ⟨j, hl, hr⟩
+    · rw [he, hzero]
+      exact zero_le
+    · rw [hl, hr]
+      exact hGrid (n + 1) j
+  have hMid : δ (dyadicLower m s) (dyadicLower m t) ≤ K m := by
+    rcases dyadicLower_close_cases m s t hm with he | ⟨j, ⟨hl, hr⟩ | ⟨hl, hr⟩⟩
+    · rw [he, hzero]
+      exact zero_le
+    · rw [hl, hr]
+      exact hGrid m j
+    · rw [hsym _ _, hl, hr]
+      exact hGrid m j
+  have hTail (u : unitInterval) (k : ℕ) :
+      a m * δ (dyadicLower m u) (dyadicLower (m + k) u) ≤
+        ∑ i ∈ Finset.range k, a (m + (i + 1)) * K (m + (i + 1)) := by
+    induction k with
+    | zero => simp only [Nat.add_zero, hzero, mul_zero, Finset.range_zero, Finset.sum_empty, le_rfl]
+    | succ k ih =>
+      rw [Finset.sum_range_succ]
+      have hStep := hEdge u (m + k)
+      have h₀ : m ≤ m + (k + 1) := Nat.le_add_right _ _
+      calc
+        _ ≤ a m * (δ (dyadicLower m u) (dyadicLower (m + k) u) +
+            δ (dyadicLower (m + k) u) (dyadicLower (m + (k + 1)) u)) :=
+          mul_le_mul_right (htri _ _ _) _
+        _ ≤ _ := by
+          rw [mul_add]
+          exact add_le_add ih
+            (mul_le_mul (ha h₀) (by simpa only [Nat.add_assoc] using hStep) zero_le zero_le)
+  have hTailW (u : unitInterval) (k : ℕ) :
+      a m * δ (dyadicLower m u) (dyadicLower (m + k) u) ≤ W := by
+    have hsum := Finset.sum_range_add (f := fun n => a n * K n) (m + 1) k
+    apply (hTail u k).trans
+    calc
+      (∑ i ∈ Finset.range k, a (m + (i + 1)) * K (m + (i + 1))) ≤
+          ∑ i ∈ Finset.range ((m + 1) + k), a i * K i := by
+        rw [hsum, add_comm]
+        simpa only [Nat.add_assoc, Nat.add_comm 1] using
+          (le_self_add (a := ∑ i ∈ Finset.range k, a (m + 1 + i) * K (m + 1 + i))
+            (b := ∑ i ∈ Finset.range (m + 1), a i * K i))
+      _ ≤ W := sum_le_tsum _
+  have hEventually : ∀ᶠ n in atTop, δ (dyadicLower n s) (dyadicLower n t) ≤ 6 * W * R := by
+    filter_upwards [eventually_ge_atTop m] with n hn
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+    have hδ : a m * δ (dyadicLower (m + k) s) (dyadicLower (m + k) t) ≤ W + W + W := by
+      have hs' := hTailW s k
+      have ht' := hTailW t k
+      rw [hsym] at hs'
+      have hm' : a m * δ (dyadicLower m s) (dyadicLower m t) ≤ W :=
+        (mul_le_mul_right hMid _).trans (le_tsum (fun n => a n * K n) m)
+      calc
+        _ ≤ a m * (δ (dyadicLower (m + k) s) (dyadicLower m s) +
+            δ (dyadicLower m s) (dyadicLower m t) + δ (dyadicLower m t) (dyadicLower (m + k) t)) :=
+          by simpa only [add_assoc] using
+            (mul_le_mul_right ((htri _ _ _).trans (add_le_add_right (htri _ _ _) _)) (a m))
+        _ ≤ _ := by rw [mul_add, mul_add]; exact add_le_add (add_le_add hs' hm') ht'
+    calc
+      _ = 1 * δ (dyadicLower (m + k) s) (dyadicLower (m + k) t) := (one_mul _).symm
+      _ ≤ (2 * a m * R) * δ (dyadicLower (m + k) s) (dyadicLower (m + k) t) :=
+        mul_le_mul_left hScale _
+      _ = 2 * (a m * δ (dyadicLower (m + k) s) (dyadicLower (m + k) t)) * R := by ac_rfl
+      _ ≤ 2 * (W + W + W) * R := by gcongr
+      _ = 6 * W * R := by rw [← two_mul, ← add_one_mul, ← mul_assoc]; norm_num
+  exact (hlim s t (tendsto_dyadicLower s) (tendsto_dyadicLower t)).trans
+    ((liminf_le_liminf hEventually).trans_eq (liminf_const _))
+
+/-- The rescaled dyadic grids are dense in the closed positive-time slab. -/
+theorem closure_range_mul_dyadicTime {T : ℝ} (hT : 0 < T) :
+    closure (Set.range (fun k : Σ n : ℕ, Fin (2 ^ n + 1) =>
+      (dyadicTime k.1 k.2 (Nat.le_of_lt_succ k.2.isLt) : ℝ) * T)) = Icc 0 T := by
+  apply Subset.antisymm
+  · apply closure_minimal _ isClosed_Icc
+    rintro _ ⟨⟨n, j⟩, rfl⟩
+    let u := dyadicTime n j (Nat.le_of_lt_succ j.isLt)
+    exact ⟨mul_nonneg u.2.1 hT.le, mul_le_of_le_one_left hT.le u.2.2⟩
+  · intro t ht
+    let u : unitInterval := ⟨t / T, div_nonneg ht.1 hT.le, (div_le_one₀ hT).2 ht.2⟩
+    have hu : (u : ℝ) * T = t := div_mul_cancel₀ _ hT.ne'
+    refine mem_closure_iff_seq_limit.2
+      ⟨fun n => (dyadicLower n u : ℝ) * T, ?_, ?_⟩
+    · intro n
+      exact ⟨⟨n, ⟨dyadicIndex n u, Nat.lt_succ_of_le (dyadicIndex_le n u)⟩⟩, rfl⟩
+    · rw [← hu]
+      have hC : Continuous (fun x : unitInterval => (x : ℝ) * T) :=
+        continuous_subtype_val.mul_const T
+      exact hC.continuousAt.tendsto.comp (tendsto_dyadicLower u)
+
 private theorem dist_dyadicLower_succ_le (f : unitInterval → ℝ) (n : ℕ) (t : unitInterval)
     {b : ℝ} (hb : 0 ≤ b) (hgrid : ∀ j : Fin (2 ^ (n + 1)),
       dist (f (dyadicTime (n + 1) j j.isLt.le))
         (f (dyadicTime (n + 1) (j + 1) (Nat.succ_le_of_lt j.isLt))) ≤ b) :
     dist (f (dyadicLower n t)) (f (dyadicLower (n + 1) t)) ≤ b := by
-  have hj := dyadicIndex_le (n + 1) t
-  rcases dyadicIndex_succ n t with he | ho
-  · have he' : 2 * dyadicIndex n t ≤ 2 ^ (n + 1) := he ▸ hj
-    have hEq : dyadicLower (n + 1) t = dyadicLower n t :=
-      (dyadicTime_congr _ _ _ he _ he').trans (dyadicTime_succ_even _ _ _ he')
-    rw [hEq, dist_self]
-    exact hb
-  · have hx : 2 * dyadicIndex n t < 2 ^ (n + 1) := by omega
-    let j : Fin (2 ^ (n + 1)) := ⟨2 * dyadicIndex n t, hx⟩
-    have hleft : dyadicTime (n + 1) j j.isLt.le = dyadicLower n t :=
-      dyadicTime_succ_even _ _ _ _
-    have hright : dyadicTime (n + 1) (j + 1) (Nat.succ_le_of_lt j.isLt) = dyadicLower (n + 1) t :=
-      dyadicTime_congr _ _ _ ho.symm _ _
-    simpa only [hleft, hright] using hgrid j
+  rcases dyadicLower_succ_cases n t with he | ⟨j, hl, hr⟩
+  · simpa only [he, dist_self] using hb
+  · rw [hl, hr]
+    exact hgrid j
 
 private theorem dist_dyadicLower_le_of_dist_lt (f : unitInterval → ℝ) (n : ℕ)
     (s t : unitInterval) (hst : dist s t < (2 : ℝ)⁻¹ ^ n)
@@ -247,24 +419,12 @@ private theorem dist_dyadicLower_le_of_dist_lt (f : unitInterval → ℝ) (n : �
       dist (f (dyadicTime n j j.isLt.le))
         (f (dyadicTime n (j + 1) (Nat.succ_le_of_lt j.isLt))) ≤ b) :
     dist (f (dyadicLower n s)) (f (dyadicLower n t)) ≤ b := by
-  have h₁ := dyadicIndex_le_add_one n s t hst
-  have h₂ := dyadicIndex_le_add_one n t s (by rwa [dist_comm])
-  have hadj (u v : unitInterval) (h : dyadicIndex n u + 1 = dyadicIndex n v) :
-      dist (f (dyadicLower n u)) (f (dyadicLower n v)) ≤ b := by
-    have hle := dyadicIndex_le n v
-    let j : Fin (2 ^ n) := ⟨dyadicIndex n u, by omega⟩
-    have hright : dyadicTime n (j + 1) (Nat.succ_le_of_lt j.isLt) = dyadicLower n v :=
-      dyadicTime_congr _ _ _ h _ _
-    have hleft : dyadicTime n j j.isLt.le = dyadicLower n u := rfl
-    simpa only [hleft, hright] using hgrid j
-  have hCases : dyadicIndex n s = dyadicIndex n t ∨ dyadicIndex n s + 1 = dyadicIndex n t ∨
-      dyadicIndex n t + 1 = dyadicIndex n s := by omega
-  rcases hCases with he | hst' | hts'
-  · rw [show dyadicLower n s = dyadicLower n t from dyadicTime_congr _ _ _ he _ _, dist_self]
-    exact hb
-  · exact hadj s t hst'
-  · rw [dist_comm]
-    exact hadj t s hts'
+  rcases dyadicLower_close_cases n s t hst.le with he | ⟨j, ⟨hl, hr⟩ | ⟨hl, hr⟩⟩
+  · simpa only [he, dist_self] using hb
+  · rw [hl, hr]
+    exact hgrid j
+  · rw [dist_comm, hl, hr]
+    exact hgrid j
 
 private noncomputable def dyadicLimit (f : unitInterval → ℝ) (t : unitInterval) : ℝ :=
   limUnder atTop (fun n => f (dyadicLower n t))
