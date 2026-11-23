@@ -58,6 +58,7 @@ public import YangMillsGlobal.Frozen.Initial.IsYMFlowFrom
 public import YangMillsGlobal.Frozen.InvNorm.CovDTwoForm
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNorm
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormOf
+public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormWellDefined
 public import YangMillsGlobal.Frozen.InvNorm.IsGaugeInvNormWitness
 public import YangMillsGlobal.Frozen.Main.IsGlobalSYMHSol
 public import YangMillsGlobal.Frozen.Main.IsSYMHLimitOn
@@ -217,7 +218,7 @@ theorem `existsUnique_isSmoothYMFlowFrom` is sealed.
 
 Stream D (A-011) under `Frozen/InvNorm/`: the gauge-invariant Hölder norm ‖·‖_{cov,−κ}
 (`covDTwoForm`, `IsGaugeInvNormWitness`, `gaugeInvNormOf`, `gaugeInvNorm`). Its well-definedness
-theorem (`gaugeInvNorm_wellDefined_v1`) is `DRAFT_SORRY` and is not imported here.
+theorem `gaugeInvNorm_wellDefined` is sealed.
 
 Stream C (A-012, orchestrator Bjoern Bringmann) under `Frozen/Renorm/` and `Frozen/Params/`: the
 cutoff class `mollifierClass` (𝒫), `rhoEps` (ρ_ε), the map `bil` (𝐁 : V ⊗ V → 𝔤), the Casimir
