@@ -1,5 +1,12 @@
 module
 
+public import YangMillsGlobal.Frozen.Params.DeltaLossOf
+public import YangMillsGlobal.Frozen.Params.KappaOf
+public import YangMillsGlobal.Frozen.Params.LambdaOf
+public import YangMillsGlobal.Frozen.Params.ROf
+public import YangMillsGlobal.Frozen.Params.Reg1Of
+public import YangMillsGlobal.Frozen.Params.Reg2Of
+public import YangMillsGlobal.Frozen.Params.ThetaOf
 public import YangMillsGlobal.Frozen.Renorm.Bil
 public import YangMillsGlobal.Frozen.Renorm.CasimirGG
 public import YangMillsGlobal.Frozen.Setting.CovD
@@ -7,11 +14,13 @@ public import YangMillsGlobal.Frozen.Setting.TorusProj
 
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+import Mathlib.Topology.Order.Basic
 import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.YMFlow.Bracket
 
@@ -19,7 +28,8 @@ import YangMillsGlobal.YMFlow.Bracket
 # Pointwise nonlinear estimates
 
 Internal helpers for issue #105 from `Yang-Mills_Global.tex` §8.2, L9834–9858 and
-L9914–10046 (`local:lem-nl-power` and `local:lem-nl-remainders`).
+L9914–10046 (`local:lem-nl-power` and `local:lem-nl-remainders`), and the parameter instances
+of §8.3 and exponent closures of §8.2 (L9376–9890).
 -/
 
 public section
@@ -250,6 +260,358 @@ theorem nl_remainders_split (S : YMHSetting n 𝔤 V) (B : Torus2 → OneFormVal
   · simp only [Proofs.covD_add_of_differentiable _ _ hH hr, Fin.sum_univ_two, map_add,
       add_apply]
     abel
+
+open Set Filter
+open scoped Topology
+
+private theorem nonlinear_pow_le_one_sixteenth {x : ℝ} (hx : 0 ≤ x) (hhalf : x ≤ 1 / 2)
+    {m n : ℕ} (hmn : m + 4 ≤ n) : x ^ n ≤ x ^ m / 16 := by
+  calc
+    x ^ n ≤ x ^ (m + 4) :=
+      pow_le_pow_of_le_one hx (hhalf.trans (by norm_num)) hmn
+    _ = x ^ m * x ^ 4 := pow_add _ _ _
+    _ ≤ x ^ m * (1 / 2 : ℝ) ^ 4 :=
+      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hx hhalf _) (pow_nonneg hx _)
+    _ = x ^ m / 16 := by ring
+
+/-! ## J8-P: parameter instances of §8.3 and the exponent closures of §8.2
+
+Parameters: `κ = kappaOf ϰ = ϰ⁶⁴`, `1/r = ϰ¹²⁸`, `ϱ₁ = ϱ₂ = ϰ³²`, `θ = ϰ¹⁶`, `θ′ = ϰ⁸`, `λ = ϰ⁴`,
+`λ₁ = ϰ²`, `λ₂ = ϰ`, `δ = ϰ²⁵⁶` (`prelim:eq-parameters`, L2498–2513). Each lemma checks the
+hypotheses of the §7.3 lemma at the printed instance; only `eventually_nlXterms_pc1` also states
+the resulting `T`-exponent (the other exponents are left to the consumers, since the §7.3
+statements are not yet drafted). Proofs: as
+`eventually_trichotomy_q1_highLow_exponents` (`ParacontrolledMap.lean`): restrict to
+`ϰ ∈ (0, 1/2)` (`Ioo_mem_nhdsGT`), unfold the frozen abbreviations, compare powers
+(`pow_le_pow_of_le_one`, `power_le_one_sixteenth`-type bounds), `nlinarith`/`linarith`. -/
+
+section Parameters
+
+/-- Internal (L9571–9575, `local:eq-nl-Xterms-pc1`): `(α,β,γ,ν,η) = (−κ, 2κ, −1−ϱ₁, 0, −3κ)`
+satisfies `local:lem-product-neg-c1` (L8924–8926): `α ∈ (−1, 0)`, `−1 < α+η < 0`, `β > 0`,
+`α+β > 0`, `−1 < η ≤ ν`, `γ+ν−η < −1+α−2/r` (i.e. `4κ + 2/r < ϱ₁`); and the resulting exponent
+`(2α+β−γ−ν+η−1)/2 − 1/r − ε` with `ε = κ` is `≥ ϱ₁/2 − 3κ` (L9577 "`ϱ₁/2 − O(κ)`"). -/
+theorem eventually_nlXterms_pc1 :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
+      (-1 < -kappaOf ϰ ∧ -kappaOf ϰ < 0) ∧
+      (-1 < -kappaOf ϰ + -3 * kappaOf ϰ ∧ -kappaOf ϰ + -3 * kappaOf ϰ < 0) ∧
+      0 < 2 * kappaOf ϰ ∧ 0 < -kappaOf ϰ + 2 * kappaOf ϰ ∧
+      (-1 < -3 * kappaOf ϰ ∧ -3 * kappaOf ϰ ≤ 0) ∧
+      (-1 - reg1Of ϰ) + 0 - (-3 * kappaOf ϰ) < -1 + -kappaOf ϰ - 2 / rOf ϰ ∧
+      reg1Of ϰ / 2 - 3 * kappaOf ϰ ≤
+        (2 * -kappaOf ϰ + 2 * kappaOf ϰ - (-1 - reg1Of ϰ) - 0 + -3 * kappaOf ϰ - 1) / 2
+          - 1 / rOf ϰ - kappaOf ϰ := by
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hϰ
+  have hκ : 0 < ϰ ^ 64 := pow_pos hϰ.1 _
+  have hreg : 0 < ϰ ^ 32 := pow_pos hϰ.1 _
+  have hκsmall : ϰ ^ 64 ≤ 1 / 16 := by
+    simpa only [pow_zero] using nonlinear_pow_le_one_sixteenth hϰ.1.le hϰ.2.le
+      (m := 0) (n := 64) (by decide)
+  have hκreg : ϰ ^ 64 ≤ ϰ ^ 32 / 16 :=
+    nonlinear_pow_le_one_sixteenth hϰ.1.le hϰ.2.le (by decide)
+  have hrκ : ϰ ^ 128 ≤ ϰ ^ 64 / 16 :=
+    nonlinear_pow_le_one_sixteenth hϰ.1.le hϰ.2.le (by decide)
+  simp only [kappaOf, reg1Of, rOf, zpow_neg, zpow_ofNat, div_inv_eq_mul, one_mul]
+  exact ⟨⟨by linarith only [hκsmall], neg_neg_of_pos hκ⟩,
+    ⟨by linarith only [hκsmall], by linarith only [hκ]⟩,
+    by linarith only [hκ], by linarith only [hκ],
+    ⟨by linarith only [hκsmall], by linarith only [hκ]⟩,
+    by linarith only [hκreg, hrκ, hreg], by linarith only [hrκ, hκ]⟩
+
+/-- Internal (L9596–9601 `local:eq-nl-Xterms-pc2`, and L9612–9616): the two instances
+`(−κ, 1−3κ, −1−ϱ₁, 0, −1+2κ)` and `(−κ, 1−ϱ₁, −1−ϱ₁, 0, −λ)` satisfy
+`local:eq-high-low-c1a`–`c1b` (L9134–9137): `−1−η < α < 0`, `0 < β < 1`, `−1 < η ≤ ν`,
+`θ(1+α) > (1−θ)(1−α−β)` and `γ+ν−η < α − ((1−θ)/θ)(1−α−β) − 2/r` (here `κ/θ = ϰ⁴⁸` and
+`ϱ₁/θ = ϰ¹⁶` are small, Remark L9146). -/
+theorem eventually_nlXterms_highLow :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
+      ∀ β η : ℝ, (β = 1 - 3 * kappaOf ϰ ∧ η = -1 + 2 * kappaOf ϰ) ∨
+          (β = 1 - reg1Of ϰ ∧ η = -lambdaOf ϰ) →
+        (-1 - η < -kappaOf ϰ ∧ -kappaOf ϰ < 0) ∧ (0 < β ∧ β < 1) ∧ (-1 < η ∧ η ≤ 0) ∧
+        thetaOf ϰ * (1 + -kappaOf ϰ) > (1 - thetaOf ϰ) * (1 - -kappaOf ϰ - β) ∧
+        (-1 - reg1Of ϰ) + 0 - η <
+          -kappaOf ϰ - (1 - thetaOf ϰ) / thetaOf ϰ * (1 - -kappaOf ϰ - β) - 2 / rOf ϰ := by
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hϰ
+  have hsmall {m n : ℕ} (h : m + 4 ≤ n) := nonlinear_pow_le_one_sixteenth hϰ.1.le hϰ.2.le h
+  have hκ : 0 < ϰ ^ 64 := pow_pos hϰ.1 _
+  have hreg : 0 < ϰ ^ 32 := pow_pos hϰ.1 _
+  have hθ : 0 < ϰ ^ 16 := pow_pos hϰ.1 _
+  have hlam : 0 < ϰ ^ 4 := pow_pos hϰ.1 _
+  have hθone : ϰ ^ 16 ≤ 1 := pow_le_one₀ hϰ.1.le (hϰ.2.le.trans (by norm_num))
+  have hlamsmall : ϰ ^ 4 ≤ 1 / 16 := by
+    simpa only [pow_zero] using hsmall (m := 0) (n := 4) (by decide)
+  have hθsmall : ϰ ^ 16 ≤ ϰ ^ 4 / 16 := hsmall (by decide)
+  have hregθ : ϰ ^ 32 ≤ ϰ ^ 16 / 16 := hsmall (by decide)
+  have hκθ : ϰ ^ 64 ≤ ϰ ^ 16 / 16 := hsmall (by decide)
+  have hrreg : ϰ ^ 128 ≤ ϰ ^ 32 / 16 := hsmall (by decide)
+  have hratioReg : ϰ ^ 32 / ϰ ^ 16 = ϰ ^ 16 :=
+    (div_eq_iff hθ.ne').2 (pow_add ϰ 16 16)
+  have hratioκ : ϰ ^ 64 / ϰ ^ 16 = ϰ ^ 48 :=
+    (div_eq_iff hθ.ne').2 (by rw [← pow_add])
+  intro β η h
+  rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    simp only [kappaOf, reg1Of, thetaOf, lambdaOf, rOf, zpow_neg, zpow_ofNat, div_inv_eq_mul]
+  · refine ⟨⟨by linarith only [hκ], neg_neg_of_pos hκ⟩,
+      ⟨by linarith only [hκθ, hθone], by linarith only [hκ]⟩,
+      ⟨by linarith only [hκ], by linarith only [hκθ, hθone]⟩, ?_, ?_⟩
+    · have hprod : 0 ≤ ϰ ^ 16 * ϰ ^ 64 := mul_nonneg hθ.le hκ.le
+      linarith only [hκθ, hθ, hprod]
+    · rw [show 1 - -ϰ ^ 64 - (1 - 3 * ϰ ^ 64) = 4 * ϰ ^ 64 by ring,
+        div_mul_eq_mul_div, mul_div_assoc, mul_div_assoc, hratioκ]
+      have hratio : ϰ ^ 48 ≤ ϰ ^ 32 / 16 := hsmall (by decide)
+      have hcross : (1 - ϰ ^ 16) * (4 * ϰ ^ 48) ≤ 4 * ϰ ^ 48 :=
+        mul_le_of_le_one_left (by positivity) (by linarith only [hθ])
+      linarith only [hcross, hratio, hrreg, hreg, hκ]
+  · refine ⟨⟨by linarith only [hκθ, hθsmall, hlamsmall], neg_neg_of_pos hκ⟩,
+      ⟨by linarith only [hregθ, hθone], by linarith only [hreg]⟩,
+      ⟨by linarith only [hlamsmall], by linarith only [hlam]⟩, ?_, ?_⟩
+    · have hprod : 0 ≤ ϰ ^ 16 * ϰ ^ 32 := mul_nonneg hθ.le hreg.le
+      linarith only [hκθ, hregθ, hθ, hprod]
+    · rw [show 1 - -ϰ ^ 64 - (1 - ϰ ^ 32) = ϰ ^ 64 + ϰ ^ 32 by ring,
+        div_mul_eq_mul_div, mul_div_assoc, add_div, hratioκ, hratioReg]
+      have hratio : ϰ ^ 48 ≤ ϰ ^ 16 / 16 := hsmall (by decide)
+      have hcross : (1 - ϰ ^ 16) * (ϰ ^ 48 + ϰ ^ 16) ≤ ϰ ^ 48 + ϰ ^ 16 :=
+        mul_le_of_le_one_left (by positivity) (by linarith only [hθ])
+      linarith only [hcross, hratio, hrreg, hregθ, hκθ, hθsmall, hlamsmall]
+
+/-- Internal (L9662–9686, `local:lem-nl-Y-high-high`): the two instances
+`(−κ, 1+2κ, −1+ϱ₂, −λ, −1−3κ)` and `(−κ, 1+ϱ₂, −1+ϱ₂, −λ, −λ)` satisfy
+`local:eq-high-high-c1` (L9023–9028): `α < 0`, `β > 0`, `γ+ν−η < 0`, `η > −2`, `ν > −1`, `ν ≥ η`,
+`α+(1−θ)β > 1+γ+ν−η` and `α+(1−θ)(β−1) > 0`. -/
+theorem eventually_nlYHighHigh :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
+      ∀ β η : ℝ, (β = 1 + 2 * kappaOf ϰ ∧ η = -1 - 3 * kappaOf ϰ) ∨
+          (β = 1 + reg2Of ϰ ∧ η = -lambdaOf ϰ) →
+        -kappaOf ϰ < 0 ∧ 0 < β ∧ (-1 + reg2Of ϰ) + -lambdaOf ϰ - η < 0 ∧ -2 < η ∧
+        -1 < -lambdaOf ϰ ∧ η ≤ -lambdaOf ϰ ∧
+        -kappaOf ϰ + (1 - thetaOf ϰ) * β > 1 + (-1 + reg2Of ϰ) + -lambdaOf ϰ - η ∧
+        -kappaOf ϰ + (1 - thetaOf ϰ) * (β - 1) > 0 := by
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hϰ
+  have hsmall {m n : ℕ} (h : m + 4 ≤ n) := nonlinear_pow_le_one_sixteenth hϰ.1.le hϰ.2.le h
+  have hκ : 0 < ϰ ^ 64 := pow_pos hϰ.1 _
+  have hreg : 0 < ϰ ^ 32 := pow_pos hϰ.1 _
+  have hlam : 0 < ϰ ^ 4 := pow_pos hϰ.1 _
+  have hlamsmall : ϰ ^ 4 ≤ 1 / 16 := by
+    simpa only [pow_zero] using hsmall (m := 0) (n := 4) (by decide)
+  have hθlam : ϰ ^ 16 ≤ ϰ ^ 4 / 16 := hsmall (by decide)
+  have hreglam : ϰ ^ 32 ≤ ϰ ^ 4 / 16 := hsmall (by decide)
+  have hκreg : ϰ ^ 64 ≤ ϰ ^ 32 / 16 := hsmall (by decide)
+  have hθquarter : ϰ ^ 16 ≤ 1 / 4 := by linarith only [hθlam, hlamsmall]
+  have hprodκ : ϰ ^ 16 * ϰ ^ 64 ≤ ϰ ^ 64 / 4 := by
+    have h := mul_le_mul_of_nonneg_right hθquarter hκ.le
+    linarith only [h]
+  have hprodreg : ϰ ^ 16 * ϰ ^ 32 ≤ ϰ ^ 32 / 4 := by
+    have h := mul_le_mul_of_nonneg_right hθquarter hreg.le
+    linarith only [h]
+  intro β η h
+  rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    simp only [kappaOf, reg2Of, thetaOf, lambdaOf]
+  · exact ⟨neg_neg_of_pos hκ, by linarith only [hκ],
+      by linarith only [hreglam, hκreg, hlam],
+      by linarith only [hκreg, hreglam, hlamsmall],
+      by linarith only [hlamsmall], by linarith only [hκ, hlamsmall],
+      by linarith only [hθlam, hreglam, hκreg, hprodκ, hlam],
+      by linarith only [hκ, hprodκ]⟩
+  · exact ⟨neg_neg_of_pos hκ, by linarith only [hreg],
+      by linarith only [hreglam, hlamsmall], by linarith only [hlamsmall],
+      by linarith only [hlamsmall], le_rfl,
+      by linarith only [hθquarter, hreglam, hlamsmall, hκreg, hprodreg],
+      by linarith only [hκreg, hprodreg, hreg]⟩
+
+/-- Internal (L9716–9720, `local:lem-nl-total-derivative`): `(−κ, λ−κ, −1+ϱ₂, −λ, −λ)` satisfies
+`local:eq-high-high-c2` (L9035–9037): `α < 0`, `0 < β < 1`, `ν ≥ η > −1` and
+`α+(1−θ)β > max(0, γ+ν−η+1)`. -/
+theorem eventually_nlTotalDerivative :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
+      -kappaOf ϰ < 0 ∧ (0 < lambdaOf ϰ - kappaOf ϰ ∧ lambdaOf ϰ - kappaOf ϰ < 1) ∧
+        -1 < -lambdaOf ϰ ∧
+        -kappaOf ϰ + (1 - thetaOf ϰ) * (lambdaOf ϰ - kappaOf ϰ) >
+          max 0 ((-1 + reg2Of ϰ) + -lambdaOf ϰ - -lambdaOf ϰ + 1) := by
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hϰ
+  have hsmall {m n : ℕ} (h : m + 4 ≤ n) := nonlinear_pow_le_one_sixteenth hϰ.1.le hϰ.2.le h
+  have hκ : 0 < ϰ ^ 64 := pow_pos hϰ.1 _
+  have hlam : 0 < ϰ ^ 4 := pow_pos hϰ.1 _
+  have hlamsmall : ϰ ^ 4 ≤ 1 / 16 := by
+    simpa only [pow_zero] using hsmall (m := 0) (n := 4) (by decide)
+  have hθlam : ϰ ^ 16 ≤ ϰ ^ 4 / 16 := hsmall (by decide)
+  have hreglam : ϰ ^ 32 ≤ ϰ ^ 4 / 16 := hsmall (by decide)
+  have hκlam : ϰ ^ 64 ≤ ϰ ^ 4 / 16 := hsmall (by decide)
+  have hθquarter : ϰ ^ 16 ≤ 1 / 4 := by linarith only [hθlam, hlamsmall]
+  have hprod : ϰ ^ 16 * ϰ ^ 4 ≤ ϰ ^ 4 / 4 := by
+    have h := mul_le_mul_of_nonneg_right hθquarter hlam.le
+    linarith only [h]
+  have hprodκ : 0 ≤ ϰ ^ 16 * ϰ ^ 64 := by positivity
+  simp only [kappaOf, reg2Of, thetaOf, lambdaOf]
+  refine ⟨neg_neg_of_pos hκ, ⟨by linarith only [hlam, hκlam], ?_⟩, ?_, ?_⟩
+  · linarith only [hκ, hlamsmall]
+  · linarith only [hlamsmall]
+  · apply max_lt
+    · linarith only [hlam, hκlam, hprod, hprodκ]
+    · linarith only [hlam, hκlam, hreglam, hprod, hprodκ]
+
+/-- Internal (L9756–9760 `local:lem-nl-stochastic-low` and L9803–9808 `local:lem-nl-nonres`):
+`(α,β,γ,ν,η) = (−κ, 1−ϱ₁, −1+ϱ₂, −λ, −1+ϱ₁−κ)` satisfies `local:eq-low-high-c1` (L8962–8964),
+`local:eq-low-high-c2` (L8971–8974) and `local:eq-high-low-c1a`–`c1b` (L9134–9137). -/
+theorem eventually_nlLowHigh_nonres :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
+      let α := -kappaOf ϰ
+      let β := 1 - reg1Of ϰ
+      let γ := -1 + reg2Of ϰ
+      let ν := -lambdaOf ϰ
+      let η := -1 + reg1Of ϰ - kappaOf ϰ
+      let θ := thetaOf ϰ
+      (α < 0 ∧ 0 < β ∧ β < 1 ∧ γ + ν - η < 0 ∧ -2 < η ∧ η ≤ ν ∧
+          (1 - θ) * α + β > 1 - θ) ∧
+        (-1 < η ∧ (1 - θ) * α + β > 1 + γ + ν - η) ∧
+        (-1 - η < α ∧ -1 < η ∧ θ * (1 + α) > (1 - θ) * (1 - α - β) ∧
+          γ + ν - η < α - (1 - θ) / θ * (1 - α - β) - 2 / rOf ϰ) := by
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hϰ
+  have hsmall {m n : ℕ} (h : m + 4 ≤ n) := nonlinear_pow_le_one_sixteenth hϰ.1.le hϰ.2.le h
+  have hκ : 0 < ϰ ^ 64 := pow_pos hϰ.1 _
+  have hreg : 0 < ϰ ^ 32 := pow_pos hϰ.1 _
+  have hθ : 0 < ϰ ^ 16 := pow_pos hϰ.1 _
+  have hlam : 0 < ϰ ^ 4 := pow_pos hϰ.1 _
+  have hlamsmall : ϰ ^ 4 ≤ 1 / 16 := by
+    simpa only [pow_zero] using hsmall (m := 0) (n := 4) (by decide)
+  have hθlam : ϰ ^ 16 ≤ ϰ ^ 4 / 16 := hsmall (by decide)
+  have hregθ : ϰ ^ 32 ≤ ϰ ^ 16 / 16 := hsmall (by decide)
+  have hκθ : ϰ ^ 64 ≤ ϰ ^ 16 / 16 := hsmall (by decide)
+  have hκreg : ϰ ^ 64 ≤ ϰ ^ 32 / 16 := hsmall (by decide)
+  have hrθ : ϰ ^ 128 ≤ ϰ ^ 16 / 16 := hsmall (by decide)
+  have hprodκ : 0 ≤ ϰ ^ 16 * ϰ ^ 64 := mul_nonneg hθ.le hκ.le
+  have hprodreg : 0 ≤ ϰ ^ 16 * ϰ ^ 32 := mul_nonneg hθ.le hreg.le
+  simp only [kappaOf, reg1Of, reg2Of, thetaOf, lambdaOf, rOf, zpow_neg, zpow_ofNat,
+    div_inv_eq_mul]
+  refine ⟨⟨neg_neg_of_pos hκ, by linarith only [hlamsmall, hθlam, hregθ],
+      by linarith only [hreg], by linarith only [hκθ, hθlam, hlam],
+      by linarith only [hκreg, hreg], by linarith only [hlamsmall, hθlam, hregθ, hκ],
+      by linarith only [hκθ, hregθ, hθ, hprodκ]⟩,
+    ⟨by linarith only [hκreg, hreg], ?_⟩,
+    ⟨by linarith only [hκreg, hreg], by linarith only [hκreg, hreg],
+      by linarith only [hκθ, hregθ, hθ, hprodreg], ?_⟩⟩
+  · linarith only [hκθ, hregθ, hθlam, hlamsmall, hlam, hprodκ]
+  · have hratioReg : ϰ ^ 32 / ϰ ^ 16 = ϰ ^ 16 :=
+      (div_eq_iff hθ.ne').2 (pow_add ϰ 16 16)
+    have hratioκ : ϰ ^ 64 / ϰ ^ 16 = ϰ ^ 48 :=
+      (div_eq_iff hθ.ne').2 (by rw [← pow_add])
+    rw [show 1 - -ϰ ^ 64 - (1 - ϰ ^ 32) = ϰ ^ 64 + ϰ ^ 32 by ring,
+      div_mul_eq_mul_div, mul_div_assoc, add_div, hratioκ, hratioReg]
+    have hratio : ϰ ^ 48 ≤ ϰ ^ 16 / 16 := hsmall (by decide)
+    have hcross : (1 - ϰ ^ 16) * (ϰ ^ 48 + ϰ ^ 16) ≤ ϰ ^ 48 + ϰ ^ 16 :=
+      mul_le_of_le_one_left (by positivity) (by linarith only [hθ])
+    linarith only [hcross, hratio, hrθ, hκθ, hθlam, hlam]
+
+/-- Internal (L9859–9890, `local:lem-nl-remainders`): with `(γ,ν) = (−1+ϱ₂, −λ)` the three
+instances `(α,β,η₁,η₂) = (1−ϱ₁−λ, 1−ϱ₁, 0, −1+ϱ₁−κ)`, `(ϱ₁+κ, 1−ϱ₁, −ϱ₁−2κ, −λ)` and
+`(1−ϱ₁, 1−ϱ₁, −λ, −λ)` satisfy the hypotheses of `local:lem-product-estimate` (L8860–8863):
+`0 < α, β < 1`, `α+β > 1`, `η₁, η₂ > −1`, `η₂ ≤ ν` and `γ+ν−η₁−η₂ < β−1`. -/
+theorem eventually_nlRemainders :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
+      ∀ α β η₁ η₂ : ℝ,
+        (α = 1 - reg1Of ϰ - lambdaOf ϰ ∧ β = 1 - reg1Of ϰ ∧ η₁ = 0 ∧
+            η₂ = -1 + reg1Of ϰ - kappaOf ϰ) ∨
+          (α = reg1Of ϰ + kappaOf ϰ ∧ β = 1 - reg1Of ϰ ∧ η₁ = -reg1Of ϰ - 2 * kappaOf ϰ ∧
+            η₂ = -lambdaOf ϰ) ∨
+          (α = 1 - reg1Of ϰ ∧ β = 1 - reg1Of ϰ ∧ η₁ = -lambdaOf ϰ ∧ η₂ = -lambdaOf ϰ) →
+        (0 < α ∧ α < 1) ∧ (0 < β ∧ β < 1) ∧ 1 < α + β ∧ η₁ ≤ 0 ∧ η₂ ≤ 0 ∧
+          -1 < η₁ ∧ -1 < η₂ ∧ η₂ ≤ -lambdaOf ϰ ∧
+          (-1 + reg2Of ϰ) + -lambdaOf ϰ - η₁ - η₂ < β - 1 := by
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hϰ
+  have hsmall {m n : ℕ} (h : m + 4 ≤ n) := nonlinear_pow_le_one_sixteenth hϰ.1.le hϰ.2.le h
+  have hκ : 0 < ϰ ^ 64 := pow_pos hϰ.1 _
+  have hreg : 0 < ϰ ^ 32 := pow_pos hϰ.1 _
+  have hlam : 0 < ϰ ^ 4 := pow_pos hϰ.1 _
+  have hlamsmall : ϰ ^ 4 ≤ 1 / 16 := by
+    simpa only [pow_zero] using hsmall (m := 0) (n := 4) (by decide)
+  have hreglam : ϰ ^ 32 ≤ ϰ ^ 4 / 16 := hsmall (by decide)
+  have hκreg : ϰ ^ 64 ≤ ϰ ^ 32 / 16 := hsmall (by decide)
+  intro α β η₁ η₂ h
+  rcases h with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;>
+    simp only [kappaOf, reg1Of, reg2Of, lambdaOf] <;>
+    repeat' apply And.intro
+  all_goals linarith only [hκ, hreg, hlam, hlamsmall, hreglam, hκreg]
+
+/-- Internal (`local:prop-higgsdet-sdet`, L9376–9503, without the simplification `H ≥ 1` of L9382;
+FINDINGS F-8b): with `γ₀ > 2` fixed before `ϰ` (R-027 (7)), eventually in `ϰ`, for `0 < T ≤ 1`
+and `0 ≤ H ≤ 2 T^{−1/γ₀}` (Assumption `local:assumption-higgs-initial`, `H` the sum of the two
+initial norms), each printed contribution is bounded by the target with a constant:
+the small-`S` bound `T^{1−2δ−κ} H² ≤ 4 T^δ` (L9376–9381), the Higgs term
+`T^{1−4δ−κ} H³ ≤ 4 T^{−δ} H` (L9424–9433), and the connection terms
+`T^{1−3δ−κ} H⁴`, `T^{2−4δ−2κ} H⁶`, `T^{1−4δ−κ} H⁴ ≤ C T^{−3δ} H²` (L9453–9503). Route:
+`H^{k} ≤ (2T^{−1/γ₀})^{k−j} H^{j}` and `a − (k−j)/γ₀ ≥ b` for small `ϰ`. -/
+theorem eventually_higgsdet_sdet_closure {γ₀ : ℝ} (hγ₀ : 2 < γ₀) :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ∀ T H : ℝ, 0 < T → T ≤ 1 → 0 ≤ H → H ≤ 2 * T ^ (-(1 / γ₀)) →
+      T ^ (1 - 2 * deltaLossOf ϰ - kappaOf ϰ) * H ^ 2 ≤ 4 * T ^ deltaLossOf ϰ ∧
+      T ^ (1 - 4 * deltaLossOf ϰ - kappaOf ϰ) * H ^ 3 ≤ 4 * (T ^ (-deltaLossOf ϰ) * H) ∧
+      T ^ (1 - 3 * deltaLossOf ϰ - kappaOf ϰ) * H ^ 4 ≤ 4 * (T ^ (-(3 * deltaLossOf ϰ)) * H ^ 2) ∧
+      T ^ (2 - 4 * deltaLossOf ϰ - 2 * kappaOf ϰ) * H ^ 6 ≤
+        16 * (T ^ (-(3 * deltaLossOf ϰ)) * H ^ 2) ∧
+      T ^ (1 - 4 * deltaLossOf ϰ - kappaOf ϰ) * H ^ 4 ≤
+        4 * (T ^ (-(3 * deltaLossOf ϰ)) * H ^ 2) := by
+  have hγpos : 0 < γ₀ := by linarith only [hγ₀]
+  let q : ℝ := 1 / γ₀
+  have hgap : 0 < 1 - 2 * q := by
+    have htwo : 2 / γ₀ < 1 :=
+      (div_lt_iff₀ hγpos).2 (by simpa only [one_mul] using hγ₀)
+    change 0 < 1 - 2 * (1 / γ₀)
+    rw [← mul_div_assoc, mul_one]
+    exact sub_pos.mpr htwo
+  have hcut : (0 : ℝ) < min (1 / 2) ((1 - 2 * q) / 4) :=
+    lt_min (by norm_num) (by positivity)
+  filter_upwards [Ioo_mem_nhdsGT hcut] with ϰ hϰ
+  let δ := deltaLossOf ϰ
+  let κ := kappaOf ϰ
+  have hϰone : ϰ ≤ 1 := (hϰ.2.le.trans (min_le_left _ _)).trans (by norm_num)
+  have hδ : δ ≤ ϰ := by
+    simpa only [δ, deltaLossOf, pow_one] using
+      pow_le_pow_of_le_one hϰ.1.le hϰone (by decide : 1 ≤ 256)
+  have hκ : κ ≤ ϰ := by
+    simpa only [κ, kappaOf, pow_one] using
+      pow_le_pow_of_le_one hϰ.1.le hϰone (by decide : 1 ≤ 64)
+  have hδ₀ : 0 ≤ δ := pow_nonneg hϰ.1.le _
+  have hbudget : 3 * δ + κ < 1 - 2 * q := by
+    have hlt := hϰ.2.trans_le (min_le_right _ _)
+    linarith only [hδ, hκ, hlt]
+  intro T H hT hT₁ hH hbound
+  change H ≤ 2 * T ^ (-q) at hbound
+  have hHpow (n : ℕ) : H ^ n ≤ (2 : ℝ) ^ n * T ^ (-q * (n : ℝ)) := calc
+    _ ≤ (2 * T ^ (-q)) ^ n := pow_le_pow_left₀ hH hbound n
+    _ = _ := by rw [mul_pow, Real.rpow_mul_natCast hT.le]
+  have hweighted {a b : ℝ} (n m : ℕ) (hb : b ≤ a + -q * (n : ℝ)) :
+      T ^ a * H ^ (n + m) ≤ (2 : ℝ) ^ n * (T ^ b * H ^ m) := by
+    have hpower : T ^ a * H ^ n ≤ (2 : ℝ) ^ n * T ^ b := calc
+      _ ≤ T ^ a * ((2 : ℝ) ^ n * T ^ (-q * (n : ℝ))) :=
+        mul_le_mul_of_nonneg_left (hHpow n) (by positivity)
+      _ = (2 : ℝ) ^ n * T ^ (a + -q * (n : ℝ)) := by
+        rw [Real.rpow_add hT]
+        ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_exponent_ge hT hT₁ hb) (by positivity)
+    rw [pow_add, ← mul_assoc, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right hpower (pow_nonneg hH _)
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · have h := hweighted (a := 1 - 2 * δ - κ) (b := δ) 2 0 (by
+      norm_num
+      linarith only [hbudget])
+    simpa only [Nat.add_zero, pow_zero, mul_one, show (2 : ℝ) ^ 2 = 4 by norm_num] using h
+  · have h := hweighted (a := 1 - 4 * δ - κ) (b := -δ) 2 1 (by
+      norm_num
+      linarith only [hbudget])
+    simpa only [pow_one, show (2 : ℝ) ^ 2 = 4 by norm_num] using h
+  · have h := hweighted (a := 1 - 3 * δ - κ) (b := -(3 * δ)) 2 2 (by
+      norm_num
+      linarith only [hbudget, hδ₀])
+    simpa only [show (2 : ℝ) ^ 2 = 4 by norm_num] using h
+  · have h := hweighted (a := 2 - 4 * δ - 2 * κ) (b := -(3 * δ)) 4 2 (by
+      norm_num
+      linarith only [hbudget, hδ₀])
+    simpa only [show (2 : ℝ) ^ 4 = 16 by norm_num] using h
+  · have h := hweighted (a := 1 - 4 * δ - κ) (b := -(3 * δ)) 2 2 (by
+      norm_num
+      linarith only [hbudget, hδ₀])
+    simpa only [show (2 : ℝ) ^ 2 = 4 by norm_num] using h
+
+end Parameters
 
 end YangMillsGlobal
 
