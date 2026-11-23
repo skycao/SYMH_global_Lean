@@ -2,7 +2,9 @@ module
 
 public import YangMillsGlobal.Gauge.MatrixRepresentation
 public import YangMillsGlobal.YMFlow.Gauge.ExpChart
+public import YangMillsGlobal.YMFlow.RoughBackground
 
+import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.YMFlow.Gauge.JointRegularity
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
@@ -13,8 +15,8 @@ import Mathlib.Tactic.Linarith
 
 public section
 
-open Function Metric ODE Set
-open scoped ContDiff Matrix.Norms.Operator NNReal
+open Filter Function Metric ODE Set
+open scoped ContDiff Matrix.Norms.Operator NNReal Topology
 
 namespace YangMillsGlobal.YMHSetting
 
@@ -107,6 +109,34 @@ theorem exists_smooth_terminalMatrixGauge {a T : ℝ} (haT : a < T)
       simp only [A, neg_apply, sub_sub_cancel]
       rfl
     simpa only [Function.comp_def, hCoeff, neg_smul, one_smul, neg_neg] using h
+
+private theorem eqOn_terminalMatrixGauge_Icc {a T : ℝ} {w : ℝ → 𝔤}
+    (hw : ContinuousOn w (Icc a T)) {g h : ℝ → GaugeMatrixSpace n}
+    (hg : ∀ t ∈ Icc a T,
+      GaugeMatrixDerivWithinAt g (g t * S.ι (w t)) (Icc a T) t)
+    (hh : ∀ t ∈ Icc a T,
+      GaugeMatrixDerivWithinAt h (h t * S.ι (w t)) (Icc a T) t)
+    (hEnd : g T = h T) :
+    EqOn g h (Icc a T) := by
+  let mul : GaugeMatrixSpace n →L[ℝ] GaugeMatrixSpace n →L[ℝ] GaugeMatrixSpace n :=
+    (LinearMap.mul ℝ (GaugeMatrixSpace n)).toContinuousBilinearMap
+  let A (s : ℝ) := mul.flip (S.ι (w s))
+  have hA : ContinuousOn A (Icc a T) :=
+    mul.flip.continuous.comp_continuousOn
+      (S.ι.toContinuousLinearMap.continuous.comp_continuousOn hw)
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hA
+  let K : ℝ≥0 := ⟨max M 0, le_max_right _ _⟩
+  refine ODE_solution_unique_of_mem_Icc_left (v := fun s p => A s p)
+    (s := fun _ => univ) (K := K) ?_ (HasDerivWithinAt.continuousOn hg) ?_
+    (fun _ _ => mem_univ _) (HasDerivWithinAt.continuousOn hh) ?_
+    (fun _ _ => mem_univ _) hEnd
+  · intro s hs
+    exact ((ContinuousLinearMap.opNorm_le_iff_lipschitzWith (f := A s)).mp
+      ((hM s (Ioc_subset_Icc_self hs)).trans (le_max_left _ _))).lipschitzOnWith
+  · intro s hs
+    exact (hg s (Ioc_subset_Icc_self hs)).mono_of_mem_nhdsWithin (Icc_mem_nhdsLE_of_mem hs)
+  · intro s hs
+    exact (hh s (Ioc_subset_Icc_self hs)).mono_of_mem_nhdsWithin (Icc_mem_nhdsLE_of_mem hs)
 
 private theorem exists_picard_mem_closedBall₀
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -227,12 +257,6 @@ theorem exists_smooth_terminalGauge {a T : ℝ} (haT : a < T)
     obtain ⟨δ, hδ, hChart⟩ := S.exists_short_expGauge_coordinates hwx
     let mul : GaugeMatrixSpace n →L[ℝ] GaugeMatrixSpace n →L[ℝ] GaugeMatrixSpace n :=
       (LinearMap.mul ℝ (GaugeMatrixSpace n)).toContinuousBilinearMap
-    let A (s : ℝ) := mul.flip (S.ι (w s x))
-    have hA : ContinuousOn A (Icc a T) :=
-      mul.flip.continuous.comp_continuousOn
-        (S.ι.toContinuousLinearMap.continuous.comp_continuousOn hwx)
-    obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hA
-    let K : ℝ≥0 := ⟨max M 0, le_max_right _ _⟩
     have step (l r : ℝ) (hal : a ≤ l) (hrT : r ≤ T) (hlr : l ≤ r) (hWidth : r - l ≤ δ)
         (hmem : g r x ∈ range S.matrixOf) : g l x ∈ range S.matrixOf := by
       obtain ⟨k₀, hk₀⟩ := hmem
@@ -243,7 +267,7 @@ theorem exists_smooth_terminalGauge {a T : ℝ} (haT : a < T)
         simp only [F, k, S.matrixOf_mul]
         exact congrArg (fun A => S.matrixOf k₀ * A) (S.coe_gaugeExpElement (α s))
       have hFDeriv (s : ℝ) (hs : s ∈ Icc l r) :
-          GaugeMatrixDerivWithinAt F (A s (F s)) (Icc l r) s := by
+          GaugeMatrixDerivWithinAt F (F s * S.ι (w s x)) (Icc l r) s := by
         obtain ⟨hInv, hαs⟩ := hα s hs
         have hExpAt := (S.contDiff_gaugeExpMatrix.differentiable (by simp) (α s)).hasFDerivAt
         have hExp : GaugeMatrixDerivWithinAt (S.gaugeExpMatrix ∘ α)
@@ -256,23 +280,12 @@ theorem exists_smooth_terminalGauge {a T : ℝ} (haT : a < T)
         change F s * S.ι (w s x) = S.matrixOf k₀ * (S.gaugeExpMatrix (α s) * S.ι (w s x))
         rw [hF, mul_assoc]
       have hgDeriv (s : ℝ) (hs : s ∈ Icc l r) :
-          GaugeMatrixDerivWithinAt (fun q => g q x) (A s (g s x)) (Icc l r) s :=
+          GaugeMatrixDerivWithinAt (fun q => g q x) (g s x * S.ι (w s x)) (Icc l r) s :=
         (hDeriv s ⟨hal.trans hs.1, hs.2.trans hrT⟩ x).mono (Icc_subset_Icc hal hrT)
       have hEq : EqOn F (fun q => g q x) (Icc l r) := by
-        refine ODE_solution_unique_of_mem_Icc_left (v := fun s p => A s p)
-          (s := fun _ => univ) (K := K) ?_ (HasDerivWithinAt.continuousOn hFDeriv) ?_
-          (fun _ _ => mem_univ _) (HasDerivWithinAt.continuousOn hgDeriv) ?_
-          (fun _ _ => mem_univ _) ?_
-        · intro s hs
-          exact ((ContinuousLinearMap.opNorm_le_iff_lipschitzWith (f := A s)).mp
-            ((hM s ⟨hal.trans hs.1.le, hs.2.trans hrT⟩).trans (le_max_left _ _))).lipschitzOnWith
-        · intro s hs
-          exact (hFDeriv s (Ioc_subset_Icc_self hs)).mono_of_mem_nhdsWithin
-            (Icc_mem_nhdsLE_of_mem hs)
-        · intro s hs
-          exact (hgDeriv s (Ioc_subset_Icc_self hs)).mono_of_mem_nhdsWithin
-            (Icc_mem_nhdsLE_of_mem hs)
-        · simp only [F, k, hα₀, S.gaugeExpElement_zero, mul_one, hk₀]
+        refine S.eqOn_terminalMatrixGauge_Icc (hwx.mono (Icc_subset_Icc hal hrT))
+          hFDeriv hgDeriv ?_
+        simp only [F, k, hα₀, S.gaugeExpElement_zero, mul_one, hk₀]
       exact ⟨k l, hEq (left_mem_Icc.mpr hlr)⟩
     let r (j : ℕ) := max t (T - (j : ℝ) * δ)
     have hr (j : ℕ) : r j ∈ Icc a T :=
@@ -312,5 +325,135 @@ theorem exists_smooth_terminalGauge {a T : ℝ} (haT : a < T)
   · intro t ht x
     rw [hG t ht x]
     exact (hDeriv t ht x).congr_of_mem (fun s hs => hG s hs x) ht
+
+private theorem eqOn_terminalGauge_of_Icc_subset {a T : ℝ} {s₁ s₂ : Set ℝ}
+    {w : ℝ → 𝔤} (hw : ContinuousOn w (Icc a T)) {g h : ℝ → S.G}
+    (hs₁ : Icc a T ⊆ s₁) (hs₂ : Icc a T ⊆ s₂)
+    (hg : ∀ t ∈ s₁, GaugeMatrixDerivWithinAt (S.matrixOf ∘ g)
+      (S.matrixOf (g t) * S.ι (w t)) s₁ t)
+    (hh : ∀ t ∈ s₂, GaugeMatrixDerivWithinAt (S.matrixOf ∘ h)
+      (S.matrixOf (h t) * S.ι (w t)) s₂ t)
+    (hEnd : g T = h T) : EqOn g h (Icc a T) := by
+  have hEq := S.eqOn_terminalMatrixGauge_Icc hw
+    (fun t ht => (hg t (hs₁ ht)).mono hs₁) (fun t ht => (hh t (hs₂ ht)).mono hs₂)
+    (congrArg S.matrixOf hEnd)
+  exact fun t ht => S.matrixOf_injective (hEq ht)
+
+/-- Two solutions of the terminal gauge equation agree at every positive time. -/
+theorem eqOn_terminalGauge_Ioc {T : ℝ} {w : ℝ → 𝔤}
+    (hw : ContinuousOn w (Ioc 0 T)) {g h : ℝ → S.G}
+    (hg : ∀ t ∈ Ioc 0 T, GaugeMatrixDerivWithinAt (S.matrixOf ∘ g)
+      (S.matrixOf (g t) * S.ι (w t)) (Ioc 0 T) t)
+    (hh : ∀ t ∈ Ioc 0 T, GaugeMatrixDerivWithinAt (S.matrixOf ∘ h)
+      (S.matrixOf (h t) * S.ι (w t)) (Ioc 0 T) t)
+    (hEnd : g T = h T) : EqOn g h (Ioc 0 T) := by
+  intro t ht
+  have hSub : Icc t T ⊆ Ioc 0 T := fun _ hs => ⟨ht.1.trans_le hs.1, hs.2⟩
+  exact S.eqOn_terminalGauge_of_Icc_subset (hw.mono hSub) hSub hSub hg hh hEnd
+    (left_mem_Icc.mpr ht.2)
+
+/-- A smooth Lie-algebra coefficient on the positive time slab has a group-valued
+terminal evolution on the whole slab. The derivative at the terminal slice is within the slab. -/
+theorem exists_smooth_terminalGauge_Ioc {T : ℝ} (hT : 0 < T)
+    (w : ℝ → Torus2 → 𝔤)
+    (hw : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => w z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ)) :
+    ∃ g : ℝ → Torus2 → S.G,
+      ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => S.matrixOf (g z.1 (torusProj z.2)))
+        (Ioc 0 T ×ˢ univ) ∧ (∀ x, g T x = 1) ∧
+      ∀ t ∈ Ioc 0 T, ∀ x, GaugeMatrixDerivWithinAt (fun s => S.matrixOf (g s x))
+        (S.matrixOf (g t x) * S.ι (w t x)) (Ioc 0 T) t := by
+  have hwx (x : Torus2) : ContinuousOn (fun t => w t x) (Ioc 0 T) := by
+    obtain ⟨y, rfl⟩ := torusProj_surjective x
+    exact hw.continuousOn.comp (continuous_id.prodMk continuous_const).continuousOn
+      (fun _ ht => ⟨ht, mem_univ y⟩)
+  have hSub (a : Ioo 0 T) : Icc (a : ℝ) T ⊆ Ioc 0 T :=
+    fun _ ht => ⟨a.2.1.trans_le ht.1, ht.2⟩
+  have hWindows (a : Ioo 0 T) := S.exists_smooth_terminalGauge a.2.2 w
+    (hw.mono (fun _ hz => ⟨hSub a hz.1, hz.2⟩))
+  choose G hSmooth hEnd hDeriv using hWindows
+  have hAgree (a b : Ioo 0 T) {t : ℝ} (ha : (a : ℝ) ≤ t) (hb : (b : ℝ) ≤ t)
+      (ht : t ≤ T) (x : Torus2) : G a t x = G b t x := by
+    let c := max (a : ℝ) (b : ℝ)
+    have hca : Icc c T ⊆ Icc (a : ℝ) T := Icc_subset_Icc (le_max_left _ _) le_rfl
+    have hcb : Icc c T ⊆ Icc (b : ℝ) T := Icc_subset_Icc (le_max_right _ _) le_rfl
+    exact S.eqOn_terminalGauge_of_Icc_subset ((hwx x).mono (hca.trans (hSub a))) hca hcb
+      (fun s hs => hDeriv a s hs x) (fun s hs => hDeriv b s hs x)
+      ((hEnd a x).trans (hEnd b x).symm) ⟨max_le ha hb, ht⟩
+  let start (t : ℝ) (ht : t ∈ Ioc 0 T) : Ioo 0 T :=
+    ⟨t / 2, half_pos ht.1, (half_lt_self ht.1).trans_le ht.2⟩
+  let g (t : ℝ) (x : Torus2) : S.G :=
+    if ht : t ∈ Ioc 0 T then G (start t ht) t x else 1
+  have hRestrict (a : Ioo 0 T) {t : ℝ} (ht : t ∈ Icc (a : ℝ) T) (x : Torus2) :
+      g t x = G a t x := by
+    have h := hSub a ht
+    simp only [g, dite_eq_left h]
+    exact hAgree (start t h) a (half_le_self h.1.le) ht.1 ht.2 x
+  refine ⟨g, ?_, ?_, ?_⟩
+  · apply contDiffOn_of_locally_contDiffOn
+    rintro ⟨t, y⟩ ⟨ht, -⟩
+    let a := start t ht
+    refine ⟨Ioi (a : ℝ) ×ˢ univ, isOpen_Ioi.prod isOpen_univ, ⟨half_lt_self ht.1, mem_univ _⟩,
+      ((hSmooth a).mono ?_).congr ?_⟩
+    · exact fun _ hz => ⟨⟨hz.2.1.le, hz.1.1.2⟩, mem_univ _⟩
+    · exact fun z hz => congrArg S.matrixOf
+        (hRestrict a ⟨hz.2.1.le, hz.1.1.2⟩ (torusProj z.2))
+  · intro x
+    let a := start T (right_mem_Ioc.mpr hT)
+    exact (hRestrict a (right_mem_Icc.mpr a.2.2.le) x).trans (hEnd a x)
+  · intro t ht x
+    let a := start t ht
+    have hat : (a : ℝ) < t := half_lt_self ht.1
+    have ht' : t ∈ Icc (a : ℝ) T := ⟨hat.le, ht.2⟩
+    have hLocal : Icc (a : ℝ) T ∈ 𝓝[Ioc 0 T] t :=
+      mem_of_superset
+        (inter_mem (mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hat)) self_mem_nhdsWithin)
+        (fun _ hs => ⟨hs.1.le, hs.2.2⟩)
+    rw [hRestrict a ht' x]
+    exact ((hDeriv a t ht' x).congr_of_mem
+      (fun s hs => congrArg S.matrixOf (hRestrict a hs x)) ht').mono_of_mem_nhdsWithin hLocal
+
+/-- The coefficient of the terminal gauge equation is smooth wherever the background
+and perturbation are jointly smooth at positive times. -/
+theorem contDiffOn_backgroundCovDivergence_Ioc {T : ℝ} {B u : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ)) :
+    ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) =>
+      backgroundCovDivergence S (B z.1) (u z.1) (torusProj z.2)) (Ioc 0 T ×ˢ univ) := by
+  apply contDiffOn_of_locally_contDiffOn
+  rintro ⟨t, y⟩ ⟨ht, -⟩
+  have haT : t / 2 < T := (half_lt_self ht.1).trans_le ht.2
+  have hSub : Icc (t / 2) T ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioc 0 T ×ˢ univ :=
+    fun _ hz => ⟨⟨(half_pos ht.1).trans_le hz.1.1, hz.1.2⟩, hz.2⟩
+  have hDiv : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) =>
+      backgroundCovDivergence S (B z.1) (u z.1) (torusProj z.2)) (Icc (t / 2) T ×ˢ univ) := by
+    unfold backgroundCovDivergence
+    apply ContDiffOn.sum (s := Finset.univ)
+    intro j _
+    have hUj : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2) j)
+        (Ioc 0 T ×ˢ univ) :=
+      (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).contDiff.comp_contDiffOn hu
+    exact Proofs.contDiffOn_covD_torusLift S.bracket haT (m := (⊤ : ℕ∞))
+      (u := fun s x => u s x j) (hB.mono hSub) (by simpa using hUj.mono hSub) j
+  refine ⟨Ioi (t / 2) ×ˢ univ, isOpen_Ioi.prod isOpen_univ,
+    ⟨half_lt_self ht.1, mem_univ _⟩, hDiv.mono ?_⟩
+  exact fun _ hz => ⟨⟨hz.2.1.le, hz.1.1.2⟩, mem_univ _⟩
+
+/-- The background DeTurck gauge equation on all positive times, with the identity
+at the terminal time. The right matrix equation uses the background covariant divergence. -/
+theorem exists_smooth_backgroundTerminalGauge_Ioc {T : ℝ} (hT : 0 < T)
+    {B u : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ)) :
+    ∃ g : ℝ → Torus2 → S.G,
+      ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => S.matrixOf (g z.1 (torusProj z.2)))
+        (Ioc 0 T ×ˢ univ) ∧ (∀ x, g T x = 1) ∧
+      ∀ t ∈ Ioc 0 T, ∀ x, GaugeMatrixDerivWithinAt (fun s => S.matrixOf (g s x))
+        (S.matrixOf (g t x) * S.ι (backgroundCovDivergence S (B t) (u t) x)) (Ioc 0 T) t :=
+  S.exists_smooth_terminalGauge_Ioc hT _ (S.contDiffOn_backgroundCovDivergence_Ioc hB hu)
 
 end YangMillsGlobal.YMHSetting
