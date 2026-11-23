@@ -522,7 +522,8 @@ private theorem norm_covariantDerivativeWord_le_sqrt_energy (act : 𝔨 →ₗ[�
     ‖covariantDerivativeWord act A u w x‖ ≤ Real.sqrt (covariantWordEnergy act A u w.length x) :=
   Real.le_sqrt_of_sq_le (norm_sq_covariantDerivativeWord_le_energy act A u x w)
 
-private theorem norm_curvature_word_le (S : YMHSetting n 𝔨 V)
+/-- Any two-dimensional curvature component is controlled by the ordered energy of F₀₁. -/
+theorem norm_curvature_word_le (S : YMHSetting n 𝔨 V)
     (A : Torus2 → OneFormVal 𝔨) (i l : Fin 2) (w : List (Fin 2)) (x : Torus2) :
     ‖covariantDerivativeWord S.bracket A (fun z => curvature S A z i l) w x‖ ≤
       Real.sqrt (covariantWordEnergy S.bracket A (fun z => curvature S A z 0 1) w.length x) := by
