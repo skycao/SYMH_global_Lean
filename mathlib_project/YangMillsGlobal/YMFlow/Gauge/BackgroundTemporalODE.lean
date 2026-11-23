@@ -481,7 +481,8 @@ theorem norm_backgroundCovDivergence_le (B u : Torus2 → OneFormVal 𝔤) (x : 
       Finset.sum_le_sum fun j _ => (PiLp.norm_apply_le (D j) j).trans (PiLp.norm_apply_le D j)
     _ = 2 * ‖D‖ := by simp [two_mul]
 
-private theorem norm_matrixOf_le_card (k : S.G) : ‖(S.matrixOf k : GaugeMatrixSpace n)‖ ≤ n := by
+/-- Orthogonality bounds the row-sum norm of a gauge matrix by the matrix dimension. -/
+theorem norm_matrixOf_le_card (k : S.G) : ‖(S.matrixOf k : GaugeMatrixSpace n)‖ ≤ n := by
   have hEntry (i j : Fin n) : ‖S.matrixOf k i j‖₊ ≤ 1 := by
     exact_mod_cast entry_norm_bound_of_unitary (S.matrixOf_mem_unitary k) i j
   have hRow : (Finset.univ.sup fun i : Fin n => ∑ j : Fin n, ‖S.matrixOf k i j‖₊) ≤
