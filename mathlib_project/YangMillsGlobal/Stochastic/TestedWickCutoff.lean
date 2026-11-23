@@ -340,6 +340,53 @@ theorem ae_integrable_inner_adjoint_cross_of_heatKernelBound
       (Measure.ae_smul_measure (ae_intervalIntegrable_flatHeatEnvelope hb) _)
   filter_upwards [hpair] with p hp
   exact integrable_and_integral_abs_inner_adjoint_cross_le hq hb hbT hbound u v hp
+/-- Internal: an a.e. property of a torus displacement holds at `x - x'` for a.e. pair. -/
+private theorem ae_prod_of_ae_sub {P : Torus2 → Prop}
+    (h : ∀ᵐ z ∂(volume : Measure Torus2), P z) :
+    ∀ᵐ p ∂((volume : Measure Torus2).prod (volume : Measure Torus2)), P (p.1 - p.2) := by
+  have hs : MeasurePreserving (fun w : Torus2 × Torus2 => (w.1 - w.2, w.2))
+      ((volume : Measure Torus2).prod volume) ((volume : Measure Torus2).prod volume) :=
+    measurePreserving_sub_prod (volume : Measure Torus2) volume
+  have hfst : MeasurePreserving (Prod.fst : Torus2 × Torus2 → Torus2)
+      ((volume : Measure Torus2).prod volume)
+      ((volume : Measure Torus2) univ • (volume : Measure Torus2)) :=
+    ⟨measurable_fst, Measure.map_fst_prod⟩
+  exact (hfst.comp hs).quasiMeasurePreserving.ae (Measure.ae_smul_measure h _)
+
+/-- Internal conditional helper (carries a kernel estimate as hypothesis; never a source
+result): under a positive-lag Gaussian bound uniform over terminal times `b ∈ [0, t₁]`, one
+a.e. set of terminal pairs, independent of `b`, carries integrability of the unscaled cross
+integrand on `(0, b)` with absolute integral at most `M² ‖u‖ ‖v‖ · flatHeatEnvelope t₁`. -/
+theorem ae_integrable_inner_adjoint_cross_of_heatKernelBound_uniform
+    {L : ℝ → (Torus2 → E) → Torus2 → E} {T t₁ M : ℝ}
+    {q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}
+    (hq : IsFundamentalSolOn L T q) (ht₁ : 0 ≤ t₁) (ht₁T : t₁ ≤ T)
+    (hbound : ∀ b ∈ Icc (0 : ℝ) t₁, ∀ r ∈ Ioo (0 : ℝ) b, ∀ y x : Torus2,
+      ‖q r y b x‖ ≤ M * torusHeatKernel (b - r) (x - y))
+    (u v : E) :
+    ∀ᵐ p ∂((volume : Measure Torus2).prod (volume : Measure Torus2)),
+      ∀ b ∈ Icc (0 : ℝ) t₁,
+      Integrable (fun z : ℝ × Torus2 =>
+          inner ℝ ((q z.1 z.2 b p.1).adjoint u) ((q z.1 z.2 b p.2).adjoint v))
+        (((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2)) ∧
+      (∫ z : ℝ × Torus2,
+          |inner ℝ ((q z.1 z.2 b p.1).adjoint u) ((q z.1 z.2 b p.2).adjoint v)|
+          ∂(((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2))) ≤
+        M ^ 2 * ‖u‖ * ‖v‖ * flatHeatEnvelope t₁ (p.1 - p.2) := by
+  have hpair : ∀ᵐ p ∂((volume : Measure Torus2).prod (volume : Measure Torus2)),
+      IntervalIntegrable (fun s => torusHeatKernel (2 * s) (p.1 - p.2)) volume 0 t₁ :=
+    ae_prod_of_ae_sub (ae_intervalIntegrable_flatHeatEnvelope ht₁)
+  have hmono : ∀ᵐ p ∂((volume : Measure Torus2).prod (volume : Measure Torus2)),
+      ∀ b, b ≤ t₁ → flatHeatEnvelope b (p.1 - p.2) ≤ flatHeatEnvelope t₁ (p.1 - p.2) :=
+    ae_prod_of_ae_sub (ae_flatHeatEnvelope_le_of_le ht₁)
+  filter_upwards [hpair, hmono] with p hp hpm
+  intro b hb
+  have hx : IntervalIntegrable (fun s => torusHeatKernel (2 * s) (p.1 - p.2)) volume 0 b :=
+    hp.mono_set (by rw [uIcc_of_le hb.1, uIcc_of_le ht₁]; exact Icc_subset_Icc_right hb.2)
+  obtain ⟨hInt, hEnv⟩ := integrable_and_integral_abs_inner_adjoint_cross_le hq hb.1
+    (hb.2.trans ht₁T) (hbound b hb) u v hx
+  exact ⟨hInt, hEnv.trans (mul_le_mul_of_nonneg_left (hpm b hb.2) (by positivity))⟩
+
 
 end Generic
 
@@ -348,6 +395,55 @@ section Curvature
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Internal (#106): one constant `M` for every terminal time `b ∈ [0, t₁]` (`t₁ ≤ T`), and
+one a.e. set of terminal pairs independent of `b`, on which the unscaled cross rows are
+integrable on `(0, b)` with absolute integral at most `M² · flatHeatEnvelope t₁ (x - x')`. -/
+theorem IsInitialClassFlow.ae_integrable_curvatureCrossRow_uniform
+    {S : YMHSetting n 𝔤 V} {κ T t₁ : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (ht₁ : 0 ≤ t₁) (ht₁T : t₁ ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ j k : Fin (Module.finrank ℝ (OneFormVal 𝔤)),
+      ∀ᵐ p ∂((volume : Measure Torus2).prod (volume : Measure Torus2)),
+        ∀ b ∈ Icc (0 : ℝ) t₁,
+        Integrable (fun z : ℝ × Torus2 => inner ℝ
+            (cylindricalKernelRow (fun r y => q r y b p.1) j z)
+            (cylindricalKernelRow (fun r y => q r y b p.2) k z))
+          (((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2)) ∧
+        (∫ z : ℝ × Torus2, |inner ℝ
+            (cylindricalKernelRow (fun r y => q r y b p.1) j z)
+            (cylindricalKernelRow (fun r y => q r y b p.2) k z)|
+          ∂(((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2))) ≤
+          M ^ 2 * flatHeatEnvelope t₁ (p.1 - p.2) := by
+  obtain ⟨C, _, hC⟩ := hI.exists_integral_curvatureSup_le hκ
+  have hα : 0 < 1 - (1 + κ) / 2 := by linarith
+  let M := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+    ((C : ℝ) * t₁ ^ (1 - (1 + κ) / 2) / (1 - (1 + κ) / 2)))
+  refine ⟨M, Real.exp_nonneg _, fun j k => ?_⟩
+  have hbound : ∀ b ∈ Icc (0 : ℝ) t₁, ∀ r ∈ Ioo (0 : ℝ) b, ∀ y x : Torus2,
+      ‖q r y b x‖ ≤ M * torusHeatKernel (b - r) (x - y) := by
+    intro b hb r hr y x
+    have hbT : b ≤ T := hb.2.trans ht₁T
+    have hpow : b ^ (1 - (1 + κ) / 2) ≤ t₁ ^ (1 - (1 + κ) / 2) :=
+      Real.rpow_le_rpow hb.1 hb.2 hα.le
+    have hGrowth : Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+        (∫ s in r..b, ⨆ z : Torus2, ‖curvature S (B s) z 0 1‖)) ≤ M :=
+      Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
+        ((hC r b hr.1.le hr.2.le hbT).trans
+          (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hpow C.coe_nonneg) hα.le))
+        (by positivity))
+    exact (Proofs.norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel
+      S hI.1.2.1 hq hr.1 hr.2 hbT y x).trans
+        (mul_le_mul_of_nonneg_right hGrowth (torusHeatKernel_pos (sub_pos.2 hr.2) _).le)
+  have hq' : IsFundamentalSolOn _ _ _ := hq
+  filter_upwards [ae_integrable_inner_adjoint_cross_of_heatKernelBound_uniform hq' ht₁ ht₁T
+    hbound (stdOrthonormalBasis ℝ (OneFormVal 𝔤) j) (stdOrthonormalBasis ℝ (OneFormVal 𝔤) k)]
+    with p hp
+  intro b hb
+  simpa only [cylindricalKernelRow_eq_adjoint, OrthonormalBasis.norm_eq_one, mul_one]
+    using hp b hb
 
 /-- For the actual initial-class curvature kernel, for almost every pair of
 terminal points `(x, x')` (unnormalized product torus measure) the unscaled
@@ -371,24 +467,10 @@ theorem IsInitialClassFlow.ae_integrable_curvatureCrossRow
             (cylindricalKernelRow (fun r y => q r y b p.2) k z)|
           ∂(((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2))) ≤
           M ^ 2 * flatHeatEnvelope b (p.1 - p.2) := by
-  obtain ⟨C, _, hC⟩ := hI.exists_integral_curvatureSup_le hκ
-  let M := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
-    ((C : ℝ) * b ^ (1 - (1 + κ) / 2) / (1 - (1 + κ) / 2)))
-  refine ⟨M, Real.exp_nonneg _, fun j k => ?_⟩
-  have hbound : ∀ r ∈ Ioo (0 : ℝ) b, ∀ y x : Torus2,
-      ‖q r y b x‖ ≤ M * torusHeatKernel (b - r) (x - y) := by
-    intro r hr y x
-    have hGrowth : Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
-        (∫ s in r..b, ⨆ z : Torus2, ‖curvature S (B s) z 0 1‖)) ≤ M :=
-      Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hC r b hr.1.le hr.2.le hbT) (by positivity))
-    exact (Proofs.norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel
-      S hI.1.2.1 hq hr.1 hr.2 hbT y x).trans
-        (mul_le_mul_of_nonneg_right hGrowth (torusHeatKernel_pos (sub_pos.2 hr.2) _).le)
-  have hq' : IsFundamentalSolOn _ _ _ := hq
-  filter_upwards [ae_integrable_inner_adjoint_cross_of_heatKernelBound hq' hb hbT hbound
-    (stdOrthonormalBasis ℝ (OneFormVal 𝔤) j) (stdOrthonormalBasis ℝ (OneFormVal 𝔤) k)]
-    with p hp
-  simpa only [cylindricalKernelRow_eq_adjoint, OrthonormalBasis.norm_eq_one, mul_one] using hp
+  obtain ⟨M, hM, hU⟩ := hI.ae_integrable_curvatureCrossRow_uniform hκ hb hbT hq
+  refine ⟨M, hM, fun j k => ?_⟩
+  filter_upwards [hU j k] with p hp
+  exact hp b ⟨hb, le_rfl⟩
 
 end Curvature
 
@@ -415,6 +497,73 @@ theorem cylindricalVectorTest_innerSL_stdOrthonormalBasis
   simp only [cylindricalVectorTest, innerSL_apply_apply,
     orthonormal_iff_ite.mp (stdOrthonormalBasis ℝ Y).orthonormal]
   simp
+/-- Internal (#106) conditional helper: once the uncut cross integrand of rows `j` at `x` and
+`k` at `x'` is integrable on the lag window with absolute integral at most `c`, the cutoff
+Hilbert covariances converge to its integral and are bounded by `c` for all cutoffs. -/
+private theorem tendsto_and_abs_inner_cutoffRows_le
+    {q : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {b c : ℝ} {x x' : Torus2}
+    {j k : Fin (Module.finrank ℝ Y)}
+    (hInt : Integrable (fun z : ℝ × Torus2 => inner ℝ
+        (cylindricalKernelRow (fun r y => q r y b x) j z)
+        (cylindricalKernelRow (fun r y => q r y b x') k z))
+      (((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2)))
+    (hEnv : (∫ z : ℝ × Torus2, |inner ℝ
+        (cylindricalKernelRow (fun r y => q r y b x) j z)
+        (cylindricalKernelRow (fun r y => q r y b x') k z)|
+      ∂(((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2))) ≤ c)
+    {ρ σ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hσ : σ ∈ mollifierClass)
+    {F G : ℝ → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y}
+    (hF : ∀ ε, 0 < ε → ∀ i, (F ε i : Lp Y 2 (volume : Measure (ℝ × Torus2)))
+      =ᵐ[volume] cylindricalKernelRowOn (fun r y => rhoEps ρ ε (b - r) • q r y b x) i 0 b)
+    (hG : ∀ δ, 0 < δ → ∀ i, (G δ i : Lp Y 2 (volume : Measure (ℝ × Torus2)))
+      =ᵐ[volume] cylindricalKernelRowOn (fun r y => rhoEps σ δ (b - r) • q r y b x') i 0 b) :
+    Tendsto (fun e : ℝ × ℝ => inner ℝ (F e.1 j) (G e.2 k))
+        (𝓝[>] (0 : ℝ) ×ˢ 𝓝[>] (0 : ℝ))
+        (𝓝 (∫ z : ℝ × Torus2, inner ℝ
+            (cylindricalKernelRow (fun r y => q r y b x) j z)
+            (cylindricalKernelRow (fun r y => q r y b x') k z)
+          ∂(((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2)))) ∧
+      ∀ ε δ : ℝ, 0 < ε → 0 < δ → |inner ℝ (F ε j) (G δ k)| ≤ c := by
+  have hμ : (volume : Measure (ℝ × Torus2)).restrict (Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2)) =
+      ((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2) := by
+    rw [Measure.volume_eq_prod, Measure.restrict_prod_eq_prod_univ]
+  have hτ : Measurable (fun z : ℝ × Torus2 => b - z.1) := measurable_const.sub measurable_fst
+  have hpos : ∀ᵐ z ∂(((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2)),
+      0 < b - z.1 := by
+    rw [← hμ]
+    filter_upwards [ae_restrict_mem (measurableSet_Ioo.prod MeasurableSet.univ)] with z hz
+    exact sub_pos.2 hz.1.2
+  have hformula : ∀ ε δ : ℝ, 0 < ε → 0 < δ →
+      inner ℝ (F ε j) (G δ k) =
+        ∫ z : ℝ × Torus2, rhoEps ρ ε (b - z.1) * rhoEps σ δ (b - z.1) * inner ℝ
+            (cylindricalKernelRow (fun r y => q r y b x) j z)
+            (cylindricalKernelRow (fun r y => q r y b x') k z)
+          ∂(((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2)) := by
+    intro ε δ hε hδ
+    have h := inner_cylindricalVectorTest_cutoffRows q ρ σ ε δ b x x' (F ε) (G δ)
+      (stdOrthonormalBasis ℝ Y j) (stdOrthonormalBasis ℝ Y k) (hF ε hε) (hG δ hδ)
+    rw [cylindricalVectorTest_innerSL_stdOrthonormalBasis,
+      cylindricalVectorTest_innerSL_stdOrthonormalBasis, hμ] at h
+    rw [h]
+    refine integral_congr_ae (Eventually.of_forall fun z => ?_)
+    simp only [cylindricalKernelRow_eq_adjoint]
+  have hT := tendsto_integral_rhoEps_mul_rhoEps_mul hρ hσ hInt hτ hpos
+  refine ⟨hT.congr' ?_, ?_⟩
+  · filter_upwards [prod_mem_prod (self_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))
+      (self_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))] with e he
+    exact (hformula e.1 e.2 he.1 he.2).symm
+  · intro ε δ hε hδ
+    rw [hformula ε δ hε hδ, ← Real.norm_eq_abs]
+    refine (norm_integral_le_of_norm_le hInt.abs ?_).trans hEnv
+    filter_upwards [hpos] with z hz
+    have ha := rhoEps_mem_Icc_aux hρ (ε := ε) hz.le
+    have hb' := rhoEps_mem_Icc_aux hσ (ε := δ) hz.le
+    have hab : rhoEps ρ ε (b - z.1) * rhoEps σ δ (b - z.1) ≤ 1 := by
+      simpa only [one_mul] using (mul_le_mul_of_nonneg_right ha.2 hb'.1).trans
+        (show 1 * rhoEps σ δ (b - z.1) ≤ 1 by simpa only [one_mul] using hb'.2)
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (mul_nonneg ha.1 hb'.1)]
+    exact mul_le_of_le_one_left (abs_nonneg _) hab
+
 
 end BasisTest
 
@@ -457,47 +606,45 @@ theorem IsInitialClassFlow.ae_tendsto_inner_cutoffCurvatureRows
   refine ⟨M, hM, fun j k => ?_⟩
   filter_upwards [hRow j k] with p hp
   intro ρ σ hρ hσ F G hF hG
-  obtain ⟨hInt, hEnv⟩ := hp
-  have hμ : (volume : Measure (ℝ × Torus2)).restrict (Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2)) =
-      ((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2) := by
-    rw [Measure.volume_eq_prod, Measure.restrict_prod_eq_prod_univ]
-  have hτ : Measurable (fun z : ℝ × Torus2 => b - z.1) := measurable_const.sub measurable_fst
-  have hpos : ∀ᵐ z ∂(((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2)),
-      0 < b - z.1 := by
-    rw [← hμ]
-    filter_upwards [ae_restrict_mem (measurableSet_Ioo.prod MeasurableSet.univ)] with z hz
-    exact sub_pos.2 hz.1.2
-  have hformula : ∀ ε δ : ℝ, 0 < ε → 0 < δ →
-      inner ℝ (F ε j) (G δ k) =
-        ∫ z : ℝ × Torus2, rhoEps ρ ε (b - z.1) * rhoEps σ δ (b - z.1) * inner ℝ
-            (cylindricalKernelRow (fun r y => q r y b p.1) j z)
-            (cylindricalKernelRow (fun r y => q r y b p.2) k z)
-          ∂(((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2)) := by
-    intro ε δ hε hδ
-    have h := inner_cylindricalVectorTest_cutoffRows q ρ σ ε δ b p.1 p.2 (F ε) (G δ)
-      (stdOrthonormalBasis ℝ (OneFormVal 𝔤) j) (stdOrthonormalBasis ℝ (OneFormVal 𝔤) k)
-      (hF ε hε) (hG δ hδ)
-    rw [cylindricalVectorTest_innerSL_stdOrthonormalBasis,
-      cylindricalVectorTest_innerSL_stdOrthonormalBasis, hμ] at h
-    rw [h]
-    refine integral_congr_ae (Eventually.of_forall fun z => ?_)
-    simp only [cylindricalKernelRow_eq_adjoint]
-  have hT := tendsto_integral_rhoEps_mul_rhoEps_mul hρ hσ hInt hτ hpos
-  refine ⟨hT.congr' ?_, ?_⟩
-  · filter_upwards [prod_mem_prod (self_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))
-      (self_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))] with e he
-    exact (hformula e.1 e.2 he.1 he.2).symm
-  · intro ε δ hε hδ
-    rw [hformula ε δ hε hδ, ← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le hInt.abs ?_).trans hEnv
-    filter_upwards [hpos] with z hz
-    have ha := rhoEps_mem_Icc_aux hρ (ε := ε) hz.le
-    have hb' := rhoEps_mem_Icc_aux hσ (ε := δ) hz.le
-    have hab : rhoEps ρ ε (b - z.1) * rhoEps σ δ (b - z.1) ≤ 1 := by
-      simpa only [one_mul] using (mul_le_mul_of_nonneg_right ha.2 hb'.1).trans
-        (show 1 * rhoEps σ δ (b - z.1) ≤ 1 by simpa only [one_mul] using hb'.2)
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (mul_nonneg ha.1 hb'.1)]
-    exact mul_le_of_le_one_left (abs_nonneg _) hab
+  exact tendsto_and_abs_inner_cutoffRows_le hp.1 hp.2 hρ hσ hF hG
+
+/-- Internal (#106): finite-horizon uniform form of
+`IsInitialClassFlow.ae_tendsto_inner_cutoffCurvatureRows`. One constant `M` and one a.e. set
+of terminal pairs serve every terminal time `b ∈ [0, t₁]`, both profiles, both cutoffs and
+both row orientations; the signed domination uses the horizon envelope
+`M² · flatHeatEnvelope t₁ (x - x')`. -/
+theorem IsInitialClassFlow.ae_tendsto_inner_cutoffCurvatureRows_uniform
+    {S : YMHSetting n 𝔤 V} {κ T t₁ : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (ht₁ : 0 ≤ t₁) (ht₁T : t₁ ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ j k : Fin (Module.finrank ℝ (OneFormVal 𝔤)),
+      ∀ᵐ p ∂((volume : Measure Torus2).prod (volume : Measure Torus2)),
+        ∀ b ∈ Icc (0 : ℝ) t₁,
+        ∀ ρ σ : ℝ → ℝ, ρ ∈ mollifierClass → σ ∈ mollifierClass →
+        ∀ F G : ℝ → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
+            cylindricalIntervalClosure (OneFormVal 𝔤),
+          (∀ ε, 0 < ε → ∀ i, (F ε i : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2)))
+            =ᵐ[volume] cylindricalKernelRowOn
+              (fun r y => rhoEps ρ ε (b - r) • q r y b p.1) i 0 b) →
+          (∀ δ, 0 < δ → ∀ i, (G δ i : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2)))
+            =ᵐ[volume] cylindricalKernelRowOn
+              (fun r y => rhoEps σ δ (b - r) • q r y b p.2) i 0 b) →
+          Tendsto (fun e : ℝ × ℝ => inner ℝ (F e.1 j) (G e.2 k))
+              (𝓝[>] (0 : ℝ) ×ˢ 𝓝[>] (0 : ℝ))
+              (𝓝 (∫ z : ℝ × Torus2, inner ℝ
+                  (cylindricalKernelRow (fun r y => q r y b p.1) j z)
+                  (cylindricalKernelRow (fun r y => q r y b p.2) k z)
+                ∂(((volume : Measure ℝ).restrict (Ioo 0 b)).prod (volume : Measure Torus2)))) ∧
+            ∀ ε δ : ℝ, 0 < ε → 0 < δ →
+              |inner ℝ (F ε j) (G δ k)| ≤ M ^ 2 * flatHeatEnvelope t₁ (p.1 - p.2) := by
+  obtain ⟨M, hM, hRow⟩ := hI.ae_integrable_curvatureCrossRow_uniform hκ ht₁ ht₁T hq
+  refine ⟨M, hM, fun j k => ?_⟩
+  filter_upwards [hRow j k] with p hp
+  intro b hb ρ σ hρ hσ F G hF hG
+  obtain ⟨hInt, hEnv⟩ := hp b hb
+  exact tendsto_and_abs_inner_cutoffRows_le hInt hEnv hρ hσ hF hG
 
 end Curvature
 

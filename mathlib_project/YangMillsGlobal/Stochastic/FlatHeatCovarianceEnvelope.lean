@@ -330,4 +330,25 @@ theorem memLp_flatHeatEnvelope {b : ℝ} (hb : 0 ≤ b) :
   rw [hz]
   exact (norm_add_le _ _).trans (add_le_add (le_refl _) (htail z))
 
+/-- For almost every displacement, the flat heat envelope is monotone in the lag
+window up to a fixed horizon `t₁`; the exceptional set does not depend on the window. -/
+theorem ae_flatHeatEnvelope_le_of_le {t₁ : ℝ} (ht₁ : 0 ≤ t₁) :
+    ∀ᵐ z ∂(volume : Measure Torus2), ∀ b, b ≤ t₁ →
+      flatHeatEnvelope b z ≤ flatHeatEnvelope t₁ z := by
+  filter_upwards [ae_intervalIntegrable_flatHeatEnvelope ht₁] with z hz
+  intro b hb
+  have hI : IntegrableOn (fun s => torusHeatKernel (2 * s) z) (Ioc 0 t₁) :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le ht₁).1 hz
+  unfold flatHeatEnvelope
+  exact setIntegral_mono_set hI
+    ((ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall fun s hs =>
+      (torusHeatKernel_pos (mul_pos (by norm_num) hs.1) z).le))
+    (Filter.Eventually.of_forall (Ioc_subset_Ioc_right hb))
+
+/-- The horizon envelope `c · flatHeatEnvelope t₁ (x - x')` is square integrable on pairs. -/
+theorem integrable_sq_const_mul_flatHeatEnvelope_sub {t₁ : ℝ} (ht₁ : 0 ≤ t₁) (c : ℝ) :
+    Integrable (fun p : Torus2 × Torus2 => (c * flatHeatEnvelope t₁ (p.1 - p.2)) ^ 2)
+      ((volume : Measure Torus2).prod (volume : Measure Torus2)) :=
+  ((memLp_and_integral_sq_sub_prod_torus (memLp_flatHeatEnvelope ht₁)).1.const_mul c).integrable_sq
+
 end YangMillsGlobal
