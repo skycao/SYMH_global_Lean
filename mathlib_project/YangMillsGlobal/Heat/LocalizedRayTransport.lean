@@ -743,9 +743,7 @@ variable {𝔤 E : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- Differentiate the curvature integral in the actual terminal variation in the
-displacement. The integrand derivative extends to both closed ray endpoints. -/
-theorem hasFDerivAt_actualRayCurvatureIntegral
+private theorem actualRayCurvatureIntegral_fderiv_facts
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (bracket : 𝔤 →L[ℝ] 𝔤 →L[ℝ] 𝔤)
     (hSkew : ∀ (Z : 𝔤) (u v : E), inner ℝ (act Z u) v = -inner ℝ u (act Z v))
     {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
@@ -754,6 +752,11 @@ theorem hasFDerivAt_actualRayCurvatureIntegral
     (hlag : lag ∈ Ioo 0 (T - s)) (j : Fin 2) :
     let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
     ∀ δ : Fin 2 → ℝ,
+      IntervalIntegrable (fun r : ℝ =>
+        fderiv ℝ (fun q => actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn
+          y lag j q r) δ) volume 0 1 ∧
+      (∀ r ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ (fun q =>
+        actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn y lag j q r) δ) ∧
       HasFDerivAt (actualRayCurvatureIntegral act bracket hSkew hB.continuousOn y lag j)
         (∫ r in (0 : ℝ)..1,
           fderiv ℝ (fun q => actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn
@@ -822,14 +825,94 @@ theorem hasFDerivAt_actualRayCurvatureIntegral
   have hD := hasFDerivAt_unitIntegral_of_continuousOn (F := fun q r => K (q, r))
     (G := fun q r => DK (q, r)) δ (hKc.mono hsub) (hDKc.mono hsub)
     (fun q _ r hr => hKder q r hr)
+  have hfd (r : ℝ) (hr : r ∈ Icc (0 : ℝ) 1) :
+      HasFDerivAt (fun q => actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn
+        y lag j q r) (DK (δ, r)) δ := by
+    rw [hSame r]
+    exact hKder δ r hr
+  have hcont : ContinuousOn (fun r : ℝ =>
+      fderiv ℝ (fun q => actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn
+        y lag j q r) δ) (Icc (0 : ℝ) 1) :=
+    (hDKc.comp (continuous_const.prodMk continuous_id).continuousOn
+      (fun _ hr => ⟨mem_univ δ, hr⟩)).congr fun r hr => (hfd r hr).fderiv
+  refine ⟨hcont.intervalIntegrable_of_Icc zero_le_one, fun r hr => (hfd r hr).differentiableAt, ?_⟩
   convert hD using 1
   apply intervalIntegral.integral_congr
   intro r hr
-  change fderiv ℝ (fun q => actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn
-    y lag j q r) δ = DK (δ, r)
-  rw [show (fun q => actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn y lag j q r) =
-    (fun q => K (q, r)) from hSame r]
-  exact (hKder δ r (by simpa only [uIcc_of_le zero_le_one] using hr)).fderiv
+  exact (hfd r (by simpa only [uIcc_of_le zero_le_one] using hr)).fderiv
+
+/-- Differentiate the curvature integral in the actual terminal variation in the
+displacement. The integrand derivative extends to both closed ray endpoints. -/
+theorem hasFDerivAt_actualRayCurvatureIntegral
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (bracket : 𝔤 →L[ℝ] 𝔤 →L[ℝ] 𝔤)
+    (hSkew : ∀ (Z : 𝔤) (u v : E), inner ℝ (act Z u) v = -inner ℝ u (act Z v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) {lag : ℝ}
+    (hlag : lag ∈ Ioo 0 (T - s)) (j : Fin 2) :
+    let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+    ∀ δ : Fin 2 → ℝ,
+      HasFDerivAt (actualRayCurvatureIntegral act bracket hSkew hB.continuousOn y lag j)
+        (∫ r in (0 : ℝ)..1,
+          fderiv ℝ (fun q => actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn
+            y lag j q r) δ) δ :=
+  fun δ => (actualRayCurvatureIntegral_fderiv_facts act bracket hSkew hB y hlag j δ).2.2
+
+/-- The displacement derivative of the actual curvature integrand is integrable
+as a continuous linear map over the closed unit ray. -/
+theorem intervalIntegrable_fderiv_actualRayCurvatureIntegrand
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (bracket : 𝔤 →L[ℝ] 𝔤 →L[ℝ] 𝔤)
+    (hSkew : ∀ (Z : 𝔤) (u v : E), inner ℝ (act Z u) v = -inner ℝ u (act Z v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) {lag : ℝ}
+    (hlag : lag ∈ Ioo 0 (T - s)) (j : Fin 2) (δ : Fin 2 → ℝ) :
+    IntervalIntegrable (fun r : ℝ =>
+      fderiv ℝ (fun q => actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn
+        y lag j q r) δ) volume 0 1 :=
+  (actualRayCurvatureIntegral_fderiv_facts act bracket hSkew hB y hlag j δ).1
+
+/-- The actual curvature integrand is differentiable in displacement at every
+point on the closed unit ray. -/
+theorem differentiableAt_actualRayCurvatureIntegrand
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (bracket : 𝔤 →L[ℝ] 𝔤 →L[ℝ] 𝔤)
+    (hSkew : ∀ (Z : 𝔤) (u v : E), inner ℝ (act Z u) v = -inner ℝ u (act Z v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) {lag : ℝ}
+    (hlag : lag ∈ Ioo 0 (T - s)) (j : Fin 2) (δ : Fin 2 → ℝ) {r : ℝ}
+    (hr : r ∈ Icc (0 : ℝ) 1) :
+    DifferentiableAt ℝ (fun q => actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn
+      y lag j q r) δ :=
+  (actualRayCurvatureIntegral_fderiv_facts act bracket hSkew hB y hlag j δ).2.1 r hr
+
+/-- The displacement trace of the actual curvature integral is the integral
+of the traces of the displaced integrands. -/
+theorem sum_fderiv_actualRayCurvatureIntegral_apply_single
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (bracket : 𝔤 →L[ℝ] 𝔤 →L[ℝ] 𝔤)
+    (hSkew : ∀ (Z : 𝔤) (u v : E), inner ℝ (act Z u) v = -inner ℝ u (act Z v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) {lag : ℝ}
+    (hlag : lag ∈ Ioo 0 (T - s)) (δ : Fin 2 → ℝ) :
+    let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+    (∑ j : Fin 2, fderiv ℝ (actualRayCurvatureIntegral act bracket hSkew hB.continuousOn
+      y lag j) δ (Pi.single j 1)) =
+      ∫ r in (0 : ℝ)..1, ∑ j : Fin 2,
+        fderiv ℝ (fun q => actualRayCurvatureIntegrand act bracket hSkew hB.continuousOn
+          y lag j q r) δ (Pi.single j 1) := by
+  intro _
+  let D (j : Fin 2) (r : ℝ) := fderiv ℝ (fun q => actualRayCurvatureIntegrand act bracket
+    hSkew hB.continuousOn y lag j q r) δ
+  have hInt (j : Fin 2) : IntervalIntegrable (D j) volume 0 1 :=
+    intervalIntegrable_fderiv_actualRayCurvatureIntegrand act bracket hSkew hB y hlag j δ
+  rw [intervalIntegral.integral_finsetSum (f := fun j r => D j r (Pi.single j 1)) (fun j _ => by
+    let eval := ContinuousLinearMap.apply ℝ (E →L[ℝ] E) (Pi.single j 1 : Fin 2 → ℝ)
+    exact ⟨eval.integrable_comp (hInt j).1, eval.integrable_comp (hInt j).2⟩)]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [(hasFDerivAt_actualRayCurvatureIntegral act bracket hSkew hB y hlag j δ).fderiv]
+  exact ContinuousLinearMap.intervalIntegral_apply (hInt j) (Pi.single j 1)
 
 /-- The curvature integral in the actual terminal variation is differentiable
 in the displacement. Its integrand includes the two closed ray endpoints. -/
