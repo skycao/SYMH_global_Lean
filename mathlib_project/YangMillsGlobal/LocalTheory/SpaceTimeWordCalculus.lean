@@ -368,4 +368,3 @@ theorem exists_abs_iteratedDeriv_dyadicCutoffN_le {χ : ℝ → ℝ} (hχ : χ �
 end YangMillsGlobal
 
 end
-

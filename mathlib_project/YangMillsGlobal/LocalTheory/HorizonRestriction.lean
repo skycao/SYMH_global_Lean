@@ -266,13 +266,14 @@ theorem solBlockNorm_restrict_le_rpow_mul {T T' : ℝ} (hT' : 0 < T') (hT : T' �
     (mul_le_mul_right (solBlockNorm_restrict_le hT α η₂ M φ) _)
 
 omit [NormedSpace ℝ E] in
-/-- Internal (L10203–10210, the dyadic time decomposition reducing `local:eq-trichotomy-e2` to the
-endpoint weight): for `η₁ ≤ η₂` and `0 < T`, the `t^{−η₂/2}`-weighted supremum over `(0, T]` is
+/-- Internal (L10203–10210, the dyadic time decomposition used in the endpoint-weight argument):
+for `η₁ ≤ η₂` and `0 < T`, the `t^{−η₂/2}`-weighted supremum over `(0, T]` is
 at most `2^{(η₂−η₁)/2}` times the supremum over `k` of
 `(T/2^k)^{(η₁−η₂)/2} ‖t^{−η₁/2} f‖_{L^∞((0, T/2^k])}`. Every `t ∈ (0, T]` lies in a slab
-`(T/2^{k+1}, T/2^k]` (`exists_nat_pow_near`-type argument or `Nat.find`), where
+`(T/2^{k+1}, T/2^k]`, where
 `t^{(η₁−η₂)/2} ≤ (T/2^{k+1})^{(η₁−η₂)/2} = 2^{(η₂−η₁)/2} (T/2^k)^{(η₁−η₂)/2}`
-(`Real.rpow_le_rpow_of_nonpos`-type monotonicity, exponent `≤ 0`). No hypothesis on `f`. -/
+by monotonicity at nonpositive exponent. Applying the e2 estimate on a shortened horizon
+still requires its dyadic floors there, including those for `M` and `N` in F-8c. -/
 theorem iSup_weighted_le_iSup_dyadic_slab {T : ℝ} (hT : 0 < T) {η₁ η₂ : ℝ} (hη : η₁ ≤ η₂)
     (f : ℝ → Torus2 → E) :
     (⨆ t ∈ Ioc (0 : ℝ) T, ⨆ x : Torus2, ENNReal.ofReal (t ^ (-η₂ / 2)) * ‖f t x‖ₑ) ≤

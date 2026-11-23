@@ -46,6 +46,8 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.Section7Draft.weighted_covariant_schauder_three` (`weighted_covariant_schauder_three_v1`) | `local:eq-weighted-covariant-Schauder-3`, L8634–8636 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
 | `YangMillsGlobal.Section7Draft.weighted_covariant_schauder_four` (`weighted_covariant_schauder_four_v1`) | `local:eq-weighted-covariant-Schauder-4`, L8637–8641 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
 
+| `YangMillsGlobal.Section7Draft.curvature_pointwise_in_time_bound` (`curvature_pointwise_in_time_bound_v1`) | `lemma:curvature-pointwise-in-time-bound`, L8414–8432 | SEALED (A-019) | **PROVED** on landing (independent audit and full kernel replay) | [seal audit](audits/2026-11-23-seal-section7-curvature-pointwise.md) |
+
 Frozen definitions (whole-file `SEALED` definition anchors; no proof obligation; approval A-003,
 pre-approval audit `audits/2026-11-11-preapproval-layer1.md`):
 
