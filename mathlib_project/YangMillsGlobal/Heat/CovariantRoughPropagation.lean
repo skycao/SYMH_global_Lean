@@ -1,5 +1,6 @@
 module
 
+public import YangMillsGlobal.Frozen.Analysis.HeatFlow
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagation
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
 public import YangMillsGlobal.Heat.RoughCoefficientBounds
@@ -81,6 +82,42 @@ section Propagation
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
+private theorem exists_eqOn_propagation_with_estimate_of_correctedCoefficients
+    {κ δ T C : ℝ}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T) (hδ : 0 ≤ δ) (hδκ : δ + κ / 2 < 1)
+    (hC : 0 ≤ C) {u₀ : TestDual E} (hu₀ : u₀ ∈ negHolderSpace (-κ))
+    (D : Fin 2 → ℝ → Torus2 → E →L[ℝ] E) (c : ℝ → Torus2 → E →L[ℝ] E)
+    (hD : ∀ j, ContDiffOn ℝ ∞ (fun p : TimeSpace => D j p.1 (torusProj p.2)) (Ioc 0 T ×ˢ univ))
+    (hc : ContDiffOn ℝ ∞ (fun p : TimeSpace => c p.1 (torusProj p.2)) (Ioc 0 T ×ˢ univ))
+    (hNormD : ∀ j t, t ∈ Ioc 0 T → ∀ x, t ^ (κ / 2) * ‖D j t x‖ ≤ C)
+    (hNormc : ∀ t, t ∈ Ioc 0 T → ∀ x, t ^ δ * ‖c t x‖ ≤ C)
+    (L : ℝ → (Torus2 → E) → Torus2 → E)
+    (hL : ∀ t ∈ Ioc 0 T, ∀ f : Torus2 → E, ContDiff ℝ 2 (f ∘ torusProj) →
+      ∀ x, torusDivergenceHeatOperator D c t f x = L t f x) :
+    (∃ u, IsPropagationFrom L κ T u₀ u) ∧
+      (∃ K : ℝ, 0 ≤ K ∧ ∃ τ : ℝ, 0 < τ ∧ τ ≤ T ∧
+        ∀ u, IsPropagationFrom L κ T u₀ u → ∀ t ∈ Ioc 0 τ, ∀ x,
+          ‖u t x - heatFlow t u₀ x‖ ≤ K * (t ^ (1 - δ - κ / 2) + t ^ (1 / 2 - κ))) ∧
+      ∀ u u', IsPropagationFrom L κ T u₀ u → IsPropagationFrom L κ T u₀ u' →
+        ∀ t ∈ Ioc 0 T, u t = u' t := by
+  have hND (j : Fin 2) (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) :
+      ‖D j t x‖ ≤ C * t ^ (-(κ / 2)) := norm_le_of_rpow_mul_norm_le ht.1 (hNormD j t ht x)
+  have hNc (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) :
+      ‖c t x‖ ≤ C * t ^ (-δ) := norm_le_of_rpow_mul_norm_le ht.1 (hNormc t ht x)
+  obtain ⟨u, hu, K, hK, τ, hτ, hτT, hKEst⟩ :=
+    exists_isPropagationFrom_torusDivergenceHeatOperator_with_estimate hκ hκ' hT
+      hδ hδκ hC hu₀ D c hD hc hND hNc
+  have hRev (t : ℝ) (ht : t ∈ Ioc 0 T) (f : Torus2 → E) (hf : ContDiff ℝ 2 (f ∘ torusProj))
+      (x : Torus2) : L t f x = torusDivergenceHeatOperator D c t f x := (hL t ht f hf x).symm
+  have huniq : ∀ w w', IsPropagationFrom L κ T u₀ w → IsPropagationFrom L κ T u₀ w' →
+      ∀ t ∈ Ioc 0 T, w t = w' t := fun w w' hw hw' =>
+    eqOn_isPropagationFrom_torusDivergenceHeatOperator hκ hκ' hT hδ hδκ hC D c hD hc hND hNc
+      (isPropagationFrom_of_eq_generator hw hRev) (isPropagationFrom_of_eq_generator hw' hRev)
+  have hu' : IsPropagationFrom L κ T u₀ u := isPropagationFrom_of_eq_generator hu hL
+  refine ⟨⟨u, hu'⟩, ⟨K, hK, τ, hτ, hτT, fun w hw t ht x => ?_⟩, huniq⟩
+  rw [huniq w u hw hu' t ⟨ht.1, ht.2.trans hτT⟩]
+  exact hKEst t ht x
+
 private theorem exists_eqOn_propagation_of_correctedCoefficients {κ δ T C : ℝ}
     (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T) (hδ : 0 ≤ δ) (hδκ : δ + κ / 2 < 1)
     (hC : 0 ≤ C) {u₀ : TestDual E} (hu₀ : u₀ ∈ negHolderSpace (-κ))
@@ -95,17 +132,9 @@ private theorem exists_eqOn_propagation_of_correctedCoefficients {κ δ T C : �
     (∃ u, IsPropagationFrom L κ T u₀ u) ∧
       ∀ u u', IsPropagationFrom L κ T u₀ u → IsPropagationFrom L κ T u₀ u' →
         ∀ t ∈ Ioc 0 T, u t = u' t := by
-  have hND (j : Fin 2) (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) :
-      ‖D j t x‖ ≤ C * t ^ (-(κ / 2)) := norm_le_of_rpow_mul_norm_le ht.1 (hNormD j t ht x)
-  have hNc (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) :
-      ‖c t x‖ ≤ C * t ^ (-δ) := norm_le_of_rpow_mul_norm_le ht.1 (hNormc t ht x)
-  obtain ⟨u, hu⟩ := exists_isPropagationFrom_torusDivergenceHeatOperator hκ hκ' hT
-    hδ hδκ hC hu₀ D c hD hc hND hNc
-  refine ⟨⟨u, isPropagationFrom_of_eq_generator hu hL⟩, fun u u' hu hu' => ?_⟩
-  have hRev (t : ℝ) (ht : t ∈ Ioc 0 T) (f : Torus2 → E) (hf : ContDiff ℝ 2 (f ∘ torusProj))
-      (x : Torus2) : L t f x = torusDivergenceHeatOperator D c t f x := (hL t ht f hf x).symm
-  exact eqOn_isPropagationFrom_torusDivergenceHeatOperator hκ hκ' hT hδ hδκ hC D c hD hc hND hNc
-    (isPropagationFrom_of_eq_generator hu hRev) (isPropagationFrom_of_eq_generator hu' hRev)
+  obtain ⟨hex, _, huniq⟩ := exists_eqOn_propagation_with_estimate_of_correctedCoefficients
+    hκ hκ' hT hδ hδκ hC hu₀ D c hD hc hNormD hNormc L hL
+  exact ⟨hex, huniq⟩
 
 end Propagation
 
@@ -115,19 +144,21 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- The scalar covariant heat equation has a unique rough-initialized
-solution on the prescribed positive-time domain. -/
-theorem existsUnique_isCovHeatPropagation_of_roughEvolution (S : YMHSetting n 𝔤 V) {κ T : ℝ}
-    {B : ℝ → Torus2 → OneFormVal 𝔤} {v₀ : TestDual V} (hκ : 0 < κ) (hκ' : κ < 1 / 2)
-    (hT : 0 < T) (hB : IsYMFlowOn S (Set.Ioc 0 T) B)
-    (_hBcont : ∃ A : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn (-κ) (Set.Icc 0 T) A ∧
-      ∀ t ∈ Set.Ioc 0 T, IsRepresentedBy (A t) (B t))
-    (_hF : ∃ C : ℝ, ∀ t ∈ Set.Ioc 0 T, ∀ x : Torus2,
-      t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B t) x) ≤ C)
+/-- Short-time quantitative form of the scalar rough propagation: any
+`IsCovHeatPropagation` solution differs from free heat on a short slab `(0, τ]`
+by `K (t ^ (1 - 3κ/2) + t ^ (1/2 - κ))`. Both exponents are positive for
+`0 < κ < 1/2`. Existence and uniqueness on `Ioc 0 T` are returned alongside. -/
+theorem exists_isCovHeatPropagation_with_estimate_of_roughEvolution (S : YMHSetting n 𝔤 V)
+    {κ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} {v₀ : TestDual V} (hκ : 0 < κ)
+    (hκ' : κ < 1 / 2) (hT : 0 < T) (hB : IsYMFlowOn S (Set.Ioc 0 T) B)
     (hDF : ∃ C : ℝ, ∀ t ∈ Set.Ioc 0 T, ∀ x : Torus2,
       t ^ ((2 + κ) / 2) * ‖covDivCurvature S (B t) x‖ ≤ C)
     (hv₀ : v₀ ∈ negHolderSpace (-κ)) :
     (∃ v, IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B v₀ v) ∧
+      (∃ K : ℝ, 0 ≤ K ∧ ∃ τ : ℝ, 0 < τ ∧ τ ≤ T ∧
+        ∀ v, IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B v₀ v →
+          ∀ t ∈ Set.Ioc 0 τ, ∀ x : Torus2,
+            ‖v t x - heatFlow t v₀ x‖ ≤ K * (t ^ (1 - 3 * κ / 2) + t ^ (1 / 2 - κ))) ∧
       ∀ v v', IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B v₀ v →
         IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B v₀ v' →
         ∀ t ∈ Set.Ioc 0 T, v t = v' t := by
@@ -148,15 +179,40 @@ theorem existsUnique_isCovHeatPropagation_of_roughEvolution (S : YMHSetting n �
     contDiffOn_correctedPotential_positive D d hD hd
   obtain ⟨C, hC, hBound⟩ := exists_weighted_covLapDivergenceCoefficients act hκ hT hB hDF
   have hδκ : κ + κ / 2 < 1 := by linarith only [hκ']
-  refine exists_eqOn_propagation_of_correctedCoefficients hκ hκ' hT hκ.le hδκ hC hv₀
-    D c hD hc (fun j t ht x => (hBound t ht x).1 j) (fun t ht x => (hBound t ht x).2)
-    (fun t => covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B t)) ?_
-  intro t ht f hf x
-  have hs := contDiff_torusLift_slice (f := B) hB.1 ht
-  have hAct : act.toLinearMap = S.ρStar := rfl
-  simpa only [torusDivergenceHeatOperator, D, c, covLapDivergencePotential, sub_add_cancel,
-    Finset.sum_add_distrib, add_assoc, hAct] using
-    (covLap_eq_sum_torusPartial_add act (hs.of_le (by simp)) hf x).symm
+  have hexp : (1 : ℝ) - κ - κ / 2 = 1 - 3 * κ / 2 := by ring
+  obtain ⟨hex, ⟨K, hK, τ, hτ, hτT, hE⟩, huniq⟩ :=
+    exists_eqOn_propagation_with_estimate_of_correctedCoefficients hκ hκ' hT hκ.le hδκ hC hv₀
+      D c hD hc (fun j t ht x => (hBound t ht x).1 j) (fun t ht x => (hBound t ht x).2)
+      (fun t => covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B t)) (by
+        intro t ht f hf x
+        have hs := contDiff_torusLift_slice (f := B) hB.1 ht
+        have hAct : act.toLinearMap = S.ρStar := rfl
+        simpa only [torusDivergenceHeatOperator, D, c, covLapDivergencePotential, sub_add_cancel,
+          Finset.sum_add_distrib, add_assoc, hAct] using
+          (covLap_eq_sum_torusPartial_add act (hs.of_le (by simp)) hf x).symm)
+  refine ⟨hex, ⟨K, hK, τ, hτ, hτT, fun v hv t ht x => ?_⟩, huniq⟩
+  have h := hE v hv t ht x
+  rwa [hexp] at h
+
+/-- The scalar covariant heat equation has a unique rough-initialized
+solution on the prescribed positive-time domain. -/
+theorem existsUnique_isCovHeatPropagation_of_roughEvolution (S : YMHSetting n 𝔤 V) {κ T : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {v₀ : TestDual V} (hκ : 0 < κ) (hκ' : κ < 1 / 2)
+    (hT : 0 < T) (hB : IsYMFlowOn S (Set.Ioc 0 T) B)
+    (_hBcont : ∃ A : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn (-κ) (Set.Icc 0 T) A ∧
+      ∀ t ∈ Set.Ioc 0 T, IsRepresentedBy (A t) (B t))
+    (_hF : ∃ C : ℝ, ∀ t ∈ Set.Ioc 0 T, ∀ x : Torus2,
+      t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B t) x) ≤ C)
+    (hDF : ∃ C : ℝ, ∀ t ∈ Set.Ioc 0 T, ∀ x : Torus2,
+      t ^ ((2 + κ) / 2) * ‖covDivCurvature S (B t) x‖ ≤ C)
+    (hv₀ : v₀ ∈ negHolderSpace (-κ)) :
+    (∃ v, IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B v₀ v) ∧
+      ∀ v v', IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B v₀ v →
+        IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B v₀ v' →
+        ∀ t ∈ Set.Ioc 0 T, v t = v' t := by
+  obtain ⟨hex, -, huniq⟩ := exists_isCovHeatPropagation_with_estimate_of_roughEvolution S hκ hκ'
+    hT hB hDF hv₀
+  exact ⟨hex, huniq⟩
 
 /-- The curvature-coupled equation has a unique rough-initialized solution
 on the same positive-time domain, with the curvature potential in its operator. -/
