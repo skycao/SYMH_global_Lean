@@ -7,16 +7,20 @@ public import YangMillsGlobal.Frozen.Heat.IsClassicalSolOn
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.InvNorm.GaugeLocalLog
 import YangMillsGlobal.Prelim.CovarianceIdentities
 import YangMillsGlobal.Prelim.GeometricIdentities
+import YangMillsGlobal.YMFlow.Gauge.ExpChart
 import YangMillsGlobal.YMFlow.TorusCalculus
 
 /-!
@@ -326,6 +330,55 @@ theorem covD_ρStar_matrixGaugeActionConn (g : Torus2 → S.G) (hg : IsSmoothGau
   rw [hpart, hA, S.ρStar_matrixAdjointOperator_ρ]
   simp only [map_sub, ContinuousLinearMap.sub_apply, map_add]
   abel
+
+section RepresentationSmooth
+
+open scoped ContDiff Matrix.Norms.Elementwise
+
+/-- On an exponential chart element, `ρ` is the operator exponential of `ρ_*`. -/
+private theorem representationOperator_gaugeExpElement (Z : 𝔤) :
+    S.representationOperator (S.gaugeExpElement Z) = NormedSpace.exp (S.ρStar Z) := by
+  have h := S.ρ_exp Z 1 (S.gaugeExpElement Z)
+    (by rw [one_smul]; exact S.coe_gaugeExpElement Z)
+  rw [one_smul] at h
+  exact h
+
+/-- For a smooth gauge, `y ↦ ρ(g(π y))` is smooth on the periodic lift. -/
+theorem contDiff_representationOperator_of_isSmoothGauge
+    {g : Torus2 → S.G} (hg : IsSmoothGauge S g) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun y : Fin 2 → ℝ => S.representationOperator (g (torusProj y))) := by
+  have : CompleteSpace V := FiniteDimensional.complete ℝ V
+  obtain ⟨r, hr, -, log, hlog, -, -, hExp⟩ := S.exists_analytic_gaugeLocalLog_entrywise
+  have hexpV : ContDiff ℝ (⊤ : ℕ∞) (NormedSpace.exp : (V →L[ℝ] V) → (V →L[ℝ] V)) :=
+    (show AnalyticOnNhd ℝ (NormedSpace.exp : (V →L[ℝ] V) → (V →L[ℝ] V)) Set.univ from
+      fun x _ => NormedSpace.exp_analytic x).contDiff
+  rw [contDiff_iff_contDiffAt]
+  intro y₀
+  let k₀ : S.G := g (torusProj y₀)
+  let M : (Fin 2 → ℝ) → GaugeMatrixSpace n := fun y => S.matrixOf (k₀⁻¹ * g (torusProj y))
+  have hM : ContDiff ℝ (⊤ : ℕ∞) M :=
+    (LinearMap.mulLeft ℝ (S.matrixOf k₀⁻¹)).toContinuousLinearMap.contDiff.comp hg
+  have hM₀ : M y₀ = 1 := by
+    change S.matrixOf (k₀⁻¹ * k₀) = 1
+    rw [inv_mul_cancel, S.matrixOf_one]
+  have hball : Metric.ball (1 : GaugeMatrixSpace n) r ∈ 𝓝 (M y₀) := by
+    rw [hM₀]; exact Metric.ball_mem_nhds _ hr
+  have heq : (fun y => S.representationOperator (g (torusProj y))) =ᶠ[𝓝 y₀]
+      fun y => S.representationOperator k₀ * NormedSpace.exp (S.ρStar (log (M y))) := by
+    filter_upwards [hM.continuous.continuousAt.preimage_mem_nhds hball] with y hy
+    have hk : S.gaugeExpElement (log (M y)) = k₀⁻¹ * g (torusProj y) :=
+      S.matrixOf_injective
+        ((S.coe_gaugeExpElement _).trans (hExp (k₀⁻¹ * g (torusProj y)) hy))
+    rw [← S.representationOperator_gaugeExpElement, hk, ← S.representationOperator_mul,
+      mul_inv_cancel_left]
+  refine ContDiffAt.congr_of_eventuallyEq ?_ heq
+  have hlogAt : ContDiffAt ℝ (⊤ : ℕ∞) (fun y => log (M y)) y₀ :=
+    ((hlog.contDiffAt hball).of_le le_top).comp y₀ hM.contDiffAt
+  exact (contDiffAt_const (c := S.representationOperator k₀)).mul
+    (hexpV.contDiffAt.comp y₀
+      (S.ρStar.toContinuousLinearMap.contDiff.contDiffAt.comp y₀ hlogAt))
+
+end RepresentationSmooth
 
 section HeatCovariance
 

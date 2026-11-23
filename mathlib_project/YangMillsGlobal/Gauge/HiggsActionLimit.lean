@@ -134,11 +134,11 @@ private theorem isGaugeActionHiggs_unique_of_distributions (S : YMHSetting n �
   exact eq_of_tendsto_negHolderNorm (neg_lt_zero.mpr hκ) hd hd' hvd
     (tendsto_negHolderNorm_reverse hV'lim) (tendsto_negHolderNorm_reverse hVlim)
 
-/-- The frozen little Hölder Higgs gauge action exists and is unique. -/
-theorem existsUnique_isGaugeActionHiggs_of_multiplier (S : YMHSetting n 𝔤 V)
+/-- The little Hölder Higgs gauge action produces another little Hölder datum. -/
+theorem exists_isGaugeActionHiggs_and_mem_negHolderSpace (S : YMHSetting n 𝔤 V)
     {κ : ℝ} {g : Torus2 → S.G}
     {Φ : TestDual V} (hg : IsHolderGauge S (1 - κ) g) (hΦ : Φ ∈ negHolderSpace (-κ)) :
-    ∃! Ψ : TestDual V, IsGaugeActionHiggs S κ g Φ Ψ := by
+    ∃ Ψ : TestDual V, IsGaugeActionHiggs S κ g Φ Ψ ∧ Ψ ∈ negHolderSpace (-κ) := by
   let : CompleteSpace V := FiniteDimensional.complete ℝ V
   have hκ : 0 < κ := by linarith [hg.2.1]
   have hκβ : κ < 1 - κ := by linarith [hg.1]
@@ -159,6 +159,14 @@ theorem existsUnique_isGaugeActionHiggs_of_multiplier (S : YMHSetting n 𝔤 V)
     hΦd f uΦ hRepF (tendsto_negHolderNorm_reverse hΦlim)
   have hAction := isGaugeActionHiggs_of_fixed_multiplier_limit S hg
     ⟨hΦd, ΦSeq, uΦ, hΦSeq, hΦlim⟩ hv.1 hM f uΦ hRepF hΦlim hV
+  exact ⟨v, hAction, hv⟩
+
+/-- The frozen little Hölder Higgs gauge action exists and is unique. -/
+theorem existsUnique_isGaugeActionHiggs_of_multiplier (S : YMHSetting n 𝔤 V)
+    {κ : ℝ} {g : Torus2 → S.G}
+    {Φ : TestDual V} (hg : IsHolderGauge S (1 - κ) g) (hΦ : Φ ∈ negHolderSpace (-κ)) :
+    ∃! Ψ : TestDual V, IsGaugeActionHiggs S κ g Φ Ψ := by
+  obtain ⟨v, hAction, hv⟩ := exists_isGaugeActionHiggs_and_mem_negHolderSpace S hg hΦ
   exact ⟨v, hAction, fun _ h => isGaugeActionHiggs_unique_of_distributions S hv.1 hAction h⟩
 
 end YangMillsGlobal
