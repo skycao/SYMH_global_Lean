@@ -192,6 +192,21 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-22 — Shared norms and parameters for local theory
+
+Bjoern Bringmann's revision 3 defines 47 whole-file `SEALED` anchors under
+`Frozen/Params/` (9), `Frozen/CurvNorm/` (9), and `Frozen/Local/` (29). The split
+preserves the approved declaration blocks byte for byte. The manifest records
+the native ABI hashes, transitive definition closures, and pinned source ranges
+under A-017. The two derivative-word definitions retain their existing public
+import path through `Heat/IteratedCovariantKernelGradients.lean`.
+[Author approval](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7084245436)
+
+The definitions supply a common interface for the covariant heat estimates
+(#101), the dyadic local construction (#105), cutoff convergence (#106), and the
+refined stochastic estimates (#107). Each campaign still tracks its proof obligations.
+[Freeze audit](audits/2026-11-22-shared-norms-freeze.md)
+
 ### 2026-11-21 — Parallel Lean proof batches (UTC)
 
 The little negative Hölder completion and both A-007 gauge-action seals landed in

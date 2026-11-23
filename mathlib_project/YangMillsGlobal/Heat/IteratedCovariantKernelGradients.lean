@@ -1,6 +1,8 @@
 module
 
 public import YangMillsGlobal.Heat.ThirdCovariantKernelGradients
+public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWord
+public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWords
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -24,13 +26,6 @@ variable {𝔨 E V : Type*} {n : ℕ}
     [NormedAddCommGroup 𝔨] [InnerProductSpace ℝ 𝔨] [FiniteDimensional ℝ 𝔨]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- Ordered covariant differentiation. The head acts last, so the word
-`[k, j, i]` denotes `D_k D_j D_i`. -/
-@[expose] noncomputable def covariantDerivativeWord (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
-    (A : Torus2 → OneFormVal 𝔨) (u : Torus2 → E) : List (Fin 2) → Torus2 → E
-  | [] => u
-  | i :: w => covD act A i (covariantDerivativeWord act A u w)
 
 /-- A curvature row and the derivative words of both factors of a heat
 commutator. The contracted direction is between the two section words. -/
@@ -68,12 +63,6 @@ the covariant heat commutator. -/
     (S : YMHSetting n 𝔨 V) (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E) (A : Torus2 → OneFormVal 𝔨)
     (u : Torus2 → E) (w : List (Fin 2)) (x : Torus2) : E :=
   ((scalarHeatCommutatorTerms w).map (fun T => T.evaluate S act A u x)).sum
-
-/-- All ordered words of a given length, enumerated by their tail and then
-by their outermost direction. -/
-@[expose] def covariantDerivativeWords : ℕ → List (List (Fin 2))
-  | 0 => [[]]
-  | k + 1 => (covariantDerivativeWords k).flatMap (fun w => [0 :: w, 1 :: w])
 
 /-- Sum of the squared norms of all ordered derivatives at one order. -/
 @[expose] noncomputable def covariantWordEnergy

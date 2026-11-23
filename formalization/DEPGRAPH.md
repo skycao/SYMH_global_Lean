@@ -7,7 +7,7 @@ CONVENTIONS: Pilot roots (§3.5): Lebesgue measure on [0,t]; L^inf = essential s
 STANDING_ASSUMPTIONS: -
 EXTERNAL_POLICY: results cited by the source are KIND external with external:<bib-key>#<result>; standard measure-theoretic/probabilistic theorems the source invokes by name or uses implicitly without citation (e.g. conditional Jensen, tower property, monotonicity/additivity of conditional expectation, hitting times are stopping times) are KIND external with external:standard#<fact> and NOTE 'uncited standard fact', stated in the CONVENTIONS form (R-001) with any departure from the textbook form noted; elementary deterministic real-analysis facts stay inside the consuming node or a step node; unproved uncited bridges specific to the paper (including a lemma of the paper stated without proof) are step/application nodes with SOURCE_GAP
 FROZEN_ANCHORS: lemma:gronwall, prelim:lem-Z-supermartingale-bound, thm:global_soft, thm:global_hard
-FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:19b9f4ce669b6664f0203b07fa4524f498e5e9892dc56ca198d80224e7b5d525
+FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:56869a728c800f684d318ecf6762611f00bf6d970f9731b085de3b76dc5a5612
 WRITER: codex-orchestrator/phase3-integration
 GLOBAL_REVIEWER: claude-opus:e1743a1a-7432-490f-9745-9eabc1173031
 GLOBAL_REVIEW_REF: formalization/audits/2026-11-20-topology-global-phase3.md

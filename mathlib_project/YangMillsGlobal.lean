@@ -108,6 +108,53 @@ public import YangMillsGlobal.Frozen.SYMHEps.NoisePathIntegral
 public import YangMillsGlobal.Frozen.SYMHEps.PairKernel
 public import YangMillsGlobal.Frozen.SYMHEps.SymhEpsRhsConn
 public import YangMillsGlobal.Frozen.SYMHEps.SymhEpsRhsHiggs
+public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWord
+public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWords
+public import YangMillsGlobal.Frozen.CurvNorm.CurvNorm
+public import YangMillsGlobal.Frozen.CurvNorm.EnnrealExpMul
+public import YangMillsGlobal.Frozen.CurvNorm.GronwallFactor
+public import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
+public import YangMillsGlobal.Frozen.CurvNorm.TwoFormDerivativeWord
+public import YangMillsGlobal.Frozen.CurvNorm.TwoFormL1LinfNorm
+public import YangMillsGlobal.Frozen.CurvNorm.WeightedTwoFormSup
+public import YangMillsGlobal.Frozen.Local.DyadicCutoffClass
+public import YangMillsGlobal.Frozen.Local.DyadicCutoffN
+public import YangMillsGlobal.Frozen.Local.DyadicDuhamel
+public import YangMillsGlobal.Frozen.Local.DyadicKernel
+public import YangMillsGlobal.Frozen.Local.IsAdRelated
+public import YangMillsGlobal.Frozen.Local.IsParabolicC10On
+public import YangMillsGlobal.Frozen.Local.IsYEquivariant
+public import YangMillsGlobal.Frozen.Local.IsYRepRelated
+public import YangMillsGlobal.Frozen.Local.LossFactor
+public import YangMillsGlobal.Frozen.Local.LowDyadicScale
+public import YangMillsGlobal.Frozen.Local.ModSolBlockNorm
+public import YangMillsGlobal.Frozen.Local.ModSolNorm
+public import YangMillsGlobal.Frozen.Local.NlBlockNorm
+public import YangMillsGlobal.Frozen.Local.NlNorm
+public import YangMillsGlobal.Frozen.Local.OneFormAct
+public import YangMillsGlobal.Frozen.Local.ParabolicOrder
+public import YangMillsGlobal.Frozen.Local.SolBlockNorm
+public import YangMillsGlobal.Frozen.Local.SolNorm
+public import YangMillsGlobal.Frozen.Local.SpaceTimeDerivativeWord
+public import YangMillsGlobal.Frozen.Local.SpaceTimeWords
+public import YangMillsGlobal.Frozen.Local.TimeHolderLrENorm
+public import YangMillsGlobal.Frozen.Local.TimeRegLrENorm
+public import YangMillsGlobal.Frozen.Local.WeightedSpaceTimeSup
+public import YangMillsGlobal.Frozen.Local.WeightedWordSup
+public import YangMillsGlobal.Frozen.Local.YAct
+public import YangMillsGlobal.Frozen.Local.YEndSum
+public import YangMillsGlobal.Frozen.Local.YInl
+public import YangMillsGlobal.Frozen.Local.YInr
+public import YangMillsGlobal.Frozen.Local.YKernel
+public import YangMillsGlobal.Frozen.Params.DeltaLossOf
+public import YangMillsGlobal.Frozen.Params.Lambda1Of
+public import YangMillsGlobal.Frozen.Params.Lambda2Of
+public import YangMillsGlobal.Frozen.Params.LambdaOf
+public import YangMillsGlobal.Frozen.Params.Reg1Of
+public import YangMillsGlobal.Frozen.Params.Reg2Of
+public import YangMillsGlobal.Frozen.Params.RoughDataWeightOf
+public import YangMillsGlobal.Frozen.Params.ThetaOf
+public import YangMillsGlobal.Frozen.Params.ThetaPrimeOf
 
 /-!
 # Formalization of "Yang–Mills–Higgs: global" (`Yang-Mills_Global.tex`)
@@ -199,4 +246,9 @@ horizon (`timeScale_pos_v1`) are sealed and exported here.
 Stream F (A-016, orchestrator Bjoern Bringmann) under `Frozen/Main/`: the smooth/rough split
 `IsSmoothRoughSplit` (item (iii) of `thm:global_hard`). The theorem `global_hard`
 (`global_hard_v1`, `thm:global_hard`) is `DRAFT_SORRY` and is not imported here.
+
+Shared norms (A-017) are under `Frozen/Params/`, `Frozen/CurvNorm/`, and
+`Frozen/Local/`. The exported definitions give the shared parameter hierarchy,
+ordered curvature derivatives, Gronwall and perturbation factors, and the weighted
+dyadic spaces used by the local theory and refined stochastic estimates.
 -/
