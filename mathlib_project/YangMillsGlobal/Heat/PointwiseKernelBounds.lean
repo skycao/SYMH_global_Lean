@@ -55,7 +55,8 @@ theorem norm_le_flatHeatEvolution_of_isClassicalSolOn_covLap
     using hc
 
 omit [FiniteDimensional ℝ E] in
-private theorem kernel_bundle_classical {L : ℝ → (Torus2 → E) → Torus2 → E}
+/-- Bundle a classical solution on a closed slab into a continuous path of spatial slices. -/
+theorem kernel_bundle_classical {L : ℝ → (Torus2 → E) → Torus2 → E}
     {s t : ℝ} (hst : s ≤ t) {u : ℝ → Torus2 → E}
     (hu : IsClassicalSolOn L (Icc s t) u) :
     ∃ U : ℝ → C(Torus2, E), Continuous U ∧
@@ -201,7 +202,8 @@ theorem norm_isCovHeatKernel_le_torusHeatKernel_of_skew
   simpa only [K, k, φ, hnorm, smul_eq_mul] using hc
 
 open scoped NNReal in
-private theorem pointwise_flatHeat_mono (d : ℝ≥0) {f g : C(Torus2, ℝ)}
+/-- Flat heat preserves pointwise comparison between continuous real data. -/
+theorem pointwise_flatHeat_mono (d : ℝ≥0) {f g : C(Torus2, ℝ)}
     (h : ∀ y, f y ≤ g y) (x : Torus2) :
     flatHeatEvolution d f x ≤ flatHeatEvolution d g x := by
   by_cases hd : d = 0
