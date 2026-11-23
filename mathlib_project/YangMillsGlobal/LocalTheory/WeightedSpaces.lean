@@ -8,6 +8,7 @@ public import YangMillsGlobal.Frozen.Local.NlNorm
 public import YangMillsGlobal.Frozen.Local.OneFormAct
 public import YangMillsGlobal.Frozen.Local.TimeHolderLrENorm
 public import YangMillsGlobal.Frozen.Local.YAct
+public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Stochastic.DerivativeDuhamelBandMoments
 
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
@@ -16,6 +17,7 @@ import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import YangMillsGlobal.Frozen.Local.YKernel
 import YangMillsGlobal.LocalTheory.CovariantAnsatz
+import YangMillsGlobal.YMFlow.TorusCalculus
 
 /-! # Pointwise estimates for weighted solution spaces
 
@@ -652,6 +654,23 @@ theorem isCovHeatKernel_oneFormAct_oneFormDiagonalKernel (S : YMHSetting n 𝔤 
     change u i t x = P i (∫ y, oneFormDiagonalKernel (p s y t x) (φs y))
     rw [← (P i).integral_comp_comm hInteg, hrep i t ht x]
     rfl
+
+/-- Internal (L1098, the background of §7, L8207): a Yang–Mills flow on `I × 𝕋²` is bounded
+in space at every time `t ∈ I`. The first conjunct of `IsYMFlowOn` (smoothness of the lift
+on `I ×ˢ univ`) gives continuity of `y' ↦ B t (torusProj y')` on `ℝ²`; it descends to
+`𝕋²` (`continuous_of_continuous_comp_torusProj`), and `𝕋²` is compact
+(`IsCompact.exists_bound_of_continuousOn`). This is exactly the hypothesis `hB` of the block D
+series lemmas (`LocalTheory/SolutionNormSeries.lean`), for `I = Ioc 0 T`. -/
+theorem IsYMFlowOn.exists_bound {S : YMHSetting n 𝔤 V} {I : Set ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S I B) :
+    ∀ t ∈ I, ∃ C : ℝ, ∀ y : Torus2, ‖B t y‖ ≤ C := by
+  intro t ht
+  have hLift : Continuous fun y' : Fin 2 → ℝ => B t (torusProj y') :=
+    hB.1.continuousOn.comp_continuous (continuous_const.prodMk continuous_id)
+      (fun y' => ⟨ht, mem_univ y'⟩)
+  have hBt : Continuous (B t) := continuous_of_continuous_comp_torusProj hLift
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hBt.continuousOn
+  exact ⟨C, fun y => hC y (mem_univ y)⟩
 
 end Setting
 

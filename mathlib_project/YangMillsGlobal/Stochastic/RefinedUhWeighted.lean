@@ -214,7 +214,13 @@ private theorem weighted_root_smoothing {I M H d p k : ℝ} (hI : 0 ≤ I) (hM :
   congr 3
   ring
 
-private theorem weighted_L2_mul_le_of_holder {f g : Torus2 → ℝ} {p q : ℝ}
+/-- Internal (D6; L12509–12517, `e:curl_square_expectation_smoothB_mid`, Hölder in `y` with
+`(p, q) = (3, 3/2)` and `(2, 2)`). For Hölder conjugates `p, q` and continuous nonnegative `f, g`
+on `𝕋²`, `‖f g‖_{L²} ≤ ‖f‖_{L^{2p}} ‖g‖_{L^{2q}}`. Route: unchanged (the private
+`weighted_integral_mul_le_Lp_mul_Lq` on `f², g²`, then `Real.rpow_le_rpow` with exponent `1/2`).
+Consumer: D3 (`CurlSquareDualityBound`, the two correction terms of
+`curl_square_expectation_smoothB`). -/
+theorem weighted_L2_mul_le_of_holder {f g : Torus2 → ℝ} {p q : ℝ}
     (hpq : p.HolderConjugate q) (hf : Continuous f) (hg : Continuous g)
     (hf₀ : ∀ y, 0 ≤ f y) (hg₀ : ∀ y, 0 ≤ g y) :
     (∫ y, (f y * g y) ^ 2) ^ (1 / 2 : ℝ) ≤
