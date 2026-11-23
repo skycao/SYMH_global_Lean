@@ -51,33 +51,65 @@ private theorem covariantHeatJetOrderTwoNormOf_congr_Ioc
   · exact covHolderNormOf_congr_Ioc _ α T h
   · exact iSup_congr fun t => iSup_congr fun ht => by rw [h t ht]
 
-private theorem exists_smooth_slab_negative_trace {κ T : ℝ} (hκ : 0 < κ)
+/-- A jointly smooth connection path has continuous negative Hölder
+representatives throughout its slab, including both endpoints. -/
+theorem exists_contNegHolderOn_of_contDiffOn_torusLift {α : ℝ} (hα : α < 0) {I : Set ℝ}
     {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
-      (Icc 0 T ×ˢ univ)) :
-    ∃ A : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn (-κ) (Icc 0 T) A ∧
-      ∀ t ∈ Ioc 0 T, IsRepresentedBy (A t) (B t) := by
+      (I ×ˢ univ)) :
+    ∃ A : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn α I A ∧
+      ∀ t ∈ I, IsRepresentedBy (A t) (B t) := by
   let F := roughDeTurckPathSlice B
   let P := torusContinuousTestDual (E := OneFormVal 𝔤)
-  have hF : ContinuousOn F (Icc 0 T) := by
+  have hF : ContinuousOn F I := by
     rw [continuousOn_iff_continuous_domRestrict]
-    let G : C(Icc (0 : ℝ) T × Torus2, OneFormVal 𝔤) :=
+    let G : C(I × Torus2, OneFormVal 𝔤) :=
       ⟨_, continuous_torusLift_slab hB.continuousOn⟩
     apply G.curry.continuous.congr
     intro t
     exact ContinuousMap.ext fun x => (roughDeTurckPathSlice_apply (G.curry t).continuous x).symm
   have hRep (t : ℝ) : IsRepresentedBy (P (F t)) (F t) :=
     isRepresentedBy_torusContinuousTestDual _
-  have hα : -κ < 0 := neg_neg_of_pos hκ
   refine ⟨fun t => P (F t), ⟨fun t _ => torusContinuousTestDual_mem_negHolderSpace hα _, ?_⟩, ?_⟩
   · intro t ht
     exact tendsto_negHolderNorm_sub_of_isRepresentedBy hα (hF t ht).tendsto hRep (hRep t)
   · intro t ht
     have hFc := continuous_of_continuous_comp_torusProj
-      (contDiff_torusLift_slice hB (Ioc_subset_Icc_self ht)).continuous
+      (contDiff_torusLift_slice hB ht).continuous
     have heq : ⇑(F t) = B t := funext (roughDeTurckPathSlice_apply hFc)
     rw [← heq]
     exact hRep t
+
+/-- Curvature and covariant divergence are bounded on a smooth closed
+Yang–Mills slab. -/
+theorem exists_uniform_curvature_covDiv_bounds_of_isYMFlowOn_Icc
+    (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B) :
+    ∃ M N : ℝ, 0 ≤ M ∧ 0 ≤ N ∧ ∀ t ∈ Icc 0 T, ∀ x,
+      twoFormNorm (curvature S (B t) x) ≤ M ∧ ‖covDivCurvature S (B t) x‖ ≤ N := by
+  obtain ⟨hFc, hDc, _⟩ := continuousOn_curvatureJetNorms_of_isYMFlowOn S hT hB
+  obtain ⟨hF, hD, _⟩ := curvatureJet_norm_le_iSup_of_isYMFlowOn S hT hB
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hFc
+  obtain ⟨N, hN⟩ := isCompact_Icc.exists_bound_of_continuousOn hDc
+  have hBndF (t : ℝ) (ht : t ∈ Icc 0 T) (x : Torus2) :
+      ‖curvature S (B t) x 0 1‖ ≤ M :=
+    (hF t ht x).trans ((Real.le_norm_self _).trans (hM t ht))
+  have hBndD (t : ℝ) (ht : t ∈ Icc 0 T) (x : Torus2) (i : Fin 2) :
+      ‖covD S.bracket (B t) i (fun z => curvature S (B t) z 0 1) x‖ ≤ N :=
+    (hD t ht x 0 1 i).trans ((Real.le_norm_self _).trans (hN t ht))
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hBndF 0 ⟨le_rfl, hT.le⟩ 0)
+  have hN₀ : 0 ≤ N := (norm_nonneg _).trans (hBndD 0 ⟨le_rfl, hT.le⟩ 0 0)
+  refine ⟨M, 2 * N, hM₀, by positivity, fun t ht x => ⟨?_, ?_⟩⟩
+  · rw [twoFormNorm_curvature_eq_norm]
+    exact hBndF t ht x
+  · rw [Proofs.norm_covDivCurvature_eq_norm_covariantGradient_curvature01]
+    refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
+    rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
+    have ha := pow_le_pow_left₀ (norm_nonneg _) (hBndD t ht x 0) 2
+    have hb := pow_le_pow_left₀ (norm_nonneg _) (hBndD t ht x 1) 2
+    change ‖covD S.bracket (B t) 0 (fun z => curvature S (B t) z 0 1) x‖ ^ 2 +
+      ‖covD S.bracket (B t) 1 (fun z => curvature S (B t) z 0 1) x‖ ^ 2 ≤ (2 * N) ^ 2
+    nlinarith only [ha, hb, sq_nonneg N]
 
 /-- The curvature-coupled propagation exists and is unique for a smooth
 closed-slab background. The negative trace and weighted curvature bounds
@@ -93,41 +125,19 @@ theorem existsUnique_isCovHeatPropagationCurv_of_isYMFlowOn_Icc
   have hBpos : IsYMFlowOn S (Ioc 0 T) B :=
     ⟨hB.1.mono (prod_mono_left Ioc_subset_Icc_self),
       fun t ht => hB.2 t (interior_mono Ioc_subset_Icc_self ht)⟩
-  obtain ⟨hFc, hDc, _⟩ := continuousOn_curvatureJetNorms_of_isYMFlowOn S hT hB
-  obtain ⟨hF, hD, _⟩ := curvatureJet_norm_le_iSup_of_isYMFlowOn S hT hB
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hFc
-  obtain ⟨N, hN⟩ := isCompact_Icc.exists_bound_of_continuousOn hDc
+  obtain ⟨M, N, _, _, hBounds⟩ := exists_uniform_curvature_covDiv_bounds_of_isYMFlowOn_Icc S hT hB
+  obtain ⟨W, hW, hRep⟩ := exists_contNegHolderOn_of_contDiffOn_torusLift (neg_neg_of_pos hκ) hB.1
   refine existsUnique_isCovHeatPropagationCurv_of_roughEvolution S hκ hκ' hT hBpos
-    (exists_smooth_slab_negative_trace hκ hB.1) ⟨M, ?_⟩ ⟨2 * N, ?_⟩ hu₀
+    ⟨W, hW, fun t ht => hRep t (Ioc_subset_Icc_self ht)⟩ ⟨M, ?_⟩ ⟨N, ?_⟩ hu₀
   · intro t ht x
-    have ht' := Ioc_subset_Icc_self ht
-    rw [twoFormNorm_curvature_eq_norm]
-    calc
-      _ ≤ 1 * ‖curvature S (B t) x 0 1‖ :=
-        mul_le_mul_of_nonneg_right (Real.rpow_le_one ht.1.le (ht.2.trans hT₁)
-          (by positivity)) (norm_nonneg _)
-      _ ≤ _ := by
-        rw [one_mul]
-        exact (hF t ht' x).trans ((Real.le_norm_self _).trans (hM t ht'))
+    have hf : 0 ≤ twoFormNorm (curvature S (B t) x) := Real.sqrt_nonneg _
+    refine (mul_le_mul_of_nonneg_right (Real.rpow_le_one ht.1.le (ht.2.trans hT₁)
+      (by positivity)) hf).trans ?_
+    simpa only [one_mul] using (hBounds t (Ioc_subset_Icc_self ht) x).1
   · intro t ht x
-    have ht' := Ioc_subset_Icc_self ht
-    let D := covariantGradient S.bracket (B t) (fun y => curvature S (B t) y 0 1) x
-    have hDir (i : Fin 2) : ‖D i‖ ≤ N :=
-      (hD t ht' x 0 1 i).trans ((Real.le_norm_self _).trans (hN t ht'))
-    have hN₀ : 0 ≤ N := (norm_nonneg _).trans (hDir 0)
-    have hGrad : ‖D‖ ≤ 2 * N := by
-      refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
-      rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
-      have ha := pow_le_pow_left₀ (norm_nonneg _) (hDir 0) 2
-      have hb := pow_le_pow_left₀ (norm_nonneg _) (hDir 1) 2
-      nlinarith only [ha, hb, sq_nonneg N]
-    rw [Proofs.norm_covDivCurvature_eq_norm_covariantGradient_curvature01]
-    change t ^ ((2 + κ) / 2) * ‖D‖ ≤ 2 * N
-    calc
-      _ ≤ 1 * ‖D‖ :=
-        mul_le_mul_of_nonneg_right (Real.rpow_le_one ht.1.le (ht.2.trans hT₁)
-          (by positivity)) (norm_nonneg _)
-      _ ≤ _ := by simpa only [one_mul] using hGrad
+    refine (mul_le_mul_of_nonneg_right (Real.rpow_le_one ht.1.le (ht.2.trans hT₁)
+      (by positivity)) (norm_nonneg _)).trans ?_
+    simpa only [one_mul] using (hBounds t (Ioc_subset_Icc_self ht) x).2
 
 /-- The order-two norm bound of the datum holds for its unique linear
 propagation on the prescribed slab. -/

@@ -33,7 +33,7 @@ theorem isSmoothYMFlowFrom_unique_on_Ici (S : YMHSetting n 𝔤 V) {A : Torus2 �
     (hB.2.trans hB'.2.symm) t ⟨ht, le_rfl⟩
 
 /-- The equation and smoothness can both be checked on relative time neighborhoods. -/
-private theorem flow_of_local_agreement {S : YMHSetting n 𝔤 V} {I : Set ℝ}
+theorem IsYMFlowOn.of_locally_eqOn {S : YMHSetting n 𝔤 V} {I : Set ℝ}
     {B : ℝ → Torus2 → OneFormVal 𝔤}
     (h : ∀ t ∈ I, ∃ O : Set ℝ, IsOpen O ∧ t ∈ O ∧
       ∃ U, IsYMFlowOn S (I ∩ O) U ∧ Set.EqOn B U (I ∩ O)) : IsYMFlowOn S I B := by
@@ -64,7 +64,7 @@ private theorem extendFlowOnOverlap (S : YMHSetting n 𝔤 V) {a b c : ℝ}
   have agree := isYMFlowOn_Icc_unique S (restrictFlow hU (Set.Icc_subset_Icc_left ha))
     (restrictFlow hV (Set.Icc_subset_Icc_right hbc)) hstart
   let B (t : ℝ) := if t ≤ a then U t else V' t
-  refine ⟨B, flow_of_local_agreement ?_, ite_eq_left ha⟩
+  refine ⟨B, IsYMFlowOn.of_locally_eqOn ?_, ite_eq_left ha⟩
   intro t ht
   by_cases htb : t < b
   · refine ⟨Set.Iio b, isOpen_Iio, htb, U, restrictFlow hU ?_, ?_⟩
@@ -77,7 +77,9 @@ private theorem extendFlowOnOverlap (S : YMHSetting n 𝔤 V) {a b c : ℝ}
     · exact fun _ hs => ⟨le_of_lt hs.2, hs.1.2⟩
     · exact fun _ hs => ite_eq_right (not_le_of_gt hs.2)
 
-private theorem shiftFlow {S : YMHSetting n 𝔤 V} {d : ℝ} {U : ℝ → Torus2 → OneFormVal 𝔤}
+/-- Translate a closed-slab Yang–Mills flow to a new initial time. -/
+theorem IsYMFlowOn.timeShift_Icc {S : YMHSetting n 𝔤 V} {d : ℝ}
+    {U : ℝ → Torus2 → OneFormVal 𝔤}
     (hU : IsYMFlowOn S (Set.Icc 0 d) U) (a : ℝ) :
     IsYMFlowOn S (Set.Icc a (a + d)) (fun t => U (t - a)) := by
   constructor
@@ -122,7 +124,7 @@ private theorem reachFiniteHorizon (S : YMHSetting n 𝔤 V) (A : Torus2 → One
         (restrictFlow hU (Set.Icc_subset_Icc_right hstart.le)) hzero)
       have hmatch : U (r (k + 1)) = W (r (k + 1) - r (k + 1)) := by simp [hWzero]
       obtain ⟨B, hB, hBzero⟩ := extendFlowOnOverlap S (hr _).1 hstart
-        (by linarith : r k + δ ≤ r (k + 1) + δ) hU (shiftFlow hW _) hmatch
+        (by linarith : r k + δ ≤ r (k + 1) + δ) hU (hW.timeShift_Icc _) hmatch
       exact ⟨B, hB, hBzero.trans hzero⟩
   obtain ⟨k, hk⟩ := exists_nat_gt (H / (δ / 2))
   have hreach : H ≤ (k : ℝ) * (δ / 2) := ((div_lt_iff₀ (by positivity)).mp hk).le
@@ -148,7 +150,7 @@ private theorem smoothYMFlowFrom_of_finite_intervals (S : YMHSetting n 𝔤 V)
     have h₂ : IsYMFlowOn S (Set.Icc 0 s) (U T) :=
       restrictFlow (hU T) (Set.Icc_subset_Icc_right hs.2)
     exact isYMFlowOn_Icc_unique S h₁ h₂ ((hzero _).trans (hzero _).symm) s ⟨hs.1, le_rfl⟩
-  refine ⟨B, flow_of_local_agreement ?_, hzero (horizon 0)⟩
+  refine ⟨B, IsYMFlowOn.of_locally_eqOn ?_, hzero (horizon 0)⟩
   intro t _
   let T := horizon t
   refine ⟨Set.Iio T.val, isOpen_Iio, later t, U T, restrictFlow (hU T) ?_, ?_⟩
