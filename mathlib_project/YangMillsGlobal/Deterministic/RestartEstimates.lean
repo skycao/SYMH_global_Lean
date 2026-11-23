@@ -4,27 +4,39 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import YangMillsGlobal.Frozen.Heat.CovLap
 public import YangMillsGlobal.Frozen.Setting.TorusProj
+public import YangMillsGlobal.Heat.CovariantGradientLocalization
+public import YangMillsGlobal.Heat.HigherCovariantKernelGradients
 public import YangMillsGlobal.YMFlow.Defs
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.Order.ProjIcc
 import YangMillsGlobal.Deterministic.HiggsEvolution
+import YangMillsGlobal.Heat.BackwardKernelEquation
+import YangMillsGlobal.Heat.CovariantIntegralCalculus
+import YangMillsGlobal.Heat.CovariantKernelExistence
+import YangMillsGlobal.Heat.CovariantSchauder
+import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.Monotonicity
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Heat.PositiveTimeL1Smoothing
+import YangMillsGlobal.Prelim.CovariantCommutators
 import YangMillsGlobal.YMFlow.FlatHeat.Duhamel
 import YangMillsGlobal.YMFlow.TorusCalculus
 
 /-! # Smoothing of the large Higgs field
 
 Internal helpers for #103 using the large Higgs equation and Bochner identity in
-`Yang-Mills_Global.tex` L6739–6760 and the smoothing estimate in L7032–7045.
+`Yang-Mills_Global.tex` L6739–6760 and the smoothing estimate in L7032–7045, and the first- and
+second-order covariant smoothing of scalar covariant heat solutions behind
+`eq:rlinhiggsdet-estimate` (L6837–6841).
 -/
 
 public section
@@ -372,5 +384,266 @@ theorem higgsDetLarge_rpow_mul_norm_le (S : YMHSetting n 𝔤 V) {r : ℝ} (hr :
     (Real.continuous_rpow_const hrinv.le).continuousOn.mul htime.norm
   have hclosure := closure_Ioo hT₀.ne
   exact le_on_closure hbound (hclosure.symm ▸ hweight) continuousOn_const (hclosure.symm ▸ ht)
+
+/-- Internal (L6837–6841, the `j = 1` part of `eq:rlinhiggsdet-estimate` and of the `N_{h_lin}`
+bound at L6899–6901): a classical solution of the scalar covariant heat equation on `(0, T]`
+gains one covariant derivative from `t/2` to `t`. Represent `v t` through the kernel from time
+`t/2` (`Proofs.integral_covHeatKernel_apply_classical_eq`, `Heat/BackwardKernelEquation`; kernel
+from `existsUnique_isCovHeatKernel_of_liftedEvolution`), then
+`exists_norm_covariantGradient_integral_covHeatKernel_le` (`Heat/CovariantSchauder.lean`); the
+same route as the private step in `IsInitialClassFlow.exists_scalarPropagation_covHolderNorm_lt_top`
+(`InvNorm/GaugeInvNormWitnessExistence.lean`). -/
+theorem exists_norm_covariantGradient_le_of_covHeat :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Ioc 0 T) B → ∀ {v : ℝ → Torus2 → V},
+      IsClassicalSolOn (fun r => covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B r))
+        (Ioc 0 T) v →
+      ∀ t ∈ Ioc 0 T, t ≤ 2 → ∀ x : Torus2,
+        Real.sqrt t *
+            ‖covariantGradient ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B t) (v t) x‖ ≤
+          C * (1 + 2 * ‖((ContinuousLinearMap.coeLM ℝ).comp S.ρStar).toContinuousBilinearMap‖ *
+            Real.sqrt (weightedCurvature01L2Sq S B (t / 2) t)) * ⨆ y : Torus2, ‖v (t / 2) y‖ := by
+  obtain ⟨C, hC, hEstimate⟩ :=
+    exists_norm_covariantGradient_integral_covHeatKernel_le (n := n) (𝔤 := 𝔤) (V := V) (E := V)
+  refine ⟨Real.sqrt 2 * C, mul_pos (Real.sqrt_pos.2 (by norm_num)) hC, ?_⟩
+  intro S T B hB v hv t ht ht₂ x
+  let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+  let s := t / 2
+  have hs : 0 < s := half_pos ht.1
+  have hst : s < t := half_lt_self ht.1
+  have hsT : s ∈ Ioc 0 T := ⟨hs, hst.le.trans ht.2⟩
+  have hSlab : Icc s T ⊆ Ioc 0 T := fun _ hr => ⟨hs.trans_le hr.1, hr.2⟩
+  have hvSlab : IsClassicalSolOn (fun r => covLap act (B r)) (Icc s T) v :=
+    ⟨hv.1.mono (prod_mono_left hSlab), fun r hr => hv.2 r (interior_mono hSlab hr)⟩
+  obtain ⟨p, hp⟩ := (existsUnique_isCovHeatKernel_of_liftedEvolution S
+    (ht.1.trans_le ht.2) hB).1
+  let g : C(Torus2, V) := ⟨v s, continuous_of_continuous_comp_torusProj
+    (contDiff_torusLift_slice hv.1 hsT).continuous⟩
+  have hRep : (fun z : Torus2 => ∫ y, p s y t z (g y)) = v t := by
+    funext z
+    exact Proofs.integral_covHeatKernel_apply_classical_eq act S.inner_rhoStar_left
+      hp le_rfl hs hst ht.2 (hB.1.mono (prod_mono_left hSlab)) hvSlab z
+  have hLag : t - s = s := by dsimp only [s]; ring
+  have hLag₁ : t - s ≤ 1 := by
+    rw [hLag]
+    exact (div_le_iff₀ (by norm_num : (0 : ℝ) < 2)).2 (by simpa using ht₂)
+  have hGrad := hEstimate S act S.ρStar_act S.inner_rhoStar_left hB hp hs hst ht.2 hLag₁ g x
+  have hg : ‖g‖ = ⨆ y : Torus2, ‖v s y‖ := ContinuousMap.norm_eq_iSup_norm g
+  rw [hRep, hLag, hg] at hGrad
+  have hSqrt : Real.sqrt t = Real.sqrt 2 * Real.sqrt s := by
+    rw [← Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2), show 2 * s = t by dsimp only [s]; ring]
+  rw [hSqrt, mul_assoc, mul_comm (Real.sqrt s)]
+  simpa only [mul_assoc] using
+    mul_le_mul_of_nonneg_left ((le_div_iff₀ (Real.sqrt_pos.2 hs)).mp hGrad) (Real.sqrt_nonneg 2)
+
+/-- Joint differentiability on the lift is preserved with a loss of one derivative
+when the covariant derivative acts in the terminal coordinate. -/
+private theorem contDiff_covD_terminal_lift {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P]
+    (act : 𝔤 →ₗ[ℝ] V →ₗ[ℝ] V) {A : Torus2 → OneFormVal 𝔤}
+    {m : ℕ∞ω} {F : P → Torus2 → V}
+    (hA : ContDiff ℝ m (A ∘ torusProj))
+    (hF : ContDiff ℝ (m + 1) (fun q : P × (Fin 2 → ℝ) => F q.1 (torusProj q.2)))
+    (j : Fin 2) :
+    ContDiff ℝ m (fun q : P × (Fin 2 → ℝ) => covD act A j (F q.1) (torusProj q.2)) := by
+  let direction : P × (Fin 2 → ℝ) := (0, Pi.single j 1)
+  let L := ContinuousLinearMap.apply ℝ V direction
+  have hPartial : ContDiff ℝ m
+      (fun q : P × (Fin 2 → ℝ) => torusPartial j (F q.1) (torusProj q.2)) := by
+    have hEq : (fun q : P × (Fin 2 → ℝ) => torusPartial j (F q.1) (torusProj q.2)) =
+        L ∘ fderiv ℝ (fun q : P × (Fin 2 → ℝ) => F q.1 (torusProj q.2)) := by
+      funext q
+      have hJoint := (hF.differentiable (by simp) q).hasFDerivAt
+      have hSlice := hJoint.comp q.2 (hasFDerivAt_prodMk_right (𝕜 := ℝ) q.1 q.2)
+      change HasFDerivAt (F q.1 ∘ torusProj) _ q.2 at hSlice
+      rw [torusPartial_torusProj hSlice.differentiableAt, hSlice.fderiv]
+      rfl
+    rw [hEq]
+    exact L.contDiff.comp (hF.fderiv_right le_rfl)
+  have hAj : ContDiff ℝ m (fun q : P × (Fin 2 → ℝ) => A (torusProj q.2) j) :=
+    ((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).contDiff.comp hA).comp contDiff_snd
+  exact hPartial.add
+    ((act.toContinuousBilinearMap.contDiff.comp hAj).clm_apply (hF.of_le (by simp)))
+
+/-- Joint continuity on the compact pair of tori gives uniform bounds for
+differentiation under the integral in the terminal variable. -/
+private theorem covD_integral_of_continuous_terminal_pair
+    (act : 𝔤 →ₗ[ℝ] V →ₗ[ℝ] V) (A : Torus2 → OneFormVal 𝔤) (hA : Continuous A)
+    (j : Fin 2) {F : Torus2 → Torus2 → V}
+    (hF : Continuous (fun q : Torus2 × Torus2 => F q.1 q.2))
+    (hD : Continuous (fun q : Torus2 × Torus2 => covD act A j (F q.1) q.2))
+    (hDiff : ∀ y, Differentiable ℝ (F y ∘ torusProj)) (x : Torus2) :
+    covD act A j (fun z => ∫ y, F y z) x = ∫ y, covD act A j (F y) x := by
+  have hCompact : IsCompact (univ : Set (Torus2 × Torus2)) := isCompact_univ
+  obtain ⟨C, hC⟩ := hCompact.exists_bound_of_continuousOn hF.continuousOn
+  obtain ⟨D, hD'⟩ := hCompact.exists_bound_of_continuousOn hD.continuousOn
+  refine covD_integral_of_dominated act A hA j F (fun _ => C) (fun _ => D)
+    (integrable_const _) (integrable_const _) ?_ ?_ ?_ (ae_of_all _ hDiff) x
+  · intro z
+    exact (hF.comp (continuous_id.prodMk continuous_const)).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
+  · intro z
+    exact (hD.comp (continuous_id.prodMk continuous_const)).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
+  · exact ae_of_all _ fun y z => ⟨hC (y, z) (mem_univ _), hD' (y, z) (mem_univ _)⟩
+
+/-- Both ordered terminal covariant derivatives pass through a positive-lag kernel integral. -/
+private theorem covariantHessian_integral_covHeatKernel
+    (act : 𝔤 →ₗ[ℝ] V →ₗ[ℝ] V) {s t T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hA : ContDiff ℝ 1 (B t ∘ torusProj))
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}
+    (hp : IsCovHeatKernel act T B p) (hs : 0 < s) (hst : s < t) (ht : t ≤ T)
+    (g : C(Torus2, V)) (x : Torus2) :
+    covariantHessian act (B t) (fun z => ∫ y, p s y t z (g y)) x =
+      ∫ y, covariantHessian act (B t) (fun z => p s y t z (g y)) x := by
+  let X := Fin 2 → ℝ
+  let K (a : X × V) (z : Torus2) := p s (torusProj a.1) t z a.2
+  let F (y z : Torus2) := p s y t z (g y)
+  have hp' : IsFundamentalSolOn (fun r => covLap act (B r)) T p := hp
+  have hK : ContDiff ℝ 2 (fun q : (X × V) × X => K q.1 (torusProj q.2)) := by
+    have hSmooth : ContDiff ℝ 2 (fun q : (X × V) × X =>
+        p s (torusProj q.1.1) t (torusProj q.2)) :=
+      (hp'.1.comp_contDiff
+        (contDiff_const.prodMk ((contDiff_fst.comp contDiff_fst).prodMk
+          (contDiff_const.prodMk contDiff_snd)))
+        (fun _ => ⟨hs, hst, ht⟩)).of_le (by simp)
+    exact hSmooth.clm_apply (contDiff_snd.comp contDiff_fst)
+  have hK₁ (i : Fin 2) : ContDiff ℝ 1 (fun q : (X × V) × X =>
+      covD act (B t) i (K q.1) (torusProj q.2)) :=
+    contDiff_covD_terminal_lift act hA (by simpa only [one_add_one_eq_two] using hK) i
+  let lift (q : X × X) : (X × V) × X := ((q.1, g (torusProj q.1)), q.2)
+  have hlift : Continuous lift :=
+    (continuous_fst.prodMk (g.continuous.comp
+      (torusProj_isOpenQuotientMap.continuous.comp continuous_fst))).prodMk continuous_snd
+  have hquot := torusProj_isOpenQuotientMap.prodMap torusProj_isOpenQuotientMap
+  have hF : Continuous (fun q : Torus2 × Torus2 => F q.1 q.2) :=
+    hquot.continuous_comp_iff.mp (hK.continuous.comp hlift)
+  have hD (i : Fin 2) : Continuous (fun q : Torus2 × Torus2 => covD act (B t) i (F q.1) q.2) :=
+    hquot.continuous_comp_iff.mp ((hK₁ i).continuous.comp hlift)
+  have hH (i j : Fin 2) : Continuous (fun q : Torus2 × Torus2 =>
+      covariantHessian act (B t) (F q.1) q.2 i j) := by
+    have hK₂ := contDiff_covD_terminal_lift act (m := 0)
+      (F := fun a => covD act (B t) i (K a)) (hA.of_le (by simp))
+      (by simpa only [zero_add] using hK₁ i) j
+    exact hquot.continuous_comp_iff.mp (hK₂.continuous.comp hlift)
+  have hSlice (y : Torus2) : ContDiff ℝ 2 (F y ∘ torusProj) := by
+    obtain ⟨η, rfl⟩ := torusProj_surjective y
+    exact hK.comp (contDiff_const.prodMk contDiff_id :
+      ContDiff ℝ 2 (fun z : X => ((η, g (torusProj η)), z)))
+  have hAc := continuous_of_continuous_comp_torusProj hA.continuous
+  have hFirst (i : Fin 2) :
+      covD act (B t) i (fun z => ∫ y, F y z) = fun z => ∫ y, covD act (B t) i (F y) z :=
+    funext (covD_integral_of_continuous_terminal_pair act (B t) hAc i hF (hD i)
+      (fun y => (hSlice y).differentiable (by simp)))
+  have hInt : Integrable (fun y => covariantHessian act (B t) (F y) x) := by
+    apply Continuous.integrable_of_hasCompactSupport _ (.of_compactSpace _)
+    apply (PiLp.continuous_toLp 2 (fun _ : Fin 2 => OneFormVal V)).comp
+    apply continuous_pi
+    intro i
+    apply (PiLp.continuous_toLp 2 (fun _ : Fin 2 => V)).comp
+    exact continuous_pi fun j => (hH i j).comp (continuous_id.prodMk continuous_const)
+  apply PiLp.ext
+  intro i
+  apply PiLp.ext
+  intro j
+  let P : OneFormVal (OneFormVal V) →L[ℝ] V :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => V) j).comp
+      (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => OneFormVal V) i)
+  change covariantHessian act (B t) (fun z => ∫ y, F y z) x i j =
+    P (∫ y, covariantHessian act (B t) (F y) x)
+  rw [← P.integral_comp_comm hInt, Proofs.covariantHessian_apply, hFirst i]
+  exact covD_integral_of_continuous_terminal_pair act (B t) hAc j
+    (F := fun y => covD act (B t) i (F y)) (hD i)
+    (by simpa only [Proofs.covariantHessian_apply] using hH i j)
+    (fun y => (contDiff_covD_comp_torusProj act hA
+      (by simpa only [one_add_one_eq_two] using hSlice y) i).differentiable (by simp)) x
+
+/-- Internal (L6837–6841, the `j = 2` part of `eq:rlinhiggsdet-estimate`: "the heat kernel
+estimate is used to estimate the second derivatives"): the same gain of two covariant
+derivatives, from `exists_norm_covariantHessian_isCovHeatKernel_le_gaussian`
+(`Heat/HigherCovariantKernelGradients.lean`), the Gaussian integral
+`integral_exp_neg_dist_sq_le` (`YMFlow/RoughBackgroundCovariantSmoothing.lean`) and an interchange
+of the two terminal derivatives with the kernel integral (to be proved; only a private one-form
+analogue exists, in `YMFlow/RoughBackgroundCovariantComparison.lean`). The comparison of
+`secondTerminalCurvatureControlSq` with `(1 + 𝓕_{t₀,1})²` is a separate step (report, Q5).
+The interchange is now proved in this file (private `covariantHessian_integral_covHeatKernel`). -/
+theorem exists_norm_covariantHessian_le_of_covHeat :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Ioc 0 T) B → ∀ {v : ℝ → Torus2 → V},
+      IsClassicalSolOn (fun r => covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B r))
+        (Ioc 0 T) v →
+      ∀ t ∈ Ioc 0 T, t ≤ 2 → ∀ x : Torus2,
+        t * ‖covariantHessian ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B t) (v t) x‖ ≤
+          C * (1 + secondTerminalCurvatureControlSq S
+              ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) B (t / 2) t) *
+            ⨆ y : Torus2, ‖v (t / 2) y‖ := by
+  obtain ⟨C, hC, hEstimate⟩ :=
+    Proofs.exists_norm_covariantHessian_isCovHeatKernel_le_gaussian
+      (n := n) (𝔨 := 𝔤) (V := V) (E := V)
+  refine ⟨64 * Real.pi * C, by positivity, ?_⟩
+  intro S T B hB v hv t ht ht₂ x
+  let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+  let s := t / 2
+  let d := t - s
+  have hs : 0 < s := half_pos ht.1
+  have hst : s < t := half_lt_self ht.1
+  have hd : 0 < d := sub_pos.mpr hst
+  have hsT : s ∈ Ioc 0 T := ⟨hs, hst.le.trans ht.2⟩
+  have hSlab : Icc s T ⊆ Ioc 0 T := fun _ hr => ⟨hs.trans_le hr.1, hr.2⟩
+  have hvSlab : IsClassicalSolOn (fun r => covLap act (B r)) (Icc s T) v :=
+    ⟨hv.1.mono (prod_mono_left hSlab), fun r hr => hv.2 r (interior_mono hSlab hr)⟩
+  obtain ⟨p, hp⟩ := (existsUnique_isCovHeatKernel_of_liftedEvolution S
+    (ht.1.trans_le ht.2) hB).1
+  let g : C(Torus2, V) := ⟨v s, continuous_of_continuous_comp_torusProj
+    (contDiff_torusLift_slice hv.1 hsT).continuous⟩
+  have hRep : (fun z : Torus2 => ∫ y, p s y t z (g y)) = v t := by
+    funext z
+    exact Proofs.integral_covHeatKernel_apply_classical_eq act S.inner_rhoStar_left
+      hp le_rfl hs hst ht.2 (hB.1.mono (prod_mono_left hSlab)) hvSlab z
+  have hA : ContDiff ℝ 1 (B t ∘ torusProj) :=
+    contDiff_torusLift_slice (hB.1.of_le (by simp)) ht
+  have hLag : d = s := by dsimp only [d, s]; ring
+  have hLag₁ : t - s ≤ 1 := by
+    change d ≤ 1
+    rw [hLag]
+    exact (div_le_iff₀ (by norm_num : (0 : ℝ) < 2)).2 (by simpa using ht₂)
+  let M := 1 + secondTerminalCurvatureControlSq S act B s t
+  let D := C * M * ‖g‖ / d ^ 2
+  let η (y : Torus2) := Real.exp (-dist x y ^ 2 / (16 * d))
+  have hCurv : 0 ≤ weightedCurvature01L2Sq S B s t :=
+    intervalIntegral.integral_nonneg hst.le fun _ hr =>
+      mul_nonneg (sub_nonneg.mpr hr.1) (sq_nonneg _)
+  have hM : 0 ≤ M := by dsimp only [M, secondTerminalCurvatureControlSq]; positivity
+  have hD : 0 ≤ D := by dsimp only [D]; positivity
+  have hη : Continuous η :=
+    Real.continuous_exp.comp (((continuous_const.dist continuous_id).pow 2).neg.div_const _)
+  let H (y : Torus2) := covariantHessian act (B t) (fun z => p s y t z (g y)) x
+  have hPoint (y : Torus2) : ‖H y‖ ≤ D * η y := by
+    refine (hEstimate S act S.ρStar_act S.inner_rhoStar_left hB hp hs hst ht.2 hLag₁
+      y x (g y)).trans ?_
+    change C * M * ‖g y‖ * η y / d ^ 2 ≤ D * η y
+    rw [show D * η y = C * M * ‖g‖ * η y / d ^ 2 by dsimp only [D]; ring]
+    exact div_le_div_of_nonneg_right
+      (mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left (g.norm_coe_le_norm y) (mul_nonneg hC.le hM))
+        (Real.exp_nonneg _)) (sq_nonneg d)
+  have hNorm : ‖∫ y, H y‖ ≤ D * (32 * Real.pi * d) := calc
+    _ ≤ ∫ y, D * η y :=
+      norm_integral_le_of_norm_le
+        ((hη.const_mul D).integrable_of_hasCompactSupport (.of_compactSpace _))
+        (ae_of_all _ hPoint)
+    _ = D * ∫ y, η y := integral_const_mul _ _
+    _ ≤ _ := mul_le_mul_of_nonneg_left (integral_exp_neg_dist_sq_le hd x) hD
+  have hg : ‖g‖ = ⨆ y : Torus2, ‖v s y‖ := ContinuousMap.norm_eq_iSup_norm g
+  change t * ‖covariantHessian act (B t) (v t) x‖ ≤ 64 * Real.pi * C * M * _
+  rw [← hRep, covariantHessian_integral_covHeatKernel act hA hp hs hst ht.2 g x, ← hg]
+  calc
+    _ ≤ t * (D * (32 * Real.pi * d)) := mul_le_mul_of_nonneg_left hNorm ht.1.le
+    _ = _ := by
+      have htLag : t = 2 * d := by rw [hLag]; dsimp only [s]; ring
+      rw [htLag]
+      dsimp only [D]
+      field_simp [hd.ne']
+      ring
 
 end YangMillsGlobal

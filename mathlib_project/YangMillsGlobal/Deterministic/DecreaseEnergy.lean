@@ -3,25 +3,42 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import YangMillsGlobal.Frozen.CurvNorm.CurvNorm
+public import YangMillsGlobal.Frozen.Gauge.IsSmoothGauge
 public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.Curvature
+public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Frozen.Setting.TorusProj
+public import YangMillsGlobal.Gauge.MatrixGaugeAction
+public import YangMillsGlobal.Heat.CovariantRegularity
+public import YangMillsGlobal.YMFlow.RoughComparison
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+import YangMillsGlobal.Deterministic.HiggsEvolution
+import YangMillsGlobal.Heat.BackwardRegularity
+import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.InvNorm.GaugeInvariance
 import YangMillsGlobal.Prelim.GeometricIdentities
 import YangMillsGlobal.SmoothData.TimeScaleEstimates
 import YangMillsGlobal.YMFlow.CovariantIntegral
+import YangMillsGlobal.YMFlow.FlowCalculus
+import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureEnergy
+import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureGradientBound
 import YangMillsGlobal.YMFlow.TorusCalculus
 
 /-! # Squared curvature energy under a perturbation
 
 Internal helpers for `e:F_BS_expansion` in `Yang-Mills_Global.tex` L7352–7355.
-The pointwise split is `curvature_add_connection` at `(0, 1)`.
+The pointwise split is `curvature_add_connection` at `(0, 1)`. Also the gauge split, curl and
+bracket pairings and the Young step of `le:F_BS_expansion` (L7336–7411), and the quartic and
+Minkowski expansions used by `mid2` and `mid3` (L7436, L7490–7503).
 -/
 
 public section
@@ -616,6 +633,477 @@ theorem iteration_energy_assembly_core {C₁ C₂ : ℝ} (hC₁ : 0 ≤ C₁) (h
     ring
   linarith only [hFt, hDc, hDg, hFs, hMweighted, hY, hPweighted, hZ, hD₄, hB, hDᵣ,
     hP₀weighted, habsorb, htime]
+
+/-- Internal (L7358–7410): the Young-inequality assembly of `le:F_BS_expansion` at a fixed
+`t ∈ (0, 1]`. `X = ‖∇_{B⁺} F_{B⁺}‖_{L²([0,t]×𝕋²)}`, `J` the current norm of L7376;
+`E₁` is the error of the curvature-energy comparison (L7362), `E₂` the smooth-curvature
+pairing (L7382–7383), `E₃` the rough-curvature pairing (L7387), `E₄` the bracket pairing
+(L7400), `E₅` the last term (L7408). The exponents are those of the source with `a = 𝔞`. -/
+theorem mid1_young_core {a κ K : ℝ} (ha : 0 ≤ a) (hκ : 0 ≤ κ) (hκa : κ ≤ a)
+    (h20 : 20 * a + 3 * κ ≤ 1) (hK : 0 ≤ K) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ t X J E₁ E₂ E₃ E₄ E₅ : ℝ, 0 < t → t ≤ 1 → 0 ≤ X → 0 ≤ J →
+      E₁ ≤ K * (t ^ (-10 * a - κ) * X + t ^ (-1 + κ)) →
+      E₂ ≤ K * (t ^ (-(1 / 2) - 21 / 10 * a) * X * J
+        + t ^ (-1 - 32 / 10 * a - κ / 2) * J) →
+      E₃ ≤ K * (t ^ (-1 - 31 / 10 * a - κ / 2) + t ^ (-(1 / 2) - 51 / 10 * a - κ)) * J →
+      E₄ ≤ K * t ^ (-1 - 23 / 10 * a) * J ^ 2 →
+      E₅ ≤ K * t ^ (-1 - 8 * a) * J ^ 2 →
+      E₁ + 2 * E₂ + 2 * E₃ + 2 * E₄ + E₅ ≤
+        X ^ 2 / 10 + C * t ^ (-1 + κ) + C * t ^ (-1 - 10 * a) * J ^ 2 := by
+  let timeCoeff := 5 * K ^ 2 + K + 3
+  let currentCoeff := 32 * K ^ 2 + 3 * K
+  have htimeCoeff : 0 ≤ timeCoeff := by dsimp only [timeCoeff]; positivity
+  have hcurrentCoeff : 0 ≤ currentCoeff := by dsimp only [currentCoeff]; positivity
+  refine ⟨timeCoeff + currentCoeff, add_nonneg htimeCoeff hcurrentCoeff, ?_⟩
+  intro t X J E₁ E₂ E₃ E₄ E₅ ht ht₁ _ _ hE₁ hE₂ hE₃ hE₄ hE₅
+  let b := -1 + κ
+  let d := -1 - 10 * a
+  have hpow {u v : ℝ} (h : u ≤ v) : t ^ v ≤ t ^ u :=
+    Real.rpow_le_rpow_of_exponent_ge ht ht₁ h
+  have hsq (s : ℝ) : (t ^ s) ^ 2 = t ^ (2 * s) := by
+    rw [pow_two, ← Real.rpow_add ht, two_mul]
+  have hyoung (u : ℝ) : u * X ≤ X ^ 2 / 20 + 5 * u ^ 2 := by
+    nlinarith only [sq_nonneg (X - 10 * u)]
+  have hlinear (s : ℝ) (hs : d ≤ 2 * s - b) :
+      2 * K * t ^ s * J ≤ t ^ b + 4 * K ^ 2 * t ^ d * J ^ 2 := by
+    have hproduct : t ^ (b / 2) * t ^ (s - b / 2) = t ^ s := by
+      rw [← Real.rpow_add ht, show b / 2 + (s - b / 2) = s by ring]
+    have htimeSq : (t ^ (b / 2)) ^ 2 = t ^ b := by
+      rw [hsq, show 2 * (b / 2) = b by ring]
+    have hcurrentSq : (t ^ (s - b / 2)) ^ 2 ≤ t ^ d := by
+      rw [hsq]
+      exact hpow (by linarith only [hs])
+    calc
+      _ = t ^ (b / 2) * (2 * K * t ^ (s - b / 2) * J) := by
+        rw [← hproduct]
+        ring
+      _ ≤ (t ^ (b / 2)) ^ 2 + (2 * K * t ^ (s - b / 2) * J) ^ 2 := by
+        nlinarith only [sq_nonneg (t ^ (b / 2) - (2 * K * t ^ (s - b / 2) * J) / 2),
+          sq_nonneg (2 * K * t ^ (s - b / 2) * J)]
+      _ = t ^ b + (4 * K ^ 2 * J ^ 2) * (t ^ (s - b / 2)) ^ 2 := by
+        rw [htimeSq]
+        ring
+      _ ≤ t ^ b + (4 * K ^ 2 * J ^ 2) * t ^ d :=
+        add_le_add (le_refl _) (mul_le_mul_of_nonneg_left hcurrentSq (by positivity))
+      _ = _ := by ring
+  have hfirst : K * t ^ (-10 * a - κ) * X ≤ X ^ 2 / 20 + 5 * K ^ 2 * t ^ b := by
+    have htime : (t ^ (-10 * a - κ)) ^ 2 ≤ t ^ b := by
+      rw [hsq]
+      exact hpow (by dsimp only [b]; linarith only [h20])
+    calc
+      _ ≤ X ^ 2 / 20 + 5 * (K * t ^ (-10 * a - κ)) ^ 2 := hyoung _
+      _ = X ^ 2 / 20 + (5 * K ^ 2) * (t ^ (-10 * a - κ)) ^ 2 := by ring
+      _ ≤ _ := add_le_add (le_refl _) (mul_le_mul_of_nonneg_left htime (by positivity))
+  have hsecond : 2 * K * t ^ (-(1 / 2) - 21 / 10 * a) * X * J ≤
+      X ^ 2 / 20 + 20 * K ^ 2 * t ^ d * J ^ 2 := by
+    have htime : (t ^ (-(1 / 2) - 21 / 10 * a)) ^ 2 ≤ t ^ d := by
+      rw [hsq]
+      exact hpow (by dsimp only [d]; linarith only [hκ, hκa])
+    calc
+      _ = (2 * K * t ^ (-(1 / 2) - 21 / 10 * a) * J) * X := by ring
+      _ ≤ X ^ 2 / 20 + 5 * (2 * K * t ^ (-(1 / 2) - 21 / 10 * a) * J) ^ 2 := hyoung _
+      _ = X ^ 2 / 20 + (20 * K ^ 2 * J ^ 2) * (t ^ (-(1 / 2) - 21 / 10 * a)) ^ 2 := by ring
+      _ ≤ X ^ 2 / 20 + (20 * K ^ 2 * J ^ 2) * t ^ d :=
+        add_le_add (le_refl _) (mul_le_mul_of_nonneg_left htime (by positivity))
+      _ = _ := by ring
+  have hlinear₂ := hlinear (-1 - 32 / 10 * a - κ / 2)
+    (by dsimp only [b, d]; linarith only [ha, hκa])
+  have hlinear₃ := hlinear (-1 - 31 / 10 * a - κ / 2)
+    (by dsimp only [b, d]; linarith only [ha, hκa])
+  have hlinear₄ := hlinear (-(1 / 2) - 51 / 10 * a - κ)
+    (by dsimp only [b, d]; linarith only [ha, h20])
+  have hfourth : 2 * E₄ ≤ 2 * K * t ^ d * J ^ 2 := calc
+    _ ≤ 2 * (K * t ^ (-1 - 23 / 10 * a) * J ^ 2) := by linarith only [hE₄]
+    _ = (2 * K * J ^ 2) * t ^ (-1 - 23 / 10 * a) := by ring
+    _ ≤ (2 * K * J ^ 2) * t ^ d := mul_le_mul_of_nonneg_left
+      (hpow (by dsimp only [d]; linarith only [ha])) (by positivity)
+    _ = _ := by ring
+  have hfifth : E₅ ≤ K * t ^ d * J ^ 2 := calc
+    _ ≤ K * t ^ (-1 - 8 * a) * J ^ 2 := hE₅
+    _ = (K * J ^ 2) * t ^ (-1 - 8 * a) := by ring
+    _ ≤ (K * J ^ 2) * t ^ d := mul_le_mul_of_nonneg_left
+      (hpow (by dsimp only [d]; linarith only [ha])) (by positivity)
+    _ = _ := by ring
+  change E₁ ≤ K * (t ^ (-10 * a - κ) * X + t ^ b) at hE₁
+  change _ ≤ X ^ 2 / 10 + (timeCoeff + currentCoeff) * t ^ b
+    + (timeCoeff + currentCoeff) * t ^ d * J ^ 2
+  calc
+    _ ≤ X ^ 2 / 10 + timeCoeff * t ^ b + currentCoeff * t ^ d * J ^ 2 := by
+      dsimp only [timeCoeff, currentCoeff]
+      linarith only [hE₁, hE₂, hE₃, hfirst, hsecond, hlinear₂, hlinear₃, hlinear₄,
+        hfourth, hfifth]
+    _ ≤ _ := add_le_add
+      (add_le_add (le_refl _) (mul_le_mul_of_nonneg_right
+        (le_add_of_nonneg_right hcurrentCoeff) (Real.rpow_nonneg ht.le _)))
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+        (le_add_of_nonneg_left htimeCoeff) (Real.rpow_nonneg ht.le _)) (sq_nonneg J))
+
+omit [FiniteDimensional ℝ V] in
+/-- Internal (L7436, first display of the proof of `le:iteration_deterministic_bounds_mid2`):
+the pointwise quartic expansion `|h + ρ|⁴ ≤ |h|⁴ + 4|h|²⟨h, ρ⟩ + 8|h|²|ρ|² + 3|ρ|⁴`. -/
+theorem norm_add_pow_four_le (h ρ : V) :
+    ‖h + ρ‖ ^ 4 ≤ ‖h‖ ^ 4 + 4 * ‖h‖ ^ 2 * inner ℝ h ρ + 8 * ‖h‖ ^ 2 * ‖ρ‖ ^ 2
+      + 3 * ‖ρ‖ ^ 4 := by
+  have hinnerSq : (inner ℝ h ρ) ^ 2 ≤ ‖h‖ ^ 2 * ‖ρ‖ ^ 2 := calc
+    _ = |inner ℝ h ρ| ^ 2 := (sq_abs _).symm
+    _ ≤ (‖h‖ * ‖ρ‖) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (abs_real_inner_le_norm h ρ) _
+    _ = _ := mul_pow _ _ _
+  calc
+    _ = (‖h + ρ‖ ^ 2) ^ 2 := by ring
+    _ = (‖h‖ ^ 2 + 2 * inner ℝ h ρ + ‖ρ‖ ^ 2) ^ 2 := by rw [norm_add_sq_real]
+    _ ≤ _ := by nlinarith only [hinnerSq, sq_nonneg (inner ℝ h ρ - ‖ρ‖ ^ 2)]
+
+omit [FiniteDimensional ℝ V] in
+/-- Internal (L7436): the integrated quartic expansion in the form consumed by
+`retention_four_core` (hypothesis `Y⁴ ≤ Xt⁴ + 4P + 4Q + K(1 + Xt²) t^{−(8a+2κ)}`), with
+`ρ = ρ_lin + ρ_rem`, `|ρ| ≤ R` and the torus volume `(2π)²` (`torus_volume_univ`). -/
+theorem integral_norm_add_pow_four_le {h ρl ρr : Torus2 → V} (hh : Continuous h)
+    (hl : Continuous ρl) (hr : Continuous ρr) {R : ℝ} (hR : ∀ x, ‖ρl x + ρr x‖ ≤ R) :
+    (∫ x, ‖h x + (ρl x + ρr x)‖ ^ 4) ≤
+      (∫ x, ‖h x‖ ^ 4) + 4 * (∫ x, ‖h x‖ ^ 2 * inner ℝ (h x) (ρl x))
+        + 4 * (∫ x, ‖h x‖ ^ 2 * inner ℝ (h x) (ρr x))
+        + 8 * R ^ 2 * (2 * Real.pi) * Real.sqrt (∫ x, ‖h x‖ ^ 4)
+        + 3 * R ^ 4 * (2 * Real.pi) ^ 2 := by
+  have hintegrable {f : Torus2 → ℝ} (hf : Continuous f) : Integrable f volume :=
+    hf.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hbase : Integrable (fun x => ‖h x‖ ^ 4) volume := hintegrable (hh.norm.pow 4)
+  have hcross {f : Torus2 → V} (hf : Continuous f) :
+      Integrable (fun x => 4 * (‖h x‖ ^ 2 * inner ℝ (h x) (f x))) volume :=
+    hintegrable (continuous_const.mul ((hh.norm.pow 2).mul (hh.inner hf)))
+  have hquadratic : Integrable (fun x => (8 * R ^ 2) * ‖h x‖ ^ 2) volume :=
+    hintegrable (continuous_const.mul (hh.norm.pow 2))
+  have hremainder : Integrable (fun _ : Torus2 => 3 * R ^ 4) volume := integrable_const _
+  have hl₂ : (∫ x, ‖h x‖ ^ 2) ≤ (2 * Real.pi) * Real.sqrt (∫ x, ‖h x‖ ^ 4) := by
+    have hholder := torus_integral_rpow_rpow_le (hh.norm.pow 2) (fun x => sq_nonneg ‖h x‖)
+      (p := 1) (q := 2) zero_lt_one (by norm_num)
+    simpa only [div_one, Real.rpow_one, Real.rpow_two, Pi.pow_apply, ← pow_mul, Nat.reduceMul,
+      show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← Real.sqrt_eq_rpow,
+      Real.sqrt_sq (by positivity : 0 ≤ 2 * Real.pi)] using hholder
+  calc
+    _ ≤ ∫ x, ‖h x‖ ^ 4 + 4 * (‖h x‖ ^ 2 * inner ℝ (h x) (ρl x))
+          + 4 * (‖h x‖ ^ 2 * inner ℝ (h x) (ρr x)) + (8 * R ^ 2) * ‖h x‖ ^ 2 + 3 * R ^ 4 := by
+      refine integral_mono (hintegrable ((hh.add (hl.add hr)).norm.pow 4))
+        ((((hbase.add (hcross hl)).add (hcross hr)).add hquadratic).add hremainder) ?_
+      intro x
+      have hquartic := norm_add_pow_four_le (h x) (ρl x + ρr x)
+      rw [inner_add_right] at hquartic
+      have hsq := mul_le_mul_of_nonneg_left
+        (pow_le_pow_left₀ (norm_nonneg _) (hR x) 2) (show 0 ≤ 8 * ‖h x‖ ^ 2 by positivity)
+      have hfour := mul_le_mul_of_nonneg_left
+        (pow_le_pow_left₀ (norm_nonneg _) (hR x) 4) (show (0 : ℝ) ≤ 3 by norm_num)
+      dsimp only
+      linarith only [hquartic, hsq, hfour]
+    _ = (∫ x, ‖h x‖ ^ 4) + 4 * (∫ x, ‖h x‖ ^ 2 * inner ℝ (h x) (ρl x))
+        + 4 * (∫ x, ‖h x‖ ^ 2 * inner ℝ (h x) (ρr x))
+        + (8 * R ^ 2) * (∫ x, ‖h x‖ ^ 2) + 3 * R ^ 4 * (2 * Real.pi) ^ 2 := by
+      have hsum₁ := integral_add hbase (hcross hl)
+      have hsum₂ := integral_add (hbase.add (hcross hl)) (hcross hr)
+      have hsum₃ := integral_add ((hbase.add (hcross hl)).add (hcross hr)) hquadratic
+      have hsum₄ := integral_add (((hbase.add (hcross hl)).add (hcross hr)).add hquadratic)
+        hremainder
+      simp only [Pi.add_apply] at hsum₁ hsum₂ hsum₃ hsum₄
+      rw [hsum₄, hsum₃, hsum₂, hsum₁,
+        integral_const_mul, integral_const_mul, integral_const_mul, integral_const,
+        measureReal_def, torus_volume_univ, ENNReal.toReal_ofReal (by positivity), smul_eq_mul]
+      ring
+    _ ≤ _ := by
+      have hweighted := mul_le_mul_of_nonneg_left hl₂ (show 0 ≤ 8 * R ^ 2 by positivity)
+      linarith only [hweighted]
+
+omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- Internal (L7490–7503, first steps of `le:iteration_deterministic_bounds_mid3`): Minkowski on
+the torus in the form consumed by `retention_cube_core` (`H ≤ Xt + R'`), for `1 ≤ p` and
+`|ρ| ≤ R`. -/
+theorem integral_rpow_add_le {p : ℝ} (hp : 1 ≤ p) {h ρ : Torus2 → V} (hh : Continuous h)
+    (hρ : Continuous ρ) {R : ℝ} (hR : ∀ x, ‖ρ x‖ ≤ R) :
+    (∫ x, ‖h x + ρ x‖ ^ p) ^ (1 / p) ≤
+      (∫ x, ‖h x‖ ^ p) ^ (1 / p) + R * ((2 * Real.pi) ^ 2) ^ (1 / p) := by
+  let q := ENNReal.ofReal p
+  have hp₀ : 0 < p := zero_lt_one.trans_le hp
+  have hq₀ : q ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr hp₀
+  have hqtop : q ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hq₁ : 1 ≤ q := by
+    simpa only [q, ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hp
+  have hqReal : q.toReal = p := ENNReal.toReal_ofReal hp₀.le
+  have hnorm {f : Torus2 → V} (hf : Continuous f) :
+      lpNorm f q volume = (∫ x, ‖f x‖ ^ p) ^ (1 / p) := by
+    rw [lpNorm_eq_integral_norm_rpow_toReal hq₀ hqtop hf.aestronglyMeasurable, hqReal, one_div]
+  have hR₀ : 0 ≤ R := (norm_nonneg (ρ 0)).trans (hR 0)
+  have hconst : MemLp (fun _ : Torus2 => R) q volume := memLp_const R
+  have hbound := lpNorm_mono_real hconst hR
+  rw [lpNorm_const' hq₀ hqtop, hqReal, measureReal_def, torus_volume_univ,
+    ENNReal.toReal_ofReal (by positivity), Real.norm_of_nonneg hR₀, ← one_div] at hbound
+  have hhLp : MemLp h q volume := hh.memLp_of_hasCompactSupport (.of_compactSpace _)
+  have hsum : Continuous (h + ρ) := hh.add hρ
+  have htriangle := lpNorm_add_le (g := ρ) hhLp hq₁
+  rw [hnorm hsum, hnorm hh] at htriangle
+  simpa only [Pi.add_apply] using htriangle.trans (add_le_add (le_refl _) hbound)
+
+/-- Internal (L7368): the adjoint action of a group element preserves the inner product on `𝔤`.
+Polarization of `YMHSetting.norm_matrixAdjointOperator_apply` (or `YMHSetting.inner_Ad`). -/
+theorem inner_matrixAdjointOperator (S : YMHSetting n 𝔤 V) (k : S.G) (X Y : 𝔤) :
+    inner ℝ (S.matrixAdjointOperator k X) (S.matrixAdjointOperator k Y) = inner ℝ X Y := by
+  exact S.inner_Ad k.1 k.2 X Y (S.matrixAdjointOperator k X) (S.matrixAdjointOperator k Y)
+    (S.iota_matrixAdjointOperator k X) (S.iota_matrixAdjointOperator k Y)
+
+/-- Internal (L7368–7370): the covariant curl of an adjoint-transformed one-form, taken with the
+gauge-transformed connection, is the adjoint action on the original covariant curl. Two
+applications of `YMHSetting.covD_matrixGaugeActionConn`. -/
+theorem covariantCurl_matrixGaugeActionConn (S : YMHSetting n 𝔤 V) (g : Torus2 → S.G)
+    (hg : IsSmoothGauge S g) (A : Torus2 → OneFormVal 𝔤) {C : Torus2 → OneFormVal 𝔤}
+    (hC : Differentiable ℝ (C ∘ torusProj)) (x : Torus2) :
+    covariantCurl S (S.matrixGaugeActionConn g A)
+        (fun y => WithLp.toLp 2 fun j => S.matrixAdjointOperator (g y) (C y j)) x =
+      S.matrixAdjointOperator (g x) (covariantCurl S A C x) := by
+  have hComp (j : Fin 2) : Differentiable ℝ ((fun y => C y j) ∘ torusProj) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).differentiable.comp hC
+  unfold covariantCurl
+  change covD S.bracket (S.matrixGaugeActionConn g A) 0
+      (fun y => S.matrixAdjointOperator (g y) (C y 1)) x -
+    covD S.bracket (S.matrixGaugeActionConn g A) 1
+      (fun y => S.matrixAdjointOperator (g y) (C y 0)) x = _
+  rw [S.covD_matrixGaugeActionConn g hg A (hComp 1) 0 x,
+    S.covD_matrixGaugeActionConn g hg A (hComp 0) 1 x, map_sub]
+
+/-- Internal (L7366–7373, `e:iteration_deterministic_bounds_mid1_mid1` and `…_mid2`): with the
+rough flow written as `g • (B⁺ + u)` (as in
+`YMHSetting.exists_rough_yangMills_on_admissible_horizon`,
+where `B_g t = g t • (B t + u t)`) and the connection correction written as `Ad_g C`
+(`C = Ad_{g⁻¹} S`), the curvature–curl pairing splits into the smooth-curvature pairing and the
+rough-curvature pairing. Combine `YMHSetting.curvature_matrixGaugeActionConn`,
+`covariantCurl_matrixGaugeActionConn`, `inner_matrixAdjointOperator` and
+`curvature_zero_one_add_covariantCurl`. -/
+theorem inner_curvature_covariantCurl_gauge_split (S : YMHSetting n 𝔤 V) (g : Torus2 → S.G)
+    (hg : IsSmoothGauge S g) {Bp u C : Torus2 → OneFormVal 𝔤}
+    (hBp : ContDiff ℝ 1 (Bp ∘ torusProj)) (hu : ContDiff ℝ 1 (u ∘ torusProj))
+    (hC : ContDiff ℝ 1 (C ∘ torusProj)) (x : Torus2) :
+    inner ℝ (curvature S (S.matrixGaugeActionConn g (Bp + u)) x 0 1)
+        (covariantCurl S (S.matrixGaugeActionConn g (Bp + u))
+          (fun y => WithLp.toLp 2 fun j => S.matrixAdjointOperator (g y) (C y j)) x) =
+      inner ℝ (curvature S Bp x 0 1) (covariantCurl S (Bp + u) C x)
+        + inner ℝ (covariantCurl S Bp u x + S.bracket (u x 0) (u x 1))
+            (covariantCurl S (Bp + u) C x) := by
+  have hComponents {A : Torus2 → OneFormVal 𝔤} (hA : ContDiff ℝ 1 (A ∘ torusProj))
+      (j : Fin 2) : Differentiable ℝ (fun y => A (torusProj y) j) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).differentiable.comp
+      (hA.differentiable (by simp))
+  have hSum : Differentiable ℝ ((Bp + u) ∘ torusProj) :=
+    (hBp.add hu).differentiable (by simp)
+  rw [S.curvature_matrixGaugeActionConn g hg (Bp + u) hSum,
+    covariantCurl_matrixGaugeActionConn S g hg (Bp + u) (hC.differentiable (by simp)),
+    inner_matrixAdjointOperator,
+    curvature_zero_one_add_covariantCurl S (hComponents hBp) (hComponents hu),
+    add_assoc, inner_add_left]
+
+private theorem torus_integral_mul_le_sqrt_mul_sqrt {f g : Torus2 → ℝ}
+    (hf : Continuous f) (hg : Continuous g) (hf₀ : ∀ y, 0 ≤ f y) (hg₀ : ∀ y, 0 ≤ g y) :
+    (∫ y, f y * g y) ≤ Real.sqrt (∫ y, f y ^ 2) * Real.sqrt (∫ y, g y ^ 2) := by
+  have hmem {p : Torus2 → ℝ} (hp : Continuous p) : MemLp p (ENNReal.ofReal 2) volume :=
+    hp.memLp_of_hasCompactSupport (.of_compactSpace _)
+  simpa only [Real.rpow_two, Real.sqrt_eq_rpow] using
+    integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
+      (Filter.Eventually.of_forall hf₀) (Filter.Eventually.of_forall hg₀) (hmem hf) (hmem hg)
+
+open Set in
+/-- Internal (L7378–7384, first bound after `e:iteration_deterministic_bounds_mid1_mid2`):
+the pairing of the smooth curvature with the curl of `C` along `B⁺ + u`, after integration by
+parts (`integral_inner_curvature_covariantCurl_eq`), is bounded by `‖C‖_{L²}` times the smooth
+curvature-gradient loss of `le:DF_bound` (`sqrt_time_mul_curvatureGradient_energy_le_curvNorm`)
+plus `‖F_{B⁺}‖_{L²} ‖u‖_∞ ‖C‖_{L²}`. The `L²` analogue of
+`abs_integral_inner_curvature_covariantCurl_le_smooth_gradient`. -/
+theorem abs_integral_inner_curvature_covariantCurl_add_le_L2 (S : YMHSetting n 𝔤 V) {t : ℝ}
+    (ht : 0 < t) {Bp : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 t) Bp)
+    {u C : Torus2 → OneFormVal 𝔤} (hu : ContDiff ℝ 1 (u ∘ torusProj))
+    (hC : ContDiff ℝ 1 (C ∘ torusProj)) {a : ℝ} (ha : 0 ≤ a) (hSize : ∀ y, ‖u y‖ ≤ a) :
+    let U (r : ℝ) := covariantGradient S.bracket (Bp r) (fun y => curvature S (Bp r) y 0 1)
+    let E (r : ℝ) := ∫ y, ‖U r y‖ ^ 2
+    |∫ y, inner ℝ (curvature S (Bp t) y 0 1) (covariantCurl S (Bp t + u) C y)| ≤
+      Real.sqrt (∫ y, ‖C y‖ ^ 2) *
+        ((1 + 2 * ‖S.bracket.toContinuousBilinearMap‖ *
+            (curvNorm S Bp (fun r => curvature S (Bp r)) 0 t 0).toReal) *
+            Real.sqrt (∫ r in 0..t, E r) / Real.sqrt t
+          + 2 * ‖S.bracket.toContinuousBilinearMap‖ * a *
+            Real.sqrt (∫ y, ‖curvature S (Bp t) y 0 1‖ ^ 2)) := by
+  intro U E
+  let F (y : Torus2) := curvature S (Bp t) y 0 1
+  let D := covDivCurvature S (Bp t)
+  let R (y : Torus2) := S.bracket (u y 0) (C y 1) - S.bracket (u y 1) (C y 0)
+  let K := 2 * ‖S.bracket.toContinuousBilinearMap‖ * a
+  let L := (1 + 2 * ‖S.bracket.toContinuousBilinearMap‖ *
+      (curvNorm S Bp (fun r => curvature S (Bp r)) 0 t 0).toReal) *
+      Real.sqrt (∫ r in 0..t, E r) / Real.sqrt t
+  have hBs : ContDiff ℝ 2 (Bp t ∘ torusProj) :=
+    (contDiff_torusLift_slice hB.1 (right_mem_Icc.mpr ht.le)).of_le (by simp)
+  have hB₁ : ContDiff ℝ 1 (Bp t ∘ torusProj) := hBs.of_le (by simp)
+  have hF : Continuous F := continuous_curvature_zero_one S hB₁
+  have hD : Continuous D := by
+    apply (PiLp.continuous_toLp 2 (fun _ : Fin 2 => 𝔤)).comp
+    exact continuous_pi fun i => (continuous_finsetSum _ fun j _ =>
+      continuous_covD_bracket S hB₁ (contDiff_curvature S (m := 1) hBs j i) j).neg
+  have hCc := continuous_of_continuous_comp_torusProj hC.continuous
+  have huc := continuous_of_continuous_comp_torusProj hu.continuous
+  let proj (j : Fin 2) := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j
+  have hCovC (i j : Fin 2) : Continuous (covD S.bracket (Bp t) j (fun y => C y i)) :=
+    continuous_covD_bracket S hB₁ ((proj i).contDiff.comp hC) j
+  have hCurl : Continuous (covariantCurl S (Bp t) C) := (hCovC 1 0).sub (hCovC 0 1)
+  have hBracket (i j : Fin 2) : Continuous (fun y => S.bracket (u y i) (C y j)) :=
+    (S.bracket.toContinuousBilinearMap.continuous.comp ((proj i).continuous.comp huc)).clm_apply
+      ((proj j).continuous.comp hCc)
+  have hR : Continuous R := (hBracket 0 1).sub (hBracket 1 0)
+  have hSplit (y : Torus2) :
+      covariantCurl S (Bp t + u) C y = covariantCurl S (Bp t) C y + R y := by
+    simp only [covariantCurl, covD, Pi.add_apply, PiLp.add_apply, map_add, LinearMap.add_apply, R]
+    abel
+  have hInt {f : Torus2 → ℝ} (hf : Continuous f) : Integrable f :=
+    hf.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hPairing :
+      (∫ y, inner ℝ (F y) (covariantCurl S (Bp t + u) C y)) =
+        (∫ y, inner ℝ (D y) (C y)) + ∫ y, inner ℝ (F y) (R y) := by
+    calc
+      _ = ∫ y, inner ℝ (F y) (covariantCurl S (Bp t) C y) + inner ℝ (F y) (R y) := by
+        refine integral_congr_ae (.of_forall fun y => ?_)
+        dsimp only
+        rw [hSplit, inner_add_right]
+      _ = _ := by
+        rw [integral_add (hInt (hF.inner hCurl)) (hInt (hF.inner hR))]
+        rw [integral_inner_curvature_covariantCurl_eq S hBs hC]
+  have hSpatial : |∫ y, inner ℝ (D y) (C y)| ≤
+      Real.sqrt (E t) * Real.sqrt (∫ y, ‖C y‖ ^ 2) := calc
+    _ ≤ ∫ y, |inner ℝ (D y) (C y)| := abs_integral_le_integral_abs
+    _ ≤ ∫ y, ‖D y‖ * ‖C y‖ := integral_mono (hInt (hD.inner hCc).abs)
+      (hInt (hD.norm.mul hCc.norm)) (fun y => abs_real_inner_le_norm _ _)
+    _ ≤ Real.sqrt (∫ y, ‖D y‖ ^ 2) * Real.sqrt (∫ y, ‖C y‖ ^ 2) :=
+      torus_integral_mul_le_sqrt_mul_sqrt hD.norm hCc.norm
+        (fun _ => norm_nonneg _) (fun _ => norm_nonneg _)
+    _ = _ := by
+      simp only [D, E, U, Proofs.norm_covDivCurvature_eq_norm_covariantGradient_curvature01]
+  have hRbound (y : Torus2) : ‖R y‖ ≤ K * ‖C y‖ := by
+    have hOp (i j : Fin 2) :
+        ‖S.bracket (u y i) (C y j)‖ ≤ ‖S.bracket.toContinuousBilinearMap‖ * a * ‖C y‖ :=
+      (S.bracket.toContinuousBilinearMap.le_opNorm₂ _ _).trans (by
+        gcongr
+        · exact (PiLp.norm_apply_le (u y) i).trans (hSize y)
+        · exact PiLp.norm_apply_le (C y) j)
+    calc
+      _ ≤ ‖S.bracket (u y 0) (C y 1)‖ + ‖S.bracket (u y 1) (C y 0)‖ := norm_sub_le _ _
+      _ ≤ _ := by dsimp only [K]; linarith only [hOp 0 1, hOp 1 0]
+  have hError : |∫ y, inner ℝ (F y) (R y)| ≤
+      K * (Real.sqrt (∫ y, ‖F y‖ ^ 2) * Real.sqrt (∫ y, ‖C y‖ ^ 2)) := calc
+    _ ≤ ∫ y, |inner ℝ (F y) (R y)| := abs_integral_le_integral_abs
+    _ ≤ ∫ y, K * (‖F y‖ * ‖C y‖) := by
+      refine integral_mono (hInt (hF.inner hR).abs) (hInt ((hF.norm.mul hCc.norm).const_mul _))
+        (fun y => (abs_real_inner_le_norm _ _).trans ?_)
+      rw [mul_left_comm K]
+      exact mul_le_mul_of_nonneg_left (hRbound y) (norm_nonneg _)
+    _ = K * (∫ y, ‖F y‖ * ‖C y‖) := integral_const_mul _ _
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (torus_integral_mul_le_sqrt_mul_sqrt hF.norm hCc.norm
+        (fun _ => norm_nonneg _) (fun _ => norm_nonneg _)) (by dsimp only [K]; positivity)
+  have hGrad := sqrt_time_mul_curvatureGradient_energy_le_curvNorm S ht hB
+  change Real.sqrt (t * E t) ≤ _ at hGrad
+  rw [Real.sqrt_mul ht.le] at hGrad
+  have hTime : Real.sqrt (E t) ≤ L :=
+    (le_div_iff₀ (Real.sqrt_pos.2 ht)).2 ((mul_comm _ _).le.trans hGrad)
+  change |∫ y, inner ℝ (F y) (covariantCurl S (Bp t + u) C y)| ≤
+    Real.sqrt (∫ y, ‖C y‖ ^ 2) * (L + K * Real.sqrt (∫ y, ‖F y‖ ^ 2))
+  rw [hPairing]
+  calc
+    _ ≤ _ := (abs_add_le _ _).trans (add_le_add hSpatial hError)
+    _ ≤ L * Real.sqrt (∫ y, ‖C y‖ ^ 2) +
+        K * (Real.sqrt (∫ y, ‖F y‖ ^ 2) * Real.sqrt (∫ y, ‖C y‖ ^ 2)) :=
+      add_le_add (mul_le_mul_of_nonneg_right hTime (Real.sqrt_nonneg _)) le_rfl
+    _ = _ := by ring
+
+/-- Internal (L7391–7401): the bracket pairing in the third term of `e:F_BS_expansion` is
+bounded by the supremum of the curvature times `‖C‖²_{L²}`. -/
+theorem abs_integral_inner_curvature_bracket_le (S : YMHSetting n 𝔤 V)
+    {A C : Torus2 → OneFormVal 𝔤} (hA : ContDiff ℝ 1 (A ∘ torusProj))
+    (hC : Continuous C) {M : ℝ} (hM : ∀ y, ‖curvature S A y 0 1‖ ≤ M) :
+    |∫ y, inner ℝ (curvature S A y 0 1) (S.bracket (C y 0) (C y 1))| ≤
+      ‖S.bracket.toContinuousBilinearMap‖ * M * ∫ y, ‖C y‖ ^ 2 := by
+  let β := ‖S.bracket.toContinuousBilinearMap‖
+  let Q (y : Torus2) := S.bracket (C y 0) (C y 1)
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  have hComp (i : Fin 2) : Continuous (fun y => C y i) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i).continuous.comp hC
+  have hQ : Continuous Q :=
+    (S.bracket.toContinuousBilinearMap.continuous.comp (hComp 0)).clm_apply (hComp 1)
+  have hInner : Continuous (fun y => inner ℝ (curvature S A y 0 1) (Q y)) :=
+    (continuous_curvature_zero_one S hA).inner hQ
+  have hBound (y : Torus2) : ‖Q y‖ ≤ β * ‖C y‖ * ‖C y‖ :=
+    (S.bracket.toContinuousBilinearMap.le_opNorm₂ _ _).trans (by
+      gcongr
+      · exact PiLp.norm_apply_le (C y) 0
+      · exact PiLp.norm_apply_le (C y) 1)
+  calc
+    _ ≤ ∫ y, |inner ℝ (curvature S A y 0 1) (Q y)| := abs_integral_le_integral_abs
+    _ ≤ ∫ y, (β * M) * ‖C y‖ ^ 2 := by
+      exact integral_mono (hInner.abs.integrable_of_hasCompactSupport (.of_compactSpace _))
+        (((hC.norm.pow 2).const_mul (β * M)).integrable_of_hasCompactSupport (.of_compactSpace _))
+        (fun y => calc
+          _ ≤ ‖curvature S A y 0 1‖ * ‖Q y‖ := abs_real_inner_le_norm _ _
+          _ ≤ M * (β * ‖C y‖ * ‖C y‖) :=
+            mul_le_mul (hM y) (hBound y) (norm_nonneg _) hM₀
+          _ = (β * M) * ‖C y‖ ^ 2 := by ring)
+    _ = _ := integral_const_mul _ _
+
+/-- Internal (L7404–7409): the last term of `e:F_BS_expansion` is bounded by the covariant
+gradient energy of `C` and `‖C‖²_∞ ‖C‖²_{L²}`. -/
+theorem integral_norm_covariantCurl_add_bracket_sq_le (S : YMHSetting n 𝔤 V)
+    {A C : Torus2 → OneFormVal 𝔤} (hA : ContDiff ℝ 1 (A ∘ torusProj))
+    (hC : ContDiff ℝ 1 (C ∘ torusProj)) {M : ℝ} (hM : ∀ y, ‖C y‖ ≤ M) :
+    (∫ y, ‖covariantCurl S A C y + S.bracket (C y 0) (C y 1)‖ ^ 2) ≤
+      4 * (∫ y, ∑ i : Fin 2, ∑ j : Fin 2, ‖covD S.bracket A j (fun z => C z i) y‖ ^ 2)
+        + 2 * ‖S.bracket.toContinuousBilinearMap‖ ^ 2 * M ^ 2 * ∫ y, ‖C y‖ ^ 2 := by
+  let P := covariantCurl S A C
+  let Q (y : Torus2) := S.bracket (C y 0) (C y 1)
+  let D (i j : Fin 2) := covD S.bracket A j (fun z => C z i)
+  let G (y : Torus2) := ∑ i : Fin 2, ∑ j : Fin 2, ‖D i j y‖ ^ 2
+  let β := ‖S.bracket.toContinuousBilinearMap‖
+  let proj (i : Fin 2) := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i
+  have hCc := continuous_of_continuous_comp_torusProj hC.continuous
+  have hD (i j : Fin 2) : Continuous (D i j) :=
+    continuous_covD_bracket S hA ((proj i).contDiff.comp hC) j
+  have hP : Continuous P := (hD 1 0).sub (hD 0 1)
+  have hQ : Continuous Q :=
+    (S.bracket.toContinuousBilinearMap.continuous.comp ((proj 0).continuous.comp hCc)).clm_apply
+      ((proj 1).continuous.comp hCc)
+  have hG : Continuous G :=
+    continuous_finsetSum _ fun i _ => continuous_finsetSum _ fun j _ => (hD i j).norm.pow 2
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  have hSq (X Y : 𝔤) : (‖X‖ + ‖Y‖) ^ 2 ≤ 2 * (‖X‖ ^ 2 + ‖Y‖ ^ 2) := by
+    nlinarith only [sq_nonneg (‖X‖ - ‖Y‖)]
+  have hCurlSq (y : Torus2) : ‖P y‖ ^ 2 ≤ 2 * G y := calc
+    _ ≤ (‖D 1 0 y‖ + ‖D 0 1 y‖) ^ 2 :=
+      pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le (D 1 0 y) (D 0 1 y)) 2
+    _ ≤ 2 * (‖D 1 0 y‖ ^ 2 + ‖D 0 1 y‖ ^ 2) := hSq _ _
+    _ ≤ _ := by
+      simp only [G, Fin.sum_univ_two]
+      linarith only [sq_nonneg ‖D 0 0 y‖, sq_nonneg ‖D 1 1 y‖]
+  have hBracketSq (y : Torus2) : ‖Q y‖ ^ 2 ≤ β ^ 2 * M ^ 2 * ‖C y‖ ^ 2 := by
+    have hOp : ‖Q y‖ ≤ β * M * ‖C y‖ :=
+      (S.bracket.toContinuousBilinearMap.le_opNorm₂ _ _).trans (by
+        gcongr
+        · exact (PiLp.norm_apply_le (C y) 0).trans (hM y)
+        · exact PiLp.norm_apply_le (C y) 1)
+    calc
+      _ ≤ (β * M * ‖C y‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hOp 2
+      _ = _ := by simp only [mul_pow]
+  have hPoint (y : Torus2) : ‖P y + Q y‖ ^ 2 ≤
+      4 * G y + 2 * β ^ 2 * M ^ 2 * ‖C y‖ ^ 2 := calc
+    _ ≤ (‖P y‖ + ‖Q y‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le _ _) 2
+    _ ≤ 2 * (‖P y‖ ^ 2 + ‖Q y‖ ^ 2) := hSq _ _
+    _ ≤ _ := by linarith only [hCurlSq y, hBracketSq y]
+  have hInt {f : Torus2 → ℝ} (hf : Continuous f) : Integrable f :=
+    hf.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hGradInt := hInt (hG.const_mul 4)
+  have hBracketInt : Integrable (fun y => 2 * β ^ 2 * M ^ 2 * ‖C y‖ ^ 2) :=
+    hInt ((hCc.norm.pow 2).const_mul (2 * β ^ 2 * M ^ 2))
+  calc
+    _ ≤ ∫ y, 4 * G y + 2 * β ^ 2 * M ^ 2 * ‖C y‖ ^ 2 :=
+      integral_mono (hInt ((hP.add hQ).norm.pow 2)) (hGradInt.add hBracketInt) hPoint
+    _ = _ := by
+      rw [integral_add hGradInt hBracketInt, integral_const_mul, integral_const_mul]
 
 end YangMillsGlobal
 
