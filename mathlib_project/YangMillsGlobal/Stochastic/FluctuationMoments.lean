@@ -1,13 +1,18 @@
 module
 
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
+public import YangMillsGlobal.Heat.RoughPropagation
 public import YangMillsGlobal.Stochastic.FluctuationGradientBounds
 public import YangMillsGlobal.Stochastic.ShiftedLinearField
 
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
+import Mathlib.Topology.ContinuousMap.Compact
+import YangMillsGlobal.Heat.CurvaturePropagationKernelPairing
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Stochastic.ShiftedFieldKernels
+import YangMillsGlobal.Stochastic.SlabFieldChaos
 import YangMillsGlobal.Stochastic.SlabFieldSecondChaos
 import YangMillsGlobal.YMFlow.CovariantIntegral
 import YangMillsGlobal.YMFlow.Gauge.ChartSmoothBootstrap
@@ -762,5 +767,131 @@ theorem exists_eLpNorm_wick_integral_sq_norm_curlDiv_shiftField_le :
   simpa only [hβeval, real_inner_self_eq_norm_sq, A, J, H, mul_assoc, div_eq_mul_inv] using hMoment
 
 end FluctuationMoments
+
+section ShiftedFieldSemigroup
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
+  [IsProbabilityMeasure P]
+
+/-- Internal (L11597–11604 and L14155, Q1, Q4; the field `e^{(t−σ)Δ^F} Ψ_B(σ)` has a version
+continuous in `x`). As
+`IsCylindricalWiener.exists_stronglyMeasurable_isCovHeatKernelCurv_shiftField`, with
+`IsCylindricalWiener.exists_continuous_slabField` and
+`exists_lipschitz_isCovHeatKernelCurv_shift_target`. -/
+theorem IsCylindricalWiener.exists_continuous_isCovHeatKernelCurv_shiftField
+    (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    (hW : IsCylindricalWiener 𝓕 P W) {a : ℝ} (ha : 0 ≤ a)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q) {σ : ℝ≥0} {t : ℝ}
+    (haσ : a < (σ : ℝ)) (hσt : (σ : ℝ) < t) (ht : t ≤ a + 2) :
+    ∃ U : Torus2 × Ω → OneFormVal 𝔤, StronglyMeasurable U ∧
+      (∀ ω, Continuous fun x => U (x, ω)) ∧ ∀ x, ∀ᵐ ω ∂P,
+        Tendsto (fun r => noisePathIntegral (W ω) (fun s y => q (s - a) y (t - a) x) r σ)
+          (𝓝[>] a) (𝓝 (U (x, ω))) := by
+  obtain ⟨C, -, hC⟩ := exists_norm_isCovHeatKernelCurv_shift_le S hB hq hσt ht
+  obtain ⟨D, -, hD⟩ := exists_lipschitz_isCovHeatKernelCurv_shift_target S hB hq hσt ht
+  exact hW.exists_continuous_slabField ha haσ
+    (kernelSmoothOnTailsFrom_isCovHeatKernelCurv_shift S hq hσt ht) hC hD
+
+/-- Internal (L11643–11647, L12433–12434; Q1, Q4, W5: the random semigroup identity at a
+positive lag on the same Wiener process). For `a < σ < m < t ≤ a + 2`, let `U` be any version of
+the field `e^{(m−σ)Δ^F} Ψ_B(σ)` (kernel `q(· − a, ·; m − a, z)`, noise on `(a, σ]`) and `V` the
+a.s. field `e^{(t−σ)Δ^F} Ψ_B(σ)` at `x`. Then a.s. `∫_z q(m − a, z; t − a, x) U(z, ω) dz = V(ω)`
+(integrable). Route: `IsCylindricalWiener.ae_integral_clm_slabField_eq` with `G = q(m − a, ·;
+t − a, x)` (continuous, `hq.1`), `J` the direct kernel at `t`, `hJ` from
+`isCovHeatKernelCurv_shift_eq_integral_comp` (`(a, σ] ⊆ (a, m)`), and the W5-B kernel lemmas at
+terminal `m` and `t`. -/
+theorem IsCylindricalWiener.ae_integral_isCovHeatKernelCurv_shiftField_eq
+    (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    (hW : IsCylindricalWiener 𝓕 P W) {a : ℝ} (ha : 0 ≤ a)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q) {σ : ℝ≥0} {m t : ℝ}
+    (haσ : a < (σ : ℝ)) (hσm : (σ : ℝ) < m) (hmt : m < t) (ht : t ≤ a + 2)
+    {U : Torus2 × Ω → OneFormVal 𝔤}
+    (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hlim : ∀ z, ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) (fun s y => q (s - a) y (m - a) z) r σ)
+        (𝓝[>] a) (𝓝 (U (z, ω))))
+    (x : Torus2) {V : Ω → OneFormVal 𝔤}
+    (hV : ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) (fun s y => q (s - a) y (t - a) x) r σ)
+        (𝓝[>] a) (𝓝 (V ω))) :
+    ∀ᵐ ω ∂P, Integrable (fun z => q (m - a) z (t - a) x (U (z, ω))) ∧
+      ∫ z, q (m - a) z (t - a) x (U (z, ω)) = V ω := by
+  have hm := hmt.le.trans ht
+  have hσt := hσm.trans hmt
+  have hG : Continuous fun z => q (m - a) z (t - a) x := by
+    let r : Ioo (0 : ℝ) (t - a) :=
+      ⟨m - a, sub_pos.mpr (haσ.trans hσm), sub_lt_sub_right hmt a⟩
+    have hc := continuous_fundamentalSol_terminal_slice hq (show t - a ≤ 2 by linarith)
+    exact hc.comp (continuous_const.prodMk (continuous_id.prodMk continuous_const) :
+      Continuous (fun z : Torus2 => (r, z, x)))
+  obtain ⟨C, -, hC⟩ := exists_norm_isCovHeatKernelCurv_shift_le S hB hq hσm hm
+  exact hW.ae_integral_clm_slabField_eq ha haσ
+    (kernelSmoothOnTailsFrom_isCovHeatKernelCurv_shift S hq hσm hm) hC
+    (continuous_isCovHeatKernelCurv_shift_target S hq hσm hm) hU hlim hG
+    (kernelSmoothOnTailsFrom_isCovHeatKernelCurv_shift S hq hσt ht x)
+    (fun s hs y =>
+      isCovHeatKernelCurv_shift_eq_integral_comp S hB hq hmt ht s ⟨hs.1, hs.2.trans_lt hσm⟩ y x)
+    hV
+
+/-- Internal (L6229–6243 with L11643–11647 and L14155; Q4, W5: the frozen propagator applied to
+the positive-lag slab-start field on the same Wiener process is the field). For
+`a < σ < m < t ≤ a + 2`, let `U` be a version of the field at terminal `m`, continuous in `z` for
+every `ω`, and `v ω` the frozen propagation along `B(m + ·)` of the datum represented by
+`U(·, ω)`. Then a.s. `v ω (t − m, x) = V(ω)`, the field at terminal `t`. Route:
+`IsCovHeatPropagationCurv.apply_eq_pairKernel_shift` (start `m`),
+`pairKernel_eq_integral_of_isRepresentedBy` with `isRepresentedBy_torusContinuousTestDual`, then
+`IsCylindricalWiener.ae_integral_isCovHeatKernelCurv_shiftField_eq`. The hypothesis `hv` is
+satisfiable for `κ < 1/2` by `existsUnique_isCovHeatPropagationCurv` and
+`torusContinuousTestDual_mem_negHolderSpace`, and a continuous `U` exists by
+`IsCylindricalWiener.exists_continuous_isCovHeatKernelCurv_shiftField`. -/
+theorem IsCylindricalWiener.ae_isCovHeatPropagationCurv_shiftField_eq
+    (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    (hW : IsCylindricalWiener 𝓕 P W) {a : ℝ} (ha : 0 ≤ a)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q) {κ : ℝ} (hκ : 0 < κ)
+    (hκ₂ : κ ≤ 2) {σ : ℝ≥0} {m t : ℝ}
+    (haσ : a < (σ : ℝ)) (hσm : (σ : ℝ) < m) (hmt : m < t) (ht : t ≤ a + 2)
+    {U : Torus2 × Ω → OneFormVal 𝔤}
+    (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hUc : ∀ ω, Continuous fun z => U (z, ω))
+    (hlim : ∀ z, ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) (fun s y => q (s - a) y (m - a) z) r σ)
+        (𝓝[>] a) (𝓝 (U (z, ω))))
+    {v : Ω → ℝ → Torus2 → OneFormVal 𝔤}
+    (hv : ∀ᵐ ω ∂P, IsCovHeatPropagationCurv S S.bracket κ (a + 2 - m) (fun τ => B (m + τ))
+      (torusContinuousTestDual ⟨fun z => U (z, ω), hUc ω⟩) (v ω))
+    (x : Torus2) {V : Ω → OneFormVal 𝔤}
+    (hV : ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) (fun s y => q (s - a) y (t - a) x) r σ)
+        (𝓝[>] a) (𝓝 (V ω))) :
+    ∀ᵐ ω ∂P, v ω (t - m) x = V ω := by
+  have ham := haσ.trans hσm
+  have hK : ContDiff ℝ (⊤ : ℕ∞) ((fun z => q (m - a) z (t - a) x) ∘ torusProj) := by
+    obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+    rw [← contDiffOn_univ]
+    exact hq.1.comp (contDiff_const.prodMk (contDiff_id.prodMk
+      (contDiff_const.prodMk contDiff_const))).contDiffOn
+      (fun _ _ => ⟨sub_pos.mpr ham, sub_lt_sub_right hmt a, by linarith⟩)
+  filter_upwards [hv,
+    hW.ae_integral_isCovHeatKernelCurv_shiftField_eq S ha hB hq haσ hσm hmt ht hU hlim x hV]
+    with ω hvω hIntegral
+  let u : C(Torus2, OneFormVal 𝔤) := ⟨fun z => U (z, ω), hUc ω⟩
+  calc
+    v ω (t - m) x = pairKernel (torusContinuousTestDual u) (fun z => q (m - a) z (t - a) x) :=
+      hvω.apply_eq_pairKernel_shift S hB hq hκ hκ₂ ham hmt ht x
+    _ = ∫ z, q (m - a) z (t - a) x (u z) :=
+      pairKernel_eq_integral_of_isRepresentedBy (isRepresentedBy_torusContinuousTestDual u)
+        u.continuous hK
+    _ = V ω := hIntegral.2
+
+end ShiftedFieldSemigroup
 
 end YangMillsGlobal

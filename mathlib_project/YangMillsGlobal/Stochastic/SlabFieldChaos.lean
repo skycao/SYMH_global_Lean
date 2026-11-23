@@ -8,7 +8,9 @@ import Mathlib.MeasureTheory.Function.SimpleFuncDense
 import Mathlib.Topology.LocalAtTarget
 import YangMillsGlobal.Stochastic.CylindricalKernelGaussianBounds
 import YangMillsGlobal.Stochastic.CylindricalKernelMeasurability
+import YangMillsGlobal.Stochastic.CylindricalKernelMovingTerminalTorus
 import YangMillsGlobal.Stochastic.CylindricalTimeIntegralVersion
+import YangMillsGlobal.Stochastic.DerivativeDuhamelClosedRows
 import YangMillsGlobal.Stochastic.ShiftedLinearField
 import YangMillsGlobal.YMFlow.TorusCalculus
 
@@ -618,5 +620,222 @@ theorem IsCylindricalWiener.eLpNorm_integral_inner_slabField_le
   · rwa [eLpNorm_congr_ae hEq, hSqrt]
 
 end SlabFieldChaos
+
+section SlabFieldSemigroup
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+  {Ω : Type*} [mΩ : MeasurableSpace Ω]
+  {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W : Ω → ℝ → TestDual Y}
+  [IsProbabilityMeasure P]
+
+/-- Internal (L11643–11647 and L12433–12434, the semigroup acting on a slab field on the same
+Wiener process; stochastic Fubini against an operator weight). Let `U` be any version of the
+slab field of `K_z` (W5), `G : 𝕋² → End(Y)` continuous, and `J` a kernel smooth on the tails of
+`(a, σ]` with `J(s, y) = ∫_z G(z) K_z(s, y) dz` there. If `V` is the a.s. pathwise field of `J`,
+then a.s. `z ↦ G(z) U(z, ω)` is integrable and `∫_z G(z) U(z, ω) dz = V(ω)`. Route: coordinatewise,
+`⟨e_i, ∫_z G U⟩ = ∫_z ⟨G(z)^* e_i, U(z, ω)⟩`;
+`IsCylindricalWiener.exists_cylindricalIntegration_ae_eq_integral_inner_slabField` with the
+continuous test `G(·)^* e_i` gives `I(h_i)`, and `h_i = row_i(J)` a.e. on the slab by `hJ`
+(`ContinuousLinearMap.adjoint` of the Bochner integral). On the other side
+`IsCylindricalWiener.ae_eq_vectorIntegralFrom_of_pathwise_tendsto` for `J` (rows in `L²`: `‖J‖`
+is bounded by `sup ‖G‖ · C · vol 𝕋²` through `hJ`) gives `⟨e_i, V⟩ = I(row_i J)` a.s.
+The proof uses `ae_integral_inner_slabField_of_rows` to identify the test as a Bochner integral
+in the closed cylindrical step space and then compares its representative to the row of `J`. -/
+theorem IsCylindricalWiener.ae_integral_clm_slabField_eq
+    (hW : IsCylindricalWiener 𝓕 P W) {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ}
+    {σ : ℝ≥0} (ha : 0 ≤ a) (haσ : a < (σ : ℝ))
+    (hSmooth : ∀ z, KernelSmoothOnTailsFrom (K z) a σ) {C : ℝ}
+    (hC : ∀ z, ∀ s ∈ Ioc a (σ : ℝ), ∀ y, ‖K z s y‖ ≤ C)
+    (hcont : ∀ s ∈ Ioc a (σ : ℝ), ∀ y, Continuous fun z => K z s y)
+    {U : Torus2 × Ω → Y} (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hlim : ∀ z, ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) (K z) r σ) (𝓝[>] a) (𝓝 (U (z, ω))))
+    {G : Torus2 → Y →L[ℝ] Y} (hG : Continuous G) {J : ℝ → Torus2 → Y →L[ℝ] Y}
+    (hJs : KernelSmoothOnTailsFrom J a σ)
+    (hJ : ∀ s ∈ Ioc a (σ : ℝ), ∀ y, J s y = ∫ z, (G z).comp (K z s y))
+    {V : Ω → Y}
+    (hV : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) J r σ) (𝓝[>] a) (𝓝 (V ω))) :
+    ∀ᵐ ω ∂P, Integrable (fun z => G z (U (z, ω))) ∧ ∫ z, G z (U (z, ω)) = V ω := by
+  let Z := ℝ × Torus2
+  let D : Set Z := Prod.fst ⁻¹' Ioc a (σ : ℝ)
+  let μ : Measure Z := volume
+  let η : Measure Torus2 := volume
+  let e := stdOrthonormalBasis ℝ Y
+  obtain ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn hG.continuousOn
+  let B := max M 0
+  have hB₀ : 0 ≤ B := le_max_right _ _
+  have hB (z : Torus2) : ‖G z‖ ≤ B := (hM z (mem_univ _)).trans (le_max_left _ _)
+  have hInt (s : ℝ) (hs : s ∈ Ioc a (σ : ℝ)) (y : Torus2) :
+      Integrable (fun z => (G z).comp (K z s y)) :=
+    (hG.clm_comp (hcont s hs y)).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hJbd (s : ℝ) (hs : s ∈ Ioc a (σ : ℝ)) (y : Torus2) :
+      ‖J s y‖ ≤ (B * max C 0) * η.real univ := by
+    rw [hJ s hs y]
+    apply norm_integral_le_of_norm_le_const
+    exact ae_of_all _ fun z => ((G z).opNorm_comp_le _).trans
+      (mul_le_mul (hB z) ((hC z s hs y).trans (le_max_left _ _)) (norm_nonneg _) hB₀)
+  let hF (z : Torus2) (i : Fin (Module.finrank ℝ Y)) :=
+    memLp_cylindricalKernelRowOn_of_norm_le (hSmooth z) (hC z) i
+  let F (z : Torus2) (i : Fin (Module.finrank ℝ Y)) :=
+    cylindricalKernelInputFrom ha haσ (hSmooth z) (hF z i)
+  let hRow (i : Fin (Module.finrank ℝ Y)) := memLp_cylindricalKernelRowOn_of_norm_le hJs hJbd i
+  let Row (i : Fin (Module.finrank ℝ Y)) := cylindricalKernelInputFrom ha haσ hJs (hRow i)
+  have hFc (i : Fin (Module.finrank ℝ Y)) : Continuous fun z => F z i :=
+    continuous_cylindricalKernelInputFrom_slabField ha haσ hSmooth hC hcont i (fun z => hF z i)
+  have hUrep (z : Torus2) : (fun ω => U (z, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F z) :=
+    hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto ha haσ (hSmooth z) (hF z) (hlim z)
+  have hVrep : V =ᵐ[P] hW.cylindricalVectorIntegral Row :=
+    hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto ha haσ hJs hRow hV
+  have hWeighted : Integrable (fun p : Torus2 × Ω => G p.1 (U p)) (η.prod P) := by
+    have hUi := (hW.memLp_slabField ha haσ hSmooth hC hU hlim).integrable (by norm_num)
+    have hEval : Continuous (fun p : (Y →L[ℝ] Y) × Y => p.1 p.2) :=
+      continuous_fst.clm_apply continuous_snd
+    have hm := (hG.stronglyMeasurable.comp_measurable measurable_fst).aestronglyMeasurable.prodMk hU
+    apply Integrable.mono' (hUi.norm.const_mul B) (hEval.comp_aestronglyMeasurable hm)
+    exact ae_of_all _ fun p => ((G p.1).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right (hB p.1) (norm_nonneg _))
+  have hCoord (i : Fin (Module.finrank ℝ Y)) : ∀ᵐ ω ∂P,
+      (∫ z, inner ℝ (e i) (G z (U (z, ω)))) = hW.cylindricalIntegration (Row i) ω := by
+    let v (z : Torus2) := (G z).adjoint (e i)
+    have hv : Continuous v :=
+      ((ContinuousLinearMap.adjoint (𝕜 := ℝ)).continuous.comp hG).clm_apply continuous_const
+    let f (z : Torus2) := cylindricalVectorTest (F z) (innerSL ℝ (v z))
+    have hf : Integrable f := integrable_cylindricalVectorTest_slabField F hFc
+      (hv.integrable_of_hasCompactSupport (.of_compactSpace _))
+    have hId := ae_integral_inner_slabField_of_rows hW F hU hUrep hv.stronglyMeasurable hf
+    let R (p : Torus2 × Z) := (D.indicator (fun w => K p.1 w.1 w.2) p.2).adjoint (v p.1)
+    let : MeasurableSpace (Y →L[ℝ] Y) := borel _
+    let : BorelSpace (Y →L[ℝ] Y) := ⟨rfl⟩
+    have hEval : Continuous (fun p : (Y →L[ℝ] Y) × Y => p.1.adjoint p.2) :=
+      (((ContinuousLinearMap.adjoint (𝕜 := ℝ)).continuous.comp continuous_fst).clm_apply
+        continuous_snd)
+    have hRm : StronglyMeasurable R := hEval.comp_stronglyMeasurable
+      ((measurable_indicator_slabFieldKernel hSmooth hcont).stronglyMeasurable.prodMk
+        (hv.stronglyMeasurable.comp_measurable measurable_fst))
+    have hRoff (p : Torus2 × Z) (hp : p.2 ∉ D) : R p = 0 := by
+      simp only [R, indicator_of_notMem hp, map_zero, zero_apply]
+    have hRI : Integrable R (η.prod μ) := by
+      have hFin : (η.prod μ) (univ ×ˢ D) ≠ ∞ := by
+        rw [Measure.prod_prod]
+        exact ENNReal.mul_ne_top (measure_ne_top _ _) (volume_slab_lt_top a σ).ne
+      refine IntegrableOn.integrable_of_forall_notMem_eq_zero (s := univ ×ˢ D) ?_ (fun p hp =>
+        hRoff p fun h => hp ⟨mem_univ _, h⟩)
+      apply (integrableOn_const (C := max C 0 * B) hFin).mono' hRm.aestronglyMeasurable
+      refine ae_of_all _ fun p => ?_
+      by_cases hp : p.2 ∈ D
+      · rw [show R p = (K p.1 p.2.1 p.2.2).adjoint (v p.1) by simp only [R, indicator_of_mem hp]]
+        refine ((K p.1 p.2.1 p.2.2).adjoint.le_opNorm _).trans ?_
+        rw [ContinuousLinearMap.adjoint.norm_map]
+        apply mul_le_mul ((hC p.1 p.2.1 hp p.2.2).trans (le_max_left _ _)) _
+          (norm_nonneg _) (le_max_right _ _)
+        exact ((G p.1).adjoint.le_opNorm _).trans (by
+          rw [ContinuousLinearMap.adjoint.norm_map, e.norm_eq_one, mul_one]
+          exact hB p.1)
+      · rw [hRoff p hp, norm_zero]
+        exact mul_nonneg (le_max_right _ _) hB₀
+    have hRrep (z : Torus2) : (f z : Lp Y 2 μ) =ᵐ[μ] fun w => R (z, w) := by
+      refine (ae_cylindricalVectorTest_eq_adjoint (K z) a σ (F z) (v z)
+        (fun j => (hF z j).coeFn_toLp)).trans (ae_of_all _ fun w => ?_)
+      change D.indicator (fun p => (K z p.1 p.2).adjoint (v z)) w = R (z, w)
+      by_cases hw : w ∈ D
+      · simp only [R, indicator_of_mem hw]
+      · rw [indicator_of_notMem hw, hRoff (z, w) hw]
+    have hEq : (∫ z, f z) = Row i := by
+      apply Subtype.ext
+      apply Lp.ext
+      refine (ae_integral_cylindricalIntervalClosure hf hRI
+        (ae_of_all _ fun z => (hRrep z).symm)).trans ?_
+      have hIntegral (w : Z) : (∫ z, R (z, w)) = cylindricalKernelRowOn J i a σ w := by
+        by_cases hw : w ∈ D
+        · rw [cylindricalKernelRowOn, indicator_of_mem hw, cylindricalKernelRow_eq_adjoint,
+            hJ w.1 hw w.2]
+          let L : (Y →L[ℝ] Y) →L[ℝ] Y := (ContinuousLinearMap.apply ℝ Y (e i)).comp
+            (ContinuousLinearMap.adjoint (𝕜 := ℝ)).toLinearIsometry.toContinuousLinearMap
+          change (∫ z, R (z, w)) = L (∫ z, (G z).comp (K z w.1 w.2))
+          rw [← L.integral_comp_comm (hInt w.1 hw w.2)]
+          exact integral_congr_ae (ae_of_all _ fun z => by
+            change R (z, w) = ((G z).comp (K z w.1 w.2)).adjoint (e i)
+            simp only [R, indicator_of_mem hw, ContinuousLinearMap.adjoint_comp,
+              ContinuousLinearMap.comp_apply, v])
+        · rw [cylindricalKernelRowOn, indicator_of_notMem hw]
+          exact integral_eq_zero_of_ae (ae_of_all _ fun z => hRoff (z, w) hw)
+      filter_upwards [(hRow i).coeFn_toLp] with w hw
+      exact (hIntegral w).trans hw.symm
+    filter_upwards [hId] with ω hω
+    have hω' := hω.2
+    change (∫ z, inner ℝ (v z) (U (z, ω))) = hW.cylindricalIntegration (∫ z, f z) ω at hω'
+    simpa only [hEq, v, ContinuousLinearMap.adjoint_inner_left] using hω'
+  filter_upwards [hWeighted.prod_left_ae, hVrep, ae_all_iff.2 hCoord] with ω hωI hωV hωCoord
+  refine ⟨hωI, ?_⟩
+  apply e.repr.injective
+  apply PiLp.ext
+  intro i
+  rw [e.repr_apply_apply, e.repr_apply_apply, ← integral_inner hωI, hωCoord i, hωV]
+  exact (hW.inner_basis_cylindricalVectorIntegral Row i ω).symm
+
+/-- Internal (L11597–11604, L14155: the positive-lag field is a continuous function of `x`; W5,
+a sample-continuous version exists). If the kernels are Lipschitz in the field point uniformly on
+the noise window, the slab field has a strongly measurable version continuous in `x` for every
+`ω`. Route: parametrize `𝕋²` by the unit box, `θ ↦ torusProj (2π θ)` (Lipschitz);
+`IsCylindricalWiener.exists_continuous_unitBox_varyingTerminal_noisePathIntegralFrom_of_power`
+with `d = 2`, constant terminal `u ≡ σ`, `γ = 0`; then descend through the quotient as in
+`exists_continuous_slab_noisePathIntegral_of_unitBox` (opposite faces have the same kernel, so
+`ae_eq_of_same_kernel_of_tendsto` and `ae_forall_eq_of_continuous_of_forall_ae_eq` give one null
+set), with `borel Y` locally.
+The proof uses the existing three-dimensional box descent on the degenerate slab `[σ, σ]`. -/
+theorem IsCylindricalWiener.exists_continuous_slabField
+    (hW : IsCylindricalWiener 𝓕 P W) {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ}
+    {σ : ℝ≥0} (ha : 0 ≤ a) (haσ : a < (σ : ℝ))
+    (hSmooth : ∀ x, KernelSmoothOnTailsFrom (K x) a σ) {C : ℝ}
+    (hC : ∀ x, ∀ s ∈ Ioc a (σ : ℝ), ∀ y, ‖K x s y‖ ≤ C) {D : ℝ}
+    (hD : ∀ x x' : Torus2, ∀ s ∈ Ioc a (σ : ℝ), ∀ y, ‖K x s y - K x' s y‖ ≤ D * dist x x') :
+    ∃ U : Torus2 × Ω → Y, StronglyMeasurable U ∧ (∀ ω, Continuous fun x => U (x, ω)) ∧
+      ∀ x, ∀ᵐ ω ∂P,
+        Tendsto (fun r => noisePathIntegral (W ω) (K x) r σ) (𝓝[>] a) (𝓝 (U (x, ω))) := by
+  let : MeasurableSpace Y := borel Y
+  let : BorelSpace Y := ⟨rfl⟩
+  let u (θ : Fin 3 → unitInterval) : Icc a (σ : ℝ) := ⟨σ, haσ.le, le_rfl⟩
+  let x (θ : Fin 3 → unitInterval) := torusProj (boxCellPoint θ)
+  have hProj : LipschitzWith 1 torusProj := by
+    apply LipschitzWith.of_dist_le_mul
+    intro ξ ξ'
+    simp only [NNReal.coe_one, one_mul]
+    refine (dist_pi_le_iff dist_nonneg).2 fun j => ?_
+    apply le_trans _ (dist_le_pi_dist ξ ξ' j)
+    rw [dist_eq_norm, dist_eq_norm]
+    change ‖(ξ j : AddCircle (2 * Real.pi)) - (ξ' j : AddCircle (2 * Real.pi))‖ ≤ _
+    rw [← AddCircle.coe_sub]
+    exact QuotientAddGroup.norm_mk_le_norm
+  have hx := hProj.comp lipschitzWith_boxCellPoint
+  obtain ⟨V, hV, hVc, hVlim, _⟩ :=
+    hW.exists_continuous_unitBox_varyingTerminal_noisePathIntegralFrom_of_power 3 ha u
+      (K ∘ x) 0 C.toNNReal (D.toNNReal * (1 * (2 * Real.pi).toNNReal))
+      (LipschitzWith.const _) (γ := 0) le_rfl (by norm_num)
+      (fun θ _ => hSmooth (x θ)) (fun θ s hs y => by
+        simpa only [Function.comp_apply, neg_zero, Real.rpow_zero, mul_one] using
+          (hC (x θ) s hs y).trans (Real.le_coe_toNNReal C))
+      (fun θ θ' s hs y => by
+        have hs' : s ∈ Ioc a (σ : ℝ) := by simpa only [u, min_self] using hs
+        simp only [Function.comp_apply, neg_zero, Real.rpow_zero, mul_one, NNReal.coe_mul]
+        calc
+          _ ≤ D * dist (x θ) (x θ') := hD _ _ s hs' y
+          _ ≤ (D.toNNReal : ℝ) * dist (x θ) (x θ') :=
+            mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal D) dist_nonneg
+          _ ≤ _ := by
+            rw [mul_assoc]
+            exact mul_le_mul_of_nonneg_left (hx.dist_le_mul θ θ') (by positivity))
+  obtain ⟨A, hA, hAc, hAlim, _⟩ :=
+    exists_continuous_slab_noisePathIntegral_of_unitBox (P := P) (W := W)
+      (a := a) (t₀ := (σ : ℝ)) (t₁ := (σ : ℝ)) le_rfl (Φ := fun _ => K) hV hVc
+      (fun θ => by
+        simpa only [boxTerminalTime, sub_self, mul_zero, add_zero, u, Function.comp_apply, x] using
+          hVlim θ haσ)
+  let b : Icc (σ : ℝ) σ := ⟨σ, le_rfl, le_rfl⟩
+  refine ⟨fun p => A ((b, p.1), p.2), ?_, ?_, fun z => hAlim (b, z)⟩
+  · exact
+      (hA.comp ((measurable_const.prodMk measurable_fst).prodMk measurable_snd)).stronglyMeasurable
+  · exact fun ω => (hAc ω).comp (continuous_const.prodMk continuous_id)
+
+end SlabFieldSemigroup
 
 end YangMillsGlobal

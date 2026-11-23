@@ -18119,29 +18119,29 @@ REVIEWER: claude-opus:8e368be4-9392-4377-bd8a-b1b1b1b2d86f
 ITEM: inv:e:uh_estimate_lem
 KIND: display
 SOURCE: Yang-Mills_Global.tex#e:uh_estimate_lem@L12525-L12525
-DISPOSITION: NODE le:uh_bound
-REASON: Smoothing and weighted energy bounds for the dual forced solution u_h.
+DISPOSITION: NODE e:uh_estimate_lem
+REASON: The separately stated display `e:uh_estimate_lem` in le:uh_bound.
 COVERAGE_STATUS: REVIEWED
 EXTRACTOR: codex:/root/stochastic-coverage-67
-REVIEWER: claude-opus:8e368be4-9392-4377-bd8a-b1b1b1b2d86f
+REVIEWER: claude-opus:4d962c74-bf7b-4e68-8c1f-27ed9166a498
 
 ITEM: inv:e:uh_derivative_estimate1
 KIND: display
 SOURCE: Yang-Mills_Global.tex#e:uh_derivative_estimate1@L12531-L12531
-DISPOSITION: NODE le:uh_bound
-REASON: Smoothing and weighted energy bounds for the dual forced solution u_h.
+DISPOSITION: NODE e:uh_derivative_estimate1
+REASON: The separately stated display `e:uh_derivative_estimate1` in le:uh_bound.
 COVERAGE_STATUS: REVIEWED
 EXTRACTOR: codex:/root/stochastic-coverage-67
-REVIEWER: claude-opus:8e368be4-9392-4377-bd8a-b1b1b1b2d86f
+REVIEWER: claude-opus:4d962c74-bf7b-4e68-8c1f-27ed9166a498
 
 ITEM: inv:e:uh_derivative_estimate2
 KIND: display
 SOURCE: Yang-Mills_Global.tex#e:uh_derivative_estimate2@L12537-L12537
-DISPOSITION: NODE le:uh_bound
-REASON: Smoothing and weighted energy bounds for the dual forced solution u_h.
+DISPOSITION: NODE e:uh_derivative_estimate2
+REASON: The separately stated display `e:uh_derivative_estimate2` in le:uh_bound.
 COVERAGE_STATUS: REVIEWED
 EXTRACTOR: codex:/root/stochastic-coverage-67
-REVIEWER: claude-opus:8e368be4-9392-4377-bd8a-b1b1b1b2d86f
+REVIEWER: claude-opus:4d962c74-bf7b-4e68-8c1f-27ed9166a498
 
 ITEM: inv:e:uh_bound_mid1
 KIND: display
@@ -18584,6 +18584,33 @@ COVERAGE_STATUS: REVIEWED
 EXTRACTOR: codex:/root/stochastic-coverage-67
 REVIEWER: claude-opus:8e368be4-9392-4377-bd8a-b1b1b1b2d86f
 
+
+ITEM: inv:le:uh_bound#weighted-energy
+KIND: proof-region
+SOURCE: Yang-Mills_Global.tex#le:uh_bound#weighted-energy@L12548-L12564
+DISPOSITION: NODE le:uh_bound#weighted-energy
+REASON: Weighted differential inequality and passage through the initial endpoint.
+COVERAGE_STATUS: REVIEWED
+EXTRACTOR: codex:section10-freeze
+REVIEWER: claude-opus:4d962c74-bf7b-4e68-8c1f-27ed9166a498
+
+ITEM: inv:e:uh_derivative_estimate2#proof
+KIND: proof-region
+SOURCE: Yang-Mills_Global.tex#e:uh_derivative_estimate2@L12565-L12565
+DISPOSITION: NODE e:uh_derivative_estimate2
+REASON: Specialization of the preceding weighted estimate and time Hölder.
+COVERAGE_STATUS: REVIEWED
+EXTRACTOR: codex:section10-freeze
+REVIEWER: claude-opus:4d962c74-bf7b-4e68-8c1f-27ed9166a498
+
+ITEM: inv:ext:time-holder
+KIND: external
+SOURCE: external:standard#holder-integral
+DISPOSITION: NODE ext:time-holder
+REASON: Hölder on the time interval in the specialization at L12565.
+COVERAGE_STATUS: REVIEWED
+EXTRACTOR: codex:section10-freeze
+REVIEWER: claude-opus:4d962c74-bf7b-4e68-8c1f-27ed9166a498
 ITEM: inv:pr:decay_mechanism_expectation#negative-mode
 KIND: proof-region
 SOURCE: Yang-Mills_Global.tex#pr:decay_mechanism_expectation#negative-mode@L12790-L12800

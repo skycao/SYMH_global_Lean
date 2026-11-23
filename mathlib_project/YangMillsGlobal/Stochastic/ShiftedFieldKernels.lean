@@ -12,6 +12,7 @@ import YangMillsGlobal.Heat.KernelComposition
 import YangMillsGlobal.Heat.MixedFirstKernelGradients
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Heat.PositiveTimeKernelRepresentation
 
 /-! # The concrete Q4 kernels
 
@@ -724,5 +725,126 @@ theorem weightedCurvatureGradient01L1_comp_const_add (S : YMHSetting n 𝔤 V)
         show a + (s - a) = s by ring, show a + (t - a) = t by ring]
 
 end ShiftedFieldKernels
+
+section ShiftedFieldPropagation
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+private theorem shiftedField_norm_sub_le_of_torusPartial_le
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {Q : Torus2 → F} (hQ : ContDiff ℝ 1 (Q ∘ torusProj))
+    {C : ℝ} (hC₀ : 0 ≤ C) (hC : ∀ z, ‖Q z‖ ≤ C)
+    {N : Fin 2 → ℝ} (hN : ∀ k, 0 ≤ N k)
+    (hPartial : ∀ k z, ‖torusPartial k Q z‖ ≤ N k) (x x' : Torus2) :
+    ‖Q x - Q x'‖ ≤ max C (∑ k, N k) * dist x x' := by
+  have hQc : Continuous Q := continuous_of_continuous_comp_torusProj hQ.continuous
+  have hDc : Continuous (torusSpatialDerivative Q) := by
+    apply continuous_of_continuous_comp_torusProj
+    convert hQ.continuous_fderiv (by simp) using 1
+    exact funext fun ξ => torusSpatialDerivative_torusProj (hQ.differentiable (by simp) ξ)
+  let f : torusC1Submodule F :=
+    ⟨(⟨Q, hQc⟩, ⟨torusSpatialDerivative Q, hDc⟩), fun ξ => by
+      change HasFDerivAt (Q ∘ torusProj) (torusSpatialDerivative Q (torusProj ξ)) ξ
+      rw [torusSpatialDerivative_torusProj (hQ.differentiable (by simp) ξ)]
+      exact (hQ.differentiable (by simp) ξ).hasFDerivAt⟩
+  have hSum : 0 ≤ ∑ k, N k := Finset.sum_nonneg fun k _ => hN k
+  have hDf (z : Torus2) : ‖torusSpatialDerivative Q z‖ ≤ ∑ k, N k := by
+    apply ContinuousLinearMap.opNorm_le_bound _ hSum
+    intro ξ
+    calc
+      ‖torusSpatialDerivative Q z ξ‖ = ‖∑ k, ξ k • torusPartial k Q z‖ := by
+        simp [torusSpatialDerivative]
+      _ ≤ ∑ k, ‖ξ k • torusPartial k Q z‖ := norm_sum_le _ _
+      _ ≤ _ := by
+        rw [Finset.sum_mul]
+        exact Finset.sum_le_sum fun k _ => by
+          rw [norm_smul, mul_comm (N k)]
+          exact mul_le_mul (norm_le_pi_norm ξ k) (hPartial k z)
+            (norm_nonneg _) (norm_nonneg _)
+  have hf : ‖f‖ ≤ max C (∑ k, N k) := by
+    change max ‖(⟨Q, hQc⟩ : C(Torus2, F))‖
+      ‖(⟨torusSpatialDerivative Q, hDc⟩ : C(Torus2, (Fin 2 → ℝ) →L[ℝ] F))‖ ≤ _
+    exact max_le_max ((ContinuousMap.norm_le _ hC₀).2 hC) ((ContinuousMap.norm_le _ hSum).2 hDf)
+  have hLip := (lipschitzWith_torusC1Value f).dist_le_mul x x'
+  simp only [torusC1ValueCLM_apply, coe_nnnorm] at hLip
+  change dist (Q x) (Q x') ≤ ‖f‖ * dist x x' at hLip
+  rw [dist_eq_norm] at hLip
+  exact hLip.trans (mul_le_mul_of_nonneg_right hf dist_nonneg)
+
+/-- Internal (L12433–12441 with `k = 0`, no jump; Lipschitz in the field point, uniformly on the
+noise window). For `a < s ≤ σ < t ≤ a + 2`,
+`‖q(s − a, y; t − a, x) − q(s − a, y; t − a, x')‖ ≤ D · dist x x'`. Route: the composite at
+`m = (σ + t)/2` (`isCovHeatKernelCurv_shift_eq_integral_comp`); the outer kernel
+`q(m − a, z; t − a, ·)` is `C¹` on the compact positive-lag slice (`hq.1`), hence Lipschitz on
+`𝕋²` (mean value on the lift, `torusProj` 1-Lipschitz per coordinate); the inner kernel has
+`sup_{s, y} ∫_z ‖q(s − a, y; m − a, z)‖ dz < ∞` by
+`Proofs.norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel` (the `Gr` factor is bounded on the
+compact slab, as in `exists_norm_isCovHeatKernelCurv_shift_le`).
+The proof bounds the ordinary derivative via the terminal covariant derivative and
+uses `lipschitzWith_torusC1Value`, which applies the mean value theorem on near-minimizing lifts. -/
+theorem exists_lipschitz_isCovHeatKernelCurv_shift_target (S : YMHSetting n 𝔤 V) {a : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q) {σ : ℝ≥0} {t : ℝ}
+    (hσt : (σ : ℝ) < t) (ht : t ≤ a + 2) :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ x x' : Torus2, ∀ s ∈ Ioc a (σ : ℝ), ∀ y,
+      ‖q (s - a) y (t - a) x - q (s - a) y (t - a) x'‖ ≤ D * dist x x' := by
+  classical
+  by_cases! haσ : (σ : ℝ) ≤ a
+  · exact ⟨0, le_rfl, fun _ _ _ hs _ => (hs.1.not_ge (hs.2.trans haσ)).elim⟩
+  let A (k : Fin 2) := oneFormKernelConnection S.bracket (B t) k
+  have hBt : Continuous (B t) := by
+    apply continuous_of_continuous_comp_torusProj
+    exact hB.1.continuousOn.comp_continuous (continuous_const.prodMk continuous_id)
+      (fun ξ => ⟨⟨(haσ.trans hσt).le, ht⟩, mem_univ ξ⟩)
+  have hA (k : Fin 2) : Continuous (A k) := by
+    let diag : 𝔤 →L[ℝ] (Fin 2 → Fin 2 → 𝔤) := ContinuousLinearMap.pi fun i =>
+      ContinuousLinearMap.pi fun j => if j = i then ContinuousLinearMap.id ℝ 𝔤 else 0
+    refine (((Proofs.curvatureHeatAction S.bracket).comp diag).continuous.comp
+      ((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) k).continuous.comp hBt)).congr ?_
+    intro x
+    change Proofs.curvatureHeatAction S.bracket (diag (B t x k)) =
+      Proofs.curvatureHeatAction S.bracket (fun i j => if j = i then B t x k else 0)
+    congr 1
+    funext i j
+    by_cases h : j = i <;> simp [diag, h]
+  have hAbd (k : Fin 2) : ∃ M : ℝ, ∀ z : Torus2, ‖A k z‖ ≤ M := by
+    have hc : Continuous fun z => ‖A k z‖ := Continuous.norm (f := A k) (hA k)
+    obtain ⟨M, hM⟩ := (isCompact_range hc).bddAbove
+    exact ⟨M, fun z => hM (mem_range_self z)⟩
+  choose M hM using hAbd
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_isCovHeatKernelCurv_shift_le S hB hq hσt ht
+  choose L hL₀ hL using fun k => exists_norm_terminalGradientKernel_shift_le S hB hq hσt ht k
+  let N (k : Fin 2) := L k + max (M k) 0 * C
+  have hN (k : Fin 2) : 0 ≤ N k := by have := hL₀ k; dsimp [N]; positivity
+  refine ⟨max C (∑ k, N k), le_trans hC₀.le (le_max_left _ _), ?_⟩
+  intro x x' s hs y
+  let Q := q (s - a) y (t - a)
+  have hQ : ContDiff ℝ 1 (Q ∘ torusProj) := by
+    obtain ⟨η, rfl⟩ := torusProj_surjective y
+    exact (hq.1.of_le (by simp)).comp_contDiff
+      (contDiff_const.prodMk (contDiff_const.prodMk (contDiff_const.prodMk contDiff_id)))
+      (fun _ => ⟨sub_pos.mpr hs.1, sub_lt_sub_right (hs.2.trans_lt hσt) a, by linarith⟩)
+  have hPartial (k : Fin 2) (z : Torus2) : ‖torusPartial k Q z‖ ≤ N k := by
+    have h := hL k z s hs y
+    change ‖torusPartial k Q z +
+      (oneFormKernelConnection S.bracket (B (a + (t - a))) k z).comp (Q z)‖ ≤ L k at h
+    rw [show a + (t - a) = t by ring] at h
+    change ‖torusPartial k Q z + (A k z).comp (Q z)‖ ≤ L k at h
+    have hComp : ‖(A k z).comp (Q z)‖ ≤ max (M k) 0 * C :=
+      ((A k z).opNorm_comp_le _).trans
+        (mul_le_mul ((hM k z).trans (le_max_left _ _)) (hC z s hs y)
+          (norm_nonneg _) (le_max_right _ _))
+    let T := (A k z).comp (Q z)
+    calc
+      ‖torusPartial k Q z‖ = ‖(torusPartial k Q z + T) - T‖ := by rw [add_sub_cancel_right]
+      _ ≤ ‖torusPartial k Q z + T‖ + ‖T‖ := norm_sub_le (torusPartial k Q z + T) T
+      _ ≤ N k := add_le_add h hComp
+  exact shiftedField_norm_sub_le_of_torusPartial_le hQ hC₀.le (fun z => hC z s hs y)
+    hN hPartial x x'
+
+end ShiftedFieldPropagation
 
 end YangMillsGlobal
