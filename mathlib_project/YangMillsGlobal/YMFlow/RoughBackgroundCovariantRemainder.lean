@@ -648,8 +648,10 @@ theorem covariantCurvature_eq_duhamel_of_zero_initial_limit
         (curvatureHeatGradientFactor_le_initial S act hr₀.le hrb hB₂).2 (norm_nonneg _))
   · simpa only [norm_zero, mul_zero] using hZero.norm.const_mul M
 
-/-- A smooth background gives a closed source-time slice of the positive-lag curvature kernel. -/
-theorem exists_curvatureKernel_closed_source_slice
+/-- A smooth background gives a closed source-time kernel for the positive-lag curvature
+kernel at a fixed separated terminal time, jointly smooth in lifted source time, source
+space and terminal space. -/
+theorem exists_curvatureKernel_closed_source_joint
     (S : YMHSetting n 𝔨 V) (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
     {a b T : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ≤ T)
@@ -657,30 +659,33 @@ theorem exists_curvatureKernel_closed_source_slice
     (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
       (Icc 0 b ×ˢ univ))
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
-    (hq : IsCovHeatKernelCurv S act T B q) (x : Torus2) :
-    ∃ K : ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E,
-      ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2))
+    (hq : IsCovHeatKernelCurv S act T B q) :
+    ∃ K : ℝ → Torus2 → Torus2 → OneFormVal E →L[ℝ] OneFormVal E,
+      ContDiffOn ℝ (⊤ : ℕ∞)
+        (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+          K p.1 (torusProj p.2.1) (torusProj p.2.2))
         (Icc 0 a ×ˢ univ) ∧
-      ∀ r ∈ Ioc 0 a, ∀ y, K r y = q r y b x := by
+      ∀ r ∈ Ioc 0 a, ∀ y x, K r y x = q r y b x := by
   let D := curvedSlabDrift act B
   let c := curvedSlabPotential S act B
   have hD (j : Fin 2) := contDiffOn_curvedSlabDrift act hB j
   have hc := contDiffOn_curvedSlabPotential S act (ha.trans hab) hB
   let hD₃ (j : Fin 2) := (hD j).of_le (show (3 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
   let hc₂ := hc.of_le (show (2 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
-  let K (r : ℝ) (y : Torus2) :=
+  let K (r : ℝ) (y x : Torus2) :=
     if hr : 0 ≤ r ∧ r < b ∧ b ≤ b then
       liftedHeatKernelAtTimeGap D c hD₃ hc₂ ⟨(r, b), hr⟩ (y, x) else 0
   refine ⟨K, ?_, ?_⟩
-  · obtain ⟨ξ, rfl⟩ := torusProj_surjective x
-    have hMap : MapsTo (fun p : ℝ × (Fin 2 → ℝ) => (p, b, ξ))
+  · have hMap : MapsTo
+        (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) => ((p.1, p.2.1), (b, p.2.2)))
         (Icc (0 : ℝ) a ×ˢ univ)
         {p : (ℝ × (Fin 2 → ℝ)) × (ℝ × (Fin 2 → ℝ)) |
           0 ≤ p.1.1 ∧ p.1.1 < p.2.1 ∧ p.2.1 ≤ b} :=
       fun _ hp => ⟨hp.1.1, hp.1.2.trans_lt hab, le_rfl⟩
     exact (contDiffOn_infty_liftedHeatKernelOnRealTimeSpace D c hD hc).comp
-      (contDiff_id.prodMk contDiff_const).contDiffOn hMap
-  · intro r hr y
+      ((contDiff_fst.prodMk contDiff_snd.fst).prodMk
+        (contDiff_const.prodMk contDiff_snd.snd)).contDiffOn hMap
+  · intro r hr y x
     have hrb : r < b := hr.2.trans_lt hab
     have hF : IsFundamentalSolOn (fun t => covLapCurv S act (B t)) T q := hq
     have hQc : Continuous (fun p : Torus2 × Torus2 => q r p.1 b p.2) := by
@@ -695,13 +700,35 @@ theorem exists_curvatureKernel_closed_source_slice
     have hQ : IsTorusIntegralKernel (liftedHeatEndpointCLM hrb D c
         (fun j => ((hD j).mono hSub).of_le (by simp))
         ((hc.mono hSub).of_le (by simp))) Q :=
-      fun f x => curvedSlabEndpoint_apply_eq_kernel S act hSkew hr.1 hrb hb (hB.mono hSub) hq f x
+      fun f z => curvedSlabEndpoint_apply_eq_kernel S act hSkew hr.1 hrb hb (hB.mono hSub) hq f z
     have hK := isTorusIntegralKernel_liftedHeatKernel hrb D c
       (fun j => (hD₃ j).mono hSub) (hc₂.mono hSub)
     have hEq : liftedHeatKernelAtTimeGap D c hD₃ hc₂ hGap = Q := hK.unique hQ
-    rw [show K r y = liftedHeatKernelAtTimeGap D c hD₃ hc₂ hGap (y, x) from
+    rw [show K r y x = liftedHeatKernelAtTimeGap D c hD₃ hc₂ hGap (y, x) from
       dite_eq_left ⟨hr.1.le, hrb, le_rfl⟩, hEq]
     rfl
+
+/-- A smooth background gives a closed source-time slice of the positive-lag curvature kernel. -/
+theorem exists_curvatureKernel_closed_source_slice
+    (S : YMHSetting n 𝔨 V) (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {a b T : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔨}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc 0 b ×ˢ univ))
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (x : Torus2) :
+    ∃ K : ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E,
+      ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2))
+        (Icc 0 a ×ˢ univ) ∧
+      ∀ r ∈ Ioc 0 a, ∀ y, K r y = q r y b x := by
+  obtain ⟨K, hK, hKq⟩ := exists_curvatureKernel_closed_source_joint S act hSkew ha hab hb hB hq
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  refine ⟨fun r y => K r y (torusProj ξ), ?_, fun r hr y => hKq r hr y _⟩
+  have hMap : MapsTo (fun p : ℝ × (Fin 2 → ℝ) => (p.1, p.2, ξ))
+      (Icc (0 : ℝ) a ×ˢ univ) (Icc (0 : ℝ) a ×ˢ univ) :=
+    fun _ hp => ⟨hp.1, mem_univ _⟩
+  exact hK.comp (contDiff_fst.prodMk (contDiff_snd.prodMk contDiff_const)).contDiffOn hMap
 
 end CurvatureCoefficients
 

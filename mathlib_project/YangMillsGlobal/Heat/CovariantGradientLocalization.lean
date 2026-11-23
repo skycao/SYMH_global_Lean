@@ -130,7 +130,7 @@ private theorem continuous_localization_curvature (S : YMHSetting n 𝔨 V) {s t
         (hc i).continuousOn).clm_apply (hc j).continuousOn)
   exact continuous_pi fun i => continuous_pi (hF i)
 
-private theorem norm_curvatureHeatPotential_le_component (S : YMHSetting n 𝔨 V)
+theorem norm_curvatureHeatPotential_le_component (S : YMHSetting n 𝔨 V)
     (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E) (A : Torus2 → OneFormVal 𝔨) (x : Torus2) :
     ‖curvatureHeatPotential S act A x‖ ≤ 2 * ‖act.toContinuousBilinearMap‖ *
       ‖curvature S A x 0 1‖ := by
