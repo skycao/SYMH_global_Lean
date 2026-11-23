@@ -1,9 +1,11 @@
 module
 
 public import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
-import YangMillsGlobal.YMFlow.RoughBackgroundLateHessianLimit
 
+import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.YMFlow.AdmissibleTimeScale
+import YangMillsGlobal.YMFlow.RoughBackgroundLateHessianLimit
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -16,7 +18,7 @@ L6430–6433. The linear term uses the three weighted bounds on the actual propa
 
 public section
 
-open Set
+open MeasureTheory Set
 open scoped ContDiff ENNReal NNReal Topology
 
 namespace YangMillsGlobal
@@ -161,9 +163,9 @@ private theorem jet_norm_triple_le (S : YMHSetting n 𝔤 V) {κ s K R : ℝ} (h
           ring
       _ ≤ K + R := add_le_add (hvH x) (hrH x)
 
-/-- The actual running weighted jet maximum satisfies the quadratic-cubic inequality
-on the constructed slab under the order-two bound on its linear propagation. -/
-theorem runningJet_scalar_recurrence (S : YMHSetting n 𝔤 V)
+/-- The weighted jet maximum and all three pointwise remainder bounds use the same
+quadratic-cubic expression on the constructed slab. -/
+theorem runningJet_recurrence_and_remainder (S : YMHSetting n 𝔤 V)
     {κ C K Kv C₁ C₂ C₀ T₀ : ℝ} {u₀ : TestDual (OneFormVal 𝔤)}
     (hκ' : κ < 1 / 2) (hC : 0 ≤ C) (hK : 0 ≤ K) (hKv : 0 ≤ Kv) (hC₁ : 0 ≤ C₁)
     (hC₂ : 0 ≤ C₂) (hC₀ : 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀)
@@ -209,12 +211,20 @@ theorem runningJet_scalar_recurrence (S : YMHSetting n 𝔤 V)
         roughRemainderHessianFactor S B C₁ C₂ t *
           (C * (X ⟨t, ht.1.le, ht.2⟩ ^ 2 * t ^ ((1 - κ) / 2) +
             X ⟨t, ht.1.le, ht.2⟩ ^ 3 * t ^ (1 - κ)))) :
-    ∀ t : Icc (0 : ℝ) T,
-      X t ≤ Kv + (((K * max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖) +
-          C * (C₁ + 768 * C₂ + 792) *
-            (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2) *
-          (gronwallPertLoss S C₀ (T : ℝ) B 2).toReal) *
-        (X t ^ 2 * (t : ℝ) ^ ((1 - κ) / 2) + X t ^ 3 * ((t : ℝ) ^ ((1 - κ) / 2)) ^ 2)) := by
+    let loss := (K * max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖) +
+      C * (C₁ + 768 * C₂ + 792) * (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2) *
+        (gronwallPertLoss S C₀ (T : ℝ) B 2).toReal
+    (∀ t : Icc (0 : ℝ) T,
+      X t ≤ Kv + loss * (X t ^ 2 * (t : ℝ) ^ ((1 - κ) / 2) +
+        X t ^ 3 * ((t : ℝ) ^ ((1 - κ) / 2)) ^ 2)) ∧
+    ∀ t : Icc (0 : ℝ) T, 0 < (t : ℝ) → ∀ x : Torus2,
+      let R := loss * (X t ^ 2 * (t : ℝ) ^ ((1 - κ) / 2) +
+        X t ^ 3 * ((t : ℝ) ^ ((1 - κ) / 2)) ^ 2)
+      (t : ℝ) ^ (κ / 2) * ‖u t x - v t x‖ ≤ R ∧
+      (t : ℝ) ^ ((1 + κ) / 2) *
+        ‖covariantGradientOneForm S.bracket (B t) (fun y => u t y - v t y) x‖ ≤ R ∧
+      (t : ℝ) ^ (κ / 2) * ((t : ℝ) *
+        ‖covariantHessianOneForm S.bracket (B t) (fun y => u t y - v t y) x‖) ≤ R := by
   have hBT : IsYMFlowOn S (Icc 0 (T : ℝ)) B :=
     ⟨hB.1.mono (Set.prod_mono (Icc_subset_Icc_right T.2.2) Subset.rfl),
       fun s hs => hB.2 s (interior_mono (Icc_subset_Icc_right T.2.2) hs)⟩
@@ -230,38 +240,187 @@ theorem runningJet_scalar_recurrence (S : YMHSetting n 𝔤 V)
   have hLH : K₀ * M ^ 2 * Mt * C ≤ (K * M + C * K₀ * M ^ 2) * Mt := by
     nlinarith [mul_nonneg (mul_nonneg hK hM0) hMt0]
   have hL : 0 ≤ (K * M + C * K₀ * M ^ 2) * Mt := by positivity
-  refine runningMax_recursion (T := (T : ℝ)) (p := (1 - κ) / 2) T.2.1.le hKv hL
-    (by linarith) (fun z => ‖(A z, D z, H z)‖) X hX₀ hXpos hXle hXmin ?_
+  have hPnn (z : Icc (0 : ℝ) T) :
+      0 ≤ X z ^ 2 * (z : ℝ) ^ ((1 - κ) / 2) + X z ^ 3 * ((z : ℝ) ^ ((1 - κ) / 2)) ^ 2 :=
+    add_nonneg (mul_nonneg (sq_nonneg _) (Real.rpow_nonneg z.2.1 _))
+      (mul_nonneg (pow_nonneg (hXpos z) 3) (sq_nonneg _))
+  have hpt : ∀ z : Icc (0 : ℝ) T, 0 < (z : ℝ) → ∀ x : Torus2,
+      let R := (K * M + C * K₀ * M ^ 2) * Mt *
+        (X z ^ 2 * (z : ℝ) ^ ((1 - κ) / 2) + X z ^ 3 * ((z : ℝ) ^ ((1 - κ) / 2)) ^ 2)
+      (z : ℝ) ^ (κ / 2) * ‖u z x - v z x‖ ≤ R ∧
+      (z : ℝ) ^ ((1 + κ) / 2) *
+        ‖covariantGradientOneForm S.bracket (B z) (fun y => u z y - v z y) x‖ ≤ R ∧
+      (z : ℝ) ^ (κ / 2) * ((z : ℝ) *
+        ‖covariantHessianOneForm S.bracket (B z) (fun y => u z y - v z y) x‖) ≤ R := by
+    intro z hz x
+    have ht : (z : ℝ) ∈ Ioc 0 (T : ℝ) := ⟨hz, z.2.2⟩
+    have hq : ((z : ℝ) ^ ((1 - κ) / 2)) ^ 2 = (z : ℝ) ^ (1 - κ) := rpow_half_sq z.2.1 κ
+    have hP := hPnn z
+    have hHf : curvatureHeatGradientFactor S S.bracket B 0 (z : ℝ) ≤ M * Mt :=
+      curvatureHeatGradientFactor_le_gronwallPertLoss_toReal S T.2.1 hBT hz z.2.2 hC₀
+    have hRf : roughRemainderHessianFactor S B C₁ C₂ (z : ℝ) ≤ K₀ * M ^ 2 * Mt :=
+      roughRemainderHessianFactor_le_gronwallPertLoss_toReal S T.2.1 hBT hC₁ hC₂ hz z.2.2 hC₀
+    have hrem := hFin (z : ℝ) ht x
+    rw [← hq] at hrem
+    refine ⟨?_, ?_, ?_⟩
+    · exact (hrem.1.trans (mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hHf hK) hP)).trans (mul_le_mul_of_nonneg_right hLA hP)
+    · exact (hrem.2.1.trans (mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hHf hK) hP)).trans (mul_le_mul_of_nonneg_right hLA hP)
+    · exact (hrem.2.2.trans (by
+        calc _ ≤ (K₀ * M ^ 2 * Mt) * (C * _) :=
+              mul_le_mul_of_nonneg_right hRf (mul_nonneg hC hP)
+          _ = (K₀ * M ^ 2 * Mt * C) * _ := by ring)).trans (mul_le_mul_of_nonneg_right hLH hP)
+  refine ⟨runningMax_recursion (T := (T : ℝ)) (p := (1 - κ) / 2) T.2.1.le hKv hL
+    (by linarith) (fun z => ‖(A z, D z, H z)‖) X hX₀ hXpos hXle hXmin ?_, hpt⟩
   intro z hz
   have ht : (z : ℝ) ∈ Ioc 0 (T : ℝ) := ⟨hz, z.2.2⟩
   have htT₀ : (z : ℝ) ∈ Ioc 0 T₀ := ⟨hz, z.2.2.trans T.2.2⟩
-  have hq : ((z : ℝ) ^ ((1 - κ) / 2)) ^ 2 = (z : ℝ) ^ (1 - κ) := rpow_half_sq z.2.1 κ
-  have hP : 0 ≤ X z ^ 2 * (z : ℝ) ^ ((1 - κ) / 2) + X z ^ 3 * ((z : ℝ) ^ ((1 - κ) / 2)) ^ 2 :=
-    add_nonneg (mul_nonneg (sq_nonneg _) (Real.rpow_nonneg z.2.1 _))
-      (mul_nonneg (pow_nonneg (hXpos z) 3) (sq_nonneg _))
-  have hHf : curvatureHeatGradientFactor S S.bracket B 0 (z : ℝ) ≤ M * Mt :=
-    curvatureHeatGradientFactor_le_gronwallPertLoss_toReal S T.2.1 hBT hz z.2.2 hC₀
-  have hRf : roughRemainderHessianFactor S B C₁ C₂ (z : ℝ) ≤ K₀ * M ^ 2 * Mt :=
-    roughRemainderHessianFactor_le_gronwallPertLoss_toReal S T.2.1 hBT hC₁ hC₂ hz z.2.2 hC₀
-  have hrem := hFin (z : ℝ) ht
   have hvm : ContDiff ℝ 2 (v z ∘ torusProj) :=
     (contDiff_torusLift_slice hv.1.1 htT₀).of_le (by norm_num)
   have hB1 : ContDiff ℝ 1 (B z ∘ torusProj) :=
     (contDiff_torusLift_slice hB.1 (⟨hz.le, z.2.2.trans T.2.2⟩ : (z : ℝ) ∈ Icc 0 T₀)).of_le
       (by simp)
-  rw [← hq] at hrem
-  refine jet_norm_triple_le S hz hKv (mul_nonneg hL hP) hB1 (hReg z ht) hvm (A z) (D z) (H z)
-    (fun x => (hJets z hz x).1) (fun x i j => (hJets z hz x).2.1 i j)
-    (fun x i j k => (hJets z hz x).2.2 i j k)
-    (hvA z ht) (hvD z ht) (hvH z ht) (fun x => ?_) (fun x => ?_) (fun x => ?_)
-  · exact ((hrem x).1.trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left hHf hK) hP)).trans (mul_le_mul_of_nonneg_right hLA hP)
-  · exact ((hrem x).2.1.trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left hHf hK) hP)).trans (mul_le_mul_of_nonneg_right hLA hP)
-  · exact ((hrem x).2.2.trans (by
-      calc _ ≤ (K₀ * M ^ 2 * Mt) * (C * _) :=
-            mul_le_mul_of_nonneg_right hRf (mul_nonneg hC hP)
-        _ = (K₀ * M ^ 2 * Mt * C) * _ := by ring)).trans (mul_le_mul_of_nonneg_right hLH hP)
+  exact jet_norm_triple_le S hz hKv (mul_nonneg hL (hPnn z)) hB1 (hReg z ht) hvm (A z) (D z)
+    (H z) (fun x => (hJets z hz x).1) (fun x i j => (hJets z hz x).2.1 i j)
+    (fun x i j k => (hJets z hz x).2.2 i j k) (hvA z ht) (hvD z ht) (hvH z ht)
+    (fun x => (hpt z hz x).1) (fun x => (hpt z hz x).2.1) (fun x => (hpt z hz x).2.2)
+
+private theorem running_first_exit {T K C M p : ℝ} (hT : 0 < T) (hC : 0 ≤ C) (hM : 1 ≤ M)
+    (hK : 0 < K) (hp : 0 ≤ p) (hsmall : (C + 1) * M * T ^ p * K ≤ 1 / 10000)
+    (X : C(Icc (0 : ℝ) T, ℝ)) (hX₀ : X ⟨0, le_rfl, hT.le⟩ = 0) (hXpos : ∀ t, 0 ≤ X t)
+    (hrec : ∀ t : Icc (0 : ℝ) T,
+      X t ≤ K + C * M * (X t ^ 2 * (t : ℝ) ^ p + X t ^ 3 * ((t : ℝ) ^ p) ^ 2)) :
+    ∀ (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T), X ⟨t, ht⟩ < 2 * K ∧
+      C * M * (t ^ p * X ⟨t, ht⟩ ^ 2 + (t ^ p) ^ 2 * X ⟨t, ht⟩ ^ 3) ≤
+        12 * (C * M) * t ^ p * K ^ 2 := by
+  set z : ℝ → ℝ := Set.IccExtend hT.le X with hzdef
+  have hzX (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) : z t = X ⟨t, ht⟩ :=
+    Set.IccExtend_of_mem hT.le X ht
+  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) T := ⟨le_rfl, hT.le⟩
+  have key := quadratic_cubic_bootstrap_on_Icc (C := C) (M := M) (K := K) (α := p) (T := T)
+    hC hM hK hp hsmall (z := z) (X.continuous.Icc_extend' (h := hT.le)).continuousOn
+    (by rw [hzX 0 h0, hX₀]; exact hK.le)
+    (fun t ht => by rw [hzX t ht]; exact hXpos _)
+    (fun t ht => by
+      rw [hzX t ht]
+      calc _ ≤ _ := hrec ⟨t, ht⟩
+        _ = _ := by ring)
+  intro t ht
+  have := key t ht
+  rw [hzX t ht] at this
+  exact this
+
+/-- Under the order-two linear bound and the frozen short-time smallness condition,
+the actual rough trajectory has a controlled running jet maximum on its constructed slab.
+The threshold is normalized by the constant in the quadratic-cubic estimate. -/
+theorem runningJet_firstExit_on_constructed_horizon (S : YMHSetting n 𝔤 V) {κ : ℝ}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ Cstar : ℝ, 0 ≤ Cstar ∧
+    ∀ {T₀ : ℝ}, 0 < T₀ → T₀ ≤ 1 →
+    ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T₀) B →
+    ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+      IsCovHeatKernelCurv S S.bracket T₀ B q →
+    ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
+    ∀ {v : ℝ → Torus2 → OneFormVal 𝔤}, IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v →
+    ∀ {C₀ Kv : ℝ}, 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ → 0 < Kv →
+    (∀ t ∈ Ioc 0 T₀, ∀ x, t ^ (κ / 2) * ‖v t x‖ ≤ Kv) →
+    (∀ t ∈ Ioc 0 T₀, ∀ x, t ^ ((1 + κ) / 2) *
+      ‖covariantGradientOneForm S.bracket (B t) (v t) x‖ ≤ Kv) →
+    (∀ t ∈ Ioc 0 T₀, ∀ x, t ^ (1 + κ / 2) *
+      ‖covariantHessianOneForm S.bracket (B t) (v t) x‖ ≤ Kv) →
+    (Cstar + 1) * (gronwallPertLoss S C₀ T₀ B 2).toReal * T₀ ^ ((1 - κ) / 2) * Kv ≤ 1 / 10000 →
+      ∃ T : Ioc (0 : ℝ) T₀, ∃ u : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ W : ℝ → TestDual (OneFormVal 𝔤), ∃ G : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ A : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal 𝔤)),
+      ∃ D : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal 𝔤))),
+      ∃ H : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal (OneFormVal 𝔤)))),
+      ∃ X : C(Icc (0 : ℝ) T, ℝ),
+        X ⟨0, le_rfl, T.2.1.le⟩ = 0 ∧ (∀ t, 0 ≤ X t) ∧
+        (∀ (t : Icc (0 : ℝ) T) (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
+          let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
+          ‖(A z, D z, H z)‖ ≤ X t) ∧
+        (∀ (t : Icc (0 : ℝ) T) {M : ℝ}, 0 ≤ M →
+          (∀ (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
+            let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
+            ‖(A z, D z, H z)‖ ≤ M) → X t ≤ M) ∧
+        (∀ (s : Icc (0 : ℝ) T), 0 < (s : ℝ) → ∀ x,
+          A s x = (s : ℝ) ^ (κ / 2) • u s x ∧
+          (∀ i j, D s x i j = (s : ℝ) ^ ((1 + κ) / 2) •
+            covD S.bracket (B s) j (fun y => u s y i) x) ∧
+          ∀ i j k, H s x i j k = (s : ℝ) ^ (1 + κ / 2) •
+            covariantHessianOneForm S.bracket (B s) (u s) x i j k) ∧
+        IsContNegHolderOn (-κ) (Icc 0 (T : ℝ)) W ∧ W 0 = u₀ ∧
+        ContinuousOn G (Ioc 0 (T : ℝ)) ∧ IntervalIntegrable (fun s => ‖G s‖) volume 0 T ∧
+        (∀ s ∈ Ioc (0 : ℝ) (T : ℝ), ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) ∧
+        (∀ t ∈ Ioc 0 (T : ℝ), IsRepresentedBy (W t) (u t) ∧
+          ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
+            u t x - v t x = ∫ s in 0..t, ∫ y, q s y t x (G s y)) ∧
+        (∀ t ∈ Ioc 0 (T : ℝ), ∀ x : Torus2,
+          let R := 12 * (Cstar * (gronwallPertLoss S C₀ (T : ℝ) B 2).toReal) *
+            t ^ ((1 - κ) / 2) * Kv ^ 2
+          t ^ (κ / 2) * ‖u t x - v t x‖ ≤ R ∧
+          t ^ ((1 + κ) / 2) *
+            ‖covariantGradientOneForm S.bracket (B t) (fun y => u t y - v t y) x‖ ≤ R ∧
+          t ^ (κ / 2) * (t *
+            ‖covariantHessianOneForm S.bracket (B t) (fun y => u t y - v t y) x‖) ≤ R) ∧
+        ∀ (t : ℝ) (ht : t ∈ Icc (0 : ℝ) (T : ℝ)), X ⟨t, ht⟩ < 2 * Kv ∧
+          (Cstar * (gronwallPertLoss S C₀ (T : ℝ) B 2).toReal) *
+            (t ^ ((1 - κ) / 2) * X ⟨t, ht⟩ ^ 2 + (t ^ ((1 - κ) / 2)) ^ 2 * X ⟨t, ht⟩ ^ 3) ≤
+              12 * (Cstar * (gronwallPertLoss S C₀ (T : ℝ) B 2).toReal) *
+                t ^ ((1 - κ) / 2) * Kv ^ 2 := by
+  obtain ⟨C, K, C₁, C₂, hC, hK, hC₁, hC₂, hJet⟩ :=
+    exists_backgroundDeturck_roughRemainder_runningJetBounds S hκ hκ'
+  let Cstar := K * max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖) +
+    C * (C₁ + 768 * C₂ + 792) * (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2
+  have hCs : 0 ≤ Cstar := by dsimp [Cstar]; positivity
+  refine ⟨Cstar, hCs, ?_⟩
+  intro T₀ hT₀ hT₁ B hB q hq u₀ hu₀ v hv C₀ Kv hC₀ hKv hvA hvD hvH hsmall
+  obtain ⟨T, u, W, G, JG, A, D, H, X, hX₀, hXpos, hXle, hXmin, hJets, hW, hW₀, hGc, hGi, hJG,
+    hG, hMc, hReg, hFin⟩ := hJet hT₀ hT₁ hB hq hu₀ hv
+  have hBT : IsYMFlowOn S (Icc 0 (T : ℝ)) B :=
+    ⟨hB.1.mono (Set.prod_mono (Icc_subset_Icc_right T.2.2) Subset.rfl),
+      fun s hs => hB.2 s (interior_mono (Icc_subset_Icc_right T.2.2) hs)⟩
+  have hC₀nn : 0 ≤ C₀ := le_trans (by positivity) hC₀
+  have hOne : 1 ≤ gronwallPertLoss S C₀ (T : ℝ) B 2 :=
+    (one_le_gronwallFactor hC₀nn (fun t => curvature S (B t)) 0 (T : ℝ)).trans
+      (gronwallFactor_le_gronwallPertLoss S C₀ (T : ℝ) B 2)
+  have hMono : gronwallPertLoss S C₀ (T : ℝ) B 2 ≤ gronwallPertLoss S C₀ T₀ B 2 := by
+    unfold gronwallPertLoss
+    exact mul_le_mul'
+      (gronwallFactor_mono_interval hC₀nn (fun t => curvature S (B t)) le_rfl T.2.2)
+      (pow_le_pow_left' (add_le_add le_rfl
+        (curvNorm_mono_interval S B (fun t => curvature S (B t)) le_rfl T.2.2 2)) 2)
+  have hsubT : ∀ t ∈ Ioc 0 (T : ℝ), t ∈ Ioc 0 T₀ := fun t ht => ⟨ht.1, ht.2.trans T.2.2⟩
+  have hrr := runningJet_recurrence_and_remainder S (u₀ := u₀) (C₀ := C₀) hκ' hC hK hKv.le
+    hC₁.le hC₂.le hC₀ hB hv T u A D H X hX₀ hXpos hXle hXmin hJets
+    (fun t ht => (hReg t ht).2.1) (fun t ht => hvA t (hsubT t ht))
+    (fun t ht => hvD t (hsubT t ht)) (fun t ht => hvH t (hsubT t ht)) hFin
+  have hrec := hrr.1
+  have hfinT := gronwallPertLoss_ne_top_of_isYMFlowOn (C₀ := C₀) S T.2.1 hBT
+  have hfin₀ := gronwallPertLoss_ne_top_of_isYMFlowOn (C₀ := C₀) S hT₀ hB
+  let Mt := (gronwallPertLoss S C₀ (T : ℝ) B 2).toReal
+  have hMt1 : 1 ≤ Mt := by
+    simpa [Mt] using ENNReal.toReal_mono hfinT hOne
+  have hMtle : Mt ≤ (gronwallPertLoss S C₀ T₀ B 2).toReal :=
+    ENNReal.toReal_mono hfin₀ hMono
+  have hp : 0 ≤ (1 - κ) / 2 := by linarith
+  have hMt0 : 0 ≤ (gronwallPertLoss S C₀ T₀ B 2).toReal := ENNReal.toReal_nonneg
+  have hsmallT : (Cstar + 1) * Mt * (T : ℝ) ^ ((1 - κ) / 2) * Kv ≤ 1 / 10000 :=
+    le_trans (mul_le_mul_of_nonneg_right (mul_le_mul
+      (mul_le_mul_of_nonneg_left hMtle (by linarith)) (Real.rpow_le_rpow T.2.1.le T.2.2 hp)
+      (Real.rpow_nonneg T.2.1.le _) (mul_nonneg (by linarith) hMt0)) hKv.le) hsmall
+  have hexit := running_first_exit T.2.1 hCs hMt1 hKv hp hsmallT X hX₀ hXpos hrec
+  refine ⟨T, u, W, G, A, D, H, X, hX₀, hXpos, hXle, hXmin, hJets, hW, hW₀, hGc, hGi, hG,
+    fun t ht => hReg t ht, fun t ht x => ?_, hexit⟩
+  have h1 := (hexit t ⟨ht.1.le, ht.2⟩).2
+  have h2 := hrr.2 ⟨t, ht.1.le, ht.2⟩ ht.1 x
+  have h1' : Cstar * Mt *
+      (X ⟨t, ht.1.le, ht.2⟩ ^ 2 * t ^ ((1 - κ) / 2) +
+        X ⟨t, ht.1.le, ht.2⟩ ^ 3 * (t ^ ((1 - κ) / 2)) ^ 2) ≤
+      12 * (Cstar * Mt) * t ^ ((1 - κ) / 2) * Kv ^ 2 :=
+    (le_of_eq (by ring)).trans h1
+  exact ⟨h2.1.trans h1', h2.2.1.trans h1', h2.2.2.trans h1'⟩
 
 end YangMillsGlobal
 
