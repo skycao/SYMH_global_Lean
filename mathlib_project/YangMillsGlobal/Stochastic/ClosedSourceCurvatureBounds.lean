@@ -6,6 +6,9 @@ public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Heat.MehlerModel
 public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 public import YangMillsGlobal.YMFlow.RoughBackgroundCovariantSmoothing
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import YangMillsGlobal.Frozen.SYMHEps.CovCodiff
+public import YangMillsGlobal.YMFlow.RoughComparison
 
 import YangMillsGlobal.Heat.CurvatureKernelBounds
 import YangMillsGlobal.Stochastic.RefinedExpectations
@@ -246,6 +249,201 @@ theorem exists_curvatureKernel_closed_source_slice_bracket (S : YMHSetting n �
     closedSourceCurvatureKernel_rotBlock_comm S ha hab hb hB' hq x hK.continuousOn hKq⟩
 
 end ClosedSourceRotation
+
+end YangMillsGlobal
+
+end
+
+/-! # Curl and codifferential of the jointly smooth closed-source curvature kernel
+
+For the jointly smooth closed-source kernel `K r y x` of `exists_curvatureKernel_closed_source_joint`
+(adjoint action, smooth background on the closed slab), the fibre rotation commutes with `K` at
+every terminal point and every source time in `[0, a]`, including `r = 0`. Hence the covariant
+curl of a terminal column is minus the codifferential of the rotated column, and the
+Hilbert–Schmidt sums of curl and codifferential agree. TeX: the jump kernel bound at
+L12429–12434, the rotation and curl/div identity at L12471–12484. -/
+
+public section
+
+open Set
+open scoped Topology
+
+namespace YangMillsGlobal
+
+/-- Internal. A field continuous on the lifted closed slab `[0, a] × ℝ² × ℝ²` gives, at every
+fixed terminal point, a source slice continuous on `[0, a] × ℝ²`. -/
+theorem continuousOn_closedSourceJointSlice {W : Type*} [TopologicalSpace W] {a : ℝ}
+    {K : ℝ → Torus2 → Torus2 → W}
+    (hK : ContinuousOn
+      (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) => K p.1 (torusProj p.2.1) (torusProj p.2.2))
+      (Icc 0 a ×ˢ univ))
+    (x : Torus2) :
+    ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2) x) (Icc 0 a ×ˢ univ) := by
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  have hMap : MapsTo (fun p : ℝ × (Fin 2 → ℝ) => (p.1, p.2, ξ))
+      (Icc (0 : ℝ) a ×ˢ univ) (Icc (0 : ℝ) a ×ˢ univ) :=
+    fun _ hp => ⟨hp.1, mem_univ _⟩
+  exact hK.comp
+    (continuous_fst.prodMk (continuous_snd.prodMk (continuous_const (y := ξ)))).continuousOn hMap
+
+section ClosedSourceJointCurl
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Internal (L12472, closed source time, all terminal points). A jointly continuous field `K`
+on `[0, a]` agreeing with `𝔮_B(r, y; b, x)` for `0 < r ≤ a` commutes with the fibre rotation
+`R = rotBlock LinearMap.id` for every `r ∈ [0, a]` and every source and terminal point. -/
+theorem closedSourceJointCurvatureKernel_rotBlock_comm (S : YMHSetting n 𝔤 V)
+    {a b T : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {K : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ContinuousOn
+      (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) => K p.1 (torusProj p.2.1) (torusProj p.2.2))
+      (Icc 0 a ×ˢ univ))
+    (hKq : ∀ r ∈ Ioc 0 a, ∀ y x, K r y x = q r y b x) :
+    ∀ r ∈ Icc 0 a, ∀ (y x : Torus2) (v : OneFormVal 𝔤),
+      K r y x (rotBlock LinearMap.id v) = rotBlock LinearMap.id (K r y x v) := by
+  intro r hr y x v
+  exact closedSourceCurvatureKernel_rotBlock_comm S ha hab hb hB hq x
+    (K := fun r y => K r y x) (continuousOn_closedSourceJointSlice hK x)
+    (fun r hr y => hKq r hr y x) r hr y v
+
+/-- Internal (L12473–12478, closed source time, column form). For the jointly continuous
+closed-source kernel `K` and any connection `A`, including `r = 0`:
+`curl_A(K(r, y; ·) v)(x) = −∇_A^*(K(r, y; ·)(R v))(x)`. The rotation is transferred as an
+equality of terminal columns, so no derivative limit is taken. -/
+theorem closedSourceJointCurvatureKernel_covariantCurl_eq_neg_covCodiff_rotBlock
+    (S : YMHSetting n 𝔤 V)
+    {a b T : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {K : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ContinuousOn
+      (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) => K p.1 (torusProj p.2.1) (torusProj p.2.2))
+      (Icc 0 a ×ˢ univ))
+    (hKq : ∀ r ∈ Ioc 0 a, ∀ y x, K r y x = q r y b x) :
+    ∀ r ∈ Icc 0 a, ∀ (y : Torus2) (A : Torus2 → OneFormVal 𝔤) (v : OneFormVal 𝔤)
+      (x : Torus2),
+      covariantCurl S A (fun z => K r y z v) x =
+        -covCodiff S.bracket A (fun z => K r y z (rotBlock LinearMap.id v)) x := by
+  intro r hr y A v x
+  have hfun : (fun z => K r y z (rotBlock LinearMap.id v)) =
+      fun z => rotBlock LinearMap.id (K r y z v) :=
+    funext fun z =>
+      closedSourceJointCurvatureKernel_rotBlock_comm S ha hab hb hB hq hK hKq r hr y z v
+  rw [hfun]
+  exact (neg_neg _).symm.trans
+    (congrArg Neg.neg (covCodiff_rotBlock_id S A (fun z => K r y z v) x)).symm
+
+/-- Internal (L12473–12478, trace form at the closed source time). For the jointly smooth
+closed-source kernel `K`, any `r ∈ [0, a]` (including `r = 0`), any connection `A` and any
+orthonormal basis `(e_i)` of `𝔤²`:
+`Σ_i |curl_A (K(r, y; ·) e_i)(x)|² = Σ_i |∇_A^* (K(r, y; ·) e_i)(x)|²`.
+Linearity of `v ↦ ∇_A^*(K(r, y; ·) v)(x)` uses terminal smoothness of `K`. -/
+theorem sum_norm_sq_covariantCurl_closedSourceJointCurvatureKernel_eq (S : YMHSetting n 𝔤 V)
+    {a b T : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {K : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) => K p.1 (torusProj p.2.1) (torusProj p.2.2))
+      (Icc 0 a ×ˢ univ))
+    (hKq : ∀ r ∈ Ioc 0 a, ∀ y x, K r y x = q r y b x)
+    {r : ℝ} (hr : r ∈ Icc 0 a) (y : Torus2) (A : Torus2 → OneFormVal 𝔤) (x : Torus2)
+    {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ (OneFormVal 𝔤)) :
+    ∑ i, ‖covariantCurl S A (fun z => K r y z (e i)) x‖ ^ 2 =
+      ∑ i, ‖covCodiff S.bracket A (fun z => K r y z (e i)) x‖ ^ 2 := by
+  let Q (z : Torus2) := K r y z
+  have hQ : ContDiff ℝ (⊤ : ℕ∞) (Q ∘ torusProj) := by
+    obtain ⟨η, hη⟩ := torusProj_surjective y
+    have hMap : MapsTo (fun z : Fin 2 → ℝ => (r, η, z)) univ (Icc (0 : ℝ) a ×ˢ univ) :=
+      fun _ _ => ⟨hr, mem_univ _⟩
+    have h := hK.comp
+      (contDiff_const.prodMk (contDiff_const.prodMk contDiff_id)).contDiffOn hMap
+    simpa only [Q, Function.comp_def, id_eq, hη] using contDiffOn_univ.mp h
+  let P (j : Fin 2) := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j
+  let L : OneFormVal 𝔤 →ₗ[ℝ] 𝔤 :=
+    -∑ j : Fin 2, ((P j).toLinearMap.comp (torusPartial j Q x).toLinearMap +
+      (S.bracket (A x j)).comp ((P j).toLinearMap.comp (Q x).toLinearMap))
+  have hL (v : OneFormVal 𝔤) :
+      L v = covCodiff S.bracket A (fun z => Q z v) x := by
+    have hj (j : Fin 2) :
+        torusPartial j (fun z => Q z v j) x = P j (torusPartial j Q x v) := by
+      obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+      have hd := hQ.differentiable (by simp) ξ
+      let ev := (P j).comp (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) v)
+      have hcomp := ev.hasFDerivAt.comp ξ hd.hasFDerivAt
+      exact (torusPartial_torusProj hcomp.differentiableAt j).trans (by
+        change fderiv ℝ (ev ∘ Q ∘ torusProj) ξ (Pi.single j 1) = _
+        rw [hcomp.fderiv, torusPartial_torusProj hd]
+        rfl)
+    simp only [L, covCodiff, covD, LinearMap.neg_apply, LinearMap.sum_apply,
+      LinearMap.add_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hj]
+    rfl
+  simp_rw [closedSourceJointCurvatureKernel_covariantCurl_eq_neg_covCodiff_rotBlock
+    S ha hab hb hB hq hK.continuousOn hKq r hr y A _ x, norm_neg]
+  change ∑ i, ‖covCodiff S.bracket A (fun z => Q z (rotBlock LinearMap.id (e i))) x‖ ^ 2 =
+    ∑ i, ‖covCodiff S.bracket A (fun z => Q z (e i)) x‖ ^ 2
+  simp_rw [← hL]
+  exact sum_norm_sq_apply_rotBlock_id_eq L e
+
+/-- Internal (L12429–12434 and L12471–12484, adjoint action, closed source window `[0, a]`).
+For a Yang–Mills flow smooth on the closed slab `[0, T]` and a separated terminal time
+`a < b ≤ T`, there is one kernel `K r y x`, jointly smooth in lifted source time, source point
+and terminal point on `[0, a]`, agreeing with `𝔮_B(r, y; b, x)` for `0 < r ≤ a`, with on the
+whole closed window (including `r = 0`): the Gaussian bound with the initial curvature factor,
+commutation with the fibre rotation `R`, the column identity
+`curl_A(K(r, y; ·) v) = −∇_A^*(K(r, y; ·)(R v))` for every connection `A`, and the
+orthonormal-basis identity `Σ_i |curl_A (K e_i)(x)|² = Σ_i |∇_A^* (K e_i)(x)|²`. The value at
+`r = 0` is the joint field `K 0`, not the kernel at source time `0`. -/
+theorem exists_curvatureKernel_closed_source_joint_bracket (S : YMHSetting n 𝔤 V)
+    {a b T : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) :
+    ∃ K : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤,
+      ContDiffOn ℝ (⊤ : ℕ∞)
+        (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+          K p.1 (torusProj p.2.1) (torusProj p.2.2))
+        (Icc 0 a ×ˢ univ) ∧
+      (∀ r ∈ Ioc 0 a, ∀ y x, K r y x = q r y b x) ∧
+      (∀ r ∈ Icc 0 a, ∀ y x, ‖K r y x‖ ≤
+        curvatureHeatGradientFactor S S.bracket B 0 b * torusHeatKernel (b - r) (x - y)) ∧
+      (∀ r ∈ Icc 0 a, ∀ (y x : Torus2) (v : OneFormVal 𝔤),
+        K r y x (rotBlock LinearMap.id v) = rotBlock LinearMap.id (K r y x v)) ∧
+      (∀ r ∈ Icc 0 a, ∀ (y : Torus2) (A : Torus2 → OneFormVal 𝔤) (v : OneFormVal 𝔤)
+        (x : Torus2),
+        covariantCurl S A (fun z => K r y z v) x =
+          -covCodiff S.bracket A (fun z => K r y z (rotBlock LinearMap.id v)) x) ∧
+      ∀ r ∈ Icc 0 a, ∀ (y : Torus2) (A : Torus2 → OneFormVal 𝔤) (x : Torus2)
+        (ι : Type*) [Fintype ι] (e : OrthonormalBasis ι ℝ (OneFormVal 𝔤)),
+        ∑ i, ‖covariantCurl S A (fun z => K r y z (e i)) x‖ ^ 2 =
+          ∑ i, ‖covCodiff S.bracket A (fun z => K r y z (e i)) x‖ ^ 2 := by
+  have hB' : IsYMFlowOn S (Ioc 0 T) B :=
+    ⟨hB.1.mono (Set.prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun r hr => hB.2 r (interior_mono Ioc_subset_Icc_self hr)⟩
+  obtain ⟨K, hK, hKq⟩ := exists_curvatureKernel_closed_source_joint S S.bracket
+    S.inner_bracket_left ha hab hb
+    (hB.1.mono (Set.prod_mono (Icc_subset_Icc_right hb) Subset.rfl)) hq
+  refine ⟨K, hK, hKq, fun r hr y x => ?_,
+    closedSourceJointCurvatureKernel_rotBlock_comm S ha hab hb hB' hq hK.continuousOn hKq,
+    closedSourceJointCurvatureKernel_covariantCurl_eq_neg_covCodiff_rotBlock
+      S ha hab hb hB' hq hK.continuousOn hKq,
+    fun r hr y A x ι _ e =>
+      sum_norm_sq_covariantCurl_closedSourceJointCurvatureKernel_eq
+        S ha hab hb hB' hq hK hKq hr y A x e⟩
+  exact norm_closedSourceCurvatureKernel_le_torusHeatKernel S S.bracket S.inner_bracket_left
+    ha hab hb hB.1 hq x (K := fun r y => K r y x)
+    (continuousOn_closedSourceJointSlice hK.continuousOn x)
+    (fun r hr y => hKq r hr y x) r hr y
+
+end ClosedSourceJointCurl
 
 end YangMillsGlobal
 
