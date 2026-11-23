@@ -2,6 +2,10 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import YangMillsGlobal.Frozen.Local.LowDyadicScale
+public import YangMillsGlobal.Frozen.Local.SolNorm
+public import YangMillsGlobal.LocalTheory.SolutionNorms
+public import YangMillsGlobal.LocalTheory.SolutionNormSeries
 
 import YangMillsGlobal.LocalTheory.CovariantAnsatz
 import YangMillsGlobal.LocalTheory.SchauderAndParaproduct
@@ -9,7 +13,10 @@ import YangMillsGlobal.LocalTheory.SchauderAndParaproduct
 /-!
 # Exponent closure of the local self-map estimate
 
-Internal helper for #105, `Yang-Mills_Global.tex` L10610–10632 (`local:eq-main-self-map`).
+Internal helpers for #105, `Yang-Mills_Global.tex` L10610–10632 (`local:eq-main-self-map`), and
+the contraction argument of §8.5: the abstract fixed point, the ball of `local:eq-ball`
+(L10575–10588), the dyadic decomposition `local:eq-Duhamel-N` (L7896–7898), and the
+reconstruction and limit steps of `local:eq-main-R-estimate` (L10647–10665).
 -/
 
 public section
@@ -202,5 +209,426 @@ theorem sum_dyadic_ge_lowScale_rpow_le {lam : ℝ} (hlam : lam < 1) :
       exact mul_le_mul_of_nonneg_left
         (rpow_neg_le_of_isGreatest_lowScale_le hT hNlo hb.le le_rfl) hCtail.le
     _ = _ := by rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 128) hT.le, mul_assoc]
+
+open scoped ENNReal NNReal
+open MeasureTheory
+
+/-! ## J8-F: the contraction argument and the ball of `local:eq-ball` -/
+
+section AbstractContraction
+
+/-- Internal (L10609–10610, "`Γ_ε` is a contraction" ⇒ fixed point; `local:prop-main#single-cutoff-
+fixed-point`): the Banach fixed-point argument for an `ℝ≥0∞`-valued distance `d` that is
+symmetric, satisfies the triangle inequality and is finite on `S`, with `S` sequentially complete
+for `d`. Picard iteration from any point of `S`: `d(Γ^{n+1}x, Γ^n x) ≤ q^n d(Γx, x)`, a geometric
+`ℝ≥0∞` series (`ENNReal.tsum_geometric`, `q < 1`), so the iterates are `d`-Cauchy; their limit `x`
+is in `S`; `d(Γx, x) ≤ d(Γx, Γx_n) + d(Γx_n, x) ≤ q d(x, x_n) + d(x_{n+1}, x) → 0`. Uniqueness up to
+`d = 0` among `d`-fixed points of `S`: `d(x, y) ≤ q d(x, y)` with `d(x, y) < ⊤`. The conclusion is
+"up to `d = 0`" because the solution norms see only `(0, T]` and the blocks `N ≥ N_lo`
+(`eq_zero_of_solNorm_eq_zero` turns it into equality there). -/
+theorem exists_fixedPoint_of_contraction {X : Type*} (d : X → X → ℝ≥0∞) {S : Set X}
+    (hS : S.Nonempty) (hsymm : ∀ x y, d x y = d y x) (htri : ∀ x y z, d x z ≤ d x y + d y z)
+    (hfin : ∀ x ∈ S, ∀ y ∈ S, d x y ≠ ⊤)
+    (hcomplete : ∀ u : ℕ → X, (∀ n, u n ∈ S) →
+      Tendsto (fun p : ℕ × ℕ => d (u p.1) (u p.2)) (atTop ×ˢ atTop) (𝓝 0) →
+      ∃ x ∈ S, Tendsto (fun n => d (u n) x) atTop (𝓝 0))
+    (Γ : X → X) (hΓ : ∀ x ∈ S, Γ x ∈ S) {q : ℝ≥0} (hq : q < 1)
+    (hcontr : ∀ x ∈ S, ∀ y ∈ S, d (Γ x) (Γ y) ≤ q * d x y) :
+    ∃ x ∈ S, d (Γ x) x = 0 ∧ ∀ y ∈ S, d (Γ y) y = 0 → d x y = 0 := by
+  obtain ⟨x₀, hx₀⟩ := hS
+  let u : ℕ → X := fun n => Nat.rec x₀ (fun _ x => Γ x) n
+  have hsucc (n : ℕ) : u (n + 1) = Γ (u n) := rfl
+  have hu : ∀ n, u n ∈ S := by
+    intro n
+    induction n with
+    | zero => exact hx₀
+    | succ n ih => exact hΓ _ ih
+  let r : ℝ≥0∞ := q
+  let a := d (u 1) (u 0)
+  have hr : r < 1 := ENNReal.coe_lt_one_iff.mpr hq
+  have ha : a ≠ ⊤ := hfin _ (hu 1) _ (hu 0)
+  have hstep : ∀ n : ℕ, d (u (n + 1)) (u n) ≤ r ^ n * a := by
+    intro n
+    induction n with
+    | zero => simp [a]
+    | succ n ih =>
+      calc
+        d (u (n + 2)) (u (n + 1)) ≤ r * d (u (n + 1)) (u n) :=
+          hcontr _ (hu (n + 1)) _ (hu n)
+        _ ≤ r * (r ^ n * a) := mul_le_mul_right ih _
+        _ = r ^ (n + 1) * a := by rw [pow_succ', mul_assoc]
+  have hchain (n : ℕ) : ∀ k : ℕ,
+      d (u (n + k + 1)) (u n) ≤ (r ^ n * a) * ∑ j ∈ Finset.range (k + 1), r ^ j := by
+    intro k
+    induction k with
+    | zero => simpa using hstep n
+    | succ k ih =>
+      calc
+        d (u (n + (k + 1) + 1)) (u n) ≤
+            d (u (n + (k + 1) + 1)) (u (n + k + 1)) + d (u (n + k + 1)) (u n) :=
+          htri _ _ _
+        _ ≤ r ^ (n + k + 1) * a + (r ^ n * a) * ∑ j ∈ Finset.range (k + 1), r ^ j :=
+          add_le_add (by simpa only [Nat.add_assoc] using hstep (n + k + 1)) ih
+        _ = _ := by
+          have hpow : r ^ (n + k + 1) = r ^ n * r ^ (k + 1) := by
+            rw [Nat.add_assoc, pow_add]
+          rw [hpow, Finset.sum_range_succ (fun j : ℕ => r ^ j) (k + 1), mul_add]
+          ac_rfl
+  let tail (n : ℕ) := (r ^ n * a) * (1 - r)⁻¹
+  have htail (n k : ℕ) : d (u (n + k + 1)) (u n) ≤ tail n := by
+    refine (hchain n k).trans (mul_le_mul_right ?_ _)
+    rw [← ENNReal.tsum_geometric]
+    exact sum_le_tsum (Finset.range (k + 1))
+  have hinv : (1 - r)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr (tsub_pos_of_lt hr).ne'
+  have htail_lim : Tendsto tail atTop (𝓝 0) := by
+    have hpow := ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hr
+    have hscaled := ENNReal.Tendsto.mul_const hpow (Or.inr ha)
+    simpa only [tail, zero_mul] using
+      ENNReal.Tendsto.mul_const hscaled (Or.inr hinv)
+  have hcauchy : Tendsto (fun p : ℕ × ℕ => d (u p.1) (u p.2)) (atTop ×ˢ atTop) (𝓝 0) := by
+    have htwo : Tendsto (fun n => tail n + tail n) atTop (𝓝 0) := by
+      simpa only [add_zero] using htail_lim.add htail_lim
+    refine ENNReal.tendsto_nhds_zero.mpr fun ε hε => ?_
+    obtain ⟨N, hN⟩ := ENNReal.tendsto_atTop_zero.mp htwo ε hε
+    -- Compare both iterates through u N, using only paths of positive length.
+    have hlater (n : ℕ) (hn : N + 1 ≤ n) : d (u n) (u N) ≤ tail N := by
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+      simpa only [Nat.add_right_comm N k 1] using htail N k
+    refine eventually_prod_iff.mpr
+      ⟨(N + 1 ≤ ·), eventually_ge_atTop _, (N + 1 ≤ ·), eventually_ge_atTop _, ?_⟩
+    intro n hn m hm
+    calc
+      d (u n) (u m) ≤ d (u n) (u N) + d (u N) (u m) := htri _ _ _
+      _ ≤ tail N + tail N := add_le_add (hlater n hn) (hsymm _ _ ▸ hlater m hm)
+      _ ≤ ε := hN N le_rfl
+  obtain ⟨x, hx, hlim⟩ := hcomplete u hu hcauchy
+  have hfix : d (Γ x) x = 0 := by
+    have hscaled : Tendsto (fun n => r * d (u n) x) atTop (𝓝 0) := by
+      simpa only [mul_zero] using
+        ENNReal.Tendsto.const_mul hlim (Or.inr (show r ≠ ⊤ from ENNReal.coe_ne_top))
+    have hshift : Tendsto (fun n => d (u (n + 1)) x) atTop (𝓝 0) :=
+      hlim.comp (tendsto_add_atTop_nat 1)
+    have hbound : Tendsto (fun n => r * d (u n) x + d (u (n + 1)) x) atTop (𝓝 0) := by
+      simpa only [add_zero] using hscaled.add hshift
+    refine le_antisymm (le_of_tendsto_of_tendsto' tendsto_const_nhds hbound fun n => ?_) bot_le
+    calc
+      d (Γ x) x ≤ d (Γ x) (u (n + 1)) + d (u (n + 1)) x := htri _ _ _
+      _ ≤ r * d (u n) x + d (u (n + 1)) x := by
+        refine add_le_add ?_ le_rfl
+        rw [hsucc, hsymm (u n) x]
+        exact hcontr _ hx _ (hu n)
+  refine ⟨x, hx, hfix, fun y hy hfix' => ?_⟩
+  have hle : d x y ≤ r * d x y := by
+    calc
+      d x y ≤ d x (Γ x) + (d (Γ x) (Γ y) + d (Γ y) y) :=
+        (htri x (Γ x) y).trans (add_le_add le_rfl (htri (Γ x) (Γ y) y))
+      _ = d (Γ x) (Γ y) := by rw [hsymm x (Γ x), hfix, hfix', zero_add, add_zero]
+      _ ≤ r * d x y := hcontr _ hx _ hy
+  by_contra hne
+  exact hle.not_gt ((ENNReal.mul_lt_mul_left hne (hfin _ hx _ hy) hr).trans_eq (one_mul _))
+
+/-- Internal (L10610 with `local:prop-main#fixed-points`: "at fixed `T` a uniform contraction
+`q < 1` allows the factor `(1−q)⁻¹` in comparing fixed points"; used for the dyadic Cauchy
+property in `ε` and for the data dependence): if `Γ` is a `q`-contraction on `S`, `x ∈ S` is a
+`d`-fixed point of `Γ` and `x' ∈ S` one of `Γ'`, then `d(x, x') ≤ (1 − q)⁻¹ d(Γx', Γ'x')`.
+`d(x, x') ≤ d(x, Γx) + d(Γx, Γx') + d(Γx', Γ'x') + d(Γ'x', x')`, finiteness on `S`, then
+`ENNReal.le_div_iff_mul_le`-type rearrangement. -/
+theorem le_inv_one_sub_mul_of_fixedPoints {X : Type*} (d : X → X → ℝ≥0∞) {S : Set X}
+    (hsymm : ∀ x y, d x y = d y x) (htri : ∀ x y z, d x z ≤ d x y + d y z)
+    (hfin : ∀ x ∈ S, ∀ y ∈ S, d x y ≠ ⊤) (Γ Γ' : X → X) {q : ℝ≥0} (hq : q < 1)
+    (hcontr : ∀ x ∈ S, ∀ y ∈ S, d (Γ x) (Γ y) ≤ q * d x y) {x x' : X} (hx : x ∈ S)
+    (hx' : x' ∈ S) (hfix : d (Γ x) x = 0) (hfix' : d (Γ' x') x' = 0) :
+    d x x' ≤ ((1 - q : ℝ≥0) : ℝ≥0∞)⁻¹ * d (Γ x') (Γ' x') := by
+  have hle : d x x' ≤ d (Γ x') (Γ' x') + (q : ℝ≥0∞) * d x x' := by
+    calc
+      d x x' ≤ d x (Γ x) + (d (Γ x) (Γ x') + (d (Γ x') (Γ' x') + d (Γ' x') x')) :=
+        (htri x (Γ x) x').trans (add_le_add le_rfl ((htri (Γ x) (Γ x') x').trans
+          (add_le_add le_rfl (htri (Γ x') (Γ' x') x'))))
+      _ = d (Γ x') (Γ' x') + d (Γ x) (Γ x') := by
+        rw [hsymm x (Γ x), hfix, hfix', zero_add, add_zero, add_comm]
+      _ ≤ _ := add_le_add le_rfl (hcontr x hx x' hx')
+  have hpos : (0 : ℝ≥0∞) < ((1 - q : ℝ≥0) : ℝ≥0∞) :=
+    ENNReal.coe_pos.mpr (tsub_pos_of_lt hq)
+  rw [mul_comm, ← div_eq_mul_inv,
+    ENNReal.le_div_iff_mul_le (Or.inl hpos.ne') (Or.inl ENNReal.coe_ne_top),
+    ENNReal.coe_sub, ENNReal.coe_one, mul_comm, ENNReal.sub_mul (fun _ _ => hfin x hx x' hx'),
+    one_mul, tsub_le_iff_right]
+  exact hle
+
+end AbstractContraction
+
+section SeqNorm
+
+variable {𝔤 : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E} {B : ℝ → Torus2 → OneFormVal 𝔤} {T : ℝ}
+
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
+private theorem weighted_enorm_le_solNorm {α η : ℝ} {φ : ℕ → ℝ → Torus2 → E}
+    {j : ℕ} (hj : lowDyadicScale T ≤ (2 : ℝ) ^ j) {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) T)
+    (x : Torus2) :
+    ENNReal.ofReal (((2 : ℝ) ^ j) ^ α) * (ENNReal.ofReal (t ^ (-η / 2)) * ‖φ j t x‖ₑ) ≤
+      solNorm act B T α η φ := by
+  have hw : ([] : List (Option (Fin 2))) ∈ spaceTimeWords (0 : Fin 11) := by
+    simp [spaceTimeWords]
+  have hpoint : ENNReal.ofReal (t ^ (-η / 2)) * ‖φ j t x‖ₑ ≤
+      weightedWordSup act B T η (φ j) [] := by
+    unfold weightedWordSup
+    exact le_iSup_of_le t (le_iSup_of_le ht (le_iSup_of_le x le_rfl))
+  have hblock : ENNReal.ofReal (((2 : ℝ) ^ j) ^ α) * weightedWordSup act B T η (φ j) [] ≤
+      solBlockNorm act B T α η ((2 : ℝ) ^ j) (φ j) := by
+    simpa only [Fin.val_zero, Nat.cast_zero, sub_zero] using
+      weightedWordSup_le_solBlockNorm (act := act) (B := B) (T := T) α η ((2 : ℝ) ^ j) (φ j) 0 hw
+  exact (mul_le_mul_right hpoint _).trans (hblock.trans ((solNorm_le_iff α η φ).mp le_rfl j hj))
+
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
+/-- Internal (separation for `exists_fixedPoint_of_contraction`): a family with `S^{α,η}`-norm `0`
+vanishes at every admissible block on `(0, T]`. The `m = 0` term of `solBlockNorm` is
+`(2^j)^α · sup_{t,x} t^{−η/2} ‖φ_j‖ₑ = 0` with positive weights (`weightedWordSup_le_solBlockNorm`
+at the empty word, `Real.rpow_pos_of_pos`). -/
+theorem eq_zero_of_solNorm_eq_zero {α η : ℝ} {φ : ℕ → ℝ → Torus2 → E}
+    (h : solNorm act B T α η φ = 0) {j : ℕ} (hj : lowDyadicScale T ≤ (2 : ℝ) ^ j) :
+    ∀ t ∈ Ioc (0 : ℝ) T, φ j t = 0 := by
+  intro t ht
+  funext x
+  change φ j t x = 0
+  have hspace : ENNReal.ofReal (((2 : ℝ) ^ j) ^ α) ≠ 0 :=
+    (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (by positivity) α)).ne'
+  have htime : ENNReal.ofReal (t ^ (-η / 2)) ≠ 0 :=
+    (ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos ht.1 _)).ne'
+  simpa only [h, nonpos_iff_eq_zero, mul_eq_zero, hspace, htime, false_or, enorm_eq_zero] using
+    weighted_enorm_le_solNorm (act := act) (B := B) (α := α) (η := η) (φ := φ) hj ht x
+
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
+/-- Internal (`local:eq-main-R-estimate#uniform-reconstruction`, L10659–10664): for `λ < 1`,
+`sup_{(0,T]×𝕋²} ‖∑_{N ≥ N_lo} R_N‖ ≲ T^{(1−λ)/2} ‖R_⋆‖_{S^{1−λ,0}}`, uniformly in `0 < T ≤ 1/128`,
+the action and the background, with the junk `tsum` value `0` also covered. Pointwise
+`‖∑' R_j‖ₑ ≤ ∑' ‖R_j‖ₑ` (`enorm_tsum_le_tsum_enorm`), the `m = 0` term
+`(2^j)^{1−λ} ‖R_j‖_∞ ≤ ‖R_j‖_{S_{2^j}^{1−λ,0}}`, then
+`∑_{2^j ≥ N_lo} (2^j)^{−(1−λ)} ≤ C T^{(1−λ)/2}` (`sum_dyadic_ge_lowScale_rpow_le`, finite partial
+sums, `ENNReal.tsum_le_of_sum_range_le`-type passage). -/
+theorem iSup_enorm_tsum_le_rpow_mul_solNorm {lam : ℝ} (hlam : lam < 1) :
+    ∃ C : ℝ, ∀ (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : ℝ → Torus2 → OneFormVal 𝔤) (T : ℝ)
+      (φ : ℕ → ℝ → Torus2 → E), 0 < T → T ≤ 1 / 128 →
+      (⨆ t ∈ Ioc (0 : ℝ) T, ⨆ x : Torus2,
+          ‖∑' j : {j : ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ j}, φ j t x‖ₑ) ≤
+        ENNReal.ofReal C * ENNReal.ofReal (T ^ ((1 - lam) / 2)) *
+          solNorm act B T (1 - lam) 0 φ := by
+  classical
+  obtain ⟨C, hC, hdyadic⟩ := sum_dyadic_ge_lowScale_rpow_le hlam
+  refine ⟨C, fun act B T φ hT hT' => ?_⟩
+  let J : Set ℕ := {j | lowDyadicScale T ≤ (2 : ℝ) ^ j}
+  let weight (j : ℕ) := ((2 : ℝ) ^ j) ^ (-(1 - lam))
+  have hseries : (∑' j : J, ENNReal.ofReal (weight j)) ≤
+      ENNReal.ofReal C * ENNReal.ofReal (T ^ ((1 - lam) / 2)) := by
+    rw [tsum_subtype J (fun j => ENNReal.ofReal (weight j))]
+    refine ENNReal.tsum_le_of_sum_range_le fun L => ?_
+    simp only [Set.indicator_apply, J, Set.mem_ofPred_eq, ← Finset.sum_filter]
+    rw [← ENNReal.ofReal_mul hC.le, ← ENNReal.ofReal_sum_of_nonneg]
+    · exact ENNReal.ofReal_le_ofReal (hdyadic T hT _ (isGreatest_lowDyadicScale hT hT') L)
+    · intro j _
+      exact Real.rpow_nonneg (by positivity) _
+  refine iSup_le fun t => iSup_le fun ht => iSup_le fun x => ?_
+  have hpoint (j : J) : ‖φ j t x‖ₑ ≤ ENNReal.ofReal (weight j) *
+      solNorm act B T (1 - lam) 0 φ := by
+    have hbase : 0 < (2 : ℝ) ^ (j : ℕ) := by positivity
+    have hpower := Real.rpow_pos_of_pos hbase (1 - lam)
+    have hscaled : ENNReal.ofReal (((2 : ℝ) ^ (j : ℕ)) ^ (1 - lam)) * ‖φ j t x‖ₑ ≤
+        solNorm act B T (1 - lam) 0 φ := by
+      simpa only [neg_zero, zero_div, Real.rpow_zero, ENNReal.ofReal_one, one_mul] using
+        weighted_enorm_le_solNorm (act := act) (B := B) (α := 1 - lam) (η := 0)
+          (φ := φ) j.property ht x
+    rw [show weight j = (((2 : ℝ) ^ (j : ℕ)) ^ (1 - lam))⁻¹ from Real.rpow_neg hbase.le _,
+      ENNReal.ofReal_inv_of_pos hpower, mul_comm, ← div_eq_mul_inv]
+    exact (ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.ofReal_pos.mpr hpower).ne')
+      (Or.inl ENNReal.ofReal_ne_top)).mpr (by simpa only [mul_comm] using hscaled)
+  calc
+    ‖∑' j : J, φ j t x‖ₑ ≤ ∑' j : J, ‖φ j t x‖ₑ := enorm_tsum_le_tsum_enorm
+    _ ≤ ∑' j : J, ENNReal.ofReal (weight j) * solNorm act B T (1 - lam) 0 φ := tsum_le_tsum hpoint
+    _ = (∑' j : J, ENNReal.ofReal (weight j)) * solNorm act B T (1 - lam) 0 φ :=
+      ENNReal.tsum_mul_right
+    _ ≤ _ := mul_le_mul_left hseries _
+
+end SeqNorm
+
+section DuhamelSupportFixedPoint
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- Internal (`local:eq-Duhamel-N`, L7896–7898): for `0 < T ≤ 1/128` and `t ∈ (0, T]`, the full
+Duhamel integral is the sum of the blocks over the admissible scales `N = 2^j ≥ N_lo`
+(`hasSum_dyadicDuhamel_lag` of block D, whose terms with `2^j < N_lo` vanish by
+`dyadicCutoffN_eq_zero_of_lt_lowDyadicScale`; `hasSum_subtype_iff_of_support_subset`). -/
+theorem hasSum_dyadicDuhamel_ge_lowDyadicScale (K : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E)
+    {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) {Ψ : ℝ → Torus2 → E} {T t : ℝ} (hT : 0 < T)
+    (hT1 : T ≤ 1 / 128) (ht : t ∈ Ioc (0 : ℝ) T) {x : Torus2}
+    (hint : IntegrableOn (fun z : ℝ × Torus2 => K z.1 z.2 t x (Ψ z.1 z.2)) (Ioo 0 t ×ˢ univ)) :
+    HasSum (fun j : {j : ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ j} =>
+        dyadicDuhamel K χ ((2 : ℝ) ^ (j : ℕ)) Ψ t x)
+      (∫ z in Ioo 0 t ×ˢ (univ : Set Torus2), K z.1 z.2 t x (Ψ z.1 z.2)) := by
+  have hsum := (hasSum_dyadicDuhamel_lag K hχ (ht.2.trans (hT1.trans (by norm_num))) hint).2
+  have hsupport : Function.support (fun j : ℕ => dyadicDuhamel K χ ((2 : ℝ) ^ j) Ψ t x) ⊆
+      {j : ℕ | lowDyadicScale T ≤ (2 : ℝ) ^ j} := by
+    intro j hj
+    change lowDyadicScale T ≤ (2 : ℝ) ^ j
+    by_contra! hj'
+    apply (Function.mem_support.mp hj)
+    unfold dyadicDuhamel
+    calc
+      _ = ∫ _ in Ioo 0 t ×ˢ (univ : Set Torus2), (0 : E) := by
+        refine setIntegral_congr_fun (measurableSet_Ioo.prod MeasurableSet.univ) fun z hz => ?_
+        have hlag : t - z.1 ≤ T := (sub_le_self _ hz.1.1.le).trans ht.2
+        simp [dyadicKernel, dyadicCutoffN_eq_zero_of_lt_lowDyadicScale hχ hT hT1 hlag hj']
+      _ = 0 := integral_zero _ _
+  exact (hasSum_subtype_iff_of_support_subset hsupport).2 hsum
+
+end DuhamelSupportFixedPoint
+
+section Ball
+
+variable {𝔤 : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+variable {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+  [∀ i, NormedSpace ℝ (E i)] [∀ i, FiniteDimensional ℝ (E i)]
+
+omit [Fintype ι] in
+/-- Internal (`local:eq-ball`, L10575–10588; completeness and closedness for the contraction,
+DEPGRAPH SOURCE_GAP of `local:prop-main#single-cutoff-fixed-point`): for a finite family of
+components (the five unknowns `X^w, X^b, Φ_X, Y, Φ_Y` with their actions and exponents
+`(1−ϱ₁, 0)`, `(1+ϱ₂, −λ)`), a sequence in the supported ball — every component norm
+`≤ R < ⊤` and every block `N = 2^j` vanishing at the times `t ∈ (0, T]` with `t ≤ c/N²` — that is
+Cauchy for `max_i ‖u_i − v_i‖_{S^{α_i,η_i}}` converges in that distance to a point of the same
+ball. Blockwise `exists_tendsto_solBlockNorm_sub` (block D, `M = 2^j > 0`) for the admissible
+blocks (the zero field for the others), uniformity in `j` from the supremum, the bound `≤ R` by
+`solBlockNorm_le_liminf` (lower semicontinuity), the support by pointwise limits on `(0, T]`.
+`hB` as in block D (`IsYMFlowOn.exists_bound`). -/
+theorem exists_tendsto_of_cauchy_solNormBall (act : ∀ i, 𝔤 →ₗ[ℝ] E i →ₗ[ℝ] E i)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {T : ℝ} (α η : ι → ℝ) {R : ℝ≥0} {c : ℝ}
+    (hB : ∀ t ∈ Ioc (0 : ℝ) T, ∃ C : ℝ, ∀ y : Torus2, ‖B t y‖ ≤ C)
+    {u : ℕ → ∀ i, ℕ → ℝ → Torus2 → E i}
+    (hR : ∀ n i, solNorm (act i) B T (α i) (η i) (u n i) ≤ R)
+    (hsupp : ∀ n i j, ∀ t ∈ Ioc (0 : ℝ) T, t ≤ c / ((2 : ℝ) ^ j) ^ 2 → u n i j t = 0)
+    (hcau : Tendsto (fun p : ℕ × ℕ => ⨆ i, solNorm (act i) B T (α i) (η i) (u p.1 i - u p.2 i))
+      (atTop ×ˢ atTop) (𝓝 0)) :
+    ∃ v : ∀ i, ℕ → ℝ → Torus2 → E i,
+      (∀ i, solNorm (act i) B T (α i) (η i) (v i) ≤ R) ∧
+      (∀ i j, ∀ t ∈ Ioc (0 : ℝ) T, t ≤ c / ((2 : ℝ) ^ j) ^ 2 → v i j t = 0) ∧
+      Tendsto (fun n => ⨆ i, solNorm (act i) B T (α i) (η i) (u n i - v i)) atTop (𝓝 0) := by
+  classical
+  let J := {j : ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ j}
+  let blockNorm (i : ι) (j : J) := solBlockNorm (act i) B T (α i) (η i) ((2 : ℝ) ^ (j : ℕ))
+  have hblock_le (i : ι) (j : J) (φ : ℕ → ℝ → Torus2 → E i) :
+      blockNorm i j (φ j) ≤ solNorm (act i) B T (α i) (η i) φ :=
+    (solNorm_le_iff (α i) (η i) φ).1 le_rfl j j.property
+  have hblockR (i : ι) (j : J) (n : ℕ) : blockNorm i j (u n i j) ≤ R :=
+    (hblock_le i j _).trans (hR n i)
+  have hclass (i : ι) (j : J) (n : ℕ) : IsParabolicC10On (act i) B T (u n i j) :=
+    isParabolicC10On_of_solBlockNorm_ne_top ((hblockR i j n).trans_lt ENNReal.coe_lt_top).ne
+  have hpair_le (i : ι) (j : J) (p : ℕ × ℕ) :
+      blockNorm i j (u p.1 i j - u p.2 i j) ≤
+        ⨆ k, solNorm (act k) B T (α k) (η k) (u p.1 k - u p.2 k) :=
+    (hblock_le i j (u p.1 i - u p.2 i)).trans
+      (le_iSup (fun k => solNorm (act k) B T (α k) (η k) (u p.1 k - u p.2 k)) i)
+  have hblockCauchy (i : ι) (j : J) :
+      Tendsto (fun p : ℕ × ℕ => blockNorm i j (u p.1 i j - u p.2 i j))
+        (atTop ×ˢ atTop) (𝓝 0) :=
+    ENNReal.tendsto_nhds_zero.2 fun ε hε =>
+      (ENNReal.tendsto_nhds_zero.1 hcau ε hε).mono fun p hp => (hpair_le i j p).trans hp
+  have hM (j : J) : 0 < (2 : ℝ) ^ (j : ℕ) := pow_pos (by norm_num) _
+  have hlimit (i : ι) (j : J) : ∃ ψ : ℝ → Torus2 → E i,
+      ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2, Tendsto (fun n => u n i j t x) atTop (𝓝 (ψ t x)) := by
+    obtain ⟨ψ, _, hpoint, _⟩ :=
+      exists_tendsto_solBlockNorm_sub (hM j) hB (hclass i j) (hblockCauchy i j)
+    exact ⟨ψ, hpoint⟩
+  choose vBlock hpoint using hlimit
+  let v (i : ι) (j : ℕ) :=
+    if hj : lowDyadicScale T ≤ (2 : ℝ) ^ j then vBlock i ⟨j, hj⟩ else 0
+  have hwords (i : ι) (j : J) (w : List (Option (Fin 2))) (hw : parabolicOrder w ≤ 10)
+      (a : ℝ) (ha : 0 < a) :
+      UniformCauchySeqOn
+        (fun n => Function.uncurry (spaceTimeDerivativeWord (act i) B T (u n i j) w))
+        atTop (Icc a T ×ˢ univ) :=
+    uniformCauchySeqOn_spaceTimeDerivativeWord_of_solBlockNorm (hM j) (hclass i j)
+      (hblockCauchy i j) hw ha
+  refine ⟨v, ?_, ?_, ?_⟩
+  · intro i
+    refine (solNorm_le_iff (α i) (η i) _).2 fun j hj => ?_
+    let k : J := ⟨j, hj⟩
+    have hle : blockNorm i k (vBlock i k) ≤ R :=
+      (solBlockNorm_le_liminf (α i) (η i) _ hB (hclass i k) (hpoint i k) (hwords i k)).trans
+        (liminf_le_of_frequently_le' (Frequently.of_forall (hblockR i k)))
+    simpa only [v, dite_eq_left hj] using hle
+  · intro i j t ht htc
+    by_cases hj : lowDyadicScale T ≤ (2 : ℝ) ^ j
+    · simp only [v, dite_eq_left hj]
+      funext x
+      have hzero : Tendsto (fun n => u n i j t x) atTop (𝓝 (0 : E i)) := by
+        simpa only [hsupp _ i j t ht htc, Pi.zero_apply] using
+          (tendsto_const_nhds : Tendsto (fun _ : ℕ => (0 : E i)) atTop (𝓝 0))
+      exact tendsto_nhds_unique (hpoint i ⟨j, hj⟩ t ht x) hzero
+    · simp only [v, dite_eq_right hj, Pi.zero_apply]
+  · refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
+    have hε' := ENNReal.tendsto_nhds_zero.1 hcau ε hε
+    rw [prod_atTop_atTop_eq, eventually_atTop] at hε'
+    obtain ⟨⟨N, M⟩, hNM⟩ := hε'
+    refine (eventually_ge_atTop N).mono fun n hn => iSup_le fun i => ?_
+    refine (solNorm_le_iff (α i) (η i) _).2 fun j hj => ?_
+    let k : J := ⟨j, hj⟩
+    have hdiffWords (w : List (Option (Fin 2))) (hw : parabolicOrder w ≤ 10)
+        (a : ℝ) (ha : 0 < a) :
+        UniformCauchySeqOn
+          (fun m => Function.uncurry (spaceTimeDerivativeWord (act i) B T (u n i k - u m i k) w))
+          atTop (Icc a T ×ˢ univ) := by
+      have hconst : UniformCauchySeqOn
+          (fun _ : ℕ => Function.uncurry (spaceTimeDerivativeWord (act i) B T (u n i k) w))
+          atTop (Icc a T ×ˢ univ) := by
+        intro U hU
+        exact Eventually.of_forall fun _ z _ => refl_mem_uniformity hU
+      have hsub := hconst.sub (hwords i k w hw a ha)
+      intro U hU
+      filter_upwards [hsub U hU] with p hp z hz
+      have ht : z.1 ∈ Ioc (0 : ℝ) T := ⟨ha.trans_le hz.1.1, hz.1.2⟩
+      simpa only [Function.uncurry, spaceTimeDerivativeWord_sub (hclass i k n)
+        (hclass i k p.1) hw z.1 ht, spaceTimeDerivativeWord_sub (hclass i k n)
+        (hclass i k p.2) hw z.1 ht, Pi.sub_apply] using hp z hz
+    have hle : blockNorm i k (u n i k - vBlock i k) ≤ ε :=
+      (solBlockNorm_le_liminf (α i) (η i) _ hB (fun m => (hclass i k n).sub (hclass i k m))
+        (fun t ht x => tendsto_const_nhds.sub (hpoint i k t ht x)) hdiffWords).trans
+        (liminf_le_of_frequently_le' ((eventually_ge_atTop M).mono fun m hm =>
+          (hpair_le i k (n, m)).trans (hNM (n, m) ⟨hn, hm⟩)).frequently)
+    simpa only [Pi.sub_apply, v, dite_eq_left hj] using hle
+
+end Ball
+
+section SeqNormLimit
+
+variable {𝔤 : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E} {B : ℝ → Torus2 → OneFormVal 𝔤} {T : ℝ}
+
+/-- Internal (`local:eq-main-R-estimate#limit-preservation`, L10665 "by taking the limit
+`ε → 0`"): a bound `‖φ_n‖_{S^{α,η}} ≤ C` along a filter passes to the blockwise limit `ψ` when every
+admissible block is in the class, converges pointwise on `(0, T]` and has uniformly Cauchy words
+on every `[a, T] × 𝕋²` (`solBlockNorm_le_liminf` of block D at each block, `liminf` of an
+eventually bounded sequence, `solNorm_le_iff`). -/
+theorem solNorm_le_of_tendsto {κι : Type*} {l : Filter κι} [l.NeBot] (α η : ℝ)
+    (hB : ∀ t ∈ Ioc (0 : ℝ) T, ∃ C : ℝ, ∀ y : Torus2, ‖B t y‖ ≤ C)
+    {φ : κι → ℕ → ℝ → Torus2 → E} {ψ : ℕ → ℝ → Torus2 → E} {C : ℝ≥0∞}
+    (hbound : ∀ᶠ n in l, solNorm act B T α η (φ n) ≤ C)
+    (hφ : ∀ n j, lowDyadicScale T ≤ (2 : ℝ) ^ j → IsParabolicC10On act B T (φ n j))
+    (hlim : ∀ j, lowDyadicScale T ≤ (2 : ℝ) ^ j → ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+      Tendsto (fun n => φ n j t x) l (𝓝 (ψ j t x)))
+    (hc : ∀ j, lowDyadicScale T ≤ (2 : ℝ) ^ j → ∀ w : List (Option (Fin 2)),
+      parabolicOrder w ≤ 10 → ∀ a : ℝ, 0 < a →
+        UniformCauchySeqOn
+          (fun n => Function.uncurry (spaceTimeDerivativeWord act B T (φ n j) w)) l
+          (Icc a T ×ˢ univ)) :
+    solNorm act B T α η ψ ≤ C := by
+  refine (solNorm_le_iff α η ψ).2 fun j hj => ?_
+  refine (solBlockNorm_le_liminf α η ((2 : ℝ) ^ j) hB
+    (fun n => hφ n j hj) (hlim j hj) (hc j hj)).trans ?_
+  exact liminf_le_of_frequently_le'
+    (hbound.mono fun n hn => (solNorm_le_iff α η (φ n)).1 hn j hj).frequently
+
+end SeqNormLimit
 
 end YangMillsGlobal
