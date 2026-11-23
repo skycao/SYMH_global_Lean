@@ -1360,7 +1360,7 @@ theorem exists_actualRelativeDeTurckGauge
   exact ⟨τ, hτ, k, hSmooth, hTime, hTrace⟩
 
 /-- The actual relative gauge maps a DeTurck trajectory to a second
-DeTurck trajectory with the required positive-time value bound. -/
+DeTurck trajectory and retains its time equation and positive-time value bound. -/
 theorem exists_actualRelativeGauge_isDeTurckOn
     {κ T₀ K : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S (1 - κ) g)
     (hT₀ : 0 < T₀) (hT₀₁ : T₀ ≤ 1)
@@ -1369,6 +1369,10 @@ theorem exists_actualRelativeGauge_isDeTurckOn
     (hUK : ∀ t ∈ Ioc 0 T₀, t ^ (κ / 2) * ‖U t‖ ≤ K) :
     ∃ τ ∈ Ioc (0 : ℝ) T₀, ∃ k : ℝ → Torus2 → S.G,
       (∀ t ∈ Ioc (0 : ℝ) τ, IsSmoothGauge S (k t)) ∧
+      (∀ t ∈ Ioc (0 : ℝ) τ, ∀ x : Torus2,
+        HasDerivAt (fun s => gaugeMatrix S (k s) x)
+          (S.ι (S.matrixAdjointOperator (k t x) (divFlat (U t) x) -
+            divFlat (S.matrixGaugeActionConn (k t) (U t)) x) * gaugeMatrix S (k t) x) t) ∧
       IsDeTurckOn S (Ioc 0 τ) (fun t => S.matrixGaugeActionConn (k t) (U t)) ∧
       Tendsto (fun t => holderNormLtOne (1 - κ) (gaugeMatrix S g - gaugeMatrix S (k t)))
         (𝓝[Ioc 0 τ] 0) (𝓝 0) ∧
@@ -1382,7 +1386,7 @@ theorem exists_actualRelativeGauge_isDeTurckOn
       fun t ht x => hU.2 t (interior_mono hsub ht) x⟩
   have hDeTurck := S.isDeTurckOn_matrixGaugeActionConn_of_relativeTime hUτ hMatrix hAction
     (fun t ht => hTime t (interior_subset ht))
-  exact ⟨τ, hτ, k, hSmooth, hDeTurck, hTrace, hBound⟩
+  exact ⟨τ, hτ, k, hSmooth, hTime, hDeTurck, hTrace, hBound⟩
 
 end YangMillsGlobal.YMHSetting
 

@@ -131,7 +131,8 @@ private theorem isContNegHolderOn_tracedFieldPath {κ τ : ℝ} (hκ : 0 < κ) (
 
 /-- The actual relative gauge transforms the DeTurck field into any other
 DeTurck field whose represented trace is the rough gauge action of the original
-trace, on a common short positive interval. -/
+trace, on a common short positive interval. The comparison retains the
+relative gauge's time equation. -/
 theorem exists_actualRelativeGauge_eqOn_of_gaugeActionTrace
     {κ T₀ K M₀' : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S (1 - κ) g)
     (hT₀ : 0 < T₀) (hT₀₁ : T₀ ≤ 1)
@@ -147,12 +148,16 @@ theorem exists_actualRelativeGauge_eqOn_of_gaugeActionTrace
     (h₀' : ∀ s ∈ Ioc 0 T₀, ∀ x, s ^ (κ / 2) * ‖U' s x‖ ≤ M₀') :
     ∃ τ ∈ Ioc (0 : ℝ) T₀, ∃ k : ℝ → Torus2 → S.G,
       (∀ t ∈ Ioc (0 : ℝ) τ, IsSmoothGauge S (k t)) ∧
+      (∀ t ∈ Ioc (0 : ℝ) τ, ∀ x : Torus2,
+        HasDerivAt (fun s => gaugeMatrix S (k s) x)
+          (S.ι (S.matrixAdjointOperator (k t x) (divFlat (U t) x) -
+            divFlat (S.matrixGaugeActionConn (k t) (U t)) x) * gaugeMatrix S (k t) x) t) ∧
       Tendsto (fun t => holderNormLtOne (1 - κ) (gaugeMatrix S g - gaugeMatrix S (k t)))
         (𝓝[Ioc 0 τ] 0) (𝓝 0) ∧
       EqOn (fun t => S.matrixGaugeActionConn (k t) (U t)) U' (Ioc 0 τ) := by
   have hκ₀ : 0 < κ := by linarith [hg.2.1]
   have hκ₁ : κ < 1 / 2 := by linarith [hg.1]
-  obtain ⟨τ, hτ, k, hSmooth, hDeTurck, hTrace, M, hM⟩ :=
+  obtain ⟨τ, hτ, k, hSmooth, hTime, hDeTurck, hTrace, M, hM⟩ :=
     S.exists_actualRelativeGauge_isDeTurckOn hg hT₀ hT₀₁ U hUc hU hUK
   have hsub : Ioc (0 : ℝ) τ ⊆ Ioc 0 T₀ := Ioc_subset_Ioc_right hτ.2
   have hsubI : Icc (0 : ℝ) τ ⊆ Icc 0 T₀ := Icc_subset_Icc_right hτ.2
@@ -182,7 +187,56 @@ theorem exists_actualRelativeGauge_eqOn_of_gaugeActionTrace
       (fun s hs => hRep' s (hsub hs)) hM (fun s hs => h₀' s (hsub hs))
   exact ⟨τ', ⟨hτ'.1, hτ'.2.trans hτ.2⟩, k,
     fun t ht => hSmooth t (Ioc_subset_Ioc_right hτ'.2 ht),
+    fun t ht => hTime t (Ioc_subset_Ioc_right hτ'.2 ht),
     hTrace.mono_left (nhdsWithin_mono _ (Ioc_subset_Ioc_right hτ'.2)), hEqOn⟩
+
+/-- Relative DeTurck comparison for jointly smooth fields with pointwise weighted bounds. -/
+theorem exists_actualRelativeGauge_eqOn_of_gaugeActionTrace_field
+    {κ T₀ K K' : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S (1 - κ) g)
+    (hT₀ : 0 < T₀) (hT₀₁ : T₀ ≤ 1)
+    {U U' : ℝ → Torus2 → OneFormVal 𝔤}
+    (hU : IsDeTurckOn S (Ioc 0 T₀) U) (hU' : IsDeTurckOn S (Ioc 0 T₀) U')
+    (hK : ∀ t ∈ Ioc 0 T₀, ∀ x, t ^ (κ / 2) * ‖U t x‖ ≤ K)
+    (hK' : ∀ t ∈ Ioc 0 T₀, ∀ x, t ^ (κ / 2) * ‖U' t x‖ ≤ K')
+    {W W' : ℝ → TestDual (OneFormVal 𝔤)}
+    (hW : IsContNegHolderOn (-κ) (Icc 0 T₀) W)
+    (hW' : IsContNegHolderOn (-κ) (Icc 0 T₀) W')
+    (hRep : ∀ t ∈ Ioc 0 T₀, IsRepresentedBy (W t) (U t))
+    (hRep' : ∀ t ∈ Ioc 0 T₀, IsRepresentedBy (W' t) (U' t))
+    (hAct : IsGaugeActionConn S κ g (W 0) (W' 0)) :
+    ∃ τ ∈ Ioc (0 : ℝ) T₀, ∃ k : ℝ → Torus2 → S.G,
+      (∀ t ∈ Ioc (0 : ℝ) τ, IsSmoothGauge S (k t)) ∧
+      (∀ t ∈ Ioc (0 : ℝ) τ, ∀ x : Torus2,
+        HasDerivAt (fun s => gaugeMatrix S (k s) x)
+          (S.ι (S.matrixAdjointOperator (k t x) (divFlat (U t) x) -
+            divFlat (S.matrixGaugeActionConn (k t) (U t)) x) * gaugeMatrix S (k t) x) t) ∧
+      Tendsto (fun t => holderNormLtOne (1 - κ) (gaugeMatrix S g - gaugeMatrix S (k t)))
+        (𝓝[Ioc 0 τ] 0) (𝓝 0) ∧
+      EqOn (fun t => S.matrixGaugeActionConn (k t) (U t)) U' (Ioc 0 τ) := by
+  let F := roughDeTurckPathSlice U
+  have hF (t : ℝ) (ht : t ∈ Ioc 0 T₀) : ⇑(F t) = U t := coe_pathSlice_of_slab hU.1 ht
+  have hFc : ContinuousOn F (Ioc 0 T₀) := continuousOn_pathSlice_of_slab hU.1.continuousOn
+  have hFd : IsDeTurckOn S (Ioc 0 T₀) (fun t x => F t x) := by
+    refine ⟨hU.1.congr (fun z hz => (congrFun (hF z.1 hz.1) _)), fun t ht x => ?_⟩
+    have hSlab : ∀ᶠ s in 𝓝 t, s ∈ Ioc 0 T₀ := mem_interior_iff_mem_nhds.mp ht
+    have hNear : (fun s => F s x) =ᶠ[𝓝 t] fun s => U s x :=
+      hSlab.mono fun s hs => congrFun (hF s hs) x
+    simpa only [hF t (interior_subset ht)] using (hU.2 t ht x).congr_of_eventuallyEq hNear
+  have hFbound (t : ℝ) (ht : t ∈ Ioc 0 T₀) : t ^ (κ / 2) * ‖F t‖ ≤ K := by
+    have hw : 0 ≤ t ^ (κ / 2) := Real.rpow_nonneg ht.1.le _
+    have hK₀ : 0 ≤ K :=
+      (mul_nonneg hw (norm_nonneg _)).trans (hK t ht (torusProj 0))
+    rw [← Real.norm_of_nonneg hw, ← norm_smul]
+    apply (ContinuousMap.norm_le _ hK₀).mpr
+    intro x
+    simpa only [ContinuousMap.smul_apply, norm_smul, Real.norm_of_nonneg hw, hF t ht]
+      using hK t ht x
+  obtain ⟨τ, hτ, k, hs, hd, hl, he⟩ :=
+    S.exists_actualRelativeGauge_eqOn_of_gaugeActionTrace hg hT₀ hT₀₁ F hFc hFd hFbound hW
+      (fun t ht => by rw [hF t ht]; exact hRep t ht) hAct hU' hW' rfl hRep' hK'
+  refine ⟨τ, hτ, k, hs, fun t ht x => ?_, hl, fun t ht => ?_⟩
+  · simpa only [hF t (Ioc_subset_Ioc_right hτ.2 ht)] using hd t ht x
+  · simpa only [hF t (Ioc_subset_Ioc_right hτ.2 ht)] using he ht
 
 end YangMillsGlobal.YMHSetting
 
