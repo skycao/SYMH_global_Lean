@@ -16,6 +16,7 @@ import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.ExtendFrom
+import Mathlib.Topology.Order.ProjIcc
 
 /-! # Terminal-value temporal gauge on closed time windows -/
 
@@ -505,22 +506,19 @@ private theorem exists_norm_matrixOf_mul_iota_le :
       (S.ι.toContinuousLinearMap.le_opNorm Z) (norm_nonneg _) (Nat.cast_nonneg _)
     _ = ((n : ℝ) * L) * ‖Z‖ := (mul_assoc _ _ _).symm
 
-/-- Integrating the right matrix equation bounds the variation of the gauge
-uniformly in space when its coefficient has an integrable power bound. -/
-theorem exists_norm_matrixOf_sub_le_of_gaugeDeriv {T p K : ℝ} (hp : p < 1) (hK : 0 ≤ K)
+private theorem norm_matrixOf_sub_le_of_gaugeDeriv_bound {T p K M : ℝ}
+    (hp : p < 1) (hM : 0 ≤ M)
+    (hMul : ∀ (k : S.G) (Z : 𝔤),
+      ‖(S.matrixOf k * S.ι Z : GaugeMatrixSpace n)‖ ≤ M * ‖Z‖)
     {w : ℝ → Torus2 → 𝔤} (hw : ∀ x, ContinuousOn (fun r => w r x) (Ioc 0 T))
     {g : ℝ → Torus2 → S.G}
     (hg : ∀ r ∈ Ioc 0 T, ∀ x, GaugeMatrixDerivWithinAt (fun s => S.matrixOf (g s x))
       (S.matrixOf (g r x) * S.ι (w r x)) (Ioc 0 T) r)
-    (hW : ∀ r ∈ Ioc 0 T, ∀ x, ‖w r x‖ ≤ K * r ^ (-p)) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {s t : ℝ}, 0 < s → s ≤ t → t ≤ T → ∀ x : Torus2,
-      ‖(S.matrixOf (g t x) : GaugeMatrixSpace n) - S.matrixOf (g s x)‖ ≤
-        C * (t ^ (1 - p) - s ^ (1 - p)) := by
-  obtain ⟨M, hM, hMul⟩ := S.exists_norm_matrixOf_mul_iota_le
+    (hW : ∀ r ∈ Ioc 0 T, ∀ x, ‖w r x‖ ≤ K * r ^ (-p))
+    {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (ht : t ≤ T) (x : Torus2) :
+    ‖(S.matrixOf (g t x) : GaugeMatrixSpace n) - S.matrixOf (g s x)‖ ≤
+      (M * K / (1 - p)) * (t ^ (1 - p) - s ^ (1 - p)) := by
   let C := M * K
-  have hC : 0 ≤ C := mul_nonneg hM hK
-  refine ⟨C / (1 - p), div_nonneg hC (sub_nonneg.mpr hp.le), ?_⟩
-  intro s t hs hst ht x
   let f (r : ℝ) : GaugeMatrixSpace n := S.matrixOf (g r x)
   let v (r : ℝ) : GaugeMatrixSpace n := f r * S.ι (w r x)
   have hSub : Icc s t ⊆ Ioc 0 T := fun _ hr => ⟨hs.trans_le hr.1, hr.2.trans ht⟩
@@ -547,7 +545,132 @@ theorem exists_norm_matrixOf_sub_le_of_gaugeDeriv {T p K : ℝ} (hp : p < 1) (hK
   refine (intervalIntegral.norm_integral_le_of_norm_le hst (Eventually.of_forall hBound)
     ((intervalIntegral.intervalIntegrable_rpow' hExp).const_mul C)).trans_eq ?_
   rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inl hExp), neg_add_eq_sub]
+  dsimp [C]
   ring
+
+/-- Integrating the right matrix equation bounds the variation of the gauge
+uniformly in space when its coefficient has an integrable power bound. -/
+theorem exists_norm_matrixOf_sub_le_of_gaugeDeriv {T p K : ℝ} (hp : p < 1) (hK : 0 ≤ K)
+    {w : ℝ → Torus2 → 𝔤} (hw : ∀ x, ContinuousOn (fun r => w r x) (Ioc 0 T))
+    {g : ℝ → Torus2 → S.G}
+    (hg : ∀ r ∈ Ioc 0 T, ∀ x, GaugeMatrixDerivWithinAt (fun s => S.matrixOf (g s x))
+      (S.matrixOf (g r x) * S.ι (w r x)) (Ioc 0 T) r)
+    (hW : ∀ r ∈ Ioc 0 T, ∀ x, ‖w r x‖ ≤ K * r ^ (-p)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {s t : ℝ}, 0 < s → s ≤ t → t ≤ T → ∀ x : Torus2,
+      ‖(S.matrixOf (g t x) : GaugeMatrixSpace n) - S.matrixOf (g s x)‖ ≤
+        C * (t ^ (1 - p) - s ^ (1 - p)) := by
+  obtain ⟨M, hM, hMul⟩ := S.exists_norm_matrixOf_mul_iota_le
+  exact ⟨M * K / (1 - p), div_nonneg (mul_nonneg hM hK) (sub_nonneg.mpr hp.le),
+    S.norm_matrixOf_sub_le_of_gaugeDeriv_bound hp hM hMul hw hg hW⟩
+
+/-- If the weighted coefficient vanishes uniformly at zero, the gauge increment
+is little o of the integrated time power, uniformly in space. -/
+theorem eventually_norm_matrixOf_sub_zero_le_of_vanishing_coefficient {T p : ℝ}
+    (hT : 0 < T) (hp : p < 1)
+    {w : ℝ → Torus2 → 𝔤} (hw : ∀ x, ContinuousOn (fun r => w r x) (Ioc 0 T))
+    {g : ℝ → Torus2 → S.G}
+    (hCont : ContinuousOn (fun z : ℝ × Torus2 => S.matrixOf (g z.1 z.2)) (Icc 0 T ×ˢ univ))
+    (hg : ∀ r ∈ Ioc 0 T, ∀ x, GaugeMatrixDerivWithinAt (fun s => S.matrixOf (g s x))
+      (S.matrixOf (g r x) * S.ι (w r x)) (Ioc 0 T) r)
+    (hW : ∀ ε > 0, ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ x, ‖w t x‖ ≤ ε * t ^ (-p)) :
+    ∀ ε > 0, ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ x,
+      ‖(S.matrixOf (g t x) : GaugeMatrixSpace n) - S.matrixOf (g 0 x)‖ ≤ ε * t ^ (1 - p) := by
+  intro ε hε
+  obtain ⟨M, hM, hMul⟩ := S.exists_norm_matrixOf_mul_iota_le
+  let η := ε * (1 - p) / (M + 1)
+  have hp' : 0 < 1 - p := sub_pos.mpr hp
+  have hM' : 0 < M + 1 := by linarith
+  have hη : 0 < η := div_pos (mul_pos hε hp') hM'
+  obtain ⟨b, hb, hSmall⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp (hW η hη)
+  have hNear : ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ Ioc 0 (min (b / 2) T) :=
+    Ioc_mem_nhdsGT (lt_min (half_pos hb) hT)
+  have hConst : M * η / (1 - p) ≤ ε := by
+    rw [div_le_iff₀ hp']
+    calc
+      M * η = (M / (M + 1)) * (ε * (1 - p)) := by dsimp [η]; ring
+      _ ≤ 1 * (ε * (1 - p)) := mul_le_mul_of_nonneg_right
+        ((div_le_one hM').mpr (by linarith)) (mul_nonneg hε.le hp'.le)
+      _ = ε * (1 - p) := one_mul _
+  filter_upwards [hNear] with t ht
+  intro x
+  have htT : t ≤ T := ht.2.trans (min_le_right _ _)
+  have hSub : Ioc 0 t ⊆ Ioc 0 T := Ioc_subset_Ioc_right htT
+  have hg' (r : ℝ) (hr : r ∈ Ioc 0 t) (y : Torus2) :
+      GaugeMatrixDerivWithinAt (fun s => S.matrixOf (g s y))
+        (S.matrixOf (g r y) * S.ι (w r y)) (Ioc 0 t) r := (hg r (hSub hr) y).mono hSub
+  have hW' (r : ℝ) (hr : r ∈ Ioc 0 t) (y : Torus2) : ‖w r y‖ ≤ η * r ^ (-p) :=
+    hSmall (show r ∈ Ioo 0 b from
+      ⟨hr.1, hr.2.trans_lt ((ht.2.trans (min_le_left _ _)).trans_lt (half_lt_self hb))⟩) y
+  have hSlice : ContinuousOn (fun r => S.matrixOf (g r x)) (Icc 0 T) :=
+    hCont.comp (continuous_id.prodMk continuous_const).continuousOn
+      (fun _ hs => ⟨hs, mem_univ x⟩)
+  have hLim : Tendsto (fun r => S.matrixOf (g r x)) (𝓝[>] (0 : ℝ)) (𝓝 (S.matrixOf (g 0 x))) := by
+    rw [← nhdsWithin_Ioc_eq_nhdsGT hT]
+    exact (hSlice 0 ⟨le_rfl, hT.le⟩).mono Ioc_subset_Icc_self
+  apply le_of_tendsto (tendsto_const_nhds.sub hLim).norm
+  filter_upwards [Ioc_mem_nhdsGT ht.1] with s hs
+  have hDiff := S.norm_matrixOf_sub_le_of_gaugeDeriv_bound hp hM hMul
+    (fun y => (hw y).mono hSub) hg' hW' hs.1 hs.2 le_rfl x
+  exact hDiff.trans ((mul_le_mul_of_nonneg_left (sub_le_self _ (Real.rpow_nonneg hs.1.le _))
+    (div_nonneg (mul_nonneg hM hη.le) hp'.le)).trans
+      (mul_le_mul_of_nonneg_right hConst (Real.rpow_nonneg ht.1.le _)))
+
+/-- A continuous envelope for the weighted gradient that vanishes at zero gives a
+vanishing time-increment coefficient for the same background terminal gauge. -/
+theorem eventually_norm_matrixOf_sub_zero_le_of_running_gradient {T κ : ℝ}
+    (hT : 0 < T) (hκ : κ < 1) {B u : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ))
+    (X : C(Icc (0 : ℝ) T, ℝ)) (hX₀ : X ⟨0, le_rfl, hT.le⟩ = 0)
+    (hGrad : ∀ s : Icc (0 : ℝ) T, 0 < (s : ℝ) → ∀ x,
+      (s : ℝ) ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B s) (u s) x‖ ≤ X s)
+    {g : ℝ → Torus2 → S.G}
+    (hCont : ContinuousOn (fun z : ℝ × Torus2 => S.matrixOf (g z.1 z.2)) (Icc 0 T ×ˢ univ))
+    (hg : ∀ r ∈ Ioc 0 T, ∀ x, GaugeMatrixDerivWithinAt (fun s => S.matrixOf (g s x))
+      (S.matrixOf (g r x) * S.ι (backgroundCovDivergence S (B r) (u r) x)) (Ioc 0 T) r) :
+    ∀ ε > 0, ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ x,
+      ‖(S.matrixOf (g t x) : GaugeMatrixSpace n) - S.matrixOf (g 0 x)‖ ≤
+        ε * t ^ ((1 - κ) / 2) := by
+  let p : ℝ := (1 + κ) / 2
+  have hp : p < 1 := by dsimp [p]; linarith
+  let w (t : ℝ) := backgroundCovDivergence S (B t) (u t)
+  have hw := S.contDiffOn_backgroundCovDivergence_Ioc hB hu
+  have hwx (x : Torus2) : ContinuousOn (fun t => w t x) (Ioc 0 T) := by
+    obtain ⟨y, rfl⟩ := torusProj_surjective x
+    exact hw.continuousOn.comp (continuous_id.prodMk continuous_const).continuousOn
+      (fun _ ht => ⟨ht, mem_univ y⟩)
+  have hXcont : Continuous (fun r : ℝ => X (projIcc 0 T hT.le r)) :=
+    X.continuous.comp continuous_projIcc
+  have hXlim : Tendsto (fun r : ℝ => X (projIcc 0 T hT.le r)) (𝓝[>] 0) (𝓝 0) := by
+    have hAtZero : X (projIcc 0 T hT.le 0) = 0 := by
+      rw [projIcc_of_mem hT.le (left_mem_Icc.mpr hT.le)]
+      exact hX₀
+    simpa only [hAtZero] using (hXcont.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hW (ε : ℝ) (hε : 0 < ε) :
+      ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ x, ‖w t x‖ ≤ ε * t ^ (-p) := by
+    filter_upwards [Ioc_mem_nhdsGT hT, hXlim.eventually (Iic_mem_nhds (half_pos hε))]
+      with t ht hSmall
+    intro x
+    let s : Icc (0 : ℝ) T := ⟨t, ht.1.le, ht.2⟩
+    have hXs : X s ≤ ε / 2 := by
+      change X (projIcc 0 T hT.le t) ≤ ε / 2 at hSmall
+      rw [projIcc_of_mem hT.le s.property] at hSmall
+      exact hSmall
+    have hGrad' : ‖covariantGradientOneForm S.bracket (B t) (u t) x‖ ≤
+        (ε / 2) * t ^ (-p) := by
+      rw [Real.rpow_neg ht.1.le, ← div_eq_mul_inv]
+      exact (le_div_iff₀ (Real.rpow_pos_of_pos ht.1 _)).mpr
+        (by simpa only [mul_comm] using (hGrad s ht.1 x).trans hXs)
+    calc
+      ‖w t x‖ ≤ 2 * ‖covariantGradientOneForm S.bracket (B t) (u t) x‖ :=
+        S.norm_backgroundCovDivergence_le (B t) (u t) x
+      _ ≤ 2 * ((ε / 2) * t ^ (-p)) := mul_le_mul_of_nonneg_left hGrad' zero_le_two
+      _ = ε * t ^ (-p) := by ring
+  have hExp : 1 - p = (1 - κ) / 2 := by dsimp [p]; ring
+  simpa only [hExp] using
+    S.eventually_norm_matrixOf_sub_zero_le_of_vanishing_coefficient hT hp hwx hCont hg hW
 
 private theorem isClosed_range_matrixOf : IsClosed (range S.matrixOf) := by
   have hOrth : IsClosed (Matrix.orthogonalGroup (Fin n) ℝ : Set (GaugeMatrixSpace n)) := by
