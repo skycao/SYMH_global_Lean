@@ -4,21 +4,27 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 public import YangMillsGlobal.YMFlow.RoughComparison
 
+import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.LocalAtTarget
 import YangMillsGlobal.Heat.CurvatureKernelBounds
+import YangMillsGlobal.Heat.CurvaturePropagationKernelPairing
 import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Heat.PositiveTimeKernelRepresentation
+import YangMillsGlobal.Stochastic.JumpKernel
 import YangMillsGlobal.Stochastic.RefinedExpectations
 import YangMillsGlobal.Stochastic.RefinedFluctuations
 import YangMillsGlobal.Stochastic.ShiftedLinearField
@@ -957,6 +963,367 @@ theorem covariantCurl_duhamel_isCovHeatKernelCurv_shift_eq (S : YMHSetting n �
       rw [intervalIntegral.integral_sub hI₀₁ hI₂, intervalIntegral.integral_sub hI₀ hI₁]
 
 end SmoothForcingCurl
+
+section JumpUhBound
+
+open scoped ContDiff
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Internal (L12521–12547, `e:uh_estimate_lem` for `s > σ`, jump case; Q4, Q6). For each
+`p ≥ 2` there is `C(p)` such that, in the jump encoding, for `a < σ < s ≤ a + 2` and `h`
+continuous on `[a, σ] × 𝕋²`,
+`‖∫_a^σ ∫ Q(r, y; s, ·) h(r, y)‖ᵖ_{Lᵖ} ≤ (C Gr (σ − a)^{1/p})ᵖ ‖h‖ᵖ_{L²((a,σ)×𝕋²)}` with
+`Gr = exp(2‖[·,·]‖ (∫_a^σ sup|F_{B⁻}| + ∫_σ^s sup|F_{B⁺}|))` (`s ∧ σ = σ`; no `𝓕` term for
+`k = 0`). Route: `norm_jumpKernel_le` (exponent monotone in `r`), per slice
+`exists_integral_norm_rpow_integral_le_of_norm_le_mul_torusHeatKernel` (lag `s − r ∈ (s − σ, 2]`,
+joint continuity `continuous_jumpKernel_field`), `integral_norm_rpow_intervalIntegral_le`, then
+`(s − r)^{1/p − 1/2} ≤ (σ − r)^{1/p − 1/2}` and `intervalIntegral_rpow_sub_mul_le_sqrt` (as
+`exists_integral_norm_rpow_duhamel_isCovHeatKernelCurv_shift_le`). -/
+theorem exists_integral_norm_rpow_duhamel_jumpKernel_le (p : ℝ) (hp : 2 ≤ p) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {a σ s : ℝ}
+      {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤}
+      {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      {h : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Icc a σ) Bm → IsYMFlowOn S (Icc σ (a + 2)) Bp →
+      IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm →
+      IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp →
+      (∀ t ∈ Ioc σ (a + 2), ∀ x z,
+        Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z))) →
+      (∀ r ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+        Q r y t x = ∫ z, (Kp t x z).comp (qm (r - a) y (σ - a) z)) →
+      a < σ → σ < s → s ≤ a + 2 →
+      ContinuousOn (fun z : ℝ × Torus2 => h z.1 z.2) (Icc a σ ×ˢ univ) →
+        (∫ x, ‖∫ r in a..σ, ∫ y, Q r y s x (h r y)‖ ^ p) ≤
+          (C * Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+              ((∫ r in a..σ, ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) +
+                ∫ r in σ..s, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖)) *
+            (σ - a) ^ (1 / p)) ^ p *
+          (∫ r in a..σ, ∫ y, ‖h r y‖ ^ 2) ^ (p / 2) := by
+  obtain ⟨C, hC, hSpatial⟩ := exists_integral_norm_rpow_integral_le_of_norm_le_mul_torusHeatKernel
+  have hp₀ : 0 < p := by linarith
+  refine ⟨C * Real.sqrt (p / 2), mul_pos hC (Real.sqrt_pos.2 (by positivity)), ?_⟩
+  intro S a σ s Bm Bp qm qp Kp Q h hBm hBp hqm hqp hKp hQ haσ hσs hs₂ hh
+  let m := σ - a
+  let μ := volume.restrict (Ioc (0 : ℝ) m)
+  let L := 2 * ‖S.bracket.toContinuousBilinearMap‖
+  let M (r : ℝ) := ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖
+  let P (r : ℝ) := ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖
+  let G := Real.exp (L * ((∫ r in a..σ, M r) + ∫ r in σ..s, P r))
+  let F (t : ℝ) (x : Torus2) := ∫ y, Q (a + t) y s x (h (a + t) y)
+  let E₂ (t : ℝ) := ∫ y, ‖h (a + t) y‖ ^ 2
+  let g (t : ℝ) := Real.sqrt (E₂ t)
+  let w (t : ℝ) := (m - t) ^ (1 / p - 1 / 2)
+  let N (t : ℝ) := (∫ x, ‖F t x‖ ^ p) ^ (1 / p)
+  have hm : 0 ≤ m := sub_nonneg.mpr haσ.le
+  have hs : s ∈ Ioc σ (a + 2) := ⟨hσs, hs₂⟩
+  have hG : 0 < G := Real.exp_pos _
+  have hShift (t : ℝ) (ht : t ∈ Ioo 0 m) : a + t ∈ Ioo a σ :=
+    ⟨by linarith [ht.1], by dsimp [m] at ht; linarith [ht.2]⟩
+  have hh' : ContinuousOn (fun z : ℝ × Torus2 => h (a + z.1) z.2) (Icc 0 m ×ˢ univ) := by
+    apply hh.comp ((continuous_const.add continuous_fst).prodMk continuous_snd).continuousOn
+    intro z hz
+    change (a + z.1, z.2) ∈ Icc a σ ×ˢ univ
+    exact ⟨⟨by linarith [hz.1.1], by dsimp [m] at hz; linarith [hz.1.2]⟩, hz.2⟩
+  have hBp' : IsYMFlowOn S (Icc 0 (a + 2 - σ)) (fun t => Bp (σ + t)) :=
+    (hBp.comp_const_add σ).mono fun t ht => ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  have hKc : Continuous (fun z : Torus2 × Torus2 => Kp s z.1 z.2) := by
+    have hK' (b : ℝ) (hb : b ∈ Ioc 0 (a + 2 - σ)) (x z : Torus2) :
+        Tendsto (fun r => qp r z b x) (𝓝[>] 0) (𝓝 (Kp (σ + b) x z)) := by
+      simpa only [add_sub_cancel_left] using
+        hKp (σ + b) ⟨by linarith [hb.1], by linarith [hb.2]⟩ x z
+    simpa only [add_sub_cancel] using continuous_of_tendsto_isCovHeatKernelCurv_sourceSlice
+      S hBp' hqp hK' (sub_pos.mpr hσs) (sub_le_sub_right hs₂ σ)
+  have hPre := continuousOn_fundamentalSol_terminal
+    (show IsFundamentalSolOn _ _ qm from hqm) (le_refl m)
+  have hQc : ContinuousOn (fun z : (ℝ × Torus2) × Torus2 => Q (a + z.1.1) z.2 s z.1.2)
+      ((Ioo 0 m ×ˢ univ) ×ˢ univ) := by
+    refine (continuousOn_integral_of_compact_support (μ := (volume : Measure Torus2)) (k := univ)
+      (f := fun (z : (ℝ × Torus2) × Torus2) v => (Kp s z.1.2 v).comp (qm z.1.1 z.2 m v))
+      isCompact_univ ?_ (by simp)).congr ?_
+    · exact (hKc.comp (((continuous_snd.comp continuous_fst).comp continuous_fst).prodMk
+          continuous_snd)).continuousOn.clm_comp
+        (hPre.comp ((((continuous_fst.comp continuous_fst).comp continuous_fst).prodMk
+          continuous_snd).prodMk (continuous_snd.comp continuous_fst)).continuousOn
+          (fun z hz => ⟨⟨hz.1.1.1, trivial⟩, trivial⟩))
+    · intro z hz
+      simpa only [add_sub_cancel_left] using hQ _ (hShift _ hz.1.1) z.2 s hs z.1.2
+  have hFc : ContinuousOn (Function.uncurry F) (Ioo 0 m ×ˢ univ) := by
+    apply continuousOn_integral_of_compact_support isCompact_univ _ (by simp)
+    exact hQc.clm_apply (hh'.comp
+      ((continuous_fst.comp continuous_fst).prodMk continuous_snd).continuousOn
+      (fun z hz => ⟨Ioo_subset_Icc_self hz.1.1, trivial⟩))
+  have hμ : μ = volume.restrict (Ioo 0 m) := (Measure.restrict_congr_set Ioo_ae_eq_Ioc).symm
+  have hF : AEStronglyMeasurable (Function.uncurry F) (μ.prod volume) := by
+    rw [hμ, Measure.restrict_prod_eq_prod_univ]
+    exact hFc.aestronglyMeasurable (measurableSet_Ioo.prod MeasurableSet.univ)
+  have hGood : ∀ᵐ t ∂μ, t ∈ Ioo 0 m := hμ ▸ ae_restrict_mem measurableSet_Ioo
+  have hslice : ∀ᵐ t ∂μ, Integrable (fun x => ‖F t x‖ ^ p) := hGood.mono fun t ht => by
+    have hc := hFc.comp_continuous ((continuous_const (y := t)).prodMk continuous_id)
+      (fun x => ⟨ht, mem_univ x⟩)
+    exact ((Real.continuous_rpow_const hp₀.le).comp hc.norm).integrable_of_hasCompactSupport
+      (.of_compactSpace _)
+  have hE : ContinuousOn E₂ (Icc 0 m) :=
+    continuousOn_integral_of_compact_support isCompact_univ (hh'.norm.pow 2) (by simp)
+  have hE₀ (t : ℝ) : 0 ≤ E₂ t := integral_nonneg fun _ => sq_nonneg _
+  have hgSq (t : ℝ) : g t ^ 2 = E₂ t := Real.sq_sqrt (hE₀ t)
+  have hEInt : Integrable E₂ μ := (hE.intervalIntegrable_of_Icc hm).1
+  have hg₂ : Integrable (fun t => g t ^ 2) μ := by
+    rwa [show (fun t => g t ^ 2) = E₂ from funext hgSq]
+  have hw₂ : Integrable (fun t => w t ^ 2) μ := integrableOn_sq_timeWeight hp₀ (le_refl m)
+  have hw₀ : ∀ᵐ t ∂μ, 0 ≤ w t := hGood.mono fun _ ht =>
+    Real.rpow_nonneg (sub_nonneg.mpr ht.2.le) _
+  have hwMeas : AEStronglyMeasurable w μ :=
+    (Real.continuous_sqrt.comp_aestronglyMeasurable hw₂.aestronglyMeasurable).congr
+      (hw₀.mono fun _ ht => Real.sqrt_sq ht)
+  have hgMeas : AEStronglyMeasurable g μ :=
+    Real.continuous_sqrt.comp_aestronglyMeasurable hEInt.aestronglyMeasurable
+  have hwg : Integrable (fun t => w t * g t) μ :=
+    memLp_one_iff_integrable.1
+      (((memLp_two_iff_integrable_sq hwMeas).2 hw₂).mul
+        ((memLp_two_iff_integrable_sq hgMeas).2 hg₂))
+  have hN₀ (t : ℝ) : 0 ≤ N t :=
+    Real.rpow_nonneg (integral_nonneg fun _ => Real.rpow_nonneg (norm_nonneg _) _) _
+  have hNMeas : AEStronglyMeasurable N μ :=
+    (Real.continuous_rpow_const (by positivity : 0 ≤ 1 / p)).comp_aestronglyMeasurable
+      ((Real.continuous_rpow_const hp₀.le).comp_aestronglyMeasurable hF.norm).integral_prod_right'
+  have hL : 0 ≤ L := by dsimp [L]; positivity
+  have hCG : 0 ≤ C * G := mul_nonneg hC.le hG.le
+  have hbound (t : ℝ) (ht : t ∈ Ioo 0 m) : N t ≤ C * G * (w t * g t) := by
+    have hr := hShift t ht
+    have hlag := sub_pos.mpr (hr.2.trans hσs)
+    have hGrow : (∫ r in a + t..σ, M r) ≤ ∫ r in a..σ, M r :=
+      intervalIntegral_iSup_curvature_norm_mono_left S hr.1.le hr.2
+        (hBm.1.of_le (by simp : (1 : ℕ∞ω) ≤ (⊤ : ℕ∞)))
+    have hdom (x y : Torus2) : ‖Q (a + t) y s x‖ ≤ G * torusHeatKernel (s - (a + t)) (x - y) :=
+      (norm_jumpKernel_le S hBm hBp hqm hqp hKp hQ hr hs y x).trans
+        (mul_le_mul_of_nonneg_right
+          (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (add_le_add hGrow le_rfl) hL))
+          (torusHeatKernel_pos hlag _).le)
+    have hk := (continuous_jumpKernel_field S hBm hBp hqm hqp hKp hQ hr hs).1.comp continuous_swap
+    have hht : Continuous (h (a + t)) :=
+      hh'.comp_continuous ((continuous_const (y := t)).prodMk continuous_id)
+        (fun y => ⟨Ioo_subset_Icc_self ht, mem_univ y⟩)
+    have hLp : MemLp (h (a + t)) 2 :=
+      (memLp_two_iff_integrable_sq_norm hht.aestronglyMeasurable).2
+        ((hht.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))
+    have hsp := hSpatial p hp hlag (by linarith [hr.1] : s - (a + t) ≤ 2) hG.le hk hdom hLp
+    have hExp : 1 / p - 1 / 2 ≤ 0 := sub_nonpos.mpr ((div_le_iff₀ hp₀).2 (by linarith))
+    have hwle : (s - (a + t)) ^ (1 / p - 1 / 2) ≤ w t :=
+      Real.rpow_le_rpow_of_nonpos (sub_pos.mpr ht.2) (by dsimp [m]; linarith) hExp
+    have hCGw : 0 ≤ C * G * w t := mul_nonneg hCG (Real.rpow_nonneg (sub_nonneg.mpr ht.2.le) _)
+    have hsp' : (∫ x, ‖F t x‖ ^ p) ≤ (C * G * w t) ^ p * E₂ t ^ (p / 2) :=
+      hsp.trans (mul_le_mul_of_nonneg_right
+        (Real.rpow_le_rpow (mul_nonneg hCG (Real.rpow_nonneg hlag.le _))
+          (mul_le_mul_of_nonneg_left hwle hCG) hp₀.le)
+        (Real.rpow_nonneg (hE₀ t) _))
+    have hb := Real.rpow_le_rpow
+      (integral_nonneg fun _ => Real.rpow_nonneg (norm_nonneg _) _) hsp' (by positivity : 0 ≤ 1 / p)
+    rw [Real.mul_rpow (Real.rpow_nonneg hCGw _) (Real.rpow_nonneg (hE₀ t) _),
+      ← Real.rpow_mul hCGw, mul_one_div_cancel hp₀.ne',
+      Real.rpow_one, ← Real.rpow_mul (hE₀ t),
+      show p / 2 * (1 / p) = 1 / 2 by field_simp, ← Real.sqrt_eq_rpow] at hb
+    exact (show N t ≤ C * G * w t * g t from hb).trans_eq (mul_assoc _ _ _)
+  have hmajor := hwg.const_mul (C * G)
+  have hNInt : Integrable N μ := hmajor.mono' hNMeas
+    (hGood.mono fun t ht => by simpa only [Real.norm_of_nonneg (hN₀ t)] using hbound t ht)
+  have hMink := integral_norm_rpow_intervalIntegral_le (by linarith : 1 ≤ p) hm hF hslice hNInt
+  have hTime := intervalIntegral_rpow_sub_mul_le_sqrt hp hm (le_refl m) (g := g)
+    (ae_of_all μ fun t => Real.sqrt_nonneg (E₂ t)) hg₂
+  let U := ∫ x, ‖∫ t in (0 : ℝ)..m, F t x‖ ^ p
+  let W := ∫ t in (0 : ℝ)..m, E₂ t
+  let D := (C * Real.sqrt (p / 2)) * G * m ^ (1 / p)
+  have hFinal : U ^ (1 / p) ≤ D * Real.sqrt W := calc
+    _ ≤ ∫ t in (0 : ℝ)..m, N t := hMink
+    _ ≤ C * G * ∫ t in (0 : ℝ)..m, w t * g t := by
+      simp only [intervalIntegral.integral_of_le hm, ← integral_const_mul]
+      exact integral_mono_ae hNInt hmajor (hGood.mono hbound)
+    _ ≤ C * G * (Real.sqrt (p / 2) * m ^ (1 / p) * Real.sqrt W) := by
+      simp only [hgSq] at hTime
+      exact mul_le_mul_of_nonneg_left hTime (by positivity)
+    _ = _ := by dsimp only [D]; ring
+  have hU : 0 ≤ U := integral_nonneg fun _ => Real.rpow_nonneg (norm_nonneg _) _
+  have hW : 0 ≤ W := intervalIntegral.integral_nonneg hm (fun t _ => hE₀ t)
+  have hD : 0 ≤ D := by dsimp [D]; positivity
+  have hpFinal := Real.rpow_le_rpow (Real.rpow_nonneg hU _) hFinal hp₀.le
+  rw [← Real.rpow_mul hU, one_div_mul_cancel hp₀.ne', Real.rpow_one,
+    Real.mul_rpow hD (Real.sqrt_nonneg _), Real.sqrt_eq_rpow, ← Real.rpow_mul hW,
+    show 1 / 2 * p = p / 2 by ring] at hpFinal
+  have hDuhamel (x : Torus2) :
+      (∫ t in (0 : ℝ)..m, F t x) = ∫ r in a..σ, ∫ y, Q r y s x (h r y) :=
+    intervalIntegral_comp_add_left_from_zero (fun r => ∫ y, Q r y s x (h r y)) a σ
+  simpa only [U, hDuhamel, W, E₂, D, G, L, M, P, m,
+    intervalIntegral_comp_add_left_from_zero (fun r => ∫ y, ‖h r y‖ ^ 2) a σ] using hpFinal
+
+/-- Internal (L12487–12491 `e:uh_equ` with the jump, L12543–12547: `u_h(s) = e^{(s−σ)Δ_{B⁺}} u_h(σ)`
+for `s > σ`, Q2). If `u₀` is represented by `u_h(σ, ·) = ∫_a^σ ∫ 𝔮⁻(r, y; σ, ·) h(r, y)` and `v` is
+the frozen propagation of `u₀` along `B⁺(σ + ·)`, then
+`v(s − σ, x) = ∫_a^σ ∫ Q(r, y; s, x) h(r, y)` for `s ∈ (σ, a + 2]`. Route:
+`IsCovHeatPropagationCurv.apply_eq_integral_sourceSlice` with `f = u_h(σ)` (continuous:
+Gaussian domination of `qm` by `Proofs.norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel` and
+dominated convergence), then Fubini over `(z, r, y)` (integrable: `Kp` bounded by
+`norm_le_of_tendsto_isCovHeatKernelCurv_sourceSlice` at lag `s − σ > 0`,
+`∫_z ‖qm‖ ≤ Gr`) and `hQ`. -/
+theorem IsCovHeatPropagationCurv.apply_eq_duhamel_jumpKernel (S : YMHSetting n 𝔤 V) {a σ : ℝ}
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Icc a σ) Bm)
+    (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
+    {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
+    (hqp : IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp)
+    {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKp : ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+      Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)))
+    {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hQ : ∀ r ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+      Q r y t x = ∫ z, (Kp t x z).comp (qm (r - a) y (σ - a) z))
+    (haσ : a < σ) {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2) {h : ℝ → Torus2 → OneFormVal 𝔤}
+    (hh : ContinuousOn (fun z : ℝ × Torus2 => h z.1 z.2) (Icc a σ ×ˢ univ))
+    {u₀ : TestDual (OneFormVal 𝔤)}
+    (hu₀ : IsRepresentedBy u₀ (fun z => ∫ r in a..σ, ∫ y, qm (r - a) y (σ - a) z (h r y)))
+    {v : ℝ → Torus2 → OneFormVal 𝔤}
+    (hv : IsCovHeatPropagationCurv S S.bracket κ (a + 2 - σ) (fun τ => Bp (σ + τ)) u₀ v)
+    {s : ℝ} (hs : s ∈ Ioc σ (a + 2)) (x : Torus2) :
+    v (s - σ) x = ∫ r in a..σ, ∫ y, Q r y s x (h r y) := by
+  have hBm' : IsYMFlowOn S (Icc 0 (σ - a)) (fun t => Bm (a + t)) :=
+    (hBm.comp_const_add a).mono fun t ht => ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  have hBp' : IsYMFlowOn S (Icc 0 (a + 2 - σ)) (fun t => Bp (σ + t)) :=
+    (hBp.comp_const_add σ).mono fun t ht => ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  let q (r : ℝ) (y z : Torus2) := qm (r - a) y (σ - a) z
+  let F (r : ℝ) (z : Torus2) := ∫ y, q r y z (h r y)
+  let μ := volume.restrict (Ioo a σ)
+  have hμ : ∀ᵐ r ∂μ, r ∈ Ioo a σ := ae_restrict_mem measurableSet_Ioo
+  have hInterval (f : ℝ → OneFormVal 𝔤) : (∫ r in a..σ, f r) = ∫ r, f r ∂μ := by
+    rw [intervalIntegral.integral_of_le haσ.le, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+  have hqc : ContinuousOn (fun p : (ℝ × Torus2) × Torus2 => q p.1.1 p.2 p.1.2)
+      ((Ioo a σ ×ˢ univ) ×ˢ univ) := by
+    refine (continuousOn_fundamentalSol_terminal
+      (show IsFundamentalSolOn _ _ qm from hqm) le_rfl).comp
+      ((((continuous_fst.comp continuous_fst).sub continuous_const).prodMk
+        (continuous_snd.comp continuous_fst)).prodMk continuous_snd).continuousOn ?_
+    intro p hp
+    exact ⟨⟨⟨sub_pos.mpr hp.1.1.1, sub_lt_sub_right hp.1.1.2 a⟩, trivial⟩, trivial⟩
+  have hFc : ContinuousOn (Function.uncurry F) (Ioo a σ ×ˢ univ) := by
+    apply continuousOn_integral_of_compact_support isCompact_univ _ (by simp)
+    exact hqc.clm_apply (hh.comp
+      ((continuous_fst.comp continuous_fst).prodMk continuous_snd).continuousOn
+      (fun p hp => ⟨Ioo_subset_Icc_self hp.1.1, trivial⟩))
+  obtain ⟨H, hH⟩ := IsCompact.exists_bound_of_continuousOn
+    (isCompact_Icc.prod isCompact_univ) hh
+  let L := 2 * ‖S.bracket.toContinuousBilinearMap‖
+  let M (t : ℝ) := ⨆ y : Torus2, ‖curvature S (Bm (a + t)) y 0 1‖
+  let G := Real.exp (L * ∫ t in (0 : ℝ)..σ - a, M t)
+  have hqbound (r : ℝ) (hr : r ∈ Ioo a σ) (y z : Torus2) :
+      ‖q r y z‖ ≤ G * torusHeatKernel (σ - r) (z - y) := by
+    have hr₀ := sub_pos.mpr hr.1
+    have hrσ := sub_lt_sub_right hr.2 a
+    have hGrow := intervalIntegral_iSup_curvature_norm_mono_left S hr₀.le hrσ
+      (B := fun t => Bm (a + t))
+      (hBm'.1.of_le (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
+    have hGaussian := Proofs.norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel S
+      (isYMFlowOn_Ioc_of_Icc S hBm') hqm hr₀ hrσ le_rfl y z
+    rw [sub_sub_sub_cancel_right] at hGaussian
+    refine hGaussian.trans (mul_le_mul_of_nonneg_right ?_ (torusHeatKernel_pos
+      (sub_pos.mpr hr.2) _).le)
+    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hGrow (by positivity))
+  have hFbound (r : ℝ) (hr : r ∈ Ioo a σ) (z : Torus2) : ‖F r z‖ ≤ G * H := by
+    have hlag := sub_pos.mpr hr.2
+    have hFlatc := (continuous_torusHeatKernel hlag).comp
+      ((continuous_const (y := z)).sub continuous_id)
+    have hFlat : Integrable (fun y => (G * H) * torusHeatKernel (σ - r) (z - y)) :=
+      (hFlatc.const_mul (G * H)).integrable_of_hasCompactSupport (.of_compactSpace _)
+    calc
+      _ ≤ ∫ y, (G * H) * torusHeatKernel (σ - r) (z - y) := by
+        apply norm_integral_le_of_norm_le hFlat
+        refine ae_of_all _ fun y => ((q r y z).le_opNorm _).trans ?_
+        rw [mul_right_comm G H]
+        exact mul_le_mul (hqbound r hr y z) (hH (r, y) ⟨Ioo_subset_Icc_self hr, trivial⟩)
+          (norm_nonneg _) (mul_nonneg (Real.exp_pos _).le (torusHeatKernel_pos hlag _).le)
+      _ = _ := by
+        have hSym (y : Torus2) :
+            torusHeatKernel (σ - r) (z - y) = torusHeatKernel (σ - r) (y - z) := by
+          rw [← neg_sub y z, torusHeatKernel_neg hlag]
+        simp_rw [hSym]
+        rw [integral_const_mul, integral_sub_right_eq_self _ z, integral_torusHeatKernel hlag,
+          mul_one]
+  have hFi (z : Torus2) : Integrable (fun r => F r z) μ := by
+    refine (integrable_const (G * H)).mono' ?_ (hμ.mono fun r hr => hFbound r hr z)
+    exact (hFc.comp (continuous_id.prodMk continuous_const).continuousOn
+      (fun _ hr => ⟨hr, trivial⟩)).aestronglyMeasurable measurableSet_Ioo
+  have hU : Continuous (fun z => ∫ r in a..σ, F r z) := by
+    simp only [hInterval]
+    apply continuous_of_dominated (bound := fun _ => G * H)
+      (fun z => (hFi z).aestronglyMeasurable) (fun z => hμ.mono fun r hr => hFbound r hr z)
+      (integrable_const _)
+    exact hμ.mono fun r hr => hFc.comp_continuous (continuous_const.prodMk continuous_id)
+      (fun _ => ⟨hr, trivial⟩)
+  have hs₀ : 0 < s - σ := sub_pos.mpr hs.1
+  have hsT : s - σ ≤ a + 2 - σ := sub_le_sub_right hs.2 σ
+  rw [IsCovHeatPropagationCurv.apply_eq_integral_sourceSlice hBp' hqp hκ hκ₂
+    hu₀ hU hv hs₀ hsT (hKp s hs x)]
+  obtain ⟨K, hKc, hKlim⟩ := exists_tendsto_isCovHeatKernelCurv_sourceSlice S hBp' hqp hs₀ hsT x
+  have hK : Continuous (Kp s x) :=
+    (continuous_of_continuous_comp_torusProj hKc.continuous).congr fun z =>
+      tendsto_nhds_unique (hKlim z) (hKp s hs x z)
+  obtain ⟨D, hD⟩ := isCompact_univ.exists_bound_of_continuousOn
+    (continuous_torusHeatKernel hs₀).continuousOn
+  let P := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+    ∫ t in (0 : ℝ)..s - σ, ⨆ z : Torus2, ‖curvature S (Bp (σ + t)) z 0 1‖) * D
+  have hP (z : Torus2) : ‖Kp s x z‖ ≤ P :=
+    (norm_le_of_tendsto_isCovHeatKernelCurv_sourceSlice S hBp' hqp hs₀ hsT (hKp s hs x z)).trans
+      (mul_le_mul_of_nonneg_left ((le_abs_self _).trans (hD (x - z) (mem_univ _)))
+        (Real.exp_pos _).le)
+  have hFK : Integrable (fun p : ℝ × Torus2 => Kp s x p.2 (F p.1 p.2)) (μ.prod volume) := by
+    refine (integrable_const (P * (G * H))).mono' ?_ ?_
+    · rw [show μ = volume.restrict (Ioo a σ) from rfl, Measure.restrict_prod_eq_prod_univ]
+      exact ((hK.comp continuous_snd).continuousOn.clm_apply hFc).aestronglyMeasurable
+        (measurableSet_Ioo.prod MeasurableSet.univ)
+    · filter_upwards [Measure.quasiMeasurePreserving_fst.ae hμ] with p hp
+      exact ((Kp s x p.2).le_opNorm _).trans (mul_le_mul (hP p.2) (hFbound p.1 hp p.2)
+        (norm_nonneg _) ((norm_nonneg (Kp s x p.2)).trans (hP p.2)))
+  calc
+    _ = ∫ z, ∫ r, Kp s x z (F r z) ∂μ := by
+      apply integral_congr_ae
+      exact ae_of_all _ fun z => (congrArg (Kp s x z) (hInterval (fun r => F r z))).trans
+        ((Kp s x z).integral_comp_comm (hFi z)).symm
+    _ = ∫ r, (∫ z, Kp s x z (F r z)) ∂μ := (integral_integral_swap hFK).symm
+    _ = _ := by
+      rw [hInterval]
+      apply integral_congr_ae
+      filter_upwards [hμ] with r hr
+      have hqrc : Continuous (fun p : Torus2 × Torus2 => q r p.2 p.1) :=
+        hqc.comp_continuous ((continuous_const.prodMk continuous_fst).prodMk continuous_snd)
+          (fun _ => ⟨⟨hr, trivial⟩, trivial⟩)
+      have hhr : Continuous (h r) :=
+        hh.comp_continuous (continuous_const.prodMk continuous_id)
+          (fun _ => ⟨Ioo_subset_Icc_self hr, trivial⟩)
+      have hqhr := hqrc.clm_apply (hhr.comp continuous_snd)
+      calc
+        _ = ∫ z, ∫ y, Kp s x z (q r y z (h r y)) := by
+          refine integral_congr_ae (ae_of_all _ fun z => ?_)
+          exact ((Kp s x z).integral_comp_comm
+            ((hqhr.comp (continuous_const.prodMk continuous_id)).integrable_of_hasCompactSupport
+              (.of_compactSpace _))).symm
+        _ = ∫ y, ∫ z, Kp s x z (q r y z (h r y)) :=
+          integral_integral_swap
+            (((hK.comp continuous_fst).clm_apply hqhr).integrable_of_hasCompactSupport
+              (.of_compactSpace _))
+        _ = _ := by
+          refine integral_congr_ae (ae_of_all _ fun y => ?_)
+          change (∫ z, Kp s x z (q r y z (h r y))) = Q r y s x (h r y)
+          let _ : NormedAddCommGroup (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) :=
+            ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
+          have hComp : Continuous (fun z => (Kp s x z).comp (q r y z)) :=
+            hK.clm_comp (hqrc.comp (continuous_id.prodMk continuous_const))
+          have hCompInt : Integrable (fun z => (Kp s x z).comp (q r y z)) volume :=
+            hComp.integrable_of_hasCompactSupport (.of_compactSpace _)
+          rw [hQ r hr y s hs x]
+          exact (ContinuousLinearMap.integral_apply hCompInt (h r y)).symm
+
+end JumpUhBound
 
 end YangMillsGlobal
 

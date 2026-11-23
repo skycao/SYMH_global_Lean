@@ -1,21 +1,29 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Frozen.SYMHEps.PairKernel
+public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.TangentCone.Prod
+import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.ContinuousMap.Compact
 import YangMillsGlobal.Gauge.FourierDensity
 import YangMillsGlobal.Gauge.GaugeActionApproximation
+import YangMillsGlobal.Heat.CurvatureKernelBounds
+import YangMillsGlobal.Heat.HigherCovariantCommutation
+import YangMillsGlobal.Heat.KernelComposition
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.YMFlow.Bracket
+import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantRemainder
 
 /-! # Curvature propagation as a kernel pairing
@@ -439,5 +447,360 @@ theorem IsCovHeatPropagationCurv.apply_eq_pairKernel_shift (S : YMHSetting n �
   simpa only [K, add_zero] using hPair
 
 end ShiftedFieldPropagation
+
+/-! ## The closed source slice of `𝔮_B` and the frozen propagator (generic flow on `[0, T]`) -/
+
+section SourceSlice
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+private theorem sourceSlice_isYMFlowOn_Ioc (S : YMHSetting n 𝔤 V)
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B) :
+    IsYMFlowOn S (Ioc 0 T) B :=
+  ⟨hB.1.mono (prod_mono Ioc_subset_Icc_self Subset.rfl),
+    fun r hr => hB.2 r (interior_mono Ioc_subset_Icc_self hr)⟩
+
+private theorem sourceSlice_integral_curvature_mono_left (S : YMHSetting n 𝔤 V)
+    {a s t : ℝ} (has : a ≤ s) (hst : s < t) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc a t ×ˢ univ)) :
+    (∫ r in s..t, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) ≤
+      ∫ r in a..t, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖ := by
+  have hc : Continuous (fun p : Icc a t × Torus2 => curvature S (B p.1) p.2 0 1) :=
+    continuous_torusLift_slab (f := fun r z => curvature S (B r) z 0 1)
+      (Proofs.contDiffOn_curvature_torusLift S (has.trans_lt hst) (m := 0)
+        (by simpa only [zero_add] using hB) 0 1).continuousOn
+  let F : C(Icc a t × Torus2, 𝔤) := ⟨_, hc⟩
+  have hnorm (r : Icc a t) : ‖F.curry r‖ = ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖ :=
+    ContinuousMap.norm_eq_iSup_norm (F.curry r)
+  have hcont : ContinuousOn (fun r => ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) (Icc a t) := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    exact F.curry.continuous.norm.congr hnorm
+  refine intervalIntegral.integral_mono_interval has hst.le le_rfl ?_
+    (hcont.intervalIntegrable_of_Icc (has.trans hst.le))
+  refine (ae_restrict_mem measurableSet_Ioc).mono fun r hr => ?_
+  change 0 ≤ ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖
+  simpa only [hnorm ⟨r, Ioc_subset_Icc_self hr⟩] using
+    norm_nonneg (F.curry ⟨r, Ioc_subset_Icc_self hr⟩)
+
+private theorem sourceSlice_exists_flatKernel_bound {l u : ℝ} (hl : 0 < l) :
+    ∃ D : ℝ, 0 < D ∧ ∀ d ∈ Icc l u, ∀ z : Torus2, torusHeatKernel d z ≤ D := by
+  obtain ⟨M, _, hM⟩ := exists_bound_torusLift_slab
+    (contDiffOn_torusHeatKernel_lift.continuousOn.mono
+      (prod_mono (fun _ hd => hl.trans_le hd.1) Subset.rfl :
+        Icc l u ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioi 0 ×ˢ univ))
+  exact ⟨max 1 M, zero_lt_one.trans_le (le_max_left _ _), fun d hd z =>
+    (le_abs_self _).trans ((hM d hd z).trans (le_max_right _ _))⟩
+
+private theorem sourceSlice_eventually_mem_Ioo {a : ℝ} (ha : 0 < a) :
+    ∀ᶠ r : ℝ in 𝓝[>] 0, r ∈ Ioo 0 a := by
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds ha)]
+    with r hr hra
+  exact ⟨hr, hra⟩
+
+omit [FiniteDimensional ℝ 𝔤] in
+private theorem sourceSlice_tendsto_of_extension {a b : ℝ} (ha : 0 < a)
+    {K : ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2))
+      (Icc 0 a ×ˢ univ))
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤} {x : Torus2}
+    (heq : ∀ r ∈ Ioc 0 a, ∀ z, K r z = q r z b x) (z : Torus2) :
+    Tendsto (fun r => q r z b x) (𝓝[>] 0) (𝓝 (K 0 z)) := by
+  obtain ⟨ζ, rfl⟩ := torusProj_surjective z
+  have hc : ContinuousOn (fun r => K r (torusProj ζ)) (Icc 0 a) :=
+    hK.continuousOn.comp (continuous_id.prodMk continuous_const).continuousOn
+      (fun _ hr => ⟨hr, mem_univ _⟩)
+  have hNear := sourceSlice_eventually_mem_Ioo ha
+  have hFilter : 𝓝[>] (0 : ℝ) ≤ 𝓝[Icc 0 a] 0 :=
+    le_inf nhdsWithin_le_nhds (le_principal_iff.mpr (hNear.mono fun _ hr => Ioo_subset_Icc_self hr))
+  refine ((hc 0 ⟨le_rfl, ha.le⟩).mono_left hFilter).congr' ?_
+  exact hNear.mono fun r hr => heq r ⟨hr.1, hr.2.le⟩ _
+
+private theorem sourceSlice_norm_le_flatKernel (S : YMHSetting n 𝔤 V) {T r b : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) (hr : 0 < r) (hrb : r < b) (hbT : b ≤ T)
+    (x z : Torus2) :
+    ‖q r z b x‖ ≤ Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+        ∫ s in (0 : ℝ)..b, ⨆ w : Torus2, ‖curvature S (B s) w 0 1‖) *
+      torusHeatKernel (b - r) (x - z) := by
+  have hSmooth : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc 0 b ×ˢ univ) :=
+    (hB.1.mono (prod_mono_left (Icc_subset_Icc_right hbT))).of_le (by simp)
+  have hI := sourceSlice_integral_curvature_mono_left S hr.le hrb hSmooth
+  refine (Proofs.norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel S
+    (sourceSlice_isYMFlowOn_Ioc S hB) hq hr hrb hbT z x).trans ?_
+  exact mul_le_mul_of_nonneg_right
+    (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hI (by positivity)))
+    (torusHeatKernel_pos (sub_pos.mpr hrb) _).le
+
+private theorem sourceSlice_continuous_kernel_spatial {S : YMHSetting n 𝔤 V}
+    {T r b : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) (hr : 0 < r) (hrb : r < b) (hbT : b ≤ T) :
+    Continuous (fun p : Torus2 × Torus2 => q r p.1 b p.2) := by
+  apply (torusProj_isOpenQuotientMap.prodMap torusProj_isOpenQuotientMap).continuous_comp_iff.mp
+  exact continuousOn_univ.mp (hq.1.continuousOn.comp
+    (continuous_const.prodMk (continuous_fst.prodMk
+      (continuous_const.prodMk continuous_snd))).continuousOn
+    (fun _ _ => ⟨hr, hrb, hbT⟩))
+
+/-- Internal (L12433–12434, L12438: the factor `𝔮_{B⁺}(σ, z; t, x)` at source time exactly `σ`;
+here for a flow on `[0, T]`, source time `0`). For a Yang–Mills flow `B` on `[0, T]`, its kernel
+`q`, `0 < b ≤ T` and `x`, there is `K : 𝕋² → End` smooth on the lift with
+`q(r, z; b, x) → K(z)` as `r ↓ 0` for every `z`. Route: `exists_curvatureKernel_closed_source_slice`
+(PR #287; `act = S.bracket`, `hSkew = S.inner_bracket_left`, slice `a' = b / 2`, background
+smoothness `hB.1.mono`) gives `K'` smooth on `Icc 0 (b / 2) ×ˢ univ` equal to `q` on
+`Ioc 0 (b / 2)`; take `K z = K'(0, z)` (`ContDiffOn.comp_contDiff` with `ζ ↦ (0, ζ)`), the limit by
+continuity within the closed slab. -/
+theorem exists_tendsto_isCovHeatKernelCurv_sourceSlice (S : YMHSetting n 𝔤 V) {T b : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) (hb : 0 < b) (hbT : b ≤ T) (x : Torus2) :
+    ∃ K : Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤, ContDiff ℝ (⊤ : ℕ∞) (K ∘ torusProj) ∧
+      ∀ z, Tendsto (fun r => q r z b x) (𝓝[>] 0) (𝓝 (K z)) := by
+  have ha : 0 < b / 2 := half_pos hb
+  obtain ⟨K, hK, hEq⟩ := exists_curvatureKernel_closed_source_slice S S.bracket
+    S.inner_bracket_left ha (half_lt_self hb) hbT
+    (hB.1.mono (prod_mono_left (Icc_subset_Icc_right hbT))) hq x
+  exact ⟨K 0, contDiff_torusLift_slice hK ⟨le_rfl, ha.le⟩,
+    sourceSlice_tendsto_of_extension ha hK hEq⟩
+
+/-- Internal (L12433–12434, the Gaussian bound at the closed source face; the lead's route on
+#107). The limit `K₀` of `q(r, z; b, x)` as `r ↓ 0` satisfies
+`‖K₀‖ ≤ exp(2‖[·,·]‖ ∫_0^b sup|F_B|) p(b, x − z)`. Route: `le_of_tendsto` of
+`Proofs.norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel` (needs `IsYMFlowOn S (Ioc 0 T) B`,
+as `isYMFlowOn_Ioc_of_Icc`), with `∫_r^b sup|F| ≤ ∫_0^b sup|F|`
+(as `intervalIntegral_iSup_curvature_norm_mono_left`) and continuity of `r ↦ p(b − r, x − z)` at
+`0` (`contDiffOn_torusHeatKernel_lift`). Both cited helpers live in
+`Stochastic/RefinedFluctuations`, which the `Heat` layer cannot import: re-prove them privately
+in this file. -/
+theorem norm_le_of_tendsto_isCovHeatKernelCurv_sourceSlice (S : YMHSetting n 𝔤 V) {T b : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) (hb : 0 < b) (hbT : b ≤ T) {x z : Torus2}
+    {K₀ : OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : Tendsto (fun r => q r z b x) (𝓝[>] 0) (𝓝 K₀)) :
+    ‖K₀‖ ≤ Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+        ∫ r in (0 : ℝ)..b, ⨆ w : Torus2, ‖curvature S (B r) w 0 1‖) *
+      torusHeatKernel b (x - z) := by
+  obtain ⟨ζ, hζ⟩ := torusProj_surjective (x - z)
+  have hFlat : ContinuousAt (fun d : ℝ => torusHeatKernel d (x - z)) b := by
+    rw [← hζ]
+    refine (contDiffOn_torusHeatKernel_lift.continuousOn.comp
+      (continuous_id.prodMk continuous_const).continuousOn
+      (fun _ hd => ⟨hd, mem_univ _⟩) b hb).continuousAt (Ioi_mem_nhds hb)
+  have hLag : Tendsto (fun r : ℝ => b - r) (𝓝[>] 0) (𝓝 b) := by
+    have hc : ContinuousAt (fun r : ℝ => b - r) 0 :=
+      continuousAt_const.sub continuousAt_id
+    simpa only [sub_zero] using hc.tendsto.mono_left
+      (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+  have hNorm := Tendsto.norm (E := OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) hK
+  refine le_of_tendsto_of_tendsto hNorm ((hFlat.tendsto.comp hLag).const_mul _) ?_
+  exact (sourceSlice_eventually_mem_Ioo hb).mono fun r hr =>
+    sourceSlice_norm_le_flatKernel S hB hq hr.1 hr.2 hbT x z
+
+/-- Internal (L12433–12434, L12438: the semigroup property through a positive time `m` for the
+source-face slice). If `K b x z` is the source-face slice of `q` for every `b ∈ (0, T]`, then for
+`0 < m < b ≤ T`, `K b x z = ∫_w q(m, w; b, x) ∘ K m w z`. Route:
+`Proofs.isCovHeatKernelCurv_bracket_comp` at source `r ∈ (0, m)` and `r ↓ 0` under the integral
+(dominated convergence: `w ↦ q(m, w; b, x)`
+continuous, `‖q(r, z; m, w)‖ ≤ exp(…) p(m − r, w − z)` bounded for `r ≤ m / 2`). -/
+theorem eq_integral_comp_of_tendsto_isCovHeatKernelCurv_sourceSlice (S : YMHSetting n 𝔤 V)
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {K : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ b ∈ Ioc 0 T, ∀ x z, Tendsto (fun r => q r z b x) (𝓝[>] 0) (𝓝 (K b x z)))
+    {m b : ℝ} (hm : 0 < m) (hmb : m < b) (hbT : b ≤ T) (x z : Torus2) :
+    K b x z = ∫ w, (q m w b x).comp (K m w z) := by
+  have hmT := hmb.le.trans hbT
+  have hqm := sourceSlice_continuous_kernel_spatial hq hm hmb hbT
+  have hRow : Continuous (fun w => q m w b x) :=
+    hqm.comp (continuous_id.prodMk continuous_const)
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
+    (f := fun w => q m w b x) hRow.continuousOn
+  obtain ⟨D, _, hD⟩ := sourceSlice_exists_flatKernel_bound (u := m) (half_pos hm)
+  let A := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+    ∫ r in (0 : ℝ)..m, ⨆ w : Torus2, ‖curvature S (B r) w 0 1‖)
+  have hNear := sourceSlice_eventually_mem_Ioo (half_pos hm)
+  have hLim : Tendsto (fun r => ∫ w, (q m w b x).comp (q r z m w)) (𝓝[>] 0)
+      (𝓝 (∫ w, (q m w b x).comp (K m w z))) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun _ => C * (A * D))
+      ?_ ?_ (integrable_const _) ?_
+    · filter_upwards [hNear] with r hr
+      have hCol : Continuous (fun w => q r z m w) :=
+        (sourceSlice_continuous_kernel_spatial hq hr.1 (hr.2.trans (half_lt_self hm)) hmT).comp
+          (continuous_const.prodMk continuous_id)
+      exact (hRow.clm_comp hCol).aestronglyMeasurable
+    · filter_upwards [hNear] with r hr
+      refine ae_of_all _ fun w => (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+      have hQ := hC w (mem_univ _)
+      refine mul_le_mul hQ ?_ (norm_nonneg _) ((norm_nonneg _).trans hQ)
+      exact (sourceSlice_norm_le_flatKernel S hB hq hr.1
+        (hr.2.trans (half_lt_self hm)) hmT w z).trans
+        (mul_le_mul_of_nonneg_left (hD (m - r) ⟨by linarith [hr.2], by linarith [hr.1]⟩ (w - z))
+          (Real.exp_pos _).le)
+    · exact ae_of_all _ fun w =>
+        ((ContinuousLinearMap.compL ℝ _ _ _ (q m w b x)).continuous.tendsto _).comp
+          (hK m ⟨hm, hmT⟩ w z)
+  refine tendsto_nhds_unique_of_eventuallyEq (hK b ⟨hm.trans hmb, hbT⟩ x z) hLim ?_
+  exact hNear.mono fun r hr =>
+    Proofs.isCovHeatKernelCurv_bracket_comp S (sourceSlice_isYMFlowOn_Ioc S hB) hq hr.1
+      (hr.2.trans (half_lt_self hm)) hmb hbT z x
+
+private theorem sourceSlice_stronglyMeasurable_of_tendsto {E : Type*} [NormedAddCommGroup E]
+    {a : ℝ} (ha : 0 < a) {F : ℝ → Torus2 → E} {f : Torus2 → E}
+    (hF : ∀ r ∈ Ioo 0 a, Continuous (F r))
+    (hf : ∀ w, Tendsto (fun r => F r w) (𝓝[>] 0) (𝓝 (f w))) :
+    StronglyMeasurable f := by
+  classical
+  have : TopologicalSpace.PseudoMetrizableSpace E :=
+    @UniformSpace.pseudoMetrizableSpace E PseudoMetricSpace.toUniformSpace
+      Metric.uniformity_basis_dist_inv_nat_succ.isCountablyGenerated
+  -- The truncation gives measurable functions at every index of the filter.
+  let G (r : ℝ) := if r ∈ Ioo 0 a then F r else fun _ => 0
+  refine stronglyMeasurable_of_tendsto (𝓝[>] 0) (f := G) (fun r => ?_)
+    (tendsto_pi_nhds.mpr fun w => ?_)
+  · by_cases hr : r ∈ Ioo 0 a
+    · simpa only [G, ite_eq_left hr] using (hF r hr).stronglyMeasurable
+    · simpa only [G, ite_eq_right hr] using (stronglyMeasurable_const (b := (0 : E)))
+  · refine (hf w).congr' ((sourceSlice_eventually_mem_Ioo ha).mono fun r hr => ?_)
+    simp only [G, ite_eq_left hr]
+
+/-- Internal (L12433–12434; joint continuity of the source-face slice in `(x, z)`). For
+`0 < b ≤ T`, `(x, z) ↦ K b x z` is continuous. Route: the previous lemma at `m = b / 2`;
+dominated convergence (`q(m, ·; b, ·)` jointly continuous on the compact `𝕋² × 𝕋²` by `hq.1`;
+`K m w ·` continuous by the first lemma and `tendsto_nhds_unique`; uniform bound by the
+second lemma and a compactness bound of `p(m, ·)`, as the private
+`exists_torusHeatKernel_bound_of_pos_lag` in `Stochastic/ShiftedFieldKernels`, re-proved
+privately in this file since the `Heat` layer cannot import it). -/
+theorem continuous_of_tendsto_isCovHeatKernelCurv_sourceSlice (S : YMHSetting n 𝔤 V) {T : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {K : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ b ∈ Ioc 0 T, ∀ x z, Tendsto (fun r => q r z b x) (𝓝[>] 0) (𝓝 (K b x z)))
+    {b : ℝ} (hb : 0 < b) (hbT : b ≤ T) :
+    Continuous (fun p : Torus2 × Torus2 => K b p.1 p.2) := by
+  let m := b / 2
+  have hm : 0 < m := half_pos hb
+  have hmb : m < b := half_lt_self hb
+  have hmT := hmb.le.trans hbT
+  have hqm := sourceSlice_continuous_kernel_spatial hq hm hmb hbT
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
+    (f := fun p : Torus2 × Torus2 => q m p.1 b p.2) hqm.continuousOn
+  obtain ⟨D, _, hD⟩ := sourceSlice_exists_flatKernel_bound (u := m) hm
+  let A := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+    ∫ r in (0 : ℝ)..m, ⨆ w : Torus2, ‖curvature S (B r) w 0 1‖)
+  have hKcont (w : Torus2) : Continuous (K m w) := by
+    obtain ⟨L, hL, hLim⟩ := exists_tendsto_isCovHeatKernelCurv_sourceSlice S hB hq hm hmT w
+    exact (continuous_of_continuous_comp_torusProj hL.continuous).congr fun z =>
+      tendsto_nhds_unique (hLim z) (hK m ⟨hm, hmT⟩ w z)
+  let F (p : Torus2 × Torus2) (w : Torus2) := (q m w b p.1).comp (K m w p.2)
+  have hMeas (p : Torus2 × Torus2) : AEStronglyMeasurable (F p) volume := by
+    have hRow : Continuous (fun w => q m w b p.1) :=
+      hqm.comp (continuous_id.prodMk continuous_const)
+    refine (sourceSlice_stronglyMeasurable_of_tendsto hm
+      (F := fun r w => (q m w b p.1).comp (q r p.2 m w)) (f := F p) ?_ ?_).aestronglyMeasurable
+    · intro r hr
+      exact hRow.clm_comp
+        ((sourceSlice_continuous_kernel_spatial hq hr.1 hr.2 hmT).comp
+          (continuous_const.prodMk continuous_id))
+    · intro w
+      exact ((ContinuousLinearMap.compL ℝ _ _ _ (q m w b p.1)).continuous.tendsto _).comp
+        (hK m ⟨hm, hmT⟩ w p.2)
+  refine Continuous.congr (f := fun p => ∫ w, F p w) ?_ fun p =>
+    (eq_integral_comp_of_tendsto_isCovHeatKernelCurv_sourceSlice S hB hq hK hm hmb hbT p.1 p.2).symm
+  refine continuous_iff_continuousAt.mpr fun p => ?_
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ => C * (A * D))
+    (.of_forall hMeas) (.of_forall fun p' => ae_of_all _ fun w => ?_)
+    (integrable_const _) (ae_of_all _ fun w => ?_)
+  · change ‖(q m w b p'.1).comp (K m w p'.2)‖ ≤ C * (A * D)
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    have hQ := hC (w, p'.1) (mem_univ _)
+    refine mul_le_mul hQ ?_ (norm_nonneg _) ((norm_nonneg _).trans hQ)
+    exact (norm_le_of_tendsto_isCovHeatKernelCurv_sourceSlice S hB hq hm hmT
+      (hK m ⟨hm, hmT⟩ w p'.2)).trans
+      (mul_le_mul_of_nonneg_left (hD m ⟨le_rfl, le_rfl⟩ (w - p'.2)) (Real.exp_pos _).le)
+  · have hRow : Continuous (fun x => q m w b x) :=
+      hqm.comp (continuous_const.prodMk continuous_id)
+    exact ((hRow.comp continuous_fst).clm_comp ((hKcont w).comp continuous_snd)).tendsto p
+
+/-- Internal (L6229–6243 `notation:linear-propagation`, L13967–13983 and Q2: the frozen propagator
+of a general `𝒞^{−κ}` datum is the pairing with the source-face kernel; used by §11 when the
+incoming field is propagated from a jump time). Let `v` be the frozen propagation
+`e^{sΔ^F_{B(0)}} u₀` along `B` on `(0, T]`, `0 < κ ≤ 2`, `0 < b ≤ T`, and `K(z)` the source-face
+slice of `q(·, z; b, x)`. Then `v(b, x) = pairKernel u₀ K`. Route: the private core shared with
+`IsCovHeatPropagationCurv.apply_eq_pairKernel_shift` (if `v b x = ∫ K'(r)(v r)` for small `r > 0`
+with `K'` smooth on `Icc 0 a' ×ˢ univ`, then `v b x = pairKernel u₀ (K' 0)`), applied with the
+closed-slice extension `K'` of `exists_curvatureKernel_closed_source_slice` and
+`IsCovHeatPropagationCurv.eq_kernelIntegral_of_pos` (`hB` restricted to `Ioc 0 T`); then
+`K = K' 0` by `tendsto_nhds_unique`. -/
+theorem IsCovHeatPropagationCurv.apply_eq_pairKernel_sourceSlice {S : YMHSetting n 𝔤 V}
+    {κ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) (hκ : 0 < κ) (hκ₂ : κ ≤ 2)
+    {u₀ : TestDual (OneFormVal 𝔤)} {v : ℝ → Torus2 → OneFormVal 𝔤}
+    (hv : IsCovHeatPropagationCurv S S.bracket κ T B u₀ v) {b : ℝ} (hb : 0 < b) (hbT : b ≤ T)
+    {x : Torus2} {K : Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ z, Tendsto (fun r => q r z b x) (𝓝[>] 0) (𝓝 (K z))) :
+    v b x = pairKernel u₀ K := by
+  have ha : 0 < b / 2 := half_pos hb
+  have hab : b / 2 < b := half_lt_self hb
+  obtain ⟨L, hL, hEq⟩ := exists_curvatureKernel_closed_source_slice S S.bracket
+    S.inner_bracket_left ha hab hbT (hB.1.mono (prod_mono_left (Icc_subset_Icc_right hbT))) hq x
+  have hKL : K = L 0 := funext fun z =>
+    tendsto_nhds_unique (hK z) (sourceSlice_tendsto_of_extension ha hL hEq z)
+  obtain ⟨Vc, _, hVal, _, _⟩ := exists_classical_curvatureField_norm_deriv S hB hv.1
+  obtain ⟨w, hw, hw₀, hRep⟩ := hv.2.1
+  have hSub : Icc (0 : ℝ) (b / 2) ⊆ Icc 0 T := Icc_subset_Icc_right (hab.le.trans hbT)
+  have hw' : IsContNegHolderOn (-κ) (Icc 0 (b / 2)) w :=
+    ⟨fun r hr => hw.1 r (hSub hr),
+      fun r hr => (hw.2 r (hSub hr)).mono_left (nhdsWithin_mono r hSub)⟩
+  have hMem (r : ℝ) (hr : r ∈ Ioc 0 (b / 2)) : r ∈ Ioc 0 T :=
+    ⟨hr.1, hr.2.trans (hab.le.trans hbT)⟩
+  have hRep' (r : ℝ) (hr : r ∈ Ioc 0 (b / 2)) : IsRepresentedBy (w r) (Vc r) := by
+    rw [show (Vc r : Torus2 → OneFormVal 𝔤) = v r from funext (hVal r (hMem r hr))]
+    exact hRep r (hMem r hr)
+  have hEq' (r : ℝ) (hr : r ∈ Ioc 0 (b / 2)) : Vc b x = ∫ z, L r z (Vc r z) := by
+    simp only [hVal b ⟨hb, hbT⟩, hVal r (hMem r hr), hEq r hr]
+    exact IsCovHeatPropagationCurv.eq_kernelIntegral_of_pos (sourceSlice_isYMFlowOn_Ioc S hB)
+      hq hv hr.1
+      (hr.2.trans_lt hab) hbT x
+  rw [hKL, ← hVal b ⟨hb, hbT⟩]
+  exact apply_eq_pairKernel_of_negHolderTrace hκ hκ₂ ha hL hw' hw₀ hRep' x hEq'
+
+/-- Internal (L6229–6243 `notation:linear-propagation`, L12454 and Q2: the frozen propagator of a
+function datum is the pairing with the source-face kernel). Let `v` be the frozen propagation
+`e^{sΔ^F_{B(0)}} u₀` along `B` on `(0, T]`, with `u₀` represented by a continuous `f`, `0 < κ ≤ 2`,
+`0 < b ≤ T`, and `K(z)` the source-face slice of `q(·, z; b, x)`. Then `v(b, x) = ∫_z K(z) f(z)`.
+Route: `IsCovHeatPropagationCurv.eq_kernelIntegral_of_pos` (`hB` restricted to `Ioc 0 T`) gives
+`v(b, x) = ∫ q(r, z; b, x) v(r, z)` for `0 < r < b`; write `q(r, ·; b, x) = K'(r, ·)` with the
+closed-slice extension `K'` of `exists_curvatureKernel_closed_source_slice` (PR #287); split
+`∫ K'(r)(v(r) − f) + ∫ K'(r) f`; the first tends to `0` by
+`tendsto_integral_apply_of_negHolderTrace` (PR #287) with `u r = v r − f`, `U r = w r − u₀`
+(`w` from `hv.2.1`; `IsContNegHolderOn` at `0`
+and `w 0 = u₀`), the second to `∫ K'(0) f = ∫ K f` by dominated convergence and
+`tendsto_nhds_unique`.
+The proof uses the source-face pairing identity and the integral formula for represented data. -/
+theorem IsCovHeatPropagationCurv.apply_eq_integral_sourceSlice {S : YMHSetting n 𝔤 V}
+    {κ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) (hκ : 0 < κ) (hκ₂ : κ ≤ 2)
+    {u₀ : TestDual (OneFormVal 𝔤)} {f : Torus2 → OneFormVal 𝔤} (hu₀ : IsRepresentedBy u₀ f)
+    (hf : Continuous f) {v : ℝ → Torus2 → OneFormVal 𝔤}
+    (hv : IsCovHeatPropagationCurv S S.bracket κ T B u₀ v) {b : ℝ} (hb : 0 < b) (hbT : b ≤ T)
+    {x : Torus2} {K : Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ z, Tendsto (fun r => q r z b x) (𝓝[>] 0) (𝓝 (K z))) :
+    v b x = ∫ z, K z (f z) := by
+  obtain ⟨L, hL, hLim⟩ := exists_tendsto_isCovHeatKernelCurv_sourceSlice S hB hq hb hbT x
+  have hKL : K = L := funext fun z => tendsto_nhds_unique (hK z) (hLim z)
+  exact (IsCovHeatPropagationCurv.apply_eq_pairKernel_sourceSlice hB hq hκ hκ₂ hv hb hbT hK).trans
+    (pairKernel_eq_integral_of_isRepresentedBy hu₀ hf (hKL.symm ▸ hL))
+
+end SourceSlice
 
 end YangMillsGlobal
