@@ -3,7 +3,9 @@ module
 public import YangMillsGlobal.Heat.PhasedMehler
 public import YangMillsGlobal.Heat.StationaryMehlerInitialTrace
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Tactic.Module
+import YangMillsGlobal.Heat.StationaryComparison
 
 public section
 
@@ -191,6 +193,209 @@ theorem tendsto_integral_stationaryMehlerFTheta {φ : (Fin 2 → ℝ) → OneFor
       (mehlerKernel (ν i) (t - s) (x - y) • h i x))
     (fun i _ => (hint i).smul (Real.exp (2 * ν i * (t - s))))]
   simp only [integral_smul]
+
+/-! ## Isometry and norm bounds for the stationary phase -/
+
+theorem blockJ_smul (c : ℝ) (w : OneFormVal E) : blockJ (c • w) = c • blockJ w :=
+  rotBlock_smul _ c w
+
+theorem blockJ_sum {ι : Type*} (S : Finset ι) (f : ι → OneFormVal E) :
+    blockJ (∑ i ∈ S, f i) = ∑ i ∈ S, blockJ (f i) := rotBlock_sum _ S f
+
+theorem blockJ_blockJ (w : OneFormVal E) : blockJ (blockJ w) = -w := by
+  refine PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;> simp [blockJ]
+
+theorem inner_blockJ_left (w z : OneFormVal E) :
+    inner ℝ (blockJ w) z = -inner ℝ w (blockJ z) := by
+  simp only [blockJ, PiLp.inner_apply, Fin.sum_univ_two, rotBlock_apply_zero,
+    rotBlock_apply_one, LinearMap.id_apply, inner_neg_left, inner_neg_right]
+  ring
+
+theorem norm_blockJ (w : OneFormVal E) : ‖blockJ w‖ = ‖w‖ := by
+  have h : ‖blockJ w‖ ^ 2 = ‖w‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, inner_blockJ_left,
+      blockJ_blockJ, inner_neg_right, neg_neg]
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+
+/-- Spectral multiplier f(Rot X) in the eigenbasis of Rot X. -/
+@[expose] noncomputable def rotSpec (T : E →ₗ[ℝ] E)
+    (hT : ∀ u v : E, inner ℝ (T u) v = -inner ℝ u (T v)) (f : ℝ → ℝ) :
+    OneFormVal E →L[ℝ] OneFormVal E :=
+  ∑ i, f (rotEigVal T hT i) • (innerSL ℝ (rotEigBasis T hT i)).smulRight (rotEigBasis T hT i)
+
+/-- The real phase rotation exp(a·diag X) in the eigenbasis (same terms as in
+`stationaryMehlerFTheta`, with angle νᵢ·a). -/
+@[expose] noncomputable def phaseRot (T : E →ₗ[ℝ] E)
+    (hT : ∀ u v : E, inner ℝ (T u) v = -inner ℝ u (T v)) (a : ℝ) :
+    OneFormVal E →L[ℝ] OneFormVal E :=
+  ∑ i, (innerSL ℝ (rotEigBasis T hT i)).smulRight
+    (Real.cos (rotEigVal T hT i * a) • rotEigBasis T hT i -
+      Real.sin (rotEigVal T hT i * a) • blockJ (rotEigBasis T hT i))
+
+theorem rotSpec_apply (f : ℝ → ℝ) (w : OneFormVal E) :
+    rotSpec T hT f w =
+      ∑ i, f (rotEigVal T hT i) • (inner ℝ (rotEigBasis T hT i) w • rotEigBasis T hT i) := by
+  simp only [rotSpec, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply,
+    ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
+
+theorem phaseRot_apply (a : ℝ) (w : OneFormVal E) :
+    phaseRot T hT a w =
+      ∑ i, inner ℝ (rotEigBasis T hT i) w •
+        (Real.cos (rotEigVal T hT i * a) • rotEigBasis T hT i -
+          Real.sin (rotEigVal T hT i * a) • blockJ (rotEigBasis T hT i)) := by
+  simp only [phaseRot, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smulRight_apply,
+    innerSL_apply_apply]
+
+theorem phaseRot_rotEigBasis (a : ℝ) (i : Fin (Module.finrank ℝ (OneFormVal E))) :
+    phaseRot T hT a (rotEigBasis T hT i) =
+      Real.cos (rotEigVal T hT i * a) • rotEigBasis T hT i -
+        Real.sin (rotEigVal T hT i * a) • blockJ (rotEigBasis T hT i) := by
+  have hon := orthonormal_iff_ite.mp (rotEigBasis T hT).orthonormal
+  rw [phaseRot_apply, Finset.sum_eq_single i]
+  · rw [hon, ite_eq_left rfl, one_smul]
+  · intro j _ hji
+    rw [hon, ite_eq_right hji, zero_smul]
+  · exact fun hi => absurd (Finset.mem_univ i) hi
+
+/-- Factorization: 𝔰^{F,θ}(s,y;t,x) = exp(φ diag X) ∘ 𝔰^F(t−s, x−y), φ = (x₀y₁−x₁y₀)/2. -/
+theorem stationaryMehlerFTheta_eq_comp (s : ℝ) (y : Fin 2 → ℝ) (t : ℝ) (x : Fin 2 → ℝ) :
+    stationaryMehlerFTheta T hT s y t x =
+      (phaseRot T hT ((x 0 * y 1 - x 1 * y 0) / 2)).comp
+        (stationaryMehlerF T hT (t - s) (x - y)) := by
+  refine ContinuousLinearMap.ext fun w => ?_
+  rw [ContinuousLinearMap.comp_apply, stationaryMehlerF_apply, stationaryMehlerFTheta_apply,
+    map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_smul, map_smul, phaseRot_rotEigBasis,
+    show rotEigVal T hT i / 2 * (x 0 * y 1 - x 1 * y 0) =
+      rotEigVal T hT i * ((x 0 * y 1 - x 1 * y 0) / 2) by ring]
+
+/-! ### Spectral multipliers commute with J -/
+
+theorem inner_rotEigBasis_rotSpec (f : ℝ → ℝ) (i : Fin (Module.finrank ℝ (OneFormVal E)))
+    (w : OneFormVal E) :
+    inner ℝ (rotEigBasis T hT i) (rotSpec T hT f w) =
+      f (rotEigVal T hT i) * inner ℝ (rotEigBasis T hT i) w := by
+  have hon := orthonormal_iff_ite.mp (rotEigBasis T hT).orthonormal
+  rw [rotSpec_apply, inner_sum, Finset.sum_eq_single i]
+  · simp [inner_smul_right, hon]
+  · intro j _ hji
+    simp [inner_smul_right, hon, hji.symm]
+  · exact fun hi => absurd (Finset.mem_univ i) hi
+
+theorem rotSpec_comp (f g : ℝ → ℝ) (w : OneFormVal E) :
+    rotSpec T hT f (rotSpec T hT g w) = rotSpec T hT (fun ν => f ν * g ν) w := by
+  rw [rotSpec_apply hT f (rotSpec T hT g w), rotSpec_apply hT (fun ν => f ν * g ν) w]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [inner_rotEigBasis_rotSpec hT, smul_smul, mul_assoc]
+
+theorem inner_rotSpec_symm (f : ℝ → ℝ) (w z : OneFormVal E) :
+    inner ℝ (rotSpec T hT f w) z = inner ℝ w (rotSpec T hT f z) := by
+  have key (u v : OneFormVal E) : inner ℝ (rotSpec T hT f u) v =
+      ∑ i, f (rotEigVal T hT i) *
+        (inner ℝ (rotEigBasis T hT i) u * inner ℝ (rotEigBasis T hT i) v) := by
+    rw [rotSpec_apply, sum_inner]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [real_inner_smul_left, real_inner_smul_left]
+  rw [key, real_inner_comm, key]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- J b_j is again a ν_j-eigenvector: ⟨b_i, J b_j⟩ = 0 unless ν_i = ν_j (L5463 phase). -/
+theorem inner_rotEigBasis_blockJ_eq_zero {i j : Fin (Module.finrank ℝ (OneFormVal E))}
+    (hne : rotEigVal T hT i ≠ rotEigVal T hT j) :
+    inner ℝ (rotEigBasis T hT i) (blockJ (rotEigBasis T hT j)) = 0 := by
+  have h := inner_rotBlock_of_skew hT (rotEigBasis T hT i) (blockJ (rotEigBasis T hT j))
+  rw [rotBlock_rotEigBasis hT i, rotBlock_blockJ, rotBlock_rotEigBasis hT j, blockJ_smul,
+    real_inner_smul_left, real_inner_smul_right] at h
+  have h2 : (rotEigVal T hT i - rotEigVal T hT j) *
+      inner ℝ (rotEigBasis T hT i) (blockJ (rotEigBasis T hT j)) = 0 := by linarith
+  exact (mul_eq_zero.1 h2).resolve_left (sub_ne_zero.2 hne)
+
+theorem rotSpec_blockJ_rotEigBasis (f : ℝ → ℝ) (j : Fin (Module.finrank ℝ (OneFormVal E))) :
+    rotSpec T hT f (blockJ (rotEigBasis T hT j)) =
+      f (rotEigVal T hT j) • blockJ (rotEigBasis T hT j) := by
+  rw [rotSpec_apply]
+  have h (i : Fin (Module.finrank ℝ (OneFormVal E))) :
+      f (rotEigVal T hT i) •
+          (inner ℝ (rotEigBasis T hT i) (blockJ (rotEigBasis T hT j)) • rotEigBasis T hT i) =
+        f (rotEigVal T hT j) •
+          (inner ℝ (rotEigBasis T hT i) (blockJ (rotEigBasis T hT j)) • rotEigBasis T hT i) := by
+    by_cases hij : rotEigVal T hT i = rotEigVal T hT j
+    · rw [hij]
+    · rw [inner_rotEigBasis_blockJ_eq_zero hT hij]
+      simp
+  rw [Finset.sum_congr rfl fun i _ => h i, ← Finset.smul_sum,
+    (rotEigBasis T hT).sum_repr']
+
+theorem blockJ_rotSpec (f : ℝ → ℝ) (w : OneFormVal E) :
+    blockJ (rotSpec T hT f w) = rotSpec T hT f (blockJ w) := by
+  refine InnerProductSpace.ext_inner_left_basis (rotEigBasis T hT).toBasis fun j => ?_
+  simp only [OrthonormalBasis.coe_toBasis]
+  have e1 := inner_blockJ_left (rotEigBasis T hT j) (rotSpec T hT f w)
+  have e2 := inner_blockJ_left (rotEigBasis T hT j) w
+  have e3 := inner_rotSpec_symm hT f (blockJ (rotEigBasis T hT j)) w
+  rw [rotSpec_blockJ_rotEigBasis hT, real_inner_smul_left, e2] at e3
+  rw [inner_rotEigBasis_rotSpec]
+  linarith
+
+theorem inner_rotSpec_blockJ_self (h : ℝ → ℝ) (w : OneFormVal E) :
+    inner ℝ (rotSpec T hT h w) (blockJ w) = 0 := by
+  have e1 := inner_rotSpec_symm hT h w (blockJ w)
+  have e2 := inner_blockJ_left w (rotSpec T hT h w)
+  have e3 := real_inner_comm (blockJ w) (rotSpec T hT h w)
+  rw [← blockJ_rotSpec hT] at e1
+  linarith
+
+theorem inner_rotSpec_blockJ_rotSpec (f g : ℝ → ℝ) (w : OneFormVal E) :
+    inner ℝ (rotSpec T hT f w) (blockJ (rotSpec T hT g w)) = 0 := by
+  rw [blockJ_rotSpec hT, ← inner_rotSpec_symm hT g, rotSpec_comp hT]
+  exact inner_rotSpec_blockJ_self hT _ w
+
+theorem norm_sq_rotSpec (f : ℝ → ℝ) (w : OneFormVal E) :
+    ‖rotSpec T hT f w‖ ^ 2 =
+      ∑ i, (f (rotEigVal T hT i) * inner ℝ (rotEigBasis T hT i) w) ^ 2 := by
+  rw [rotSpec_apply]
+  simp only [smul_smul]
+  exact norm_sq_orthonormalBasis_sum _ _
+
+theorem phaseRot_eq (a : ℝ) (w : OneFormVal E) :
+    phaseRot T hT a w =
+      rotSpec T hT (fun ν => Real.cos (ν * a)) w -
+        blockJ (rotSpec T hT (fun ν => Real.sin (ν * a)) w) := by
+  rw [phaseRot_apply, rotSpec_apply, rotSpec_apply, blockJ_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [blockJ_smul, blockJ_smul]
+  module
+
+/-- The phase rotation exp(a·diag X) is a real isometry (the phase has modulus one). -/
+theorem norm_phaseRot_apply (a : ℝ) (w : OneFormVal E) : ‖phaseRot T hT a w‖ = ‖w‖ := by
+  have hw : ‖w‖ ^ 2 = ∑ i, inner ℝ (rotEigBasis T hT i) w ^ 2 := by
+    conv_lhs => rw [← (rotEigBasis T hT).sum_repr' w]
+    exact norm_sq_orthonormalBasis_sum _ _
+  have h : ‖phaseRot T hT a w‖ ^ 2 = ‖w‖ ^ 2 := by
+    rw [phaseRot_eq, norm_sub_sq_real, inner_rotSpec_blockJ_rotSpec hT, norm_blockJ,
+      norm_sq_rotSpec, norm_sq_rotSpec, hw, mul_zero, sub_zero, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [mul_pow, mul_pow, ← add_mul, Real.cos_sq_add_sin_sq, one_mul]
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+
+/-- Real form of the L5463 estimate: ‖𝔰_X^{F,θ}(s,y;t,x) w‖ ≤ e^{2K(t−s)} p(t−s, x−y) ‖w‖. -/
+theorem norm_stationaryMehlerFTheta_apply_le {s t : ℝ} (hst : s < t) (y x : Fin 2 → ℝ)
+    (w : OneFormVal E) {K : ℝ} (hK0 : 0 ≤ K) (hK : ∀ u : E, ‖T u‖ ≤ K * ‖u‖) :
+    ‖stationaryMehlerFTheta T hT s y t x w‖ ≤
+      Real.exp (2 * K * (t - s)) * mehlerKernel 0 (t - s) (x - y) * ‖w‖ := by
+  rw [stationaryMehlerFTheta_eq_comp, ContinuousLinearMap.comp_apply, norm_phaseRot_apply]
+  exact norm_stationaryMehlerF_apply_le hT (sub_pos.2 hst) (x - y) w hK0 hK
+
+/-- Operator-norm form, with K = ‖X‖_op. -/
+theorem norm_stationaryMehlerFTheta_le {s t : ℝ} (hst : s < t) (y x : Fin 2 → ℝ) :
+    ‖stationaryMehlerFTheta T hT s y t x‖ ≤
+      Real.exp (2 * ‖LinearMap.toContinuousLinearMap T‖ * (t - s)) *
+        mehlerKernel 0 (t - s) (x - y) :=
+  ContinuousLinearMap.opNorm_le_bound _
+    (mul_pos (Real.exp_pos _) (mehlerKernel_pos 0 (sub_pos.2 hst) _)).le
+    fun w => norm_stationaryMehlerFTheta_apply_le hT hst y x w (norm_nonneg _)
+      fun u => (LinearMap.toContinuousLinearMap T).le_opNorm u
 
 end PhasedStationary
 
