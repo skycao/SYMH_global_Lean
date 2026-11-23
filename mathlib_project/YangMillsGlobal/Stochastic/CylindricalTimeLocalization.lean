@@ -467,9 +467,13 @@ theorem kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel_of_contDiffO
     (hA.union_of_isOpen hB (isOpen_Ioo.prod isOpen_univ)
       (isOpen_Ioi.prod isOpen_univ)).mono hS⟩
 
-private theorem continuous_terminal_lagLocalizedKernelRow
-    {L : ℝ → (Torus2 → Y) → Torus2 → Y} {T : ℝ}
-    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsFundamentalSolOn L T K)
+/-- At fixed source position, the lag support allows the windowed adjoint row
+to extend continuously in terminal time up to the diagonal. -/
+theorem continuous_terminal_lagLocalizedKernelRow_of_contDiffOn
+    {T : ℝ} {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞) (fun w : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>
+      K w.1 (torusProj w.2.1) w.2.2.1 (torusProj w.2.2.2))
+      {w | 0 < w.1 ∧ w.1 < w.2.2.1 ∧ w.2.2.1 ≤ T})
     {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
     (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
     (ε : ℝ) {N : ℝ} (hN : 0 < N) (x : Torus2) (j : Fin (Module.finrank ℝ Y))
@@ -500,7 +504,7 @@ private theorem continuous_terminal_lagLocalizedKernelRow
       (continuous_const.prodMk (continuous_subtype_val.prodMk continuous_const))
     have hBase : ContinuousOn (fun t : X => K z.1 z.2 t x) A := by
       rw [← hξ, ← hη]
-      exact hK.1.continuousOn.comp hg.continuousOn fun t ht => ⟨hz, ht, t.2.2⟩
+      exact hK.continuousOn.comp hg.continuousOn fun t ht => ⟨hz, ht, t.2.2⟩
     have hLag : Continuous (fun t : X => (t : ℝ) - z.1) :=
       continuous_subtype_val.sub continuous_const
     have hRho : Continuous (rhoEps ρ ε) :=
@@ -547,7 +551,9 @@ private theorem continuous_terminal_lagLocalizedKernelRow
     rw [h]
     exact continuous_const
 
-private theorem continuous_lagLocalized_closedRows
+/-- Pointwise terminal continuity of uniformly bounded windowed rows yields
+continuity of their closed cylindrical inputs in L². -/
+theorem continuous_closedRows_of_dominated_lagLocalized
     {T : ℝ} {K : Icc (0 : ℝ) T → ℝ → Torus2 → Y →L[ℝ] Y}
     {j : Fin (Module.finrank ℝ Y)}
     (F : Icc (0 : ℝ) T → cylindricalIntervalClosure Y)
@@ -742,9 +748,10 @@ theorem IsInitialClassFlow.exists_continuous_lagLocalizedCurvature_inputs
       exact Lp.coeFn_zero (E := Y) (p := 2) (μ := (volume : Measure (ℝ × Torus2)))
   choose F hF using hRows
   refine ⟨F, fun j => ?_, hF⟩
-  exact continuous_lagLocalized_closedRows (K := J) (fun t => F t j) (fun t => hF t j)
+  exact continuous_closedRows_of_dominated_lagLocalized (K := J) (fun t => F t j) (fun t => hF t j)
     M (fun t s hs y => hM t t.2 s hs x y)
-    (continuous_terminal_lagLocalizedKernelRow hq hρ hχsmooth hSupp ε hN x j)
+    (continuous_terminal_lagLocalizedKernelRow_of_contDiffOn
+      (show IsFundamentalSolOn _ _ q from hq).1 hρ hχsmooth hSupp ε hN x j)
 
 /-- For the actual curvature kernel the `m = 0` localized deterministic
 variance bound is uniform in the dyadic scale and the regulator. The

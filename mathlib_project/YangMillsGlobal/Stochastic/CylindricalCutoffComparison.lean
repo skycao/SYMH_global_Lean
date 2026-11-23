@@ -766,7 +766,8 @@ private theorem contDiff_yEndSum :
     ((D ab).comp P.toContinuousLinearMap))
   exact contDiff_const.clm_comp (D.contDiff.clm_comp contDiff_const)
 
-private theorem contDiffOn_lift_yKernel {S : YMHSetting n 𝔤 V} {T : ℝ}
+/-- The direct sum of the actual heat kernels is smooth on the source-target triangle. -/
+theorem contDiffOn_lift_yKernel {S : YMHSetting n 𝔤 V} {T : ℝ}
     {B : ℝ → Torus2 → OneFormVal 𝔤}
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hq : IsCovHeatKernelCurv S S.bracket T B q)
@@ -798,7 +799,9 @@ private theorem continuousOn_lift_yKernel_source {S : YMHSetting n 𝔤 V} {T : 
   simpa only [Function.comp_def, g, Prod.fst, Prod.snd] using
     (contDiffOn_lift_yKernel hq hp).continuousOn.comp hg.continuousOn hDom
 
-private theorem exists_norm_lagLocalizedYKernel_le
+/-- For each scale, the actual localized noise-space kernel is bounded on
+the full positive source slab, uniformly in both spatial variables. -/
+theorem exists_norm_lagLocalizedYKernel_le
     {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
     (hκ : κ < 1) (hT : T ≤ 1)
@@ -923,7 +926,9 @@ private theorem IsCylindricalWiener.eLpNorm_sub_cylindricalVectorIntegral_le_of_
   rw [mul_assoc]
   exact mul_le_mul_of_nonneg_left ht (by linarith)
 
-private theorem IsCylindricalWiener.eLpNorm_cylindricalVectorIntegral_le_of_cutoffRows
+/-- A uniform squared norm bound on the rows bounds the Gaussian vector
+moment by the square root of that bound times the dimension and moment factor. -/
+theorem IsCylindricalWiener.eLpNorm_cylindricalVectorIntegral_le_of_cutoffRows
     (hW : IsCylindricalWiener 𝓕 P W)
     (F : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
     {Q r : ℝ} (hr : 2 ≤ r) (hQ : ∀ j, ‖F j‖ ^ 2 ≤ Q) :
