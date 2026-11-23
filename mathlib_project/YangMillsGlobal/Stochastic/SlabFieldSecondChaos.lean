@@ -94,8 +94,10 @@ private theorem ae_centered_integral_slabField_rows
     {U V : Torus2 × Ω → Y}
     (hU : MemLp U 2 ((volume : Measure Torus2).prod P))
     (hV : MemLp V 2 ((volume : Measure Torus2).prod P))
-    (hUrep : ∀ x, (fun ω => U (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x))
-    (hVrep : ∀ x, (fun ω => V (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (G x))
+    (hUrep : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => U (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x))
+    (hVrep : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => V (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (G x))
     {β : Torus2 → Y →L[ℝ] Y →L[ℝ] ℝ} (hβ : StronglyMeasurable β) {M : ℝ}
     (hM : ∀ x, ‖β x‖ ≤ M) :
     let E := stdOrthonormalBasis ℝ Y
@@ -127,12 +129,13 @@ private theorem ae_centered_integral_slabField_rows
     (hB.sub (hB.integral_prod_right'.comp_measurable measurable_fst)).measurable
   have hRep : ∀ᵐ x ∂(volume : Measure Torus2), (fun ω => Q (x, ω)) =ᵐ[P] f x := by
     filter_upwards [Measure.ae_ae_of_ae_prod hU.aestronglyMeasurable.ae_eq_mk,
-      Measure.ae_ae_of_ae_prod hV.aestronglyMeasurable.ae_eq_mk] with x hxU hxV
+      Measure.ae_ae_of_ae_prod hV.aestronglyMeasurable.ae_eq_mk, hUrep, hVrep]
+      with x hxU hxV hxUrep hxVrep
     let I := hW.cylindricalIntegration
     let c (p : Fin (Module.finrank ℝ Y) × Fin (Module.finrank ℝ Y)) := β x (E p.1) (E p.2)
     have hBrep : (fun ω => B (x, ω)) =ᵐ[P]
         fun ω => ∑ p, c p * (I (F x p.1) ω * I (G x p.2) ω) := by
-      filter_upwards [hxU, hxV, hUrep x, hVrep x] with ω h₁ h₂ h₃ h₄
+      filter_upwards [hxU, hxV, hxUrep, hxVrep] with ω h₁ h₂ h₃ h₄
       change U (x, ω) = U' (x, ω) at h₁
       change V (x, ω) = V' (x, ω) at h₂
       change β x (U' (x, ω)) (V' (x, ω)) = _
@@ -446,13 +449,13 @@ private theorem inner_centered_slabField_rows_eq_kernel
 
 private theorem norm_sq_integral_centered_slabField
     (hW : IsCylindricalWiener 𝓕 P W)
-    {K₁ K₂ : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ} {σ : ℝ≥0}
-    (hSmooth₁ : ∀ x, KernelSmoothOnTailsFrom (K₁ x) a σ)
-    (hSmooth₂ : ∀ x, KernelSmoothOnTailsFrom (K₂ x) a σ) {C₁ C₂ : ℝ}
-    (hC₁ : ∀ x, ∀ s ∈ Ioc a (σ : ℝ), ∀ y, ‖K₁ x s y‖ ≤ C₁)
-    (hC₂ : ∀ x, ∀ s ∈ Ioc a (σ : ℝ), ∀ y, ‖K₂ x s y‖ ≤ C₂)
-    (hcont₁ : ∀ s ∈ Ioc a (σ : ℝ), ∀ y, Continuous fun x => K₁ x s y)
-    (hcont₂ : ∀ s ∈ Ioc a (σ : ℝ), ∀ y, Continuous fun x => K₂ x s y)
+    {K₁ K₂ : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ C₁ C₂ : ℝ}
+    (hC₁ : ∀ x, ∀ s ∈ Ioc a σ, ∀ y, ‖K₁ x s y‖ ≤ C₁)
+    (hC₂ : ∀ x, ∀ s ∈ Ioc a σ, ∀ y, ‖K₂ x s y‖ ≤ C₂)
+    (hJoint₁ : @Measurable (Torus2 × (ℝ × Torus2)) (Y →L[ℝ] Y) _ (borel _)
+      (fun p => (Prod.fst ⁻¹' Ioc a σ).indicator (fun z => K₁ p.1 z.1 z.2) p.2))
+    (hJoint₂ : @Measurable (Torus2 × (ℝ × Torus2)) (Y →L[ℝ] Y) _ (borel _)
+      (fun p => (Prod.fst ⁻¹' Ioc a σ).indicator (fun z => K₂ p.1 z.1 z.2) p.2))
     (F G : Torus2 → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
     (hF : ∀ x i, (F x i : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
       cylindricalKernelRowOn (K₁ x) i a σ)
@@ -465,7 +468,7 @@ private theorem norm_sq_integral_centered_slabField
     let E := stdOrthonormalBasis ℝ Y
     let c (x : Torus2) (p : I × I) := β' x (E p.1) (E p.2)
     let f (x : Torus2) := ∑ p, c x p • hW.centeredPairLp (F x p.1) (G x p.2)
-    let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc a (σ : ℝ)
+    let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc a σ
     let Ksq (z : (ℝ × Torus2) × (ℝ × Torus2)) :=
       ∑ i, ∑ j, (∫ x, β x (K₁ x z.1.1 z.1.2 (e i)) (K₂ x z.2.1 z.2.2 (e j))) ^ 2
     Integrable f → IntegrableOn Ksq (D ×ˢ D) ∧
@@ -479,8 +482,8 @@ private theorem norm_sq_integral_centered_slabField
   have hD : MeasurableSet D := measurableSet_Ioc.preimage measurable_fst
   let η := (volume : Measure S).restrict D
   let : IsFiniteMeasure η := isFiniteMeasure_restrict.2 (by
-    change (volume : Measure (ℝ × Torus2)) (Prod.fst ⁻¹' Ioc a (σ : ℝ)) ≠ ∞
-    rw [show (Prod.fst ⁻¹' Ioc a (σ : ℝ) : Set (ℝ × Torus2)) = Ioc a (σ : ℝ) ×ˢ univ by
+    change (volume : Measure (ℝ × Torus2)) (Prod.fst ⁻¹' Ioc a σ) ≠ ∞
+    rw [show (Prod.fst ⁻¹' Ioc a σ : Set (ℝ × Torus2)) = Ioc a σ ×ˢ univ by
         ext; simp, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioc]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_lt_top _ _).ne)
   let : MeasurableSpace ι := ⊤
@@ -493,13 +496,13 @@ private theorem norm_sq_integral_centered_slabField
   let : MeasurableSpace (Y →L[ℝ] Y) := borel _
   let : BorelSpace (Y →L[ℝ] Y) := ⟨rfl⟩
   have hJ₁ : StronglyMeasurable (Function.uncurry (J K₁)) :=
-    (measurable_indicator_slabFieldKernel hSmooth₁ hcont₁).stronglyMeasurable
+    hJoint₁.stronglyMeasurable
   have hJ₂ : StronglyMeasurable (Function.uncurry (J K₂)) :=
-    (measurable_indicator_slabFieldKernel hSmooth₂ hcont₂).stronglyMeasurable
+    hJoint₂.stronglyMeasurable
   let C := max C₁ 0 + max C₂ 0
   have hC₀ : 0 ≤ C := by dsimp [C]; positivity
   have hJb {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {L : ℝ}
-      (hK : ∀ x, ∀ s ∈ Ioc a (σ : ℝ), ∀ y, ‖K x s y‖ ≤ L) (hL : L ≤ C)
+      (hK : ∀ x, ∀ s ∈ Ioc a σ, ∀ y, ‖K x s y‖ ≤ L) (hL : L ≤ C)
       (x : Torus2) (z : S) : ‖J K x z‖ ≤ C := by
     change ‖D.indicator (fun z => K x z.1 z.2) z‖ ≤ C
     by_cases hz : z ∈ D
@@ -642,6 +645,91 @@ private theorem norm_sq_integral_centered_slabField
   · rw [← hMeasure, ← integral_congr_ae hKernelRep, ← hKernelEq]
     exact hNorm
 
+/-- Internal. The centered spatial pairing of two square-integrable fields represented by
+continuous cylindrical rows belongs to the second chaos. Its squared norm is bounded by
+twice the integrated squared kernel pairing on the product of the two slabs. -/
+theorem IsCylindricalWiener.exists_mem_secondChaos_integral_bilinear_slabField_of_rows
+    (hW : IsCylindricalWiener 𝓕 P W) {K₁ K₂ : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ C₁ C₂ : ℝ}
+    (hC₁ : ∀ x, ∀ s ∈ Ioc a σ, ∀ y, ‖K₁ x s y‖ ≤ C₁)
+    (hC₂ : ∀ x, ∀ s ∈ Ioc a σ, ∀ y, ‖K₂ x s y‖ ≤ C₂)
+    (hJoint₁ : @Measurable (Torus2 × (ℝ × Torus2)) (Y →L[ℝ] Y) _ (borel _)
+      (fun p => (Prod.fst ⁻¹' Ioc a σ).indicator (fun z => K₁ p.1 z.1 z.2) p.2))
+    (hJoint₂ : @Measurable (Torus2 × (ℝ × Torus2)) (Y →L[ℝ] Y) _ (borel _)
+      (fun p => (Prod.fst ⁻¹' Ioc a σ).indicator (fun z => K₂ p.1 z.1 z.2) p.2))
+    (F G : Torus2 → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
+    (hFc : ∀ j, Continuous fun x => F x j) (hGc : ∀ j, Continuous fun x => G x j)
+    (hF : ∀ x i, (F x i : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (K₁ x) i a σ)
+    (hG : ∀ x i, (G x i : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (K₂ x) i a σ)
+    {U₁ U₂ : Torus2 × Ω → Y}
+    (hU₁ : MemLp U₁ 2 ((volume : Measure Torus2).prod P))
+    (hU₂ : MemLp U₂ 2 ((volume : Measure Torus2).prod P))
+    (hRep₁ : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => U₁ (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x))
+    (hRep₂ : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => U₂ (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (G x))
+    {β : Torus2 → Y →L[ℝ] Y →L[ℝ] ℝ} (hβ : AEStronglyMeasurable β) {M : ℝ}
+    (hβM : ∀ x, ‖β x‖ ≤ M) {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ Y) :
+    (∀ᵐ ω ∂P, Integrable (fun x => β x (U₁ (x, ω)) (U₂ (x, ω)))) ∧
+      Integrable (fun ω => ∫ x, β x (U₁ (x, ω)) (U₂ (x, ω))) P ∧
+      IntegrableOn (fun z : (ℝ × Torus2) × (ℝ × Torus2) =>
+          ∑ i, ∑ j, (∫ x, β x (K₁ x z.1.1 z.1.2 (e i)) (K₂ x z.2.1 z.2.2 (e j))) ^ 2)
+        ((Prod.fst ⁻¹' Ioc a σ) ×ˢ (Prod.fst ⁻¹' Ioc a σ)) ∧
+      ∃ Z ∈ hW.secondChaos,
+        (fun ω => (∫ x, β x (U₁ (x, ω)) (U₂ (x, ω))) -
+            ∫ ω', (∫ x, β x (U₁ (x, ω')) (U₂ (x, ω'))) ∂P) =ᵐ[P] (Z : Ω → ℝ) ∧
+        ‖Z‖ ^ 2 ≤ 2 * ∫ z in (Prod.fst ⁻¹' Ioc a σ) ×ˢ (Prod.fst ⁻¹' Ioc a σ),
+          ∑ i, ∑ j, (∫ x, β x (K₁ x z.1.1 z.1.2 (e i)) (K₂ x z.2.1 z.2.2 (e j))) ^ 2 := by
+  classical
+  let I := Fin (Module.finrank ℝ Y)
+  let E := stdOrthonormalBasis ℝ Y
+  let β₀ := hβ.mk β
+  let A := {x | ‖β₀ x‖ ≤ max M 0}
+  let β' := A.indicator β₀
+  have hβ₀ : StronglyMeasurable β₀ := hβ.stronglyMeasurable_mk
+  have hβnorm := (StronglyMeasurable.norm (β := Y →L[ℝ] Y →L[ℝ] ℝ) hβ₀).measurable
+  have hA : MeasurableSet A := measurableSet_le hβnorm measurable_const
+  have hβ' : StronglyMeasurable β' := hβ₀.indicator hA
+  have hβ'b (x : Torus2) : ‖β' x‖ ≤ max M 0 := by
+    change ‖A.indicator β₀ x‖ ≤ _
+    by_cases hx : x ∈ A
+    · rwa [indicator_of_mem hx]
+    · rw [indicator_of_notMem hx]
+      have h0 := norm_zero (E := Y →L[ℝ] Y →L[ℝ] ℝ)
+      rw [h0]
+      exact le_max_right _ _
+  have hβae : β =ᵐ[volume] β' := by
+    filter_upwards [hβ.ae_eq_mk] with x hx
+    change β x = β₀ x at hx
+    have hxA : x ∈ A := by
+      change ‖β₀ x‖ ≤ max M 0
+      rw [← hx]
+      exact (hβM x).trans (le_max_left _ _)
+    change β x = A.indicator β₀ x
+    rw [indicator_of_mem hxA, hx]
+  let c (x : Torus2) (p : I × I) := β' x (E p.1) (E p.2)
+  let f (x : Torus2) : Lp ℝ 2 P := ∑ p, c x p • hW.centeredPairLp (F x p.1) (G x p.2)
+  have hf : Integrable f := integrable_centered_slabField_rows hW F G hFc hGc hβ' hβ'b
+  obtain ⟨hPath, hInt, hEq⟩ := ae_centered_integral_slabField_rows hW F G
+    hU₁ hU₂ hRep₁ hRep₂
+    hβ' hβ'b hf
+  let Z := ∫ x, f x
+  have hZ : Z ∈ hW.secondChaos := hW.integral_mem_secondChaos hf (ae_of_all _ fun x =>
+    Submodule.sum_mem _ (fun p _ => Submodule.smul_mem _ _ (hW.centeredPairLp_mem_secondChaos _ _)))
+  have hPair (u v : Torus2 → Y) : (fun x => β x (u x) (v x)) =ᵐ[volume]
+      fun x => β' x (u x) (v x) :=
+    hβae.mono fun x hx => congrArg (fun L : Y →L[ℝ] Y →L[ℝ] ℝ => L (u x) (v x)) hx
+  have hX (ω : Ω) : (∫ x, β x (U₁ (x, ω)) (U₂ (x, ω))) =
+      ∫ x, β' x (U₁ (x, ω)) (U₂ (x, ω)) :=
+    integral_congr_ae (hPair (fun x => U₁ (x, ω)) (fun x => U₂ (x, ω)))
+  obtain ⟨hKernel, hNorm⟩ := norm_sq_integral_centered_slabField
+    hW hC₁ hC₂ hJoint₁ hJoint₂ F G hF hG
+    hβ' hβae hβ'b e hf
+  refine ⟨hPath.mono (fun ω h => h.congr (hPair _ _).symm),
+    hInt.congr (ae_of_all _ fun ω => (hX ω).symm), hKernel, Z, hZ, ?_, hNorm⟩
+  simpa only [hX] using hEq
+
 /-- Internal (L13194–13205 and L13231–13241, second chaos: the centered spatial bilinear pairing
 of two fields is a second-chaos element). Let `U₁, U₂` be versions of the fields of two kernel
 families `K₁, K₂` (same noise) and `β : 𝕋² → (Y →L Y →L ℝ)` measurable with `‖β_x‖ ≤ M`. Then
@@ -697,54 +785,17 @@ theorem IsCylindricalWiener.exists_mem_secondChaos_integral_bilinear_slabField
     continuous_cylindricalKernelInputFrom_slabField ha haσ hSmooth₁ hC₁ hcont₁ i (hF · i)
   have hGc (i : I) : Continuous fun x => G x i :=
     continuous_cylindricalKernelInputFrom_slabField ha haσ hSmooth₂ hC₂ hcont₂ i (hG · i)
-  let β₀ := hβ.mk β
-  let A := {x | ‖β₀ x‖ ≤ max M 0}
-  let β' := A.indicator β₀
-  have hβ₀ : StronglyMeasurable β₀ := hβ.stronglyMeasurable_mk
-  have hβnorm := (StronglyMeasurable.norm (β := Y →L[ℝ] Y →L[ℝ] ℝ) hβ₀).measurable
-  have hA : MeasurableSet A := measurableSet_le hβnorm measurable_const
-  have hβ' : StronglyMeasurable β' := hβ₀.indicator hA
-  have hβ'b (x : Torus2) : ‖β' x‖ ≤ max M 0 := by
-    change ‖A.indicator β₀ x‖ ≤ _
-    by_cases hx : x ∈ A
-    · rwa [indicator_of_mem hx]
-    · rw [indicator_of_notMem hx]
-      have h0 := norm_zero (E := Y →L[ℝ] Y →L[ℝ] ℝ)
-      rw [h0]
-      exact le_max_right _ _
-  have hβae : β =ᵐ[volume] β' := by
-    filter_upwards [hβ.ae_eq_mk] with x hx
-    change β x = β₀ x at hx
-    have hxA : x ∈ A := by
-      change ‖β₀ x‖ ≤ max M 0
-      rw [← hx]
-      exact (hβM x).trans (le_max_left _ _)
-    change β x = A.indicator β₀ x
-    rw [indicator_of_mem hxA, hx]
-  let c (x : Torus2) (p : I × I) := β' x (E p.1) (E p.2)
-  let f (x : Torus2) : Lp ℝ 2 P := ∑ p, c x p • hW.centeredPairLp (F x p.1) (G x p.2)
-  have hf : Integrable f := integrable_centered_slabField_rows hW F G hFc hGc hβ' hβ'b
-  obtain ⟨hPath, hInt, hEq⟩ := ae_centered_integral_slabField_rows hW F G
+  exact hW.exists_mem_secondChaos_integral_bilinear_slabField_of_rows
+    hC₁ hC₂ (measurable_indicator_slabFieldKernel hSmooth₁ hcont₁)
+    (measurable_indicator_slabFieldKernel hSmooth₂ hcont₂) F G hFc hGc
+    (fun x i => (hF x i).coeFn_toLp) (fun x i => (hG x i).coeFn_toLp)
     (hW.memLp_slabField ha haσ hSmooth₁ hC₁ hU₁ hlim₁)
     (hW.memLp_slabField ha haσ hSmooth₂ hC₂ hU₂ hlim₂)
-    (fun x => hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto ha haσ (hSmooth₁ x) (hF x) (hlim₁ x))
-    (fun x => hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto ha haσ (hSmooth₂ x) (hG x) (hlim₂ x))
-    hβ' hβ'b hf
-  let Z := ∫ x, f x
-  have hZ : Z ∈ hW.secondChaos := hW.integral_mem_secondChaos hf (ae_of_all _ fun x =>
-    Submodule.sum_mem _ (fun p _ => Submodule.smul_mem _ _ (hW.centeredPairLp_mem_secondChaos _ _)))
-  have hPair (u v : Torus2 → Y) : (fun x => β x (u x) (v x)) =ᵐ[volume]
-      fun x => β' x (u x) (v x) :=
-    hβae.mono fun x hx => congrArg (fun L : Y →L[ℝ] Y →L[ℝ] ℝ => L (u x) (v x)) hx
-  have hX (ω : Ω) : (∫ x, β x (U₁ (x, ω)) (U₂ (x, ω))) =
-      ∫ x, β' x (U₁ (x, ω)) (U₂ (x, ω)) :=
-    integral_congr_ae (hPair (fun x => U₁ (x, ω)) (fun x => U₂ (x, ω)))
-  obtain ⟨hKernel, hNorm⟩ := norm_sq_integral_centered_slabField hW hSmooth₁ hSmooth₂ hC₁ hC₂
-    hcont₁ hcont₂ F G (fun x i => (hF x i).coeFn_toLp) (fun x i => (hG x i).coeFn_toLp)
-    hβ' hβae hβ'b e hf
-  refine ⟨hPath.mono (fun ω h => h.congr (hPair _ _).symm),
-    hInt.congr (ae_of_all _ fun ω => (hX ω).symm), hKernel, Z, hZ, ?_, hNorm⟩
-  simpa only [hX] using hEq
+    (ae_of_all _ fun x =>
+      hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto ha haσ (hSmooth₁ x) (hF x) (hlim₁ x))
+    (ae_of_all _ fun x =>
+      hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto ha haσ (hSmooth₂ x) (hG x) (hlim₂ x))
+    hβ hβM e
 
 /-- Internal (L13202–13205 and L13238–13241, "by Gaussian hypercontractivity", second chaos). In
 the setting of the previous lemma, for `p ≥ 1` the centered pairing `X − E X` is in `L^p(P)` and

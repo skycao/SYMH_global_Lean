@@ -1,0 +1,676 @@
+module
+
+public import YangMillsGlobal.Stochastic.SlabFieldChaos
+
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import Mathlib.Topology.LocalAtTarget
+import YangMillsGlobal.Stochastic.CylindricalKernelGaussianBounds
+import YangMillsGlobal.Stochastic.CylindricalKernelMeasurability
+import YangMillsGlobal.Stochastic.SlabFieldSecondChaos
+import YangMillsGlobal.YMFlow.TorusCalculus
+
+/-!
+# Window fields and their chaos estimates
+
+Internal helpers for #107, the jump case, route (b). The window integrals converge in
+`L²(P)` when both time endpoints approach the full noise interval. The limit is the
+cylindrical vector integral of the full row, and admits a jointly measurable version.
+-/
+
+public section
+
+open Filter MeasureTheory ProbabilityTheory Set
+open scoped ENNReal NNReal Topology InnerProductSpace
+
+namespace YangMillsGlobal
+
+section WindowField
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+  {Ω : Type*} [mΩ : MeasurableSpace Ω]
+  {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} {W : Ω → ℝ → TestDual Y}
+  [IsProbabilityMeasure P]
+
+private theorem ae_fst_ne_windowEndpoint (σ : ℝ) :
+    ∀ᵐ z ∂(volume : Measure (ℝ × Torus2)), z.1 ≠ σ := by
+  rw [Measure.volume_eq_prod]
+  exact Measure.quasiMeasurePreserving_fst.ae
+    (show ∀ᵐ s ∂(volume : Measure ℝ), s ≠ σ by simp [ae_iff, measure_singleton])
+
+private theorem restrict_window_eq_slab (a σ : ℝ) :
+    (volume : Measure (ℝ × Torus2)).restrict (Prod.fst ⁻¹' Ioo a σ) =
+      volume.restrict (Prod.fst ⁻¹' Ioc a σ) := by
+  apply Measure.restrict_congr_set
+  filter_upwards [ae_fst_ne_windowEndpoint σ] with z hz
+  change (z.1 ∈ Ioo a σ) = (z.1 ∈ Ioc a σ)
+  simp only [mem_Ioo, mem_Ioc, le_iff_lt_or_eq, hz, or_false]
+
+private theorem volume_window_lt_top (a σ : ℝ) :
+    (volume : Measure (ℝ × Torus2)) (Prod.fst ⁻¹' Ioo a σ) < ∞ := by
+  rw [show (Prod.fst ⁻¹' Ioo a σ : Set (ℝ × Torus2)) = Ioo a σ ×ˢ univ by ext; simp,
+    Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioo]
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
+
+omit [FiniteDimensional ℝ Y] in
+private theorem measurable_extend_windowKernel {K : ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ}
+    (hSmooth : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ)) :
+    @Measurable (ℝ × Torus2) (Y →L[ℝ] Y) _ (borel _)
+      ((Prod.fst ⁻¹' Ioo a σ).indicator (fun z => K z.1 z.2)) := by
+  classical
+  let : MeasurableSpace (Y →L[ℝ] Y) := borel _
+  let : BorelSpace (Y →L[ℝ] Y) := ⟨rfl⟩
+  let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioo a σ
+  have hQ : IsOpenQuotientMap (Prod.map (id : ℝ → ℝ) torusProj) :=
+    IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap
+  have hc : ContinuousOn (fun z : ℝ × Torus2 => K z.1 z.2) D := by
+    rw [show D = Ioo a σ ×ˢ (univ : Set Torus2) by ext; simp [D]]
+    apply continuousOn_iff_continuous_domRestrict.2
+    apply (hQ.restrictPreimage (Ioo a σ ×ˢ (univ : Set Torus2))).continuous_comp_iff.1
+    exact continuousOn_iff_continuous_domRestrict.1 hSmooth.continuousOn
+  exact hc.measurable_piecewise continuousOn_const (measurableSet_Ioo.preimage measurable_fst)
+
+private theorem extend_windowRow_ae_eq_slabRow
+    (K : ℝ → Torus2 → Y →L[ℝ] Y) (a σ : ℝ) (j : Fin (Module.finrank ℝ Y)) :
+    cylindricalKernelRowOn (fun s y => (Ioo a σ).indicator (fun r => K r y) s) j a σ
+      =ᵐ[volume] cylindricalKernelRowOn K j a σ := by
+  filter_upwards [ae_fst_ne_windowEndpoint σ] with z hz
+  by_cases hzD : z ∈ Prod.fst ⁻¹' Ioc a σ
+  · have hz' : z.1 ∈ Ioo a σ := ⟨hzD.1, lt_of_le_of_ne hzD.2 hz⟩
+    simp only [cylindricalKernelRowOn, indicator_of_mem hzD, cylindricalKernelRow_eq_adjoint,
+      indicator_of_mem hz']
+  · simp only [cylindricalKernelRowOn, indicator_of_notMem hzD]
+
+private theorem memLp_extend_windowRow
+    {K : ℝ → Torus2 → Y →L[ℝ] Y} {a σ C : ℝ}
+    (hSmooth : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    (hC : ∀ s ∈ Ioo a σ, ∀ y, ‖K s y‖ ≤ C) (j : Fin (Module.finrank ℝ Y)) :
+    MemLp ((Prod.fst ⁻¹' Ioo a σ).indicator (cylindricalKernelRow K j)) 2 volume := by
+  let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioo a σ
+  have hD : MeasurableSet D := measurableSet_Ioo.preimage measurable_fst
+  have : IsFiniteMeasure ((volume : Measure (ℝ × Torus2)).restrict D) :=
+    isFiniteMeasure_restrict.2 (volume_window_lt_top a σ).ne
+  let : MeasurableSpace (Y →L[ℝ] Y) := borel _
+  let : BorelSpace (Y →L[ℝ] Y) := ⟨rfl⟩
+  let : MeasurableSpace Y := borel _
+  let : BorelSpace Y := ⟨rfl⟩
+  let E := stdOrthonormalBasis ℝ Y
+  have hadj : Continuous fun L : Y →L[ℝ] Y => L.adjoint (E j) :=
+    (ContinuousLinearMap.adjoint (𝕜 := ℝ)).continuous.clm_apply continuous_const
+  have hm : Measurable (D.indicator (cylindricalKernelRow K j)) := by
+    convert hadj.measurable.comp (measurable_extend_windowKernel hSmooth) using 1
+    funext z
+    change D.indicator (cylindricalKernelRow K j) z =
+      (D.indicator (fun w => K w.1 w.2) z).adjoint (E j)
+    by_cases hz : z ∈ D
+    · simp only [indicator_of_mem hz, cylindricalKernelRow_eq_adjoint, E]
+    · simp only [indicator_of_notMem hz, map_zero, zero_apply]
+  rw [memLp_indicator_iff_restrict hD.nullMeasurableSet]
+  refine MemLp.of_bound ((hm.stronglyMeasurable.aestronglyMeasurable (μ := volume.restrict D)).congr
+    ((ae_restrict_mem hD).mono fun z hz => indicator_of_mem hz _)) C ?_
+  filter_upwards [ae_restrict_mem hD] with z hz
+  rw [cylindricalKernelRow_eq_adjoint]
+  refine ((K z.1 z.2).adjoint.le_opNorm _).trans ?_
+  rw [ContinuousLinearMap.adjoint.norm_map, E.norm_eq_one, mul_one]
+  exact hC z.1 hz z.2
+
+private theorem eventually_valid_windows {a σ : ℝ} (haσ : a < σ) :
+    ∀ᶠ w : ℝ × ℝ in (𝓝[>] a) ×ˢ (𝓝[<] σ), a < w.1 ∧ w.1 ≤ w.2 ∧ w.2 < σ := by
+  have hr : Tendsto Prod.fst ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 a) :=
+    tendsto_fst.mono_right nhdsWithin_le_nhds
+  have ht : Tendsto Prod.snd ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 σ) :=
+    tendsto_snd.mono_right nhdsWithin_le_nhds
+  filter_upwards [tendsto_fst.eventually (self_mem_nhdsWithin (s := Ioi a)),
+    hr.eventually_lt_const (show a < (a + σ) / 2 by linarith),
+    ht.eventually_const_lt (show (a + σ) / 2 < σ by linarith),
+    tendsto_snd.eventually (self_mem_nhdsWithin (s := Iio σ))] with w h₁ h₂ h₃ h₄
+  exact ⟨h₁, h₂.le.trans h₃.le, h₄⟩
+
+private theorem exists_ae_vectorIntegral_valid_window
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {a σ r t : ℝ}
+    (ha : 0 ≤ a) (hr : a < r) (hrt : r ≤ t) (ht : t < σ)
+    (hSmooth : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ)) :
+    ∃ F : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y,
+      (∀ j, (F j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn K j r t) ∧
+      (fun ω => noisePathIntegral (W ω) K r t) =ᵐ[P] hW.cylindricalVectorIntegral F := by
+  let r₀ : ℝ≥0 := ⟨r, ha.trans hr.le⟩
+  let t₀ : ℝ≥0 := ⟨t, (ha.trans hr.le).trans hrt⟩
+  exact hW.exists_ae_noisePathIntegral_eq_cylindricalVectorIntegral (r := r₀) (t := t₀)
+    isOpen_Ioo hrt (fun _ hz => ⟨hr.trans_le hz.1, hz.2.trans_lt ht⟩) hSmooth
+
+private theorem exists_window_row_family
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ}
+    (ha : 0 ≤ a)
+    (hSmooth : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ)) :
+    ∃ H : (ℝ × ℝ) → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y,
+      ∀ w, (a < w.1 ∧ w.1 ≤ w.2 ∧ w.2 < σ) →
+        (∀ j, (H w j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalKernelRowOn K j w.1 w.2) ∧
+        (fun ω => noisePathIntegral (W ω) K w.1 w.2) =ᵐ[P] hW.cylindricalVectorIntegral (H w) := by
+  classical
+  have hex (w : ℝ × ℝ) :
+      ∃ H : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y,
+        (a < w.1 ∧ w.1 ≤ w.2 ∧ w.2 < σ) →
+        (∀ j, (H j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalKernelRowOn K j w.1 w.2) ∧
+        (fun ω => noisePathIntegral (W ω) K w.1 w.2) =ᵐ[P] hW.cylindricalVectorIntegral H := by
+    by_cases hw : a < w.1 ∧ w.1 ≤ w.2 ∧ w.2 < σ
+    · obtain ⟨H, hH⟩ := exists_ae_vectorIntegral_valid_window hW ha hw.1 hw.2.1 hw.2.2 hSmooth
+      exact ⟨H, fun _ => hH⟩
+    · exact ⟨fun _ => 0, fun h => (hw h).elim⟩
+  choose H hH using hex
+  exact ⟨H, hH⟩
+
+omit [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y] in
+private theorem tendsto_Lp_windowRow
+    {R : ℝ × Torus2 → Y} {a σ : ℝ}
+    (hR : MemLp R 2 volume) (hzero : ∀ z, z.1 ∉ Ioo a σ → R z = 0) :
+    Tendsto (fun w : ℝ × ℝ =>
+      (hR.indicator (measurableSet_Ioc.preimage measurable_fst).nullMeasurableSet).toLp
+        ((Prod.fst ⁻¹' Ioc w.1 w.2).indicator R))
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 (hR.toLp R)) := by
+  let μ : Measure (ℝ × Torus2) := volume
+  let f (w : ℝ × ℝ) := (Prod.fst ⁻¹' Ioc w.1 w.2).indicator R
+  have hf (w : ℝ × ℝ) : MemLp (f w) 2 μ :=
+    hR.indicator (measurableSet_Ioc.preimage measurable_fst).nullMeasurableSet
+  apply (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' f hf R hR).2
+  have heq (z : ℝ × Torus2) :
+      (fun w => f w z) =ᶠ[(𝓝[>] a) ×ˢ (𝓝[<] σ)] fun _ => R z := by
+    by_cases hz : z.1 ∈ Ioo a σ
+    · have hr : Tendsto Prod.fst ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 a) :=
+        tendsto_fst.mono_right nhdsWithin_le_nhds
+      have ht : Tendsto Prod.snd ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 σ) :=
+        tendsto_snd.mono_right nhdsWithin_le_nhds
+      filter_upwards [hr.eventually_lt_const hz.1, ht.eventually_const_lt hz.2] with w hw hw'
+      have hwD : z ∈ Prod.fst ⁻¹' Ioc w.1 w.2 := ⟨hw, hw'.le⟩
+      exact indicator_of_mem hwD _
+    · exact Eventually.of_forall fun w => by simp [f, hzero z hz]
+  have hlim : Tendsto (fun w => ∫⁻ z, ‖(f w - R) z‖ₑ ^ (2 : ℝ) ∂μ)
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
+    rw [← lintegral_zero (μ := μ)]
+    apply tendsto_lintegral_filter_of_dominated_convergence' (fun z => ‖R z‖ₑ ^ (2 : ℝ))
+    · exact .of_forall fun w => ((hf w).aestronglyMeasurable.sub hR.aestronglyMeasurable).enorm
+        |>.pow_const _
+    · refine .of_forall fun w => ae_of_all _ fun z => ?_
+      by_cases hz : z ∈ Prod.fst ⁻¹' Ioc w.1 w.2 <;>
+        simp [f, hz, enorm_neg]
+    · exact (by
+        simpa only [ENNReal.toReal_ofNat] using
+          (lintegral_rpow_enorm_lt_top_of_eLpNorm_lt_top
+            (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by simp : (2 : ℝ≥0∞) ≠ ∞) hR.eLpNorm_lt_top).ne)
+    · refine ae_of_all _ fun z => tendsto_const_nhds.congr' ?_
+      filter_upwards [heq z] with w hw
+      simp [Pi.sub_apply, hw]
+  have hn (w : ℝ × ℝ) := eLpNorm_eq_lintegral_rpow_enorm_toReal
+    (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by simp : (2 : ℝ≥0∞) ≠ ∞)
+    ((hf w).aestronglyMeasurable.sub hR.aestronglyMeasurable)
+  simp_rw [hn, ENNReal.toReal_ofNat]
+  simpa [Function.comp_def] using ((ENNReal.continuous_rpow_const (y := (1 / 2 : ℝ))).tendsto 0)
+    |>.comp hlim
+
+/-- Internal (Q2 refinement, route (b); the lead's instruction "use the `L²` identification for
+the cylindrical integral"). Let `K` be smooth on `(a, σ) × 𝕋²` and bounded there. Then the full
+rows on `(a, σ]` lie in `cylindricalIntervalClosure Y` (`F j` a.e. equal to
+`cylindricalKernelRowOn K j a σ`; the slice `s = σ` is null), and the frozen window integrals
+`∫_r^{σ'} K ξ` converge in `L²(P)` to `hW.cylindricalVectorIntegral F` as `r ↓ a`, `σ' ↑ σ`.
+Route: for `a < r ≤ σ' < σ` (eventually in the filter; `0 ≤ a` makes `r, σ'` nonnegative),
+`IsCylindricalWiener.exists_ae_noisePathIntegral_eq_cylindricalVectorIntegral` with `U = Ioo a σ`
+gives window rows `F_{r,σ'} j` in the closure, a.e. the row on `(r, σ']`; the rows converge in
+`L²(vol)` to the row on `(a, σ]` by dominated convergence (bound `C · dim Y`, finite slab), so the
+limit is in the closed submodule; `hW.cylindricalIntegration` is an isometry, so the vector
+integrals converge in `L²(P)` (`IsCylindricalWiener.integral_sq_norm_kernelVectorIntegral` on the
+difference). Mode: `L²(P)` limit along `(𝓝[>] a) ×ˢ (𝓝[<] σ)`, identified with
+`hW.cylindricalVectorIntegral` of the full row; no a.s. claim here.
+The proof uses the trace norm bound for vector-integral differences. -/
+theorem IsCylindricalWiener.exists_tendsto_eLpNorm_noisePathIntegral_window
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ} (ha : 0 ≤ a)
+    (haσ : a < σ)
+    (hSmooth : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    {C : ℝ} (hC : ∀ s ∈ Ioo a σ, ∀ y, ‖K s y‖ ≤ C) :
+    ∃ F : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y,
+      (∀ j, (F j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn K j a σ) ∧
+      Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+          noisePathIntegral (W ω) K w.1 w.2 - hW.cylindricalVectorIntegral F ω) 2 P)
+        ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
+  classical
+  let μ : Measure (ℝ × Torus2) := volume
+  let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioo a σ
+  let R (j : Fin (Module.finrank ℝ Y)) := D.indicator (cylindricalKernelRow K j)
+  have hR (j : Fin (Module.finrank ℝ Y)) : MemLp (R j) 2 μ :=
+    memLp_extend_windowRow hSmooth hC j
+  let L (j : Fin (Module.finrank ℝ Y)) := (hR j).toLp (R j)
+  have hLae (j : Fin (Module.finrank ℝ Y)) : (L j : ℝ × Torus2 → Y) =ᵐ[μ]
+      cylindricalKernelRowOn K j a σ := by
+    refine (hR j).coeFn_toLp.trans ?_
+    filter_upwards [ae_fst_ne_windowEndpoint σ] with z hz
+    have h : (z ∈ D) = (z ∈ Prod.fst ⁻¹' Ioc a σ) := by
+      change (z.1 ∈ Ioo a σ) = (z.1 ∈ Ioc a σ)
+      simp only [mem_Ioo, mem_Ioc, le_iff_lt_or_eq, hz, or_false]
+    simp only [R, cylindricalKernelRowOn, indicator_apply, h]
+  obtain ⟨H, hH⟩ := exists_window_row_family hW ha hSmooth
+  have hvalid := eventually_valid_windows haσ
+  have hLim (j : Fin (Module.finrank ℝ Y)) :
+      Tendsto (fun w => (H w j : Lp Y 2 μ)) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 (L j)) := by
+    have hzero (z : ℝ × Torus2) (hz : z.1 ∉ Ioo a σ) : R j z = 0 :=
+      indicator_of_notMem (show z ∉ D from hz) _
+    refine (tendsto_Lp_windowRow (hR j) hzero).congr' ?_
+    filter_upwards [hvalid] with w hw
+    apply Lp.ext
+    refine (MemLp.coeFn_toLp _).trans (EventuallyEq.trans ?_ ((hH w hw).1 j).symm)
+    apply ae_of_all
+    intro z
+    by_cases hz : z ∈ Prod.fst ⁻¹' Ioc w.1 w.2
+    · have hzD : z ∈ D := ⟨hw.1.trans hz.1, hz.2.trans_lt hw.2.2⟩
+      simp only [cylindricalKernelRowOn, R, indicator_of_mem hz, indicator_of_mem hzD]
+    · simp only [cylindricalKernelRowOn, indicator_of_notMem hz]
+  have hclosed : IsClosed (cylindricalIntervalClosure Y : Set (Lp Y 2 μ)) :=
+    (cylindricalIntervalSteps Y).isClosed_topologicalClosure
+  let F (j : Fin (Module.finrank ℝ Y)) : cylindricalIntervalClosure Y :=
+    ⟨L j, hclosed.mem_of_tendsto (hLim j) (Eventually.of_forall fun w => (H w j).property)⟩
+  refine ⟨F, hLae, ?_⟩
+  have hrow (j : Fin (Module.finrank ℝ Y)) :
+      Tendsto (fun w => ‖H w j - F j‖ ^ 2) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
+    have hd : Tendsto (fun w => (H w j : Lp Y 2 μ) - L j)
+        ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
+      simpa only [sub_self] using (hLim j).sub
+        (tendsto_const_nhds (x := L j))
+    change Tendsto (fun w => ‖(H w j : Lp Y 2 μ) - L j‖ ^ 2)
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)
+    have h := (continuous_norm.continuousAt.tendsto.comp hd).pow 2
+    simpa only [Function.comp_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      zero_pow] using h
+  have hsum : Tendsto (fun w => ∑ j, ‖H w j - F j‖ ^ 2)
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
+    simpa using tendsto_finsetSum Finset.univ (fun j _ => hrow j)
+  have hbound : Tendsto (fun w => ENNReal.ofReal (Real.sqrt (2 * ∑ j, ‖H w j - F j‖ ^ 2)))
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
+    have hc : Continuous (fun s : ℝ => ENNReal.ofReal (Real.sqrt (2 * s))) :=
+      ENNReal.continuous_ofReal.comp
+        (Real.continuous_sqrt.comp (continuous_const.mul continuous_id))
+    simpa [Function.comp_def] using (hc.continuousAt (x := 0)).tendsto.comp hsum
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
+    (Eventually.of_forall fun _ => zero_le) ?_
+  filter_upwards [hvalid] with w hw
+  have hEq : (fun ω => noisePathIntegral (W ω) K w.1 w.2 - hW.cylindricalVectorIntegral F ω)
+      =ᵐ[P] fun ω =>
+        hW.cylindricalVectorIntegral (H w) ω - hW.cylindricalVectorIntegral F ω :=
+    (hH w hw).2.sub EventuallyEq.rfl
+  rw [eLpNorm_congr_ae hEq]
+  simpa using hW.eLpNorm_sub_cylindricalVectorIntegral_le_trace (H w) F 1 (by decide)
+
+private theorem exists_continuous_window_rows
+    (hW : IsCylindricalWiener 𝓕 P W) {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
+    {a σ C : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
+    (hSmooth : ∀ x, ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K x z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    (hC : ∀ x, ∀ s ∈ Ioo a σ, ∀ y, ‖K x s y‖ ≤ C)
+    (hcont : ∀ s ∈ Ioo a σ, ∀ y, Continuous fun x => K x s y) :
+    ∃ F : Torus2 → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y,
+      (∀ j, Continuous fun x => F x j) ∧
+      (∀ x j, (F x j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn
+          (fun s y => (Ioo a σ).indicator (fun r => K x r y) s) j a σ) ∧
+      (∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K x) w.1 w.2 - hW.cylindricalVectorIntegral (F x) ω) 2 P)
+        ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)) := by
+  choose F hF hlim using fun x =>
+    hW.exists_tendsto_eLpNorm_noisePathIntegral_window ha haσ (hSmooth x) (hC x)
+  let J (x : Torus2) (s : ℝ) (y : Torus2) := (Ioo a σ).indicator (fun r => K x r y) s
+  have hRep (x : Torus2) (j : Fin (Module.finrank ℝ Y)) :
+      (F x j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn (J x) j a σ :=
+    (hF x j).trans (extend_windowRow_ae_eq_slabRow (K x) a σ j).symm
+  refine ⟨F, fun j => ?_, hRep, hlim⟩
+  let B (x : Torus2) : Lp Y 2 (volume : Measure (ℝ × Torus2)) := F x j
+  have hMem (x : Torus2) : MemLp (cylindricalKernelRowOn (J x) j a σ) 2 volume :=
+    (Lp.memLp (B x)).ae_eq (hRep x j)
+  have hBound (x : Torus2) (s : ℝ) (_ : s ∈ Ioc a σ) (y : Torus2) :
+      ‖J x s y‖ ≤ max C 0 := by
+    by_cases hs : s ∈ Ioo a σ
+    · exact (by simpa only [J, indicator_of_mem hs] using (hC x s hs y).trans (le_max_left C 0))
+    · simp only [J, indicator_of_notMem hs, norm_zero, le_max_right]
+  have hc (s : ℝ) (_ : s ∈ Ioc a σ) (y : Torus2) : Continuous fun x => J x s y := by
+    by_cases hs : s ∈ Ioo a σ
+    · simpa only [J, indicator_of_mem hs] using hcont s hs y
+    · simpa only [J, indicator_of_notMem hs] using
+        (continuous_const (y := (0 : Y →L[ℝ] Y)) : Continuous fun _ : Torus2 => _)
+  apply continuous_induced_rng.2
+  change Continuous B
+  have hToLp (x : Torus2) :
+      (hMem x).toLp (cylindricalKernelRowOn (J x) j a σ) = B x :=
+    Lp.ext ((hMem x).coeFn_toLp.trans (hRep x j).symm)
+  apply continuous_iff_continuousAt.2
+  intro x₀
+  change Tendsto B (𝓝 x₀) (𝓝 (B x₀))
+  simpa only [hToLp] using
+    (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' (fun x => cylindricalKernelRowOn (J x) j a σ)
+      hMem _ (hMem x₀)).2
+      (tendsto_eLpNorm_sub_cylindricalKernelRowOn_of_measurable hBound hc j
+        (fun x => (hMem x).aestronglyMeasurable) x₀)
+
+/-- Internal (W5 for route (b): a jointly measurable version of the window field exists). For a
+family `K_x` smooth and uniformly bounded on `(a, σ) × 𝕋²` and continuous in `x`, there is a
+strongly measurable `U : 𝕋² × Ω → Y` which at every `x` is the `L²(P)` window limit. Route: the
+full rows of `K_x` (previous lemma) are continuous in `x` into the closure (dominated convergence,
+as `tendsto_eLpNorm_sub_cylindricalKernelRowOn_of_continuous`), then
+`IsCylindricalWiener.exists_measurable_cylindricalVectorIntegral_family_of_continuous` on the
+compact `𝕋²` and, at each `x`, the previous lemma with `eLpNorm_congr_ae`. Mode: at each `x`,
+`L²(P)` limit along `(𝓝[>] a) ×ˢ (𝓝[<] σ)`, a.s. equal to `hW.cylindricalVectorIntegral` of the
+full row of `K_x`; a.s. convergence only along subsequences or summable exhaustions. -/
+theorem IsCylindricalWiener.exists_stronglyMeasurable_windowField
+    (hW : IsCylindricalWiener 𝓕 P W) {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ}
+    (ha : 0 ≤ a) (haσ : a < σ)
+    (hSmooth : ∀ x, ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K x z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    {C : ℝ} (hC : ∀ x, ∀ s ∈ Ioo a σ, ∀ y, ‖K x s y‖ ≤ C)
+    (hcont : ∀ s ∈ Ioo a σ, ∀ y, Continuous fun x => K x s y) :
+    ∃ U : Torus2 × Ω → Y, StronglyMeasurable U ∧ ∀ x,
+      Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+          noisePathIntegral (W ω) (K x) w.1 w.2 - U (x, ω)) 2 P)
+        ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
+  let : MeasurableSpace Y := borel Y
+  let : BorelSpace Y := ⟨rfl⟩
+  obtain ⟨F, hFc, _, hlim⟩ := exists_continuous_window_rows hW ha haσ hSmooth hC hcont
+  obtain ⟨U, hU, hRep⟩ := hW.exists_measurable_cylindricalVectorIntegral_family_of_continuous F hFc
+  refine ⟨U, hU.stronglyMeasurable, fun x => (hlim x).congr fun w => ?_⟩
+  exact eLpNorm_congr_ae (EventuallyEq.rfl.sub (hRep x).symm)
+
+/-- Internal (W5 for route (b): versions agree). Two `vol ⊗ P`-a.e.-strongly measurable maps that
+are, at every `x`, `L²(P)` window limits of the same kernel family agree `vol ⊗ P`-a.e. Route: the
+window integrals are a.s. equal to vector integrals (hence a.e.-strongly measurable; first lemma's
+proof), so for a.e. `x` (`MeasureTheory.AEStronglyMeasurable.prodMk_left`)
+`eLpNorm (U(x) − U'(x)) 2 P ≤ eLpNorm (N − U(x)) + eLpNorm (N − U'(x)) → 0` along the `NeBot`
+filter (`a < σ`); then Tonelli on `{U ≠ U'}` as in `ae_eq_of_pathwise_tendsto_slabField`.
+Mode of `hlim`, `hlim'`: `L²(P)` along `(𝓝[>] a) ×ˢ (𝓝[<] σ)` at every `x` (each limit is a.s.
+the `cylindricalVectorIntegral` of the full row).
+The proof uses almost-sure uniqueness of limits in measure at each field point. -/
+theorem IsCylindricalWiener.ae_eq_of_tendsto_eLpNorm_windowField
+    (hW : IsCylindricalWiener 𝓕 P W) {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ}
+    (ha : 0 ≤ a) (haσ : a < σ)
+    (hSmooth : ∀ x, ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K x z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    {U U' : Torus2 × Ω → Y} (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hU' : AEStronglyMeasurable U' ((volume : Measure Torus2).prod P))
+    (hlim : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K x) w.1 w.2 - U (x, ω)) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0))
+    (hlim' : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K x) w.1 w.2 - U' (x, ω)) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)) :
+    U =ᵐ[(volume : Measure Torus2).prod P] U' := by
+  let : MeasurableSpace Y := borel Y
+  let : BorelSpace Y := ⟨rfl⟩
+  have hsection (x : Torus2) : (fun ω => U (x, ω)) =ᵐ[P] fun ω => U' (x, ω) := by
+    obtain ⟨H, hH⟩ := exists_window_row_family hW ha (hSmooth x)
+    have hRep := (eventually_valid_windows haσ).mono fun w hw => (hH w hw).2
+    exact tendstoInMeasure_ae_unique
+      ((tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) (hlim x)).congr'
+        hRep EventuallyEq.rfl)
+      ((tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) (hlim' x)).congr'
+        hRep EventuallyEq.rfl)
+  have hmk : hU.mk U =ᵐ[(volume : Measure Torus2).prod P] hU'.mk U' := by
+    apply (Measure.ae_prod_iff_ae_ae
+      (measurableSet_eq_fun hU.stronglyMeasurable_mk.measurable
+        hU'.stronglyMeasurable_mk.measurable)).2
+    filter_upwards [Measure.ae_ae_of_ae_prod hU.ae_eq_mk,
+      Measure.ae_ae_of_ae_prod hU'.ae_eq_mk] with x hx hx'
+    filter_upwards [hx, hx', hsection x] with ω h₁ h₂ h₃
+    exact h₁.symm.trans (h₃.trans h₂)
+  exact hU.ae_eq_mk.trans (hmk.trans hU'.ae_eq_mk.symm)
+
+/-- Internal (the lead's instruction: "if the application needs an almost-sure endpoint limit,
+state the mode and exhaustion"). Along any sequential exhaustion `(r_n, σ'_n) → (a⁺, σ⁻)` there is
+a subsequence along which the window integrals converge almost surely to the `L²` window limit.
+Route: the window integrals are a.e.-strongly measurable (first lemma's proof),
+`tendstoInMeasure_of_tendsto_eLpNorm` and `TendstoInMeasure.exists_seq_tendsto_ae`. Mode: the
+hypothesis is the `L²(P)` limit along `(𝓝[>] a) ×ˢ (𝓝[<] σ)`; the conclusion is a.s. convergence
+along a subsequence only (for summable exhaustions `∑ ((r_n − a) + (σ − σ'_n)) < ∞` the whole
+sequence converges a.s. by the `L²` rate and Borel–Cantelli; not stated, no consumer needs it). -/
+theorem IsCylindricalWiener.exists_subseq_ae_tendsto_noisePathIntegral_window
+    (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ} (ha : 0 ≤ a)
+    (haσ : a < σ)
+    (hSmooth : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    {L : Ω → Y} (hL : AEStronglyMeasurable L P)
+    (hlim : Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) K w.1 w.2 - L ω) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0))
+    {u : ℕ → ℝ × ℝ} (hu : Tendsto u atTop ((𝓝[>] a) ×ˢ (𝓝[<] σ))) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂P,
+      Tendsto (fun k => noisePathIntegral (W ω) K (u (φ k)).1 (u (φ k)).2) atTop (𝓝 (L ω)) := by
+  obtain ⟨H, hH⟩ := exists_window_row_family hW ha hSmooth
+  let X (w : ℝ × ℝ) := hW.cylindricalVectorIntegral (H w)
+  have hRep : ∀ᶠ w in (𝓝[>] a) ×ˢ (𝓝[<] σ),
+      (fun ω => noisePathIntegral (W ω) K w.1 w.2) =ᵐ[P] X w :=
+    (eventually_valid_windows haσ).mono fun w hw => (hH w hw).2
+  have hMeasure := (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) hlim).congr'
+    hRep hL.ae_eq_mk
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hu.eventually hRep)
+  have hTail : Tendsto (fun n : ℕ => u (n + N)) atTop ((𝓝[>] a) ×ˢ (𝓝[<] σ)) :=
+    (tendsto_add_atTop_iff_nat N).2 hu
+  obtain ⟨φ, hφ, hφae⟩ := (hMeasure.comp hTail).exists_seq_tendsto_ae
+  refine ⟨fun k => φ k + N, fun i j hij => Nat.add_lt_add_right (hφ hij) N, ?_⟩
+  filter_upwards [hφae, hL.ae_eq_mk, ae_all_iff.2 (fun k => hN (φ k + N) (Nat.le_add_left ..))]
+    with ω hω hLω hXω
+  rw [hLω]
+  exact hω.congr fun k => (hXω k).symm
+
+omit [FiniteDimensional ℝ Y] in
+private theorem measurable_extend_windowKernel_family
+    {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ}
+    (hSmooth : ∀ x, ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K x z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    (hcont : ∀ s ∈ Ioo a σ, ∀ y, Continuous fun x => K x s y) :
+    @Measurable (Torus2 × (ℝ × Torus2)) (Y →L[ℝ] Y) _ (borel _)
+      (fun p => (Prod.fst ⁻¹' Ioc a σ).indicator
+        (fun z => (Ioo a σ).indicator (fun s => K p.1 s z.2) z.1) p.2) := by
+  classical
+  let : MeasurableSpace (Y →L[ℝ] Y) := borel _
+  let : BorelSpace (Y →L[ℝ] Y) := ⟨rfl⟩
+  have hJ := measurable_uncurry_of_measurable_of_continuous_torus
+    (fun x => measurable_extend_windowKernel (hSmooth x)) (fun z => ?_)
+  · convert hJ using 1
+    funext p
+    change (Prod.fst ⁻¹' Ioc a σ).indicator
+        (fun z : ℝ × Torus2 => (Ioo a σ).indicator (fun s => K p.1 s z.2) z.1) p.2 =
+      (Prod.fst ⁻¹' Ioo a σ).indicator (fun z : ℝ × Torus2 => K p.1 z.1 z.2) p.2
+    by_cases hp : p.2.1 ∈ Ioo a σ
+    · have hIoc : p.2 ∈ Prod.fst ⁻¹' Ioc a σ := Ioo_subset_Ioc_self hp
+      have hIoo : p.2 ∈ Prod.fst ⁻¹' Ioo a σ := hp
+      rw [indicator_of_mem hIoc, indicator_of_mem hIoo, indicator_of_mem hp]
+    · have hIoo : p.2 ∉ Prod.fst ⁻¹' Ioo a σ := hp
+      rw [indicator_of_notMem hIoo, indicator_apply]
+      split_ifs with h
+      · rw [indicator_of_notMem hp]
+      · rfl
+  · by_cases hz : z ∈ Prod.fst ⁻¹' Ioo a σ
+    · simpa only [indicator_of_mem hz] using hcont z.1 hz z.2
+    · simpa only [indicator_of_notMem hz] using
+        (continuous_const (y := (0 : Y →L[ℝ] Y)) : Continuous fun _ : Torus2 => _)
+
+omit [FiniteDimensional ℝ Y] in
+private theorem norm_extend_windowKernel_le
+    {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ C : ℝ}
+    (hC : ∀ x, ∀ s ∈ Ioo a σ, ∀ y, ‖K x s y‖ ≤ C)
+    (x : Torus2) (s : ℝ) (y : Torus2) :
+    ‖(Ioo a σ).indicator (fun r => K x r y) s‖ ≤ max C 0 := by
+  by_cases hs : s ∈ Ioo a σ
+  · rw [indicator_of_mem hs]
+    exact (hC x s hs y).trans (le_max_left _ _)
+  · simp only [indicator_of_notMem hs, norm_zero, le_max_right]
+
+private theorem memLp_windowField_of_continuous_rows
+    (hW : IsCylindricalWiener 𝓕 P W)
+    (F : Torus2 → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
+    (hF : ∀ j, Continuous fun x => F x j)
+    {U : Torus2 × Ω → Y} (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hRep : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => U (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x)) :
+    MemLp U 2 ((volume : Measure Torus2).prod P) := by
+  have hc : Continuous fun x => ∑ j, ‖F x j‖ ^ 2 :=
+    continuous_finsetSum _ fun j _ => (hF j).norm.pow 2
+  have hi : Integrable (fun x => ∑ j, ‖F x j‖ ^ 2) :=
+    hc.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hm : AEStronglyMeasurable (fun p => ‖U p‖ ^ 2) ((volume : Measure Torus2).prod P) :=
+    hU.norm.pow 2
+  rw [memLp_two_iff_integrable_sq_norm hU, integrable_prod_iff hm]
+  constructor
+  · filter_upwards [hRep] with x hx
+    have h := (hW.memLp_cylindricalVectorIntegral (F x)).ae_eq hx.symm
+    exact (memLp_two_iff_integrable_sq_norm h.aestronglyMeasurable).1 h
+  · apply hi.congr
+    filter_upwards [hRep] with x hx
+    simp only [Real.norm_of_nonneg (sq_nonneg _)]
+    exact (hW.integral_sq_norm_cylindricalVectorIntegral (F x)).symm.trans
+      (integral_congr_ae (hx.symm.fun_comp fun y => ‖y‖ ^ 2))
+
+/-- Internal (L13146–13148 and L13169–13171, first chaos, route (b)). For every version `U` of the
+window field, `G ∈ L²(𝕋²; Y)` and `p ≥ 2`, `X = ∫_x ⟨G, U(·, ω)⟩` is in `L^p(P)` and
+`‖X‖_{L^p} ≤ √(p + 2) (∫∫_{(a,σ) × 𝕋²} Σ_i (∫_x ⟨G, K_x e_i⟩)²)^{1/2}`. Route: at each `x`,
+`U(x, ·) = Σ_j I(row_j(x)) e_j` a.s. (first lemma and uniqueness of `L²` limits); from there the
+proof of `IsCylindricalWiener.exists_cylindricalIntegration_ae_eq_integral_inner_slabField` and
+`IsCylindricalWiener.eLpNorm_integral_inner_slabField_le` uses only these rows and their
+continuity in `x`: factor it as a private "from rows" core in `SlabFieldChaos` and instantiate
+(the `(a, σ]` and `(a, σ)` slab integrals agree). Mode of `hlim`: `L²(P)` along
+`(𝓝[>] a) ×ˢ (𝓝[<] σ)` at every `x`, identified with `cylindricalVectorIntegral` of the full row;
+no a.s. limit is used.
+The shared row core is public for use across the slab and window modules. -/
+theorem IsCylindricalWiener.eLpNorm_integral_inner_windowField_le
+    (hW : IsCylindricalWiener 𝓕 P W) {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ}
+    (ha : 0 ≤ a) (haσ : a < σ)
+    (hSmooth : ∀ x, ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K x z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    {C : ℝ} (hC : ∀ x, ∀ s ∈ Ioo a σ, ∀ y, ‖K x s y‖ ≤ C)
+    (hcont : ∀ s ∈ Ioo a σ, ∀ y, Continuous fun x => K x s y)
+    {U : Torus2 × Ω → Y} (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hlim : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K x) w.1 w.2 - U (x, ω)) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0))
+    {G : Torus2 → Y} (hG : MemLp G 2) {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ Y)
+    {p : ℝ} (hp : 2 ≤ p) :
+    MemLp (fun ω => ∫ x, inner ℝ (G x) (U (x, ω))) (ENNReal.ofReal p) P ∧
+      eLpNorm (fun ω => ∫ x, inner ℝ (G x) (U (x, ω))) (ENNReal.ofReal p) P ≤
+        ENNReal.ofReal (Real.sqrt (p + 2) * Real.sqrt (∫ z in Prod.fst ⁻¹' Ioo a σ,
+          ∑ i, (∫ x, inner ℝ (G x) (K x z.1 z.2 (e i))) ^ 2)) := by
+  obtain ⟨F, hFc, hF, hLim⟩ := exists_continuous_window_rows hW ha haσ hSmooth hC hcont
+  have hRep : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => U (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x) :=
+    ae_of_all _ fun x => tendstoInMeasure_ae_unique
+      (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) (hlim x))
+      (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) (hLim x))
+  obtain ⟨_, _, h, hEq, hNorm⟩ :=
+    hW.exists_cylindricalIntegration_ae_eq_integral_inner_slabField_of_rows
+      (fun x s _ y => norm_extend_windowKernel_le hC x s y)
+      (measurable_extend_windowKernel_family hSmooth hcont) F hFc hF hU hRep hG e
+  have hKernel : ‖h‖ ^ 2 =
+      ∫ z in Prod.fst ⁻¹' Ioo a σ, ∑ i, (∫ x, inner ℝ (G x) (K x z.1 z.2 (e i))) ^ 2 := by
+    rw [hNorm, ← restrict_window_eq_slab a σ]
+    apply integral_congr_ae
+    filter_upwards [ae_restrict_mem (measurableSet_Ioo.preimage measurable_fst)] with z hz
+    have hz' : z.1 ∈ Ioo a σ := hz
+    simp only [indicator_of_mem hz']
+  have hZero : (hW.cylindricalIntegration (0 : cylindricalIntervalClosure Y) : Ω → ℝ) =ᵐ[P] 0 := by
+    rw [map_zero]
+    exact Lp.coeFn_zero _ _ _
+  have hSub : (fun ω => hW.cylindricalIntegration h ω - hW.cylindricalIntegration 0 ω) =ᵐ[P]
+      (hW.cylindricalIntegration h : Ω → ℝ) := by
+    filter_upwards [hZero] with ω hω
+    rw [hω, Pi.zero_apply, sub_zero]
+  have hn := hW.eLpNorm_sub_cylindricalIntegration_le_sqrt_add_two h 0 hp
+  rw [eLpNorm_congr_ae hSub, sub_zero] at hn
+  have hSqrt : Real.sqrt (∫ z in Prod.fst ⁻¹' Ioo a σ,
+      ∑ i, (∫ x, inner ℝ (G x) (K x z.1 z.2 (e i))) ^ 2) = ‖h‖ := by
+    rw [← hKernel, Real.sqrt_sq (norm_nonneg _)]
+  rw [← eLpNorm_congr_ae hEq, ← hSqrt] at hn
+  exact ⟨memLp_iff.2 (hn.trans_lt ENNReal.ofReal_lt_top), hn⟩
+
+/-- Internal (L13194–13205 and L13231–13241, second chaos, route (b)). For versions `U₁, U₂` of
+two window fields (same noise), `β` measurable with `‖β_x‖ ≤ M` and `p ≥ 1`, the centered pairing
+`X − E X`, `X = ∫_x β_x(U₁, U₂)`, is in `L^p(P)` with
+`‖X − E X‖_{L^p} ≤ 24 p (2 ∫∫_{((a,σ) × 𝕋²)²} Σ_{i,j} (∫_x β_x(K₁ e_i, K₂ e_j))²)^{1/2}`. Route:
+as the previous lemma, through a "from rows" core of
+`IsCylindricalWiener.exists_mem_secondChaos_integral_bilinear_slabField` and
+`IsCylindricalWiener.eLpNorm_le_of_mem_secondChaos`. Mode of `hlim₁`, `hlim₂`: `L²(P)` along
+`(𝓝[>] a) ×ˢ (𝓝[<] σ)` at every `x`, identified with `cylindricalVectorIntegral` of the full rows;
+no a.s. limit is used. -/
+theorem IsCylindricalWiener.eLpNorm_sub_integral_bilinear_windowField_le
+    (hW : IsCylindricalWiener 𝓕 P W) {K₁ K₂ : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ}
+    (ha : 0 ≤ a) (haσ : a < σ)
+    (hSmooth₁ : ∀ x, ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun z : ℝ × (Fin 2 → ℝ) => K₁ x z.1 (torusProj z.2)) (Ioo a σ ×ˢ univ))
+    (hSmooth₂ : ∀ x, ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun z : ℝ × (Fin 2 → ℝ) => K₂ x z.1 (torusProj z.2)) (Ioo a σ ×ˢ univ))
+    {C₁ C₂ : ℝ} (hC₁ : ∀ x, ∀ s ∈ Ioo a σ, ∀ y, ‖K₁ x s y‖ ≤ C₁)
+    (hC₂ : ∀ x, ∀ s ∈ Ioo a σ, ∀ y, ‖K₂ x s y‖ ≤ C₂)
+    (hcont₁ : ∀ s ∈ Ioo a σ, ∀ y, Continuous fun x => K₁ x s y)
+    (hcont₂ : ∀ s ∈ Ioo a σ, ∀ y, Continuous fun x => K₂ x s y)
+    {U₁ U₂ : Torus2 × Ω → Y}
+    (hU₁ : AEStronglyMeasurable U₁ ((volume : Measure Torus2).prod P))
+    (hU₂ : AEStronglyMeasurable U₂ ((volume : Measure Torus2).prod P))
+    (hlim₁ : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K₁ x) w.1 w.2 - U₁ (x, ω)) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0))
+    (hlim₂ : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K₂ x) w.1 w.2 - U₂ (x, ω)) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0))
+    {β : Torus2 → Y →L[ℝ] Y →L[ℝ] ℝ} (hβ : AEStronglyMeasurable β) {M : ℝ}
+    (hβM : ∀ x, ‖β x‖ ≤ M) {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ Y)
+    {p : ℝ} (hp : 1 ≤ p) :
+    Integrable (fun ω => ∫ x, β x (U₁ (x, ω)) (U₂ (x, ω))) P ∧
+      MemLp (fun ω => (∫ x, β x (U₁ (x, ω)) (U₂ (x, ω))) -
+        ∫ ω', (∫ x, β x (U₁ (x, ω')) (U₂ (x, ω'))) ∂P) (ENNReal.ofReal p) P ∧
+      eLpNorm (fun ω => (∫ x, β x (U₁ (x, ω)) (U₂ (x, ω))) -
+          ∫ ω', (∫ x, β x (U₁ (x, ω')) (U₂ (x, ω'))) ∂P) (ENNReal.ofReal p) P ≤
+        ENNReal.ofReal (24 * p * Real.sqrt (2 *
+          ∫ z in (Prod.fst ⁻¹' Ioo a σ) ×ˢ (Prod.fst ⁻¹' Ioo a σ),
+            ∑ i, ∑ j, (∫ x, β x (K₁ x z.1.1 z.1.2 (e i)) (K₂ x z.2.1 z.2.2 (e j))) ^ 2)) := by
+  obtain ⟨F, hFc, hF, hLim₁⟩ := exists_continuous_window_rows hW ha haσ hSmooth₁ hC₁ hcont₁
+  obtain ⟨G, hGc, hG, hLim₂⟩ := exists_continuous_window_rows hW ha haσ hSmooth₂ hC₂ hcont₂
+  have hRep₁ : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => U₁ (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x) :=
+    ae_of_all _ fun x => tendstoInMeasure_ae_unique
+      (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) (hlim₁ x))
+      (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) (hLim₁ x))
+  have hRep₂ : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => U₂ (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (G x) :=
+    ae_of_all _ fun x => tendstoInMeasure_ae_unique
+      (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) (hlim₂ x))
+      (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) (hLim₂ x))
+  obtain ⟨_, hInt, _, Z, hZ, hEq, hZsq⟩ :=
+    hW.exists_mem_secondChaos_integral_bilinear_slabField_of_rows
+      (fun x s _ y => norm_extend_windowKernel_le hC₁ x s y)
+      (fun x s _ y => norm_extend_windowKernel_le hC₂ x s y)
+      (measurable_extend_windowKernel_family hSmooth₁ hcont₁)
+      (measurable_extend_windowKernel_family hSmooth₂ hcont₂) F G hFc hGc hF hG
+      (memLp_windowField_of_continuous_rows hW F hFc hU₁ hRep₁)
+      (memLp_windowField_of_continuous_rows hW G hGc hU₂ hRep₂) hRep₁ hRep₂ hβ hβM e
+  let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioo a σ
+  let E : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc a σ
+  have hμ : (volume : Measure ((ℝ × Torus2) × (ℝ × Torus2))).restrict (D ×ˢ D) =
+      volume.restrict (E ×ˢ E) := by
+    rw [Measure.volume_eq_prod, ← Measure.prod_restrict, ← Measure.prod_restrict]
+    exact congrArg₂ Measure.prod (restrict_window_eq_slab a σ) (restrict_window_eq_slab a σ)
+  rw [← hμ] at hZsq
+  have hD : MeasurableSet D := measurableSet_Ioo.preimage measurable_fst
+  have hKernel :
+      (∫ z in D ×ˢ D, ∑ i, ∑ j, (∫ x, β x
+        ((Ioo a σ).indicator (fun s => K₁ x s z.1.2) z.1.1 (e i))
+        ((Ioo a σ).indicator (fun s => K₂ x s z.2.2) z.2.1 (e j))) ^ 2) =
+      ∫ z in D ×ˢ D, ∑ i, ∑ j,
+        (∫ x, β x (K₁ x z.1.1 z.1.2 (e i)) (K₂ x z.2.1 z.2.2 (e j))) ^ 2 := by
+    apply integral_congr_ae
+    filter_upwards [ae_restrict_mem (hD.prod hD)] with z hz
+    have hz₁ : z.1.1 ∈ Ioo a σ := hz.1
+    have hz₂ : z.2.1 ∈ Ioo a σ := hz.2
+    simp only [indicator_of_mem hz₁, indicator_of_mem hz₂]
+  rw [hKernel] at hZsq
+  have hNorm := (hW.eLpNorm_le_of_mem_secondChaos hZ hp).trans
+    (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (Real.le_sqrt_of_sq_le hZsq)
+      (by positivity : 0 ≤ 24 * p)))
+  rw [← eLpNorm_congr_ae hEq] at hNorm
+  exact ⟨hInt, memLp_iff.2 (hNorm.trans_lt ENNReal.ofReal_lt_top), hNorm⟩
+
+end WindowField
+
+end YangMillsGlobal

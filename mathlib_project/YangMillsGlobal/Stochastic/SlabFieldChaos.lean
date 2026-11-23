@@ -53,40 +53,33 @@ private theorem norm_slabFieldRow_le {K : ℝ → Torus2 → Y →L[ℝ] Y}
     exact hC z.1 hz z.2
   · simp only [cylindricalKernelRowOn, indicator_of_notMem hz, norm_zero, le_refl]
 
-/-- Internal (L12450–12459 and L13146–13261, `L²`-continuity of the rows of the field in the
-field point). Let `K_x` be smooth on the tails of `(a, σ]` and bounded there uniformly in `x`, and
-let `x ↦ K_x(s, y)` be continuous for each `(s, y)` in the slab. Then for each `x₀` the row
-`cylindricalKernelRowOn K_x j a σ` tends to the row of `K_{x₀}` in `L²((a, σ] × 𝕋²)` as `x → x₀`.
-Proof by dominated convergence (`tendsto_eLpNorm_of_dominated`-type, or
-`tendsto_Lp_finite_of_tendsto_ae`): the rows converge pointwise on the slab
-(`cylindricalKernelRow` is a finite sum of continuous coordinates), they are dominated by
-`2 · dim Y · C` times the slab indicator, and the slab has finite measure. Row measurability is
-as in `memLp_cylindricalKernelRowOn_of_norm_le`. -/
-theorem tendsto_eLpNorm_sub_cylindricalKernelRowOn_of_continuous
-    {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ} {σ : ℝ≥0}
-    (hSmooth : ∀ x, KernelSmoothOnTailsFrom (K x) a σ) {C : ℝ}
-    (hC : ∀ x, ∀ s ∈ Ioc a (σ : ℝ), ∀ y, ‖K x s y‖ ≤ C)
-    (hcont : ∀ s ∈ Ioc a (σ : ℝ), ∀ y, Continuous fun x => K x s y)
-    (j : Fin (Module.finrank ℝ Y)) (x₀ : Torus2) :
+/-- Internal. Bounded measurable slab rows are continuous in the field point in `L²`
+when the kernel is continuous in that point at each point of the slab. -/
+theorem tendsto_eLpNorm_sub_cylindricalKernelRowOn_of_measurable
+    {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ} {σ : ℝ} {C : ℝ}
+    (hC : ∀ x, ∀ s ∈ Ioc a σ, ∀ y, ‖K x s y‖ ≤ C)
+    (hcont : ∀ s ∈ Ioc a σ, ∀ y, Continuous fun x => K x s y)
+    (j : Fin (Module.finrank ℝ Y))
+    (hrow : ∀ x, AEStronglyMeasurable (cylindricalKernelRowOn (K x) j a σ) volume)
+    (x₀ : Torus2) :
     Tendsto (fun x => eLpNorm (cylindricalKernelRowOn (K x) j a σ -
       cylindricalKernelRowOn (K x₀) j a σ) 2 volume) (𝓝 x₀) (𝓝 0) := by
   let μ : Measure (ℝ × Torus2) := volume
-  let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc a (σ : ℝ)
+  let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc a σ
   have hD : MeasurableSet D := measurableSet_Ioc.preimage measurable_fst
   let R (x : Torus2) := cylindricalKernelRowOn (K x) j a σ
   let B := D.indicator (fun _ => (ENNReal.ofReal (2 * max C 0)) ^ (2 : ℝ))
   have hm (x : Torus2) : AEStronglyMeasurable (R x - R x₀) μ :=
-    (memLp_cylindricalKernelRowOn_of_norm_le (hSmooth x) (hC x) j).aestronglyMeasurable.sub
-      (memLp_cylindricalKernelRowOn_of_norm_le (hSmooth x₀) (hC x₀) j).aestronglyMeasurable
+    (hrow x).sub (hrow x₀)
   have hR (z : ℝ × Torus2) : Continuous fun x => R x z := by
     by_cases hz : z ∈ D
     · simpa only [R, cylindricalKernelRowOn, indicator_of_mem (show
-        z ∈ Prod.fst ⁻¹' Ioc a (σ : ℝ) from hz), cylindricalKernelRow_eq_adjoint,
+        z ∈ Prod.fst ⁻¹' Ioc a σ from hz), cylindricalKernelRow_eq_adjoint,
         Function.comp_def]
         using (((ContinuousLinearMap.adjoint (𝕜 := ℝ)).continuous.comp
           (hcont z.1 hz z.2)).clm_apply (continuous_const (y := stdOrthonormalBasis ℝ Y j)))
     · simpa only [R, cylindricalKernelRowOn, indicator_of_notMem (show
-        z ∉ Prod.fst ⁻¹' Ioc a (σ : ℝ) from hz)] using
+        z ∉ Prod.fst ⁻¹' Ioc a σ from hz)] using
         (continuous_const : Continuous fun _ : Torus2 => (0 : Y))
   have hlim : Tendsto (fun x => ∫⁻ z, ‖(R x - R x₀) z‖ₑ ^ (2 : ℝ) ∂μ) (𝓝 x₀) (𝓝 0) := by
     rw [← lintegral_zero (μ := μ)]
@@ -101,9 +94,9 @@ theorem tendsto_eLpNorm_sub_cylindricalKernelRowOn_of_continuous
         apply ENNReal.ofReal_le_ofReal
         have h₁ := norm_slabFieldRow_le (hC x) j z
         have h₂ := norm_slabFieldRow_le (hC x₀) j z
-        rw [indicator_of_mem (show z ∈ Prod.fst ⁻¹' Ioc a (σ : ℝ) from hz)] at h₁ h₂
+        rw [indicator_of_mem (show z ∈ Prod.fst ⁻¹' Ioc a σ from hz)] at h₁ h₂
         exact (norm_sub_le _ _).trans (by linarith [le_max_left C 0])
-      · have hz' : z ∉ Prod.fst ⁻¹' Ioc a (σ : ℝ) := hz
+      · have hz' : z ∉ Prod.fst ⁻¹' Ioc a σ := hz
         simp only [B, R, cylindricalKernelRowOn, Pi.sub_apply, indicator_of_notMem hz,
           indicator_of_notMem hz', sub_zero, enorm_zero,
           ENNReal.zero_rpow_of_pos (by norm_num : (0 : ℝ) < 2), le_refl]
@@ -122,6 +115,27 @@ theorem tendsto_eLpNorm_sub_cylindricalKernelRowOn_of_continuous
   simp_rw [hnorm, ENNReal.toReal_ofNat]
   simpa only [Function.comp_def, ENNReal.zero_rpow_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
     using ((ENNReal.continuous_rpow_const (y := (1 / 2 : ℝ))).tendsto 0).comp hlim
+
+/-- Internal (L12450–12459 and L13146–13261, `L²`-continuity of the rows of the field in the
+field point). Let `K_x` be smooth on the tails of `(a, σ]` and bounded there uniformly in `x`, and
+let `x ↦ K_x(s, y)` be continuous for each `(s, y)` in the slab. Then for each `x₀` the row
+`cylindricalKernelRowOn K_x j a σ` tends to the row of `K_{x₀}` in `L²((a, σ] × 𝕋²)` as `x → x₀`.
+Proof by dominated convergence (`tendsto_eLpNorm_of_dominated`-type, or
+`tendsto_Lp_finite_of_tendsto_ae`): the rows converge pointwise on the slab
+(`cylindricalKernelRow` is a finite sum of continuous coordinates), they are dominated by
+`2 · dim Y · C` times the slab indicator, and the slab has finite measure. Row measurability is
+as in `memLp_cylindricalKernelRowOn_of_norm_le`. -/
+theorem tendsto_eLpNorm_sub_cylindricalKernelRowOn_of_continuous
+    {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ} {σ : ℝ≥0}
+    (hSmooth : ∀ x, KernelSmoothOnTailsFrom (K x) a σ) {C : ℝ}
+    (hC : ∀ x, ∀ s ∈ Ioc a (σ : ℝ), ∀ y, ‖K x s y‖ ≤ C)
+    (hcont : ∀ s ∈ Ioc a (σ : ℝ), ∀ y, Continuous fun x => K x s y)
+    (j : Fin (Module.finrank ℝ Y)) (x₀ : Torus2) :
+    Tendsto (fun x => eLpNorm (cylindricalKernelRowOn (K x) j a σ -
+      cylindricalKernelRowOn (K x₀) j a σ) 2 volume) (𝓝 x₀) (𝓝 0) := by
+  exact tendsto_eLpNorm_sub_cylindricalKernelRowOn_of_measurable hC hcont j
+    (fun x =>
+      (memLp_cylindricalKernelRowOn_of_norm_le (hSmooth x) (hC x) j).aestronglyMeasurable) x₀
 
 /-- Internal. The deterministic rows of a slab field depend continuously on the field point
 as elements of the closed cylindrical integration domain. -/
@@ -209,6 +223,25 @@ theorem IsCylindricalWiener.exists_stronglyMeasurable_slabField
   change U (x, ω) = hW.cylindricalVectorIntegral (F x) ω at hωRep
   rwa [hωRep, ← hωEq]
 
+/-- Internal. A map on the torus times a measurable space is jointly measurable if
+it is continuous in the torus variable and measurable in the other variable. -/
+theorem measurable_uncurry_of_measurable_of_continuous_torus
+    {S E : Type*} [MeasurableSpace S] [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [MeasurableSpace E] [BorelSpace E]
+    {J : Torus2 → S → E}
+    (hz : ∀ x, Measurable (J x)) (hx : ∀ z, Continuous fun x => J x z) :
+    Measurable (Function.uncurry J) := by
+  let d := TopologicalSpace.denseSeq Torus2
+  let F (n : ℕ) (p : Torus2 × S) := J (SimpleFunc.nearestPt d n p.1) p.2
+  change Measurable (fun p : Torus2 × S => J p.1 p.2)
+  refine measurable_of_tendsto_metrizable (f := F) (fun n => ?_) (tendsto_pi_nhds.2 fun p => ?_)
+  · have hm : Measurable fun p : ℕ × S => J (d p.1) p.2 :=
+      measurable_from_prod_countable_right (fun k => hz (d k))
+    exact hm.comp (((SimpleFunc.nearestPtInd d n).measurable.comp measurable_fst).prodMk
+      measurable_snd)
+  · exact (hx p.2).continuousAt.tendsto.comp
+      (SimpleFunc.tendsto_nearestPt ((TopologicalSpace.denseRange_denseSeq Torus2) p.1))
+
 omit [FiniteDimensional ℝ Y] in
 /-- Internal. A slab kernel, extended by zero off its time slab, is jointly measurable
 in the field point and the integration variables. -/
@@ -242,16 +275,7 @@ theorem measurable_indicator_slabFieldKernel
     · simpa only [J, indicator_of_mem h] using hcont z.1 h z.2
     · simpa only [J, indicator_of_notMem h] using
         (continuous_const : Continuous fun _ : Torus2 => (0 : Y →L[ℝ] Y))
-  let d := TopologicalSpace.denseSeq Torus2
-  let F (n : ℕ) (p : Torus2 × (ℝ × Torus2)) := J (SimpleFunc.nearestPt d n p.1) p.2
-  change Measurable (fun p : Torus2 × (ℝ × Torus2) => J p.1 p.2)
-  refine measurable_of_tendsto_metrizable (f := F) (fun n => ?_) (tendsto_pi_nhds.2 fun p => ?_)
-  · have hm : Measurable fun p : ℕ × (ℝ × Torus2) => J (d p.1) p.2 :=
-      measurable_from_prod_countable_right (fun k => hz (d k))
-    exact hm.comp (((SimpleFunc.nearestPtInd d n).measurable.comp measurable_fst).prodMk
-      measurable_snd)
-  · exact (hx p.2).continuousAt.tendsto.comp
-      (SimpleFunc.tendsto_nearestPt ((TopologicalSpace.denseRange_denseSeq Torus2) p.1))
+  exact measurable_uncurry_of_measurable_of_continuous_torus hz hx
 
 /-- Internal. Every jointly a.e.-strongly measurable pathwise slab version is square-integrable
 for the product of spatial volume and the Wiener probability measure. -/
@@ -385,11 +409,12 @@ private theorem integrable_cylindricalVectorTest_slabField
   exact hcoord.smul_bdd M (hF j).aestronglyMeasurable (ae_of_all _ fun x =>
     hM (mem_range_self x))
 
-private theorem ae_integral_inner_slabField_of_rows
+private theorem ae_integral_inner_slabField_of_ae_rows
     (hW : IsCylindricalWiener 𝓕 P W)
     (F : Torus2 → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
     {U : Torus2 × Ω → Y} (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
-    (hrep : ∀ x, (fun ω => U (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x))
+    (hrep : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => U (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x))
     {G : Torus2 → Y} (hG : StronglyMeasurable G)
     (hInt : Integrable (fun x => cylindricalVectorTest (F x) (innerSL ℝ (G x)))) :
     ∀ᵐ ω ∂P, Integrable (fun x => inner ℝ (G x) (U (x, ω))) ∧
@@ -404,8 +429,8 @@ private theorem ae_integral_inner_slabField_of_rows
   have hX : Measurable X :=
     ((hG.comp_measurable measurable_fst).inner hU.stronglyMeasurable_mk).measurable
   have hRep : ∀ᵐ x ∂(volume : Measure Torus2), (fun ω => X (x, ω)) =ᵐ[P] I (f x) := by
-    filter_upwards [Measure.ae_ae_of_ae_prod hU.ae_eq_mk] with x hx
-    filter_upwards [hx, hrep x, hW.ae_apply_cylindricalVectorIntegral (F x) (innerSL ℝ (G x))]
+    filter_upwards [Measure.ae_ae_of_ae_prod hU.ae_eq_mk, hrep] with x hx hxrep
+    filter_upwards [hx, hxrep, hW.ae_apply_cylindricalVectorIntegral (F x) (innerSL ℝ (G x))]
       with ω hω hωrep hωtest
     change U (x, ω) = U' (x, ω) at hω
     change inner ℝ (G x) (U' (x, ω)) = _
@@ -425,11 +450,23 @@ private theorem ae_integral_inner_slabField_of_rows
     h₃.mono fun _ h => congrArg (inner ℝ (G _)) h
   exact ⟨h₁.congr hEqX.symm, (integral_congr_ae hEqX).trans h₂⟩
 
+private theorem ae_integral_inner_slabField_of_rows
+    (hW : IsCylindricalWiener 𝓕 P W)
+    (F : Torus2 → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
+    {U : Torus2 × Ω → Y} (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hrep : ∀ x, (fun ω => U (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x))
+    {G : Torus2 → Y} (hG : StronglyMeasurable G)
+    (hInt : Integrable (fun x => cylindricalVectorTest (F x) (innerSL ℝ (G x)))) :
+    ∀ᵐ ω ∂P, Integrable (fun x => inner ℝ (G x) (U (x, ω))) ∧
+      (∫ x, inner ℝ (G x) (U (x, ω))) =
+        hW.cylindricalIntegration (∫ x, cylindricalVectorTest (F x) (innerSL ℝ (G x))) ω :=
+  ae_integral_inner_slabField_of_ae_rows hW F hU (ae_of_all _ hrep) hG hInt
+
 private theorem norm_sq_integral_cylindricalVectorTest_slabField
-    {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a : ℝ} {σ : ℝ≥0}
-    (hSmooth : ∀ x, KernelSmoothOnTailsFrom (K x) a σ) {C : ℝ}
-    (hC : ∀ x, ∀ s ∈ Ioc a (σ : ℝ), ∀ y, ‖K x s y‖ ≤ C)
-    (hcont : ∀ s ∈ Ioc a (σ : ℝ), ∀ y, Continuous fun x => K x s y)
+    {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ C : ℝ}
+    (hC : ∀ x, ∀ s ∈ Ioc a σ, ∀ y, ‖K x s y‖ ≤ C)
+    (hJoint : @Measurable (Torus2 × (ℝ × Torus2)) (Y →L[ℝ] Y) _ (borel _)
+      (fun p => (Prod.fst ⁻¹' Ioc a σ).indicator (fun z => K p.1 z.1 z.2) p.2))
     (F : Torus2 → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
     (hF : ∀ x j, (F x j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
       cylindricalKernelRowOn (K x) j a σ)
@@ -437,12 +474,12 @@ private theorem norm_sq_integral_cylindricalVectorTest_slabField
     (hf : Integrable (fun x => cylindricalVectorTest (F x) (innerSL ℝ (G x))))
     {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ Y) :
     IntegrableOn (fun z : ℝ × Torus2 => ∑ i, (∫ x, inner ℝ (G x) (K x z.1 z.2 (e i))) ^ 2)
-      (Prod.fst ⁻¹' Ioc a (σ : ℝ)) ∧
+      (Prod.fst ⁻¹' Ioc a σ) ∧
     ‖∫ x, cylindricalVectorTest (F x) (innerSL ℝ (G x))‖ ^ 2 =
-      ∫ z in Prod.fst ⁻¹' Ioc a (σ : ℝ),
+      ∫ z in Prod.fst ⁻¹' Ioc a σ,
         ∑ i, (∫ x, inner ℝ (G x) (K x z.1 z.2 (e i))) ^ 2 := by
   let ν : Measure (ℝ × Torus2) := volume
-  let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc a (σ : ℝ)
+  let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc a σ
   have hD : MeasurableSet D := measurableSet_Ioc.preimage measurable_fst
   let μ := ν.restrict D
   let : IsFiniteMeasure μ := isFiniteMeasure_restrict.2 (volume_slab_lt_top a σ).ne
@@ -454,7 +491,7 @@ private theorem norm_sq_integral_cylindricalVectorTest_slabField
   let B (x : Torus2) (z : ℝ × Torus2) := (J x z).adjoint (G x)
   let : MeasurableSpace (Y →L[ℝ] Y) := borel _
   let : BorelSpace (Y →L[ℝ] Y) := ⟨rfl⟩
-  have hJ : Measurable (Function.uncurry J) := measurable_indicator_slabFieldKernel hSmooth hcont
+  have hJ : Measurable (Function.uncurry J) := hJoint
   have hEval : Continuous (fun p : (Y →L[ℝ] Y) × Y => p.1.adjoint p.2) :=
     (((ContinuousLinearMap.adjoint (𝕜 := ℝ)).continuous.comp continuous_fst).clm_apply
       continuous_snd)
@@ -514,6 +551,56 @@ private theorem norm_sq_integral_cylindricalVectorTest_slabField
   rw [← S.subtypeL.integral_comp_comm hf, hNorm]
   exact integral_congr_ae hBasis
 
+/-- Internal. The spatial pairing of a jointly measurable field represented by continuous
+cylindrical rows is the scalar cylindrical integral of the spatially integrated test row.
+Its variance is the squared kernel pairing integrated on the slab. -/
+theorem IsCylindricalWiener.exists_cylindricalIntegration_ae_eq_integral_inner_slabField_of_rows
+    (hW : IsCylindricalWiener 𝓕 P W) {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ C : ℝ}
+    (hC : ∀ x, ∀ s ∈ Ioc a σ, ∀ y, ‖K x s y‖ ≤ C)
+    (hJoint : @Measurable (Torus2 × (ℝ × Torus2)) (Y →L[ℝ] Y) _ (borel _)
+      (fun p => (Prod.fst ⁻¹' Ioc a σ).indicator (fun z => K p.1 z.1 z.2) p.2))
+    (F : Torus2 → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
+    (hFc : ∀ j, Continuous fun x => F x j)
+    (hF : ∀ x j, (F x j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (K x) j a σ)
+    {U : Torus2 × Ω → Y} (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hUrep : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => U (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x))
+    {G : Torus2 → Y} (hG : MemLp G 2) {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ Y) :
+    (∀ᵐ ω ∂P, Integrable (fun x => inner ℝ (G x) (U (x, ω)))) ∧
+      IntegrableOn (fun z : ℝ × Torus2 => ∑ i, (∫ x, inner ℝ (G x) (K x z.1 z.2 (e i))) ^ 2)
+        (Prod.fst ⁻¹' Ioc a σ) ∧
+      ∃ h : cylindricalIntervalClosure Y,
+        (fun ω => ∫ x, inner ℝ (G x) (U (x, ω))) =ᵐ[P] (hW.cylindricalIntegration h : Ω → ℝ) ∧
+        ‖h‖ ^ 2 = ∫ z in Prod.fst ⁻¹' Ioc a σ,
+          ∑ i, (∫ x, inner ℝ (G x) (K x z.1 z.2 (e i))) ^ 2 := by
+  let G' := hG.aestronglyMeasurable.mk G
+  have hG' : StronglyMeasurable G' := hG.aestronglyMeasurable.stronglyMeasurable_mk
+  have hGG' : G =ᵐ[volume] G' := hG.aestronglyMeasurable.ae_eq_mk
+  have hGa : Integrable G' := (hG.integrable (by norm_num)).congr hGG'
+  have hInt := integrable_cylindricalVectorTest_slabField F hFc hGa
+  let h := ∫ x, cylindricalVectorTest (F x) (innerSL ℝ (G' x))
+  have hId := ae_integral_inner_slabField_of_ae_rows hW F hU hUrep hG' hInt
+  have hPath : ∀ᵐ ω ∂P, Integrable (fun x => inner ℝ (G x) (U (x, ω))) ∧
+      (∫ x, inner ℝ (G x) (U (x, ω))) = hW.cylindricalIntegration h ω := by
+    filter_upwards [hId] with ω hω
+    have hPair : (fun x => inner ℝ (G x) (U (x, ω))) =ᵐ[volume]
+        fun x => inner ℝ (G' x) (U (x, ω)) :=
+      hGG'.mono fun _ hx => congrArg (fun v => inner ℝ v (U (_, ω))) hx
+    exact ⟨hω.1.congr hPair.symm, (integral_congr_ae hPair).trans hω.2⟩
+  obtain ⟨hKn, hNorm⟩ := norm_sq_integral_cylindricalVectorTest_slabField
+    hC hJoint F hF hG' hGa hInt e
+  have hKernel (z : ℝ × Torus2) :
+      (∑ i, (∫ x, inner ℝ (G' x) (K x z.1 z.2 (e i))) ^ 2) =
+        ∑ i, (∫ x, inner ℝ (G x) (K x z.1 z.2 (e i))) ^ 2 := by
+    apply Finset.sum_congr rfl
+    intro i _
+    congr 1
+    exact integral_congr_ae (hGG'.symm.mono fun _ hx =>
+      congrArg (fun v => inner ℝ v (K _ z.1 z.2 (e i))) hx)
+  exact ⟨hPath.mono fun _ hω => hω.1, hKn.congr (ae_of_all _ hKernel),
+    h, hPath.mono (fun _ hω => hω.2), hNorm.trans (integral_congr_ae (ae_of_all _ hKernel))⟩
+
 /-- Internal (L13146–13156 and L13169–13181, first chaos: the spatial pairing of the field is a
 cylindrical integral). For every version `U` of the field and `G ∈ L²(𝕋²; Y)`, for a.e. `ω` the
 map `x ↦ ⟨G(x), U(x, ω)⟩` is integrable, and `∫_x ⟨G, U(·, ω)⟩ = I(h)(ω)` a.s. with
@@ -552,32 +639,9 @@ theorem IsCylindricalWiener.exists_cylindricalIntegration_ae_eq_integral_inner_s
     continuous_cylindricalKernelInputFrom_slabField ha haσ hSmooth hC hcont j (fun x => hF x j)
   have hUrep (x : Torus2) : (fun ω => U (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x) :=
     hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto ha haσ (hSmooth x) (hF x) (hlim x)
-  let G' := hG.aestronglyMeasurable.mk G
-  have hG' : StronglyMeasurable G' := hG.aestronglyMeasurable.stronglyMeasurable_mk
-  have hGG' : G =ᵐ[volume] G' := hG.aestronglyMeasurable.ae_eq_mk
-  have hGa : Integrable G' := (hG.integrable (by norm_num)).congr hGG'
-  have hInt := integrable_cylindricalVectorTest_slabField F hFc hGa
-  let h := ∫ x, cylindricalVectorTest (F x) (innerSL ℝ (G' x))
-  have hId := ae_integral_inner_slabField_of_rows hW F hU hUrep hG' hInt
-  have hPath : ∀ᵐ ω ∂P, Integrable (fun x => inner ℝ (G x) (U (x, ω))) ∧
-      (∫ x, inner ℝ (G x) (U (x, ω))) = hW.cylindricalIntegration h ω := by
-    filter_upwards [hId] with ω hω
-    have hPair : (fun x => inner ℝ (G x) (U (x, ω))) =ᵐ[volume]
-        fun x => inner ℝ (G' x) (U (x, ω)) :=
-      hGG'.mono fun _ hx => congrArg (fun v => inner ℝ v (U (_, ω))) hx
-    exact ⟨hω.1.congr hPair.symm, (integral_congr_ae hPair).trans hω.2⟩
-  obtain ⟨hKn, hNorm⟩ := norm_sq_integral_cylindricalVectorTest_slabField hSmooth hC hcont F
-    (fun x j => (hF x j).coeFn_toLp) hG' hGa hInt e
-  have hKernel (z : ℝ × Torus2) :
-      (∑ i, (∫ x, inner ℝ (G' x) (K x z.1 z.2 (e i))) ^ 2) =
-        ∑ i, (∫ x, inner ℝ (G x) (K x z.1 z.2 (e i))) ^ 2 := by
-    apply Finset.sum_congr rfl
-    intro i _
-    congr 1
-    exact integral_congr_ae (hGG'.symm.mono fun _ hx =>
-      congrArg (fun v => inner ℝ v (K _ z.1 z.2 (e i))) hx)
-  exact ⟨hPath.mono fun _ hω => hω.1, hKn.congr (ae_of_all _ hKernel),
-    h, hPath.mono (fun _ hω => hω.2), hNorm.trans (integral_congr_ae (ae_of_all _ hKernel))⟩
+  exact hW.exists_cylindricalIntegration_ae_eq_integral_inner_slabField_of_rows
+    hC (measurable_indicator_slabFieldKernel hSmooth hcont) F hFc
+    (fun x j => (hF x j).coeFn_toLp) hU (ae_of_all _ hUrep) hG e
 
 /-- Internal (L13146–13148 and L13169–13171, "by Gaussian hypercontractivity", first chaos). In
 the setting of the previous lemma, for `p ≥ 2` the spatial pairing `X = ∫_x ⟨G, U(·, ω)⟩` is in
