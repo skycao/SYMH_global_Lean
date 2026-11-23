@@ -2,8 +2,11 @@ module
 
 public import YangMillsGlobal.Stochastic.TestedFieldRandomDistribution
 public import YangMillsGlobal.Stochastic.CylindricalCutoffResponse
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import Mathlib.Tactic.Module
+import Mathlib.Topology.Algebra.InfiniteSum.Module
 
 /-!
 # Identifying the synthesized tested field with the `L²` tested response
@@ -245,3 +248,192 @@ theorem IsInitialClassFlow.exists_random_testDual_testedCurvatureResponse_compon
 end CurvatureResponse
 
 end YangMillsGlobal
+
+end
+
+/-!
+## Vector-valued tested curvature response
+
+Internal support for #106/#107.
+
+* `IsDistribution.smulRight`, `isDistribution_finsetSum`: finite-order distributions are stable
+  under `φ ↦ u φ • v` and finite sums.
+* `fourierSynthesisTerm_sum_smul`: Fourier synthesis of basis-expanded coordinates is the
+  basis expansion of the component syntheses.
+* `exists_random_testDual_of_orthonormalBasis_components`: `L²(μ)`-valued test duals `L i`,
+  each bounded by the `C⁰` norm, assemble along an orthonormal basis `e` into one random
+  `E`-valued distribution `U` with measurable evaluations, one almost-sure Fourier
+  representation for every test, and `⟪e i, U · φ⟫` a version of `L i φ`.
+* `IsInitialClassFlow.exists_random_testDual_testedCurvatureResponse`: the same along
+  `stdOrthonormalBasis ℝ (OneFormVal 𝔤)` for the components `φ ↦ Λ₀ (φ • e i)` of the single
+  actual uncut tested curvature response `Λ₀` of `exists_testedCutoffCurvatureResponse_clm`.
+-/
+
+public section
+
+open Filter MeasureTheory Set
+open scoped ENNReal NNReal Topology
+
+namespace YangMillsGlobal
+
+section FiniteSums
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+theorem IsDistribution.smulRight {u : TestDual ℝ} (hu : IsDistribution u) (v : E) :
+    IsDistribution (u.smulRight v : TestDual E) := by
+  obtain ⟨k, C, hC⟩ := hu
+  refine ⟨k, C * ‖v‖, fun φ => ?_⟩
+  rw [LinearMap.smulRight_apply, norm_smul, mul_right_comm]
+  exact mul_le_mul_of_nonneg_right (hC φ) (norm_nonneg v)
+
+theorem isDistribution_finsetSum {ι : Type*} (s : Finset ι) {u : ι → TestDual E}
+    (hu : ∀ i ∈ s, IsDistribution (u i)) : IsDistribution (∑ i ∈ s, u i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.sum_empty]
+    exact ⟨0, 0, fun φ => by simp⟩
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha]
+    exact (hu a (Finset.mem_insert_self a s)).add
+      (ih fun i hi => hu i (Finset.mem_insert_of_mem hi))
+
+theorem fourierSynthesisTerm_sum_smul {ι : Type*} [Fintype ι] (ξc ξs : ι → (Fin 2 → ℤ) → ℝ)
+    (v : ι → E) (φ : testFunctions) (k : Fin 2 → ℤ) :
+    fourierSynthesisTerm (fun k => ∑ i, ξc i k • v i) (fun k => ∑ i, ξs i k • v i) φ k =
+      ∑ i, fourierSynthesisTerm (ξc i) (ξs i) φ k • v i := by
+  simp only [fourierSynthesisTerm, Finset.smul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [smul_eq_mul]
+  module
+
+end FiniteSums
+
+section Assembly
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+/-- Internal: `L²(μ)`-valued test duals `L i`, each bounded by a multiple of the `C⁰` norm,
+assembled along an orthonormal basis `e`. The result is a random `E`-valued distribution `U`
+with measurable evaluations, on one almost-sure event the basis-expanded Fourier series sums
+to `U ω φ` for every test `φ`, and for every `φ` and `i`, `⟪e i, U · φ⟫` is a version of
+`L i φ`. -/
+theorem exists_random_testDual_of_orthonormalBasis_components {ι E : Type*} [Fintype ι]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (e : OrthonormalBasis ι ℝ E) (L : ι → TestDual (Lp ℝ 2 μ)) {K : ι → ℝ}
+    (hK0 : ∀ i, 0 ≤ K i) (hK : ∀ i (φ : testFunctions), ‖L i φ‖ ≤ K i * cNorm 0 φ) :
+    ∃ U : Ω → TestDual E, (∀ ω, IsDistribution (U ω)) ∧
+      (∀ φ : testFunctions, Measurable fun ω => U ω φ) ∧
+      (∀ᵐ ω ∂μ, ∀ φ : testFunctions,
+        HasSum (fourierSynthesisTerm (fun k => ∑ i, (L i (trigCos k) : Ω → ℝ) ω • e i)
+          (fun k => ∑ i, (L i (trigSin k) : Ω → ℝ) ω • e i) φ) (U ω φ)) ∧
+      (∀ (φ : testFunctions) (i : ι),
+        (fun ω => inner ℝ (e i) (U ω φ)) =ᵐ[μ] (L i φ : Ω → ℝ)) ∧
+      ∀ φ : testFunctions,
+        (fun ω => U ω φ) =ᵐ[μ] fun ω => ∑ i, (L i φ : Ω → ℝ) ω • e i := by
+  classical
+  choose u hud hum husum huae using fun i =>
+    exists_random_testDual_ae_eq_of_norm_le_cNorm_zero (L i) (hK0 i) (hK i)
+  obtain ⟨U, hUd, hU⟩ : ∃ U : Ω → TestDual E, (∀ ω, IsDistribution (U ω)) ∧
+      ∀ ω (φ : testFunctions), U ω φ = ∑ i, u i ω φ • e i :=
+    ⟨fun ω => ∑ i, (u i ω).smulRight (e i),
+      fun ω => isDistribution_finsetSum Finset.univ fun i _ => (hud i ω).smulRight (e i),
+      fun ω φ => by simp [LinearMap.smulRight_apply]⟩
+  have hF : Continuous fun c : ι → ℝ => ∑ i, c i • e i :=
+    continuous_finsetSum _ fun i _ => (continuous_apply i).smul continuous_const
+  refine ⟨U, hUd, fun φ => ?_, ?_, fun φ i => ?_, fun φ => ?_⟩
+  · -- a continuous function of the measurable component vector
+    have h : (fun ω => U ω φ) = (fun c : ι → ℝ => ∑ i, c i • e i) ∘ fun ω i => u i ω φ :=
+      funext fun ω => hU ω φ
+    rw [h]
+    exact hF.measurable.comp (Measurable.of_eval fun i => hum i φ)
+  · -- one almost-sure event for all components (finitely many)
+    filter_upwards [ae_all_iff.2 husum] with ω hω φ
+    have he : fourierSynthesisTerm (fun k => ∑ i, (L i (trigCos k) : Ω → ℝ) ω • e i)
+        (fun k => ∑ i, (L i (trigSin k) : Ω → ℝ) ω • e i) φ =
+        fun k => ∑ i, fourierSynthesisTerm (fun j => (L i (trigCos j) : Ω → ℝ) ω)
+          (fun j => (L i (trigSin j) : Ω → ℝ) ω) φ k • e i :=
+      funext fun k => fourierSynthesisTerm_sum_smul
+        (fun i k => (L i (trigCos k) : Ω → ℝ) ω) (fun i k => (L i (trigSin k) : Ω → ℝ) ω) e φ k
+    rw [hU, he]
+    exact hasSum_sum fun i _ => (hω i φ).smul_const (e i)
+  · filter_upwards [huae i φ] with ω hω
+    rw [hU, e.orthonormal.inner_right_fintype]
+    exact hω
+  · filter_upwards [ae_all_iff.2 fun i => huae i φ] with ω hω
+    rw [hU]
+    exact Finset.sum_congr rfl fun i _ => congrArg (fun r : ℝ => r • e i) (hω i)
+
+end Assembly
+
+section CurvatureResponse
+
+variable {n : ℕ} {𝔤 V Ω : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)] [mΩ : MeasurableSpace Ω]
+  {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsProbabilityMeasure P]
+  {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+
+/-- Internal: the single actual uncut tested curvature response `Λ₀` of
+`exists_testedCutoffCurvatureResponse_clm` (operator-norm limit of the cutoff responses `Λ ε`)
+gives a random `OneFormVal 𝔤`-valued distribution `U`. Every sample `U ω` is a distribution,
+every evaluation `ω ↦ U ω φ` is Borel measurable, on one almost-sure event the Fourier series with
+coordinates `∑ᵢ Λ₀ (cos_k • eᵢ) • eᵢ`, `∑ᵢ Λ₀ (sin_k • eᵢ) • eᵢ` sums to `U ω φ` for every test,
+and for every `φ` the `eᵢ`-component of `U · φ` is a version of `Λ₀ (φ • eᵢ)`, where
+`e = stdOrthonormalBasis ℝ (OneFormVal 𝔤)`. -/
+theorem IsInitialClassFlow.exists_random_testDual_testedCurvatureResponse
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) {b : ℝ≥0} (hb : 0 < b) (hbT : (b : ℝ) ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hW : IsCylindricalWiener 𝓕 P W) :
+    ∃ (Λ : ℝ → C(Torus2, OneFormVal 𝔤) →L[ℝ] Lp ℝ 2 P)
+      (Λ₀ : C(Torus2, OneFormVal 𝔤) →L[ℝ] Lp ℝ 2 P) (C : ℝ)
+      (U : Ω → TestDual (OneFormVal 𝔤)), 0 ≤ C ∧
+      (∀ ε, 0 < ε → ∀ φ : C(Torus2, OneFormVal 𝔤),
+        ∃ g : cylindricalIntervalClosure (OneFormVal 𝔤),
+          (g : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+            cylindricalTimeWindow b (fun z => rhoEps ρ ε ((b : ℝ) - z.1) •
+              ∫ x : Torus2, (q z.1 z.2 b x).adjoint (φ x)) ∧
+          Λ ε φ = hW.cylindricalIntegration g) ∧
+      (∀ φ : C(Torus2, OneFormVal 𝔤),
+        ∀ hrow : MemLp (spatialTestedRow q b ⇑φ) 2 (volume : Measure (ℝ × Torus2)),
+        ∃ j : cylindricalIntervalClosure (OneFormVal 𝔤),
+          (j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) = hrow.toLp _ ∧
+          Λ₀ φ = hW.cylindricalIntegration j) ∧
+      (∀ ε, ε ≤ 0 → Λ ε = Λ₀) ∧
+      (∀ ε, 0 < ε → ‖Λ ε - Λ₀‖ ≤ C * ε) ∧
+      (∀ ω, IsDistribution (U ω)) ∧
+      (∀ φ : testFunctions, Measurable fun ω => U ω φ) ∧
+      (∀ᵐ ω ∂P, ∀ φ : testFunctions,
+        HasSum (fourierSynthesisTerm
+          (fun k => ∑ i, (Λ₀ (testComponentEmbedding (stdOrthonormalBasis ℝ (OneFormVal 𝔤) i)
+            (trigCos k)) : Ω → ℝ) ω • stdOrthonormalBasis ℝ (OneFormVal 𝔤) i)
+          (fun k => ∑ i, (Λ₀ (testComponentEmbedding (stdOrthonormalBasis ℝ (OneFormVal 𝔤) i)
+            (trigSin k)) : Ω → ℝ) ω • stdOrthonormalBasis ℝ (OneFormVal 𝔤) i) φ) (U ω φ)) ∧
+      (∀ (φ : testFunctions) (i : Fin (Module.finrank ℝ (OneFormVal 𝔤))),
+        (fun ω => inner ℝ (stdOrthonormalBasis ℝ (OneFormVal 𝔤) i) (U ω φ)) =ᵐ[P]
+          (Λ₀ (testComponentEmbedding (stdOrthonormalBasis ℝ (OneFormVal 𝔤) i) φ) : Ω → ℝ)) ∧
+      ∀ φ : testFunctions, (fun ω => U ω φ) =ᵐ[P] fun ω =>
+        ∑ i, (Λ₀ (testComponentEmbedding (stdOrthonormalBasis ℝ (OneFormVal 𝔤) i) φ) :
+          Ω → ℝ) ω • stdOrthonormalBasis ℝ (OneFormVal 𝔤) i := by
+  obtain ⟨Λ, Λ₀, C, hC0, hΛ, hΛ₀, hΛneg, hrate⟩ :=
+    hI.exists_testedCutoffCurvatureResponse_clm hκ hb hbT hq hρ hW
+  obtain ⟨U, hUd, hUm, hUsum, hUinner, hUvec⟩ :=
+    exists_random_testDual_of_orthonormalBasis_components (μ := P)
+      (stdOrthonormalBasis ℝ (OneFormVal 𝔤))
+      (fun i => componentTestDual Λ₀ (stdOrthonormalBasis ℝ (OneFormVal 𝔤) i))
+      (K := fun i => ‖Λ₀‖ * ‖stdOrthonormalBasis ℝ (OneFormVal 𝔤) i‖)
+      (fun i => mul_nonneg Λ₀.opNorm_nonneg (norm_nonneg _))
+      (fun i => norm_componentTestDual_le Λ₀ _)
+  exact ⟨Λ, Λ₀, C, U, hC0, hΛ, hΛ₀, hΛneg, hrate, hUd, hUm, hUsum, hUinner, hUvec⟩
+
+end CurvatureResponse
+
+end YangMillsGlobal
+
+end

@@ -30,7 +30,13 @@ import YangMillsGlobal.Stochastic.RefinedFluctuations
 import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 import Mathlib.Analysis.Real.Sqrt
 
-/-! # Hilbert covariance of two cutoff curvature rows -/
+/-!
+# Spatially tested Wick products of cutoff curvature rows
+
+We identify the mixed-cutoff Hilbert covariance, obtain an integrable spatial
+majorant for its square, and use both Isserlis pairings to construct the
+fixed-time second-chaos limit of a spatially tested centered pair.
+-/
 
 public section
 
@@ -170,9 +176,7 @@ end YangMillsGlobal
 
 end
 
-/-! # Integrable cross rows of the cutoff curvature covariance -/
-
-public section
+/-! ## Integrable cross rows of the cutoff curvature covariance -/
 
 open Filter MeasureTheory Set
 
@@ -414,17 +418,6 @@ theorem cylindricalVectorTest_innerSL_stdOrthonormalBasis
 
 end BasisTest
 
-private theorem rhoEps_eq_div_lag_crossCov (ρ : ℝ → ℝ) (ε τ : ℝ) :
-    rhoEps ρ ε τ = ρ (τ / ε ^ 2) := by
-  unfold rhoEps
-  rw [show (-2 : ℤ) = -(2 : ℤ) from rfl, zpow_neg, zpow_ofNat, div_eq_mul_inv, mul_comm]
-
-private theorem rhoEps_mem_Icc_crossCov {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
-    {ε τ : ℝ} (hτ : 0 ≤ τ) :
-    rhoEps ρ ε τ ∈ Icc (0 : ℝ) 1 := by
-  rw [rhoEps_eq_div_lag_crossCov]
-  exact hρ.2.1 _ (div_nonneg hτ (sq_nonneg ε))
-
 section Curvature
 
 variable {n : ℕ} {𝔤 V : Type*}
@@ -498,8 +491,8 @@ theorem IsInitialClassFlow.ae_tendsto_inner_cutoffCurvatureRows
     rw [hformula ε δ hε hδ, ← Real.norm_eq_abs]
     refine (norm_integral_le_of_norm_le hInt.abs ?_).trans hEnv
     filter_upwards [hpos] with z hz
-    have ha := rhoEps_mem_Icc_crossCov hρ (ε := ε) hz.le
-    have hb' := rhoEps_mem_Icc_crossCov hσ (ε := δ) hz.le
+    have ha := rhoEps_mem_Icc_aux hρ (ε := ε) hz.le
+    have hb' := rhoEps_mem_Icc_aux hσ (ε := δ) hz.le
     have hab : rhoEps ρ ε (b - z.1) * rhoEps σ δ (b - z.1) ≤ 1 := by
       simpa only [one_mul] using (mul_le_mul_of_nonneg_right ha.2 hb'.1).trans
         (show 1 * rhoEps σ δ (b - z.1) ≤ 1 by simpa only [one_mul] using hb'.2)
@@ -627,10 +620,107 @@ variable {Y Ω : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [Finite
   [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   [IsProbabilityMeasure P] {w : Ω → ℝ → TestDual Y}
 
-/-- Dominated convergence applied to the
-tested Gram identity along the positive pair filter `l ×ˢ l`, giving a unique `L²` limit of
-the tested centered pairs, lying in the second chaos. The four row-product families converge
-a.e. on `Torus2 × Torus2` and are dominated by one envelope `E` with `E ^ 2` integrable. -/
+/-- A continuous spatially weighted centered pair integrates into the second chaos. -/
+theorem IsCylindricalWiener.integral_smul_centeredPairLp_mem_secondChaos
+    (hW : IsCylindricalWiener 𝓕 P w) {a b : Torus2 → cylindricalIntervalClosure Y}
+    (ha : Continuous a) (hb : Continuous b) (f : C(Torus2, ℝ)) :
+    ∫ x, f x • hW.centeredPairLp (a x) (b x) ∈ hW.secondChaos := by
+  have hV : Continuous (fun x => f x • hW.centeredPairLp (a x) (b x)) :=
+    f.continuous.smul (continuous_centeredPairLp_of_continuous hW ha hb)
+  refine hW.integral_mem_secondChaos
+    (hV.integrable_of_hasCompactSupport (.of_compactSpace _)) (ae_of_all _ fun x => ?_)
+  exact Submodule.smul_mem _ _ (hW.centeredPairLp_mem_secondChaos _ _)
+
+/-- The inner product of two spatially tested centered pairs converges when the four cross-row
+covariances have dominated limits. Either cutoff family may use a different profile. -/
+theorem IsCylindricalWiener.tendsto_inner_integral_smul_centeredPairLp_of_dominated
+    (hW : IsCylindricalWiener 𝓕 P w)
+    {Fρ Gρ Fσ Gσ : ℝ → Torus2 → cylindricalIntervalClosure Y}
+    {l m : Filter ℝ} [l.NeBot] [m.NeBot] [l.IsCountablyGenerated] [m.IsCountablyGenerated]
+    (hl : ∀ᶠ ε in l, 0 < ε) (hm : ∀ᶠ ε in m, 0 < ε)
+    (hFρ : ∀ ε, 0 < ε → Continuous (Fρ ε)) (hGρ : ∀ ε, 0 < ε → Continuous (Gρ ε))
+    (hFσ : ∀ ε, 0 < ε → Continuous (Fσ ε)) (hGσ : ∀ ε, 0 < ε → Continuous (Gσ ε))
+    (f g : C(Torus2, ℝ))
+    (pFF pGG pFG pGF E : Torus2 × Torus2 → ℝ)
+    (hE : Integrable (fun z => E z ^ 2) ((volume : Measure Torus2).prod volume))
+    (hFF : ∀ᵐ z ∂((volume : Measure Torus2).prod volume),
+      Tendsto (fun p : ℝ × ℝ => ⟪Fρ p.1 z.1, Fσ p.2 z.2⟫_ℝ) (l ×ˢ m) (𝓝 (pFF z)))
+    (hGG : ∀ᵐ z ∂((volume : Measure Torus2).prod volume),
+      Tendsto (fun p : ℝ × ℝ => ⟪Gρ p.1 z.1, Gσ p.2 z.2⟫_ℝ) (l ×ˢ m) (𝓝 (pGG z)))
+    (hFG : ∀ᵐ z ∂((volume : Measure Torus2).prod volume),
+      Tendsto (fun p : ℝ × ℝ => ⟪Fρ p.1 z.1, Gσ p.2 z.2⟫_ℝ) (l ×ˢ m) (𝓝 (pFG z)))
+    (hGF : ∀ᵐ z ∂((volume : Measure Torus2).prod volume),
+      Tendsto (fun p : ℝ × ℝ => ⟪Gρ p.1 z.1, Fσ p.2 z.2⟫_ℝ) (l ×ˢ m) (𝓝 (pGF z)))
+    (hbd : ∀ᶠ p in l ×ˢ m, ∀ᵐ z ∂((volume : Measure Torus2).prod volume),
+      |⟪Fρ p.1 z.1, Fσ p.2 z.2⟫_ℝ| ≤ E z ∧ |⟪Gρ p.1 z.1, Gσ p.2 z.2⟫_ℝ| ≤ E z ∧
+      |⟪Fρ p.1 z.1, Gσ p.2 z.2⟫_ℝ| ≤ E z ∧ |⟪Gρ p.1 z.1, Fσ p.2 z.2⟫_ℝ| ≤ E z) :
+    Tendsto (fun p : ℝ × ℝ =>
+        ⟪∫ x, f x • hW.centeredPairLp (Fρ p.1 x) (Gρ p.1 x),
+          ∫ y, g y • hW.centeredPairLp (Fσ p.2 y) (Gσ p.2 y)⟫_ℝ) (l ×ˢ m)
+      (𝓝 (∫ z : Torus2 × Torus2, (f z.1 * g z.2) * (pFF z * pGG z + pFG z * pGF z)
+        ∂((volume : Measure Torus2).prod volume))) := by
+  set μ : Measure (Torus2 × Torus2) := (volume : Measure Torus2).prod volume with hμ
+  obtain ⟨M, hM⟩ : ∃ M : ℝ, ∀ x, |f x| ≤ M :=
+    ⟨‖f‖, fun x => by simpa using f.norm_coe_le_norm x⟩
+  obtain ⟨N, hN⟩ : ∃ N : ℝ, ∀ x, |g x| ≤ N :=
+    ⟨‖g‖, fun x => by simpa using g.norm_coe_le_norm x⟩
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM (Classical.arbitrary _))
+  have hN0 : 0 ≤ N := (abs_nonneg _).trans (hN (Classical.arbitrary _))
+  have hlp : ∀ᶠ p in l ×ˢ m, 0 < p.1 ∧ 0 < p.2 :=
+    (tendsto_fst.eventually hl).and (tendsto_snd.eventually hm)
+  have hgram : ∀ᶠ p in l ×ˢ m,
+      ⟪∫ x, f x • hW.centeredPairLp (Fρ p.1 x) (Gρ p.1 x),
+        ∫ y, g y • hW.centeredPairLp (Fσ p.2 y) (Gσ p.2 y)⟫_ℝ =
+      ∫ z : Torus2 × Torus2, (f z.1 * g z.2) *
+        (⟪Fρ p.1 z.1, Fσ p.2 z.2⟫_ℝ * ⟪Gρ p.1 z.1, Gσ p.2 z.2⟫_ℝ +
+          ⟪Fρ p.1 z.1, Gσ p.2 z.2⟫_ℝ * ⟪Gρ p.1 z.1, Fσ p.2 z.2⟫_ℝ) ∂μ := by
+    filter_upwards [hlp] with p hp
+    exact hW.inner_integral_smul_centeredPairLp_eq (hFρ _ hp.1) (hGρ _ hp.1) (hFσ _ hp.2)
+      (hGσ _ hp.2) f g
+  have hdom : Tendsto (fun p : ℝ × ℝ => ∫ z : Torus2 × Torus2, (f z.1 * g z.2) *
+        (⟪Fρ p.1 z.1, Fσ p.2 z.2⟫_ℝ * ⟪Gρ p.1 z.1, Gσ p.2 z.2⟫_ℝ +
+          ⟪Fρ p.1 z.1, Gσ p.2 z.2⟫_ℝ * ⟪Gρ p.1 z.1, Fσ p.2 z.2⟫_ℝ) ∂μ) (l ×ˢ m)
+      (𝓝 (∫ z : Torus2 × Torus2, (f z.1 * g z.2) * (pFF z * pGG z + pFG z * pGF z) ∂μ)) := by
+    refine tendsto_integral_filter_of_dominated_convergence
+      (fun z => (M * N * 2) * E z ^ 2) ?_ ?_ (hE.const_mul _) ?_
+    · filter_upwards [hlp] with p hp
+      have h1 := hFρ _ hp.1
+      have h2 := hFσ _ hp.2
+      have h3 := hGρ _ hp.1
+      have h4 := hGσ _ hp.2
+      refine Continuous.aestronglyMeasurable ?_
+      have hc : ∀ {a b : Torus2 → cylindricalIntervalClosure Y}, Continuous a → Continuous b →
+          Continuous (fun z : Torus2 × Torus2 => ⟪a z.1, b z.2⟫_ℝ) :=
+        fun ha hb => (ha.comp continuous_fst).inner (hb.comp continuous_snd)
+      exact ((f.continuous.comp continuous_fst).mul (g.continuous.comp continuous_snd)).mul
+        (((hc h1 h2).mul (hc h3 h4)).add ((hc h1 h4).mul (hc h3 h2)))
+    · filter_upwards [hbd] with p hp
+      filter_upwards [hp] with z hz
+      obtain ⟨h1, h2, h3, h4⟩ := hz
+      have hE0 : 0 ≤ E z := (abs_nonneg _).trans h1
+      have hff : |f z.1 * g z.2| ≤ M * N := by
+        rw [abs_mul]
+        exact mul_le_mul (hM _) (hN _) (abs_nonneg _) hM0
+      have hs : |⟪Fρ p.1 z.1, Fσ p.2 z.2⟫_ℝ * ⟪Gρ p.1 z.1, Gσ p.2 z.2⟫_ℝ +
+          ⟪Fρ p.1 z.1, Gσ p.2 z.2⟫_ℝ * ⟪Gρ p.1 z.1, Fσ p.2 z.2⟫_ℝ| ≤ E z * E z * 2 := by
+        refine (abs_add_le _ _).trans ?_
+        rw [abs_mul, abs_mul]
+        have := mul_le_mul h1 h2 (abs_nonneg _) hE0
+        have := mul_le_mul h3 h4 (abs_nonneg _) hE0
+        linarith
+      calc ‖(f z.1 * g z.2) * (⟪Fρ p.1 z.1, Fσ p.2 z.2⟫_ℝ * ⟪Gρ p.1 z.1, Gσ p.2 z.2⟫_ℝ +
+            ⟪Fρ p.1 z.1, Gσ p.2 z.2⟫_ℝ * ⟪Gρ p.1 z.1, Fσ p.2 z.2⟫_ℝ)‖
+          = |f z.1 * g z.2| * |⟪Fρ p.1 z.1, Fσ p.2 z.2⟫_ℝ * ⟪Gρ p.1 z.1, Gσ p.2 z.2⟫_ℝ +
+            ⟪Fρ p.1 z.1, Gσ p.2 z.2⟫_ℝ * ⟪Gρ p.1 z.1, Fσ p.2 z.2⟫_ℝ| := by
+            rw [Real.norm_eq_abs, abs_mul]
+        _ ≤ (M * N) * (E z * E z * 2) :=
+            mul_le_mul hff hs (abs_nonneg _) (mul_nonneg hM0 hN0)
+        _ = (M * N * 2) * E z ^ 2 := by ring
+    · filter_upwards [hFF, hGG, hFG, hGF] with z a b c d
+      exact tendsto_const_nhds.mul ((a.mul b).add (c.mul d))
+  exact hdom.congr' (hgram.mono fun p hp => hp.symm)
+
+/-- The same-family Gram limit gives an `L²` limit in the second chaos. -/
 theorem IsCylindricalWiener.exists_tendsto_integral_smul_centeredPairLp_of_dominated
     (hW : IsCylindricalWiener 𝓕 P w)
     {F G : ℝ → Torus2 → cylindricalIntervalClosure Y}
@@ -655,78 +745,17 @@ theorem IsCylindricalWiener.exists_tendsto_integral_smul_centeredPairLp_of_domin
       Z₀ ∈ hW.secondChaos ∧
       ‖Z₀‖ ^ 2 = ∫ z : Torus2 × Torus2, (f z.1 * f z.2) * (pFF z * pGG z + pFG z * pGF z)
         ∂((volume : Measure Torus2).prod volume) := by
-  set μ : Measure (Torus2 × Torus2) := (volume : Measure Torus2).prod volume with hμ
-  set Z : ℝ → Lp ℝ 2 P := fun ε => ∫ x, f x • hW.centeredPairLp (F ε x) (G ε x) with hZ
-  obtain ⟨M, hM⟩ : ∃ M : ℝ, ∀ x, |f x| ≤ M :=
-    ⟨‖f‖, fun x => by simpa using f.norm_coe_le_norm x⟩
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM (Classical.arbitrary _))
-  have hlp : ∀ᶠ p in l ×ˢ l, 0 < p.1 ∧ 0 < p.2 :=
-    (tendsto_fst.eventually hl).and (tendsto_snd.eventually hl)
-  -- Gram identity
-  have hgram : ∀ᶠ p in l ×ˢ l, ⟪Z p.1, Z p.2⟫_ℝ =
-      ∫ z : Torus2 × Torus2, (f z.1 * f z.2) *
-        (⟪F p.1 z.1, F p.2 z.2⟫_ℝ * ⟪G p.1 z.1, G p.2 z.2⟫_ℝ +
-          ⟪F p.1 z.1, G p.2 z.2⟫_ℝ * ⟪G p.1 z.1, F p.2 z.2⟫_ℝ) ∂μ := by
-    filter_upwards [hlp] with p hp
-    exact hW.inner_integral_smul_centeredPairLp_eq (hF _ hp.1) (hG _ hp.1) (hF _ hp.2)
-      (hG _ hp.2) f f
-  -- dominated convergence
-  have hdom : Tendsto (fun p : ℝ × ℝ => ∫ z : Torus2 × Torus2, (f z.1 * f z.2) *
-        (⟪F p.1 z.1, F p.2 z.2⟫_ℝ * ⟪G p.1 z.1, G p.2 z.2⟫_ℝ +
-          ⟪F p.1 z.1, G p.2 z.2⟫_ℝ * ⟪G p.1 z.1, F p.2 z.2⟫_ℝ) ∂μ) (l ×ˢ l)
-      (𝓝 (∫ z : Torus2 × Torus2, (f z.1 * f z.2) * (pFF z * pGG z + pFG z * pGF z) ∂μ)) := by
-    refine tendsto_integral_filter_of_dominated_convergence
-      (fun z => (M * M * 2) * E z ^ 2) ?_ ?_ (hE.const_mul _) ?_
-    · filter_upwards [hlp] with p hp
-      have h1 := hF _ hp.1
-      have h2 := hF _ hp.2
-      have h3 := hG _ hp.1
-      have h4 := hG _ hp.2
-      refine Continuous.aestronglyMeasurable ?_
-      have hc : ∀ {a b : Torus2 → cylindricalIntervalClosure Y}, Continuous a → Continuous b →
-          Continuous (fun z : Torus2 × Torus2 => ⟪a z.1, b z.2⟫_ℝ) :=
-        fun ha hb => (ha.comp continuous_fst).inner (hb.comp continuous_snd)
-      exact ((f.continuous.comp continuous_fst).mul (f.continuous.comp continuous_snd)).mul
-        (((hc h1 h2).mul (hc h3 h4)).add ((hc h1 h4).mul (hc h3 h2)))
-    · filter_upwards [hbd] with p hp
-      filter_upwards [hp] with z hz
-      obtain ⟨h1, h2, h3, h4⟩ := hz
-      have hE0 : 0 ≤ E z := (abs_nonneg _).trans h1
-      have hff : |f z.1 * f z.2| ≤ M * M := by
-        rw [abs_mul]
-        exact mul_le_mul (hM _) (hM _) (abs_nonneg _) hM0
-      have hs : |⟪F p.1 z.1, F p.2 z.2⟫_ℝ * ⟪G p.1 z.1, G p.2 z.2⟫_ℝ +
-          ⟪F p.1 z.1, G p.2 z.2⟫_ℝ * ⟪G p.1 z.1, F p.2 z.2⟫_ℝ| ≤ E z ^ 2 * 2 := by
-        refine (abs_add_le _ _).trans ?_
-        rw [abs_mul, abs_mul]
-        have := mul_le_mul h1 h2 (abs_nonneg _) hE0
-        have := mul_le_mul h3 h4 (abs_nonneg _) hE0
-        nlinarith
-      calc ‖(f z.1 * f z.2) * (⟪F p.1 z.1, F p.2 z.2⟫_ℝ * ⟪G p.1 z.1, G p.2 z.2⟫_ℝ +
-            ⟪F p.1 z.1, G p.2 z.2⟫_ℝ * ⟪G p.1 z.1, F p.2 z.2⟫_ℝ)‖
-          = |f z.1 * f z.2| * |⟪F p.1 z.1, F p.2 z.2⟫_ℝ * ⟪G p.1 z.1, G p.2 z.2⟫_ℝ +
-            ⟪F p.1 z.1, G p.2 z.2⟫_ℝ * ⟪G p.1 z.1, F p.2 z.2⟫_ℝ| := by
-            rw [Real.norm_eq_abs, abs_mul]
-        _ ≤ (M * M) * (E z ^ 2 * 2) :=
-            mul_le_mul hff hs (abs_nonneg _) (mul_nonneg hM0 hM0)
-        _ = (M * M * 2) * E z ^ 2 := by ring
-    · filter_upwards [hFF, hGG, hFG, hGF] with z a b c d
-      exact tendsto_const_nhds.mul ((a.mul b).add (c.mul d))
-  have hlim : Tendsto (fun p : ℝ × ℝ => ⟪Z p.1, Z p.2⟫_ℝ) (l ×ˢ l) (𝓝 _) :=
-    hdom.congr' (hgram.mono fun p hp => hp.symm)
-  obtain ⟨Z₀, hZ₀, hnorm⟩ := exists_tendsto_of_inner_tendsto hlim
+  have hlim := hW.tendsto_inner_integral_smul_centeredPairLp_of_dominated
+    (Fρ := F) (Gρ := G) (Fσ := F) (Gσ := G) (l := l) (m := l) hl hl hF hG hF hG f f
+    pFF pGG pFG pGF E hE hFF hGG hFG hGF hbd
+  obtain ⟨Z₀, hZ₀, hnorm⟩ := exists_tendsto_of_inner_tendsto
+    (Z := fun ε => ∫ x, f x • hW.centeredPairLp (F ε x) (G ε x)) hlim
   refine ⟨Z₀, hZ₀, ?_, hnorm⟩
-  -- second-chaos membership
   have hclosed : IsClosed (hW.secondChaos : Set (Lp ℝ 2 P)) :=
     Submodule.isClosed_topologicalClosure _
   refine hclosed.mem_of_tendsto hZ₀ ?_
   filter_upwards [hl] with ε hε
-  have hV : Continuous (fun x => f x • hW.centeredPairLp (F ε x) (G ε x)) :=
-    f.continuous.smul (continuous_centeredPairLp_of_continuous hW (hF ε hε) (hG ε hε))
-  refine hW.integral_mem_secondChaos
-    (hV.integrable_of_hasCompactSupport (.of_compactSpace _)) (ae_of_all _ fun x => ?_)
-  exact Submodule.smul_mem _ _ (hW.centeredPairLp_mem_secondChaos _ _)
-
+  exact hW.integral_smul_centeredPairLp_mem_secondChaos (hF ε hε) (hG ε hε) f
 
 /-- Two Hilbert-space families with limits `x`, `y` whose two self Gram functions and mixed Gram
 function all converge to the same `L` have equal limits. -/
@@ -772,8 +801,6 @@ end
 
 /-! ## The tested centered pair of the actual curvature response -/
 
-public section
-
 open Filter MeasureTheory Set
 open scoped ENNReal InnerProductSpace NNReal Topology
 
@@ -787,13 +814,14 @@ variable {n : ℕ} {𝔤 V Ω : Type*}
   [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   [IsProbabilityMeasure P] {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
 
-/-- Fixed-time convergence of the spatially tested centered product of two components of the
-actual cutoff curvature response. The limit lies in the second chaos of the same noise.
-The scalar covariance kernel in the squared-norm formula is integrated over spatial pairs. -/
+/-- Internal (#106): the spatially tested pointwise Wick product of two cutoff
+curvature rows converges in the second chaos of the same noise. The row
+representations fix the `L²` classes and hence the limit. Identification of
+this product via a limiting distribution is a separate step. -/
 theorem IsInitialClassFlow.exists_tendsto_testedCutoffCurvatureCenteredPair
     {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
-    (hκ : κ < 1) {b : ℝ≥0} (hb : 0 < b) (hbT : (b : ℝ) ≤ T) (hbHalf : (b : ℝ) ≤ 1 / 2)
+    (hκ : κ < 1) {b : ℝ≥0} (hb : 0 < b) (hbT : (b : ℝ) ≤ T)
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hq : IsCovHeatKernelCurv S S.bracket T B q) {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
     (hW : IsCylindricalWiener 𝓕 P W) (f : C(Torus2, ℝ))
@@ -836,9 +864,8 @@ theorem IsInitialClassFlow.exists_tendsto_testedCutoffCurvatureCenteredPair
     filter_upwards [hM i l] with p hp
     exact hp ρ ρ hρ hρ (fun ε => F ε p.1) (fun δ => F δ p.2)
       (fun ε hε i => hRep ε hε p.1 i) (fun δ hδ i => hRep δ hδ p.2 i)
-  obtain ⟨_, _, hEnv⟩ := exists_flatHeatEnvelope_sq_bound
   have hE : Integrable (fun p => E p ^ 2) ν :=
-    ((memLp_and_integral_sq_sub_prod_torus (hEnv b.coe_nonneg hbHalf).1).1.const_mul _).integrable_sq
+    ((memLp_and_integral_sq_sub_prod_torus (memLp_flatHeatEnvelope b.coe_nonneg)).1.const_mul _).integrable_sq
   have hpos : ∀ᶠ ε : ℝ in 𝓝[>] (0 : ℝ), 0 < ε :=
     eventually_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0)
   have hBnd : ∀ᶠ z : ℝ × ℝ in 𝓝[>] (0 : ℝ) ×ˢ 𝓝[>] (0 : ℝ), ∀ᵐ p ∂ν,
@@ -858,3 +885,135 @@ theorem IsInitialClassFlow.exists_tendsto_testedCutoffCurvatureCenteredPair
 end ActualTestedCurvaturePair
 
 end YangMillsGlobal
+
+end
+
+/-! ## Profile independence of the tested curvature Wick limit -/
+
+public section
+
+open Filter MeasureTheory Set
+open scoped ENNReal InnerProductSpace NNReal Topology
+
+namespace YangMillsGlobal
+
+section ProfileIndependence
+
+variable {n : ℕ} {𝔤 V Ω : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
+  [IsProbabilityMeasure P] {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+
+/-- Same-noise profile independence: for two mollifier profiles `ρ`, `σ` and the actual
+cutoff curvature rows of each, the spatially tested centered pairs converge to one common
+second-chaos limit, whose squared norm is the uncut covariance formula. -/
+theorem IsInitialClassFlow.tendsto_testedCutoffCurvatureCenteredPair_profile_indep
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) {b : ℝ≥0} (hb : 0 < b) (hbT : (b : ℝ) ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {ρ σ : ℝ → ℝ}
+    (hρ : ρ ∈ mollifierClass) (hσ : σ ∈ mollifierClass)
+    (hW : IsCylindricalWiener 𝓕 P W) (f : C(Torus2, ℝ))
+    (j k : Fin (Module.finrank ℝ (OneFormVal 𝔤)))
+    {F G : ℝ → Torus2 → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
+      cylindricalIntervalClosure (OneFormVal 𝔤)}
+    (hF : ∀ ε, 0 < ε → ∀ x i, (F ε x i : Lp (OneFormVal 𝔤) 2
+        (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (fun r y => rhoEps ρ ε ((b : ℝ) - r) • q r y b x) i 0 b)
+    (hG : ∀ ε, 0 < ε → ∀ x i, (G ε x i : Lp (OneFormVal 𝔤) 2
+        (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (fun r y => rhoEps σ ε ((b : ℝ) - r) • q r y b x) i 0 b) :
+    let C (i l : Fin (Module.finrank ℝ (OneFormVal 𝔤))) (p : Torus2 × Torus2) :=
+      ∫ z : ℝ × Torus2, ⟪cylindricalKernelRow (fun r y => q r y b p.1) i z,
+          cylindricalKernelRow (fun r y => q r y b p.2) l z⟫_ℝ
+        ∂(((volume : Measure ℝ).restrict (Ioo 0 (b : ℝ))).prod (volume : Measure Torus2))
+    ∃ Z₀ : Lp ℝ 2 P,
+      Tendsto (fun ε => ∫ x, f x • hW.centeredPairLp (F ε x j) (F ε x k))
+        (𝓝[>] (0 : ℝ)) (𝓝 Z₀) ∧
+      Tendsto (fun ε => ∫ x, f x • hW.centeredPairLp (G ε x j) (G ε x k))
+        (𝓝[>] (0 : ℝ)) (𝓝 Z₀) ∧
+      Z₀ ∈ hW.secondChaos ∧
+      ‖Z₀‖ ^ 2 = ∫ p : Torus2 × Torus2, (f p.1 * f p.2) *
+          (C j j p * C k k p + C j k p * C k j p) ∂((volume : Measure Torus2).prod volume) := by
+  intro C
+  obtain ⟨M, _, hM⟩ := hI.ae_tendsto_inner_cutoffCurvatureRows hκ b.coe_nonneg hbT hq
+  let ν : Measure (Torus2 × Torus2) := (volume : Measure Torus2).prod volume
+  let E (p : Torus2 × Torus2) := M ^ 2 * flatHeatEnvelope b (p.1 - p.2)
+  have hE : Integrable (fun p => E p ^ 2) ν :=
+    ((memLp_and_integral_sq_sub_prod_torus (memLp_flatHeatEnvelope b.coe_nonneg)).1.const_mul _).integrable_sq
+  have hpos : ∀ᶠ ε : ℝ in 𝓝[>] (0 : ℝ), 0 < ε :=
+    eventually_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0)
+  -- actual rows are unique in `L²`, hence equal to the continuous representatives
+  have hCont : ∀ τ : ℝ → ℝ, τ ∈ mollifierClass →
+      ∀ U : ℝ → Torus2 → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
+        cylindricalIntervalClosure (OneFormVal 𝔤),
+      (∀ ε, 0 < ε → ∀ x i, (U ε x i : Lp (OneFormVal 𝔤) 2
+          (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn (fun r y => rhoEps τ ε ((b : ℝ) - r) • q r y b x) i 0 b) →
+      ∀ ε, 0 < ε → ∀ i, Continuous (fun x => U ε x i) := by
+    intro τ hτ U hU ε hε i
+    obtain ⟨U', hU'c, hU'r⟩ :=
+      hI.exists_continuous_cutoffCurvatureResponse_initialInputs hκ hb hbT hq hτ hε
+    have hEq : (fun x => U ε x i) = fun x => U' x i :=
+      funext fun x => Subtype.ext (Lp.ext ((hU ε hε x i).trans (hU'r x i).symm))
+    rw [hEq]
+    exact hU'c i
+  -- mixed Gram convergence for any two profiles
+  have hGram : ∀ τ₁ τ₂ : ℝ → ℝ, τ₁ ∈ mollifierClass → τ₂ ∈ mollifierClass →
+      ∀ U U' : ℝ → Torus2 → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
+        cylindricalIntervalClosure (OneFormVal 𝔤),
+      (∀ ε, 0 < ε → ∀ x i, (U ε x i : Lp (OneFormVal 𝔤) 2
+          (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn (fun r y => rhoEps τ₁ ε ((b : ℝ) - r) • q r y b x) i 0 b) →
+      (∀ ε, 0 < ε → ∀ x i, (U' ε x i : Lp (OneFormVal 𝔤) 2
+          (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn (fun r y => rhoEps τ₂ ε ((b : ℝ) - r) • q r y b x) i 0 b) →
+      Tendsto (fun e : ℝ × ℝ =>
+          ⟪∫ x, f x • hW.centeredPairLp (U e.1 x j) (U e.1 x k),
+            ∫ y, f y • hW.centeredPairLp (U' e.2 y j) (U' e.2 y k)⟫_ℝ)
+        (𝓝[>] (0 : ℝ) ×ˢ 𝓝[>] (0 : ℝ))
+        (𝓝 (∫ p : Torus2 × Torus2, (f p.1 * f p.2) *
+          (C j j p * C k k p + C j k p * C k j p) ∂((volume : Measure Torus2).prod volume))) := by
+    intro τ₁ τ₂ h₁ h₂ U U' hU hU'
+    have hPair (i m : Fin (Module.finrank ℝ (OneFormVal 𝔤))) :
+        ∀ᵐ p ∂ν,
+          Tendsto (fun z : ℝ × ℝ => ⟪U z.1 p.1 i, U' z.2 p.2 m⟫_ℝ)
+            (𝓝[>] (0 : ℝ) ×ˢ 𝓝[>] (0 : ℝ)) (𝓝 (C i m p)) ∧
+          ∀ ε δ, 0 < ε → 0 < δ → |⟪U ε p.1 i, U' δ p.2 m⟫_ℝ| ≤ E p := by
+      filter_upwards [hM i m] with p hp
+      exact hp τ₁ τ₂ h₁ h₂ (fun ε => U ε p.1) (fun δ => U' δ p.2)
+        (fun ε hε i => hU ε hε p.1 i) (fun δ hδ i => hU' δ hδ p.2 i)
+    have hBnd : ∀ᶠ z : ℝ × ℝ in 𝓝[>] (0 : ℝ) ×ˢ 𝓝[>] (0 : ℝ), ∀ᵐ p ∂ν,
+        |⟪U z.1 p.1 j, U' z.2 p.2 j⟫_ℝ| ≤ E p ∧ |⟪U z.1 p.1 k, U' z.2 p.2 k⟫_ℝ| ≤ E p ∧
+        |⟪U z.1 p.1 j, U' z.2 p.2 k⟫_ℝ| ≤ E p ∧ |⟪U z.1 p.1 k, U' z.2 p.2 j⟫_ℝ| ≤ E p := by
+      filter_upwards [hpos.prod_mk hpos] with z hz
+      filter_upwards [hPair j j, hPair k k, hPair j k, hPair k j] with p hjj hkk hjk hkj
+      exact ⟨hjj.2 _ _ hz.1 hz.2, hkk.2 _ _ hz.1 hz.2, hjk.2 _ _ hz.1 hz.2,
+        hkj.2 _ _ hz.1 hz.2⟩
+    exact hW.tendsto_inner_integral_smul_centeredPairLp_of_dominated
+      (Fρ := fun ε x => U ε x j) (Gρ := fun ε x => U ε x k)
+      (Fσ := fun ε x => U' ε x j) (Gσ := fun ε x => U' ε x k) hpos hpos
+      (fun ε hε => hCont τ₁ h₁ U hU ε hε j) (fun ε hε => hCont τ₁ h₁ U hU ε hε k)
+      (fun ε hε => hCont τ₂ h₂ U' hU' ε hε j) (fun ε hε => hCont τ₂ h₂ U' hU' ε hε k) f f
+      (C j j) (C k k) (C j k) (C k j) E hE
+      ((hPair j j).mono fun _ hp => hp.1) ((hPair k k).mono fun _ hp => hp.1)
+      ((hPair j k).mono fun _ hp => hp.1) ((hPair k j).mono fun _ hp => hp.1) hBnd
+  obtain ⟨Z₀, hZF, hZG, hNorm⟩ := exists_tendsto_eq_of_gram_tendsto
+    (X := fun ε => ∫ x, f x • hW.centeredPairLp (F ε x j) (F ε x k))
+    (Y := fun ε => ∫ x, f x • hW.centeredPairLp (G ε x j) (G ε x k))
+    (hGram ρ ρ hρ hρ F F hF hF) (hGram σ σ hσ hσ G G hG hG) (hGram ρ σ hρ hσ F G hF hG)
+  refine ⟨Z₀, hZF, hZG, ?_, hNorm⟩
+  have hclosed : IsClosed (hW.secondChaos : Set (Lp ℝ 2 P)) :=
+    Submodule.isClosed_topologicalClosure _
+  refine hclosed.mem_of_tendsto hZF ?_
+  filter_upwards [hpos] with ε hε
+  exact hW.integral_smul_centeredPairLp_mem_secondChaos
+    (hCont ρ hρ F hF ε hε j) (hCont ρ hρ F hF ε hε k) f
+
+end ProfileIndependence
+
+end YangMillsGlobal
+
+end

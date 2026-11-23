@@ -278,4 +278,56 @@ theorem exists_flatHeatEnvelope_sq_bound :
     _ = 2 * C * b := by ring
 
 
+/-- The integrated flat heat envelope is square integrable on every finite lag window. -/
+theorem memLp_flatHeatEnvelope {b : ℝ} (hb : 0 ≤ b) :
+    MemLp (flatHeatEnvelope b) 2 (volume : Measure Torus2) := by
+  rcases le_or_gt b (1 / 2) with h | h
+  · obtain ⟨C, _, hC⟩ := exists_flatHeatEnvelope_sq_bound
+    exact (hC hb h).1
+  have hK : Continuous fun z : Ioi (0 : ℝ) × Torus2 => torusHeatKernel z.1 z.2 :=
+    continuous_torusLift_slab contDiffOn_torusHeatKernel_lift.continuousOn
+  have hFC : ContinuousOn (fun p : ℝ × Torus2 => torusHeatKernel (2 * p.1) p.2)
+      (Ioi (0 : ℝ) ×ˢ (univ : Set Torus2)) := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    let p (z : ↥(Ioi (0 : ℝ) ×ˢ (univ : Set Torus2))) : Ioi (0 : ℝ) × Torus2 :=
+      (⟨2 * z.1.1, mul_pos (by norm_num) z.2.1⟩, z.1.2)
+    have hp : Continuous p := by unfold p; fun_prop
+    exact hK.comp hp
+  have hsub : Icc (1 / 2 : ℝ) b ×ˢ (univ : Set Torus2) ⊆ Ioi (0 : ℝ) ×ˢ (univ : Set Torus2) :=
+    prod_mono (fun s hs => lt_of_lt_of_le (by norm_num) hs.1) subset_rfl
+  obtain ⟨M, hM⟩ :=
+    (isCompact_Icc.prod isCompact_univ :
+        IsCompact (Icc (1 / 2 : ℝ) b ×ˢ (univ : Set Torus2))).exists_bound_of_continuousOn
+      (hFC.mono hsub)
+  have hfin : (volume : Measure ℝ) (Ioc (1 / 2 : ℝ) b) < ∞ :=
+    (measure_mono Ioc_subset_Icc_self).trans_lt isCompact_Icc.measure_lt_top
+  have htail (z : Torus2) :
+      ‖∫ s in Ioc (1 / 2 : ℝ) b, torusHeatKernel (2 * s) z‖ ≤
+        M * (volume : Measure ℝ).real (Ioc (1 / 2 : ℝ) b) :=
+    norm_setIntegral_le_of_norm_le_const hfin fun s hs =>
+      hM (s, z) ⟨Ioc_subset_Icc_self hs, mem_univ _⟩
+  have hsplit : ∀ᵐ z ∂(volume : Measure Torus2),
+      flatHeatEnvelope b z = flatHeatEnvelope (1 / 2) z +
+        ∫ s in Ioc (1 / 2 : ℝ) b, torusHeatKernel (2 * s) z := by
+    filter_upwards [ae_intervalIntegrable_flatHeatEnvelope hb,
+      ae_intervalIntegrable_flatHeatEnvelope (b := (1 / 2 : ℝ)) (by norm_num)] with z h1 h2
+    have h3 : IntervalIntegrable (fun s => torusHeatKernel (2 * s) z) volume (1 / 2) b :=
+      h1.mono_set (by
+        rw [uIcc_of_le hb, uIcc_of_le h.le]
+        exact Icc_subset_Icc (by norm_num) le_rfl)
+    rw [flatHeatEnvelope, flatHeatEnvelope,
+      ← intervalIntegral.integral_of_le hb,
+      ← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1 / 2),
+      ← intervalIntegral.integral_of_le h.le]
+    exact (intervalIntegral.integral_add_adjacent_intervals h2 h3).symm
+  have hAm : AEStronglyMeasurable (flatHeatEnvelope b) (volume : Measure Torus2) :=
+    (integrable_prod_flatHeatEnvelope b).integral_prod_right.aestronglyMeasurable
+  obtain ⟨C, _, hC⟩ := exists_flatHeatEnvelope_sq_bound
+  have hLp := (hC (by norm_num : (0 : ℝ) ≤ 1 / 2) le_rfl).1
+  refine MemLp.mono'
+    (hLp.norm.add (memLp_const (M * (volume : Measure ℝ).real (Ioc (1 / 2 : ℝ) b)))) hAm ?_
+  filter_upwards [hsplit] with z hz
+  rw [hz]
+  exact (norm_add_le _ _).trans (add_le_add (le_refl _) (htail z))
+
 end YangMillsGlobal
