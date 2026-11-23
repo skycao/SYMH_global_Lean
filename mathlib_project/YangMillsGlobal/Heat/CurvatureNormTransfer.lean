@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
 public import YangMillsGlobal.Heat.CurvatureGradientLocalization
 
+import YangMillsGlobal.Heat.CovariantGradientLocalization
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.YMFlow.RoughComparison
 
@@ -311,6 +312,26 @@ theorem ofReal_exp_curvatureHeatPotential_le_gronwallFactor (S : YMHSetting n �
   exact ofReal_exp_le_gronwallFactor_of_le (W := OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) S B
     (fun r z => Proofs.curvatureHeatPotential S S.bracket (B r) z) hc hK hab
     (fun r z => Proofs.norm_curvatureHeatPotential_bracket_le S (B r) z)
+
+/-- #101 stand-in with a general action (`CovariantRegularity`, `MixedDerivativeBounds`,
+`CurvatureGradientLocalization`, `CurvatureBackwardRegularity`; e.g. `act = ρ_*`):
+exp(c ∫_a^b sup_z ‖2 act(F_B)(r, z)‖ dr) ≤ Gr_{[a,b]}(2c‖act‖ F_B) for c ≥ 0. No regularity of
+`B` is needed. Route: `ofReal_exp_le_gronwallFactor_of_le` with the pointwise bound
+`Proofs.norm_curvatureHeatPotential_le_component`. For `act = S.bracket` this is
+`ofReal_exp_curvatureHeatPotential_le_gronwallFactor`. -/
+theorem ofReal_exp_curvatureHeatPotential_act_le_gronwallFactor {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : ℝ → Torus2 → OneFormVal 𝔤)
+    {c a b : ℝ} (hc : 0 ≤ c) (hab : a ≤ b) :
+    ENNReal.ofReal (Real.exp (c * ∫ r in a..b, ⨆ z : Torus2,
+        ‖Proofs.curvatureHeatPotential S act (B r) z‖)) ≤
+      gronwallFactor (c * (2 * ‖act.toContinuousBilinearMap‖))
+        (fun r => curvature S (B r)) a b := by
+  have hK : (0 : ℝ) ≤ 2 * ‖act.toContinuousBilinearMap‖ :=
+    mul_nonneg zero_le_two (ContinuousLinearMap.opNorm_nonneg _)
+  exact ofReal_exp_le_gronwallFactor_of_le (W := OneFormVal E →L[ℝ] OneFormVal E) S B
+    (fun r z => Proofs.curvatureHeatPotential S act (B r) z) hc hK hab
+    (fun r z => Proofs.norm_curvatureHeatPotential_le_component S act (B r) z)
 
 /-- Measurability of the weighted sup profile on [a, b] when every pointwise profile
 r ↦ |∇^w G(r, x)| is continuous on [a, b] (e.g. B ∈ C^{|w|+1} on the slab). Proof: extend by
