@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Frozen.Local.YKernel
 public import YangMillsGlobal.Stochastic.CylindricalTimeIntegralVersion
 
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.LocalAtTarget
@@ -10,6 +11,7 @@ import Mathlib.Topology.Maps.OpenQuotient
 import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Stochastic.CylindricalKernelLowerCutoffVersion
 import YangMillsGlobal.Stochastic.CylindricalSlabClosure
 import YangMillsGlobal.YMFlow.TorusCalculus
 
@@ -754,14 +756,29 @@ theorem exists_lintegral_sq_lagLocalizedYKernel_le_uniform :
   exact ENNReal.ofReal_le_ofReal
     (by nlinarith [mul_le_mul_of_nonneg_left hG₂ hC.le])
 
-private theorem continuous_yEndSum :
-    Continuous (fun ab : (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) × (V →L[ℝ] V) =>
+private theorem contDiff_yEndSum :
+    ContDiff ℝ (⊤ : ℕ∞)
+      (fun ab : (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) × (V →L[ℝ] V) =>
       yEndSum ab.1 ab.2) := by
   let P := WithLp.prodContinuousLinearEquiv 2 ℝ (OneFormVal 𝔤) V
   let D := ContinuousLinearMap.prodMapL ℝ (OneFormVal 𝔤) (OneFormVal 𝔤) V V
-  change Continuous (fun ab => P.symm.toContinuousLinearMap.comp
+  change ContDiff ℝ (⊤ : ℕ∞) (fun ab => P.symm.toContinuousLinearMap.comp
     ((D ab).comp P.toContinuousLinearMap))
-  exact continuous_const.clm_comp (D.continuous.clm_comp continuous_const)
+  exact contDiff_const.clm_comp (D.contDiff.clm_comp contDiff_const)
+
+private theorem contDiffOn_lift_yKernel {S : YMHSetting n 𝔤 V} {T : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}
+    (hp : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (fun w : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>
+      yKernel q p w.1 (torusProj w.2.1) w.2.2.1 (torusProj w.2.2.2))
+      {w | 0 < w.1 ∧ w.1 < w.2.2.1 ∧ w.2.2.1 ≤ T} := by
+  have hPair := (show IsFundamentalSolOn _ _ q from hq).1.prodMk
+    (show IsFundamentalSolOn _ _ p from hp).1
+  simpa only [Function.comp_def, yKernel, Prod.fst, Prod.snd] using
+    (contDiff_yEndSum (𝔤 := 𝔤) (V := V)).comp_contDiffOn hPair
 
 private theorem continuousOn_lift_yKernel_source {S : YMHSetting n 𝔤 V} {T : ℝ}
     {B : ℝ → Torus2 → OneFormVal 𝔤}
@@ -778,11 +795,40 @@ private theorem continuousOn_lift_yKernel_source {S : YMHSetting n 𝔤 V} {T : 
     continuous_fst.prodMk (continuous_snd.prodMk continuous_const)
   have hDom : MapsTo g A {w | 0 < w.1 ∧ w.1 < w.2.2.1 ∧ w.2.2.1 ≤ T} :=
     fun _ hz => ⟨hz.1.1, hz.1.2, ht⟩
-  have hqC := (show IsFundamentalSolOn _ _ q from hq).1.continuousOn
-  have hpC := (show IsFundamentalSolOn _ _ p from hp).1.continuousOn
-  have hPair := (hqC.comp hg.continuousOn hDom).prodMk (hpC.comp hg.continuousOn hDom)
-  simpa only [Function.comp_def, g, yKernel, Prod.fst, Prod.snd] using
-    (continuous_yEndSum (𝔤 := 𝔤) (V := V)).comp_continuousOn hPair
+  simpa only [Function.comp_def, g, Prod.fst, Prod.snd] using
+    (contDiffOn_lift_yKernel hq hp).continuousOn.comp hg.continuousOn hDom
+
+private theorem exists_norm_lagLocalizedYKernel_le
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}
+    (hp : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16) (ε N : ℝ) :
+    ∃ M : ℝ≥0, ∀ t ∈ Icc (0 : ℝ) T, ∀ s ∈ Ioc (0 : ℝ) t, ∀ x y,
+      ‖lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x s y‖ ≤ (M : ℝ) := by
+  obtain ⟨M₁, h₁⟩ := exists_norm_lagLocalizedCurvature_le hI hκ hT hq hρ hχ hSupp ε N
+  have hB : ∀ s ∈ Ioc (0 : ℝ) T, ContDiff ℝ 1 (B s ∘ torusProj) := fun s hs =>
+    contDiff_torusLift_slice (hI.1.2.1.1.of_le (by simp)) hs
+  obtain ⟨M₂, h₂⟩ := exists_norm_lagLocalizedCovariantHeatKernel_le _ S.inner_rhoStar_left
+    hT hp hB hρ hχ hSupp ε N
+  refine ⟨M₁ + M₂, fun t ht s hs x y => ?_⟩
+  let c := rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s))
+  have hSum : ‖yEndSum (q s y t x) (p s y t x)‖ ≤ ‖q s y t x‖ + ‖p s y t x‖ := by
+    have hNonneg : 0 ≤ ‖q s y t x‖ + ‖p s y t x‖ := add_nonneg (norm_nonneg _) (norm_nonneg _)
+    have hProd : 0 ≤ ‖q s y t x‖ * ‖p s y t x‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
+    apply (pow_le_pow_iff_left₀ (norm_nonneg _) hNonneg (by norm_num : (2 : ℕ) ≠ 0)).mp
+    exact (norm_yEndSum_sq_le _ _).trans (by nlinarith only [hProd])
+  calc
+    _ = ‖c‖ * ‖yEndSum (q s y t x) (p s y t x)‖ := norm_smul _ _
+    _ ≤ ‖c‖ * (‖q s y t x‖ + ‖p s y t x‖) := mul_le_mul_of_nonneg_left hSum (norm_nonneg _)
+    _ = ‖lagLocalizedCovariantHeatKernel q ρ χ ε N t x s y‖ +
+        ‖lagLocalizedCovariantHeatKernel p ρ χ ε N t x s y‖ := by
+      simp only [lagLocalizedCovariantHeatKernel, norm_smul, ← mul_add, c]
+    _ ≤ _ := add_le_add (h₁ t ht s hs x y) (h₂ t ht s hs x y)
 
 /-- The genuine noise-space heat band defines closed cylindrical adjoint rows.
 Their squared norms inherit the uniform curvature-weighted estimate. -/
@@ -940,6 +986,51 @@ theorem IsCylindricalWiener.exists_eLpNorm_lagLocalizedYKernel_le :
   rw [show (r + 2) * (Module.finrank ℝ (NoiseSpace 𝔤 V) : ℝ) * (C * G ^ 2) =
       ((r + 2) * (Module.finrank ℝ (NoiseSpace 𝔤 V) : ℝ) * C) * G ^ 2 by ring,
     Real.sqrt_mul (by positivity), Real.sqrt_sq hG₀]
+
+/-- At a fixed positive terminal point, the pathwise lower-cutoff integrals
+converge almost surely to the cylindrical integral of the actual noise band. -/
+theorem IsCylindricalWiener.ae_tendsto_noisePathIntegral_lagLocalizedYKernel
+    [MeasurableSpace (NoiseSpace 𝔤 V)] [BorelSpace (NoiseSpace 𝔤 V)]
+    {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)} (hW : IsCylindricalWiener 𝓕 P W)
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}
+    (hp : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (ε : ℝ) {N t : ℝ} (hN : 0 < N) (ht₀ : 0 < t) (ht : t ≤ T) (x : Torus2)
+    (F : Fin (Module.finrank ℝ (NoiseSpace 𝔤 V)) → cylindricalIntervalClosure (NoiseSpace 𝔤 V))
+    (hF : ∀ j, (F j : Lp (NoiseSpace 𝔤 V) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x) j 0 t) :
+    ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
+      (lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x) r t)
+      (𝓝[>] (0 : ℝ)) (𝓝 (hW.cylindricalVectorIntegral F ω)) := by
+  let Y := NoiseSpace 𝔤 V
+  let J := lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x
+  let t' : ℝ≥0 := ⟨t, ht₀.le⟩
+  have ht' : 0 < t' := NNReal.coe_pos.1 ht₀
+  have hSmooth : KernelSmoothOnPositiveTails J t' :=
+    kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel_of_contDiffOn
+      (contDiffOn_lift_yKernel hq hp) hρ hχsmooth hSupp ε hN (t := t') ht x
+  obtain ⟨M, hM⟩ := exists_norm_lagLocalizedYKernel_le hI hκ hT hq hp hρ hχ hSupp ε N
+  have hEnv (s : ℝ) (hs : s ∈ Ioc (0 : ℝ) (t' : ℝ)) (y : Torus2) :
+      ‖J s y‖ ≤ (M : ℝ) * s ^ (-(0 : ℝ)) := by
+    simpa only [neg_zero, Real.rpow_zero, mul_one] using hM t ⟨ht₀.le, ht⟩ s hs x y
+  let hMem (j : Fin (Module.finrank ℝ Y)) :=
+    memLp_cylindricalKernelInitialRow_of_power ht' hSmooth j
+      (γ := 0) le_rfl (by norm_num) M hEnv
+  have hEq (j : Fin (Module.finrank ℝ Y)) :
+      F j = cylindricalKernelInitialInput ht' hSmooth (hMem j) :=
+    closedRow_eq_of_kernel_eq rfl (hF j) (hMem j).coeFn_toLp
+  obtain ⟨_, _, _, _, _, hlim⟩ := hW.exists_continuous_lowerCutoff_noisePathIntegral_of_power
+    ht' hSmooth (γ := 0) le_rfl (by norm_num) M hEnv
+  filter_upwards [hlim] with ω hω
+  rw [funext hEq]
+  exact hω.2
 
 end NoiseSpaceMoments
 
