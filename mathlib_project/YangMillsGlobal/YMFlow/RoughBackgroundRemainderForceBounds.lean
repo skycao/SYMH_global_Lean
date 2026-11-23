@@ -221,6 +221,123 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
+/-- Uniform force-time bounds on the weighted covariant jets of a supplied flat mild trajectory. -/
+theorem exists_backgroundDeturck_roughRemainder_withRunningForceTimeBounds_of_mild_uniform
+    (S : YMHSetting n 𝔤 V) {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {T₀ : ℝ}, 0 < T₀ → T₀ ≤ 1 →
+    ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T₀) B →
+    ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+      IsCovHeatKernelCurv S S.bracket T₀ B q →
+    ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
+    ∀ {v : ℝ → Torus2 → OneFormVal 𝔤}, IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v →
+      ∀ (T : Ioc (0 : ℝ) T₀)
+        (U : C(Icc (0 : ℝ) (T : ℝ), TorusJetFields (OneFormVal 𝔤)))
+        (f : C(Icc (0 : ℝ) (T : ℝ), C(Torus2, OneFormVal 𝔤)))
+        (J : Icc (0 : ℝ) (T : ℝ) → torusC1Submodule (OneFormVal 𝔤))
+        (_hU₀ : U ⟨0, le_rfl, T.property.1.le⟩ = 0)
+        (_hU : ∀ t : Icc (0 : ℝ) (T : ℝ), U t = roughJetWeight (κ / 2) t (J t))
+        (_hMild : ∀ s : Ioc (0 : ℝ) (T : ℝ), ∀ x : Torus2,
+          let z : Icc (0 : ℝ) (T : ℝ) := ⟨s, s.property.1.le, s.property.2⟩
+          ((s : ℝ) ^ (-(κ + 1 / 2)) • f z) x = backgroundFlatForcing S (B s) (J z).1.1 x ∧
+          (J z).1.1 x = heatFlow s u₀ x +
+            (roughFlatJetDuhamel T.property.1.le (κ + 1 / 2) f s).1.1 x),
+      ∃ u : ℝ → C(Torus2, OneFormVal 𝔤), ∃ W : ℝ → TestDual (OneFormVal 𝔤),
+      ∃ G : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ JG : C(Ioc (0 : ℝ) T, torusC1Submodule (OneFormVal 𝔤)),
+      ∃ A : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal 𝔤)),
+      ∃ D : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal 𝔤))),
+      ∃ H : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal (OneFormVal 𝔤)))),
+      ∃ X : C(Icc (0 : ℝ) T, ℝ),
+        (∀ s : ℝ, u s = (J (projIcc 0 (T : ℝ) T.2.1.le s)).1.1) ∧
+        X ⟨0, le_rfl, T.2.1.le⟩ = 0 ∧ (∀ t, 0 ≤ X t) ∧
+        (∀ (t : Icc (0 : ℝ) T) (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
+          let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
+          ‖(A z, D z, H z)‖ ≤ X t) ∧
+        (∀ (t : Icc (0 : ℝ) T) {M : ℝ}, 0 ≤ M →
+          (∀ (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
+            let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
+            ‖(A z, D z, H z)‖ ≤ M) → X t ≤ M) ∧
+        (∀ (s : Icc (0 : ℝ) T), 0 < (s : ℝ) → ∀ x,
+          A s x = (s : ℝ) ^ (κ / 2) • u s x ∧
+          (∀ i j, D s x i j = (s : ℝ) ^ ((1 + κ) / 2) •
+            covD S.bracket (B s) j (fun y => u s y i) x) ∧
+          ∀ i j k, H s x i j k = (s : ℝ) ^ (1 + κ / 2) •
+            covariantHessianOneForm S.bracket (B s) (u s) x i j k) ∧
+        IsContNegHolderOn (-κ) (Icc 0 (T : ℝ)) W ∧ W 0 = u₀ ∧
+        ContinuousOn G (Ioc 0 (T : ℝ)) ∧ IntervalIntegrable (fun s => ‖G s‖) volume 0 T ∧
+        (∀ s : Ioc (0 : ℝ) T, (JG s).1.1 = G s) ∧
+        (∀ s ∈ Ioc (0 : ℝ) (T : ℝ), ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) ∧
+        (∀ i : Fin 2, Continuous (fun s : Ioc (0 : ℝ) T =>
+          backgroundDeturckForceSpatialNorm S B (fun r => u r) i s)) ∧
+        (∀ t ∈ Ioc 0 (T : ℝ), IsRepresentedBy (W t) (u t) ∧
+          ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
+            u t x - v t x = ∫ s in 0..t, ∫ y, q s y t x (G s y)) ∧
+        ∀ (t : ℝ) (ht : t ∈ Ioc 0 (T : ℝ)),
+          let M := X ⟨t, ht.1.le, ht.2⟩
+          let R := C * (M ^ 2 * t ^ (1 / 2 - κ) + M ^ 3 * t ^ (1 - 3 * κ / 2))
+          let F := backgroundDeturckForceSpatialNorm S B (fun r => u r) 0
+          let H := backgroundDeturckForceTimeWeight S B (fun r => u r)
+          (IntervalIntegrable F volume 0 t ∧ (∫ s in 0..t, F s) ≤ R) ∧
+          (∀ j, IntervalIntegrable (fun s => H j s ^ 2) volume 0 t ∧
+            Real.sqrt (∫ s in 0..t, H j s ^ 2) ≤ R ∧
+            ∀ w ∈ Icc 0 t, IntervalIntegrable (fun s => (w - s) ^ (-(1 / 2 : ℝ)) * H j s)
+              volume 0 w ∧ (∫ s in 0..w, (w - s) ^ (-(1 / 2 : ℝ)) * H j s) ≤ R) ∧
+          backgroundDeturckForceN2 S B (fun r => u r) t ≤ 5 * R ∧
+          t ^ (κ / 2) * backgroundDeturckForceN2 S B (fun r => u r) t ≤
+            5 * C * (M ^ 2 * t ^ ((1 - κ) / 2) + M ^ 3 * t ^ (1 - κ)) := by
+  obtain ⟨C, hC, hTime⟩ := exists_backgroundDeturckForceTimeBounds_of_spatialRegularity S hκ hκ'
+  refine ⟨C, hC, ?_⟩
+  intro T₀ hT₀ hT₁ B hB q hq u₀ hu₀ v hv T U f J hU₀ hU hMild
+  obtain ⟨u, W, G, JG, P, hu, hP, hW, hW₀, hGc, hGi, hJG, hG, hMc, hReg⟩ :=
+    exists_backgroundDeturck_roughRemainder_of_mild S hκ hκ' hT₀ hT₁ hB hq hu₀ hv
+      T U f J hU hMild
+  have hT : 0 < (T : ℝ) := T.property.1
+  obtain ⟨D, H, X, hD₀, hH₀, hDcov, hHcov, hXpos, hXle, hXmin, hX₀⟩ :=
+    exists_backgroundRoughMild_weightedCovariantJets_runningNorm S hκ hκ' hT hT₀
+      T.2.2 hT₁ hB hu₀ U f J hU₀ hU P hP hMild
+  let A : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal 𝔤)) :=
+    ⟨fun s => (U s).1, U.continuous.fst⟩
+  have hProj (s : Icc (0 : ℝ) T) : u s = (J s).1.1 := by
+    rw [hu, projIcc_of_mem hT.le s.2]
+  have hJets (s : Icc (0 : ℝ) T) (hs : 0 < (s : ℝ)) (x : Torus2) :
+      A s x = (s : ℝ) ^ (κ / 2) • u s x ∧
+        (∀ i j, D s x i j = (s : ℝ) ^ ((1 + κ) / 2) •
+          covD S.bracket (B s) j (fun y => u s y i) x) ∧
+        ∀ i j k, H s x i j k = (s : ℝ) ^ (1 + κ / 2) •
+          covariantHessianOneForm S.bracket (B s) (u s) x i j k := by
+    rw [hProj s]
+    refine ⟨?_, hDcov s hs x, hHcov s hs x⟩
+    change (U s).1 x = _
+    rw [hU s]
+    rfl
+  have hBT : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc (0 : ℝ) T ×ˢ univ) :=
+    hB.1.mono (prod_mono_left (Icc_subset_Icc_right T.property.2))
+  have hB2 (s : ℝ) (hs : s ∈ Ioc 0 (T : ℝ)) : ContDiff ℝ 2 (B s ∘ torusProj) :=
+    contDiff_torusLift_slice (hBT.of_le (by simp)) (Ioc_subset_Icc_self hs)
+  have hFc (i : Fin 2) : ContinuousOn
+      (backgroundDeturckForceSpatialNorm S B (fun r => u r) i) (Ioc 0 (T : ℝ)) :=
+    continuousOn_iff_continuous_domRestrict.mpr (hMc i)
+  refine ⟨u, W, G, JG, A, D, H, X, hu, hX₀, hXpos, hXle, hXmin,
+    hJets, hW, hW₀, hGc, hGi, hJG, hG, hMc, hReg, fun t ht => ?_⟩
+  let tI : Icc (0 : ℝ) T := ⟨t, ht.1.le, ht.2⟩
+  have hSub : Ioc 0 t ⊆ Ioc 0 (T : ℝ) := Ioc_subset_Ioc_right ht.2
+  have hBounds (s : ℝ) (hs : s ∈ Ioc 0 t) :
+      (∀ x, ‖u s x‖ ≤ X tI * s ^ (-(κ / 2))) ∧
+      (∀ i j x, ‖covD S.bracket (B s) i (fun y => u s y j) x‖ ≤ X tI * s ^ (-((1 + κ) / 2))) ∧
+      ∀ l i j x, ‖covD S.bracket (B s) l (covD S.bracket (B s) i (fun y => u s y j)) x‖ ≤
+        X tI * s ^ (-((2 + κ) / 2)) := by
+    let z : Icc (0 : ℝ) T := ⟨s, hs.1.le, hs.2.trans ht.2⟩
+    exact roughBackgroundPerturbation_bounds_of_weightedCovariantJets S hs.1 (B s) (u s)
+      (A z) (D z) (H z) (fun x => (hJets z hs.1 x).1)
+      (fun x => (hJets z hs.1 x).2.1) (fun x => (hJets z hs.1 x).2.2)
+      (hXle tI s ⟨hs.1.le, hs.2⟩)
+  exact hTime (T := t) (hXpos tI)
+    (fun s hs => hB2 s (hSub hs)) (fun s hs => (hReg s (hSub hs)).2.1)
+    (fun j => (hFc j).mono hSub)
+    (fun s hs => (hBounds s hs).1) (fun s hs => (hBounds s hs).2.1)
+    (fun s hs => (hBounds s hs).2.2) t ⟨ht.1, le_rfl⟩
+
 /-- The running force bounds use a constant chosen before the time interval,
 background, and initial data. -/
 theorem exists_backgroundDeturck_roughRemainder_withRunningForceTimeBounds_uniform
@@ -275,58 +392,15 @@ theorem exists_backgroundDeturck_roughRemainder_withRunningForceTimeBounds_unifo
           backgroundDeturckForceN2 S B (fun r => u r) t ≤ 5 * R ∧
           t ^ (κ / 2) * backgroundDeturckForceN2 S B (fun r => u r) t ≤
             5 * C * (M ^ 2 * t ^ ((1 - κ) / 2) + M ^ 3 * t ^ (1 - κ)) := by
-  obtain ⟨C, hC, hTime⟩ := exists_backgroundDeturckForceTimeBounds_of_spatialRegularity S hκ hκ'
+  obtain ⟨C, hC, hMain⟩ :=
+    exists_backgroundDeturck_roughRemainder_withRunningForceTimeBounds_of_mild_uniform S hκ hκ'
   refine ⟨C, hC, ?_⟩
   intro T₀ hT₀ hT₁ B hB q hq u₀ hu₀ v hv
-  obtain ⟨T, u, W, G, JG, U, f, J, P, hU₀, hU, hu, hP, hMild, hW, hW₀,
-    hGc, hGi, hJG, hG, hMc, hReg⟩ :=
-    exists_backgroundDeturck_roughRemainder_withWeightedJet S hκ hκ' hT₀ hT₁ hB hq hu₀ hv
-  have hT : 0 < (T : ℝ) := T.property.1
-  obtain ⟨D, H, X, hD₀, hH₀, hDcov, hHcov, hXpos, hXle, hXmin, hX₀⟩ :=
-    exists_backgroundRoughMild_weightedCovariantJets_runningNorm S hκ hκ' hT hT₀
-      T.2.2 hT₁ hB hu₀ U f J hU₀ hU P hP hMild
-  let A : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal 𝔤)) :=
-    ⟨fun s => (U s).1, U.continuous.fst⟩
-  have hProj (s : Icc (0 : ℝ) T) : u s = (J s).1.1 := by
-    rw [hu, projIcc_of_mem hT.le s.2]
-  have hJets (s : Icc (0 : ℝ) T) (hs : 0 < (s : ℝ)) (x : Torus2) :
-      A s x = (s : ℝ) ^ (κ / 2) • u s x ∧
-        (∀ i j, D s x i j = (s : ℝ) ^ ((1 + κ) / 2) •
-          covD S.bracket (B s) j (fun y => u s y i) x) ∧
-        ∀ i j k, H s x i j k = (s : ℝ) ^ (1 + κ / 2) •
-          covariantHessianOneForm S.bracket (B s) (u s) x i j k := by
-    rw [hProj s]
-    refine ⟨?_, hDcov s hs x, hHcov s hs x⟩
-    change (U s).1 x = _
-    rw [hU s]
-    rfl
-  have hBT : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
-      (Icc (0 : ℝ) T ×ˢ univ) :=
-    hB.1.mono (prod_mono_left (Icc_subset_Icc_right T.property.2))
-  have hB2 (s : ℝ) (hs : s ∈ Ioc 0 (T : ℝ)) : ContDiff ℝ 2 (B s ∘ torusProj) :=
-    contDiff_torusLift_slice (hBT.of_le (by simp)) (Ioc_subset_Icc_self hs)
-  have hFc (i : Fin 2) : ContinuousOn
-      (backgroundDeturckForceSpatialNorm S B (fun r => u r) i) (Ioc 0 (T : ℝ)) :=
-    continuousOn_iff_continuous_domRestrict.mpr (hMc i)
-  refine ⟨T, u, W, G, JG, A, D, H, X, hX₀, hXpos, hXle, hXmin,
-    hJets, hW, hW₀, hGc, hGi, hJG, hG, hMc, hReg, fun t ht => ?_⟩
-  let tI : Icc (0 : ℝ) T := ⟨t, ht.1.le, ht.2⟩
-  have hSub : Ioc 0 t ⊆ Ioc 0 (T : ℝ) := Ioc_subset_Ioc_right ht.2
-  have hBounds (s : ℝ) (hs : s ∈ Ioc 0 t) :
-      (∀ x, ‖u s x‖ ≤ X tI * s ^ (-(κ / 2))) ∧
-      (∀ i j x, ‖covD S.bracket (B s) i (fun y => u s y j) x‖ ≤ X tI * s ^ (-((1 + κ) / 2))) ∧
-      ∀ l i j x, ‖covD S.bracket (B s) l (covD S.bracket (B s) i (fun y => u s y j)) x‖ ≤
-        X tI * s ^ (-((2 + κ) / 2)) := by
-    let z : Icc (0 : ℝ) T := ⟨s, hs.1.le, hs.2.trans ht.2⟩
-    exact roughBackgroundPerturbation_bounds_of_weightedCovariantJets S hs.1 (B s) (u s)
-      (A z) (D z) (H z) (fun x => (hJets z hs.1 x).1)
-      (fun x => (hJets z hs.1 x).2.1) (fun x => (hJets z hs.1 x).2.2)
-      (hXle tI s ⟨hs.1.le, hs.2⟩)
-  exact hTime (T := t) (hXpos tI)
-    (fun s hs => hB2 s (hSub hs)) (fun s hs => (hReg s (hSub hs)).2.1)
-    (fun j => (hFc j).mono hSub)
-    (fun s hs => (hBounds s hs).1) (fun s hs => (hBounds s hs).2.1)
-    (fun s hs => (hBounds s hs).2.2) t ⟨ht.1, le_rfl⟩
+  obtain ⟨T, U, f, J, _W, hU₀, hU, hMild, _⟩ :=
+    exists_backgroundDeturck_roughMild S hκ hκ' hT₀ hT₁ hB hu₀
+  obtain ⟨u, W, G, JG, A, D, H, X, _, h⟩ :=
+    hMain hT₀ hT₁ hB hq hu₀ hv T U f J hU₀ hU hMild
+  exact ⟨T, u, W, G, JG, A, D, H, X, h⟩
 
 /-- The actual rough remainder force bounds use the running jet norm on each shorter time interval. -/
 theorem exists_backgroundDeturck_roughRemainder_withRunningForceTimeBounds
