@@ -64,6 +64,25 @@ This reading also applies to the §8 products with a derivative on an unknown (L
   §8 Assumption B finding. Sky approved holding them while these three
   unaffected statements land.
 
+### R-035 Section 8 enhanced-data conventions
+
+On 2026-11-23, Sky Cao wrote, “I approve,” in response to the three
+conventions proposed by [Bjoern Bringmann on #105](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7106899691).
+The approval is recorded through Sky's session and branch under
+`CONTRIBUTING.md` §1.1.
+
+- In the enhanced-data size at L9327–9340, measure a group of terms by the
+  sum of the individual norms. Apply the power in the displayed formula to
+  that sum for each grouped term.
+- Equip `Y ⊗ Y` with the inner-product norm induced by `Y`, equivalently the
+  Hilbert–Schmidt norm under the inner-product identification.
+- For the seminorm at L10078–10082, take the basis of `G`-equivariant linear
+  maps `Y ⊗ Y → Y` as an explicit argument. The statements hold for every
+  such basis, and the estimates may depend on it.
+
+These conventions guide the #105 and #106 drafts. Each exact source-facing
+declaration is reviewed and approved separately.
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |
