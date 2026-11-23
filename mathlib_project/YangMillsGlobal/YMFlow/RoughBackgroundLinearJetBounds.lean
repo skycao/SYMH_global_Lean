@@ -119,6 +119,85 @@ theorem weighted_linear_jets_le_of_covariantHeatJetOrderTwoNormOf_le
     simp only [ENNReal.ofReal_sum_of_nonneg (fun _ _ => norm_nonneg _), ofReal_norm]
     exact h₂
 
+private theorem norm_covDOneForm_le_norm_covariantGradientOneForm_for_jet
+    (S : YMHSetting n 𝔤 V) (B u : Torus2 → OneFormVal 𝔤) (x : Torus2) (i : Fin 2) :
+    ‖covDOneForm S.bracket B i u x‖ ≤ ‖covariantGradientOneForm S.bracket B u x‖ := by
+  let D := covariantGradientOneForm S.bracket B u x
+  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
+  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2]
+  refine Finset.sum_le_sum fun j _ => ?_
+  change ‖D j i‖ ^ 2 ≤ ‖D j‖ ^ 2
+  exact pow_le_pow_left₀ (norm_nonneg _) (PiLp.norm_apply_le (D j) i) 2
+
+private theorem norm_covDOneForm_covDOneForm_le_norm_covariantHessianOneForm
+    (S : YMHSetting n 𝔤 V) (B u : Torus2 → OneFormVal 𝔤) (x : Torus2) (i j : Fin 2) :
+    ‖covDOneForm S.bracket B i (covDOneForm S.bracket B j u) x‖ ≤
+      ‖covariantHessianOneForm S.bracket B u x‖ := by
+  let H := covariantHessianOneForm S.bracket B u x
+  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
+  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2]
+  refine Finset.sum_le_sum fun k _ => ?_
+  change ‖H k j i‖ ^ 2 ≤ ‖H k‖ ^ 2
+  exact pow_le_pow_left₀ (norm_nonneg _)
+    ((PiLp.norm_apply_le (H k j) i).trans (PiLp.norm_apply_le (H k) j)) 2
+
+private theorem weighted_enorm_iSup_le {E : Type*} [NormedAddCommGroup E]
+    {t e R : ℝ} (ht : 0 < t) {f : Torus2 → E} (h : ∀ x, t ^ e * ‖f x‖ ≤ R) :
+    ENNReal.ofReal (min (t ^ e) 1) * (⨆ x, ‖f x‖ₑ) ≤ ENNReal.ofReal R := by
+  rw [ENNReal.mul_iSup]
+  refine iSup_le fun x => ?_
+  rw [← ofReal_norm, ← ENNReal.ofReal_mul (le_min (Real.rpow_nonneg ht.le _) zero_le_one)]
+  exact ENNReal.ofReal_le_ofReal
+    ((mul_le_mul_of_nonneg_right (min_le_left _ _) (norm_nonneg _)).trans (h x))
+
+/-- The packed bounds control the sum-over-directions Hölder quantity.
+The order-two sum has four ordered pairs on the two-torus. -/
+theorem covariantHeatJetOrderTwoNormOf_le_of_weighted_jets
+    (S : YMHSetting n 𝔤 V) {κ T R : ℝ} (hR : 0 ≤ R)
+    {B v : ℝ → Torus2 → OneFormVal 𝔤}
+    (hJets : ∀ t ∈ Ioc 0 T, ∀ x,
+      t ^ (κ / 2) * ‖v t x‖ ≤ R ∧
+      t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B t) (v t) x‖ ≤ R ∧
+      t ^ (1 + κ / 2) * ‖covariantHessianOneForm S.bracket (B t) (v t) x‖ ≤ R) :
+    covariantHeatJetOrderTwoNormOf S (-κ) T B v ≤ ENNReal.ofReal (4 * R) := by
+  have h₁ : ENNReal.ofReal R ≤ ENNReal.ofReal (4 * R) :=
+    ENNReal.ofReal_le_ofReal (by linarith)
+  have h₂ : ENNReal.ofReal (R + R) ≤ ENNReal.ofReal (4 * R) :=
+    ENNReal.ofReal_le_ofReal (by linarith)
+  have hSum : ENNReal.ofReal R + ENNReal.ofReal R = ENNReal.ofReal (R + R) :=
+    (ENNReal.ofReal_add hR hR).symm
+  have hSum₂ : ENNReal.ofReal (R + R) + ENNReal.ofReal (R + R) =
+      ENNReal.ofReal (4 * R) := by
+    rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+    congr 1
+    ring
+  unfold covariantHeatJetOrderTwoNormOf covHolderNormOf
+  refine max_le (max_le ?_ ?_) ?_
+  · refine iSup₂_le fun t ht => ?_
+    rw [neg_neg]
+    exact (weighted_enorm_iSup_le ht.1 (fun x => (hJets t ht x).1)).trans h₁
+  · refine iSup₂_le fun t ht => ?_
+    rw [neg_neg, add_comm κ, Fin.sum_univ_two, mul_add]
+    have hd (i : Fin 2) : ENNReal.ofReal (min (t ^ ((1 + κ) / 2)) 1) *
+        (⨆ x, ‖covDOneForm S.bracket (B t) i (v t) x‖ₑ) ≤ ENNReal.ofReal R :=
+      weighted_enorm_iSup_le ht.1 fun x =>
+        (mul_le_mul_of_nonneg_left
+          (norm_covDOneForm_le_norm_covariantGradientOneForm_for_jet S (B t) (v t) x i)
+          (Real.rpow_nonneg ht.1.le _)).trans (hJets t ht x).2.1
+    exact (add_le_add (hd 0) (hd 1)).trans (hSum.trans_le h₂)
+  · refine iSup₂_le fun t ht => ?_
+    rw [neg_neg, show (κ + 2) / 2 = 1 + κ / 2 by ring]
+    simp only [Fin.sum_univ_two, mul_add]
+    have hd (i j : Fin 2) : ENNReal.ofReal (min (t ^ (1 + κ / 2)) 1) *
+        (⨆ x, ‖covDOneForm S.bracket (B t) i
+          (covDOneForm S.bracket (B t) j (v t)) x‖ₑ) ≤ ENNReal.ofReal R :=
+      weighted_enorm_iSup_le ht.1 fun x =>
+        (mul_le_mul_of_nonneg_left
+          (norm_covDOneForm_covDOneForm_le_norm_covariantHessianOneForm S (B t) (v t) x i j)
+          (Real.rpow_nonneg ht.1.le _)).trans (hJets t ht x).2.2
+    exact (add_le_add (add_le_add (hd 0 0) (hd 0 1))
+      (add_le_add (hd 1 0) (hd 1 1))).trans ((congrArg₂ (· + ·) hSum hSum).trans_le hSum₂.le)
+
 end YangMillsGlobal
 
 end

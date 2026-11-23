@@ -647,6 +647,77 @@ theorem abs_integral_curvature_energy_error_le_of_weighted_jets (S : YMHSetting 
       gcongr
     _ = _ := by ring
 
+/-- The squared-energy error of a gauged perturbation has a uniform
+coefficient depending only on the setting and the first-exit constant. -/
+theorem exists_constant_abs_integral_curvature_energy_error_gauge_le
+    (S : YMHSetting n 𝔤 V) {κ Cstar : ℝ} (hκ : κ < 1) (hCstar : 0 ≤ Cstar) :
+    ∃ Cenergy : ℝ, 0 ≤ Cenergy ∧
+    ∀ {T t C₀ K : ℝ}, t ∈ Ioc 0 T → 0 ≤ C₀ → 0 ≤ K →
+    ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T) B →
+    ∀ {u v : Torus2 → OneFormVal 𝔤}, ContDiff ℝ 1 (u ∘ torusProj) →
+      ContDiff ℝ 1 (v ∘ torusProj) →
+    ∀ {g : Torus2 → S.G}, IsSmoothGauge S g →
+    (Cstar + 1) * (gronwallPertLoss S C₀ T B 2).toReal * T ^ ((1 - κ) / 2) * K ≤ 1 / 10000 →
+    (∀ x, t ^ (κ / 2) * ‖v x‖ ≤ K) →
+    (∀ x, t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B t) v x‖ ≤ K) →
+    (∀ x, t ^ (κ / 2) * ‖(u - v) x‖ ≤
+      12 * (Cstar * (gronwallPertLoss S C₀ T B 2).toReal) * t ^ ((1 - κ) / 2) * K ^ 2) →
+    (∀ x, t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B t) (u - v) x‖ ≤
+      12 * (Cstar * (gronwallPertLoss S C₀ T B 2).toReal) * t ^ ((1 - κ) / 2) * K ^ 2) →
+    let F (x : Torus2) := curvature S (B t) x 0 1
+    let L := covariantCurl S (B t) v
+    let Q (x : Torus2) := S.bracket (v x 0) (v x 1)
+    let U (s : ℝ) := covariantGradient S.bracket (B s) (fun y => curvature S (B s) y 0 1)
+    |(∫ x, ‖curvature S (S.matrixGaugeActionConn g (B t + u)) x 0 1‖ ^ 2) - (∫ x, ‖F x‖ ^ 2) -
+        (∫ x, ‖L x‖ ^ 2) - 2 * (∫ x, inner ℝ (F x) (L x + Q x))| ≤
+      Cenergy * (gronwallPertLoss S C₀ T B 3).toReal *
+        (K ^ 2 * t ^ (-κ) * Real.sqrt (∫ s in 0..t, ∫ x, ‖U s x‖ ^ 2) +
+          K ^ 3 * t ^ (-(1 + 3 * κ) / 2) +
+          K ^ 3 * t ^ ((1 - 3 * κ) / 2) * Real.sqrt (∫ x, ‖F x‖ ^ 2)) := by
+  let C := ‖S.bracket.toContinuousBilinearMap‖
+  let V := (volume (univ : Set Torus2)).toReal
+  let c₁ := ((4 * C + C ^ 2) + (2 * (2 + C) * (2 + 3 * C) + (2 + 3 * C) ^ 2) *
+    (12 * Cstar)) * V
+  let c₂ := 72 * C * Cstar * Real.sqrt V
+  let c₃ := 24 * Cstar * (1 + 2 * C) * Real.sqrt V
+  let Cenergy := c₁ + c₂ + c₃
+  have hC : 0 ≤ C := norm_nonneg _
+  have hVolume : 0 ≤ V := ENNReal.toReal_nonneg
+  have hc₁ : 0 ≤ c₁ := by positivity
+  have hc₂ : 0 ≤ c₂ := by positivity
+  have hc₃ : 0 ≤ c₃ := by positivity
+  refine ⟨Cenergy, by positivity, ?_⟩
+  intro T t C₀ K ht hC₀ hK B hB u v hUs hVs g hGs hSmall hV hDV hR hDR F L Q U
+  have hBs : ContDiff ℝ 1 (B t ∘ torusProj) :=
+    (contDiff_torusLift_slice hB.1 (Ioc_subset_Icc_self ht)).of_le (by simp)
+  have hNorm (x : Torus2) :
+      ‖curvature S (S.matrixGaugeActionConn g (B t + u)) x 0 1‖ =
+        ‖curvature S (B t + u) x 0 1‖ := by
+    simpa only [twoFormNorm_curvature_eq_norm] using
+      S.twoFormNorm_curvature_matrixGaugeActionConn g hGs (A := B t + u)
+        ((hBs.add hUs).differentiable (by simp)) x
+  simp only [hNorm]
+  have h := abs_integral_curvature_energy_error_le_of_weighted_jets S ht
+    hκ hC₀ hCstar hK hB hUs hVs hSmall hV hDV hR hDR
+  refine h.trans ?_
+  let m := (gronwallPertLoss S C₀ T B 3).toReal
+  let E₁ := K ^ 3 * t ^ (-(1 + 3 * κ) / 2)
+  let E₂ := K ^ 3 * t ^ ((1 - 3 * κ) / 2) * Real.sqrt (∫ x, ‖F x‖ ^ 2)
+  let E₃ := K ^ 2 * t ^ (-κ) * Real.sqrt (∫ s in 0..t, ∫ x, ‖U s x‖ ^ 2)
+  have ht₀ : 0 < t := ht.1
+  have hE₁ : 0 ≤ E₁ := by positivity
+  have hE₂ : 0 ≤ E₂ := by positivity
+  have hE₃ : 0 ≤ E₃ := by positivity
+  have hm : 0 ≤ m := ENNReal.toReal_nonneg
+  change m * (c₁ * E₁ + c₂ * E₂ + c₃ * E₃) ≤ Cenergy * m * (E₃ + E₁ + E₂)
+  calc
+    _ ≤ m * (Cenergy * E₁ + Cenergy * E₂ + Cenergy * E₃) := by
+      have hc₁' : c₁ ≤ Cenergy := by dsimp only [Cenergy]; linarith
+      have hc₂' : c₂ ≤ Cenergy := by dsimp only [Cenergy]; linarith
+      have hc₃' : c₃ ≤ Cenergy := by dsimp only [Cenergy]; linarith
+      gcongr
+    _ = _ := by ring
+
 /-- The prescribed Yang–Mills flow satisfies the squared-curvature energy
 comparison after the same terminal gauge used for its initial trace. -/
 theorem YMHSetting.exists_rough_yangMills_with_curvature_energy_on_prescribed_horizon
@@ -693,61 +764,24 @@ theorem YMHSetting.exists_rough_yangMills_with_curvature_energy_on_prescribed_ho
               K ^ 3 * t ^ ((1 - 3 * κ) / 2) * Real.sqrt (∫ x, ‖F x‖ ^ 2)) := by
   obtain ⟨Cstar, hCstar, hSolve⟩ :=
     S.exists_rough_yangMills_with_curvature_bounds_on_prescribed_horizon hκ hκ'
-  let C := ‖S.bracket.toContinuousBilinearMap‖
-  let V := (volume (univ : Set Torus2)).toReal
-  let c₁ := ((4 * C + C ^ 2) + (2 * (2 + C) * (2 + 3 * C) + (2 + 3 * C) ^ 2) *
-    (12 * Cstar)) * V
-  let c₂ := 72 * C * Cstar * Real.sqrt V
-  let c₃ := 24 * Cstar * (1 + 2 * C) * Real.sqrt V
-  let Cenergy := c₁ + c₂ + c₃
-  have hC : 0 ≤ C := norm_nonneg _
-  have hV : 0 ≤ V := ENNReal.toReal_nonneg
-  have hc₁ : 0 ≤ c₁ := by positivity
-  have hc₂ : 0 ≤ c₂ := by positivity
-  have hc₃ : 0 ≤ c₃ := by positivity
-  refine ⟨Cstar, Cenergy, hCstar, by positivity, ?_⟩
+  have hκ₁ : κ < 1 := hκ'.trans (by norm_num)
+  obtain ⟨Cenergy, hCe, hEnergy⟩ :=
+    exists_constant_abs_integral_curvature_energy_error_gauge_le S hκ₁ hCstar
+  refine ⟨Cstar, Cenergy, hCstar, hCe, ?_⟩
   intro T hT hT₁ B hB q hq u₀ hu₀ v hv C₀ K hC₀ hK hv₀ hv₁ hv₂ hSmall
   obtain ⟨u, W, G, g, B₀, Z, hu, hW, hW₀, hG, hInt, hForce, hMild, hRem, hg, hEnd, hODE,
     hHolder, hCont, hYM, hDeriv, hB₀, hZ, hGauge, hRep, hCurv⟩ :=
     hSolve hT hT₁ hB hq hu₀ hv hC₀ hK hv₀ hv₁ hv₂ hSmall
   refine ⟨u, g, B₀, Z, hu, hg, hEnd, hHolder, hCont, hYM, hB₀, hZ, hGauge, hRep, ?_⟩
-  intro t ht F L Q U
+  intro t ht
   have hUs : ContDiff ℝ 1 (u t ∘ torusProj) := ((hMild t ht).2.1).of_le (by simp)
   have hVs : ContDiff ℝ 1 (v t ∘ torusProj) :=
     (contDiff_torusLift_slice hv.1.1 ht).of_le (by simp)
-  have hBs : ContDiff ℝ 1 (B t ∘ torusProj) :=
-    (contDiff_torusLift_slice hB.1 (Ioc_subset_Icc_self ht)).of_le (by simp)
   have hGs : IsSmoothGauge S (g t) :=
     contDiff_torus_slice (f := fun s => gaugeMatrix S (g s)) hg ht
-  have hNorm (x : Torus2) :
-      ‖curvature S (S.matrixGaugeActionConn (g t) (B t + ⇑(u t))) x 0 1‖ =
-        ‖curvature S (B t + ⇑(u t)) x 0 1‖ := by
-    simpa only [twoFormNorm_curvature_eq_norm] using
-      S.twoFormNorm_curvature_matrixGaugeActionConn (g t) hGs (A := B t + ⇑(u t))
-        ((hBs.add hUs).differentiable (by simp)) x
-  simp only [hNorm]
-  have h := abs_integral_curvature_energy_error_le_of_weighted_jets S ht
-    (hκ'.trans (by norm_num)) ((by positivity : 0 ≤ 108 * C).trans hC₀) hCstar hK.le
-    hB hUs hVs hSmall (hv₀ t ht) (hv₁ t ht)
-    (fun x => (hRem t ht x).1) (fun x => (hRem t ht x).2.1)
-  refine h.trans ?_
-  let m := (gronwallPertLoss S C₀ T B 3).toReal
-  let E₁ := K ^ 3 * t ^ (-(1 + 3 * κ) / 2)
-  let E₂ := K ^ 3 * t ^ ((1 - 3 * κ) / 2) * Real.sqrt (∫ x, ‖F x‖ ^ 2)
-  let E₃ := K ^ 2 * t ^ (-κ) * Real.sqrt (∫ s in 0..t, ∫ x, ‖U s x‖ ^ 2)
-  have ht₀ : 0 < t := ht.1
-  have hE₁ : 0 ≤ E₁ := by positivity
-  have hE₂ : 0 ≤ E₂ := by positivity
-  have hE₃ : 0 ≤ E₃ := by positivity
-  have hm : 0 ≤ m := ENNReal.toReal_nonneg
-  change m * (c₁ * E₁ + c₂ * E₂ + c₃ * E₃) ≤ Cenergy * m * (E₃ + E₁ + E₂)
-  calc
-    _ ≤ m * (Cenergy * E₁ + Cenergy * E₂ + Cenergy * E₃) := by
-      have hc₁' : c₁ ≤ Cenergy := by dsimp only [Cenergy]; linarith
-      have hc₂' : c₂ ≤ Cenergy := by dsimp only [Cenergy]; linarith
-      have hc₃' : c₃ ≤ Cenergy := by dsimp only [Cenergy]; linarith
-      gcongr
-    _ = _ := by ring
+  have hC₀' : 0 ≤ C₀ := le_trans (by positivity : 0 ≤ 108 * ‖S.bracket.toContinuousBilinearMap‖) hC₀
+  exact hEnergy ht hC₀' hK.le hB hUs hVs hGs hSmall
+    (hv₀ t ht) (hv₁ t ht) (fun x => (hRem t ht x).1) (fun x => (hRem t ht x).2.1)
 
 end YangMillsGlobal
 

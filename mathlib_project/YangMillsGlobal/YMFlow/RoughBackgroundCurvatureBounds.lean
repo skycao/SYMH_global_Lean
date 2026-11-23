@@ -103,7 +103,9 @@ theorem YMHSetting.norm_covariantGradient_curvature_matrixGaugeActionConn
     ‖covD S.bracket A i (fun y => curvature S A y 0 1) x‖ ^ 2
   rw [h, S.norm_matrixAdjointOperator_apply]
 
-private theorem two_mul_roughSize_rpow_le_one
+/-- The prescribed-horizon smallness assumption also bounds the doubled
+linear size used in the curvature comparison. -/
+theorem two_mul_roughSize_rpow_le_one
     (S : YMHSetting n 𝔤 V) {T Cstar C₀ κ K : ℝ} (hκ : κ < 1) (hCstar : 0 ≤ Cstar)
     (hC₀ : 0 ≤ C₀) (hK : 0 ≤ K) (hT : 0 < T)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
@@ -264,6 +266,61 @@ theorem eLpNorm_curvature_bounds_of_pointwise (S : YMHSetting n 𝔤 V)
     simpa only [ENNReal.ofReal_zero, zero_mul, add_zero] using h
   · exact eLpNorm_le_add_const_add_mul hDM hDB hFB hp h₁ h₂ fun x => by
       simpa only [twoFormNorm_curvature_eq_norm] using hGrad x
+
+/-- Compare the spatial norms of the differentiated curvature separately
+in each direction and then sum, preserving the coefficient of the background. -/
+theorem sum_eLpNorm_covariantCurvatureDirections_le_of_weighted_jets (S : YMHSetting n 𝔤 V)
+    {B u : Torus2 → OneFormVal 𝔤} (hB : ContDiff ℝ 2 (B ∘ torusProj))
+    (hu : ContDiff ℝ 2 (u ∘ torusProj)) {g : Torus2 → S.G} (hg : IsSmoothGauge S g)
+    (hM : ContDiff ℝ 2 ((S.matrixGaugeActionConn g (B + u)) ∘ torusProj))
+    {t κ K : ℝ} (ht : 0 < t) (hK : 0 ≤ K) (hSmall : t ^ ((1 - κ) / 2) * K ≤ 1)
+    (h₀ : ∀ x, t ^ (κ / 2) * ‖u x‖ ≤ K)
+    (h₁ : ∀ x i j, t ^ ((1 + κ) / 2) * ‖covD S.bracket B i (fun y => u y j) x‖ ≤ K)
+    (h₂ : ∀ x i j k, t ^ ((2 + κ) / 2) *
+      ‖covD S.bracket B i (covD S.bracket B j (fun y => u y k)) x‖ ≤ K)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    let C := ‖S.bracket.toContinuousBilinearMap‖
+    let M := S.matrixGaugeActionConn g (B + u)
+    let F_B (x : Torus2) := curvature S B x 0 1
+    let F_M (x : Torus2) := curvature S M x 0 1
+    let d₁ := (2 + 4 * C + C ^ 2) * (K * t ^ (-((2 + κ) / 2)))
+    let d₂ := C * (K * t ^ (-(κ / 2)))
+    ∑ i : Fin 2, eLpNorm (covD S.bracket M i F_M) p volume ≤
+      (∑ i : Fin 2, eLpNorm (covD S.bracket B i F_B) p volume) +
+        2 * (ENNReal.ofReal d₁ * eLpNorm (fun _ : Torus2 => (1 : ℝ)) p volume +
+          ENNReal.ofReal d₂ * eLpNorm F_B p volume) := by
+  intro C M F_B F_M d₁ d₂
+  obtain ⟨hFB, hDB⟩ := continuous_curvature_and_gradient S hB
+  obtain ⟨_, hDM⟩ := continuous_curvature_and_gradient S hM
+  have hC : 0 ≤ C := norm_nonneg _
+  have hBs : ContDiff ℝ 2 ((B + u) ∘ torusProj) := hB.add hu
+  let E := ENNReal.ofReal d₁ * eLpNorm (fun _ : Torus2 => (1 : ℝ)) p volume +
+    ENNReal.ofReal d₂ * eLpNorm F_B p volume
+  have hP (i : Fin 2) : eLpNorm (covD S.bracket M i F_M) p volume ≤
+      eLpNorm (covD S.bracket B i F_B) p volume + E := by
+    let P := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i
+    have hm : Continuous (covD S.bracket M i F_M) := P.continuous.comp hDM
+    have hb : Continuous (covD S.bracket B i F_B) := P.continuous.comp hDB
+    have h := eLpNorm_le_add_const_add_mul hm hb hFB hp
+      (a := d₁) (b := d₂) (by positivity) (by positivity) (fun x => by
+        have hw := (weighted_curvature_add_comparison S hB hu ht hK hSmall
+          (h₀ x) (h₁ x) (h₂ x)).2 i
+        have hg' := S.twoFormNorm_covDTwoForm_curvature_matrixGaugeActionConn g hg hBs i x
+        rw [twoFormNorm_covDTwoForm_curvature_eq_norm,
+          twoFormNorm_covDTwoForm_curvature_eq_norm] at hg'
+        rw [twoFormNorm_covDTwoForm_curvature_eq_norm,
+          twoFormNorm_covDTwoForm_curvature_eq_norm, twoFormNorm_curvature_eq_norm] at hw
+        change ‖covD S.bracket M i F_M x‖ = _ at hg'
+        rw [hg']
+        exact hw)
+    simpa only [E, ← add_assoc] using h
+  calc
+    _ ≤ ∑ i : Fin 2, (eLpNorm (covD S.bracket B i F_B) p volume + E) :=
+      Finset.sum_le_sum fun i _ => hP i
+    _ = _ := by
+      change (∑ i : Fin 2, (eLpNorm (covD S.bracket B i F_B) p volume + E)) = _ + 2 * E
+      simp only [Fin.sum_univ_two]
+      ring
 
 local notation "GaugeMatrixDerivWithinAt" =>
   @HasDerivWithinAt ℝ _ (GaugeMatrixSpace _)
