@@ -91,7 +91,7 @@ private theorem memLp_two_cylindricalKernelRowOn_of_bound
     (ae_of_all _ fun z => norm_cylindricalKernelRowOn_le_of_bound hC z)
 
 /-- Continuity in a parameter `x` of closed rows with a fixed window `Ioc 0 b`. -/
-private theorem continuous_fixedWindow_closedRows
+theorem continuous_fixedWindow_closedRows
     {P : Type*} [TopologicalSpace P] [FirstCountableTopology P]
     {b : ℝ} {K : P → ℝ → Torus2 → Y →L[ℝ] Y} {j : Fin (Module.finrank ℝ Y)}
     (F : P → cylindricalIntervalClosure Y)
@@ -194,7 +194,8 @@ noncomputable local instance cutoffEnvelopeOperatorSpace :
     NormedSpace ℝ (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
-private theorem exists_bound_torusHeatKernel_positive_lag {δ b : ℝ} (hδ : 0 < δ) :
+/-- The torus heat kernel is uniformly bounded over any compact positive lag window. -/
+theorem exists_bound_torusHeatKernel_positive_lag {δ b : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ≥0, ∀ τ ∈ Icc δ b, ∀ y, ‖torusHeatKernel τ y‖ ≤ (C : ℝ) := by
   let A : Set (ℝ × (Fin 2 → ℝ)) := Icc δ b ×ˢ Icc 0 (fun _ => 2 * Real.pi)
   have hA : IsCompact A := isCompact_Icc.prod isCompact_Icc
