@@ -6,6 +6,7 @@ import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.YMFlow.AdmissibleTimeScale
 import YangMillsGlobal.YMFlow.RoughBackgroundLateHessianLimit
+import YangMillsGlobal.YMFlow.RoughBackgroundNormalizedForce
 import YangMillsGlobal.YMFlow.RoughBackgroundSmoothMild
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -595,9 +596,9 @@ private theorem reach_horizon_of_uniform_extension {a b δ : ℝ} (hab : a ≤ b
   have hrk : b ≤ a + (k : ℝ) * δ := by linarith [(div_lt_iff₀ hδ).1 hk]
   simpa [r, min_eq_left hrk] using hIter k
 
-/-- Reach the prescribed slab with a jointly smooth positive-time trajectory
-and the weighted rough DeTurck remainder estimates. -/
-theorem runningJet_smooth_firstExit_on_prescribed_horizon (S : YMHSetting n 𝔤 V) {κ : ℝ}
+/-- On the prescribed horizon the same weighted rough trajectory is smooth
+and satisfies the classical background DeTurck equation. -/
+theorem runningJet_classical_firstExit_on_prescribed_horizon (S : YMHSetting n 𝔤 V) {κ : ℝ}
     (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
     ∃ Cstar : ℝ, 0 ≤ Cstar ∧
     ∀ {T₀ : ℝ} (hT₀ : 0 < T₀), T₀ ≤ 1 →
@@ -622,6 +623,8 @@ theorem runningJet_smooth_firstExit_on_prescribed_horizon (S : YMHSetting n 𝔤
       ∃ X : C(Icc (0 : ℝ) T, ℝ),
         ContDiffOn ℝ ∞ (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
           (Ioc 0 T₀ ×ˢ univ) ∧
+        (∀ t ∈ Ioc 0 T₀, ∀ x, HasDerivWithinAt (fun s => B s x + u s x)
+          (backgroundDeturckRhs S (B t) (u t) x) (Ioc 0 T₀) t) ∧
         X ⟨0, le_rfl, T.2.1.le⟩ = 0 ∧ (∀ t, 0 ≤ X t) ∧
         (∀ (t : Icc (0 : ℝ) T) (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
           let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
@@ -721,13 +724,90 @@ theorem runningJet_smooth_firstExit_on_prescribed_horizon (S : YMHSetting n 𝔤
     reach_horizon_of_uniform_extension Tinit.2.2 hδ hStart hStep
   obtain ⟨u, W, G, A, D, H, X, hu, h⟩ :=
     hExit hT₀ hT₁ hB hq hu₀ hv hC₀ hKv hvA hvD hvH hsmall ⟨T₀, hEnd⟩ U f J hU₀ hU hMild
-  have hSmooth := contDiffOn_infty_backgroundRoughMild_positiveSlab S hκ hT₀ hT₁ hb hB.1
-    hu₀ f U J hU (fun s x => (hMild s x).2) (fun s x => by
+  obtain ⟨hSmooth, hTime⟩ := smooth_and_hasDerivWithinAt_backgroundRoughMild_positiveSlab S
+    hκ hT₀ hT₁ hb hB.1 hu₀ f U J hU (fun s x => (hMild s x).2) (fun s x => by
       rw [roughHeatUnweight, IccExtend_of_mem hT₀.le f ⟨s.2.1.le, s.2.2⟩]
       exact (hMild s x).1)
-  refine ⟨u, W, G, A, D, H, X, hSmooth.congr ?_, h⟩
-  intro q _
-  rw [hu]
+  have huPath : u = (fun s => (J (projIcc 0 T₀ hT₀.le s)).1.1) := funext hu
+  rw [← huPath] at hSmooth hTime
+  refine ⟨u, W, G, A, D, H, X, hSmooth, ?_, h⟩
+  intro t ht x
+  have hB₂ : ContDiff ℝ 2 (B t ∘ torusProj) :=
+    (contDiff_torusLift_slice hB.1 ⟨ht.1.le, ht.2⟩).of_le (by simp)
+  have hU₂ : ContDiff ℝ 2 (u t ∘ torusProj) :=
+    (contDiff_torusLift_slice (f := fun s => u s) (m := (⊤ : ℕ∞)) hSmooth ht).of_le (by simp)
+  have hSum := ((hasDerivWithinAt_backgroundYM S hT₀ hB ⟨ht.1.le, ht.2⟩ x).mono
+    Ioc_subset_Icc_self).add (hTime t ht x)
+  rw [flatLap_add_backgroundFlatForcing_eq S (hB₂.of_le (by simp)) hU₂,
+    ← add_assoc, ← backgroundDeturckRhs_eq S hB₂ hU₂] at hSum
+  exact hSum
+
+/-- Reach the prescribed slab with a jointly smooth positive-time trajectory
+and the weighted rough DeTurck remainder estimates. -/
+theorem runningJet_smooth_firstExit_on_prescribed_horizon (S : YMHSetting n 𝔤 V) {κ : ℝ}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ Cstar : ℝ, 0 ≤ Cstar ∧
+    ∀ {T₀ : ℝ} (hT₀ : 0 < T₀), T₀ ≤ 1 →
+    ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T₀) B →
+    ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+      IsCovHeatKernelCurv S S.bracket T₀ B q →
+    ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
+    ∀ {v : ℝ → Torus2 → OneFormVal 𝔤}, IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v →
+    ∀ {C₀ Kv : ℝ}, 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ → 0 < Kv →
+    (∀ t ∈ Ioc 0 T₀, ∀ x, t ^ (κ / 2) * ‖v t x‖ ≤ Kv) →
+    (∀ t ∈ Ioc 0 T₀, ∀ x, t ^ ((1 + κ) / 2) *
+      ‖covariantGradientOneForm S.bracket (B t) (v t) x‖ ≤ Kv) →
+    (∀ t ∈ Ioc 0 T₀, ∀ x, t ^ (1 + κ / 2) *
+      ‖covariantHessianOneForm S.bracket (B t) (v t) x‖ ≤ Kv) →
+    (Cstar + 1) * (gronwallPertLoss S C₀ T₀ B 2).toReal * T₀ ^ ((1 - κ) / 2) * Kv ≤ 1 / 10000 →
+      let T : Ioc (0 : ℝ) T₀ := ⟨T₀, hT₀, le_rfl⟩
+      ∃ u : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ W : ℝ → TestDual (OneFormVal 𝔤), ∃ G : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ A : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal 𝔤)),
+      ∃ D : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal 𝔤))),
+      ∃ H : C(Icc (0 : ℝ) T, C(Torus2, OneFormVal (OneFormVal (OneFormVal 𝔤)))),
+      ∃ X : C(Icc (0 : ℝ) T, ℝ),
+        ContDiffOn ℝ ∞ (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+          (Ioc 0 T₀ ×ˢ univ) ∧
+        X ⟨0, le_rfl, T.2.1.le⟩ = 0 ∧ (∀ t, 0 ≤ X t) ∧
+        (∀ (t : Icc (0 : ℝ) T) (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
+          let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
+          ‖(A z, D z, H z)‖ ≤ X t) ∧
+        (∀ (t : Icc (0 : ℝ) T) {M : ℝ}, 0 ≤ M →
+          (∀ (s : ℝ) (hs : s ∈ Icc 0 (t : ℝ)),
+            let z : Icc (0 : ℝ) T := ⟨s, hs.1, hs.2.trans t.2.2⟩
+            ‖(A z, D z, H z)‖ ≤ M) → X t ≤ M) ∧
+        (∀ (s : Icc (0 : ℝ) T), 0 < (s : ℝ) → ∀ x,
+          A s x = (s : ℝ) ^ (κ / 2) • u s x ∧
+          (∀ i j, D s x i j = (s : ℝ) ^ ((1 + κ) / 2) •
+            covD S.bracket (B s) j (fun y => u s y i) x) ∧
+          ∀ i j k, H s x i j k = (s : ℝ) ^ (1 + κ / 2) •
+            covariantHessianOneForm S.bracket (B s) (u s) x i j k) ∧
+        IsContNegHolderOn (-κ) (Icc 0 (T : ℝ)) W ∧ W 0 = u₀ ∧
+        ContinuousOn G (Ioc 0 (T : ℝ)) ∧ IntervalIntegrable (fun s => ‖G s‖) volume 0 T ∧
+        (∀ s ∈ Ioc (0 : ℝ) (T : ℝ), ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) ∧
+        (∀ t ∈ Ioc 0 (T : ℝ), IsRepresentedBy (W t) (u t) ∧
+          ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
+            u t x - v t x = ∫ s in 0..t, ∫ y, q s y t x (G s y)) ∧
+        (∀ t ∈ Ioc 0 (T : ℝ), ∀ x : Torus2,
+          let R := 12 * (Cstar * (gronwallPertLoss S C₀ (T : ℝ) B 2).toReal) *
+            t ^ ((1 - κ) / 2) * Kv ^ 2
+          t ^ (κ / 2) * ‖u t x - v t x‖ ≤ R ∧
+          t ^ ((1 + κ) / 2) *
+            ‖covariantGradientOneForm S.bracket (B t) (fun y => u t y - v t y) x‖ ≤ R ∧
+          t ^ (κ / 2) * (t *
+            ‖covariantHessianOneForm S.bracket (B t) (fun y => u t y - v t y) x‖) ≤ R) ∧
+        ∀ (t : ℝ) (ht : t ∈ Icc (0 : ℝ) (T : ℝ)), X ⟨t, ht⟩ < 2 * Kv ∧
+          (Cstar * (gronwallPertLoss S C₀ (T : ℝ) B 2).toReal) *
+            (t ^ ((1 - κ) / 2) * X ⟨t, ht⟩ ^ 2 + (t ^ ((1 - κ) / 2)) ^ 2 * X ⟨t, ht⟩ ^ 3) ≤
+              12 * (Cstar * (gronwallPertLoss S C₀ (T : ℝ) B 2).toReal) *
+                t ^ ((1 - κ) / 2) * Kv ^ 2 := by
+  obtain ⟨Cstar, hCs, hClassical⟩ := runningJet_classical_firstExit_on_prescribed_horizon S hκ hκ'
+  refine ⟨Cstar, hCs, ?_⟩
+  intro T₀ hT₀ hT₁ B hB q hq u₀ hu₀ v hv C₀ Kv hC₀ hKv hvA hvD hvH hsmall
+  obtain ⟨u, W, G, A, D, H, X, hSmooth, _, h⟩ :=
+    hClassical hT₀ hT₁ hB hq hu₀ hv hC₀ hKv hvA hvD hvH hsmall
+  exact ⟨u, W, G, A, D, H, X, hSmooth, h⟩
 
 /-- Reach the prescribed slab by uniform restarts of the rough DeTurck trajectory
 and apply the weighted remainder estimate on that slab. -/
