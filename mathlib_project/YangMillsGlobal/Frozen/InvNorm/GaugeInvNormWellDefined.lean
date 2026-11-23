@@ -38,7 +38,7 @@ theorem gaugeInvNorm_wellDefined (S : YMHSetting n 𝔤 V) {κ : ℝ} (hκ : 0 <
         IsGaugeInvNormWitness S κ A₀ Φ₀ g' A' Φ' B' Ψ' →
         gaugeInvNormOf S κ B Ψ = gaugeInvNormOf S κ B' Ψ' :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.gaugeInvNorm_wellDefined S hκ hκ' hA₀ hΦ₀
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

@@ -7,7 +7,7 @@ CONVENTIONS: Pilot roots (§3.5): Lebesgue measure on [0,t]; L^inf = essential s
 STANDING_ASSUMPTIONS: -
 EXTERNAL_POLICY: results cited by the source are KIND external with external:<bib-key>#<result>; standard measure-theoretic/probabilistic theorems the source invokes by name or uses implicitly without citation (e.g. conditional Jensen, tower property, monotonicity/additivity of conditional expectation, hitting times are stopping times) are KIND external with external:standard#<fact> and NOTE 'uncited standard fact', stated in the CONVENTIONS form (R-001) with any departure from the textbook form noted; elementary deterministic real-analysis facts stay inside the consuming node or a step node; unproved uncited bridges specific to the paper (including a lemma of the paper stated without proof) are step/application nodes with SOURCE_GAP
 FROZEN_ANCHORS: lemma:gronwall, prelim:lem-Z-supermartingale-bound, thm:global_soft, thm:global_hard, remark:curl_square_expectation_smoothB#energy, le:curl_square_expectation_smoothB, e:uh_estimate_lem, e:uh_derivative_estimate1, e:uh_derivative_estimate2, le:cross_term_expansion, le:phi_cross_term_estimate, le:decay_mechanism_fluctuations, le:curl_square_fluctuations, le:curl_square_fluctuations#centered-curl
-FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:6e7e8db8fab6854e0a5ba2897fd92a19e2f36dcfa55f5a9ff33f5aa64fb8f5ce
+FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:140a05a23dfa3a06c3f45f5e2209f10b8d4cfc605ea64b743c035729322b4e59
 WRITER: codex-orchestrator/phase3-integration
 GLOBAL_REVIEWER: claude-opus:e1743a1a-7432-490f-9745-9eabc1173031
 GLOBAL_REVIEW_REF: formalization/audits/2026-11-20-topology-global-phase3.md
