@@ -14,10 +14,10 @@ import YangMillsGlobal.Heat.PositiveTimeEvolution
 
 /-! # Flat heat domination of rough-start scalar covariant propagation
 
-For continuous initial data on a background that is smooth only on `(0, T]`, the norm of
-the propagated field is dominated by the flat heat flow of the norm of the data. The proof
-restricts the solution to positive closed slabs, uses the actual Volterra correction to
-reach time zero, and passes to the limit by strong continuity of the flat heat flow. -/
+For integrable initial data on a background that is smooth only on `(0, T]`, the norm of
+the propagated field is dominated by the flat heat flow of the norm of the data. On positive
+slabs, the flat convolution supplies a continuous majorant. The semigroup identity and
+decay of the Volterra correction let the slab approach time zero. -/
 
 public section
 
@@ -68,39 +68,73 @@ private theorem norm_le_flatHeatEvolution_of_slab (S : YMHSetting n 𝔤 V) {κ 
   rw [congrFun (hU s ⟨le_rfl, hst.le⟩) y]
   exact hM y
 
-/-- At a small positive time, the actual Volterra correction plus flat strong continuity
-bound the solution by the data plus an explicit error. -/
-private theorem norm_le_add_initialError {s K a b : ℝ} (hs : 0 < s) (f : C(Torus2, V))
-    {v₀ : TestDual V} (hf : IsRepresentedBy v₀ f) {w : Torus2 → V}
-    (hw : ∀ y, ‖w y - heatFlow s v₀ y‖ ≤ K * (s ^ a + s ^ b)) (y : Torus2) :
-    ‖w y‖ ≤ ‖f y‖ + (K * (s ^ a + s ^ b) + ‖flatHeatEvolution (Real.toNNReal s) f - f‖) := by
-  have hrep := flatHeatEvolution_eq_heatFlow hs f hf y
-  have h₁ : ‖flatHeatEvolution (Real.toNNReal s) f y - f y‖ ≤
-      ‖flatHeatEvolution (Real.toNNReal s) f - f‖ :=
-    (flatHeatEvolution (Real.toNNReal s) f - f).norm_coe_le_norm y
-  calc ‖w y‖ = ‖(w y - heatFlow s v₀ y) +
-        (flatHeatEvolution (Real.toNNReal s) f y - f y) + f y‖ := by
-        rw [hrep]; congr 1; abel
-    _ ≤ ‖w y - heatFlow s v₀ y‖ + ‖flatHeatEvolution (Real.toNNReal s) f y - f y‖ + ‖f y‖ :=
-        norm_add₃_le
-    _ ≤ _ := by linarith [hw y, h₁]
+/-- Flat heat convolution dominates rough-start scalar propagation with integrable data.
+On each positive slab use the convolution at the earlier time as a continuous majorant,
+then let that time decrease to zero in the Volterra correction. -/
+theorem norm_le_torusHeatKernel_convolution_of_isCovHeatPropagation_of_integrable
+    (S : YMHSetting n 𝔤 V) {κ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T) (hB : IsYMFlowOn S (Ioc 0 T) B)
+    (hDF : ∃ C : ℝ, ∀ t ∈ Ioc 0 T, ∀ x : Torus2,
+      t ^ ((2 + κ) / 2) * ‖covDivCurvature S (B t) x‖ ≤ C)
+    {f : Torus2 → V} (hf : Integrable f) {v₀ : TestDual V} (hrep : IsRepresentedBy v₀ f)
+    {v : ℝ → Torus2 → V}
+    (hv : IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B v₀ v)
+    {t : ℝ} (ht : t ∈ Ioc 0 T) (x : Torus2) :
+    ‖v t x‖ ≤ ∫ y, torusHeatKernel t (x - y) • ‖f y‖ := by
+  have hv' : IsPropagationFrom
+      (fun r => covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B r)) κ T v₀ v := hv
+  have hv₀ : v₀ ∈ negHolderSpace (-κ) := by
+    obtain ⟨w, hw, hw₀, -⟩ := hv'.2.1
+    rw [← hw₀]
+    exact hw.1 0 ⟨le_rfl, hT.le⟩
+  obtain ⟨-, ⟨K, -, τ, hτ, -, hEst⟩, -⟩ :=
+    exists_isCovHeatPropagation_with_estimate_of_roughEvolution S hκ hκ' hT hB hDF hv₀
+  let ε (s : ℝ) := K * (s ^ (1 - 3 * κ / 2) + s ^ (1 / 2 - κ))
+  let M : ℝ := ∫ y, torusHeatKernel t (x - y) • ‖f y‖
+  have hbound : ∀ s ∈ Ioo 0 (min τ t), ‖v t x‖ ≤ M + ε s := by
+    intro s hs
+    have hsτ : s ≤ τ := (hs.2.trans_le (min_le_left _ _)).le
+    have hst : s < t := hs.2.trans_le (min_le_right _ _)
+    let N : C(Torus2, ℝ) :=
+      ⟨fun y => ∫ z, torusHeatKernel s (y - z) • ‖f z‖,
+        continuous_torusHeatKernel_convolution hs.1 hf.norm⟩
+    have hFree (y : Torus2) : ‖heatFlow s v₀ y‖ ≤ N y := by
+      rw [← torusHeatKernel_convolution_eq_heatFlow hs.1 hf hrep y]
+      refine (norm_integral_le_integral_norm _).trans_eq ?_
+      apply integral_congr_ae
+      exact ae_of_all _ fun z => by
+        change ‖torusHeatKernel s (y - z) • f z‖ = torusHeatKernel s (y - z) • ‖f z‖
+        rw [norm_smul, Real.norm_of_nonneg (torusHeatKernel_pos hs.1 (y - z)).le, smul_eq_mul]
+    have hN (y : Torus2) : ‖v s y‖ ≤ (N + ContinuousMap.const Torus2 (ε s)) y := by
+      calc
+        ‖v s y‖ ≤ ‖v s y - heatFlow s v₀ y‖ + ‖heatFlow s v₀ y‖ := by
+          simpa only [sub_add_cancel] using norm_add_le (v s y - heatFlow s v₀ y) (heatFlow s v₀ y)
+        _ ≤ ε s + N y := add_le_add (hEst v hv s ⟨hs.1, hsτ⟩ y) (hFree y)
+        _ = _ := by rw [ContinuousMap.add_apply, ContinuousMap.const_apply, add_comm]
+    have h := norm_le_flatHeatEvolution_of_slab S hB hv hs.1 hst ht.2 hN x
+    have hlag : (Real.toNNReal (t - s) : ℝ) = t - s :=
+      Real.coe_toNNReal _ (sub_nonneg.mpr hst.le)
+    have hCompose : flatHeatEvolution (Real.toNNReal (t - s)) N x = M := by
+      rw [flatHeatEvolution_apply_pos_kernel_sub (by rw [hlag]; exact sub_pos.mpr hst), hlag]
+      change (∫ y, torusHeatKernel (t - s) (x - y) •
+          ∫ z, torusHeatKernel s (y - z) • ‖f z‖) = _
+      rw [← torusHeatKernel_convolution_add (sub_pos.mpr hst) hs.1 hf.norm, sub_add_cancel]
+    simpa only [map_add, flatHeatEvolution_const, ContinuousMap.add_apply,
+      ContinuousMap.const_apply, hCompose] using h
+  have hpow (a : ℝ) (ha : 0 < a) : Tendsto (fun s : ℝ => s ^ a) (𝓝 0) (𝓝 0) := by
+    simpa only [Real.zero_rpow ha.ne'] using
+      (Real.continuousAt_rpow_const 0 a (Or.inr ha.le)).tendsto
+  have ha : 0 < 1 - 3 * κ / 2 := by linarith
+  have hb : 0 < 1 / 2 - κ := by linarith
+  have hε : Tendsto ε (𝓝 0) (𝓝 0) := by
+    simpa only [add_zero, mul_zero] using ((hpow _ ha).add (hpow _ hb)).const_mul K
+  have hlim : Tendsto (fun s => M + ε s) (𝓝[>] 0) (𝓝 (M + 0)) :=
+    (tendsto_const_nhds.add hε).mono_left nhdsWithin_le_nhds
+  have hev : ∀ᶠ s in 𝓝[>] (0 : ℝ), ‖v t x‖ ≤ M + ε s :=
+    Filter.eventually_of_mem (Ioo_mem_nhdsGT (lt_min hτ ht.1)) hbound
+  simpa only [add_zero] using ge_of_tendsto hlim hev
 
-private theorem tendsto_initialError {K a b : ℝ} (ha : 0 < a) (hb : 0 < b) (f : C(Torus2, V)) :
-    Tendsto (fun s : ℝ => K * (s ^ a + s ^ b) + ‖flatHeatEvolution (Real.toNNReal s) f - f‖)
-      (𝓝 0) (𝓝 0) := by
-  have hpow (c : ℝ) (hc : 0 < c) : Tendsto (fun s : ℝ => s ^ c) (𝓝 0) (𝓝 0) := by
-    simpa only [Real.zero_rpow hc.ne'] using
-      (Real.continuousAt_rpow_const 0 c (Or.inr hc.le)).tendsto
-  have hheat : Tendsto (fun s : ℝ => flatHeatEvolution (Real.toNNReal s) f) (𝓝 0) (𝓝 f) := by
-    have h := (continuousAt_flatHeatEvolution_zero f).tendsto.comp
-      (continuous_real_toNNReal.tendsto' 0 0 Real.toNNReal_zero)
-    simpa only [Function.comp_def, flatHeatEvolution_zero, ContinuousLinearMap.id_apply] using h
-  have hnorm := tendsto_iff_norm_sub_tendsto_zero.mp hheat
-  simpa only [add_zero, mul_zero] using
-    ((((hpow a ha).add (hpow b hb)).const_mul K).add hnorm)
-
-/-- Flat heat domination of rough-start scalar covariant propagation with continuous data.
-The proof recovers the uniform initial trace from the positive-time Volterra estimate. -/
+/-- Flat heat domination of rough-start scalar covariant propagation with continuous data. -/
 theorem norm_le_flatHeatEvolution_of_isCovHeatPropagation_of_continuous
     (S : YMHSetting n 𝔤 V) {κ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T) (hB : IsYMFlowOn S (Ioc 0 T) B)
@@ -112,44 +146,12 @@ theorem norm_le_flatHeatEvolution_of_isCovHeatPropagation_of_continuous
     {t : ℝ} (ht : t ∈ Ioc 0 T) (x : Torus2) :
     ‖v t x‖ ≤ flatHeatEvolution (Real.toNNReal t)
       ((⟨fun w : V => ‖w‖, continuous_norm⟩ : C(V, ℝ)).comp f) x := by
-  let N : C(Torus2, ℝ) := (⟨fun w : V => ‖w‖, continuous_norm⟩ : C(V, ℝ)).comp f
-  have hv' : IsPropagationFrom
-      (fun r => covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B r)) κ T v₀ v := hv
-  -- trace membership from the solution's own C⁰_t 𝒞^{-κ} trace at `0 ∈ Icc 0 T`
-  have hv₀ : v₀ ∈ negHolderSpace (-κ) := by
-    obtain ⟨w, hw, hw₀, -⟩ := hv'.2.1
-    rw [← hw₀]
-    exact hw.1 0 ⟨le_rfl, hT.le⟩
-  obtain ⟨-, ⟨K, -, τ, hτ, -, hEst⟩, -⟩ :=
-    exists_isCovHeatPropagation_with_estimate_of_roughEvolution S hκ hκ' hT hB hDF hv₀
-  have ha : 0 < 1 - 3 * κ / 2 := by linarith
-  have hb : 0 < 1 / 2 - κ := by linarith
-  let ε (s : ℝ) := K * (s ^ (1 - 3 * κ / 2) + s ^ (1 / 2 - κ)) +
-    ‖flatHeatEvolution (Real.toNNReal s) f - f‖
-  have hbound : ∀ s ∈ Ioo 0 (min τ t),
-      ‖v t x‖ ≤ flatHeatEvolution (Real.toNNReal (t - s)) N x + ε s := by
-    intro s hs
-    have hsτ : s ≤ τ := (hs.2.trans_le (min_le_left _ _)).le
-    have hst : s < t := hs.2.trans_le (min_le_right _ _)
-    have hM (y : Torus2) : ‖v s y‖ ≤ (N + ContinuousMap.const Torus2 (ε s)) y := by
-      rw [ContinuousMap.add_apply, ContinuousMap.const_apply]
-      exact norm_le_add_initialError hs.1 f hf (hEst v hv s ⟨hs.1, hsτ⟩) y
-    have h := norm_le_flatHeatEvolution_of_slab S hB hv hs.1 hst ht.2 hM x
-    simpa only [map_add, flatHeatEvolution_const, ContinuousMap.add_apply,
-      ContinuousMap.const_apply] using h
-  have hmain : Tendsto (fun s : ℝ => flatHeatEvolution (Real.toNNReal (t - s)) N x) (𝓝 0)
-      (𝓝 (flatHeatEvolution (Real.toNNReal t) N x)) := by
-    have hc : Continuous (fun s : ℝ => flatHeatEvolution (Real.toNNReal (t - s)) N x) :=
-      (ContinuousMap.evalCLM ℝ x).continuous.comp ((continuous_flatHeatEvolution N).comp
-        (continuous_real_toNNReal.comp (continuous_const.sub continuous_id)))
-    simpa only [sub_zero] using hc.tendsto 0
-  have hlim : Tendsto (fun s => flatHeatEvolution (Real.toNNReal (t - s)) N x + ε s)
-      (𝓝[>] 0) (𝓝 (flatHeatEvolution (Real.toNNReal t) N x + 0)) :=
-    (hmain.add (tendsto_initialError ha hb f)).mono_left nhdsWithin_le_nhds
-  have hev : ∀ᶠ s in 𝓝[>] (0 : ℝ),
-      ‖v t x‖ ≤ flatHeatEvolution (Real.toNNReal (t - s)) N x + ε s :=
-    Filter.eventually_of_mem (Ioo_mem_nhdsGT (lt_min hτ ht.1)) hbound
-  simpa only [add_zero] using ge_of_tendsto hlim hev
+  have ht' : (Real.toNNReal t : ℝ) = t := Real.coe_toNNReal _ ht.1.le
+  have hfInt : Integrable (f : Torus2 → V) :=
+    f.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  rw [flatHeatEvolution_apply_pos_kernel_sub (by rw [ht']; exact ht.1), ht']
+  exact norm_le_torusHeatKernel_convolution_of_isCovHeatPropagation_of_integrable
+    S hκ hκ' hT hB hDF hfInt hf hv ht x
 
 end Domination
 
