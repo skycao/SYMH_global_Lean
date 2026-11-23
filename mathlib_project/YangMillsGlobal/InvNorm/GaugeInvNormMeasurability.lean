@@ -3,11 +3,17 @@ module
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormOf
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNorm
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormWellDefined
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Semicontinuity.Basic
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.YMFlow.FlowCalculus
+import YangMillsGlobal.YMFlow.Gauge.ChartSmoothBootstrap
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 
 /-!
 # Measurability of the gauge-invariant norm quantity (internal, #104)
@@ -162,22 +168,50 @@ theorem exists_countable_dense_invNormProfile_eq :
 
 /-! ## Measurability and witnesses -/
 
-theorem measurable_invNormProfileOn {Ω : Type*} [MeasurableSpace Ω]
+private theorem measurable_invNormProfileOn_Ioc {Ω : Type*} [MeasurableSpace Ω]
     {Ds : Set (Ioc (0 : ℝ) 1)} {Dx : Set Torus2} (hDs : Ds.Countable) (hDx : Dx.Countable)
     (κ : ℝ) {f : Ω → ℝ → Torus2 → ℝ} {g : Ω → Fin 2 → ℝ → Torus2 → ℝ}
     {h : Ω → ℝ → Torus2 → ℝ}
-    (hf : ∀ s x, Measurable fun ω => f ω s x) (hg : ∀ i s x, Measurable fun ω => g ω i s x)
-    (hh : ∀ s x, Measurable fun ω => h ω s x) :
+    (hf : ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, Measurable fun ω => f ω s x)
+    (hg : ∀ i, ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, Measurable fun ω => g ω i s x)
+    (hh : ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, Measurable fun ω => h ω s x) :
     Measurable fun ω => invNormProfileOn Ds Dx κ (f ω) (g ω) (h ω) := by
   have : Countable Ds := hDs.to_subtype
   have : Countable Dx := hDx.to_subtype
   unfold invNormProfileOn
   refine Measurable.iSup fun s => ?_
   refine Measurable.const_mul (Measurable.add (Measurable.add ?_ ?_) ?_) _
-  · exact (Measurable.iSup fun x : Dx => (hf s.1.1 x.1).ennreal_ofReal).const_mul _
+  · exact (Measurable.iSup fun x : Dx => (hf s.1.1 s.1.2 x.1).ennreal_ofReal).const_mul _
   · exact (Finset.measurable_sum Finset.univ fun i _ =>
-      Measurable.iSup fun x : Dx => (hg i s.1.1 x.1).ennreal_ofReal).const_mul _
-  · exact Measurable.iSup fun x : Dx => (hh s.1.1 x.1).ennreal_ofReal
+      Measurable.iSup fun x : Dx => (hg i s.1.1 s.1.2 x.1).ennreal_ofReal).const_mul _
+  · exact Measurable.iSup fun x : Dx => (hh s.1.1 s.1.2 x.1).ennreal_ofReal
+
+theorem measurable_invNormProfileOn {Ω : Type*} [MeasurableSpace Ω]
+    {Ds : Set (Ioc (0 : ℝ) 1)} {Dx : Set Torus2} (hDs : Ds.Countable) (hDx : Dx.Countable)
+    (κ : ℝ) {f : Ω → ℝ → Torus2 → ℝ} {g : Ω → Fin 2 → ℝ → Torus2 → ℝ}
+    {h : Ω → ℝ → Torus2 → ℝ}
+    (hf : ∀ s x, Measurable fun ω => f ω s x) (hg : ∀ i s x, Measurable fun ω => g ω i s x)
+    (hh : ∀ s x, Measurable fun ω => h ω s x) :
+    Measurable fun ω => invNormProfileOn Ds Dx κ (f ω) (g ω) (h ω) :=
+  measurable_invNormProfileOn_Ioc hDs hDx κ (fun s _ => hf s) (fun i s _ => hg i s)
+    (fun s _ => hh s)
+
+private theorem measurable_invNormProfile_of_continuous_Ioc {Ω : Type*} [MeasurableSpace Ω]
+    (κ : ℝ)
+    {f : Ω → ℝ → Torus2 → ℝ} {g : Ω → Fin 2 → ℝ → Torus2 → ℝ} {h : Ω → ℝ → Torus2 → ℝ}
+    (hfc : ∀ ω, Continuous (fun q : Ioc (0 : ℝ) 1 × Torus2 => f ω q.1 q.2))
+    (hgc : ∀ ω i, Continuous (fun q : Ioc (0 : ℝ) 1 × Torus2 => g ω i q.1 q.2))
+    (hhc : ∀ ω, Continuous (fun q : Ioc (0 : ℝ) 1 × Torus2 => h ω q.1 q.2))
+    (hfm : ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, Measurable fun ω => f ω s x)
+    (hgm : ∀ i, ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, Measurable fun ω => g ω i s x)
+    (hhm : ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, Measurable fun ω => h ω s x) :
+    Measurable fun ω => invNormProfile κ (f ω) (g ω) (h ω) := by
+  obtain ⟨Ds, Dx, hDs, hDx, hEq⟩ := exists_countable_dense_invNormProfile_eq
+  have hfun : (fun ω => invNormProfile κ (f ω) (g ω) (h ω)) =
+      fun ω => invNormProfileOn Ds Dx κ (f ω) (g ω) (h ω) :=
+    funext fun ω => hEq κ (f ω) (g ω) (h ω) (hfc ω) (hgc ω) (hhc ω)
+  rw [hfun]
+  exact measurable_invNormProfileOn_Ioc hDs hDx κ hfm hgm hhm
 
 theorem measurable_invNormProfile_of_continuous {Ω : Type*} [MeasurableSpace Ω] (κ : ℝ)
     {f : Ω → ℝ → Torus2 → ℝ} {g : Ω → Fin 2 → ℝ → Torus2 → ℝ} {h : Ω → ℝ → Torus2 → ℝ}
@@ -186,13 +220,9 @@ theorem measurable_invNormProfile_of_continuous {Ω : Type*} [MeasurableSpace Ω
     (hhc : ∀ ω, Continuous (fun q : Ioc (0 : ℝ) 1 × Torus2 => h ω q.1 q.2))
     (hfm : ∀ s x, Measurable fun ω => f ω s x) (hgm : ∀ i s x, Measurable fun ω => g ω i s x)
     (hhm : ∀ s x, Measurable fun ω => h ω s x) :
-    Measurable fun ω => invNormProfile κ (f ω) (g ω) (h ω) := by
-  obtain ⟨Ds, Dx, hDs, hDx, hEq⟩ := exists_countable_dense_invNormProfile_eq
-  have hfun : (fun ω => invNormProfile κ (f ω) (g ω) (h ω)) =
-      fun ω => invNormProfileOn Ds Dx κ (f ω) (g ω) (h ω) :=
-    funext fun ω => hEq κ (f ω) (g ω) (h ω) (hfc ω) (hgc ω) (hhc ω)
-  rw [hfun]
-  exact measurable_invNormProfileOn hDs hDx κ hfm hgm hhm
+    Measurable fun ω => invNormProfile κ (f ω) (g ω) (h ω) :=
+  measurable_invNormProfile_of_continuous_Ioc κ hfc hgc hhc (fun s _ => hfm s)
+    (fun i s _ => hgm i s) (fun s _ => hhm s)
 
 private theorem measurable_twoFormNorm_of_components {Ω E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] {Q : Ω → Fin 2 → Fin 2 → E}
@@ -205,6 +235,36 @@ private theorem measurable_twoFormNorm_of_components {Ω E : Type*} [MeasurableS
 /-- Conditional random helper: per-sample joint continuity on `(0,1] × 𝕋²` of `F_B`, the two
 components of `∇_B F_B` and `Ψ`, plus pointwise measurability in the sample, make
 `gaugeInvNormOf` measurable. -/
+private theorem measurable_gaugeInvNormOf_of_continuous_Ioc {Ω : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace 𝔤] [BorelSpace 𝔤] [MeasurableSpace V] [BorelSpace V]
+    (S : YMHSetting n 𝔤 V) (κ : ℝ)
+    {B : Ω → ℝ → Torus2 → OneFormVal 𝔤} {Ψ : Ω → ℝ → Torus2 → V}
+    (hFc : ∀ ω, Continuous (fun q : Ioc (0 : ℝ) 1 × Torus2 => curvature S (B ω q.1) q.2))
+    (hDc : ∀ ω i, Continuous (fun q : Ioc (0 : ℝ) 1 × Torus2 =>
+      covDTwoForm S.bracket (B ω q.1) i (curvature S (B ω q.1)) q.2))
+    (hΨc : ∀ ω, Continuous (fun q : Ioc (0 : ℝ) 1 × Torus2 => Ψ ω q.1 q.2))
+    (hFm : ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x j k, Measurable fun ω => curvature S (B ω s) x j k)
+    (hDm : ∀ i, ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x j k, Measurable fun ω =>
+      covDTwoForm S.bracket (B ω s) i (curvature S (B ω s)) x j k)
+    (hΨm : ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, Measurable fun ω => Ψ ω s x) :
+    Measurable fun ω => gaugeInvNormOf S κ (B ω) (Ψ ω) := by
+  have hEq : (fun ω => gaugeInvNormOf S κ (B ω) (Ψ ω)) = fun ω => invNormProfile κ
+      (fun s x => twoFormNorm (curvature S (B ω s) x))
+      (fun i s x => twoFormNorm (covDTwoForm S.bracket (B ω s) i (curvature S (B ω s)) x))
+      (fun s x => ‖Ψ ω s x‖) :=
+    funext fun ω => gaugeInvNormOf_eq_invNormProfile S κ (B ω) (Ψ ω)
+  rw [hEq]
+  exact measurable_invNormProfile_of_continuous_Ioc κ
+    (f := fun ω s x => twoFormNorm (curvature S (B ω s) x))
+    (g := fun ω i s x => twoFormNorm (covDTwoForm S.bracket (B ω s) i (curvature S (B ω s)) x))
+    (h := fun ω s x => ‖Ψ ω s x‖)
+    (fun ω => continuous_twoFormNorm.comp (hFc ω))
+    (fun ω i => continuous_twoFormNorm.comp (hDc ω i))
+    (fun ω => (hΨc ω).norm)
+    (fun s hs x => measurable_twoFormNorm_of_components (hFm s hs x))
+    (fun i s hs x => measurable_twoFormNorm_of_components (hDm i s hs x))
+    (fun s hs x => (hΨm s hs x).norm)
+
 theorem measurable_gaugeInvNormOf_of_continuous {Ω : Type*} [MeasurableSpace Ω]
     [MeasurableSpace 𝔤] [BorelSpace 𝔤] [MeasurableSpace V] [BorelSpace V]
     (S : YMHSetting n 𝔤 V) (κ : ℝ)
@@ -217,23 +277,9 @@ theorem measurable_gaugeInvNormOf_of_continuous {Ω : Type*} [MeasurableSpace Ω
     (hDm : ∀ i s x j k, Measurable fun ω =>
       covDTwoForm S.bracket (B ω s) i (curvature S (B ω s)) x j k)
     (hΨm : ∀ s x, Measurable fun ω => Ψ ω s x) :
-    Measurable fun ω => gaugeInvNormOf S κ (B ω) (Ψ ω) := by
-  have hEq : (fun ω => gaugeInvNormOf S κ (B ω) (Ψ ω)) = fun ω => invNormProfile κ
-      (fun s x => twoFormNorm (curvature S (B ω s) x))
-      (fun i s x => twoFormNorm (covDTwoForm S.bracket (B ω s) i (curvature S (B ω s)) x))
-      (fun s x => ‖Ψ ω s x‖) :=
-    funext fun ω => gaugeInvNormOf_eq_invNormProfile S κ (B ω) (Ψ ω)
-  rw [hEq]
-  exact measurable_invNormProfile_of_continuous κ
-    (f := fun ω s x => twoFormNorm (curvature S (B ω s) x))
-    (g := fun ω i s x => twoFormNorm (covDTwoForm S.bracket (B ω s) i (curvature S (B ω s)) x))
-    (h := fun ω s x => ‖Ψ ω s x‖)
-    (fun ω => continuous_twoFormNorm.comp (hFc ω))
-    (fun ω i => continuous_twoFormNorm.comp (hDc ω i))
-    (fun ω => (hΨc ω).norm)
-    (fun s x => measurable_twoFormNorm_of_components (hFm s x))
-    (fun i s x => measurable_twoFormNorm_of_components (hDm i s x))
-    (fun s x => (hΨm s x).norm)
+    Measurable fun ω => gaugeInvNormOf S κ (B ω) (Ψ ω) :=
+  measurable_gaugeInvNormOf_of_continuous_Ioc S κ hFc hDc hΨc (fun s _ => hFm s)
+    (fun i s _ => hDm i s) (fun s _ => hΨm s)
 
 /-- Same, with continuity given on periodic lifts (`continuous_torusLift_slab`). -/
 theorem measurable_gaugeInvNormOf_of_continuousOn_torusLift {Ω : Type*} [MeasurableSpace Ω]
@@ -257,6 +303,138 @@ theorem measurable_gaugeInvNormOf_of_continuousOn_torusLift {Ω : Type*} [Measur
     (fun ω i => continuous_torusLift_slab
       (f := fun s x => covDTwoForm S.bracket (B ω s) i (curvature S (B ω s)) x) (hDc ω i))
     (fun ω => continuous_torusLift_slab (f := Ψ ω) (hΨc ω)) hFm hDm hΨm
+
+/-! ## Measurable curvature derivatives of sample fields -/
+
+/-- A derivative at zero is the limit of measurable slopes over the increments `1/(m+1)`. -/
+theorem measurable_deriv_zero_of_differentiableAt {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E] {u : Ω → ℝ → E}
+    (hu : ∀ t, Measurable fun ω => u ω t) (hd : ∀ ω, DifferentiableAt ℝ (u ω) 0) :
+    Measurable fun ω => deriv (u ω) 0 := by
+  let δ (m : ℕ) : ℝ := 1 / ((m : ℝ) + 1)
+  have hδ : Tendsto δ atTop (𝓝[≠] 0) :=
+    tendsto_nhdsWithin_iff.mpr ⟨tendsto_one_div_add_atTop_nhds_zero_nat,
+      Eventually.of_forall fun m => mem_compl_singleton_iff.mpr
+        (show 0 < δ m by dsimp [δ]; positivity).ne'⟩
+  refine measurable_of_tendsto_metrizable
+    (f := fun m ω => (δ m)⁻¹ • (u ω (δ m) - u ω 0))
+    (fun m => ((hu (δ m)).sub (hu 0)).const_smul _) (tendsto_pi_nhds.2 fun ω => ?_)
+  simpa only [zero_add, slope_def_field, sub_zero, Function.comp_def] using
+    (hd ω).hasDerivAt.tendsto_slope_zero.comp hδ
+
+/-- A torus coordinate derivative at a fixed point is measurable in the sample. -/
+theorem measurable_torusPartial {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    {f : Ω → Torus2 → E} (hf : ∀ y, Measurable fun ω => f ω y)
+    (hd : ∀ ω, Differentiable ℝ (f ω ∘ torusProj)) (j : Fin 2) (x : Torus2) :
+    Measurable fun ω => torusPartial j (f ω) x := by
+  obtain ⟨y, rfl⟩ := torusProj_surjective x
+  let w : Fin 2 → ℝ := Pi.single j 1
+  let u (ω : Ω) (t : ℝ) := f ω (torusProj (y + t • w))
+  have hu (ω : Ω) : HasDerivAt (u ω) (fderiv ℝ (f ω ∘ torusProj) y w) 0 := by
+    have hline : HasDerivAt (fun t : ℝ => y + t • w) w 0 := by
+      simpa only [id_eq, one_smul] using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add y
+    have hspace : HasFDerivAt (f ω ∘ torusProj)
+        (fderiv ℝ (f ω ∘ torusProj) y) (y + (0 : ℝ) • w) := by
+      simpa only [zero_smul, add_zero] using (hd ω y).hasFDerivAt
+    exact hspace.comp_hasDerivAt 0 hline
+  have hEq : (fun ω => torusPartial j (f ω) (torusProj y)) = fun ω => deriv (u ω) 0 := by
+    funext ω
+    rw [torusPartial_torusProj (hd ω y) j, (hu ω).deriv]
+  rw [hEq]
+  exact measurable_deriv_zero_of_differentiableAt (fun t => hf _)
+    (fun ω => (hu ω).differentiableAt)
+
+private theorem measurable_bracket_apply {Ω : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace 𝔤] [BorelSpace 𝔤] (S : YMHSetting n 𝔤 V) {a b : Ω → 𝔤}
+    (ha : Measurable a) (hb : Measurable b) : Measurable fun ω => S.bracket (a ω) (b ω) := by
+  have hc : Continuous fun p : 𝔤 × 𝔤 => S.bracket p.1 p.2 :=
+    (S.bracket.toContinuousBilinearMap.continuous.comp continuous_fst).clm_apply continuous_snd
+  exact hc.measurable.comp (ha.prodMk hb)
+
+/-- The curvature components at a fixed point are measurable in the sample. -/
+theorem measurable_curvature_apply {Ω : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace 𝔤] [BorelSpace 𝔤] (S : YMHSetting n 𝔤 V)
+    {A : Ω → Torus2 → OneFormVal 𝔤} (hAm : ∀ x k, Measurable fun ω => A ω x k)
+    (hAd : ∀ ω, Differentiable ℝ (A ω ∘ torusProj)) (x : Torus2) (j k : Fin 2) :
+    Measurable fun ω => curvature S (A ω) x j k := by
+  have hcomp (ω : Ω) (l : Fin 2) : Differentiable ℝ ((fun y => A ω y l) ∘ torusProj) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) l).differentiable.comp (hAd ω)
+  change Measurable fun ω => torusPartial j (fun y => A ω y k) x -
+    torusPartial k (fun y => A ω y j) x + S.bracket (A ω x j) (A ω x k)
+  exact ((measurable_torusPartial (f := fun ω y => A ω y k) (fun y => hAm y k)
+      (fun ω => hcomp ω k) j x).sub
+    (measurable_torusPartial (f := fun ω y => A ω y j) (fun y => hAm y j)
+      (fun ω => hcomp ω j) k x)).add
+    (measurable_bracket_apply S (hAm x j) (hAm x k))
+
+/-- The components of `∇_A F_A` are measurable for samplewise C² spatial lifts. -/
+theorem measurable_covDTwoForm_curvature_apply {Ω : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace 𝔤] [BorelSpace 𝔤] (S : YMHSetting n 𝔤 V)
+    {A : Ω → Torus2 → OneFormVal 𝔤} (hAm : ∀ x k, Measurable fun ω => A ω x k)
+    (hAd : ∀ ω, ContDiff ℝ 2 (A ω ∘ torusProj)) (i : Fin 2) (x : Torus2) (j k : Fin 2) :
+    Measurable fun ω => covDTwoForm S.bracket (A ω) i (curvature S (A ω)) x j k := by
+  have hF (y : Torus2) : Measurable fun ω => curvature S (A ω) y j k :=
+    measurable_curvature_apply S hAm (fun ω => (hAd ω).differentiable (by simp)) y j k
+  have hFd (ω : Ω) : Differentiable ℝ ((fun y => curvature S (A ω) y j k) ∘ torusProj) := by
+    have h := contDiff_curvature S (A := A ω) (m := 1)
+      (by simpa only [one_add_one_eq_two] using hAd ω) j k
+    exact h.differentiable (by simp)
+  change Measurable fun ω => torusPartial i (fun y => curvature S (A ω) y j k) x +
+    S.bracket (A ω x i) (curvature S (A ω) x j k)
+  exact (measurable_torusPartial (f := fun ω y => curvature S (A ω) y j k) hF hFd i x).add
+    (measurable_bracket_apply S (hAm x i) (hF x))
+
+/-- Pointwise sample measurability and smooth representative lifts on the positive slab
+give measurability of the gauge-invariant norm evaluated on those representatives. -/
+theorem measurable_gaugeInvNormOf_of_contDiffOn_torusLift {Ω : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace 𝔤] [BorelSpace 𝔤] [MeasurableSpace V] [BorelSpace V]
+    (S : YMHSetting n 𝔤 V) (κ : ℝ)
+    {B : Ω → ℝ → Torus2 → OneFormVal 𝔤} {Ψ : Ω → ℝ → Torus2 → V}
+    (hB : ∀ ω, ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => B ω p.1 (torusProj p.2))
+      (Ioc 0 1 ×ˢ univ))
+    (hΨ : ∀ ω, ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) => Ψ ω p.1 (torusProj p.2))
+      (Ioc 0 1 ×ˢ univ))
+    (hBm : ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x j, Measurable fun ω => B ω s x j)
+    (hΨm : ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, Measurable fun ω => Ψ ω s x) :
+    Measurable fun ω => gaugeInvNormOf S κ (B ω) (Ψ ω) := by
+  let J := Ioc (0 : ℝ) 1 ×ˢ (univ : Set (Fin 2 → ℝ))
+  have hb (ω : Ω) (j : Fin 2) :
+      ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => B ω p.1 (torusProj p.2) j) J :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).contDiff.comp_contDiffOn (hB ω)
+  have hD (ω : Ω) (j k : Fin 2) : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) =>
+      torusPartial j (fun x => B ω p.1 x k) (torusProj p.2)) J :=
+    contDiffOn_torusPartial_Ioc (f := fun s x => B ω s x k) (m := 1)
+      (by simpa only [one_add_one_eq_two] using hb ω k) j
+  have hF (ω : Ω) (j k : Fin 2) : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) =>
+      curvature S (B ω p.1) (torusProj p.2) j k) J := by
+    have hBj := (hb ω j).of_le (m := 1) (by decide)
+    have hBk := (hb ω k).of_le (m := 1) (by decide)
+    exact ((hD ω j k).sub (hD ω k j)).add
+      ((S.bracket.toContinuousBilinearMap.contDiff.comp_contDiffOn hBj).clm_apply hBk)
+  have hDF (ω : Ω) (i j k : Fin 2) : ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) =>
+      covDTwoForm S.bracket (B ω p.1) i (curvature S (B ω p.1)) (torusProj p.2) j k) J := by
+    have hpartial := (contDiffOn_torusPartial_Ioc
+      (f := fun s x => curvature S (B ω s) x j k) (m := 0)
+      (by simpa only [zero_add] using hF ω j k) i).continuousOn
+    exact hpartial.add ((S.bracket.toContinuousBilinearMap.continuous.comp_continuousOn
+      (hb ω i).continuousOn).clm_apply (hF ω j k).continuousOn)
+  have hSlice (ω : Ω) {s : ℝ} (hs : s ∈ Ioc (0 : ℝ) 1) :
+      ContDiff ℝ 2 (B ω s ∘ torusProj) := contDiff_torus_slice (hB ω) hs
+  refine measurable_gaugeInvNormOf_of_continuous_Ioc S κ ?_ ?_
+    (fun ω => continuous_torusLift_slab (f := Ψ ω) (hΨ ω)) ?_ ?_ hΨm
+  · intro ω
+    exact continuous_torusLift_slab (f := fun s x => curvature S (B ω s) x)
+      (continuousOn_pi.mpr fun j => continuousOn_pi.mpr fun k => (hF ω j k).continuousOn)
+  · intro ω i
+    exact continuous_torusLift_slab
+      (f := fun s x => covDTwoForm S.bracket (B ω s) i (curvature S (B ω s)) x)
+      (continuousOn_pi.mpr fun j => continuousOn_pi.mpr fun k => hDF ω i j k)
+  · exact fun s hs => measurable_curvature_apply S (hBm s hs)
+      (fun ω => (hSlice ω hs).differentiable (by simp))
+  · exact fun i s hs => measurable_covDTwoForm_curvature_apply S (hBm s hs)
+      (fun ω => hSlice ω hs) i
 
 /-- A witness evaluates the frozen gauge-invariant norm. -/
 theorem gaugeInvNorm_eq_gaugeInvNormOf_of_witness
