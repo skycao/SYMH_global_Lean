@@ -370,7 +370,8 @@ noncomputable local instance responseOneFormOperatorSpace :
     NormedSpace ℝ (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
-private theorem IsInitialClassFlow.exists_continuous_cutoffCurvatureResponse_initialInputs
+/-- The actual positive-cutoff cylindrical rows vary continuously in the terminal spatial point. -/
+theorem IsInitialClassFlow.exists_continuous_cutoffCurvatureResponse_initialInputs
     {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
     (hκ : κ < 1) {b : ℝ≥0} (hb : 0 < b) (hbT : (b : ℝ) ≤ T)
