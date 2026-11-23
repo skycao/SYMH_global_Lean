@@ -71,6 +71,35 @@ theorem pairKernel_smul_of_contDiff (u : TestDual Y) (K : Torus2 → Y →L[ℝ]
   rw [pairKernel_eq_sum_matrixTests _ _ hc, pairKernel_eq_sum_matrixTests _ _ hK]
   simp only [htest, map_smul, real_inner_smul_left, Finset.smul_sum, smul_smul]
 
+/-- Postcomposition by a fixed continuous linear map commutes with the
+frozen pairing of a smooth spatial kernel. -/
+theorem pairKernel_clm_comp_of_contDiff (u : TestDual Y) (K : Torus2 → Y →L[ℝ] Y)
+    (hK : ContDiff ℝ (⊤ : ℕ∞) (K ∘ torusProj)) (Λ : Y →L[ℝ] Y) :
+    pairKernel u (fun y => Λ.comp (K y)) = Λ (pairKernel u K) := by
+  have hΛK : ContDiff ℝ (⊤ : ℕ∞) ((fun y => Λ.comp (K y)) ∘ torusProj) :=
+    (ContinuousLinearMap.compL ℝ Y Y Y Λ).contDiff.comp hK
+  set e := stdOrthonormalBasis ℝ Y with he
+  have htest (i j : Fin (Module.finrank ℝ Y)) :
+      pairKernelMatrixTest (fun y => Λ.comp (K y)) hΛK i j =
+        ∑ c, inner ℝ (e j) (Λ (e c)) • pairKernelMatrixTest K hK i c := by
+    apply Subtype.ext
+    funext y
+    simp only [pairKernelMatrixTest, Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul, ContinuousLinearMap.comp_apply]
+    conv_lhs => rw [← e.sum_repr' (K y (e i))]
+    simp only [map_sum, map_smul, inner_sum, real_inner_smul_right]
+    exact Finset.sum_congr rfl fun c _ => mul_comm _ _
+  rw [pairKernel_eq_sum_matrixTests _ _ hΛK, pairKernel_eq_sum_matrixTests _ _ hK]
+  simp only [htest, map_sum, map_smul, sum_inner, real_inner_smul_left, Finset.sum_smul]
+  conv_rhs =>
+    arg 2; ext i; arg 2; ext c
+    rw [← e.sum_repr' (Λ (e c))]
+  simp only [Finset.smul_sum, smul_smul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [mul_comm]
+
 /-- The output coordinate of the frozen pairing is the sum of the tested
 input coordinates. -/
 theorem inner_pairKernel_eq_sum_matrixTests (u : TestDual Y) (K : Torus2 → Y →L[ℝ] Y)
