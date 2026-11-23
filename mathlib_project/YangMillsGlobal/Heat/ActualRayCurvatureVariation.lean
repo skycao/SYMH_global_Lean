@@ -143,6 +143,25 @@ private theorem fderivWithin_raySlab_apply
   change fderivWithin ℝ f (Icc s T ×ˢ univ) (t, z) (a, w) = _
   rw [fderivWithin_of_mem_nhds hn, hsplit, map_add, map_smul, hdTime.deriv, hspace]
 
+/-- Differentiating the ray connection in terminal time at fixed displacement
+produces only the time derivative of the connection along the ray. -/
+theorem fderiv_connectionAlongRay_lag_apply
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y δ : Fin 2 → ℝ)
+    {lag : ℝ} (hlag : lag ∈ Ioo 0 (T - s)) {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) :
+    fderiv ℝ (fun q : ℝ × (Fin 2 → ℝ) => connectionAlongRay B s y q.1 q.2 r)
+        (lag, δ) (1, 0) =
+      r • ∑ j : Fin 2, δ j •
+        deriv (fun t => B t (torusProj (y + r • δ))) (s + r * lag) j := by
+  have ht : s + r * lag ∈ Ioo s T := by
+    exact ⟨by linarith [mul_pos hr.1 hlag.1],
+      by linarith [mul_le_of_le_one_left hlag.1.le hr.2, hlag.2]⟩
+  rw [fderiv_connectionAlongRay_param_apply hB y (p := (lag, δ)) hlag (1, 0)
+    (Ioc_subset_Icc_self hr)]
+  simp only [Prod.fst, Prod.snd, Pi.zero_apply, zero_smul, Finset.sum_const_zero, zero_add,
+    fderivWithin_raySlab_apply hB ht (y + r • δ) 1 0, one_smul, map_zero, add_zero]
+
 /-- The actual ray-curvature coefficient separates into the time derivative
 and the contraction of the spatial curvature with the ray displacement. -/
 theorem actualRayCoefficient_eq_time_add_curvature

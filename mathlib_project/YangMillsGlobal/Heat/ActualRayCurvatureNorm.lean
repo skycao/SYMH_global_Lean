@@ -1,6 +1,8 @@
 module
 
 public import YangMillsGlobal.Heat.ActualRayCurvatureVariation
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.L2Space
@@ -617,6 +619,91 @@ theorem norm_covLap_localizedRayTransportField_le_time_curvature_majorants
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   exact pow_le_pow_left₀ (add_nonneg hA (mul_nonneg (mul_nonneg hd (inv_nonneg.2 hlag.1.le)) hF))
     hCompare 2
+
+/-- Operator norm of the terminal-time variation at fixed displacement
+(TeX L5024 and L5041). -/
+theorem norm_fderiv_transportAlongRay_lag_le_time_L1
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y δ : Fin 2 → ℝ)
+    {lag : ℝ} (hlag : lag ∈ Ioo 0 (T - s)) {a : ℝ → ℝ}
+    (ha : IntervalIntegrable a volume s (s + lag))
+    (hTime : ∀ t ∈ Ioc s (s + lag), ∀ x j, ‖deriv (fun r => B r x) t j‖ ≤ a t) :
+    ‖fderiv ℝ (fun q : ℝ × (Fin 2 → ℝ) =>
+      transportAlongRay act hSkew hB.continuousOn y q.1 q.2 1) (lag, δ) (1, 0)‖ ≤
+      ‖act.toContinuousBilinearMap‖ * ((∑ i : Fin 2, |δ i|) *
+        (lag⁻¹ * ∫ t in s..(s + lag), a t)) := by
+  let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+  let P (r : ℝ) := transportAlongRay act hSkew hB.continuousOn y lag δ r
+  let Z := fderiv ℝ (fun q : ℝ × (Fin 2 → ℝ) =>
+    transportAlongRay act hSkew hB.continuousOn y q.1 q.2 1) (lag, δ) (1, 0)
+  let d := ∑ i : Fin 2, |δ i|
+  have hlagI : lag ∈ Icc 0 (T - s) := Ioo_subset_Icc_self hlag
+  have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
+  have hinv : (P 1).comp (P 1).adjoint = ContinuousLinearMap.id ℝ E :=
+    (transportAlongRay_adjoint_inverse act hSkew hB.continuousOn y δ hlagI h1).2
+  have hnorm : ‖Z‖ ≤ ‖(P 1).adjoint.comp Z‖ := by
+    have hZ : Z = (P 1).comp ((P 1).adjoint.comp Z) := by
+      rw [← ContinuousLinearMap.comp_assoc, hinv, ContinuousLinearMap.id_comp]
+    calc
+      _ = ‖(P 1).comp ((P 1).adjoint.comp Z)‖ := congrArg norm hZ
+      _ ≤ ‖P 1‖ * ‖(P 1).adjoint.comp Z‖ := (P 1).opNorm_comp_le _
+      _ ≤ _ := mul_le_of_le_one_left (norm_nonneg _)
+        (norm_transportAlongRay_le_one act hSkew hB.continuousOn y δ hlagI h1)
+  refine hnorm.trans ?_
+  dsimp only [P, Z]
+  rw [adjoint_comp_fderiv_transportAlongRay_eq_integral act hSkew hB y (p := (lag, δ)) hlag
+    (1, 0), norm_neg]
+  have hmaj : IntervalIntegrable (fun r => ‖act.toContinuousBilinearMap‖ * (d * a (s + r * lag)))
+      volume 0 1 := ((intervalIntegrable_ray_affine hlag.1 ha).const_mul _).const_mul _
+  refine (intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+    (Eventually.of_forall fun r hr => ?_) hmaj).trans_eq ?_
+  · dsimp only
+    rw [fderiv_connectionAlongRay_lag_apply hB y δ hlag hr]
+    have ht := ray_time_mem_Ioc (s := s) hlag.1 hr
+    have hD : ‖∑ i : Fin 2, δ i • deriv (fun r' => B r' (torusProj (y + r • δ)))
+        (s + r * lag) i‖ ≤ d * a (s + r * lag) := by
+      rw [show d = ∑ i : Fin 2, |δ i| by rfl, Finset.sum_mul]
+      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+      rw [norm_smul, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left (hTime _ ht _ i) (abs_nonneg _)
+    have hrD : ‖r • ∑ i : Fin 2, δ i • deriv (fun r' => B r' (torusProj (y + r • δ)))
+        (s + r * lag) i‖ ≤ d * a (s + r * lag) := by
+      rw [norm_smul, Real.norm_of_nonneg hr.1.le]
+      exact (mul_le_of_le_one_left (norm_nonneg _) hr.2).trans hD
+    exact norm_adjoint_comp_act_comp_transportAlongRay_le act hSkew hB.continuousOn
+      y δ hlagI (Ioc_subset_Icc_self hr) _ hrD
+  · simp only [intervalIntegral.integral_const_mul, integral_ray_affine a hlag.1, d]
+
+/-- The terminal-time path is differentiable and its derivative satisfies the
+same L¹ bound when expressed as a one-variable derivative in the lag. -/
+theorem norm_deriv_transportAlongRay_lag_le_time_L1
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y δ : Fin 2 → ℝ)
+    {lag : ℝ} (hlag : lag ∈ Ioo 0 (T - s)) {a : ℝ → ℝ}
+    (ha : IntervalIntegrable a volume s (s + lag))
+    (hTime : ∀ t ∈ Ioc s (s + lag), ∀ x j, ‖deriv (fun r => B r x) t j‖ ≤ a t) :
+    DifferentiableAt ℝ (fun l => transportAlongRay act hSkew hB.continuousOn y l δ 1) lag ∧
+      ‖deriv (fun l => transportAlongRay act hSkew hB.continuousOn y l δ 1) lag‖ ≤
+        ‖act.toContinuousBilinearMap‖ * ((∑ i : Fin 2, |δ i|) *
+          (lag⁻¹ * ∫ t in s..(s + lag), a t)) := by
+  let P (q : ℝ × (Fin 2 → ℝ)) := transportAlongRay act hSkew hB.continuousOn y q.1 q.2 1
+  have hP : DifferentiableAt ℝ P (lag, δ) :=
+    ((contDiffOn_transportAlongRay act hSkew hB y).contDiffAt
+      ((isOpen_Ioo.prod isOpen_univ).mem_nhds ⟨hlag, mem_univ _⟩)).differentiableAt (by simp)
+  have hline : HasDerivAt (fun l : ℝ => (l, δ)) (1, 0) lag :=
+    (hasDerivAt_id lag).prodMk (hasDerivAt_const lag δ)
+  have hD := hP.hasFDerivAt.comp_hasDerivAt lag hline
+  change HasDerivAt (fun l => transportAlongRay act hSkew hB.continuousOn y l δ 1)
+    (fderiv ℝ P (lag, δ) (1, 0)) lag at hD
+  refine ⟨hD.differentiableAt, ?_⟩
+  rw [hD.deriv]
+  exact norm_fderiv_transportAlongRay_lag_le_time_L1 act hSkew hB y δ hlag ha hTime
 
 end YangMillsGlobal
 
