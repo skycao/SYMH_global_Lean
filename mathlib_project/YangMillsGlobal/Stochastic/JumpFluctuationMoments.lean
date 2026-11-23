@@ -5,7 +5,7 @@ public import YangMillsGlobal.Stochastic.WindowFieldChaos
 
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Analysis.InnerProductSpace.Dual
-import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.LocalAtTarget
 import YangMillsGlobal.Heat.CurvatureGradientLocalization
 import YangMillsGlobal.Heat.PositiveTimeEvolution
@@ -34,16 +34,17 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-private theorem jump_windowKernel_measurable {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {a σ : ℝ} {K : Torus2 → ℝ → Torus2 → E →L[ℝ] E}
+private theorem jump_windowKernel_measurable {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {a σ : ℝ} {K : Torus2 → ℝ → Torus2 → E →L[ℝ] F}
     (hSmooth : ∀ x, ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K x z.1 (torusProj z.2))
       (Ioo a σ ×ˢ univ))
     (hcont : ∀ s ∈ Ioo a σ, ∀ y, Continuous fun x => K x s y) :
-    @Measurable (Torus2 × (ℝ × Torus2)) (E →L[ℝ] E) _ (borel _)
+    @Measurable (Torus2 × (ℝ × Torus2)) (E →L[ℝ] F) _ (borel _)
       (fun p => (Prod.fst ⁻¹' Ioo a σ).indicator (fun z => K p.1 z.1 z.2) p.2) := by
   classical
-  let : MeasurableSpace (E →L[ℝ] E) := borel _
-  let : BorelSpace (E →L[ℝ] E) := ⟨rfl⟩
+  let : MeasurableSpace (E →L[ℝ] F) := borel _
+  let : BorelSpace (E →L[ℝ] F) := ⟨rfl⟩
   let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioo a σ
   refine measurable_uncurry_of_measurable_of_continuous_torus
     (J := fun x => D.indicator (fun z => K x z.1 z.2)) (fun x => ?_) (fun z => ?_)
@@ -58,7 +59,7 @@ private theorem jump_windowKernel_measurable {E : Type*} [NormedAddCommGroup E]
   · by_cases hz : z ∈ D
     · simpa only [indicator_of_mem hz] using hcont z.1 hz z.2
     · simpa only [indicator_of_notMem hz] using
-        (continuous_const (y := (0 : E →L[ℝ] E)) : Continuous fun _ : Torus2 => _)
+        (continuous_const (y := (0 : E →L[ℝ] F)) : Continuous fun _ : Torus2 => _)
 
 private theorem jump_integral_window_of_slice_bound {a σ : ℝ} (haσ : a ≤ σ)
     {f : ℝ × Torus2 → ℝ} {C : ℝ}
@@ -87,7 +88,8 @@ private theorem jump_integral_window_of_slice_bound {a σ : ℝ} (haσ : a ≤ �
     _ = C * (σ - a) := by simp [Real.volume_real_Ioo_of_le haσ, mul_comm]
 
 private theorem norm_jumpKernel_le_window (S : YMHSetting n 𝔤 V) {a σ : ℝ}
-    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Icc a σ) Bm)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
     (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
     {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
@@ -104,9 +106,9 @@ private theorem norm_jumpKernel_le_window (S : YMHSetting n 𝔤 V) {a σ : ℝ}
         ((∫ r in a..σ, ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) +
           ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖)) *
         torusHeatKernel (t - s) (x - y) := by
-  refine (norm_jumpKernel_le S hBm hBp hqm hqp hKp hQ hs ht y x).trans ?_
-  have hJ := intervalIntegral_iSup_curvature_norm_mono_left S hs.1.le hs.2
-    (hBm.1.of_le (by simp))
+  refine (norm_jumpKernel_le_of_Ioc S hBm hBp hqm hqp hKp hQ hs ht y x).trans ?_
+  have hJ := intervalIntegral.integral_mono_interval hs.1.le hs.2.le le_rfl
+    (ae_of_all _ fun _ => Real.iSup_nonneg fun _ => norm_nonneg _) hInt
   have hp := (torusHeatKernel_pos (sub_pos.mpr (hs.2.trans ht.1)) (x - y)).le
   gcongr
 
@@ -114,12 +116,15 @@ private theorem norm_jumpKernel_le_window (S : YMHSetting n 𝔤 V) {a σ : ℝ}
 deterministic kernel integral). For `a < σ < t ≤ a + 2` and `ψ ∈ L²`,
 `∫∫_{(a,σ) × 𝕋²} Σ_i (∫_x ⟨ψ(x), Q(s, y; t, x) e_i⟩)² ≤ Gr⁴ (σ − a) ‖ψ‖²_{L²}` (integrable).
 Route: per slice `integral_sum_sq_integral_inner_le_of_norm_le_torusHeatKernel`
-(`continuous_jumpKernel_field`, `norm_jumpKernel_le` with the exponent monotone in `s`,
-`intervalIntegral_iSup_curvature_norm_mono_left`), measurability on the slab by
+(`continuous_jumpKernel_field`, `norm_jumpKernel_le_of_Ioc` with the exponent bounded using
+`intervalIntegral.integral_mono_interval` and `hInt`), measurability on the slab by
 `contDiffOn_jumpKernel_source` and `continuous_jumpKernel_field` (Carathéodory), then integrate in
-`s` over `(a, σ)` (as `setIntegral_sum_sq_integral_inner_isCovHeatKernelCurv_le`). -/
+`s` over `(a, σ)` (as `setIntegral_sum_sq_integral_inner_isCovHeatKernelCurv_le`).
+Generalized in place (#107, lead comment 7093356725): the pre-jump flow is on `Ioc a σ`,
+with the integrability `hInt` of its curvature sup. -/
 theorem setIntegral_sum_sq_integral_inner_jumpKernel_le (S : YMHSetting n 𝔤 V) {a σ : ℝ}
-    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Icc a σ) Bm)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
     (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
     {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
@@ -148,7 +153,7 @@ theorem setIntegral_sum_sq_integral_inner_jumpKernel_le (S : YMHSetting n 𝔤 V
   let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ * J)
   have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
   have hcont {s : ℝ} (hs : s ∈ Ioo a σ) :=
-    (continuous_jumpKernel_field S hBm hBp hqm hqp hKp hQ hs ht').1
+    (continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').1
   let : MeasurableSpace (E →L[ℝ] E) := borel _
   let : BorelSpace (E →L[ℝ] E) := ⟨rfl⟩
   have hK := jump_windowKernel_measurable (K := fun x s y => Q s y t x)
@@ -172,7 +177,7 @@ theorem setIntegral_sum_sq_integral_inner_jumpKernel_le (S : YMHSetting n 𝔤 V
     haσ.le hm (fun z => by positivity) (fun s hs =>
       integral_sum_sq_integral_inner_le_of_norm_le_torusHeatKernel
         (sub_pos.mpr (hs.2.trans hσt)) (hcont hs)
-        (norm_jumpKernel_le_window S hBm hBp hqm hqp hKp hQ hs ht') hψ e)
+        (norm_jumpKernel_le_window S hBm hInt hBp hqm hqp hKp hQ hs ht') hψ e)
   refine ⟨hb.1, hb.2.trans_eq ?_⟩
   rw [mul_right_comm, show G ^ 2 = Real.exp (4 * ‖S.bracket.toContinuousBilinearMap‖ * J) by
     dsimp only [G]
@@ -182,9 +187,10 @@ theorem setIntegral_sum_sq_integral_inner_jumpKernel_le (S : YMHSetting n 𝔤 V
 
 private theorem jump_kernel_pairing_gaussian_bound :
     ∃ C : ℝ, 0 < C ∧ ∀ {a σ t δ : ℝ}, a ≤ σ → σ < t → t - a ≤ 2 → 0 ≤ δ → δ ≤ 7 →
-      ∀ {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-        {K : Torus2 → ℝ → Torus2 → E →L[ℝ] E} {L M : ℝ} (hM : 0 ≤ M)
-        {β : Torus2 → E →L[ℝ] E →L[ℝ] ℝ},
+      ∀ {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+        [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+        {K : Torus2 → ℝ → Torus2 → E →L[ℝ] F} {L M : ℝ} (hM : 0 ≤ M)
+        {β : Torus2 → F →L[ℝ] F →L[ℝ] ℝ},
       AEStronglyMeasurable β → (∀ x, ‖β x‖ ≤ M) →
       (∀ x, ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K x z.1 (torusProj z.2))
         (Ioo a σ ×ˢ univ)) →
@@ -198,15 +204,15 @@ private theorem jump_kernel_pairing_gaussian_bound :
         C * (Fintype.card ι : ℝ) ^ 2 * (M * L ^ 2) ^ 2 * (σ - a) := by
   obtain ⟨C, hC, hheat⟩ := exists_setIntegral_torusHeatKernel_sq_two_time_le
   refine ⟨C, hC, ?_⟩
-  intro a σ t δ haσ hσt ht hδ hδmax E _ _ _ K L M hM β hβ hβM hsmooth hcont hbound ι _ e D f
-  let F (i j : ι) (z : (ℝ × Torus2) × (ℝ × Torus2)) :=
+  intro a σ t δ haσ hσt ht hδ hδmax E F _ _ _ _ _ _ K L M hM β hβ hβM hsmooth hcont hbound ι _ e D f
+  let pairing (i j : ι) (z : (ℝ × Torus2) × (ℝ × Torus2)) :=
     ∫ x, β x (K x z.1.1 z.1.2 (e i)) (K x z.2.1 z.2.2 (e j))
   let γ (z : (ℝ × Torus2) × (ℝ × Torus2)) :=
     torusHeatKernel (2 * t - z.1.1 - z.2.1 + 2 * δ) (z.1.2 - z.2.2)
   have hD : MeasurableSet D := measurableSet_Ioo.preimage measurable_fst
   let ν : Measure ((ℝ × Torus2) × (ℝ × Torus2)) := volume.restrict (D ×ˢ D)
-  let : MeasurableSpace (E →L[ℝ] E) := borel _
-  let : BorelSpace (E →L[ℝ] E) := ⟨rfl⟩
+  let : MeasurableSpace (E →L[ℝ] F) := borel _
+  let : BorelSpace (E →L[ℝ] F) := ⟨rfl⟩
   have hKm := jump_windowKernel_measurable hsmooth hcont
   have hmem := (Measure.quasiMeasurePreserving_fst (ν := (volume : Measure Torus2))).ae
     (ae_restrict_mem (μ := volume) (hD.prod hD))
@@ -222,13 +228,13 @@ private theorem jump_kernel_pairing_gaussian_bound :
         D.indicator (fun w => K z.2 w.1 w.2) z.1.2) :=
       hKm.comp (measurable_snd.prodMk (measurable_snd.comp measurable_fst))
     exact hm.aestronglyMeasurable.congr (hmem.mono fun z hz => indicator_of_mem hz.2 _)
-  have hf (i j : ι) : AEStronglyMeasurable (F i j) ν := by
-    have heval (v : E) : Continuous (fun f : E →L[ℝ] E => f v) :=
-      (ContinuousLinearMap.apply ℝ E v).continuous
+  have hf (i j : ι) : AEStronglyMeasurable (pairing i j) ν := by
+    have heval (v : E) : Continuous (fun f : E →L[ℝ] F => f v) :=
+      (ContinuousLinearMap.apply ℝ F v).continuous
     have hβ' := hβ.comp_snd (μ := ν)
-    have hc₁ : Continuous (fun p : (E →L[ℝ] E →L[ℝ] ℝ) × E => p.1 p.2) :=
+    have hc₁ : Continuous (fun p : (F →L[ℝ] F →L[ℝ] ℝ) × F => p.1 p.2) :=
       continuous_fst.clm_apply continuous_snd
-    have hc₂ : Continuous (fun p : (E →L[ℝ] ℝ) × E => p.1 p.2) :=
+    have hc₂ : Continuous (fun p : (F →L[ℝ] ℝ) × F => p.1 p.2) :=
       continuous_fst.clm_apply continuous_snd
     have h₁ := hc₁.comp_aestronglyMeasurable
       (hβ'.prodMk ((heval (e i)).comp_aestronglyMeasurable hK₁))
@@ -248,7 +254,7 @@ private theorem jump_kernel_pairing_gaussian_bound :
   change Integrable (fun z => γ z ^ 2) _ at hg
   change (∫ z, γ z ^ 2 ∂_) ≤ C * (σ - a) at hgle
   rw [← hμ] at hg hgle
-  have hpoint : ∀ᵐ z ∂ν, ∀ i j, |F i j z| ≤ (M * L ^ 2) * γ z := by
+  have hpoint : ∀ᵐ z ∂ν, ∀ i j, |pairing i j z| ≤ (M * L ^ 2) * γ z := by
     filter_upwards [ae_restrict_mem (hD.prod hD)] with z hz i j
     have hpos (s : ℝ) (hs : s ∈ Ioo a σ) : 0 < t - s + δ := by linarith [hs.2]
     let p₁ (x : Torus2) := torusHeatKernel (t - z.1.1 + δ) (x - z.1.2)
@@ -320,8 +326,11 @@ jump case). For `a < σ < t ≤ a + 2` and `|F| ≤ M`, the kernel
 `𝒦(s₁, y₁, s₂, y₂)(v ⊗ w) = ∫_x ⟨F, [(Q(s₁, y₁; t, x) v)⁰, (Q(s₂, y₂; t, x) w)¹]⟩` satisfies
 `‖𝒦‖²_{L²(((a,σ) × 𝕋²)²)} ≤ C |ι|² ‖[·,·]‖² M² Gr⁸ (σ − a)`. Route: as
 `exists_setIntegral_sum_sq_integral_inner_bracket_isCovHeatKernelCurv_le`, with
-`norm_jumpKernel_le` in place of the no-jump Gaussian bound (exponent monotone in `s`),
-`exists_setIntegral_torusHeatKernel_sq_two_time_le` and `e:boundIntegral` (L13220–13223). -/
+`norm_jumpKernel_le_of_Ioc` and an exponent bound from `intervalIntegral.integral_mono_interval`
+with `hInt`,
+`exists_setIntegral_torusHeatKernel_sq_two_time_le` and `e:boundIntegral` (L13220–13223).
+Generalized in place (#107, lead comment 7093356725): the pre-jump flow is on `Ioc a σ`,
+with the integrability `hInt` of its curvature sup. -/
 theorem exists_setIntegral_sum_sq_integral_inner_bracket_jumpKernel_le :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {a σ t M : ℝ}
       {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤}
@@ -329,7 +338,9 @@ theorem exists_setIntegral_sum_sq_integral_inner_bracket_jumpKernel_le :
       {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
       {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤} {F : Torus2 → 𝔤}
       {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ (OneFormVal 𝔤)),
-      IsYMFlowOn S (Icc a σ) Bm → IsYMFlowOn S (Icc σ (a + 2)) Bp →
+      IsYMFlowOn S (Ioc a σ) Bm →
+      IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ →
+      IsYMFlowOn S (Icc σ (a + 2)) Bp →
       IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm →
       IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp →
       (∀ t ∈ Ioc σ (a + 2), ∀ x z,
@@ -351,7 +362,7 @@ theorem exists_setIntegral_sum_sq_integral_inner_bracket_jumpKernel_le :
                 ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖)) * (σ - a) := by
   obtain ⟨C, hC, hdet⟩ := jump_kernel_pairing_gaussian_bound
   refine ⟨C, hC, ?_⟩
-  intro S a σ t M Bm Bp qm qp Kp Q F ι _ e hBm hBp hqm hqp hKp hQ haσ hσt ht hF hFM
+  intro S a σ t M Bm Bp qm qp Kp Q F ι _ e hBm hInt hBp hqm hqp hKp hQ haσ hσt ht hF hFM
   let b := ‖S.bracket.toContinuousBilinearMap‖
   let J := (∫ r in a..σ, ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) +
     ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖
@@ -365,10 +376,11 @@ theorem exists_setIntegral_sum_sq_integral_inner_bracket_jumpKernel_le :
     (K := fun x s y => Q s y t x) (L := L) (M := b * M) (β := β)
     (mul_nonneg (norm_nonneg S.bracket.toContinuousBilinearMap) hM)
     hβ hβM (contDiffOn_jumpKernel_source S hBp hqm hqp hKp hQ ht')
-    (fun _ hs _ => (continuous_jumpKernel_field S hBm hBp hqm hqp hKp hQ hs ht').1.comp
+    (fun _ hs _ => (continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').1.comp
       (continuous_const.prodMk continuous_id))
     (fun x _ hs y => by
-      simpa only [add_zero] using norm_jumpKernel_le_window S hBm hBp hqm hqp hKp hQ hs ht' y x) e
+      simpa only [add_zero] using
+        norm_jumpKernel_le_window S hBm hInt hBp hqm hqp hKp hQ hs ht' y x) e
   simp only [hβeval] at h
   refine ⟨h.1, h.2.trans_eq ?_⟩
   have hexp : L ^ 4 = Real.exp (8 * b * J) := by
@@ -431,7 +443,9 @@ private theorem exists_norm_terminalGradient_jumpKernel_le_window :
       {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
       {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
       {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
-      IsYMFlowOn S (Icc a σ) Bm → IsYMFlowOn S (Icc σ (a + 2)) Bp →
+      IsYMFlowOn S (Ioc a σ) Bm →
+      IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ →
+      IsYMFlowOn S (Icc σ (a + 2)) Bp →
       IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm →
       IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp →
       (∀ t ∈ Ioc σ (a + 2), ∀ x z,
@@ -446,10 +460,10 @@ private theorem exists_norm_terminalGradient_jumpKernel_le_window :
                 ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖)) *
             (1 + weightedCurvatureGradient01L1 S S.bracket Bp σ t) / Real.sqrt ((t - σ) / 2) *
             torusHeatKernel (t - s + 7 * ((t - σ) / 2)) (x - y) := by
-  obtain ⟨C, hC, hgrad⟩ := exists_norm_terminalGradient_jumpKernel_le
+  obtain ⟨C, hC, hgrad⟩ := exists_norm_terminalGradient_jumpKernel_le_of_Ioc
     (n := n) (𝔤 := 𝔤) (V := V)
   refine ⟨C, hC, ?_⟩
-  intro S a σ Bm Bp qm qp Kp Q hBm hBp hqm hqp hKp hQ s t hs ht k y x
+  intro S a σ Bm Bp qm qp Kp Q hBm hInt hBp hqm hqp hKp hQ s t hs ht k y x
   let m := (σ + t) / 2
   have hσm : σ < m := by dsimp [m]; linarith [ht.1]
   have hmt : m < t := by dsimp [m]; linarith [ht.1]
@@ -458,24 +472,143 @@ private theorem exists_norm_terminalGradient_jumpKernel_le_window :
   rw [show t - m = (t - σ) / 2 by dsimp [m]; ring,
     show 8 * ((t - σ) / 2) + (m - s) = t - s + 7 * ((t - σ) / 2) by dsimp [m]; ring] at h
   refine h.trans ?_
-  have hJ := intervalIntegral_iSup_curvature_norm_mono_left S hs.1.le hs.2
-    (hBm.1.of_le (by simp))
+  have hJ := intervalIntegral.integral_mono_interval hs.1.le hs.2.le le_rfl
+    (ae_of_all _ fun _ => Real.iSup_nonneg fun _ => norm_nonneg _) hInt
   obtain ⟨hH₀, hH⟩ := jump_weighted_gradient_mono S hσm.le hmt
     ((hBp.1.of_le (by simp)).mono (prod_mono (Icc_subset_Icc_right ht.2) Subset.rfl))
   have hp := (torusHeatKernel_pos
     (show 0 < t - s + 7 * ((t - σ) / 2) by linarith [hs.2, ht.1]) (x - y)).le
   gcongr
 
+/-- Internal (L13249–13261 and Q5f, jump case; the second-chaos kernel bound for a general linear
+read-out of the terminal gradient). For a continuous linear `Λ : 𝔤² × 𝔤² → W` applied to
+`(∇⁰Q, ∇¹Q)`, the kernel
+`𝒦(s₁, y₁, s₂, y₂)(v ⊗ w) = ∫_x ⟨Λ(∇Q(s₁, y₁; t, x) v), Λ(∇Q(s₂, y₂; t, x) w)⟩`
+satisfies `‖𝒦‖²_{L²(((a,σ) × 𝕋²)²)} ≤ C |ι|² ‖Λ‖⁴ e^{16‖[·,·]‖ J} (1 + 𝓕_{[σ,t],1})⁴ (σ − a)
+(t − σ)^{−2}`,
+`J = ∫_a^σ sup|F_{B⁻}| + ∫_σ^t sup|F_{B⁺}|`. The pre-jump flow is on `Ioc a σ`, and `hInt`
+gives a bound uniform as `s ↓ a`. The in-place generalization of J3c,
+`exists_setIntegral_sum_sq_integral_inner_terminalGradient_jumpKernel_le`, follows from this
+bound with `Λ = fst` or `Λ = snd`. The choices `Λ(u, u') = u₁ − u'₀` (curl) and
+`Λ(u, u') = u₀ + u'₁` (div) serve the curl/div fluctuations. Apply the private
+`jump_kernel_pairing_gaussian_bound` with `β = innerSL ∘ (Λ × Λ)` and `M = ‖Λ‖²`. The private
+`exists_norm_terminalGradient_jumpKernel_le_window` uses
+`exists_norm_terminalGradient_jumpKernel_le_of_Ioc` and `intervalIntegral.integral_mono_interval`
+with `hInt` to bound the exponent. Smoothness in the source and continuity in the target follow
+from `contDiffOn_terminalGradient_jumpKernel_source` and `continuous_jumpKernel_field`,
+respectively. -/
+theorem exists_setIntegral_sum_sq_integral_inner_clm_terminalGradient_jumpKernel_le :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {a σ t : ℝ}
+      {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤}
+      {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
+      (Λ : OneFormVal 𝔤 × OneFormVal 𝔤 →L[ℝ] W)
+      {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ (OneFormVal 𝔤)),
+      IsYMFlowOn S (Ioc a σ) Bm →
+      IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ →
+      IsYMFlowOn S (Icc σ (a + 2)) Bp →
+      IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm →
+      IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp →
+      (∀ t ∈ Ioc σ (a + 2), ∀ x z,
+        Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z))) →
+      (∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+        Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z)) →
+      a < σ → σ < t → t ≤ a + 2 →
+      IntegrableOn (fun z : (ℝ × Torus2) × (ℝ × Torus2) => ∑ i, ∑ j,
+          (∫ x, inner ℝ
+            (Λ (curvatureTerminalGradientKernel S Bp Q 0 z.1.1 z.1.2 t x (e i),
+              curvatureTerminalGradientKernel S Bp Q 1 z.1.1 z.1.2 t x (e i)))
+            (Λ (curvatureTerminalGradientKernel S Bp Q 0 z.2.1 z.2.2 t x (e j),
+              curvatureTerminalGradientKernel S Bp Q 1 z.2.1 z.2.2 t x (e j)))) ^ 2)
+          ((Prod.fst ⁻¹' Ioo a σ) ×ˢ (Prod.fst ⁻¹' Ioo a σ)) ∧
+        (∫ z in (Prod.fst ⁻¹' Ioo a σ) ×ˢ (Prod.fst ⁻¹' Ioo a σ), ∑ i, ∑ j,
+          (∫ x, inner ℝ
+            (Λ (curvatureTerminalGradientKernel S Bp Q 0 z.1.1 z.1.2 t x (e i),
+              curvatureTerminalGradientKernel S Bp Q 1 z.1.1 z.1.2 t x (e i)))
+            (Λ (curvatureTerminalGradientKernel S Bp Q 0 z.2.1 z.2.2 t x (e j),
+              curvatureTerminalGradientKernel S Bp Q 1 z.2.1 z.2.2 t x (e j)))) ^ 2) ≤
+          C * (Fintype.card ι : ℝ) ^ 2 * ‖Λ‖ ^ 4 *
+            Real.exp (16 * ‖S.bracket.toContinuousBilinearMap‖ *
+              ((∫ r in a..σ, ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) +
+                ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖)) *
+            (1 + weightedCurvatureGradient01L1 S S.bracket Bp σ t) ^ 4 * (σ - a) /
+            (t - σ) ^ 2 := by
+  obtain ⟨C, hC, hdet⟩ := jump_kernel_pairing_gaussian_bound
+  obtain ⟨L, hL, hgrad⟩ := exists_norm_terminalGradient_jumpKernel_le_window
+    (n := n) (𝔤 := 𝔤) (V := V)
+  refine ⟨4 * C * L ^ 4, by positivity, ?_⟩
+  intro S a σ t Bm Bp qm qp Kp Q W _ _ Λ ι _ e hBm hInt hBp hqm hqp hKp hQ haσ hσt ht
+  let E := OneFormVal 𝔤
+  let : NormedAddCommGroup E := inferInstanceAs (NormedAddCommGroup (OneFormVal 𝔤))
+  let : NormedSpace ℝ E := inferInstanceAs (NormedSpace ℝ (OneFormVal 𝔤))
+  let b := ‖S.bracket.toContinuousBilinearMap‖
+  let J := (∫ r in a..σ, ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) +
+    ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖
+  let H := 1 + weightedCurvatureGradient01L1 S S.bracket Bp σ t
+  let d := (t - σ) / 2
+  let A := L * Real.exp (4 * b * J) * H / Real.sqrt d
+  have hd : 0 < d := by dsimp [d]; linarith
+  have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
+  let K (k : Fin 2) (x : Torus2) (s : ℝ) (y : Torus2) : E →L[ℝ] E :=
+    curvatureTerminalGradientKernel S Bp Q k s y t x
+  let pair : ((E →L[ℝ] E) × (E →L[ℝ] E)) →L[ℝ] (E →L[ℝ] E × E) :=
+    (ContinuousLinearMap.prodₗᵢ ℝ).toLinearIsometry.toContinuousLinearMap
+  let β := (innerSL ℝ : W →L[ℝ] W →L[ℝ] ℝ).bilinearComp Λ Λ
+  have hβ : ‖β‖ ≤ ‖Λ‖ ^ 2 := by
+    apply β.opNorm_le_bound₂ (sq_nonneg _)
+    intro u v
+    change ‖inner ℝ (Λ u) (Λ v)‖ ≤ _
+    calc
+      _ ≤ ‖Λ u‖ * ‖Λ v‖ := norm_inner_le_norm _ _
+      _ ≤ (‖Λ‖ * ‖u‖) * (‖Λ‖ * ‖v‖) :=
+        mul_le_mul (Λ.le_opNorm u) (Λ.le_opNorm v) (norm_nonneg _) (by positivity)
+      _ = _ := by ring
+  have hsmooth (k : Fin 2) (x : Torus2) :
+      ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K k x z.1 (torusProj z.2))
+        (Ioo a σ ×ˢ univ) :=
+    contDiffOn_terminalGradient_jumpKernel_source S hBp hqm hqp hKp hQ k ht' x
+  have hcont (k : Fin 2) (s : ℝ) (hs : s ∈ Ioo a σ) (y : Torus2) :
+      Continuous (fun x => K k x s y) :=
+    ((continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').2 k).comp
+      (continuous_const.prodMk continuous_id)
+  have h := hdet (δ := 7 * d) haσ.le hσt (by linarith) (by positivity)
+    (by dsimp [d]; linarith) (K := fun x s y => (K 0 x s y).prod (K 1 x s y))
+    (L := A) (M := ‖Λ‖ ^ 2) (sq_nonneg _) (β := fun _ => β)
+    aestronglyMeasurable_const (fun _ => hβ)
+    (fun x => pair.contDiff.comp_contDiffOn ((hsmooth 0 x).prodMk (hsmooth 1 x)))
+    (fun s hs y => pair.continuous.comp ((hcont 0 s hs y).prodMk (hcont 1 s hs y)))
+    (fun x _ hs y => by
+      rw [ContinuousLinearMap.opNorm_prod, Prod.norm_def, max_le_iff]
+      exact ⟨hgrad S hBm hInt hBp hqm hqp hKp hQ hs ht' 0 y x,
+        hgrad S hBm hInt hBp hqm hqp hKp hQ hs ht' 1 y x⟩) e
+  simp only [β, ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.prod_apply,
+    innerSL_apply_apply, K] at h
+  refine ⟨h.1, h.2.trans_eq ?_⟩
+  have hexp : Real.exp (4 * b * J) ^ 4 = Real.exp (16 * b * J) := by
+    rw [← Real.exp_nat_mul]
+    congr 1
+    ring
+  have hsqrt : Real.sqrt d ^ 4 = d ^ 2 := by
+    rw [show (4 : ℕ) = 2 * 2 by norm_num, pow_mul, Real.sq_sqrt hd.le]
+  change C * (Fintype.card ι : ℝ) ^ 2 * (‖Λ‖ ^ 2 * A ^ 2) ^ 2 * (σ - a) =
+    4 * C * L ^ 4 * (Fintype.card ι : ℝ) ^ 2 * ‖Λ‖ ^ 4 * Real.exp (16 * b * J) * H ^ 4 *
+      (σ - a) / (t - σ) ^ 2
+  rw [mul_pow, ← pow_mul, ← pow_mul]
+  simp only [Nat.reduceMul, A, div_pow, mul_pow, hexp, hsqrt, d]
+  field_simp [ne_of_gt (sub_pos.mpr hσt)]
+  ring
+
 /-- Internal (L13249–13261, the second-chaos kernel bound of `le:curl_square_fluctuations` as
 printed, jump case, direction `k`). The kernel
 `𝒦(s₁, y₁, s₂, y₂)(v ⊗ w) = ∫_x ⟨∇^k Q(s₁, y₁; t, x) v, ∇^k Q(s₂, y₂; t, x) w⟩` satisfies
 `‖𝒦‖²_{L²(((a,σ) × 𝕋²)²)} ≤ C |ι|² e^{16‖[·,·]‖ J} (1 + 𝓕_{[σ,t],1})⁴ (σ − a)(t − σ)^{−2}`,
-`J = ∫_a^σ sup|F_{B⁻}| + ∫_σ^t sup|F_{B⁺}|`. Route:
-`exists_norm_terminalGradient_jumpKernel_le` at `m = (σ + t)/2` (`t − m ≤ 1` since `t − σ < 2`),
-`weightedCurvatureGradient01L1` monotone in the left end (`√(r − m) ≤ √(r − σ)`, nonnegative
-integrand), then the heat-kernel integration of
-`exists_setIntegral_sum_sq_integral_inner_clm_curvatureTerminalGradientKernel_le` (its private
-rescaling steps copied) and `e:boundIntegral`. -/
+`J = ∫_a^σ sup|F_{B⁻}| + ∫_σ^t sup|F_{B⁺}|`. Apply
+`exists_setIntegral_sum_sq_integral_inner_clm_terminalGradient_jumpKernel_le` with `Λ = fst`
+or `Λ = snd`, according to `k`, and use `‖Λ‖ ≤ 1`.
+Generalized in place (#107, lead comment 7093356725): the pre-jump flow is on `Ioc a σ`,
+with the integrability `hInt` of its curvature sup. -/
 theorem exists_setIntegral_sum_sq_integral_inner_terminalGradient_jumpKernel_le :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {a σ t : ℝ}
       {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤}
@@ -483,7 +616,9 @@ theorem exists_setIntegral_sum_sq_integral_inner_terminalGradient_jumpKernel_le 
       {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
       {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤} (k : Fin 2)
       {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ (OneFormVal 𝔤)),
-      IsYMFlowOn S (Icc a σ) Bm → IsYMFlowOn S (Icc σ (a + 2)) Bp →
+      IsYMFlowOn S (Ioc a σ) Bm →
+      IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ →
+      IsYMFlowOn S (Icc σ (a + 2)) Bp →
       IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm →
       IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp →
       (∀ t ∈ Ioc σ (a + 2), ∀ x z,
@@ -504,42 +639,112 @@ theorem exists_setIntegral_sum_sq_integral_inner_terminalGradient_jumpKernel_le 
                 ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖)) *
             (1 + weightedCurvatureGradient01L1 S S.bracket Bp σ t) ^ 4 * (σ - a) /
             (t - σ) ^ 2 := by
-  obtain ⟨C, hC, hdet⟩ := jump_kernel_pairing_gaussian_bound
-  obtain ⟨L, hL, hgrad⟩ := exists_norm_terminalGradient_jumpKernel_le_window
-    (n := n) (𝔤 := 𝔤) (V := V)
-  refine ⟨4 * C * L ^ 4, by positivity, ?_⟩
-  intro S a σ t Bm Bp qm qp Kp Q k ι _ e hBm hBp hqm hqp hKp hQ haσ hσt ht
+  obtain ⟨C, hC, hbound⟩ :=
+    exists_setIntegral_sum_sq_integral_inner_clm_terminalGradient_jumpKernel_le
+      (n := n) (𝔤 := 𝔤) (V := V)
+  refine ⟨C, hC, ?_⟩
+  intro S a σ t Bm Bp qm qp Kp Q k ι _ e hBm hInt hBp hqm hqp hKp hQ haσ hσt ht
   let E := OneFormVal 𝔤
-  let b := ‖S.bracket.toContinuousBilinearMap‖
   let J := (∫ r in a..σ, ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) +
     ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖
   let H := 1 + weightedCurvatureGradient01L1 S S.bracket Bp σ t
-  let d := (t - σ) / 2
-  let A := L * Real.exp (4 * b * J) * H / Real.sqrt d
-  have hd : 0 < d := by dsimp [d]; linarith
-  have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
-  have h := hdet (δ := 7 * d) haσ.le hσt (by linarith) (by positivity)
-    (by dsimp [d]; linarith) (K := fun x s y => curvatureTerminalGradientKernel S Bp Q k s y t x)
-    (L := A) (M := 1) zero_le_one (β := fun _ => (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ))
-    aestronglyMeasurable_const (fun _ => norm_innerSL_le ℝ)
-    (contDiffOn_terminalGradient_jumpKernel_source S hBp hqm hqp hKp hQ k ht')
-    (fun _ hs _ => ((continuous_jumpKernel_field S hBm hBp hqm hqp hKp hQ hs ht').2 k).comp
-      (continuous_const.prodMk continuous_id))
-    (fun x _ hs y => hgrad S hBm hBp hqm hqp hKp hQ hs ht' k y x) e
-  simp only [one_mul, ← pow_mul, Nat.reduceMul] at h
-  refine ⟨h.1, h.2.trans_eq ?_⟩
-  have hexp : Real.exp (4 * b * J) ^ 4 = Real.exp (16 * b * J) := by
-    rw [← Real.exp_nat_mul]
-    congr 1
-    ring
-  have hsqrt : Real.sqrt d ^ 4 = d ^ 2 := by
-    rw [show (4 : ℕ) = 2 * 2 by norm_num, pow_mul, Real.sq_sqrt hd.le]
-  change C * (Fintype.card ι : ℝ) ^ 2 * A ^ 4 * (σ - a) =
-    4 * C * L ^ 4 * (Fintype.card ι : ℝ) ^ 2 * Real.exp (16 * b * J) * H ^ 4 *
-      (σ - a) / (t - σ) ^ 2
-  simp only [A, mul_pow, div_pow, hexp, hsqrt, d]
-  field_simp [ne_of_gt (sub_pos.mpr hσt)]
-  ring
+  have project (Λ : E × E →L[ℝ] E) (hΛ : ‖Λ‖ ≤ 1) :=
+    (hbound S Λ e hBm hInt hBp hqm hqp hKp hQ haσ hσt ht).imp_right fun h =>
+      h.trans (calc
+        _ ≤ C * (Fintype.card ι : ℝ) ^ 2 * 1 *
+            Real.exp (16 * ‖S.bracket.toContinuousBilinearMap‖ * J) * H ^ 4 * (σ - a) /
+            (t - σ) ^ 2 := by
+          have hpow : ‖Λ‖ ^ 4 ≤ 1 := by
+            simpa only [one_pow] using pow_le_pow_left₀ (norm_nonneg Λ) hΛ 4
+          gcongr
+        _ = _ := by rw [mul_one])
+  have hk : k = 0 ∨ k = 1 := by fin_cases k <;> decide
+  rcases hk with rfl | rfl
+  · simpa only [ContinuousLinearMap.coe_fst'] using
+      project (ContinuousLinearMap.fst ℝ E E) (ContinuousLinearMap.norm_fst_le ℝ E E)
+  · simpa only [ContinuousLinearMap.coe_snd'] using
+      project (ContinuousLinearMap.snd ℝ E E) (ContinuousLinearMap.norm_snd_le ℝ E E)
+
+private theorem jump_terminalGradient_column (S : YMHSetting n 𝔤 V)
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    {s t : ℝ} {y : Torus2} (hQ : ContDiff ℝ 1 (q s y t ∘ torusProj))
+    (k l : Fin 2) (x : Torus2) (v : OneFormVal 𝔤) :
+    curvatureTerminalGradientKernel S B q k s y t x v l =
+      covD S.bracket (B t) k (fun z => q s y t z v l) x := by
+  let Q := q s y t
+  let L := (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) l).comp
+    (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) v)
+  have hconnection :
+      oneFormKernelConnection S.bracket (B t) k x (Q x v) l =
+        S.bracket (B t x k) (Q x v l) := by
+    classical
+    change ∑ j : Fin 2, S.bracket (if j = l then B t x k else 0) (Q x v j) = _
+    rw [Finset.sum_eq_single l]
+    · simp
+    · intro j _ hj
+      simp [hj]
+    · simp
+  unfold curvatureTerminalGradientKernel covDTerminalKernel covD
+  simp only [add_apply,
+    ContinuousLinearMap.comp_apply, PiLp.add_apply]
+  change (torusPartial k Q x) v l + oneFormKernelConnection S.bracket (B t) k x (Q x v) l = _
+  exact congrArg₂ (· + ·) (torusPartial_clm_comp L hQ k x).symm hconnection
+
+/-- Internal (J4b; L13136–13157, L13227–13261). The terminal-gradient kernel of the glued kernel
+is the frozen `covD` of its columns: for `a < s < σ < t ≤ a + 2`,
+`(∇^k Q(s, y; t, x) v)_l = covD_{B⁺(t), k}(Q(s, y; t, ·) v)_l (x)`. Route: the private
+`jump_terminalGradient_column` (generic, hypothesis `ContDiff ℝ 1 (q s y t ∘ torusProj)`)
+with `(contDiff_jumpKernel_target S hBp hqm hqp hKp hQ hs ht y).of_le (by simp)` (DraftJcd3 C3, in
+`Stochastic/JumpKernel`). No `hBm`. -/
+theorem curvatureTerminalGradientKernel_jump_apply (S : YMHSetting n 𝔤 V) {a σ : ℝ}
+    {Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
+    {Bm : ℝ → Torus2 → OneFormVal 𝔤}
+    {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
+    (hqp : IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp)
+    {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKp : ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+      Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)))
+    {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hQ : ∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+      Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z))
+    (k : Fin 2) {s t : ℝ} (hs : s ∈ Ioo a σ) (ht : t ∈ Ioc σ (a + 2)) (y x : Torus2)
+    (v : OneFormVal 𝔤) (l : Fin 2) :
+    curvatureTerminalGradientKernel S Bp Q k s y t x v l =
+      covD S.bracket (Bp t) k (fun z => Q s y t z v l) x := by
+  exact jump_terminalGradient_column S
+    ((contDiff_jumpKernel_target S hBp hqm hqp hKp hQ hs ht y).of_le (by simp)) k l x v
+
+/-- Internal (J4c; L13136–13157, L13227–13261, the anchors' kernel hypothesis). A kernel family
+named by the frozen `covD` form on `(a, σ)` (the `hK` of `cross_term_expansion` and
+`curl_square_fluctuations`, with `B = Bp`) equals `curvatureTerminalGradientKernel` there.
+Route: `ContinuousLinearMap.ext`, `PiLp.ext`, `hK` and `curvatureTerminalGradientKernel_jump_apply`.
+Feeds `tendsto_eLpNorm_noisePathIntegral_window_congr` (W1b). -/
+theorem eq_curvatureTerminalGradientKernel_of_covD_jump (S : YMHSetting n 𝔤 V) {a σ : ℝ}
+    {Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
+    {Bm : ℝ → Torus2 → OneFormVal 𝔤}
+    {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
+    (hqp : IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp)
+    {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKp : ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+      Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)))
+    {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hQ : ∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+      Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z))
+    (k : Fin 2) {t : ℝ} (ht : t ∈ Ioc σ (a + 2))
+    {K : Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ x, ∀ s ∈ Ioo a σ, ∀ y v i,
+      K x s y v i = covD S.bracket (Bp t) k (fun x' => Q s y t x' v i) x) :
+    ∀ x, ∀ s ∈ Ioo a σ, ∀ y, K x s y = curvatureTerminalGradientKernel S Bp Q k s y t x := by
+  intro x s hs y
+  apply ContinuousLinearMap.ext
+  intro v
+  apply PiLp.ext
+  intro l
+  exact (hK x s hs y v l).trans
+    (curvatureTerminalGradientKernel_jump_apply S hBp hqm hqp hKp hQ k hs ht y x v l).symm
 
 end JumpKernelSquares
 
@@ -576,11 +781,14 @@ variable {n : ℕ} {𝔤 V : Type*}
 bounded for `t − s ∈ [t − σ, t − a]`, as the private `exists_torusHeatKernel_bound_of_pos_lag`) and
 `continuous_jumpKernel_field`. Mode: at each `x`, `L²(P)` limit of `∫_r^{σ'} Q(·, ·; t, x) ξ`
 along `(𝓝[>] a) ×ˢ (𝓝[<] σ)`, a.s. equal to `cylindricalVectorIntegral` of the full row on
-`(a, σ]`; a.s. convergence only along subsequences or summable exhaustions. -/
+`(a, σ]`; a.s. convergence only along subsequences or summable exhaustions.
+Generalized in place (#107, lead comment 7093356725): the pre-jump flow is on `Ioc a σ`, with the
+integrability `hInt` of its curvature sup. -/
 theorem IsCylindricalWiener.exists_stronglyMeasurable_jumpField
     (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
     (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
-    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Icc a σ) Bm)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
     (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
     {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
@@ -600,21 +808,25 @@ theorem IsCylindricalWiener.exists_stronglyMeasurable_jumpField
   obtain ⟨C, hC⟩ := exists_uniform_jump_windowKernel_bound
     (a := a) (σ := σ) (t := t) (K := fun x s y => Q s y t x) (δ := 0) (by linarith)
     (fun x _ hs y => by
-      simpa only [add_zero] using norm_jumpKernel_le_window S hBm hBp hqm hqp hKp hQ hs ht' y x)
+      simpa only [add_zero] using
+        norm_jumpKernel_le_window S hBm hInt hBp hqm hqp hKp hQ hs ht' y x)
   exact hW.exists_stronglyMeasurable_windowField ha haσ
     (contDiffOn_jumpKernel_source S hBp hqm hqp hKp hQ ht') hC
-    (fun _ hs _ => (continuous_jumpKernel_field S hBm hBp hqm hqp hKp hQ hs ht').1.comp
+    (fun _ hs _ => (continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').1.comp
       (continuous_const.prodMk continuous_id))
 
 /-- Internal (L13136–13157 and L13227–13261 jump case, W5: the field `∇^k_{B(t)} Z` has a jointly
 measurable version in the `L²` window mode). As the previous lemma with
 `contDiffOn_terminalGradient_jumpKernel_source`, `exists_norm_terminalGradient_jumpKernel_le` at
 `m = (σ + t)/2` (uniform bound) and `continuous_jumpKernel_field`. Mode: as the previous lemma,
-for the kernel `∇^k_{B(t)} Q(·, ·; t, x)`. -/
+for the kernel `∇^k_{B(t)} Q(·, ·; t, x)`.
+Generalized in place (#107, lead comment 7093356725): the pre-jump flow is on `Ioc a σ`, with the
+integrability `hInt` of its curvature sup. -/
 theorem IsCylindricalWiener.exists_stronglyMeasurable_terminalGradient_jumpField
     (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
     (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
-    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Icc a σ) Bm)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
     (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
     {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
@@ -637,90 +849,93 @@ theorem IsCylindricalWiener.exists_stronglyMeasurable_terminalGradient_jumpField
   obtain ⟨C, hC⟩ := exists_uniform_jump_windowKernel_bound
     (K := fun x s y => curvatureTerminalGradientKernel S Bp Q k s y t x)
     (δ := 7 * ((t - σ) / 2)) (by linarith)
-    (fun x _ hs y => hgrad S hBm hBp hqm hqp hKp hQ hs ht' k y x)
+    (fun x _ hs y => hgrad S hBm hInt hBp hqm hqp hKp hQ hs ht' k y x)
   exact hW.exists_stronglyMeasurable_windowField ha haσ
     (contDiffOn_terminalGradient_jumpKernel_source S hBp hqm hqp hKp hQ k ht') hC
-    (fun _ hs _ => ((continuous_jumpKernel_field S hBm hBp hqm hqp hKp hQ hs ht').2 k).comp
+    (fun _ hs _ => ((continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').2 k).comp
       (continuous_const.prodMk continuous_id))
 
-private theorem jump_contDiff_integral_weighted {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {f : (Fin 2 → ℝ) → Torus2 → E}
-    (hf : ContDiff ℝ 1 (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) => f p.1 (torusProj p.2)))
-    {w : Torus2 → E →L[ℝ] F} (hw : Continuous w) :
-    ContDiff ℝ 1 (fun x => ∫ z, w z (f x z)) := by
-  let X := Fin 2 → ℝ
-  let F₀ (p : X × X) := f p.1 (torusProj p.2)
-  let D (x : X) (z : Torus2) := (w z).comp (fderiv ℝ (fun y => f y z) x)
-  have hline (x η : X) :
-      HasFDerivAt (fun y => f y (torusProj η))
-        ((fderiv ℝ F₀ (x, η)).comp (ContinuousLinearMap.inl ℝ X X)) x := by
-    have h : HasFDerivAt F₀ (fderiv ℝ F₀ (x, η)) (x, η) :=
-      (hf.differentiable (by simp) (x, η)).hasFDerivAt
-    have h₁ : HasFDerivAt (fun y : X => (y, η)) (ContinuousLinearMap.inl ℝ X X) x :=
-      (hasFDerivAt_id x).prodMk (hasFDerivAt_const (c := η) x)
-    exact h.comp x h₁
-  have hD : Continuous (fun p : X × Torus2 => D p.1 p.2) := by
-    apply (IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap).continuous_comp_iff.mp
-    refine ((hw.comp (torusProj_isOpenQuotientMap.continuous.comp continuous_snd)).clm_comp
-      ((hf.continuous_fderiv (by simp)).clm_comp
-        (continuous_const (y := ContinuousLinearMap.inl ℝ X X)))).congr ?_
-    intro p
-    change (w (torusProj p.2)).comp _ = D p.1 (torusProj p.2)
-    simp only [D, (hline p.1 p.2).fderiv]
-    rfl
-  have hcont (x : X) : Continuous (fun z => w z (f x z)) := by
-    apply hw.clm_apply
-    apply torusProj_isOpenQuotientMap.continuous_comp_iff.mp
-    exact hf.continuous.comp (continuous_const.prodMk continuous_id)
-  have hderiv (x : X) :
-      HasFDerivAt (fun y => ∫ z, w z (f y z)) (∫ z, D x z) x := by
-    have hcpt : IsCompact (Metric.closedBall x 1 ×ˢ (univ : Set Torus2)) :=
-      IsCompact.prod (isCompact_closedBall (x := x) (r := 1)) isCompact_univ
-    obtain ⟨M, hM⟩ := hcpt.exists_bound_of_continuousOn hD.continuousOn
-    apply hasFDerivAt_integral_of_dominated_of_fderiv_le (F' := D) (bound := fun _ => M)
-      (Metric.closedBall_mem_nhds x zero_lt_one)
-      (Eventually.of_forall fun y => (hcont y).aestronglyMeasurable)
-      ((hcont x).integrable_of_hasCompactSupport (.of_compactSpace _))
-      (hD.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable
-      (ae_of_all _ fun z y hy => hM (y, z) ⟨hy, mem_univ _⟩) (integrable_const M)
-    refine ae_of_all _ fun z y _ => ?_
-    obtain ⟨η, rfl⟩ := torusProj_surjective z
-    simpa only [D, (hline y η).fderiv, Function.comp_def] using
-      (w (torusProj η)).hasFDerivAt.comp y (hline y η)
-  rw [contDiff_one_iff_fderiv]
-  refine ⟨fun x => (hderiv x).differentiableAt, ?_⟩
-  rw [show fderiv ℝ (fun y => ∫ z, w z (f y z)) = (fun x => ∫ z, D x z) from
-    funext fun x => (hderiv x).fderiv]
-  simpa only [setIntegral_univ] using continuous_parametric_integral_of_continuous
-    (μ := (volume : Measure Torus2)) (s := univ) hD isCompact_univ
+/-- Internal (J3g; L13185–13224, the a.s. integrability conclusion of
+`le:decay_mechanism_fluctuations`, background singular at `a`). Every version `U` of the jump
+field `Z` (kernel `Q(·, ·; t, x)`) is in `L²(vol ⊗ P)`. Route:
+`IsCylindricalWiener.memLp_windowField` (W2a) with `contDiffOn_jumpKernel_source`, the uniform
+bound from the private `norm_jumpKernel_le_window` and
+`exists_uniform_jump_windowKernel_bound` (as in
+`IsCylindricalWiener.exists_stronglyMeasurable_jumpField`), and
+`continuous_jumpKernel_field` (J2). Needed in this file because the uniform bound is
+private here. -/
+theorem IsCylindricalWiener.memLp_jumpField
+    (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
+    (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
+    {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
+    (hqp : IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp)
+    {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKp : ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+      Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)))
+    {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hQ : ∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+      Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z))
+    {t : ℝ} (hσt : σ < t) (ht : t ≤ a + 2)
+    {U : Torus2 × Ω → OneFormVal 𝔤}
+    (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hlim : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (fun s y => Q s y t x) w.1 w.2 - U (x, ω)) 2 P)
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)) :
+    MemLp U 2 ((volume : Measure Torus2).prod P) := by
+  have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
+  obtain ⟨C, hC⟩ := exists_uniform_jump_windowKernel_bound
+    (a := a) (σ := σ) (t := t) (K := fun x s y => Q s y t x) (δ := 0) (by linarith)
+    (fun x _ hs y => by
+      simpa only [add_zero] using
+        norm_jumpKernel_le_window S hBm hInt hBp hqm hqp hKp hQ hs ht' y x)
+  exact hW.memLp_windowField ha haσ
+    (contDiffOn_jumpKernel_source S hBp hqm hqp hKp hQ ht') hC
+    (fun _ hs _ => (continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').1.comp
+      (continuous_const.prodMk continuous_id)) hU hlim
 
-private theorem jump_terminalGradient_column (S : YMHSetting n 𝔤 V)
-    {B : ℝ → Torus2 → OneFormVal 𝔤}
-    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
-    {s t : ℝ} {y : Torus2} (hQ : ContDiff ℝ 1 (q s y t ∘ torusProj))
-    (k l : Fin 2) (x : Torus2) (v : OneFormVal 𝔤) :
-    curvatureTerminalGradientKernel S B q k s y t x v l =
-      covD S.bracket (B t) k (fun z => q s y t z v l) x := by
-  let Q := q s y t
-  let L := (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) l).comp
-    (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) v)
-  have hconnection :
-      oneFormKernelConnection S.bracket (B t) k x (Q x v) l =
-        S.bracket (B t x k) (Q x v l) := by
-    classical
-    change ∑ j : Fin 2, S.bracket (if j = l then B t x k else 0) (Q x v j) = _
-    rw [Finset.sum_eq_single l]
-    · simp
-    · intro j _ hj
-      simp [hj]
-    · simp
-  unfold curvatureTerminalGradientKernel covDTerminalKernel covD
-  simp only [add_apply,
-    ContinuousLinearMap.comp_apply, PiLp.add_apply]
-  change (torusPartial k Q x) v l + oneFormKernelConnection S.bracket (B t) k x (Q x v) l = _
-  exact congrArg₂ (· + ·) (torusPartial_clm_comp L hQ k x).symm hconnection
+/-- Internal (J3h; L13136–13157 and L13227–13261, the a.s. integrability conclusions of
+`le:cross_term_expansion` and `le:curl_square_fluctuations`, background singular at `a`). Every
+version `U` of the field `∇^k_{B(t)} Z` is in `L²(vol ⊗ P)`. Route: as J3g with
+`contDiffOn_terminalGradient_jumpKernel_source` and the private
+`exists_norm_terminalGradient_jumpKernel_le_window` (as in
+`IsCylindricalWiener.exists_stronglyMeasurable_terminalGradient_jumpField`). -/
+theorem IsCylindricalWiener.memLp_terminalGradient_jumpField
+    (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
+    (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
+    {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
+    (hqp : IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp)
+    {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKp : ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+      Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)))
+    {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hQ : ∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+      Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z))
+    {t : ℝ} (hσt : σ < t) (ht : t ≤ a + 2) (k : Fin 2)
+    {U : Torus2 × Ω → OneFormVal 𝔤}
+    (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hlim : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (fun s y => curvatureTerminalGradientKernel S Bp Q k s y t x)
+          w.1 w.2 - U (x, ω)) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)) :
+    MemLp U 2 ((volume : Measure Torus2).prod P) := by
+  have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
+  obtain ⟨L, _, hgrad⟩ := exists_norm_terminalGradient_jumpKernel_le_window
+    (n := n) (𝔤 := 𝔤) (V := V)
+  obtain ⟨C, hC⟩ := exists_uniform_jump_windowKernel_bound
+    (K := fun x s y => curvatureTerminalGradientKernel S Bp Q k s y t x)
+    (δ := 7 * ((t - σ) / 2)) (by linarith)
+    (fun x _ hs y => hgrad S hBm hInt hBp hqm hqp hKp hQ hs ht' k y x)
+  exact hW.memLp_windowField ha haσ
+    (contDiffOn_terminalGradient_jumpKernel_source S hBp hqm hqp hKp hQ k ht') hC
+    (fun _ hs _ => ((continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').2 k).comp
+      (continuous_const.prodMk continuous_id)) hU hlim
 
 private theorem jump_integral_inner_covD_eq_neg
     (S : YMHSetting n 𝔤 V) {A G Q : Torus2 → OneFormVal 𝔤}
@@ -755,14 +970,17 @@ For `p ≥ 2`,
 `IsCylindricalWiener.eLpNorm_integral_inner_windowField_le` (inputs as in
 `IsCylindricalWiener.exists_stronglyMeasurable_terminalGradient_jumpField`); integration by parts
 per component as in `IsCylindricalWiener.eLpNorm_integral_inner_terminalGradient_shiftField_le`
-(`x ↦ Q(s, y; t, x)` is `C¹` by `jumpKernel_eq_integral_comp`); then
+(`contDiff_jumpKernel_target` (DraftJcd3 C3, `.of_le`) for `hQx`); then
 `setIntegral_sum_sq_integral_inner_jumpKernel_le` with `ψ = ∇^k G`. Mode of `hlim`: `L²(P)`
 along `(𝓝[>] a) ×ˢ (𝓝[<] σ)` at every `x`, identified with `cylindricalVectorIntegral` of the full
-row; no a.s. limit is used. -/
+row; no a.s. limit is used.
+Generalized in place (#107, lead comment 7093356725): the pre-jump flow is on `Ioc a σ`,
+with the integrability `hInt` of its curvature sup. -/
 theorem IsCylindricalWiener.eLpNorm_integral_inner_terminalGradient_jumpField_le
     (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
     (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
-    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Icc a σ) Bm)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
     (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
     {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
@@ -794,7 +1012,7 @@ theorem IsCylindricalWiener.eLpNorm_integral_inner_terminalGradient_jumpField_le
   obtain ⟨C, hC⟩ := exists_uniform_jump_windowKernel_bound
     (K := fun x s y => curvatureTerminalGradientKernel S Bp Q k s y t x)
     (δ := 7 * ((t - σ) / 2)) (by linarith)
-    (fun x _ hs y => hgrad S hBm hBp hqm hqp hKp hQ hs ht' k y x)
+    (fun x _ hs y => hgrad S hBm hInt hBp hqm hqp hKp hQ hs ht' k y x)
   let K x s y := curvatureTerminalGradientKernel S Bp Q k s y t x
   let e := stdOrthonormalBasis ℝ (OneFormVal 𝔤)
   let ψ (x : Torus2) : OneFormVal 𝔤 :=
@@ -812,29 +1030,13 @@ theorem IsCylindricalWiener.eLpNorm_integral_inner_terminalGradient_jumpField_le
   have hGLp : MemLp G 2 := hGc.memLp_of_hasCompactSupport (.of_compactSpace _)
   obtain ⟨hMem, hMoment⟩ := hW.eLpNorm_integral_inner_windowField_le (K := K) ha haσ
     (contDiffOn_terminalGradient_jumpKernel_source S hBp hqm hqp hKp hQ k ht') hC
-    (fun _ hs _ => ((continuous_jumpKernel_field S hBm hBp hqm hqp hKp hQ hs ht').2 k).comp
+    (fun _ hs _ => ((continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').2 k).comp
       (continuous_const.prodMk continuous_id)) hU hlim hGLp e hp
-  let m := (σ + t) / 2
-  have hσm : σ < m := by dsimp [m]; linarith
-  have hmt : m < t := by dsimp [m]; linarith
-  have hP : ContDiff ℝ 1 (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
-      qp (m - σ) (torusProj p.2) (t - σ) (torusProj p.1)) :=
-    (hqp.1.of_le (by simp)).comp_contDiff
-      (contDiff_const.prodMk (contDiff_snd.prodMk (contDiff_const.prodMk contDiff_fst)))
-      (fun _ => ⟨sub_pos.mpr hσm, sub_lt_sub_right hmt σ, sub_le_sub_right ht σ⟩)
   have hPair (s : ℝ) (hs : s ∈ Ioo a σ) (y : Torus2) (v : OneFormVal 𝔤) :
       (∫ x, inner ℝ (G x) (K x s y v)) = -∫ x, inner ℝ (ψ x) (Q s y t x v) := by
     let E := OneFormVal 𝔤
-    let M := ContinuousLinearMap.compL ℝ E E E
-    have hMid : Continuous (Q s y m) :=
-      (continuous_jumpKernel_field S hBm hBp hqm hqp hKp hQ hs
-        ⟨hσm, hmt.le.trans ht⟩).1.comp (continuous_const.prodMk continuous_id)
-    have hQx : ContDiff ℝ 1 (Q s y t ∘ torusProj) := by
-      rw [show Q s y t = _ from
-        funext (jumpKernel_eq_integral_comp S hBp hqm hqp hKp hQ hσm hmt ht s hs y)]
-      exact jump_contDiff_integral_weighted (E := E →L[ℝ] E) (F := E →L[ℝ] E)
-        (f := fun x w => qp (m - σ) w (t - σ) (torusProj x))
-        hP (w := fun w => M.flip (Q s y m w)) (M.flip.continuous.comp hMid)
+    have hQx : ContDiff ℝ 1 (Q s y t ∘ torusProj) :=
+      (contDiff_jumpKernel_target S hBp hqm hqp hKp hQ hs ht' y).of_le (by simp)
     have hQv : ContDiff ℝ 1 ((fun x => Q s y t x v) ∘ torusProj) := by
       change ContDiff ℝ 1 (⇑(ContinuousLinearMap.apply ℝ E v) ∘ (Q s y t ∘ torusProj))
       exact (ContinuousLinearMap.apply ℝ E v).contDiff.comp hQx
@@ -842,7 +1044,7 @@ theorem IsCylindricalWiener.eLpNorm_integral_inner_terminalGradient_jumpField_le
       (jump_integral_inner_covD_eq_neg S hAt hG hQv k)
     apply PiLp.ext
     intro l
-    exact jump_terminalGradient_column S (B := Bp) hQx k l x v
+    exact curvatureTerminalGradientKernel_jump_apply S hBp hqm hqp hKp hQ k hs ht' y x v l
   refine ⟨hMem, hMoment.trans (ENNReal.ofReal_le_ofReal ?_)⟩
   have hTranslate :
       (∫ z in Prod.fst ⁻¹' Ioo a σ, ∑ i, (∫ x, inner ℝ (G x) (K x z.1 z.2 (e i))) ^ 2) =
@@ -857,7 +1059,7 @@ theorem IsCylindricalWiener.eLpNorm_integral_inner_terminalGradient_jumpField_le
     rw [← Real.exp_nat_mul]
     congr 1
     ring
-  have hKernel := (setIntegral_sum_sq_integral_inner_jumpKernel_le S hBm hBp hqm hqp hKp hQ
+  have hKernel := (setIntegral_sum_sq_integral_inner_jumpKernel_le S hBm hInt hBp hqm hqp hKp hQ
     haσ hσt ht hψ e).2
   change _ ≤ Real.exp (4 * ‖S.bracket.toContinuousBilinearMap‖ * J) * (σ - a) *
     ∫ x, ‖ψ x‖ ^ 2 at hKernel
@@ -884,7 +1086,9 @@ and `β_x(u, v) = ⟨F(x), [u₀, v₁]⟩`, and
 `exists_setIntegral_sum_sq_integral_inner_bracket_jumpKernel_le` (as
 `exists_eLpNorm_wick_integral_inner_bracket_shiftField_le`). Mode of the version hypothesis:
 `L²(P)` along `(𝓝[>] a) ×ˢ (𝓝[<] σ)` at every `x`, identified with `cylindricalVectorIntegral` of
-the full row; no a.s. limit is used. -/
+the full row; no a.s. limit is used.
+Generalized in place (#107, lead comment 7093356725): the pre-jump flow is on `Ioc a σ`,
+with the integrability `hInt` of its curvature sup. -/
 theorem exists_eLpNorm_wick_integral_inner_bracket_jumpField_le :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {Ω : Type*} [mΩ : MeasurableSpace Ω]
       {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsProbabilityMeasure P]
@@ -894,7 +1098,9 @@ theorem exists_eLpNorm_wick_integral_inner_bracket_jumpField_le :
       {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤} {t M p : ℝ}
       {F : Torus2 → 𝔤} {U : Torus2 × Ω → OneFormVal 𝔤},
       IsCylindricalWiener 𝓕 P W → 0 ≤ a → a < σ →
-      IsYMFlowOn S (Icc a σ) Bm → IsYMFlowOn S (Icc σ (a + 2)) Bp →
+      IsYMFlowOn S (Ioc a σ) Bm →
+      IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ →
+      IsYMFlowOn S (Icc σ (a + 2)) Bp →
       IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm →
       IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp →
       (∀ t ∈ Ioc σ (a + 2), ∀ x z,
@@ -926,12 +1132,13 @@ theorem exists_eLpNorm_wick_integral_inner_bracket_jumpField_le :
   have hN : 0 < N := by dsimp [N]; positivity
   refine ⟨24 * Real.sqrt (2 * (C * N ^ 2)), by positivity, ?_⟩
   intro S Ω mΩ 𝓕 P _ W a σ Bm Bp qm qp Kp Q t M p F U
-    hW ha haσ hBm hBp hqm hqp hKp hQ hσt ht hF hFM hU hlim hp
+    hW ha haσ hBm hInt hBp hqm hqp hKp hQ hσt ht hF hFM hU hlim hp
   have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
   obtain ⟨C₀, hbound⟩ := exists_uniform_jump_windowKernel_bound
     (a := a) (σ := σ) (t := t) (K := fun x s y => Q s y t x) (δ := 0) (by linarith)
     (fun x _ hs y => by
-      simpa only [add_zero] using norm_jumpKernel_le_window S hBm hBp hqm hqp hKp hQ hs ht' y x)
+      simpa only [add_zero] using
+        norm_jumpKernel_le_window S hBm hInt hBp hqm hqp hKp hQ hs ht' y x)
   let e := stdOrthonormalBasis ℝ (OneFormVal 𝔤)
   let K (x : Torus2) (s : ℝ) (y : Torus2) := Q s y t x
   let b := ‖S.bracket.toContinuousBilinearMap‖
@@ -945,20 +1152,20 @@ theorem exists_eLpNorm_wick_integral_inner_bracket_jumpField_le :
     (PiLp.proj 2 _ 1) (fun u => PiLp.norm_apply_le u 0) (fun u => PiLp.norm_apply_le u 1) hF hFM
   have hsmooth := contDiffOn_jumpKernel_source S hBp hqm hqp hKp hQ ht'
   have hcont : ∀ s ∈ Ioo a σ, ∀ y, Continuous fun x => K x s y :=
-    (fun _ hs _ => (continuous_jumpKernel_field S hBm hBp hqm hqp hKp hQ hs ht').1.comp
+    (fun _ hs _ => (continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').1.comp
       (continuous_const.prodMk continuous_id))
-  obtain ⟨hInt, hMem, hMoment⟩ := hW.eLpNorm_sub_integral_bilinear_windowField_le
+  obtain ⟨hIntegrable, hMem, hMoment⟩ := hW.eLpNorm_sub_integral_bilinear_windowField_le
     (K₁ := K) (K₂ := K) ha haσ hsmooth hsmooth hbound hbound hcont hcont
     hU hU hlim hlim hβ hβM e (one_le_two.trans hp)
-  simp only [hβeval, K] at hInt hMem hMoment
-  have hdet' := (hdet S e hBm hBp hqm hqp hKp hQ haσ hσt ht hF hFM).2
+  simp only [hβeval, K] at hIntegrable hMem hMoment
+  have hdet' := (hdet S e hBm hInt hBp hqm hqp hKp hQ haσ hσt ht hF hFM).2
   rw [Fintype.card_fin] at hdet'
   have hDim : (Module.finrank ℝ (OneFormVal 𝔤) : ℝ) ≤ N := by dsimp [N]; linarith
   have hExp : Real.exp (8 * b * J) = (Real.exp (4 * b * J)) ^ 2 := by
     rw [← Real.exp_nat_mul]
     congr 1
     ring
-  refine ⟨hInt, hMem, hMoment.trans (ENNReal.ofReal_le_ofReal ?_)⟩
+  refine ⟨hIntegrable, hMem, hMoment.trans (ENNReal.ofReal_le_ofReal ?_)⟩
   refine (jump_secondChaos_rescale (C := C * N ^ 2) (by positivity) hA (by linarith)
     (hdet'.trans ?_)).trans_eq ?_
   · change C * (Module.finrank ℝ (OneFormVal 𝔤) : ℝ) ^ 2 * b ^ 2 * M ^ 2 *
@@ -979,7 +1186,9 @@ any version of the field `∇^k_{B(t)} Z`. Then `∫_x |U|²` is integrable and 
 `exists_setIntegral_sum_sq_integral_inner_terminalGradient_jumpKernel_le` (as
 `exists_eLpNorm_wick_integral_sq_norm_terminalGradient_shiftField_le`). Mode of the version
 hypothesis: `L²(P)` along `(𝓝[>] a) ×ˢ (𝓝[<] σ)` at every `x`, identified with
-`cylindricalVectorIntegral` of the full row; no a.s. limit is used. -/
+`cylindricalVectorIntegral` of the full row; no a.s. limit is used.
+Generalized in place (#107, lead comment 7093356725): the pre-jump flow is on `Ioc a σ`,
+with the integrability `hInt` of its curvature sup. -/
 theorem exists_eLpNorm_wick_integral_sq_norm_terminalGradient_jumpField_le :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {Ω : Type*} [mΩ : MeasurableSpace Ω]
       {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsProbabilityMeasure P]
@@ -989,7 +1198,9 @@ theorem exists_eLpNorm_wick_integral_sq_norm_terminalGradient_jumpField_le :
       {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤} {t p : ℝ}
       (k : Fin 2) {U : Torus2 × Ω → OneFormVal 𝔤},
       IsCylindricalWiener 𝓕 P W → 0 ≤ a → a < σ →
-      IsYMFlowOn S (Icc a σ) Bm → IsYMFlowOn S (Icc σ (a + 2)) Bp →
+      IsYMFlowOn S (Ioc a σ) Bm →
+      IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ →
+      IsYMFlowOn S (Icc σ (a + 2)) Bp →
       IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm →
       IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp →
       (∀ t ∈ Ioc σ (a + 2), ∀ x z,
@@ -1021,14 +1232,14 @@ theorem exists_eLpNorm_wick_integral_sq_norm_terminalGradient_jumpField_le :
   have hN : 0 < N := by dsimp [N]; positivity
   refine ⟨24 * Real.sqrt (2 * (C * N ^ 2)), by positivity, ?_⟩
   intro S Ω mΩ 𝓕 P _ W a σ Bm Bp qm qp Kp Q t p k U
-    hW ha haσ hBm hBp hqm hqp hKp hQ hσt ht hU hlim hp
+    hW ha haσ hBm hInt hBp hqm hqp hKp hQ hσt ht hU hlim hp
   have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
   obtain ⟨L, _, hgrad⟩ := exists_norm_terminalGradient_jumpKernel_le_window
     (n := n) (𝔤 := 𝔤) (V := V)
   obtain ⟨C₀, hbound⟩ := exists_uniform_jump_windowKernel_bound
     (K := fun x s y => curvatureTerminalGradientKernel S Bp Q k s y t x)
     (δ := 7 * ((t - σ) / 2)) (by linarith)
-    (fun x _ hs y => hgrad S hBm hBp hqm hqp hKp hQ hs ht' k y x)
+    (fun x _ hs y => hgrad S hBm hInt hBp hqm hqp hKp hQ hs ht' k y x)
   let E := OneFormVal 𝔤
   let e := stdOrthonormalBasis ℝ E
   let K x s y := curvatureTerminalGradientKernel S Bp Q k s y t x
@@ -1040,22 +1251,22 @@ theorem exists_eLpNorm_wick_integral_sq_norm_terminalGradient_jumpField_le :
   have hA : 0 ≤ A := by dsimp only [A]; positivity
   have hsmooth := contDiffOn_terminalGradient_jumpKernel_source S hBp hqm hqp hKp hQ k ht'
   have hcont : ∀ s ∈ Ioo a σ, ∀ y, Continuous fun x => K x s y :=
-    (fun _ hs _ => ((continuous_jumpKernel_field S hBm hBp hqm hqp hKp hQ hs ht').2 k).comp
+    (fun _ hs _ => ((continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').2 k).comp
       (continuous_const.prodMk continuous_id))
   let β : Torus2 → E →L[ℝ] E →L[ℝ] ℝ := fun _ => innerSL ℝ
   have hβeval (x : Torus2) (u v : E) : β x u v = inner ℝ u v := rfl
-  obtain ⟨hInt, hMem, hMoment⟩ := hW.eLpNorm_sub_integral_bilinear_windowField_le
+  obtain ⟨hIntegrable, hMem, hMoment⟩ := hW.eLpNorm_sub_integral_bilinear_windowField_le
     (K₁ := K) (K₂ := K) ha haσ hsmooth hsmooth hbound hbound hcont hcont
     hU hU hlim hlim (β := β) aestronglyMeasurable_const
     (fun _ => norm_innerSL_le ℝ) e (one_le_two.trans hp)
-  simp only [hβeval, real_inner_self_eq_norm_sq, K] at hInt hMem hMoment
-  have hdet' := (hdet S k e hBm hBp hqm hqp hKp hQ haσ hσt ht).2
+  simp only [hβeval, real_inner_self_eq_norm_sq, K] at hIntegrable hMem hMoment
+  have hdet' := (hdet S k e hBm hInt hBp hqm hqp hKp hQ haσ hσt ht).2
   rw [Fintype.card_fin] at hdet'
   have hDim : (Module.finrank ℝ E : ℝ) ≤ N := by dsimp [N, E]; linarith
   have hExp : Real.exp J ^ 2 = Real.exp (2 * J) := by
     rw [← Real.exp_nat_mul]
     norm_num
-  refine ⟨hInt, hMem, hMoment.trans (ENNReal.ofReal_le_ofReal ?_)⟩
+  refine ⟨hIntegrable, hMem, hMoment.trans (ENNReal.ofReal_le_ofReal ?_)⟩
   refine (jump_secondChaos_rescale (C := C * N ^ 2) (by positivity) hA (by linarith)
     (hdet'.trans ?_)).trans_eq ?_
   · change C * (Module.finrank ℝ E : ℝ) ^ 2 * Real.exp _ * H ^ 4 * (σ - a) / (t - σ) ^ 2 ≤ _

@@ -21,6 +21,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Prod
 import YangMillsGlobal.Gauge.RoughGaugeAction
+import YangMillsGlobal.Heat.CovariantKernelExistence
 import YangMillsGlobal.Heat.CurvatureKernelBounds
 import YangMillsGlobal.Heat.CurvaturePropagationKernelPairing
 import YangMillsGlobal.Heat.PositiveTimeEvolution
@@ -595,6 +596,52 @@ theorem jumpKernel_eq_integral_comp (S : YMHSetting n 𝔤 V) {a σ : ℝ}
       (sub_pos.mpr hs.1) (sub_lt_sub_right hs.2 a) y)
     (continuous_jump_sourceSlice hBp hqp hKp hm)
 
+/-- Internal (J2a; L12429–12434, `e:jump_heat_kernel_bound` for a pre-jump flow singular at `a`).
+The statement of `norm_jumpKernel_le` with `hBm` on `Ioc a σ`. The exponent `∫_s^σ` is finite for
+`s > a` without `hInt`. Route: the proof of `norm_jumpKernel_le` verbatim; it uses `hBm` only as
+`(jump_isYMFlowOn_shift hBm).mono Ioc_subset_Icc_self`, which becomes the `Ioc` translation
+(`IsYMFlowOn.comp_const_add` and `IsYMFlowOn.mono` onto `Ioc 0 (σ − a)`). Prove this first and
+re-prove `norm_jumpKernel_le` as its 2-line corollary (`hBm.mono Ioc_subset_Icc_self`). -/
+theorem norm_jumpKernel_le_of_Ioc (S : YMHSetting n 𝔤 V) {a σ : ℝ}
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
+    {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
+    (hqp : IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp)
+    {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKp : ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+      Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)))
+    {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hQ : ∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+      Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z))
+    {s t : ℝ} (hs : s ∈ Ioo a σ) (ht : t ∈ Ioc σ (a + 2)) (y x : Torus2) :
+    ‖Q s y t x‖ ≤
+      Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+        ((∫ r in s..σ, ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) +
+          ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖)) *
+        torusHeatKernel (t - s) (x - y) := by
+  let F (B : ℝ → Torus2 → OneFormVal 𝔤) (r : ℝ) := ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖
+  let c := 2 * ‖S.bracket.toContinuousBilinearMap‖
+  have hp (z : Torus2) :
+      ‖Kp t x z‖ ≤ Real.exp (c * ∫ r in σ..t, F Bp r) * torusHeatKernel (t - σ) (x - z) := by
+    have h := norm_le_of_tendsto_isCovHeatKernelCurv_sourceSlice S (jump_isYMFlowOn_shift hBp) hqp
+      (sub_pos.mpr ht.1) (sub_le_sub_right ht.2 σ) (hKp t ht x z)
+    change _ ≤ Real.exp (c * ∫ r in (0 : ℝ)..(t - σ), F Bp (σ + r)) * _ at h
+    simpa only [intervalIntegral.integral_comp_add_left, add_zero, add_sub_cancel] using h
+  rw [hQ s hs y t ht x]
+  have h := norm_integral_isCovHeatKernelCurv_jump_join_le S (t := t - a)
+    (H := Real.exp (c * ∫ r in σ..t, F Bp r)) (Kp := fun z x => Kp t x z)
+    ((hBm.comp_const_add a).mono fun r hr => show a + r ∈ Ioc a σ from
+      ⟨by linarith [hr.1], by linarith [hr.2]⟩) hqm
+    (sub_pos.mpr hs.1) (sub_lt_sub_right hs.2 a) (sub_lt_sub_right ht.1 a) y x
+    (fun z => by simpa only [sub_sub_sub_cancel_right] using hp z)
+  change _ ≤ Real.exp (c * ∫ r in σ..t, F Bp r) *
+    Real.exp (c * ∫ r in (s - a)..(σ - a), F Bm (a + r)) *
+    torusHeatKernel ((t - a) - (s - a)) (x - y) at h
+  rw [intervalIntegral.integral_comp_add_left, add_sub_cancel, add_sub_cancel,
+    ← Real.exp_add, sub_sub_sub_cancel_right] at h
+  simpa only [← mul_add, add_comm (∫ r in σ..t, F Bp r)] using h
+
 /-- Internal (L12429–12434, `e:jump_heat_kernel_bound` for `𝔮_B`, `s < σ < t`). For
 `a < s < σ < t ≤ a + 2`,
 `‖Q(s, y; t, x)‖ ≤ exp(2‖[·,·]‖ (∫_s^σ sup|F_{B⁻}| + ∫_σ^t sup|F_{B⁺}|)) p(t − s, x − y)`
@@ -624,26 +671,7 @@ theorem norm_jumpKernel_le (S : YMHSetting n 𝔤 V) {a σ : ℝ}
         ((∫ r in s..σ, ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) +
           ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖)) *
         torusHeatKernel (t - s) (x - y) := by
-  let F (B : ℝ → Torus2 → OneFormVal 𝔤) (r : ℝ) := ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖
-  let c := 2 * ‖S.bracket.toContinuousBilinearMap‖
-  have hp (z : Torus2) :
-      ‖Kp t x z‖ ≤ Real.exp (c * ∫ r in σ..t, F Bp r) * torusHeatKernel (t - σ) (x - z) := by
-    have h := norm_le_of_tendsto_isCovHeatKernelCurv_sourceSlice S (jump_isYMFlowOn_shift hBp) hqp
-      (sub_pos.mpr ht.1) (sub_le_sub_right ht.2 σ) (hKp t ht x z)
-    change _ ≤ Real.exp (c * ∫ r in (0 : ℝ)..(t - σ), F Bp (σ + r)) * _ at h
-    simpa only [intervalIntegral.integral_comp_add_left, add_zero, add_sub_cancel] using h
-  rw [hQ s hs y t ht x]
-  have h := norm_integral_isCovHeatKernelCurv_jump_join_le S (t := t - a)
-    (H := Real.exp (c * ∫ r in σ..t, F Bp r)) (Kp := fun z x => Kp t x z)
-    ((jump_isYMFlowOn_shift hBm).mono Ioc_subset_Icc_self) hqm
-    (sub_pos.mpr hs.1) (sub_lt_sub_right hs.2 a) (sub_lt_sub_right ht.1 a) y x
-    (fun z => by simpa only [sub_sub_sub_cancel_right] using hp z)
-  change _ ≤ Real.exp (c * ∫ r in σ..t, F Bp r) *
-    Real.exp (c * ∫ r in (s - a)..(σ - a), F Bm (a + r)) *
-    torusHeatKernel ((t - a) - (s - a)) (x - y) at h
-  rw [intervalIntegral.integral_comp_add_left, add_sub_cancel, add_sub_cancel,
-    ← Real.exp_add, sub_sub_sub_cancel_right] at h
-  simpa only [← mul_add, add_comm (∫ r in σ..t, F Bp r)] using h
+  exact norm_jumpKernel_le_of_Ioc S (hBm.mono Ioc_subset_Icc_self) hBp hqm hqp hKp hQ hs ht y x
 
 /-- Internal (L12433–12441; smoothness of the glued kernel in the noise variables on `(a, σ)`,
 which makes every window `[r, σ'] ⊂ (a, σ)` admissible; up to `σ` only boundedness is used,
@@ -948,17 +976,16 @@ theorem contDiffOn_terminalGradient_jumpKernel_source (S : YMHSetting n 𝔤 V) 
     (continuous_isCovHeatKernelCurv_jump_column S hqm
       (sub_pos.mpr hp.1.1) (sub_lt_sub_right hp.1.2 a) (torusProj p.2)) hK).symm
 
--- The fixed pre-jump flow hypothesis is redundant for continuity of the spatial slices.
-set_option linter.unusedVariables false in
 /-- Internal (L13146–13261; joint continuity of `Q(s, ·; t, ·)` and `∇^k Q(s, ·; t, ·)` in
 `(y, x)`, used for the field point and the per-slice kernel lemmas). For `a < s < σ < t ≤ a + 2`.
 Route: `jumpKernel_eq_integral_comp` at `m = (σ + t)/2` (and its `x`-differentiated form);
 dominated convergence with `𝔮⁺(m, w; t, x)`, `∇^k 𝔮⁺(m, w; t, x)` jointly continuous in `(w, x)`
 (`hqp.1`, compact) and `Q(s, ·; m, w)` continuous in `y` (`contDiffOn_jumpKernel_source` at `m`),
 bounded by `norm_jumpKernel_le`.
-The proof uses joint continuity of the compact torus integrands directly. -/
+The proof uses joint continuity of the compact torus integrands directly.
+The pre-jump flow hypothesis of earlier versions was unused and has been removed. -/
 theorem continuous_jumpKernel_field (S : YMHSetting n 𝔤 V) {a σ : ℝ}
-    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Icc a σ) Bm)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤}
     (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
     {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
@@ -1087,25 +1114,17 @@ private theorem exists_norm_jump_postGradient_le :
       field_simp [hd.ne', (Real.sqrt_pos.2 hd).ne']
 
 
-/-- Internal (L12435–12442, `e:jump_heat_kernel_bound_derivatives`, `k = 1` in direction `k`;
-the semigroup at an intermediate time `m ∈ (σ, t)` with `t − m ≤ 1`, so that only positive-time
-`B⁺` gradients enter). For `a < s < σ < m < t ≤ a + 2`, `t − m ≤ 1`:
-`‖∇^k_{B(t)} Q(s, y; t, x)‖ ≤ C e^{E} (1 + 𝓕_{[m,t],1}) (t − m)^{−1/2} p(8(t − m) + (m − s), x − y)`
-with the explicit exponent `E =` `4‖[·,·]‖(∫_s^σ sup|F_{B⁻}| + ∫_σ^t sup|F_{B⁺}|)`. At
-`m = (σ + t)/2` this is the printed bound (`𝓕_{[m,t],1} ≤ 𝓕_{[σ,t],1}`, `(t − m)^{−1/2} =
-√2 (t − σ)^{−1/2}`; source uses `𝓕_{[σ,t],1}` and the intermediate time `σ`). Route: the
-`x`-differentiated `jumpKernel_eq_integral_comp` at `m`; the first-gradient Gaussian bound for
-`Bp(σ + ·)` on `[m − σ, t − σ]` as in `exists_norm_curvatureTerminalGradientKernel_le_comp`
-(its proof, `exists_norm_sq_curvatureTerminalGradientKernel_le` and
-`Proofs.exists_torusHeatKernel_le_gaussian_of_le_one`); `norm_jumpKernel_le` on `[s, m]`; the flat
-semigroup.
-The proof establishes the estimate for every admissible `m` via the Gaussian join lemma. -/
-theorem exists_norm_terminalGradient_jumpKernel_le :
+/-- Internal (J2b; L12433–12441 and L13249–13261, the `k = 1` terminal-gradient bound of the glued
+kernel for a pre-jump flow singular at `a`). The statement of
+`exists_norm_terminalGradient_jumpKernel_le` with `IsYMFlowOn S (Ioc a σ) Bm`. Route: its proof
+verbatim; `hBm` enters only through `norm_jumpKernel_le`, replaced by `norm_jumpKernel_le_of_Ioc`.
+Re-prove `exists_norm_terminalGradient_jumpKernel_le` as its corollary (same constant). -/
+theorem exists_norm_terminalGradient_jumpKernel_le_of_Ioc :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {a σ : ℝ} {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤}
       {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
       {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
       {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
-      IsYMFlowOn S (Icc a σ) Bm → IsYMFlowOn S (Icc σ (a + 2)) Bp →
+      IsYMFlowOn S (Ioc a σ) Bm → IsYMFlowOn S (Icc σ (a + 2)) Bp →
       IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm →
       IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp →
       (∀ t ∈ Ioc σ (a + 2), ∀ x z,
@@ -1149,7 +1168,7 @@ theorem exists_norm_terminalGradient_jumpKernel_le :
   rw [terminalGradient_jumpKernel_eq_integral_comp S hBp hqm hqp hKp hQ hs hσm hmt ht k y x]
   have hjoin := norm_integral_kernel_comp_le_torusHeatKernel_add
     (P := Q s y m) (Q := A) (sub_pos.mpr (hsσ.trans hσm)) (show 0 < 8 * d by positivity)
-    (fun w => norm_jumpKernel_le S hBm hBp hqm hqp hKp hQ hs hm y w)
+    (fun w => norm_jumpKernel_le_of_Ioc S hBm hBp hqm hqp hKp hQ hs hm y w)
     hOut
   rw [add_comm (m - s)] at hjoin
   refine hjoin.trans ?_
@@ -1192,6 +1211,147 @@ theorem exists_norm_terminalGradient_jumpKernel_le :
     _ ≤ (C * F / Real.sqrt d) * Real.exp (4 * K * (J Bm s σ + J Bp σ t)) * P :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hExp (by positivity)) hP
     _ = _ := by ring
+
+/-- Internal (L12435–12442, `e:jump_heat_kernel_bound_derivatives`, `k = 1` in direction `k`;
+the semigroup at an intermediate time `m ∈ (σ, t)` with `t − m ≤ 1`, so that only positive-time
+`B⁺` gradients enter). For `a < s < σ < m < t ≤ a + 2`, `t − m ≤ 1`:
+`‖∇^k_{B(t)} Q(s, y; t, x)‖ ≤ C e^{E} (1 + 𝓕_{[m,t],1}) (t − m)^{−1/2} p(8(t − m) + (m − s), x − y)`
+with the explicit exponent `E =` `4‖[·,·]‖(∫_s^σ sup|F_{B⁻}| + ∫_σ^t sup|F_{B⁺}|)`. At
+`m = (σ + t)/2` this is the printed bound (`𝓕_{[m,t],1} ≤ 𝓕_{[σ,t],1}`, `(t − m)^{−1/2} =
+√2 (t − σ)^{−1/2}`; source uses `𝓕_{[σ,t],1}` and the intermediate time `σ`). Route: the
+`x`-differentiated `jumpKernel_eq_integral_comp` at `m`; the first-gradient Gaussian bound for
+`Bp(σ + ·)` on `[m − σ, t − σ]` as in `exists_norm_curvatureTerminalGradientKernel_le_comp`
+(its proof, `exists_norm_sq_curvatureTerminalGradientKernel_le` and
+`Proofs.exists_torusHeatKernel_le_gaussian_of_le_one`); `norm_jumpKernel_le` on `[s, m]`; the flat
+semigroup.
+The proof establishes the estimate for every admissible `m` via the Gaussian join lemma. -/
+theorem exists_norm_terminalGradient_jumpKernel_le :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {a σ : ℝ} {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤}
+      {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+      IsYMFlowOn S (Icc a σ) Bm → IsYMFlowOn S (Icc σ (a + 2)) Bp →
+      IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm →
+      IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp →
+      (∀ t ∈ Ioc σ (a + 2), ∀ x z,
+        Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z))) →
+      (∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+        Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z)) →
+      ∀ {s m t : ℝ}, a < s → s < σ → σ < m → m < t → t ≤ a + 2 → t - m ≤ 1 →
+      ∀ (k : Fin 2) (y x : Torus2),
+        ‖curvatureTerminalGradientKernel S Bp Q k s y t x‖ ≤
+          C * Real.exp (4 * ‖S.bracket.toContinuousBilinearMap‖ *
+              ((∫ r in s..σ, ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) +
+                ∫ r in σ..t, ⨆ z : Torus2, ‖curvature S (Bp r) z 0 1‖)) *
+            (1 + weightedCurvatureGradient01L1 S S.bracket Bp m t) / Real.sqrt (t - m) *
+            torusHeatKernel (8 * (t - m) + (m - s)) (x - y) := by
+  obtain ⟨C, hC, h⟩ :=
+    exists_norm_terminalGradient_jumpKernel_le_of_Ioc (n := n) (𝔤 := 𝔤) (V := V)
+  exact ⟨C, hC, fun S _ _ _ _ _ _ _ _ hBm hBp hqm hqp hKp hQ _ _ _ h1 h2 h3 h4 h5 h6 k y x =>
+    h S (hBm.mono Ioc_subset_Icc_self) hBp hqm hqp hKp hQ h1 h2 h3 h4 h5 h6 k y x⟩
+
+/-! ## Jump kernel from the propagation, and target smoothness (#107) -/
+
+/-- Internal (J1a; Q2, L12433–12434, L6229–6243: the frozen §10.3 anchors give the glued kernel
+by the propagation from `σ`, and this is the `hQ` formula of the JumpKernel lemmas). Statement
+copied from `s10plan/ProbeHQ.lean` (`probe_jumpKernel_formula_of_propagation`, proved there in
+8 lines). Route: `ext v`; `IsCovHeatPropagationCurv.apply_eq_jumpKernel` with
+`Q' := fun s y t x => ∫ z, (Kp t x z).comp (qm (s − a) y (σ − a) z)` and `hQ' := rfl`, then
+`add_sub_cancel` (`σ + (t − σ) = t`). No `Bm` flow hypothesis is used. -/
+theorem jumpKernel_eq_integral_comp_of_isCovHeatPropagationCurv (S : YMHSetting n 𝔤 V)
+    {a σ κ : ℝ} {Bp Bm : ℝ → Torus2 → OneFormVal 𝔤} (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
+    {qm qp Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
+    (hqp : IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp)
+    {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKp : ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+      Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)))
+    (hκ : 0 < κ) (hκ₂ : κ ≤ 2)
+    (hprop : ∀ s ∈ Ioo a σ, ∀ y v, ∃ u₀ : TestDual (OneFormVal 𝔤),
+        IsRepresentedBy u₀ (fun z => qm (s - a) y (σ - a) z v) ∧
+        IsCovHeatPropagationCurv S S.bracket κ (a + 2 - σ) (fun τ => Bp (σ + τ)) u₀
+          (fun τ x => Q s y (σ + τ) x v)) :
+    ∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+      Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z) := by
+  intro s hs y t ht x
+  ext1 v
+  obtain ⟨u₀, hu₀, hv⟩ := hprop s hs y v
+  have h := IsCovHeatPropagationCurv.apply_eq_jumpKernel S hBp hqm hqp hKp
+    (Q := fun s y t x => ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z))
+    (fun _ _ _ _ _ _ => rfl) hκ hκ₂ hs y v hu₀ hv ht x
+  simpa only [add_sub_cancel] using h
+
+/-- Internal (J1b; L12423–12426, L12433–12434: the post-jump data `qp`, `Kp` of the JumpKernel
+lemmas exist for the anchors' background). Statement copied from `s10plan/ProbeHQ.lean`
+(`probe_exists_jump_data`, proved there in 7 lines). Route:
+`existsUnique_isCovHeatKernelCurv_of_liftedEvolution` (`Heat/CovariantKernelExistence`) for
+`Bp(σ + ·)` on `Ioc 0 (a + 2 − σ)` (`IsYMFlowOn.comp_const_add`, `IsYMFlowOn.mono`), then
+`exists_tendsto_isCovHeatKernelCurv_jumpSlice`. -/
+theorem exists_jumpKernel_data (S : YMHSetting n 𝔤 V) {a σ : ℝ} (hσ : σ < a + 2)
+    {Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp) :
+    ∃ qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤,
+      IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp ∧
+      ∃ Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤,
+        ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+          Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)) := by
+  have hB' : IsYMFlowOn S (Ioc 0 (a + 2 - σ)) (fun τ => Bp (σ + τ)) :=
+    (jump_isYMFlowOn_shift hBp).mono Ioc_subset_Icc_self
+  obtain ⟨⟨qp, hqp⟩, -⟩ :=
+    existsUnique_isCovHeatKernelCurv_of_liftedEvolution S (sub_pos.mpr hσ) hB'
+  exact ⟨qp, hqp, exists_tendsto_isCovHeatKernelCurv_jumpSlice S hBp hqp⟩
+
+/-- Internal (L12473–12485 with the jump; smoothness of the glued kernel in the field point, needed
+for the curl/div of its columns to be linear in the vector and for differentiation under the noise
+integral). For `a < s < σ < t ≤ a + 2`, `x ↦ Q(s, y; t, x)` is smooth on the lift. Statement
+unchanged from revision 2. Route (rev3, inside `Stochastic/JumpKernel`, no #293, no `hBm`):
+`jumpKernel_eq_integral_comp` at `m = (σ + t)/2` gives
+`Q(s, y; t, x) = ∫_w 𝔮⁺(m − σ, w; t − σ, x) ∘ Q(s, y; m, w)`; then the private
+`jump_contDiffOn_integral_clm_nat` (every `k`, then `contDiffOn_infty`) with `U = univ`,
+`f ξ w = qp (m − σ) w (t − σ) (torusProj ξ)` (jointly smooth in the lifted `(ξ, w)` by `hqp.1`,
+`0 < m − σ < t − σ ≤ a + 2 − σ`) and the weight
+`L w = (ContinuousLinearMap.compL ℝ _ _ _).flip (Q s y m w)` (continuous by the private
+`continuous_jumpKernel_spatial`, which takes no `hBm`). Revision 2's #293 route
+(`contDiffOn_torusIntegral_comp_of_lift` with the closed source slice) stays an alternative.
+Binder order follows the implemented JumpKernel (`{Bp} (hBp) {Bm}`, no `hBm`). -/
+theorem contDiff_jumpKernel_target (S : YMHSetting n 𝔤 V) {a σ : ℝ}
+    {Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
+    {Bm : ℝ → Torus2 → OneFormVal 𝔤}
+    {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
+    (hqp : IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp)
+    {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKp : ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+      Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)))
+    {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hQ : ∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+      Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z))
+    {s t : ℝ} (hs : s ∈ Ioo a σ) (ht : t ∈ Ioc σ (a + 2)) (y : Torus2) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun ξ : Fin 2 → ℝ => Q s y t (torusProj ξ)) := by
+  let m := (σ + t) / 2
+  have hσm : σ < m := by dsimp [m]; linarith [ht.1]
+  have hmt : m < t := by dsimp [m]; linarith [ht.1]
+  have hm : m ∈ Ioc σ (a + 2) := ⟨hσm, hmt.le.trans ht.2⟩
+  have hA : ContDiff ℝ (⊤ : ℕ∞) (fun p : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+      qp (m - σ) (torusProj p.2) (t - σ) (torusProj p.1)) :=
+    hqp.1.comp_contDiff
+      (contDiff_const.prodMk (contDiff_snd.prodMk (contDiff_const.prodMk contDiff_fst)))
+      (fun _ => ⟨sub_pos.mpr hσm, sub_lt_sub_right hmt σ, sub_le_sub_right ht.2 σ⟩)
+  have hB : Continuous (Q s y m) :=
+    (continuous_jumpKernel_spatial S hBp hqm hqp hKp hQ hs hm).comp
+      (continuous_const.prodMk continuous_id)
+  let M := ContinuousLinearMap.compL ℝ (OneFormVal 𝔤) (OneFormVal 𝔤) (OneFormVal 𝔤)
+  let L (w : Torus2) := M.flip (Q s y m w)
+  have hL : Continuous L := M.flip.continuous.comp hB
+  have hInt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun ξ : Fin 2 → ℝ => ∫ w, (qp (m - σ) w (t - σ) (torusProj ξ)).comp (Q s y m w))
+      univ := by
+    rw [contDiffOn_infty]
+    intro k
+    exact jump_contDiffOn_integral_clm_nat isOpen_univ k
+      (W := OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) (F := OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)
+      (f := fun ξ w => qp (m - σ) w (t - σ) (torusProj ξ)) hA.contDiffOn hL
+  exact contDiffOn_univ.mp (hInt.congr fun ξ _ =>
+    jumpKernel_eq_integral_comp S hBp hqm hqp hKp hQ hσm hmt ht.2 s hs y (torusProj ξ))
 
 end JumpKernel
 

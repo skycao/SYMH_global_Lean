@@ -1,13 +1,16 @@
 module
 
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import YangMillsGlobal.Heat.CovariantSchauder
 import YangMillsGlobal.Heat.KernelUniqueness
+import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantRemainder
 import YangMillsGlobal.YMFlow.RoughBackgroundSmoothForcedEvolution
@@ -41,6 +44,80 @@ theorem IsClassicalSolOn.comp_const_add {E : Type*} [NormedAddCommGroup E] [Norm
   rw [← e.preimage_interior] at ht
   simpa only [Function.comp_def, one_smul] using
     (hu.2 (a + t) ht x).scomp t ((hasDerivAt_id t).const_add a)
+
+/-- Internal (K1; L12522–12527 `le:uh_bound`, horizon `s − a ≤ 2` for the core `Lᵖ` lemma; and
+L1453–1465 `kernel:def-kernels`). A fundamental solution on `0 < s < t ≤ T` is one on
+`0 < s < t ≤ T'` for `T' ≤ T`. Route: the smoothness clause by `ContDiffOn.mono`
+(`{0 < s < t ≤ T'} ⊆ {0 < s < t ≤ T}`); for `s ∈ (0, T')` the classical solution from the
+`T`-clause, restricted to `Icc s T'` (`ContDiffOn.mono`, `interior_mono`), with the same
+value and the same kernel formula on `Ioc s T' ⊆ Ioc s T`. Consumer: `uh_estimate_lem` (`qm` at
+horizon `σ − a` → horizon `s − a` for `s ≤ σ`, so that
+`exists_integral_norm_rpow_duhamel_isCovHeatKernelCurv_le` applies with `T = s − a ≤ 2` even
+when `σ > a + 2`), and A1. -/
+theorem IsFundamentalSolOn.mono_horizon {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {L : ℝ → (Torus2 → E) → Torus2 → E} {T T' : ℝ}
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hT : T' ≤ T) (hp : IsFundamentalSolOn L T p) :
+    IsFundamentalSolOn L T' p := by
+  refine ⟨hp.1.mono fun q hq => ⟨hq.1, hq.2.1, hq.2.2.trans hT⟩, fun s hs φs hφs => ?_⟩
+  obtain ⟨φ, hφ, hφs, hφf⟩ := hp.2 s ⟨hs.1, hs.2.trans_le hT⟩ φs hφs
+  have hsub : Icc s T' ⊆ Icc s T := Icc_subset_Icc_right hT
+  exact ⟨φ, ⟨hφ.1.mono (prod_mono hsub Subset.rfl), fun t ht x =>
+    hφ.2 t (interior_mono hsub ht) x⟩, hφs, fun t ht x =>
+    hφf t ⟨ht.1, ht.2.trans hT⟩ x⟩
+
+/-- Internal (K2; L1453–1465, time translation of a fundamental solution; used by A1 to restart
+the Duhamel integral at an interior time `m = a + ε`). For `0 ≤ ε`, the kernel
+`(s, y; t, x) ↦ p(ε + s, y; ε + t, x)` is the fundamental solution of `L(ε + ·)` on
+`0 < s < t ≤ T − ε`. Route: smoothness by composition with the affine map
+`(s, y, t, x) ↦ (ε + s, y, ε + t, x)` (it maps `{0 < s < t ≤ T − ε}` into `{0 < s < t ≤ T}`,
+using `0 ≤ ε`); for `s ∈ (0, T − ε)` apply the `T`-clause at `ε + s ∈ (0, T)` and translate the
+classical solution with `IsClassicalSolOn.comp_const_add` (preimage of `Icc (ε + s) T` under
+`τ ↦ ε + τ` is `Icc s (T − ε)`). The form `ε + ·` matches `IsClassicalSolOn.comp_const_add`
+and `IsYMFlowOn.comp_const_add`. No `ε < T` is needed: for `T ≤ ε` both clauses are vacuous
+(empty smooth set, empty `Ioo 0 (T − ε)`), so the statement carries no unused hypothesis. -/
+theorem IsFundamentalSolOn.comp_const_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {L : ℝ → (Torus2 → E) → Torus2 → E} {T ε : ℝ}
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hε : 0 ≤ ε)
+    (hp : IsFundamentalSolOn L T p) :
+    IsFundamentalSolOn (fun t => L (ε + t)) (T - ε) (fun s y t x => p (ε + s) y (ε + t) x) := by
+  refine ⟨?_, fun s hs φs hφs => ?_⟩
+  · have hA : ContDiff ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>
+        ((ε + q.1, q.2.1, ε + q.2.2.1, q.2.2.2) : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ))) := by
+      fun_prop
+    exact hp.1.comp hA.contDiffOn fun q hq =>
+      ⟨by simp only; linarith [hq.1], by simp only; linarith [hq.2.1],
+        by simp only; linarith [hq.2.2]⟩
+  · obtain ⟨φ, hφ, hφs, hφf⟩ := hp.2 (ε + s) ⟨by linarith [hs.1], by linarith [hs.2]⟩ φs hφs
+    have h := hφ.comp_const_add ε
+    have hpre : (fun τ => ε + τ) ⁻¹' Icc (ε + s) T = Icc s (T - ε) := by
+      ext τ; simp only [mem_preimage, mem_Icc]; constructor <;> intro h <;>
+        constructor <;> linarith [h.1, h.2]
+    rw [hpre] at h
+    exact ⟨fun τ => φ (ε + τ), h, hφs, fun t ht x =>
+      hφf (ε + t) ⟨by linarith [ht.1], by linarith [ht.2]⟩ x⟩
+
+/-- Internal (K1, curvature-kernel form; L12522–12527, L1453–1465).
+`IsFundamentalSolOn.mono_horizon` for `IsCovHeatKernelCurv` (definitional unfolding; spelled
+out because the operator type `E` is not inferable through the `IsCovHeatKernelCurv` head).
+Route: `IsFundamentalSolOn.mono_horizon`. Consumer: `uh_estimate_lem` (`qm` at horizon `s − a`). -/
+theorem IsCovHeatKernelCurv.mono_horizon {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {T T' : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E} (hT : T' ≤ T)
+    (hq : IsCovHeatKernelCurv S act T B q) : IsCovHeatKernelCurv S act T' B q := by
+  exact IsFundamentalSolOn.mono_horizon hT hq
+
+/-- Internal (K2, curvature-kernel form; L1453–1465). `IsFundamentalSolOn.comp_const_add` for
+`IsCovHeatKernelCurv` (definitional unfolding; the translated operator is
+`covLapCurv S act (B (ε + t))`). Route: `IsFundamentalSolOn.comp_const_add`. -/
+theorem IsCovHeatKernelCurv.comp_const_add {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {T ε : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E} (hε : 0 ≤ ε)
+    (hq : IsCovHeatKernelCurv S act T B q) :
+    IsCovHeatKernelCurv S act (T - ε) (fun τ => B (ε + τ))
+      (fun s y t x => q (ε + s) y (ε + t) x) := by
+  exact IsFundamentalSolOn.comp_const_add hε hq
 
 private theorem scalarDuhamel_shifted_background (S : YMHSetting n 𝔤 V) {a : ℝ}
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B) :
@@ -589,6 +666,370 @@ theorem integrable_intervalIntegrable_isCovHeatKernel_bracket_shift (S : YMHSett
       ((integrable_and_norm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
         hB' hp hr.1 hr.2 hb₂ (G r) x).2)
   simpa only [zero_add, add_sub_cancel, sub_add_cancel] using hShifted.comp_sub_right a
+
+/-! ## General horizon (#107) -/
+
+private theorem scalarDuhamel_shifted_background_Ioc (S : YMHSetting n 𝔤 V) {a b : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc a b) B) :
+    IsYMFlowOn S (Ioc 0 (b - a)) (fun τ => B (a + τ)) := by
+  let e : ℝ ≃ₜ ℝ := Homeomorph.addLeft a
+  have hpre : e ⁻¹' Ioc a b = Ioc 0 (b - a) := by
+    ext t
+    change (a + t ∈ Ioc a b) ↔ t ∈ Ioc 0 (b - a)
+    simp only [mem_Ioc]
+    constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
+  refine ⟨hB.1.comp ((contDiff_const.add contDiff_fst).prodMk contDiff_snd).contDiffOn
+    (fun z hz => ⟨?_, hz.2⟩), fun t ht x => ?_⟩
+  · change z.1 ∈ e ⁻¹' Ioc a b
+    rw [hpre]
+    exact hz.1
+  · rw [← hpre, ← e.preimage_interior] at ht
+    simpa only [Function.comp_def, one_smul] using
+      (hB.2 (a + t) ht x).scomp t ((hasDerivAt_id t).const_add a)
+
+private theorem scalarDuhamel_forcing_path_on_Icc (S : YMHSetting n 𝔤 V)
+    {T r b : ℝ} (hr : 0 ≤ r) (hrb : r < b) (hbT : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤} (hp : IsCovHeatKernel S.bracket T B p)
+    {f : ℝ → Torus2 → 𝔤}
+    (hf : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc r b ×ˢ univ)) :
+    ∃ G K : ℝ → C(Torus2, 𝔤), Continuous G ∧
+      (∀ s ∈ Icc r b, ∀ y, G s y = f s y) ∧ IntervalIntegrable K volume r b ∧
+      ∀ s ∈ Ioo 0 b, ∀ x, K s x = ∫ y, p s y b x (G s y) := by
+  let F : C(Icc r b × Torus2, 𝔤) := ⟨_, hf.comp_continuous
+    ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
+    (fun z => ⟨z.1.property, mem_univ _⟩)⟩
+  let G := IccExtend hrb.le F.curry
+  have hG : Continuous G := F.curry.continuous.Icc_extend'
+  obtain ⟨K, hKc, hK⟩ := scalarDuhamel_forcing_path
+    (show IsFundamentalSolOn (fun s => covLap S.bracket (B s)) T p from hp) hbT G hG
+  refine ⟨G, K, hG, fun s hs y => ?_, ?_, hK⟩
+  · rw [show G s = IccExtend hrb.le F.curry s from rfl, IccExtend_of_mem _ _ hs]
+    rfl
+  · have hDom := hG.norm.continuousOn.intervalIntegrable_of_Icc (μ := volume) hrb.le
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hrb.le] at hDom ⊢
+    have hsub : Ioo r b ⊆ Ioo 0 b := Ioo_subset_Ioo_left hr
+    apply hDom.mono' ((hKc.mono hsub).aestronglyMeasurable measurableSet_Ioo)
+    refine (ae_restrict_iff' measurableSet_Ioo).mpr (Eventually.of_forall fun s hs => ?_)
+    have hs' := hsub hs
+    exact (ContinuousMap.norm_le_of_nonempty (K s)).mpr fun x =>
+      (congrArg norm (hK s hs' x)).trans_le
+        (integrable_and_norm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
+          hB hp hs'.1 hs'.2 hbT (G s) x).2
+
+/-- Internal (S0; L12496–12499 and L12577–12600, the scalar variation of constants from an interior
+source time). For a flow on `(0, T]` (singular at `0` allowed), its bracket kernel `p`,
+`0 < r < b ≤ T`, `f` continuous on `[r, b] × 𝕋²` and `v` a classical solution of
+`∂_s v = Δ_B v + f` on `[r, b]`:
+`v(b, x) = ∫ p(r, z; b, x) v(r, z) dz + ∫_r^b ∫ p(s, y; b, x) f(s, y)`. Route: a public wrapper
+of the private `scalarDuhamel_positive_window` (this file), which is already this identity for
+a general `T` and a flow on `Ioc 0 T`; its inputs are built as in the proof of
+`eq_duhamel_isCovHeatKernel_bracket_shift_of_isClassicalSolOn`
+(`scalarDuhamel_hasDerivAt_slices` and `scalarDuhamel_forcing_path` on `[r, b]`, `IccExtend`
+of `f`), about 60 lines. D5's proof need not change; it may become the `b = a + 2` corollary
+of S2. -/
+theorem eq_integral_isCovHeatKernel_add_duhamel_of_isClassicalSolOn (S : YMHSetting n 𝔤 V)
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤} (hp : IsCovHeatKernel S.bracket T B p)
+    {r b : ℝ} (hr : 0 < r) (hrb : r < b) (hbT : b ≤ T) {f : ℝ → Torus2 → 𝔤}
+    (hf : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc r b ×ˢ univ))
+    {v : ℝ → Torus2 → 𝔤}
+    (hv : IsClassicalSolOn (fun s φ y => covLap S.bracket (B s) φ y + f s y) (Icc r b) v)
+    (x : Torus2) :
+    v b x = (∫ z, p r z b x (v r z)) + ∫ s in r..b, ∫ y, p s y b x (f s y) := by
+  obtain ⟨u, hu, huval, huDer⟩ := scalarDuhamel_hasDerivAt_slices hrb
+    (hv.1.of_le (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
+  obtain ⟨G, K, hG, hGval, hKI, hK⟩ :=
+    scalarDuhamel_forcing_path_on_Icc S hr.le hrb hbT hB hp hf
+  have hu₂ (s : ℝ) (hs : s ∈ Ioo r b) : ContDiff ℝ 2 (u s ∘ torusProj) := by
+    rw [huval s (Ioo_subset_Icc_self hs)]
+    exact (contDiff_torusLift_slice hv.1 (Ioo_subset_Icc_self hs)).of_le (by simp)
+  have hEq (s : ℝ) (hs : s ∈ Ioo r b) : ∃ A : C(Torus2, 𝔤),
+      HasDerivAt u (A + G s) s ∧ ∀ y, A y = covLap S.bracket (B s) (u s) y := by
+    obtain ⟨A, hA, hAy⟩ := huDer s hs
+    refine ⟨A - G s, by simpa only [sub_add_cancel] using hA, fun y => ?_⟩
+    rw [ContinuousMap.sub_apply, hAy y, (hv.2 s (by rwa [interior_Icc]) y).deriv,
+      hGval _ (Ioo_subset_Icc_self hs), add_sub_cancel_right, huval _ (Ioo_subset_Icc_self hs)]
+  let ev : C(Torus2, 𝔤) →L[ℝ] 𝔤 := ContinuousMap.evalCLM ℝ x
+  have hRep := scalarDuhamel_positive_window S hr hrb hbT hB hp u G K
+    hu.continuousOn hG.continuousOn hu₂ hEq hKI hK x
+  change u b x = (∫ y, p r y b x (u r y)) + ev (∫ s in r..b, K s) at hRep
+  rw [← ev.intervalIntegral_comp_comm hKI, huval b ⟨hrb.le, le_rfl⟩,
+    huval r ⟨le_rfl, hrb.le⟩] at hRep
+  rw [hRep]
+  congr 1
+  apply intervalIntegral.integral_congr_Ioo_of_le hrb.le
+  intro s hs
+  change K s x = _
+  simp only [hK s ⟨hr.trans hs.1, hs.2⟩ x, hGval s (Ioo_subset_Icc_self hs)]
+
+/-- Internal (H4; L12496–12499, splitting the forcing, general horizon). The statement of
+`integrable_intervalIntegrable_isCovHeatKernel_bracket_shift` with the kernel horizon `b − a` and,
+deliberately stronger, the flow only on `(a, b]`: the implemented proof uses only
+`IsYMFlowOn S (Ioc 0 2) (B(a + ·))` (its `hB'`) and `f` on the closed slab, through the sup bound
+`integrable_and_norm_integral_covHeatKernel_apply_le`. Route: that proof with `2` replaced by
+`b − a`. The horizon-2 statement becomes its corollary (`hB.mono Ioc_subset_Icc_self`). -/
+theorem integrable_intervalIntegrable_isCovHeatKernel_bracket_horizon (S : YMHSetting n 𝔤 V)
+    {a b : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc a b) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤}
+    (hp : IsCovHeatKernel S.bracket (b - a) (fun τ => B (a + τ)) p)
+    {f : ℝ → Torus2 → 𝔤}
+    (hf : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc a b ×ˢ univ))
+    {t : ℝ} (ht : t ∈ Ioc a b) (x : Torus2) :
+    (∀ s ∈ Ioo a t, Integrable (fun y => p (s - a) y (t - a) x (f s y))) ∧
+      IntervalIntegrable (fun s => ∫ y, p (s - a) y (t - a) x (f s y)) volume a t := by
+  have hd : 0 < t - a := sub_pos.mpr ht.1
+  have hdT : t - a ≤ b - a := sub_le_sub_right ht.2 a
+  have hB' := scalarDuhamel_shifted_background_Ioc S hB
+  have hf' : ContinuousOn (fun z : ℝ × Torus2 => f (a + z.1) z.2)
+      (Icc 0 (t - a) ×ˢ univ) :=
+    hf.comp ((continuous_const.add continuous_fst).prodMk continuous_snd).continuousOn
+      (fun z hz => ⟨by
+        change a + z.1 ∈ Icc a b
+        exact ⟨by linarith [hz.1.1], by linarith [hz.1.2, ht.2]⟩, hz.2⟩)
+  obtain ⟨G, K, _, hGval, hKI, hK⟩ :=
+    scalarDuhamel_forcing_path_on_Icc S le_rfl hd hdT hB' hp (f := fun r => f (a + r)) hf'
+  refine ⟨fun s hs => ?_, ?_⟩
+  · have hs' : s - a ∈ Ioo 0 (t - a) := ⟨sub_pos.mpr hs.1, sub_lt_sub_right hs.2 a⟩
+    have hi := (integrable_and_norm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
+      hB' hp hs'.1 hs'.2 hdT (G (s - a)) x).1
+    simpa only [hGval (s - a) (Ioo_subset_Icc_self hs'), add_sub_cancel] using hi
+  have hShifted : IntervalIntegrable (fun r => ∫ y, p r y (t - a) x (f (a + r) y))
+      volume 0 (t - a) := by
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hd.le] at ⊢ hKI
+    refine IntegrableOn.congr_fun (f := fun r => K r x) ?_ (fun r hr => by
+      simp only [hK r hr x, hGval r (Ioo_subset_Icc_self hr)]) measurableSet_Ioo
+    exact (ContinuousMap.evalCLM ℝ x).integrable_comp hKI
+  simpa only [zero_add, add_sub_cancel, sub_add_cancel] using hShifted.comp_sub_right a
+
+private theorem scalarDuhamel_eventually_mem_positive_window {b : ℝ} (hb : 0 < b) :
+    ∀ᶠ r : ℝ in 𝓝[>] 0, r ∈ Ioo 0 b := by
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hb)] with r h₀ h₁
+  exact ⟨h₀, h₁⟩
+
+omit [FiniteDimensional ℝ 𝔤] in
+private theorem scalarDuhamel_tendsto_integral_left {b : ℝ} (hb : 0 < b) {F : ℝ → 𝔤}
+    (hF : IntervalIntegrable F volume 0 b) :
+    Tendsto (fun r => ∫ s in r..b, F s) (𝓝[>] 0) (𝓝 (∫ s in (0 : ℝ)..b, F s)) := by
+  have hPrim : ContinuousOn (fun r => ∫ s in r..b, F s) (Icc 0 b) := by
+    rw [← uIcc_of_le hb.le]
+    apply intervalIntegral.continuousOn_primitive_interval_left
+    rw [uIcc_of_le hb.le, IntegrableOn, ← restrict_Ioc_eq_restrict_Icc]
+    exact hF.1
+  exact (hPrim 0 ⟨le_rfl, hb.le⟩).mono_left
+    (le_inf nhdsWithin_le_nhds (le_principal_iff.mpr
+      ((scalarDuhamel_eventually_mem_positive_window hb).mono fun _ hr => Ioo_subset_Icc_self hr)))
+
+/-- Internal (S1; L12577–12600 closed-face scalar Duhamel principle with non-zero datum, generic
+horizon; `e:vh_mod_last_term`). For a Yang–Mills flow on `[0, T]`, its bracket kernel `p`, `f`
+continuous on the closed slab, `v` a classical solution of `∂_r v = Δ_B v + f` on `[0, T]`,
+`0 < b ≤ T` and `P` the source slice of `p` at `(b, x)`:
+`v(b, x) = ∫ P(z) v(0, z) dz + ∫_0^b ∫ p(r, y; b, x) f(r, y)`. Statement unchanged from
+revision 2; it is a new name, D5 is not changed by it. Route: S0 on `[r, b]`, then
+`r ↓ 0`: dominated convergence for `∫ p(r, z; b, x) v(r, z)` (bound
+`Proofs.norm_isCovHeatKernel_le_torusHeatKernel_of_skew`, `v` continuous on the closed slab, `hP`)
+and the integrability of H4 (`integrable_intervalIntegrable_isCovHeatKernel_bracket_horizon`) for
+the Duhamel term. Also serves §11 closed-source propagation across a jump. -/
+theorem eq_integral_sourceSlice_add_duhamel_isCovHeatKernel_of_isClassicalSolOn
+    (S : YMHSetting n 𝔤 V) {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤} (hp : IsCovHeatKernel S.bracket T B p)
+    {f : ℝ → Torus2 → 𝔤}
+    (hf : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc 0 T ×ˢ univ))
+    {v : ℝ → Torus2 → 𝔤}
+    (hv : IsClassicalSolOn (fun r φ y => covLap S.bracket (B r) φ y + f r y) (Icc 0 T) v)
+    {b : ℝ} (hb : 0 < b) (hbT : b ≤ T) (x : Torus2) {P : Torus2 → 𝔤 →L[ℝ] 𝔤}
+    (hP : ∀ z, Tendsto (fun r => p r z b x) (𝓝[>] 0) (𝓝 (P z))) :
+    v b x = (∫ z, P z (v 0 z)) + ∫ r in (0 : ℝ)..b, ∫ y, p r y b x (f r y) := by
+  have hB' : IsYMFlowOn S (Ioc 0 T) B :=
+    ⟨hB.1.mono (prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun r hr => hB.2 r (interior_mono Ioc_subset_Icc_self hr)⟩
+  have hInt : IntervalIntegrable (fun r => ∫ y, p r y b x (f r y)) volume 0 b := by
+    simpa only [sub_zero] using
+      (integrable_intervalIntegrable_isCovHeatKernel_bracket_horizon S hB'
+        (by simpa only [sub_zero, zero_add] using hp) hf ⟨hb, hbT⟩ x).2
+  have hV := continuous_torusLift_slab hv.1.continuousOn
+  obtain ⟨M, _, hM⟩ := exists_bound_torusLift_slab hv.1.continuousOn
+  obtain ⟨D, _, hD⟩ := exists_bound_torusLift_slab
+    (contDiffOn_torusHeatKernel_lift.continuousOn.mono
+      (prod_mono (fun _ hd => (half_pos hb).trans_le hd.1) Subset.rfl :
+        Icc (b / 2) b ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioi 0 ×ˢ univ))
+  have hData : Tendsto (fun r => ∫ z, p r z b x (v r z)) (𝓝[>] 0)
+      (𝓝 (∫ z, P z (v 0 z))) := by
+    have hNear := scalarDuhamel_eventually_mem_positive_window (half_pos hb)
+    have hHalf : b / 2 < b := half_lt_self hb
+    refine tendsto_integral_filter_of_dominated_convergence (fun _ => D * M)
+      ?_ ?_ (integrable_const _) ?_
+    · filter_upwards [hNear] with r hr
+      have hrb := hr.2.trans hHalf
+      have hRow := (scalarDuhamel_kernel_continuous
+        (show IsFundamentalSolOn (fun s => covLap S.bracket (B s)) T p from hp) hbT).comp
+          (continuous_const.prodMk (continuous_id.prodMk continuous_const) :
+            Continuous (fun z : Torus2 => ((⟨r, hr.1, hrb⟩ : Ioo 0 b), z, x)))
+      have hVr := hV.comp (continuous_const.prodMk continuous_id :
+        Continuous (fun z : Torus2 => ((⟨r, hr.1.le, hrb.le.trans hbT⟩ : Icc 0 T), z)))
+      exact (hRow.clm_apply hVr).aestronglyMeasurable
+    · filter_upwards [hNear] with r hr
+      have hrb := hr.2.trans hHalf
+      have hSmooth (s : ℝ) (hs : s ∈ Ioo r b) : ContDiff ℝ 1 (B s ∘ torusProj) :=
+        (contDiff_torusLift_slice hB.1 ⟨(hr.1.trans hs.1).le, hs.2.le.trans hbT⟩).of_le (by simp)
+      refine ae_of_all _ fun z => ((p r z b x).le_opNorm (v r z)).trans ?_
+      have hBound := Proofs.norm_isCovHeatKernel_le_torusHeatKernel_of_skew S.bracket
+        S.inner_bracket_left hp hr.1 hrb hbT hSmooth z x
+      have hKernel : ‖p r z b x‖ ≤ D := hBound.trans ((le_abs_self _).trans
+        (hD (b - r) ⟨by linarith [hr.2], by linarith [hr.1]⟩ (x - z)))
+      exact mul_le_mul hKernel (hM r ⟨hr.1.le, hrb.le.trans hbT⟩ z) (norm_nonneg _)
+        ((norm_nonneg _).trans hKernel)
+    · refine ae_of_all _ fun z => ?_
+      have hVz : ContinuousOn (fun r => v r z) (Icc 0 T) := by
+        rw [continuousOn_iff_continuous_domRestrict]
+        exact hV.comp (continuous_id.prodMk continuous_const)
+      have hVlim := (hVz 0 ⟨le_rfl, hb.le.trans hbT⟩).mono_left
+        (le_inf nhdsWithin_le_nhds (le_principal_iff.mpr
+          (hNear.mono fun r hr => ⟨hr.1.le, (hr.2.trans hHalf).le.trans hbT⟩)))
+      have happly : Continuous (fun q : (𝔤 →L[ℝ] 𝔤) × 𝔤 => q.1 q.2) :=
+        continuous_fst.clm_apply continuous_snd
+      exact (happly.tendsto _).comp ((hP z).prodMk_nhds hVlim)
+  refine tendsto_nhds_unique_of_eventuallyEq tendsto_const_nhds
+    (hData.add (scalarDuhamel_tendsto_integral_left hb hInt)) ?_
+  filter_upwards [scalarDuhamel_eventually_mem_positive_window hb] with r hr
+  have hsub : Icc r b ⊆ Icc 0 T := fun _ hs => ⟨hr.1.le.trans hs.1, hs.2.trans hbT⟩
+  exact eq_integral_isCovHeatKernel_add_duhamel_of_isClassicalSolOn S hB' hp hr.1 hr.2 hbT
+    (hf.mono (prod_mono hsub Subset.rfl))
+    ⟨hv.1.mono (prod_mono hsub Subset.rfl), fun s hs => hv.2 s (interior_mono hsub hs)⟩ x
+
+/-- Internal (S2; L12496–12499, `e:vh_duhamel`, scalar Duhamel representation on a general
+horizon). The statement of D5 `eq_duhamel_isCovHeatKernel_bracket_shift_of_isClassicalSolOn` with
+the flow on `[a, b]` and the kernel horizon `b − a` in place of `[a, a + 2]` and `2`. Route: S0 for
+`B(a + ·)` (on `Ioc 0 (b − a)`) at `r ∈ (0, t − a)`, then `r ↓ 0`:
+`‖∫ p(r, z; t − a, x) v(a + r, z)‖ ≤ ‖v(a + r)‖_∞ → 0`
+(`integrable_and_norm_integral_covHeatKernel_apply_le`, `v` continuous on the closed slab,
+`hv₀`), and the Duhamel term converges by H4. D5 becomes the `b = a + 2` corollary
+(statement unchanged). If `b ≤ a` the conclusion is vacuous. -/
+theorem eq_duhamel_isCovHeatKernel_bracket_horizon_of_isClassicalSolOn (S : YMHSetting n 𝔤 V)
+    {a b : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a b) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤}
+    (hp : IsCovHeatKernel S.bracket (b - a) (fun τ => B (a + τ)) p)
+    {f : ℝ → Torus2 → 𝔤}
+    (hf : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc a b ×ˢ univ))
+    {v : ℝ → Torus2 → 𝔤}
+    (hv : IsClassicalSolOn (fun r φ y => covLap S.bracket (B r) φ y + f r y) (Icc a b) v)
+    (hv₀ : ∀ x, v a x = 0) :
+    ∀ t ∈ Ioc a b, ∀ x, v t x = ∫ s in a..t, ∫ y, p (s - a) y (t - a) x (f s y) := by
+  intro t ht x
+  let d := t - a
+  have hd : 0 < d := sub_pos.mpr ht.1
+  have hdT : d ≤ b - a := sub_le_sub_right ht.2 a
+  have hShift : MapsTo (fun r : ℝ => a + r) (Icc 0 d) (Icc a b) :=
+    fun r hr => ⟨by linarith [hr.1], by dsimp [d] at hr; linarith [hr.2, ht.2]⟩
+  have hB₁ : IsYMFlowOn S (Ioc a b) B :=
+    ⟨hB.1.mono (prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun r hr => hB.2 r (interior_mono Ioc_subset_Icc_self hr)⟩
+  have hB' := scalarDuhamel_shifted_background_Ioc S hB₁
+  have hv' : IsClassicalSolOn (fun r φ y => covLap S.bracket (B (a + r)) φ y + f (a + r) y)
+      (Icc 0 d) (fun r => v (a + r)) := by
+    have h := hv.comp_const_add a
+    exact ⟨h.1.mono (prod_mono hShift Subset.rfl),
+      fun r hr => h.2 r (interior_mono hShift hr)⟩
+  have hf' : ContinuousOn (fun z : ℝ × Torus2 => f (a + z.1) z.2) (Icc 0 d ×ˢ univ) :=
+    hf.comp ((continuous_const.add continuous_fst).prodMk continuous_snd).continuousOn
+      (fun _ hz => ⟨hShift hz.1, hz.2⟩)
+  let U : C(Icc (0 : ℝ) d × Torus2, 𝔤) :=
+    ⟨_, continuous_torusLift_slab (f := fun r => v (a + r)) hv'.1.continuousOn⟩
+  let u := IccExtend hd.le U.curry
+  have hu : Continuous u := U.curry.continuous.Icc_extend'
+  have huval (r : ℝ) (hr : r ∈ Icc 0 d) (y : Torus2) : u r y = v (a + r) y := by
+    rw [show u r = IccExtend hd.le U.curry r from rfl, IccExtend_of_mem _ _ hr]
+    rfl
+  have hu₀ : u 0 = 0 := by
+    ext y
+    simpa only [huval 0 ⟨le_rfl, hd.le⟩, add_zero, ContinuousMap.zero_apply] using hv₀ y
+  have hNear := scalarDuhamel_eventually_mem_positive_window hd
+  have hData : Tendsto (fun r => ∫ y, p r y d x (v (a + r) y)) (𝓝[>] 0) (𝓝 0) := by
+    refine squeeze_zero_norm' (a := fun r => ‖u r‖) (hNear.mono fun r hr => ?_) ?_
+    · simp_rw [← huval r (Ioo_subset_Icc_self hr)]
+      exact (integrable_and_norm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
+        hB' hp hr.1 hr.2 hdT (u r) x).2
+    · simpa only [hu₀, norm_zero] using
+        (hu.norm.continuousAt (x := 0)).tendsto.mono_left nhdsWithin_le_nhds
+  have hInt : IntervalIntegrable (fun r => ∫ y, p r y d x (f (a + r) y)) volume 0 d := by
+    have h := (integrable_intervalIntegrable_isCovHeatKernel_bracket_horizon S hB₁ hp hf ht x).2
+    simpa only [d, add_sub_cancel_left, sub_self] using h.comp_add_left a
+  have hLim := hData.add (scalarDuhamel_tendsto_integral_left hd hInt)
+  rw [zero_add] at hLim
+  have hEnd : v (a + d) x = ∫ r in (0 : ℝ)..d, ∫ y, p r y d x (f (a + r) y) := by
+    refine tendsto_nhds_unique_of_eventuallyEq tendsto_const_nhds hLim ?_
+    filter_upwards [hNear] with r hr
+    have hsub : Icc r d ⊆ Icc 0 d := Icc_subset_Icc_left hr.1.le
+    exact eq_integral_isCovHeatKernel_add_duhamel_of_isClassicalSolOn S hB' hp hr.1 hr.2 hdT
+      (hf'.mono (prod_mono hsub Subset.rfl))
+      ⟨hv'.1.mono (prod_mono hsub Subset.rfl), fun s hs => hv'.2 s (interior_mono hsub hs)⟩ x
+  have ht' : a + d = t := by dsimp [d]; ring
+  rw [ht'] at hEnd
+  rw [hEnd]
+  simpa only [add_sub_cancel_left, add_zero, ht'] using
+    intervalIntegral.integral_comp_add_left
+      (fun s => ∫ y, p (s - a) y d x (f s y)) (a := 0) (b := d) a
+
+/-- Internal (H3; L12501–12507, scalar Duhamel principle for the `curl_B h` part on a general
+horizon). The statement of `isClassicalSolOn_duhamel_isCovHeatKernel_bracket_shift` with the flow
+on `[a, b]` and the kernel horizon `b − a`. Route: its proof with `a + 2` replaced by `b`
+(`exists_smooth_forcedDivergenceHeatSlab_zero` and `scalarDuhamel_potential_smooth` take any
+`a < b`; S2 in place of D5); the case `b ≤ a` is trivial (the slab is at most one slice, on which
+the integral is `0`). The horizon-2 statement becomes its corollary (unchanged). -/
+theorem isClassicalSolOn_duhamel_isCovHeatKernel_bracket_horizon (S : YMHSetting n 𝔤 V)
+    {a b : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a b) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤}
+    (hp : IsCovHeatKernel S.bracket (b - a) (fun τ => B (a + τ)) p)
+    {f : ℝ → Torus2 → 𝔤}
+    (hf : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => f z.1 (torusProj z.2))
+      (Icc a b ×ˢ univ)) :
+    IsClassicalSolOn (fun r φ y => covLap S.bracket (B r) φ y + f r y) (Icc a b)
+      (fun t x => ∫ s in a..t, ∫ y, p (s - a) y (t - a) x (f s y)) := by
+  by_cases hab : a < b
+  · obtain ⟨w, A, hw, hw₀, _, hA⟩ := exists_smooth_forcedDivergenceHeatSlab_zero hab
+      (fun j r => covLapFirstOrder S.bracket.toContinuousBilinearMap (B r) j)
+      (fun r => covLapDivergencePotential S.bracket.toContinuousBilinearMap (B r)) f
+      (contDiffOn_covLapFirstOrder_lift _ hB.1) (scalarDuhamel_potential_smooth S hab hB.1) hf
+    have hwC : IsClassicalSolOn (fun r φ y => covLap S.bracket (B r) φ y + f r y) (Icc a b)
+        (fun r y => w r y) := by
+      refine ⟨hw, fun r hr x => ?_⟩
+      have hr' : r ∈ Ioo a b := by simpa only [interior_Icc] using hr
+      have hrI : r ∈ Icc a b := Ioo_subset_Icc_self hr'
+      have hDer := (hA r hrI).1.hasDerivAt (Icc_mem_nhds hr'.1 hr'.2)
+      have hEval := (ContinuousMap.evalCLM ℝ x).hasFDerivAt.comp_hasDerivAt r hDer
+      apply hEval.congr_deriv
+      change A r x = covLap S.bracket (B r) (w r) x + f r x
+      rw [(hA r hrI).2, scalarDuhamel_operator_eq S
+        ((contDiff_torusLift_slice hB.1 hrI).of_le (by simp))
+        ((contDiff_torusLift_slice (f := fun s y => w s y) hw hrI).of_le (by simp))]
+    have hf' : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc a b ×ˢ univ) := by
+      rw [continuousOn_iff_continuous_domRestrict]
+      exact (continuous_torusLift_slab hf.continuousOn).comp
+        (((continuous_fst.comp continuous_subtype_val).subtype_mk (fun z => z.property.1)).prodMk
+          (continuous_snd.comp continuous_subtype_val))
+    have heq := eq_duhamel_isCovHeatKernel_bracket_horizon_of_isClassicalSolOn S hB hp hf' hwC
+      (fun x => by rw [hw₀, ContinuousMap.zero_apply])
+    have hOn (r : ℝ) (hr : r ∈ Icc a b) (x : Torus2) :
+        (∫ s in a..r, ∫ y, p (s - a) y (r - a) x (f s y)) = w r x := by
+      rcases hr.1.eq_or_lt with he | he
+      · subst r
+        simp [hw₀]
+      · exact (heq r ⟨he, hr.2⟩ x).symm
+    refine ⟨hw.congr (fun z hz => hOn z.1 hz.1 (torusProj z.2)), fun r hr x => ?_⟩
+    have hr' : r ∈ Ioo a b := by simpa only [interior_Icc] using hr
+    change HasDerivAt (fun t => ∫ s in a..t, ∫ y, p (s - a) y (t - a) x (f s y))
+      (covLap S.bracket (B r) (fun y => ∫ s in a..r, ∫ z, p (s - a) z (r - a) y (f s z)) x +
+        f r x) r
+    rw [show (fun y => ∫ s in a..r, ∫ z, p (s - a) z (r - a) y (f s z)) = w r from
+      funext (hOn r (Ioo_subset_Icc_self hr'))]
+    exact (hwC.2 r hr x).congr_of_eventuallyEq
+      (by filter_upwards [Icc_mem_nhds hr'.1 hr'.2] with s hs; exact hOn s hs x)
+  · refine ⟨(contDiffOn_const (c := (0 : 𝔤))).congr (fun z hz => ?_), fun r hr => ?_⟩
+    · have hz' : z.1 = a := le_antisymm (hz.1.2.trans (le_of_not_gt hab)) hz.1.1
+      simp [hz']
+    · rw [interior_Icc] at hr
+      exact (hab (hr.1.trans hr.2)).elim
 
 end YangMillsGlobal
 

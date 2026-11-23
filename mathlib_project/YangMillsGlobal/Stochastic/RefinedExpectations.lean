@@ -124,6 +124,41 @@ private theorem integrable_heat_dissipation_prod {a b t : ℝ} (hbt : b ≤ t)
     (integrable_prod_iff' hmeas).2 ⟨hs.mono fun _ => hslice, hD.congr hnorm.symm⟩
   exact ⟨hF, hD, hs.mono fun _ => hmass⟩
 
+/-- Internal (E1a; L12462–12468, remark after `le:curl_square_expectation_smoothB`: splitting the
+frozen `∫_a^t` at `σ` for a.e. `x`). For `a ≤ b ≤ t` and `d ≥ 0` jointly continuous on
+`[a, b] × 𝕋²`, for a.e. `x` the map `s ↦ ∫_y p(t − s, x − y) d(s, y)` is interval integrable on
+`[a, b]`. Route: the private `integrable_heat_dissipation_prod` (`F ∈ L¹(vol ⊗ (ν ⊗ vol))`,
+`ν = vol|(a,b)`), `Integrable.prod_right_ae` gives, for a.e. `x`, `F(x, ·) ∈ L¹(ν ⊗ vol)`,
+then `Integrable.integral_prod_left` and `intervalIntegrable_iff_integrableOn_Ioo_of_le`
+(`a = b`: trivial). The value at `s ∈ {a, b}` is irrelevant. -/
+theorem ae_intervalIntegrable_heat_dissipation {a b t : ℝ} (hab : a ≤ b) (hbt : b ≤ t)
+    {d : ℝ → Torus2 → ℝ} (hd : Continuous (fun q : Icc a b × Torus2 => d q.1 q.2))
+    (hd₀ : ∀ s y, 0 ≤ d s y) :
+    ∀ᵐ x ∂(volume : Measure Torus2),
+      IntervalIntegrable (fun s => ∫ y, torusHeatKernel (t - s) (x - y) * d s y) volume a b := by
+  have hF := (integrable_heat_dissipation_prod hbt hd hd₀).1
+  filter_upwards [hF.prod_right_ae] with x hx
+  exact (intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 hx.integral_prod_left
+
+/-- Internal (E1b; L12462–12468, the dissipation form of the helper
+`integral_two_mul_torusHeatKernel_covD_curvature_sq_eq_jump`). For a Yang–Mills flow on
+`[c, d]` and `d ≤ t`, for a.e. `x` the `s`-integrand of that helper is interval integrable on
+`[c, d]`. Route: `c = d` trivial; else `ae_intervalIntegrable_heat_dissipation` with the density
+`‖covDivCurvature S (B s) y‖²` (`IsYMFlowOn.continuous_energy_densities`), rewritten by
+`norm_covDivCurvature_sq`. Consumer: `remark_curl_square_expectation_smoothB` (split of the frozen
+`∫_a^t` into `∫_a^σ + ∫_σ^t`, with `B = Bm` on `Ico a σ`). -/
+theorem ae_intervalIntegrable_heat_covD_curvature_sq (S : YMHSetting n 𝔤 V) {c d t : ℝ}
+    (hcd : c ≤ d) (hdt : d ≤ t) {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc c d) B) :
+    ∀ᵐ x ∂(volume : Measure Torus2),
+      IntervalIntegrable (fun s => ∫ y, torusHeatKernel (t - s) (x - y) *
+        (‖covD S.bracket (B s) 0 (fun z => curvature S (B s) z 0 1) y‖ ^ 2 +
+          ‖covD S.bracket (B s) 1 (fun z => curvature S (B s) z 0 1) y‖ ^ 2)) volume c d := by
+  rcases hcd.lt_or_eq with hcd | rfl
+  · simp_rw [← norm_covDivCurvature_sq S]
+    exact ae_intervalIntegrable_heat_dissipation hcd.le hdt
+      (hB.continuous_energy_densities S hcd).2 (fun _ _ => sq_nonneg _)
+  · simp
+
 private theorem integrable_and_integral_heat_dissipation {a b t : ℝ}
     (hab : a ≤ b) (hbt : b ≤ t)
     {d : ℝ → Torus2 → ℝ} (hd : Continuous (fun q : Icc a b × Torus2 => d q.1 q.2))
