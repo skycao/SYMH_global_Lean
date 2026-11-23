@@ -160,7 +160,8 @@ theorem eLpNorm_integral_le_of_norm_le_torusHeatKernel
     hlin hu, hlin g.continuous]
   exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal hreal) (one_div_nonneg.mpr hρ0)
 
-private theorem continuous_fundamentalSol_spatial_pair_lp
+/-- At fixed positive times a fundamental solution is jointly continuous in both spatial variables. -/
+theorem continuous_fundamentalSol_spatial_pair_lp
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
     {L : ℝ → (Torus2 → W) → Torus2 → W} {T s t : ℝ}
     {p : ℝ → Torus2 → ℝ → Torus2 → W →L[ℝ] W}
