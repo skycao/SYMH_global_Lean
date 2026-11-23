@@ -32,7 +32,8 @@ variable {n : ℕ} {𝔤 V : Type*}
 private abbrev BackgroundPointJet (𝔤 : Type*) [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] :=
   OneFormVal 𝔤 × ((Fin 2 → ℝ) →L[ℝ] OneFormVal 𝔤)
 
-private abbrev BackgroundForceParameters (𝔤 : Type*)
+/-- The drift, potential, background value, and time weights of the pointwise force. -/
+abbrev BackgroundForceParameters (𝔤 : Type*)
     [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] :=
   (Fin 2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) × (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) ×
     OneFormVal 𝔤 × (Fin 4 → ℝ)
@@ -77,40 +78,41 @@ private noncomputable def normalizedBackgroundPolynomial (S : YMHSetting n 𝔤 
         S.bracket (z.1 j) (normalizedCovPartial S a z i j) +
         a.2.2.2 3 • S.bracket (z.1 j) (S.bracket (z.1 j) (z.1 i))))
 
-private theorem contDiff_normalizedBackgroundPolynomial (S : YMHSetting n 𝔤 V) :
-    ContDiff ℝ 1 (fun q : BackgroundForceParameters 𝔤 × BackgroundPointJet 𝔤 =>
+private theorem contDiff_normalizedBackgroundPolynomial (S : YMHSetting n 𝔤 V)
+    {m : ℕ∞ω} :
+    ContDiff ℝ m (fun q : BackgroundForceParameters 𝔤 × BackgroundPointJet 𝔤 =>
       normalizedBackgroundPolynomial S q.1 q.2) := by
   let P := BackgroundForceParameters 𝔤 × BackgroundPointJet 𝔤
   let component (i : Fin 2) := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i
-  have hU : ContDiff ℝ 1 (fun q : P => q.2.1) := contDiff_fst.comp contDiff_snd
-  have hG : ContDiff ℝ 1 (fun q : P => q.2.2) := contDiff_snd.comp contDiff_snd
-  have hGAt (j : Fin 2) : ContDiff ℝ 1 (fun q : P => q.2.2 (Pi.single j (1 : ℝ))) := by
+  have hU : ContDiff ℝ m (fun q : P => q.2.1) := contDiff_fst.comp contDiff_snd
+  have hG : ContDiff ℝ m (fun q : P => q.2.2) := contDiff_snd.comp contDiff_snd
+  have hGAt (j : Fin 2) : ContDiff ℝ m (fun q : P => q.2.2 (Pi.single j (1 : ℝ))) := by
     let e : Fin 2 → ℝ := Pi.single j 1
     let L := ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) e
-    change ContDiff ℝ 1 (L ∘ fun q : P => q.2.2)
+    change ContDiff ℝ m (L ∘ fun q : P => q.2.2)
     exact L.contDiff.comp hG
-  have hUAt (i : Fin 2) : ContDiff ℝ 1 (fun q : P => q.2.1 i) :=
+  have hUAt (i : Fin 2) : ContDiff ℝ m (fun q : P => q.2.1 i) :=
     (component i).contDiff.comp hU
-  have hA (j : Fin 2) : ContDiff ℝ 1 (fun q : P => q.1.1 j) := by fun_prop
-  have hC : ContDiff ℝ 1 (fun q : P => q.1.2.1) := by fun_prop
-  have hB (j : Fin 2) : ContDiff ℝ 1 (fun q : P => q.1.2.2.1 j) :=
+  have hA (j : Fin 2) : ContDiff ℝ m (fun q : P => q.1.1 j) := by fun_prop
+  have hC : ContDiff ℝ m (fun q : P => q.1.2.1) := by fun_prop
+  have hB (j : Fin 2) : ContDiff ℝ m (fun q : P => q.1.2.2.1 j) :=
     (component j).contDiff.comp (by fun_prop)
-  have hWeight (k : Fin 4) : ContDiff ℝ 1 (fun q : P => q.1.2.2.2 k) := by fun_prop
-  have hBr {f g : P → 𝔤} (hf : ContDiff ℝ 1 f) (hg : ContDiff ℝ 1 g) :
-      ContDiff ℝ 1 (fun q => S.bracket (f q) (g q)) :=
+  have hWeight (k : Fin 4) : ContDiff ℝ m (fun q : P => q.1.2.2.2 k) := by fun_prop
+  have hBr {f g : P → 𝔤} (hf : ContDiff ℝ m f) (hg : ContDiff ℝ m g) :
+      ContDiff ℝ m (fun q => S.bracket (f q) (g q)) :=
     (S.bracket.toContinuousBilinearMap.contDiff.comp hf).clm_apply hg
   have hD (j i : Fin 2) :
-      ContDiff ℝ 1 (fun q : P => normalizedCovPartial S q.1 q.2 j i) :=
+      ContDiff ℝ m (fun q : P => normalizedCovPartial S q.1 q.2 j i) :=
     ((component i).contDiff.comp (hGAt j)).add ((hWeight 2).smul (hBr (hB j) (hUAt i)))
-  have hLin₁ : ContDiff ℝ 1 (fun q : P => q.1.2.2.2 0 •
+  have hLin₁ : ContDiff ℝ m (fun q : P => q.1.2.2.2 0 •
       ∑ j, q.1.1 j (q.2.2 (Pi.single j 1))) := by
     apply (hWeight 0).smul
     apply ContDiff.sum (s := Finset.univ)
     intro j _
     exact (hA j).clm_apply (hGAt j)
-  have hLin₀ : ContDiff ℝ 1 (fun q : P => q.1.2.2.2 1 • q.1.2.1 q.2.1) :=
+  have hLin₀ : ContDiff ℝ m (fun q : P => q.1.2.2.2 1 • q.1.2.1 q.2.1) :=
     (hWeight 1).smul (hC.clm_apply hU)
-  have hnl (i : Fin 2) : ContDiff ℝ 1 (fun q : P => ∑ j,
+  have hnl (i : Fin 2) : ContDiff ℝ m (fun q : P => ∑ j,
       ((2 : ℝ) • S.bracket (q.2.1 j) (normalizedCovPartial S q.1 q.2 j i) -
         S.bracket (q.2.1 j) (normalizedCovPartial S q.1 q.2 i j) +
         q.1.2.2.2 3 • S.bracket (q.2.1 j) (S.bracket (q.2.1 j) (q.2.1 i)))) := by
@@ -371,6 +373,40 @@ private theorem normalizedBackgroundPolynomial_weighted (S : YMHSetting n 𝔤 V
   change normalizedBackgroundPolynomial S a z = t ^ b • backgroundFlatForcing S (B t) J.1.1 x
   rw [normalizedBackgroundPolynomial, hLin₁, hLin₀, hNL, backgroundFlatForcing, smul_add, smul_add]
 
+/-- The flat background force is a smooth pointwise function of the background
+parameters and the value and differential of the perturbation. -/
+theorem exists_smooth_backgroundFlatForcing_factorization (S : YMHSetting n 𝔤 V)
+    {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ ∞ (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc 0 T ×ˢ univ)) :
+    ∃ (bg : ℝ → Torus2 → BackgroundForceParameters 𝔤)
+      (Ψ : BackgroundForceParameters 𝔤 ×
+        (OneFormVal 𝔤 × ((Fin 2 → ℝ) →L[ℝ] OneFormVal 𝔤)) → OneFormVal 𝔤),
+      ContDiff ℝ ∞ Ψ ∧
+      ContDiffOn ℝ ∞ (fun q : ℝ × (Fin 2 → ℝ) => bg q.1 (torusProj q.2))
+        (Icc 0 T ×ˢ univ) ∧
+      ∀ t (J : torusC1Submodule (OneFormVal 𝔤)) x,
+        Ψ (bg t x, (J.1.1 x, J.1.2 x)) = backgroundFlatForcing S (B t) J.1.1 x := by
+  refine ⟨unitBackgroundParameters S B, fun a => normalizedBackgroundPolynomial S a.1 a.2,
+    contDiff_normalizedBackgroundPolynomial S, ?_, ?_⟩
+  · let act := S.bracket.toContinuousBilinearMap
+    have hDrift (j : Fin 2) := contDiffOn_covLapCurvFirstOrder_lift act hB j
+    have hPot : ContDiffOn ℝ ∞ (fun q : ℝ × (Fin 2 → ℝ) =>
+        covLapCurvZerothOrder S act (B q.1) (torusProj q.2)) (Icc 0 T ×ˢ univ) := by
+      apply contDiffOn_infty.mpr
+      intro k
+      exact contDiffOn_covLapCurvZerothOrder_lift S act hT
+        (by simpa only [Nat.cast_succ] using contDiffOn_infty.mp hB (k + 1))
+    have hWeights : ContDiffOn ℝ ∞ (fun _ : ℝ × (Fin 2 → ℝ) =>
+        (![1, 1, 1, 1] : Fin 4 → ℝ)) (Icc 0 T ×ˢ univ) := contDiffOn_const
+    simpa only [unitBackgroundParameters, normalizedBackgroundParameters, Real.one_rpow] using
+      (contDiffOn_pi.mpr hDrift).prodMk (hPot.prodMk (hB.prodMk hWeights))
+  · intro t J x
+    have h := normalizedBackgroundPolynomial_weighted S (t := 1) (γ := 0) one_pos
+      (fun _ => B t) J x
+    simpa only [unitBackgroundParameters, roughJetWeight, ContinuousMap.smul_apply,
+      Real.one_rpow, one_smul] using h
+
 /-- The genuine background polynomial has a time-uniform Lipschitz bound
 on the unit ball of the weighted first-jet space. Its value at a genuine
 weighted jet is the exact flat-coordinate forcing with its source weight. -/
@@ -430,7 +466,7 @@ theorem exists_backgroundFlatForcing_restartFamily (S : YMHSetting n 𝔤 V) {T�
   have hA : Continuous A₀ := hβ.comp ((hShift.comp continuous_fst).prodMk continuous_snd)
   obtain ⟨N₁, hN₀, hLip, hEq⟩ := exists_polynomialTorusField_of_lipschitz hA
     (fun p => mem_range_self (f := β) (shift p.1, p.2))
-    (contDiff_normalizedBackgroundPolynomial S).continuous
+    (contDiff_normalizedBackgroundPolynomial S (m := 1)).continuous
     (normalizedBackgroundPolynomial_zero S) hL.le hBound
   let N : C(Icc (0 : ℝ) τ × torusC1Submodule (OneFormVal 𝔤), C(Torus2, OneFormVal 𝔤)) :=
     ⟨fun p => N₁ (p.1, p.2.1),
