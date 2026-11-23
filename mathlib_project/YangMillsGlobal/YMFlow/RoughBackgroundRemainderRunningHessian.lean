@@ -10,6 +10,7 @@ import YangMillsGlobal.Prelim.CovariantCommutators
 import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantSmoothing
 import YangMillsGlobal.YMFlow.RoughBackgroundLateHessianLimit
+import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernelCurv
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -680,6 +681,145 @@ theorem exists_backgroundDeturck_roughRemainder_runningJetBounds
         mul_le_mul_of_nonneg_left hBound (Real.rpow_nonneg ht.1.le _)
       _ = roughRemainderHessianFactor S B C₁ C₂ t * (C * (t ^ (κ / 2) * P)) := by ring
       _ = _ := by dsimp only [P]; rw [runningJet_weight_powers ht.1]
+
+/-! ## Full-slab bounds for the actual restarted curvature propagator -/
+
+section PropagationFirstJet
+
+open scoped ContDiff ENNReal
+
+/-- Half-window curvature loss is bounded by the full-slab loss at the fixed terminal time. -/
+private theorem curvatureHeatGradientFactor_halfWindow_le_terminal
+    (S : YMHSetting n 𝔤 V) {T₀ T t : ℝ} (hT₀ : 0 < T₀)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T₀) B)
+    (hTT₀ : T ≤ T₀) (ht : 0 < t) (htT : t ≤ T) :
+    curvatureHeatGradientFactor S S.bracket B (t / 2) t ≤
+      curvatureHeatGradientFactor S S.bracket B 0 T := by
+  obtain ⟨hPc, -, hFc, -⟩ := background_curvature_runningProfiles S hT₀ hB
+  have hsub : Icc 0 T ⊆ Icc 0 T₀ := Icc_subset_Icc_right hTT₀
+  have hBt : ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc 0 t ×ˢ univ) :=
+    (hB.1.of_le (by simp)).mono (prod_mono_left (Icc_subset_Icc_right (htT.trans hTT₀)))
+  exact (curvatureHeatGradientFactor_le_initial S S.bracket (half_pos ht).le
+      (half_lt_self ht) hBt).1.trans
+    (curvatureHeatGradientFactor_le_final_of_continuousOn S S.bracket ht.le htT
+      (hPc.mono hsub) (hFc.mono hsub))
+
+/-- Index relation: `covDOneForm` fixes the derivative direction `i` and keeps the one-form
+index `j`; in `covariantGradientOneForm` the one-form index is outer, direction inner. -/
+private theorem covDOneForm_apply_eq_covariantGradientOneForm_apply
+    (act : 𝔤 →ₗ[ℝ] 𝔤 →ₗ[ℝ] 𝔤) (A : Torus2 → OneFormVal 𝔤)
+    (ψ : Torus2 → OneFormVal 𝔤) (i j : Fin 2) (x : Torus2) :
+    covDOneForm act A i ψ x j = covariantGradientOneForm act A ψ x j i := by
+  rfl
+
+private theorem norm_covDOneForm_le_norm_covariantGradientOneForm
+    (act : 𝔤 →ₗ[ℝ] 𝔤 →ₗ[ℝ] 𝔤) (A : Torus2 → OneFormVal 𝔤)
+    (ψ : Torus2 → OneFormVal 𝔤) (i : Fin 2) (x : Torus2) :
+    ‖covDOneForm act A i ψ x‖ ≤ ‖covariantGradientOneForm act A ψ x‖ := by
+  have h (j : Fin 2) :
+      ‖covDOneForm act A i ψ x j‖ ≤ ‖covariantGradientOneForm act A ψ x j‖ := by
+    rw [covDOneForm_apply_eq_covariantGradientOneForm_apply]
+    exact PiLp.norm_apply_le _ i
+  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2]
+  exact Finset.sum_le_sum fun j _ => pow_le_pow_left₀ (norm_nonneg _) (h j) 2
+
+private theorem ofReal_min_mul_enorm_le {E : Type*} [NormedAddCommGroup E]
+    {w M : ℝ} (hw : 0 ≤ w) (e : E) (h : w * ‖e‖ ≤ M) :
+    ENNReal.ofReal (min w 1) * ‖e‖ₑ ≤ ENNReal.ofReal M := by
+  rw [← ofReal_norm, ← ENNReal.ofReal_mul (le_min hw zero_le_one)]
+  exact ENNReal.ofReal_le_ofReal
+    ((mul_le_mul_of_nonneg_right (min_le_left _ _) (norm_nonneg _)).trans h)
+
+/-- Finiteness of the weighted first jet of the actual curvature heat propagation
+on a smooth closed slab. -/
+theorem covHolderNormOf_covDOneForm_ne_top_of_isCovHeatPropagationCurv
+    (S : YMHSetting n 𝔤 V) {κ T : ℝ} (hT : 0 < T) (hT₁ : T ≤ 1)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {u₀ : TestDual (OneFormVal 𝔤)} {v : ℝ → Torus2 → OneFormVal 𝔤}
+    (hv : IsCovHeatPropagationCurv S S.bracket κ T B u₀ v) :
+    covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v ≠ ⊤ := by
+  obtain ⟨C, hC, hbound⟩ :=
+    exists_weighted_covariantGradient_isCovHeatPropagationCurv_le (n := n) (𝔤 := 𝔤) (V := V)
+  have hB' : IsYMFlowOn S (Ioc 0 T) B :=
+    ⟨hB.1.mono (Set.prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun s hs => hB.2 s (interior_mono Ioc_subset_Icc_self hs)⟩
+  obtain ⟨q, hq⟩ := (existsUnique_isCovHeatKernelCurv S hT hB').1
+  obtain ⟨A, hA₀, hval, hgrad⟩ := hbound S hB' hq hv
+  set F₀ := curvatureHeatGradientFactor S S.bracket B 0 T with hF₀
+  set M : ℝ := C * (2 : ℝ) ^ (κ / 2) * F₀ * A with hM
+  have hG : ∀ t ∈ Ioc 0 T, ∀ x : Torus2,
+      t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B t) (v t) x‖ ≤ M := by
+    intro t ht x
+    calc _ ≤ C * (2 : ℝ) ^ (κ / 2) *
+            curvatureHeatGradientFactor S S.bracket B (t / 2) t * A :=
+          hgrad t ht (ht.2.trans hT₁) x
+      _ ≤ C * (2 : ℝ) ^ (κ / 2) * F₀ * A := by
+          have := curvatureHeatGradientFactor_halfWindow_le_terminal S hT hB le_rfl ht.1 ht.2
+          have hc : 0 ≤ C * (2 : ℝ) ^ (κ / 2) := by positivity
+          exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left this hc) hA₀
+  have h1 : (⨆ s ∈ Ioc (0 : ℝ) T, ENNReal.ofReal (min (s ^ (-(-κ) / 2)) 1) *
+        ⨆ x : Torus2, ‖v s x‖ₑ) ≤ ENNReal.ofReal A := by
+    refine iSup₂_le fun s hs => ?_
+    rw [ENNReal.mul_iSup]
+    refine iSup_le fun x => ofReal_min_mul_enorm_le (Real.rpow_nonneg hs.1.le _) _ ?_
+    rw [neg_neg]
+    exact hval s hs x
+  have h2 : (⨆ s ∈ Ioc (0 : ℝ) T, ENNReal.ofReal (min (s ^ ((-(-κ) + 1) / 2)) 1) *
+        ∑ i : Fin 2, ⨆ x : Torus2,
+          ‖(fun r i => covDOneForm S.bracket (B r) i) s i (v s) x‖ₑ) ≤
+      ENNReal.ofReal M + ENNReal.ofReal M := by
+    refine iSup₂_le fun s hs => ?_
+    rw [Fin.sum_univ_two, mul_add]
+    refine add_le_add ?_ ?_ <;>
+    · rw [ENNReal.mul_iSup]
+      refine iSup_le fun x => ofReal_min_mul_enorm_le (Real.rpow_nonneg hs.1.le _) _ ?_
+      refine le_trans ?_ (hG s hs x)
+      rw [neg_neg, add_comm 1 κ]
+      exact mul_le_mul_of_nonneg_left
+        (norm_covDOneForm_le_norm_covariantGradientOneForm _ _ _ _ _)
+        (Real.rpow_nonneg hs.1.le _)
+  have hle : covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v ≤
+      max (ENNReal.ofReal A) (ENNReal.ofReal M + ENNReal.ofReal M) :=
+    max_le_max h1 h2
+  exact ne_top_of_le_ne_top
+    (max_lt ENNReal.ofReal_lt_top
+      (ENNReal.add_lt_top.2 ⟨ENNReal.ofReal_lt_top, ENNReal.ofReal_lt_top⟩)).ne hle
+
+
+/-- Weighted Hessian of the actual curvature heat propagation on a smooth closed slab,
+with the full-slab Hessian loss and the first-order covariant Hölder norm. -/
+theorem exists_weighted_covariantHessian_le_fullSlab_of_isCovHeatPropagationCurv :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {κ T : ℝ}
+      {B : ℝ → Torus2 → OneFormVal 𝔤}, 0 ≤ κ → 0 < T → T ≤ 1 →
+      IsYMFlowOn S (Icc 0 T) B →
+      ∀ {u₀ : TestDual (OneFormVal 𝔤)} {v : ℝ → Torus2 → OneFormVal 𝔤},
+        IsCovHeatPropagationCurv S S.bracket κ T B u₀ v →
+      ∀ t ∈ Ioc 0 T, ∀ x : Torus2,
+        t ^ (1 + κ / 2) * ‖covariantHessianOneForm S.bracket (B t) (v t) x‖ ≤
+          C * (2 : ℝ) ^ (κ / 2) * curvatureHeatHessianFactor S S.bracket B 0 T *
+            (covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v).toReal := by
+  obtain ⟨C, hC, hH⟩ :=
+    exists_weighted_covariantHessian_isCovHeatPropagationCurv_le (n := n) (𝔤 := 𝔤) (V := V)
+  refine ⟨C, hC, ?_⟩
+  intro S κ T B hκ hT hT₁ hB u₀ v hv t ht x
+  have hB' : IsYMFlowOn S (Ioc 0 T) B :=
+    ⟨hB.1.mono (Set.prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun s hs => hB.2 s (interior_mono Ioc_subset_Icc_self hs)⟩
+  obtain ⟨q, hq⟩ := (existsUnique_isCovHeatKernelCurv S hT hB').1
+  have hfin := covHolderNormOf_covDOneForm_ne_top_of_isCovHeatPropagationCurv S hT hT₁ hB hv
+  have hB₃ : ContDiffOn ℝ 3 (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc 0 T ×ˢ univ) := hB.1.of_le (by simp)
+  have hF : curvatureHeatHessianFactor S S.bracket B (t / 2) t ≤
+      curvatureHeatHessianFactor S S.bracket B 0 T :=
+    (curvatureHeatHessianFactor_le_initial S S.bracket (half_pos ht.1).le (half_lt_self ht.1)
+        (hB₃.mono (prod_mono_left (Icc_subset_Icc_right ht.2)))).trans
+      (curvatureHeatHessianFactor_le_final S S.bracket ht.1.le ht.2 hT hB₃)
+  refine (hH S hκ hB' hq hv hfin ht (ht.2.trans hT₁) x).trans ?_
+  have hc : 0 ≤ C * (2 : ℝ) ^ (κ / 2) := by positivity
+  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hF hc) ENNReal.toReal_nonneg
+end PropagationFirstJet
 
 end YangMillsGlobal
 
