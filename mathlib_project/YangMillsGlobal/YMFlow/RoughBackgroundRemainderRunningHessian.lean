@@ -2,6 +2,8 @@ module
 
 public import YangMillsGlobal.YMFlow.RoughBackgroundRemainderHessianSplit
 public import YangMillsGlobal.YMFlow.RoughBackgroundRemainderForceBounds
+public import YangMillsGlobal.Frozen.CurvNorm.GronwallFactor
+public import YangMillsGlobal.Frozen.CurvNorm.TwoFormDerivativeWord
 import YangMillsGlobal.Heat.HigherCovariantCommutation
 public import YangMillsGlobal.Heat.HigherCurvatureKernelGradients
 import YangMillsGlobal.Heat.PositiveTimeEvolution
@@ -11,6 +13,8 @@ import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantSmoothing
 import YangMillsGlobal.YMFlow.RoughBackgroundLateHessianLimit
 import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernelCurv
+import YangMillsGlobal.SmoothData.EnergyIdentity
+import YangMillsGlobal.YMFlow.Curvature2d
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -917,6 +921,126 @@ theorem exists_weighted_jetBounds_fullSlab_of_isCovHeatPropagationCurv :
   exact mul_le_mul_of_nonneg_left hKA hc
 
 end PropagationFirstJet
+
+/-! ## Comparison to frozen curvature norms -/
+
+section CurvatureNormComparison
+
+open scoped ENNReal
+
+private theorem ofReal_iSup_le_iSup_ofReal {ι : Type*} (f : ι → ℝ) (hf : ∀ i, 0 ≤ f i) :
+    ENNReal.ofReal (⨆ i, f i) ≤ ⨆ i, ENNReal.ofReal (f i) := by
+  by_cases ht : (⨆ i, ENNReal.ofReal (f i)) = ⊤
+  · rw [ht]; exact le_top
+  · have h : (⨆ i, f i) ≤ (⨆ i, ENNReal.ofReal (f i)).toReal :=
+      Real.iSup_le (fun i => by
+        have := ENNReal.toReal_mono ht (le_iSup (fun i => ENNReal.ofReal (f i)) i)
+        rwa [ENNReal.toReal_ofReal (hf i)] at this) ENNReal.toReal_nonneg
+    calc _ ≤ ENNReal.ofReal ((⨆ i, ENNReal.ofReal (f i)).toReal) := ENNReal.ofReal_le_ofReal h
+      _ = _ := ENNReal.ofReal_toReal ht
+
+/-- Order-zero curvature action is bounded by the frozen `L¹_t L^∞_x` two-form norm. -/
+theorem ofReal_curvature01ActionL1_le_twoFormL1LinfNorm
+    (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B) :
+    ENNReal.ofReal (curvature01ActionL1 S S.bracket B 0 T) ≤
+      ENNReal.ofReal (2 * ‖S.bracket.toContinuousBilinearMap‖) *
+        twoFormL1LinfNorm (fun t => curvature S (B t)) 0 T := by
+  obtain ⟨-, hF₀c, -, -, -, -, -⟩ := background_curvature_runningProfiles S hT hB
+  have hc : 0 ≤ 2 * ‖S.bracket.toContinuousBilinearMap‖ := by positivity
+  have hN0 (r : ℝ) : 0 ≤ curvatureNorm01 S B r := Real.iSup_nonneg fun _ => norm_nonneg _
+  have hint : IntegrableOn (curvatureNorm01 S B) (Icc 0 T) := hF₀c.integrableOn_Icc
+  have hI : curvature01ActionL1 S S.bracket B 0 T =
+      2 * ‖S.bracket.toContinuousBilinearMap‖ * ∫ r in Icc 0 T, curvatureNorm01 S B r := by
+    unfold curvature01ActionL1
+    rw [intervalIntegral.integral_of_le hT.le, ← integral_Icc_eq_integral_Ioc,
+      integral_const_mul]
+  rw [hI, ENNReal.ofReal_mul hc, ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ hN0)]
+  refine mul_le_mul_right ?_ _
+  unfold twoFormL1LinfNorm
+  refine lintegral_mono fun r => ?_
+  have := ofReal_iSup_le_iSup_ofReal (fun z => ‖curvature S (B r) z 0 1‖)
+    (fun _ => norm_nonneg _)
+  simpa only [twoFormNorm_curvature_eq_norm] using this
+
+/-- The exponential curvature loss of the Hessian bound is below the frozen Grönwall factor
+once `C₀ ≥ 108 ‖bracket‖`. -/
+theorem ofReal_exp_curvature01ActionL1_le_gronwallFactor
+    (S : YMHSetting n 𝔤 V) {T C₀ : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B) (hC₀ : 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀) :
+    ENNReal.ofReal (Real.exp (54 * curvature01ActionL1 S S.bracket B 0 T)) ≤
+      gronwallFactor C₀ (fun t => curvature S (B t)) 0 T := by
+  have h := ofReal_curvature01ActionL1_le_twoFormL1LinfNorm S hT hB
+  have hc : 0 ≤ 2 * ‖S.bracket.toContinuousBilinearMap‖ := by positivity
+  unfold gronwallFactor ennrealExpMul
+  split_ifs with htop
+  · exact le_top
+  · refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
+    have h2 := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top htop) h
+    rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hc, ENNReal.toReal_ofReal'] at h2
+    have h3 := (le_max_left (curvature01ActionL1 S S.bracket B 0 T) 0).trans h2
+    nlinarith [mul_le_mul_of_nonneg_right hC₀
+      (ENNReal.toReal_nonneg (a := twoFormL1LinfNorm (fun t => curvature S (B t)) 0 T))]
+
+
+/-- The `twoFormNorm` of an antisymmetric two-form with zero diagonal is the norm of its
+`01` component (same proof shape as `twoFormNorm_curvature_eq_norm`). -/
+private theorem twoFormNorm_eq_norm_of_antisymm {Q : Fin 2 → Fin 2 → 𝔤}
+    (h0 : Q 0 0 = 0) (h1 : Q 1 1 = 0) (hs : Q 1 0 = -Q 0 1) :
+    twoFormNorm Q = ‖Q 0 1‖ := by
+  unfold twoFormNorm
+  simp only [Fin.sum_univ_two, h0, h1, hs, norm_zero, norm_neg]
+  rw [show (1 / 2 : ℝ) * (0 ^ 2 + ‖Q 0 1‖ ^ 2 + (‖Q 0 1‖ ^ 2 + 0 ^ 2)) = ‖Q 0 1‖ ^ 2 by ring]
+  exact Real.sqrt_sq (norm_nonneg _)
+
+private theorem covariantDerivativeWord_neg_bracket (S : YMHSetting n 𝔤 V)
+    (A : Torus2 → OneFormVal 𝔤) (u : Torus2 → 𝔤) (w : List (Fin 2)) (x : Torus2) :
+    covariantDerivativeWord S.bracket A (fun z => -u z) w x =
+      -covariantDerivativeWord S.bracket A u w x := by
+  induction w generalizing x with
+  | nil => rfl
+  | cons i w ih =>
+    have h : covariantDerivativeWord S.bracket A (fun z => -u z) w =
+        fun z => -covariantDerivativeWord S.bracket A u w z := funext ih
+    show covD S.bracket A i (covariantDerivativeWord S.bracket A (fun z => -u z) w) x =
+      -covD S.bracket A i (covariantDerivativeWord S.bracket A u w) x
+    rw [h]
+    simp [covD, torusPartial, deriv.fun_neg, add_comm]
+
+private theorem covariantDerivativeWord_zero_bracket (S : YMHSetting n 𝔤 V)
+    (A : Torus2 → OneFormVal 𝔤) (w : List (Fin 2)) (x : Torus2) :
+    covariantDerivativeWord S.bracket A (fun _ => (0 : 𝔤)) w x = 0 := by
+  induction w generalizing x with
+  | nil => rfl
+  | cons i w ih =>
+    have h : covariantDerivativeWord S.bracket A (fun _ => (0 : 𝔤)) w = fun _ => 0 :=
+      funext ih
+    show covD S.bracket A i (covariantDerivativeWord S.bracket A (fun _ => (0 : 𝔤)) w) x = 0
+    rw [h]
+    simp [covD, torusPartial]
+
+/-- Every covariant word derivative of the curvature two-form is antisymmetric with zero
+diagonal, so its `twoFormNorm` is the norm of its `01` component. -/
+theorem twoFormNorm_twoFormDerivativeWord_curvature (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (w : List (Fin 2)) (t : ℝ) (x : Torus2) :
+    twoFormNorm (twoFormDerivativeWord S B (fun t => curvature S (B t)) w t x) =
+      ‖covariantDerivativeWord S.bracket (B t) (fun z => curvature S (B t) z 0 1) w x‖ := by
+  have hd (i : Fin 2) :
+      twoFormDerivativeWord S B (fun t => curvature S (B t)) w t x i i = 0 := by
+    change covariantDerivativeWord S.bracket (B t) (fun z => curvature S (B t) z i i) w x = 0
+    rw [show (fun z => curvature S (B t) z i i) = fun _ => (0 : 𝔤) from
+      funext fun z => curvature_self S (B t) z i]
+    exact covariantDerivativeWord_zero_bracket S (B t) w x
+  have hs : twoFormDerivativeWord S B (fun t => curvature S (B t)) w t x 1 0 =
+      -twoFormDerivativeWord S B (fun t => curvature S (B t)) w t x 0 1 := by
+    change covariantDerivativeWord S.bracket (B t) (fun z => curvature S (B t) z 1 0) w x =
+      -covariantDerivativeWord S.bracket (B t) (fun z => curvature S (B t) z 0 1) w x
+    rw [show (fun z => curvature S (B t) z 1 0) = fun z => -curvature S (B t) z 0 1 from
+      funext fun z => curvature_swap S (B t) z 0 1]
+    exact covariantDerivativeWord_neg_bracket S (B t) _ w x
+  exact (twoFormNorm_eq_norm_of_antisymm (hd 0) (hd 1) hs).trans rfl
+
+end CurvatureNormComparison
 
 end YangMillsGlobal
 
