@@ -7,6 +7,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import YangMillsGlobal.Frozen.Local.LossFactor
+public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Frozen.Setting.Torus2
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -17,8 +19,11 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.LocalTheory.SchauderAndParaproduct
 import YangMillsGlobal.LocalTheory.WeightedSpaces
+import YangMillsGlobal.SmoothData.EnergyIdentity
+import YangMillsGlobal.YMFlow.ContinuationBounds
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantSmoothing
 
 /-! # Real-variable estimates for covariant Schauder bounds
@@ -950,5 +955,145 @@ theorem rpow_neg_half_mul_min_add_le {t₁ M w : ℝ} (ht₁ : 0 < t₁) (hM : 0
       dsimp only [x, y]
       rw [← Real.rpow_mul ht₁.le, ← Real.rpow_neg_eq_inv_rpow,
         show 1 / 2 * w = w / 2 by ring, mul_assoc]
+
+section BlockC
+
+open scoped ENNReal
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Internal (L4301, time shift for the monotonicity of `‖F_B(s)‖_∞`; private in the target file,
+re-proved from `IsYMFlowOn.mono` / `IsYMFlowOn.comp_const_add`,
+`Stochastic/ShiftedLinearField.lean:62–80`, which LocalTheory does not import): a flow on
+`(0, t]` restricted to `[s, t]` and shifted by `s` is a flow on `[0, t − s]`. Needs `0 < s`
+(with `s = 0` the slab `[0, t]` contains the uncontrolled time `0`). -/
+private theorem isYMFlowOn_shift_Icc_of_Ioc (S : YMHSetting n 𝔤 V) {s t : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 t) B) (hs : 0 < s) (hst : s < t) :
+    IsYMFlowOn S (Icc 0 (t - s)) (fun τ => B (s + τ)) := by
+  have hsub : Icc s t ⊆ Ioc 0 t := (Icc_subset_Ioc_iff hst.le).2 ⟨hs, le_rfl⟩
+  refine ⟨hB.1.comp ((contDiff_const.add contDiff_fst).prodMk contDiff_snd).contDiffOn
+    (fun _ hz => ⟨hsub ⟨by linarith [hz.1.1], by linarith [hz.1.2]⟩, hz.2⟩), ?_⟩
+  intro τ hτ x
+  rw [interior_Icc] at hτ
+  have hτ' : s + τ ∈ interior (Ioc 0 t) := by
+    rw [interior_Ioc]
+    exact ⟨by linarith [hτ.1], by linarith [hτ.2]⟩
+  simpa only [Function.comp_def, one_smul] using
+    (hB.2 (s + τ) hτ' x).scomp τ ((hasDerivAt_id τ).const_add s)
+
+/-- Internal (L4299–4304, `remark:curvature-pointwise-in-time-bound-Fnorm`, first inequality):
+for a Yang–Mills flow on `(0, t] × 𝕋²`, `‖F_B(t)‖_{L^∞} ≤ t⁻¹ ∫_0^t ‖F_B(s)‖_{L^∞} ds`.
+`s ↦ ‖F_B(s)‖_∞` is non-increasing on `(0, t]`: for `0 < s < t`, apply
+`IsYMFlowOn.norm_sq_curvature_le` (`YMFlow/ContinuationBounds.lean:167`) with `b = t − s` to
+`τ ↦ B (s + τ)`, a flow on `Icc 0 (t − s)` by the private `isYMFlowOn_shift_Icc_of_Ioc` above
+(re-proved in the target file from `Stochastic/ShiftedLinearField.lean:62–80`, which is not
+imported). For `M`: if `X := ⨆ x, ofReal ‖F_{B,01}(s, x)‖ = ⊤` the bound at time `s` is trivial;
+otherwise take `M := X.toReal ^ 2` (no continuity needed). `twoFormNorm_curvature_eq_norm`
+(`SmoothData/EnergyIdentity.lean:157`) converts to the two-form norm. Then
+`ofReal t * sup_x |F_B(t)| = ∫⁻ in Ioc 0 t, sup_x |F_B(t)| ≤ ∫⁻ in Icc 0 t, sup_x |F_B(s)|`
+(`setLIntegral_const`, `Real.volume_Ioc`, `setLIntegral_mono'`, `lintegral_mono_set`; no
+measurability needed), and divide by `t > 0` in `ℝ≥0∞`. -/
+theorem iSup_twoFormNorm_curvature_le_inv_mul_twoFormL1LinfNorm (S : YMHSetting n 𝔤 V)
+    {t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (ht : 0 < t) (hB : IsYMFlowOn S (Ioc 0 t) B) :
+    ⨆ x : Torus2, ENNReal.ofReal (twoFormNorm (curvature S (B t) x)) ≤
+      ENNReal.ofReal t⁻¹ * twoFormL1LinfNorm (fun s => curvature S (B s)) 0 t := by
+  let curvatureSup (r : ℝ) := ⨆ x : Torus2, ENNReal.ofReal (twoFormNorm (curvature S (B r) x))
+  have hmono : ∀ s ∈ Ioc (0 : ℝ) t, curvatureSup t ≤ curvatureSup s := by
+    intro s hs
+    rcases lt_or_eq_of_le hs.2 with hst | rfl
+    · by_cases hX : curvatureSup s = ⊤
+      · rw [hX]
+        exact le_top
+      have h0 (x : Torus2) : ‖curvature S (B s) x 0 1‖ ^ 2 ≤ (curvatureSup s).toReal ^ 2 := by
+        apply (sq_le_sq₀ (norm_nonneg _) ENNReal.toReal_nonneg).2
+        apply (ENNReal.ofReal_le_iff_le_toReal hX).1
+        rw [← twoFormNorm_curvature_eq_norm S (B s) x]
+        exact le_iSup (fun y : Torus2 => ENNReal.ofReal (twoFormNorm (curvature S (B s) y))) x
+      have hsq := IsYMFlowOn.norm_sq_curvature_le S (sub_pos.mpr hst)
+        (isYMFlowOn_shift_Icc_of_Ioc S hB hs.1 hst)
+        (by simpa only [add_zero] using h0) (t - s) ⟨(sub_pos.mpr hst).le, le_rfl⟩
+      refine iSup_le fun x => ?_
+      rw [twoFormNorm_curvature_eq_norm]
+      apply (ENNReal.ofReal_le_iff_le_toReal hX).2
+      apply (sq_le_sq₀ (norm_nonneg _) ENNReal.toReal_nonneg).1
+      simpa only [add_sub_cancel] using hsq x
+    · exact le_rfl
+  change curvatureSup t ≤ ENNReal.ofReal t⁻¹ * (∫⁻ s in Icc (0 : ℝ) t, curvatureSup s)
+  rw [ENNReal.ofReal_inv_of_pos ht, ← ENNReal.div_eq_inv_mul,
+    ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.ofReal_pos.mpr ht).ne')
+      (Or.inl ENNReal.ofReal_ne_top)]
+  calc
+    curvatureSup t * ENNReal.ofReal t = ∫⁻ _ in Ioc (0 : ℝ) t, curvatureSup t := by
+      rw [setLIntegral_const, Real.volume_Ioc, sub_zero]
+    _ ≤ ∫⁻ s in Ioc (0 : ℝ) t, curvatureSup s := setLIntegral_mono' measurableSet_Ioc hmono
+    _ ≤ ∫⁻ s in Icc (0 : ℝ) t, curvatureSup s := lintegral_mono_set Ioc_subset_Icc_self
+
+/-- Internal (L8414–8421, `lemma:curvature-pointwise-in-time-bound`, the case `k = 0`, whose
+right side is `𝓕_{T,0}(F) (1 + 𝓕_{T,0})^0 t^{−1}`; L8421 with constant `1`): for a Yang–Mills
+flow on `(0, T] × 𝕋²` and `t ∈ (0, T]`, `‖F_B(t)‖_{L^∞} ≤ t⁻¹ 𝓕_{T,0}(F_B)`. From
+`iSup_twoFormNorm_curvature_le_inv_mul_twoFormL1LinfNorm` (with `hB.mono`), then
+`twoFormL1LinfNorm_mono` and `twoFormL1LinfNorm_le_curvNorm` (companion,
+`Heat/CurvatureNormTransfer.lean`). The proof restricts the two conjuncts of `hB` directly. -/
+theorem iSup_twoFormNorm_curvature_le_inv_mul_curvNorm (S : YMHSetting n 𝔤 V) {T t : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B) (ht : t ∈ Ioc (0 : ℝ) T) :
+    ⨆ x : Torus2, ENNReal.ofReal (twoFormNorm (curvature S (B t) x)) ≤
+      ENNReal.ofReal t⁻¹ * curvNorm S B (fun s => curvature S (B s)) 0 T 0 := by
+  have hsub : Ioc (0 : ℝ) t ⊆ Ioc 0 T := Ioc_subset_Ioc_right ht.2
+  have hBt : IsYMFlowOn S (Ioc 0 t) B :=
+    ⟨hB.1.mono (fun _ hz => ⟨hsub hz.1, hz.2⟩), fun r hr x => hB.2 r (interior_mono hsub hr) x⟩
+  refine (iSup_twoFormNorm_curvature_le_inv_mul_twoFormL1LinfNorm S ht.1 hBt).trans ?_
+  exact mul_le_mul_right ((twoFormL1LinfNorm_mono le_rfl ht.2).trans
+    (twoFormL1LinfNorm_le_curvNorm S B _ 0 T 0)) _
+
+/-- Internal (L8366–8370, `local:eq-lossfactor`): `Λ_T(F) ≥ 1` for `C₀ ≥ 0`, since
+`Gr_T(C₀ F) ≥ 1` (`one_le_gronwallFactor`, companion) and `(1 + 𝓕 + …)^{100} ≥ 1`
+(`one_le_pow₀ le_self_add`, after `add_assoc`). For `C₀ < 0` it can fail: for a positive finite
+curvature integral and a finite second factor, a sufficiently negative `C₀` makes `exp` small
+enough. -/
+theorem one_le_lossFactor (S : YMHSetting n 𝔤 V) {C₀ : ℝ} (hC₀ : 0 ≤ C₀) (ϰ T : ℝ)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) :
+    1 ≤ lossFactor S C₀ ϰ T B := by
+  rw [lossFactor, add_assoc]
+  exact one_le_mul (one_le_gronwallFactor hC₀ _ _ _) (one_le_pow₀ le_self_add)
+
+/-- Internal (L8366–8370 with ruling 19, "one `C₀` … under one `∀ᶠ C₀ in atTop`"): `Λ_T(F)` is
+monotone in `C₀`, for every real `C₀` (`gronwallFactor_mono_const`, companion, times the fixed
+second factor, `mul_le_mul_right'`). So a bound for one `C₀` holds for all larger `C₀`.
+The pinned Mathlib uses `mul_le_mul_left` for multiplication by the fixed right factor. -/
+theorem lossFactor_mono_const (S : YMHSetting n 𝔤 V) (ϰ T : ℝ)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) :
+    Monotone fun C₀ : ℝ => lossFactor S C₀ ϰ T B := by
+  intro C₀ C₁ hC
+  unfold lossFactor
+  exact mul_le_mul_left (gronwallFactor_mono_const hC _ _ _) _
+
+/-- Internal (L8366–8370): `Λ_T(F)` is monotone in `T`, for `C₀ ≥ 0` and `w = 2κ ≤ 1`
+(`roughDataWeightOf`). For `T < 0` every integral is over `∅`, so `Λ_T = exp 0 · 1^{100} = 1
+≤ Λ_{T'}` (`one_le_lossFactor`). For `0 ≤ T ≤ T'`: `gronwallFactor_mono_interval` (needs
+`C₀ ≥ 0`), `curvNorm_mono_interval` (companion; `s₀ = 0` fixed, so the weights do not move), and
+`T^{(1−w)/2} ≤ T'^{(1−w)/2}` (`Real.rpow_le_rpow`, exponent `≥ 0` by `w ≤ 1`); then `gcongr`.
+Both hypotheses are needed: for `C₀ < 0` the Grönwall factor decreases in `T`, and for `w > 1`
+the factor `T^{(1−w)/2}` decreases while the weighted `𝓕_{T,1}` may stay constant. -/
+theorem lossFactor_mono_time (S : YMHSetting n 𝔤 V) {C₀ ϰ : ℝ} (hC₀ : 0 ≤ C₀)
+    (hϰ : roughDataWeightOf ϰ ≤ 1) (B : ℝ → Torus2 → OneFormVal 𝔤) :
+    Monotone fun T : ℝ => lossFactor S C₀ ϰ T B := by
+  intro T T' hTT'
+  change lossFactor S C₀ ϰ T B ≤ lossFactor S C₀ ϰ T' B
+  rcases lt_or_ge T 0 with hT | hT
+  · have hzero : lossFactor S C₀ ϰ T B = 1 := by
+      simp [lossFactor, gronwallFactor, twoFormL1LinfNorm, ennrealExpMul, curvNorm,
+        Icc_eq_empty (not_le.mpr hT)]
+    rw [hzero]
+    exact one_le_lossFactor S hC₀ ϰ T' B
+  · have hpow := Real.rpow_le_rpow hT hTT' (by linarith : 0 ≤ (1 - roughDataWeightOf ϰ) / 2)
+    unfold lossFactor
+    gcongr
+    · exact gronwallFactor_mono_interval hC₀ _ le_rfl hTT'
+    · exact curvNorm_mono_interval S B _ le_rfl hTT' 100
+    · exact curvNorm_mono_interval S B _ le_rfl hTT' 1
+
+end BlockC
 
 end YangMillsGlobal
