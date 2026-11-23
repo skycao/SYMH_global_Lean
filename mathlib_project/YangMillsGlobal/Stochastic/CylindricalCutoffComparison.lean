@@ -263,6 +263,49 @@ private theorem lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le
       congr 1
       ring
 
+private theorem lintegral_sq_lagLocalizedCovariantHeatKernel_le_uniform
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : ∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    {ε N : ℝ} (hε : 0 < ε) (hN : 0 < N)
+    (t : ℝ) (x : Torus2) {C : ℝ} (hC : 0 ≤ C)
+    (hK : ∀ r ∈ Ioo (0 : ℝ) t,
+      (∫⁻ y : Torus2, ‖K r y t x‖ₑ ^ 2) ≤ ENNReal.ofReal (C / (t - r))) :
+    (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+      ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y‖ₑ ^ 2) ≤
+      ENNReal.ofReal (C * 256) := by
+  let δ := Real.sqrt (max 1 t)
+  have hδ : 0 < δ := Real.sqrt_pos.2 (zero_lt_one.trans_le (le_max_left _ _))
+  have hδsq : δ ^ 2 = max 1 t := Real.sq_sqrt (zero_le_one.trans (le_max_left _ _))
+  let l := max ((N ^ 2)⁻¹ / 16) (min (ε ^ 2) (δ ^ 2))
+  let u := min (16 * (N ^ 2)⁻¹) (2 * max (ε ^ 2) (δ ^ 2))
+  have hl : 0 < l := (by positivity : 0 < (N ^ 2)⁻¹ / 16).trans_le (le_max_left _ _)
+  have hratio : max 0 (u - l) / l ≤ 256 := by
+    apply (div_le_iff₀ hl).2
+    calc
+      _ ≤ 16 * (N ^ 2)⁻¹ := max_le (by positivity)
+        ((sub_le_self u hl.le).trans (min_le_left _ _))
+      _ = 256 * ((N ^ 2)⁻¹ / 16) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (le_max_left _ _) (by norm_num)
+  have hzero (s : ℝ) (hs : s ∈ Ioc (0 : ℝ) t) (y : Torus2) :
+      lagLocalizedCovariantHeatKernel K ρ χ δ N t x s y = 0 := by
+    have hz : rhoEps ρ δ (t - s) = 0 :=
+      rhoEps_eq_zero_of_mem_Icc_lag hρ hδ
+        ⟨sub_nonneg.mpr hs.2, (sub_le_self t hs.1.le).trans (by rw [hδsq]; exact le_max_right 1 t)⟩
+    simp only [lagLocalizedCovariantHeatKernel, hz, zero_mul, zero_smul]
+  calc
+    _ = ∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+        ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y -
+          lagLocalizedCovariantHeatKernel K ρ χ δ N t x s y‖ₑ ^ 2 := by
+      apply lintegral_congr_ae
+      filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := 0) (b := t))]
+        with s hs
+      exact lintegral_congr fun y => by rw [hzero s hs y, sub_zero]
+    _ ≤ ENNReal.ofReal (C * (max 0 (u - l) / l)) :=
+      lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le K hρ hρ hχ hSupp hε hδ hN t x hC hK
+    _ ≤ _ := ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hratio hC)
+
 section Curvature
 
 variable {n : ℕ} {𝔤 E : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
@@ -478,6 +521,32 @@ theorem IsCovHeatKernel.exists_lintegral_sq_sub_lagLocalized_le
     (fun r hr => hB r ⟨hs.1.trans hr.1, hr.2.le.trans ht⟩) x).trans ?_
   exact hFlat _ (sub_pos.2 hs.2) ((sub_le_self _ hs.1.le).trans (ht.trans hT))
 
+/-- An actual scalar covariant heat band has a uniform squared operator row bound
+over space and time. The temporal cutoff and the dyadic scale can vary independently. -/
+theorem IsCovHeatKernel.exists_lintegral_sq_lagLocalized_le_uniform
+    (act : 𝔨 →ₗ[ℝ] Y →ₗ[ℝ] Y)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {T : ℝ} (hT : T ≤ 1) {B : ℝ → Torus2 → OneFormVal 𝔨}
+    {p : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hp : IsCovHeatKernel act T B p)
+    (hB : ∀ s ∈ Ioc (0 : ℝ) T, ContDiff ℝ 1 (B s ∘ torusProj)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ},
+      ρ ∈ mollifierClass → (∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1) →
+      Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∀ {ε N : ℝ}, 0 < ε → 0 < N → ∀ t ≤ T, ∀ x,
+      (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+        ‖lagLocalizedCovariantHeatKernel p ρ χ ε N t x s y‖ₑ ^ 2) ≤ ENNReal.ofReal C := by
+  obtain ⟨C, hC, hFlat⟩ := Proofs.exists_torusHeatKernel_two_mul_zero_le_div
+  refine ⟨C * 256, by positivity, ?_⟩
+  intro ρ χ hρ hχ hSupp ε N hε hN t ht x
+  apply lintegral_sq_lagLocalizedCovariantHeatKernel_le_uniform p hρ hχ hSupp hε hN t x hC.le
+  intro s hs
+  rw [lintegral_sq_spatial_row_eq
+    (Proofs.memLp_fundamentalSol_row (show IsFundamentalSolOn _ _ p from hp) hs.1 hs.2 ht x)]
+  apply ENNReal.ofReal_le_ofReal
+  refine (Proofs.integral_norm_sq_isCovHeatKernel_le act hskew hp hs.1 hs.2 ht
+    (fun r hr => hB r ⟨hs.1.trans hr.1, hr.2.le.trans ht⟩) x).trans ?_
+  exact hFlat _ (sub_pos.2 hs.2) ((sub_le_self _ hs.1.le).trans (ht.trans hT))
+
 end Covariant
 
 private theorem inner_eq_zero_of_lag_supported_rows
@@ -584,6 +653,31 @@ theorem IsInitialClassFlow.exists_lintegral_sq_sub_lagLocalizedCurvature_le
   refine ⟨C, hC, ?_⟩
   intro ρ σ χ hρ hσ hχ hSupp ε δ N hε hδ hN t ht x
   exact lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le q hρ hσ hχ hSupp hε hδ hN t x
+    (mul_nonneg hC.le (sq_nonneg G)) (fun s hs => hSpatial hs.1 hs.2 ht x)
+
+/-- The actual curvature heat band has a uniform squared operator row bound
+with the curvature growth factor. -/
+theorem IsInitialClassFlow.exists_lintegral_sq_lagLocalizedCurvature_le_uniform
+    {S : YMHSetting n 𝔤 E} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) :
+    let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+      (∫ r in 0..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖))
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ},
+      ρ ∈ mollifierClass → (∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1) →
+      Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∀ {ε N : ℝ}, 0 < ε → 0 < N → ∀ t ≤ T, ∀ x,
+      (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+        ‖lagLocalizedCovariantHeatKernel q ρ χ ε N t x s y‖ₑ ^ 2) ≤
+        ENNReal.ofReal (C * G ^ 2) := by
+  intro G
+  obtain ⟨C, hC, hSpatial⟩ := hI.exists_lintegral_sq_curvatureKernel_le_div_lag hκ hT hq
+  refine ⟨C * 256, by positivity, ?_⟩
+  intro ρ χ hρ hχ hSupp ε N hε hN t ht x
+  rw [show C * 256 * G ^ 2 = C * G ^ 2 * 256 by ring]
+  exact lintegral_sq_lagLocalizedCovariantHeatKernel_le_uniform q hρ hχ hSupp hε hN t x
     (mul_nonneg hC.le (sq_nonneg G)) (fun s hs => hSpatial hs.1 hs.2 ht x)
 
 /-- The actual curvature kernel difference has a quantitative
