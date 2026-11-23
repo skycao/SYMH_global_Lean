@@ -202,6 +202,16 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-23 — Local estimate statements in §§7–8
+
+A-020 and R-037 record the seven exact #105 theorem types for the two mixed
+kernel displays, the two revised linear-evolution displays, trichotomy e2
+and e3, and the curvature-free Duhamel comparison. Each is
+**FROZEN_UNPROVED** with a quarantined provider. The proof work includes
+the finite-loss curvature weights (F-78a) and the shorter-horizon dyadic
+scale step (F-8c).
+[Exact statement audit](audits/2026-11-23-sec78-exact-frozen-statement-audit.md)
+
 ### 2026-11-23 — Restart, covariance, and Mehler inputs
 
 [PR #344](https://github.com/skycao/SYMH_global_Lean/pull/344) integrated the
