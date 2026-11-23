@@ -536,6 +536,60 @@ theorem isClassicalSolOn_duhamel_isCovHeatKernel_bracket_shift (S : YMHSetting n
   exact (hwC.2 r hr x).congr_of_eventuallyEq
     (by filter_upwards [Icc_mem_nhds hr'.1 hr'.2] with s hs; exact hOn s hs x)
 
+/-- Internal (L12496–12499, `e:vh_duhamel`, splitting the forcing). For `f` continuous on the
+closed slab, each slice `y ↦ 𝔭_B(s, y; t, x) f(s, y)` is integrable for `s ∈ (a, t)` and
+`s ↦ ∫ 𝔭_B(s, y; t, x) f(s, y) dy` is interval integrable on `[a, t]`. Extracted from the
+proof of `eq_duhamel_isCovHeatKernel_bracket_shift_of_isClassicalSolOn`. -/
+theorem integrable_intervalIntegrable_isCovHeatKernel_bracket_shift (S : YMHSetting n 𝔤 V)
+    {a : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤}
+    (hp : IsCovHeatKernel S.bracket 2 (fun τ => B (a + τ)) p)
+    {f : ℝ → Torus2 → 𝔤}
+    (hf : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc a (a + 2) ×ˢ univ))
+    {t : ℝ} (ht : t ∈ Ioc a (a + 2)) (x : Torus2) :
+    (∀ s ∈ Ioo a t, Integrable (fun y => p (s - a) y (t - a) x (f s y))) ∧
+      IntervalIntegrable (fun s => ∫ y, p (s - a) y (t - a) x (f s y)) volume a t := by
+  have hb : 0 < t - a := sub_pos.mpr ht.1
+  have hb₂ : t - a ≤ 2 := by linarith [ht.2]
+  have hShift : MapsTo (fun r : ℝ => a + r) (Icc 0 (t - a)) (Icc a (a + 2)) :=
+    fun r hr => ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  have hB₂ := scalarDuhamel_shifted_background S hB
+  have hB' : IsYMFlowOn S (Ioc 0 2) (fun r => B (a + r)) :=
+    ⟨hB₂.1.mono (Set.prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun r hr => hB₂.2 r (interior_mono Ioc_subset_Icc_self hr)⟩
+  refine ⟨fun s hs => ?_, ?_⟩
+  · have hsI : s ∈ Icc a (a + 2) := ⟨hs.1.le, hs.2.le.trans ht.2⟩
+    let g : C(Torus2, 𝔤) := ⟨f s, hf.comp_continuous (continuous_const.prodMk continuous_id)
+      (fun y => ⟨hsI, mem_univ y⟩)⟩
+    exact (integrable_and_norm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
+      hB' hp (sub_pos.mpr hs.1) (sub_lt_sub_right hs.2 a) hb₂ g x).1
+  have hF : Continuous (fun z : Icc 0 (t - a) × Torus2 => f (a + z.1) z.2) :=
+    hf.comp_continuous
+      (((continuous_const.add continuous_subtype_val).comp continuous_fst).prodMk continuous_snd)
+      (fun z => ⟨hShift z.1.property, mem_univ _⟩)
+  let F : C(Icc 0 (t - a) × Torus2, 𝔤) := ⟨_, hF⟩
+  let G := IccExtend hb.le F.curry
+  have hG : Continuous G := F.curry.continuous.Icc_extend'
+  have hGval (r : ℝ) (hr : r ∈ Icc 0 (t - a)) (y : Torus2) : G r y = f (a + r) y := by
+    rw [show G r = IccExtend hb.le F.curry r from rfl, IccExtend_of_mem _ _ hr]
+    rfl
+  obtain ⟨K, hKc, hK⟩ := scalarDuhamel_forcing_path
+    (show IsFundamentalSolOn (fun r => covLap S.bracket (B (a + r))) 2 p from hp) hb₂ G hG
+  have hShifted : IntervalIntegrable (fun r => ∫ y, p r y (t - a) x (f (a + r) y))
+      volume 0 (t - a) := by
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hb.le]
+    refine IntegrableOn.congr_fun (f := fun r => K r x) ?_ (fun r hr => by
+      simp only [hK r hr x, hGval r (Ioo_subset_Icc_self hr)]) measurableSet_Ioo
+    have hDom := hG.norm.continuousOn.intervalIntegrable_of_Icc (μ := volume) hb.le
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hb.le] at hDom
+    refine hDom.mono' (((ContinuousMap.evalCLM ℝ x).continuous.comp_continuousOn hKc)
+      |>.aestronglyMeasurable measurableSet_Ioo) ?_
+    refine (ae_restrict_iff' measurableSet_Ioo).mpr (Eventually.of_forall fun r hr => ?_)
+    exact (congrArg norm (hK r hr x)).trans_le
+      ((integrable_and_norm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
+        hB' hp hr.1 hr.2 hb₂ (G r) x).2)
+  simpa only [zero_add, add_sub_cancel, sub_add_cancel] using hShifted.comp_sub_right a
+
 end YangMillsGlobal
 
 end
