@@ -1112,6 +1112,38 @@ theorem IsCylindricalWiener.integral_sq_norm_curl_shift_of_pathwise_tendsto
       (curlDivKernel_shift_eq_integral_comp S hB hq hσt ht A x hK hAc hAd
         z.1 hz z.2 (e i)).1
 
+/-- Internal (D5; L12450–12461, `le:curl_square_expectation_smoothB`: the pathwise limit is in
+`L²(P)`, so the Bochner moments of
+`IsCylindricalWiener.integral_sq_norm_curl_eq_div_shift_of_pathwise_tendsto` equal the frozen
+`∫⁻ ‖X ω i‖ₑ²`). Same hypotheses as that lemma. Route: the `hpath`/`hMem` lines
+of `IsCylindricalWiener.integral_sq_norm_curl_shift_of_pathwise_tendsto`
+(`kernelSmoothOnTailsFrom_curlDivKernel_shift`, `exists_norm_curlDivKernel_shift_le`,
+`memLp_cylindricalKernelRowOn_of_norm_le`, `ae_eq_vectorIntegralFrom_of_pathwise_tendsto`,
+`memLp_cylindricalVectorIntegral`), then `MemLp.ae_eq`. Consumer:
+`curl_square_expectation_smoothB` (`ofReal_integral_eq_lintegral_ofReal` for `‖X ω 1‖²`). -/
+theorem IsCylindricalWiener.memLp_curlDiv_shift_of_pathwise_tendsto
+    (S : YMHSetting n 𝔤 V) (hW : IsCylindricalWiener 𝓕 P W) {a : ℝ} (ha : 0 ≤ a)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc a (a + 2)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket 2 (fun τ => B (a + τ)) q) {σ : ℝ≥0} {t : ℝ}
+    (haσ : a < (σ : ℝ)) (hσt : (σ : ℝ) < t) (ht : t ≤ a + 2) (A : Torus2 → OneFormVal 𝔤)
+    (x : Torus2) {K : ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ s ∈ Ioo a t, ∀ y v,
+      K s y v 0 = covariantCurl S A (fun x' => q (s - a) y (t - a) x' v) x ∧
+      K s y v 1 = -covCodiff S.bracket A (fun x' => q (s - a) y (t - a) x' v) x)
+    {L : Ω → OneFormVal 𝔤}
+    (hL : ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) K r σ) (𝓝[>] a) (𝓝 (L ω))) :
+    MemLp L 2 P := by
+  have hSmooth := kernelSmoothOnTailsFrom_curlDivKernel_shift S hq hσt ht A x hK
+  obtain ⟨C, _, hC⟩ := exists_norm_curlDivKernel_shift_le S hB hq hσt ht A x hK
+  let hF (j : Fin (Module.finrank ℝ (OneFormVal 𝔤))) :=
+    memLp_cylindricalKernelRowOn_of_norm_le hSmooth hC j
+  have hpath := hW.ae_eq_vectorIntegralFrom_of_pathwise_tendsto ha haσ hSmooth hF hL
+  have hMem : MemLp (hW.cylindricalKernelVectorIntegralFrom ha haσ hSmooth hF) 2 P :=
+    hW.memLp_cylindricalVectorIntegral
+      (fun j => cylindricalKernelInputFrom ha haσ hSmooth (hF j))
+  exact MemLp.ae_eq hpath.symm hMem
+
 /-- Internal (L12450–12459 and Q1 at the initial slab `a = 0`, main only). For a Yang–Mills
 flow on `[0, 2]`, `0 < σ < t ≤ 2` and the direct curl/div kernel `K` of its kernel `q`, the
 frozen integrals `∫_r^σ K ξ` converge almost surely as `r ↓ 0` (so `hL` of the lemmas above is

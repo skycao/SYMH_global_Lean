@@ -128,6 +128,57 @@ private theorem eventually_valid_windows {a σ : ℝ} (haσ : a < σ) :
     tendsto_snd.eventually (self_mem_nhdsWithin (s := Iio σ))] with w h₁ h₂ h₃ h₄
   exact ⟨h₁, h₂.le.trans h₃.le, h₄⟩
 
+private theorem noisePathIntegral_congr_of_eqOn_Icc
+    (w : ℝ → TestDual Y) {K J : ℝ → Torus2 → Y →L[ℝ] Y} {r t : ℝ}
+    (hrt : r ≤ t) (h : EqOn K J (Icc r t)) :
+    noisePathIntegral w K r t = noisePathIntegral w J r t := by
+  have hh (s : ℝ) (hs : s ∈ Ioo r t) :
+      (fun y => deriv (fun u => K u y) s) = fun y => deriv (fun u => J u y) s := by
+    funext y
+    have hn : ∀ᶠ u in 𝓝 s, u ∈ Ioo r t := isOpen_Ioo.mem_nhds hs
+    have he : (fun u => K u y) =ᶠ[𝓝 s] fun u => J u y :=
+      hn.mono fun u hu => congrFun (h ⟨hu.1.le, hu.2.le⟩) y
+    exact he.deriv_eq
+  have hi : (∫ s in r..t, pairKernel (w s) (fun y => deriv (fun u => K u y) s)) =
+      ∫ s in r..t, pairKernel (w s) (fun y => deriv (fun u => J u y) s) :=
+    intervalIntegral.integral_congr_Ioo_of_le hrt fun s hs => congrArg (pairKernel (w s)) (hh s hs)
+  have ht : K t = J t := h ⟨hrt, le_rfl⟩
+  have hr : K r = J r := h ⟨le_rfl, hrt⟩
+  unfold noisePathIntegral
+  rw [ht, hr, hi]
+
+/-- Internal (W1a; L13136–13261, the frozen kernels `K_x` are pinned only on `(a, σ)`). If two
+kernels agree on `(a, σ) × 𝕋²`, then eventually along `(𝓝[>] a) ×ˢ (𝓝[<] σ)` their frozen window
+integrals agree for every noise path. Route: the private `eventually_valid_windows` (`a < r ≤
+σ' < σ`), then a private copy in this file of the private
+`noisePathIntegral_congr_of_eqOn_Icc` (`Stochastic/CylindricalDyadicReconstruction`:78; its
+inputs are only `EqOn` on `Icc r σ'` and `Filter.EventuallyEq.deriv_eq` on the open interval). -/
+theorem eventually_noisePathIntegral_window_eq {K K' : ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ}
+    (haσ : a < σ) (hKK' : ∀ s ∈ Ioo a σ, ∀ y, K s y = K' s y) :
+    ∀ᶠ w : ℝ × ℝ in (𝓝[>] a) ×ˢ (𝓝[<] σ), ∀ u : ℝ → TestDual Y,
+      noisePathIntegral u K w.1 w.2 = noisePathIntegral u K' w.1 w.2 := by
+  filter_upwards [eventually_valid_windows haσ] with w hw u
+  apply noisePathIntegral_congr_of_eqOn_Icc u hw.2.1
+  intro s hs
+  exact funext fun y => hKK' s ⟨hw.1.trans_le hs.1, hs.2.trans_lt hw.2.2⟩ y
+
+omit [IsProbabilityMeasure P] in
+/-- Internal (W1b; L13136–13261). The `L²(P)` window limit depends only on the kernel on
+`(a, σ) × 𝕋²`. Route: `eventually_noisePathIntegral_window_eq` and `Tendsto.congr'`
+(`eLpNorm_congr_ae` is not needed: the integrands agree for every `ω`). Consumers:
+`cross_term_expansion`, `curl_square_fluctuations` (frozen-`covD` kernel `K x` →
+`curvatureTerminalGradientKernel S B Q k · · t x`, with J4c),
+`centered_curl_square_fluctuations` (curl/div kernel → its terminal-gradient form). -/
+theorem tendsto_eLpNorm_noisePathIntegral_window_congr {K K' : ℝ → Torus2 → Y →L[ℝ] Y}
+    {a σ : ℝ} (haσ : a < σ) (hKK' : ∀ s ∈ Ioo a σ, ∀ y, K s y = K' s y) {L : Ω → Y}
+    (hlim : Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) K w.1 w.2 - L ω) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)) :
+    Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) K' w.1 w.2 - L ω) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
+  refine hlim.congr' ?_
+  filter_upwards [eventually_noisePathIntegral_window_eq haσ hKK'] with w hw
+  simp only [hw]
+
 private theorem exists_ae_vectorIntegral_valid_window
     (hW : IsCylindricalWiener 𝓕 P W) {K : ℝ → Torus2 → Y →L[ℝ] Y} {a σ r t : ℝ}
     (ha : 0 ≤ a) (hr : a < r) (hrt : r ≤ t) (ht : t < σ)
@@ -527,6 +578,65 @@ private theorem memLp_windowField_of_continuous_rows
     simp only [Real.norm_of_nonneg (sq_nonneg _)]
     exact (hW.integral_sq_norm_cylindricalVectorIntegral (F x)).symm.trans
       (integral_congr_ae (hx.symm.fun_comp fun y => ‖y‖ ^ 2))
+
+/-- Internal (W2a; L13146–13261, every version of the window field is in `L²(𝕋² × Ω)`). Under the
+hypotheses of `IsCylindricalWiener.eLpNorm_integral_inner_windowField_le`, `U ∈ L²(vol ⊗ P)`.
+Route: as the first lines of that lemma: the private `exists_continuous_window_rows`, the a.s.
+identification `hRep` by `tendstoInMeasure_ae_unique`, then the private
+`memLp_windowField_of_continuous_rows`. Mode of `hlim`: `L²(P)` along
+`(𝓝[>] a) ×ˢ (𝓝[<] σ)` at every `x`. Consumers: through J3g, J3h and the jump-curl/div
+analogue, the a.s.-integrability conclusions of the five §10.3 anchors. -/
+theorem IsCylindricalWiener.memLp_windowField
+    (hW : IsCylindricalWiener 𝓕 P W) {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ}
+    (ha : 0 ≤ a) (haσ : a < σ)
+    (hSmooth : ∀ x, ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K x z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    {C : ℝ} (hC : ∀ x, ∀ s ∈ Ioo a σ, ∀ y, ‖K x s y‖ ≤ C)
+    (hcont : ∀ s ∈ Ioo a σ, ∀ y, Continuous fun x => K x s y)
+    {U : Torus2 × Ω → Y} (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hlim : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K x) w.1 w.2 - U (x, ω)) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)) :
+    MemLp U 2 ((volume : Measure Torus2).prod P) := by
+  obtain ⟨F, hFc, _, hLim⟩ := exists_continuous_window_rows hW ha haσ hSmooth hC hcont
+  have hRep : ∀ᵐ x ∂(volume : Measure Torus2),
+      (fun ω => U (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x) :=
+    ae_of_all _ fun x => tendstoInMeasure_ae_unique
+      (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) (hlim x))
+      (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) (hLim x))
+  exact memLp_windowField_of_continuous_rows hW F hFc hU hRep
+
+omit [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y] in
+/-- Internal (W2b; L13146–13261, a.s. in `ω` the field is in `L²(𝕋²)`). For `U ∈ L²(vol ⊗ P)`,
+`∀ᵐ ω, U(·, ω) ∈ L²(𝕋²)`. Route: `memLp_two_iff_integrable_sq_norm`, `Integrable.swap` (or
+`integrable_prod_iff'`) on `‖U‖²` for the swapped product, `AEStronglyMeasurable.prod_swap` and
+`AEStronglyMeasurable.prodMk_right`-type sections. Consumers: the `∀ᵐ ω, Integrable (x ↦ ‖U‖²)`
+conclusions of `curl_square_fluctuations` and `centered_curl_square_fluctuations` (with
+`‖U₀‖ ≤ ‖U‖`), and the Hölder step for `⟨F, [U₀, U₁]⟩` in `decay_mechanism_fluctuations`. -/
+theorem ae_memLp_two_section_of_memLp_prod {U : Torus2 × Ω → Y}
+    (hU : MemLp U 2 ((volume : Measure Torus2).prod P)) :
+    ∀ᵐ ω ∂P, MemLp (fun x => U (x, ω)) 2 := by
+  have hsw : MemLp (U ∘ Prod.swap) 2 (P.prod (volume : Measure Torus2)) :=
+    hU.comp_measurePreserving (Measure.measurePreserving_swap
+      (μ := P) (ν := (volume : Measure Torus2)))
+  have hi := (memLp_two_iff_integrable_sq_norm hsw.aestronglyMeasurable).1 hsw
+  filter_upwards [hi.prod_right_ae, hsw.aestronglyMeasurable.prodMk_left] with ω hω hmeas
+  exact (memLp_two_iff_integrable_sq_norm hmeas).2 hω
+
+omit [FiniteDimensional ℝ Y] in
+/-- Internal (W2c; L13146–13148, L13169–13171, the a.s. integrability of the first-chaos
+pairings). For `U ∈ L²(vol ⊗ P)` and `G ∈ L²(𝕋²)`, `∀ᵐ ω, x ↦ ⟨G x, U(x, ω)⟩` is integrable.
+Route: `ae_memLp_two_section_of_memLp_prod`, then `MemLp.integrable_inner` (or
+`integrable_inner` via Cauchy–Schwarz `L² · L² ⊂ L¹`). Consumers: `cross_term_expansion`
+(provider-local `G = toLp (Pi.single j F₀₁(t))`, `⟪G x, u⟫ = ⟪F₀₁ x, u j⟫`),
+`phi_cross_term_estimate` (`G = |Φ|²Φ`). -/
+theorem ae_integrable_inner_section_of_memLp_prod {U : Torus2 × Ω → Y}
+    (hU : MemLp U 2 ((volume : Measure Torus2).prod P)) {G : Torus2 → Y} (hG : MemLp G 2) :
+    ∀ᵐ ω ∂P, Integrable (fun x => inner ℝ (G x) (U (x, ω))) := by
+  filter_upwards [ae_memLp_two_section_of_memLp_prod hU] with ω hω
+  have h := MeasureTheory.L2.integrable_inner (𝕜 := ℝ) (hG.toLp G) (hω.toLp _)
+  refine h.congr ?_
+  filter_upwards [hG.coeFn_toLp, hω.coeFn_toLp] with x h1 h2
+  rw [h1, h2]
 
 /-- Internal (L13146–13148 and L13169–13171, first chaos, route (b)). For every version `U` of the
 window field, `G ∈ L²(𝕋²; Y)` and `p ≥ 2`, `X = ∫_x ⟨G, U(·, ω)⟩` is in `L^p(P)` and
