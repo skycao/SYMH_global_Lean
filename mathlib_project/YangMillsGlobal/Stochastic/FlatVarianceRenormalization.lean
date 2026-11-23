@@ -3,13 +3,16 @@ module
 public import YangMillsGlobal.Frozen.Renorm.MollifierClass
 public import YangMillsGlobal.Frozen.Renorm.SigmaSq
 public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 
 import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Stochastic.CylindricalCutoffComparison
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-! # Flat covariance normalization for the renormalization counterterm
 
@@ -23,7 +26,7 @@ public section
 namespace YangMillsGlobal
 
 open MeasureTheory Set Filter
-open scoped Topology Interval
+open scoped ENNReal Topology Interval
 
 private theorem rhoEps_mem_Icc {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ}
     (hε : 0 < ε) {s : ℝ} (hs : 0 ≤ s) : rhoEps ρ ε s ∈ Icc (0 : ℝ) 1 :=
@@ -302,6 +305,183 @@ theorem exists_abs_integral_cutoff_flatHeatVarianceDefect_sub_le :
     (fun r hr => hbound r (uIoc_of_le ht.1 ▸ hr))
   rw [sub_zero, abs_of_nonneg ht.1] at h
   exact h.trans (mul_le_of_le_one_right (by positivity) ht.2)
+
+/-! ### Finite-time `L^p` convergence of the logarithmic tail (L11147–11162) -/
+
+private theorem rpow_neg_log_le {q : ℝ} (hq : 0 < q) {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
+    (-Real.log t) ^ q ≤ (2 * q) ^ q * t ^ (-(1 / 2 : ℝ)) := by
+  have key : ∀ u : ℝ, 0 ≤ u → u ^ q ≤ (2 * q) ^ q * Real.exp (u / 2) := by
+    intro u hu
+    have h1 : u / (2 * q) ≤ Real.exp (u / (2 * q)) := by
+      linarith [Real.add_one_le_exp (u / (2 * q))]
+    have h2 : u ≤ 2 * q * Real.exp (u / (2 * q)) :=
+      calc u = 2 * q * (u / (2 * q)) := by field_simp [hq.ne']
+        _ ≤ _ := mul_le_mul_of_nonneg_left h1 (by positivity)
+    have h3 : u / (2 * q) * q = u / 2 := by
+      field_simp [hq.ne']
+    calc u ^ q ≤ (2 * q * Real.exp (u / (2 * q))) ^ q := Real.rpow_le_rpow hu h2 hq.le
+      _ = (2 * q) ^ q * Real.exp (u / (2 * q)) ^ q :=
+          Real.mul_rpow (by positivity) (Real.exp_pos _).le
+      _ = (2 * q) ^ q * Real.exp (u / 2) := by rw [← Real.exp_mul, h3]
+  refine (key _ (neg_nonneg.2 (Real.log_nonpos ht0.le ht1))).trans_eq ?_
+  rw [Real.rpow_def_of_pos ht0, show -Real.log t / 2 = Real.log t * -(1 / 2) by ring]
+
+private theorem aestronglyMeasurable_sigmaSq_tail_add_log {ρ : ℝ → ℝ}
+    (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε) {T : ℝ} (hT1 : T ≤ 1) :
+    AEStronglyMeasurable
+      (fun t => (∫ r in t..1, rhoEps ρ ε r ^ 2 / (8 * Real.pi * r)) +
+        Real.log t / (8 * Real.pi)) (volume.restrict (Ioc 0 T)) := by
+  have hint := intervalIntegrable_sigmaSq_integrand hρ hε le_rfl zero_le_one
+  have hc : ContinuousOn
+      (fun b => ∫ x in (1 : ℝ)..b, rhoEps ρ ε x ^ 2 / (8 * Real.pi * x)) (uIcc 0 1) :=
+    intervalIntegral.continuousOn_primitive_interval' hint right_mem_uIcc
+  have hsub : Ioc (0 : ℝ) T ⊆ uIcc 0 1 := fun t ht => by
+    rw [uIcc_of_le zero_le_one]; exact ⟨ht.1.le, ht.2.trans hT1⟩
+  have h1 : ContinuousOn
+      (fun t => ∫ r in t..1, rhoEps ρ ε r ^ 2 / (8 * Real.pi * r)) (Ioc 0 T) :=
+    (hc.neg.mono hsub).congr fun t _ => intervalIntegral.integral_symm 1 t
+  have hpos : Ioc (0 : ℝ) T ⊆ {0}ᶜ := fun _ ht => mem_compl_singleton_iff.mpr ht.1.ne'
+  have h2 : ContinuousOn (fun t : ℝ => Real.log t / (8 * Real.pi)) (Ioc 0 T) :=
+    (Real.continuousOn_log.mono hpos).div_const _
+  exact (h1.add h2).aestronglyMeasurable measurableSet_Ioc
+
+/-- Finite-time `L^p` convergence of the cutoff logarithmic tail (L11147–11162). -/
+theorem tendsto_eLpNorm_sigmaSq_tail_add_log {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {T : ℝ} (hT : 0 < T) (hT1 : T ≤ 1) {p : ENNReal} (hp : 1 ≤ p) (hpt : p ≠ ⊤) :
+    Tendsto (fun ε : ℝ => eLpNorm
+      (fun t => (∫ r in t..1, rhoEps ρ ε r ^ 2 / (8 * Real.pi * r)) +
+        Real.log t / (8 * Real.pi)) p (volume.restrict (Ioc 0 T))) (𝓝[>] 0) (𝓝 0) := by
+  let μ : Measure ℝ := volume.restrict (Ioc (0 : ℝ) T)
+  set q : ℝ := p.toReal with hqdef
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hq1 : 1 ≤ q := by simpa [hqdef] using ENNReal.toReal_mono hpt hp
+  have hq0 : 0 < q := zero_lt_one.trans_le hq1
+  let f : ℝ → ℝ → ℝ := fun ε t =>
+    (∫ r in t..1, rhoEps ρ ε r ^ 2 / (8 * Real.pi * r)) + Real.log t / (8 * Real.pi)
+  change Tendsto (fun ε : ℝ => eLpNorm (f ε) p μ) (𝓝[>] 0) (𝓝 0)
+  have hmeas : ∀ ε : ℝ, 0 < ε → AEStronglyMeasurable (f ε) μ := fun ε hε =>
+    aestronglyMeasurable_sigmaSq_tail_add_log hρ hε hT1
+  have hbound : ∀ ε : ℝ, 0 < ε → ∀ t ∈ Ioc (0 : ℝ) T,
+      |f ε t| ≤ (-Real.log t) * (4 * Real.pi)⁻¹ := by
+    intro ε hε t ht
+    have ht1 : t ≤ 1 := ht.2.trans hT1
+    have hlog : |Real.log t| = -Real.log t := abs_of_nonpos (Real.log_nonpos ht.1.le ht1)
+    have hden : 0 < 8 * Real.pi := by positivity
+    calc
+      |f ε t| ≤ |∫ r in t..1, rhoEps ρ ε r ^ 2 / (8 * Real.pi * r)| +
+          |Real.log t / (8 * Real.pi)| := abs_add_le _ _
+      _ ≤ |Real.log t| / (8 * Real.pi) + |Real.log t| / (8 * Real.pi) := by
+        rw [abs_div, abs_of_nonneg hden.le]
+        exact add_le_add (abs_sigmaSq_tail_le hρ hε ht.1 ht1) le_rfl
+      _ = (-Real.log t) * (4 * Real.pi)⁻¹ := by rw [hlog]; ring
+  set c : ℝ := (2 * q) ^ q * ((4 * Real.pi)⁻¹) ^ q with hc
+  have hD : ∀ ε : ℝ, 0 < ε → ∀ t ∈ Ioc (0 : ℝ) T,
+      |f ε t| ^ q ≤ c * t ^ (-(1 / 2 : ℝ)) := by
+    intro ε hε t ht
+    have ht1 : t ≤ 1 := ht.2.trans hT1
+    calc |f ε t| ^ q ≤ ((-Real.log t) * (4 * Real.pi)⁻¹) ^ q :=
+          Real.rpow_le_rpow (abs_nonneg _) (hbound ε hε t ht) hq0.le
+      _ = (-Real.log t) ^ q * ((4 * Real.pi)⁻¹) ^ q :=
+          Real.mul_rpow (neg_nonneg.2 (Real.log_nonpos ht.1.le ht1)) (by positivity)
+      _ ≤ (2 * q) ^ q * t ^ (-(1 / 2 : ℝ)) * ((4 * Real.pi)⁻¹) ^ q :=
+          mul_le_mul_of_nonneg_right (rpow_neg_log_le hq0 ht.1 ht1) (by positivity)
+      _ = c * t ^ (-(1 / 2 : ℝ)) := by rw [hc]; ring
+  have hI : IntegrableOn (fun t : ℝ => t ^ (-(1 / 2 : ℝ))) (Ioc 0 T) :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hT.le).mp
+      (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := T) (by norm_num))
+  have hFi : (∫⁻ t, ‖c * t ^ (-(1 / 2 : ℝ))‖ₑ ∂μ) < ⊤ :=
+    (hI.const_mul c).hasFiniteIntegral
+  have hFin : (∫⁻ t, ENNReal.ofReal (c * t ^ (-(1 / 2 : ℝ))) ∂μ) ≠ ∞ := by
+    refine ((lintegral_mono fun t => ?_).trans_lt hFi).ne
+    rw [← ofReal_norm, Real.norm_eq_abs]
+    exact ENNReal.ofReal_le_ofReal (le_abs_self _)
+  have hlim : Tendsto (fun ε : ℝ => ∫⁻ t, ‖f ε t‖ₑ ^ q ∂μ) (𝓝[>] 0) (𝓝 0) := by
+    rw [← lintegral_zero (α := ℝ) (μ := μ)]
+    apply tendsto_lintegral_filter_of_dominated_convergence'
+      (fun t => ENNReal.ofReal (c * t ^ (-(1 / 2 : ℝ)))) ?_ ?_ hFin ?_
+    · filter_upwards [self_mem_nhdsWithin] with ε hε
+      exact (hmeas ε hε).enorm.pow_const q
+    · filter_upwards [self_mem_nhdsWithin] with ε hε
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+      rw [← ofReal_norm, Real.norm_eq_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hq0.le]
+      exact ENNReal.ofReal_le_ofReal (hD ε hε t ht)
+    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+      have h0 : Tendsto (fun ε => f ε t) (𝓝[>] 0) (𝓝 0) := by
+        have h := (tendsto_sigmaSq_tail hρ ht.1).add_const (Real.log t / (8 * Real.pi))
+        have e : -Real.log t / (8 * Real.pi) + Real.log t / (8 * Real.pi) = 0 := by ring
+        rwa [e] at h
+      have hΦ : Continuous fun x : ℝ => ‖x‖ₑ ^ q :=
+        (ENNReal.continuous_rpow_const (y := q)).comp continuous_enorm
+      simpa [Function.comp_def, ENNReal.zero_rpow_of_pos hq0] using (hΦ.tendsto 0).comp h0
+  have hcong : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      (∫⁻ t, ‖f ε t‖ₑ ^ q ∂μ) ^ (1 / q) = eLpNorm (f ε) p μ := by
+    filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact (eLpNorm_eq_lintegral_rpow_enorm_toReal hp0 hpt (hmeas ε hε)).symm
+  refine Tendsto.congr' hcong ?_
+  simpa only [Function.comp_def, ENNReal.zero_rpow_of_pos (by positivity : (0 : ℝ) < 1 / q)] using
+    ((ENNReal.continuous_rpow_const (y := 1 / q)).tendsto 0).comp hlim
+
+/-- The entire flat covariance subtraction converges in finite time `L^p` to the
+logarithm plus the unweighted periodic defect. The limit is independent of the mollifier. -/
+theorem tendsto_eLpNorm_flatVariance_sub_sigmaSq {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {T : ℝ} (hT : 0 < T) (hT1 : T ≤ 1) {p : ℝ≥0∞} (hp : 1 ≤ p) (hpt : p ≠ ⊤) :
+    Tendsto (fun ε : ℝ => eLpNorm (fun t =>
+      ((∫ r in (0 : ℝ)..t, rhoEps ρ ε r ^ 2 * torusHeatKernel (2 * r) 0) - sigmaSq ρ ε) -
+      (Real.log t / (8 * Real.pi) + ∫ r in (0 : ℝ)..t, flatHeatVarianceDefect r))
+        p (volume.restrict (Ioc 0 T))) (𝓝[>] 0) (𝓝 0) := by
+  let μ : Measure ℝ := volume.restrict (Ioc 0 T)
+  let F (ε t : ℝ) :=
+    (∫ r in t..1, rhoEps ρ ε r ^ 2 / (8 * Real.pi * r)) + Real.log t / (8 * Real.pi)
+  let G (ε t : ℝ) := (∫ r in (0 : ℝ)..t, rhoEps ρ ε r ^ 2 * flatHeatVarianceDefect r) -
+    ∫ r in (0 : ℝ)..t, flatHeatVarianceDefect r
+  let H (ε t : ℝ) :=
+    ((∫ r in (0 : ℝ)..t, rhoEps ρ ε r ^ 2 * torusHeatKernel (2 * r) 0) - sigmaSq ρ ε) -
+      (Real.log t / (8 * Real.pi) + ∫ r in (0 : ℝ)..t, flatHeatVarianceDefect r)
+  change Tendsto (fun ε => eLpNorm (H ε) p μ) (𝓝[>] 0) (𝓝 0)
+  obtain ⟨C, hC, hbound⟩ := exists_abs_integral_cutoff_flatHeatVarianceDefect_sub_le
+  have hμ : μ univ ≤ 1 := by
+    rw [show μ univ = volume (Ioc 0 T) by simp [μ], Real.volume_Ioc, sub_zero]
+    simpa using ENNReal.ofReal_le_ofReal hT1
+  have hmass : μ univ ^ p.toReal⁻¹ ≤ 1 := by
+    simpa only [ENNReal.one_rpow] using
+      ENNReal.rpow_le_rpow hμ (inv_nonneg.mpr ENNReal.toReal_nonneg)
+  have hsub : Ioc (0 : ℝ) T ⊆ uIcc 0 1 := fun t ht => by
+    rw [uIcc_of_le zero_le_one]
+    exact ⟨ht.1.le, ht.2.trans hT1⟩
+  have hMeas {g : ℝ → ℝ} (hg : IntervalIntegrable g volume 0 1) :
+      AEStronglyMeasurable (fun t => ∫ r in (0 : ℝ)..t, g r) μ := by
+    have hc := (intervalIntegral.continuousOn_primitive_interval' hg left_mem_uIcc).mono hsub
+    exact hc.aestronglyMeasurable measurableSet_Ioc
+  have hG (ε : ℝ) (hε : 0 < ε) : eLpNorm (G ε) p μ ≤ ENNReal.ofReal (C * (2 * ε ^ 2) ^ 10) := by
+    have hMG : AEStronglyMeasurable (G ε) μ :=
+      (hMeas (intervalIntegrable_cutoff_flatHeatVarianceDefect hρ ε zero_le_one le_rfl)).sub
+        (hMeas (intervalIntegrable_flatHeatVarianceDefect zero_le_one le_rfl))
+    have hb : ∀ᵐ t ∂μ, ‖G ε t‖ ≤ C * (2 * ε ^ 2) ^ 10 := by
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+      rw [Real.norm_eq_abs]
+      exact hbound ρ hρ ε hε t ⟨ht.1.le, ht.2.trans hT1⟩
+    exact (eLpNorm_le_of_ae_bound (p := p) hMG hb).trans
+      ((mul_le_mul' hmass le_rfl).trans_eq (one_mul _))
+  have hF : Tendsto (fun ε => eLpNorm (F ε) p μ) (𝓝[>] 0) (𝓝 0) :=
+    tendsto_eLpNorm_sigmaSq_tail_add_log hρ hT hT1 hp hpt
+  have hpoly : Continuous (fun ε : ℝ => C * (2 * ε ^ 2) ^ 10) :=
+    (((continuous_pow 2).const_mul 2).pow 10).const_mul C
+  have hδ : Tendsto (fun ε => ENNReal.ofReal (C * (2 * ε ^ 2) ^ 10)) (𝓝[>] 0) (𝓝 0) := by
+    simpa [Function.comp_def] using
+      ((ENNReal.continuous_ofReal.comp hpoly).tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds
+  have hlim := hF.add hδ
+  rw [add_zero] at hlim
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (Eventually.of_forall fun _ => zero_le) ?_
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  have hEq : H ε =ᵐ[μ] -F ε + G ε := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+    change H ε t = -(F ε t) + G ε t
+    dsimp [H, F, G]
+    rw [integral_flatVariance_sub_sigmaSq_eq hρ hε ht.1.le (ht.2.trans hT1)]
+    ring
+  rw [eLpNorm_congr_ae hEq]
+  exact (eLpNorm_add_le hp).trans (by rw [eLpNorm_neg]; exact add_le_add le_rfl (hG ε hε))
 
 end YangMillsGlobal
 
