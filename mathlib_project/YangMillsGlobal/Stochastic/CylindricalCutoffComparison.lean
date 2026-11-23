@@ -1,9 +1,12 @@
 module
 
+public import YangMillsGlobal.Frozen.Local.YKernel
 public import YangMillsGlobal.Stochastic.CylindricalTimeIntegralVersion
 
 import Mathlib.Analysis.Calculus.MeanValue
 import YangMillsGlobal.Heat.KernelRowBounds
+import YangMillsGlobal.Heat.KernelUniqueness
+import YangMillsGlobal.Heat.PositiveTimeEvolution
 
 /-!
 # Same-noise comparison of localized temporal cutoffs
@@ -263,26 +266,68 @@ private theorem lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le
       congr 1
       ring
 
+private theorem lintegral_sq_lagLocalizedCovariantHeatKernel_le_uniform
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : ∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    {ε N : ℝ} (hε : 0 < ε) (hN : 0 < N)
+    (t : ℝ) (x : Torus2) {C : ℝ} (hC : 0 ≤ C)
+    (hK : ∀ r ∈ Ioo (0 : ℝ) t,
+      (∫⁻ y : Torus2, ‖K r y t x‖ₑ ^ 2) ≤ ENNReal.ofReal (C / (t - r))) :
+    (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+      ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y‖ₑ ^ 2) ≤
+      ENNReal.ofReal (C * 256) := by
+  let δ := Real.sqrt (max 1 t)
+  have hδ : 0 < δ := Real.sqrt_pos.2 (zero_lt_one.trans_le (le_max_left _ _))
+  have hδsq : δ ^ 2 = max 1 t := Real.sq_sqrt (zero_le_one.trans (le_max_left _ _))
+  let l := max ((N ^ 2)⁻¹ / 16) (min (ε ^ 2) (δ ^ 2))
+  let u := min (16 * (N ^ 2)⁻¹) (2 * max (ε ^ 2) (δ ^ 2))
+  have hl : 0 < l := (by positivity : 0 < (N ^ 2)⁻¹ / 16).trans_le (le_max_left _ _)
+  have hratio : max 0 (u - l) / l ≤ 256 := by
+    apply (div_le_iff₀ hl).2
+    calc
+      _ ≤ 16 * (N ^ 2)⁻¹ := max_le (by positivity)
+        ((sub_le_self u hl.le).trans (min_le_left _ _))
+      _ = 256 * ((N ^ 2)⁻¹ / 16) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (le_max_left _ _) (by norm_num)
+  have hzero (s : ℝ) (hs : s ∈ Ioc (0 : ℝ) t) (y : Torus2) :
+      lagLocalizedCovariantHeatKernel K ρ χ δ N t x s y = 0 := by
+    have hz : rhoEps ρ δ (t - s) = 0 :=
+      rhoEps_eq_zero_of_mem_Icc_lag hρ hδ
+        ⟨sub_nonneg.mpr hs.2, (sub_le_self t hs.1.le).trans (by rw [hδsq]; exact le_max_right 1 t)⟩
+    simp only [lagLocalizedCovariantHeatKernel, hz, zero_mul, zero_smul]
+  calc
+    _ = ∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+        ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y -
+          lagLocalizedCovariantHeatKernel K ρ χ δ N t x s y‖ₑ ^ 2 := by
+      apply lintegral_congr_ae
+      filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := 0) (b := t))]
+        with s hs
+      exact lintegral_congr fun y => by rw [hzero s hs y, sub_zero]
+    _ ≤ ENNReal.ofReal (C * (max 0 (u - l) / l)) :=
+      lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le K hρ hρ hχ hSupp hε hδ hN t x hC hK
+    _ ≤ _ := ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hratio hC)
+
 section Curvature
 
 variable {n : ℕ} {𝔤 E : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
   [FiniteDimensional ℝ 𝔤] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E]
 
-private theorem IsInitialClassFlow.exists_lintegral_sq_curvatureKernel_le_div_lag
+private theorem lintegral_sq_curvatureKernel_le_div_lag
     {S : YMHSetting n 𝔤 E} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
     (hκ : κ < 1) (hT : T ≤ 1)
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
-    (hq : IsCovHeatKernelCurv S S.bracket T B q) :
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {C : ℝ} (hFlat : ∀ r : ℝ, 0 < r → r ≤ 1 → torusHeatKernel (2 * r) 0 ≤ C / r) :
     let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
       (∫ r in 0..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖))
-    ∃ C : ℝ, 0 < C ∧ ∀ {s t : ℝ}, 0 < s → s < t → t ≤ T → ∀ x,
+    ∀ {s t : ℝ}, 0 < s → s < t → t ≤ T → ∀ x,
       (∫⁻ y : Torus2, ‖q s y t x‖ₑ ^ 2) ≤ ENNReal.ofReal (C * G ^ 2 / (t - s)) := by
   intro G
-  obtain ⟨C, hC, hFlat⟩ := Proofs.exists_torusHeatKernel_two_mul_zero_le_div
   obtain ⟨_, hInt, _⟩ := hI.exists_integral_curvatureSup_le hκ
-  refine ⟨C, hC, ?_⟩
   intro s t hs hst ht x
   have hlag := sub_pos.2 hst
   have hlag₁ : t - s ≤ 1 := (sub_le_self _ hs.le).trans (ht.trans hT)
@@ -303,6 +348,19 @@ private theorem IsInitialClassFlow.exists_lintegral_sq_curvatureKernel_le_div_la
       mul_le_mul (pow_le_pow_left₀ (Real.exp_nonneg _) hg 2) (hFlat _ hlag hlag₁)
         (torusHeatKernel_pos (mul_pos (by norm_num) hlag) _).le (sq_nonneg G)
     _ = _ := by rw [← mul_div_assoc, mul_comm (G ^ 2)]
+
+private theorem IsInitialClassFlow.exists_lintegral_sq_curvatureKernel_le_div_lag
+    {S : YMHSetting n 𝔤 E} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) :
+    let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+      (∫ r in 0..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖))
+    ∃ C : ℝ, 0 < C ∧ ∀ {s t : ℝ}, 0 < s → s < t → t ≤ T → ∀ x,
+      (∫⁻ y : Torus2, ‖q s y t x‖ₑ ^ 2) ≤ ENNReal.ofReal (C * G ^ 2 / (t - s)) := by
+  obtain ⟨C, hC, hFlat⟩ := Proofs.exists_torusHeatKernel_two_mul_zero_le_div
+  exact ⟨C, hC, lintegral_sq_curvatureKernel_le_div_lag hI hκ hT hq hFlat⟩
 
 end Curvature
 
@@ -447,6 +505,23 @@ section Covariant
 variable {𝔨 : Type*} [NormedAddCommGroup 𝔨] [InnerProductSpace ℝ 𝔨]
   [FiniteDimensional ℝ 𝔨]
 
+private theorem lintegral_sq_scalarKernel_le_div_lag
+    (act : 𝔨 →ₗ[ℝ] Y →ₗ[ℝ] Y)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {T : ℝ} (hT : T ≤ 1) {B : ℝ → Torus2 → OneFormVal 𝔨}
+    {p : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hp : IsCovHeatKernel act T B p)
+    (hB : ∀ s ∈ Ioc (0 : ℝ) T, ContDiff ℝ 1 (B s ∘ torusProj))
+    {C : ℝ} (hFlat : ∀ r : ℝ, 0 < r → r ≤ 1 → torusHeatKernel (2 * r) 0 ≤ C / r) :
+    ∀ {s t : ℝ}, 0 < s → s < t → t ≤ T → ∀ x,
+      (∫⁻ y : Torus2, ‖p s y t x‖ₑ ^ 2) ≤ ENNReal.ofReal (C / (t - s)) := by
+  intro s t hs hst ht x
+  rw [lintegral_sq_spatial_row_eq
+    (Proofs.memLp_fundamentalSol_row (show IsFundamentalSolOn _ _ p from hp) hs hst ht x)]
+  apply ENNReal.ofReal_le_ofReal
+  refine (Proofs.integral_norm_sq_isCovHeatKernel_le act hskew hp hs hst ht
+    (fun r hr => hB r ⟨hs.trans hr.1, hr.2.le.trans ht⟩) x).trans ?_
+  exact hFlat _ (sub_pos.2 hst) ((sub_le_self _ hs.le).trans (ht.trans hT))
+
 /-- The undifferentiated covariant kernel difference is controlled by
 the length of the active lag band divided by its strictly positive lower edge. -/
 theorem IsCovHeatKernel.exists_lintegral_sq_sub_lagLocalized_le
@@ -469,16 +544,130 @@ theorem IsCovHeatKernel.exists_lintegral_sq_sub_lagLocalized_le
   obtain ⟨C, hC, hFlat⟩ := Proofs.exists_torusHeatKernel_two_mul_zero_le_div
   refine ⟨C, hC, ?_⟩
   intro ρ σ χ hρ hσ hχ hSupp ε δ N hε hδ hN t ht x
-  apply lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le p hρ hσ hχ hSupp hε hδ hN t x hC.le
-  intro s hs
-  rw [lintegral_sq_spatial_row_eq
-    (Proofs.memLp_fundamentalSol_row (show IsFundamentalSolOn _ _ p from hp) hs.1 hs.2 ht x)]
-  apply ENNReal.ofReal_le_ofReal
-  refine (Proofs.integral_norm_sq_isCovHeatKernel_le act hskew hp hs.1 hs.2 ht
-    (fun r hr => hB r ⟨hs.1.trans hr.1, hr.2.le.trans ht⟩) x).trans ?_
-  exact hFlat _ (sub_pos.2 hs.2) ((sub_le_self _ hs.1.le).trans (ht.trans hT))
+  exact lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le
+    p hρ hσ hχ hSupp hε hδ hN t x hC.le fun _ hs =>
+      lintegral_sq_scalarKernel_le_div_lag act hskew hT hp hB hFlat hs.1 hs.2 ht x
+
+/-- An actual scalar covariant heat band has a uniform squared operator row bound
+over space and time. The temporal cutoff and the dyadic scale can vary independently. -/
+theorem IsCovHeatKernel.exists_lintegral_sq_lagLocalized_le_uniform
+    (act : 𝔨 →ₗ[ℝ] Y →ₗ[ℝ] Y)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {T : ℝ} (hT : T ≤ 1) {B : ℝ → Torus2 → OneFormVal 𝔨}
+    {p : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hp : IsCovHeatKernel act T B p)
+    (hB : ∀ s ∈ Ioc (0 : ℝ) T, ContDiff ℝ 1 (B s ∘ torusProj)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ},
+      ρ ∈ mollifierClass → (∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1) →
+      Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∀ {ε N : ℝ}, 0 < ε → 0 < N → ∀ t ≤ T, ∀ x,
+      (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+        ‖lagLocalizedCovariantHeatKernel p ρ χ ε N t x s y‖ₑ ^ 2) ≤ ENNReal.ofReal C := by
+  obtain ⟨C, hC, hFlat⟩ := Proofs.exists_torusHeatKernel_two_mul_zero_le_div
+  refine ⟨C * 256, by positivity, ?_⟩
+  intro ρ χ hρ hχ hSupp ε N hε hN t ht x
+  exact lintegral_sq_lagLocalizedCovariantHeatKernel_le_uniform
+    p hρ hχ hSupp hε hN t x hC.le fun _ hs =>
+      lintegral_sq_scalarKernel_le_div_lag act hskew hT hp hB hFlat hs.1 hs.2 ht x
 
 end Covariant
+
+section NoiseSpaceBand
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+private theorem norm_yEndSum_sq_le
+    (a : OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) (b : V →L[ℝ] V) :
+    ‖yEndSum a b‖ ^ 2 ≤ ‖a‖ ^ 2 + ‖b‖ ^ 2 := by
+  let M := max ‖a‖ ‖b‖
+  have hM : 0 ≤ M := (norm_nonneg a).trans (le_max_left _ _)
+  have hOp : ‖yEndSum a b‖ ≤ M := ContinuousLinearMap.opNorm_le_bound _ hM fun z => by
+    apply (pow_le_pow_iff_left₀ (norm_nonneg _) (mul_nonneg hM (norm_nonneg z))
+      (by norm_num : (2 : ℕ) ≠ 0)).mp
+    have hValue : ‖yEndSum a b z‖ ^ 2 = ‖a z.fst‖ ^ 2 + ‖b z.snd‖ ^ 2 := by
+      change ‖WithLp.toLp 2 (a z.fst, b z.snd)‖ ^ 2 = _
+      exact WithLp.prod_norm_sq_eq_of_L2 _
+    rw [hValue, mul_pow, WithLp.prod_norm_sq_eq_of_L2 z, mul_add, ← mul_pow, ← mul_pow]
+    refine add_le_add ?_ ?_ <;> apply pow_le_pow_left₀ (norm_nonneg _) _ 2
+    · exact (a.le_opNorm _).trans
+        (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+    · exact (b.le_opNorm _).trans
+        (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+  refine (pow_le_pow_left₀ (norm_nonneg _) hOp 2).trans ?_
+  by_cases hab : ‖a‖ ≤ ‖b‖
+  · rw [show M = ‖b‖ from max_eq_right hab]
+    exact le_add_of_nonneg_left (sq_nonneg _)
+  · rw [show M = ‖a‖ from max_eq_left (le_of_not_ge hab)]
+    exact le_add_of_nonneg_right (sq_nonneg _)
+
+private theorem lintegral_sq_yKernel_row_le
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V} {s t : ℝ} {x : Torus2}
+    (hq : MemLp (fun y => q s y t x) 2 (volume : Measure Torus2)) :
+    (∫⁻ y, ‖yKernel q p s y t x‖ₑ ^ 2) ≤
+      (∫⁻ y, ‖q s y t x‖ₑ ^ 2) + ∫⁻ y, ‖p s y t x‖ₑ ^ 2 := by
+  calc
+    _ ≤ ∫⁻ y, (‖q s y t x‖ₑ ^ 2 + ‖p s y t x‖ₑ ^ 2) := by
+      apply lintegral_mono
+      intro y
+      simpa only [yKernel, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+        ← ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _)] using
+        ENNReal.ofReal_le_ofReal (norm_yEndSum_sq_le (q s y t x) (p s y t x))
+    _ = _ := lintegral_add_left' (hq.aestronglyMeasurable.enorm.pow_const 2) _
+
+/-- Uniform squared row bound for the full noise-space covariant band.
+The two genuine heat kernels use the same background and cutoff.
+The constant is independent of the flow, with curvature dependence in the stated factor. -/
+theorem exists_lintegral_sq_lagLocalizedYKernel_le_uniform :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+        {B : ℝ → Torus2 → OneFormVal 𝔤}, IsInitialClassFlow S κ T A₀ B →
+        κ < 1 → T ≤ 1 →
+        ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+          IsCovHeatKernelCurv S S.bracket T B q →
+        ∀ {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V},
+          IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p →
+        let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+          (∫ r in 0..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖))
+        ∀ {ρ χ : ℝ → ℝ},
+          ρ ∈ mollifierClass → (∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1) →
+          Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+          ∀ {ε N : ℝ}, 0 < ε → 0 < N → ∀ t ≤ T, ∀ x,
+          (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+            ‖lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x s y‖ₑ ^ 2) ≤
+            ENNReal.ofReal (C * G ^ 2) := by
+  obtain ⟨C, hC, hFlat⟩ := Proofs.exists_torusHeatKernel_two_mul_zero_le_div
+  refine ⟨C * 512, by positivity, ?_⟩
+  intro S κ T A₀ B hI hκ hT q hq p hp G ρ χ hρ hχ hSupp ε N hε hN t ht x
+  have hB : ∀ s ∈ Ioc (0 : ℝ) T, ContDiff ℝ 1 (B s ∘ torusProj) := fun s hs =>
+    contDiff_torusLift_slice (hI.1.2.1.1.of_le (by simp)) hs
+  have hG : 1 ≤ G := by
+    dsimp only [G]
+    rw [← Real.exp_zero]
+    exact Real.exp_le_exp.2 (mul_nonneg (mul_nonneg zero_le_two (norm_nonneg _))
+      (intervalIntegral.integral_nonneg hI.1.1.le fun _ _ =>
+        Real.iSup_nonneg (fun _ => norm_nonneg _)))
+  have hG₂ : 1 ≤ G ^ 2 := by simpa using pow_le_pow_left₀ zero_le_one hG 2
+  have hRows (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) t) :
+      (∫⁻ y, ‖yKernel q p s y t x‖ₑ ^ 2) ≤
+        ENNReal.ofReal ((C * G ^ 2 + C) / (t - s)) := by
+    have hRow := Proofs.memLp_fundamentalSol_row
+      (show IsFundamentalSolOn _ _ q from hq) hs.1 hs.2 ht x
+    refine (lintegral_sq_yKernel_row_le (p := p) hRow).trans ?_
+    have hSq := lintegral_sq_curvatureKernel_le_div_lag hI hκ hT hq hFlat hs.1 hs.2 ht x
+    have hSp := lintegral_sq_scalarKernel_le_div_lag ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar)
+      S.inner_rhoStar_left hT hp hB hFlat hs.1 hs.2 ht x
+    refine (add_le_add hSq hSp).trans_eq ?_
+    have hlag : 0 ≤ t - s := sub_nonneg.mpr hs.2.le
+    rw [← ENNReal.ofReal_add (div_nonneg (mul_nonneg hC.le (sq_nonneg G)) hlag)
+      (div_nonneg hC.le hlag), ← add_div]
+  refine (lintegral_sq_lagLocalizedCovariantHeatKernel_le_uniform
+    (yKernel q p) hρ hχ hSupp hε hN t x (by positivity) hRows).trans ?_
+  exact ENNReal.ofReal_le_ofReal
+    (by nlinarith [mul_le_mul_of_nonneg_left hG₂ hC.le])
+
+end NoiseSpaceBand
 
 private theorem inner_eq_zero_of_lag_supported_rows
     {D : ℝ → ℝ → Torus2 → Y →L[ℝ] Y} {l u a b : ℝ}
@@ -584,6 +773,31 @@ theorem IsInitialClassFlow.exists_lintegral_sq_sub_lagLocalizedCurvature_le
   refine ⟨C, hC, ?_⟩
   intro ρ σ χ hρ hσ hχ hSupp ε δ N hε hδ hN t ht x
   exact lintegral_sq_sub_lagLocalizedCovariantHeatKernel_le q hρ hσ hχ hSupp hε hδ hN t x
+    (mul_nonneg hC.le (sq_nonneg G)) (fun s hs => hSpatial hs.1 hs.2 ht x)
+
+/-- The actual curvature heat band has a uniform squared operator row bound
+with the curvature growth factor. -/
+theorem IsInitialClassFlow.exists_lintegral_sq_lagLocalizedCurvature_le_uniform
+    {S : YMHSetting n 𝔤 E} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) :
+    let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+      (∫ r in 0..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖))
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ},
+      ρ ∈ mollifierClass → (∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1) →
+      Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∀ {ε N : ℝ}, 0 < ε → 0 < N → ∀ t ≤ T, ∀ x,
+      (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2,
+        ‖lagLocalizedCovariantHeatKernel q ρ χ ε N t x s y‖ₑ ^ 2) ≤
+        ENNReal.ofReal (C * G ^ 2) := by
+  intro G
+  obtain ⟨C, hC, hSpatial⟩ := hI.exists_lintegral_sq_curvatureKernel_le_div_lag hκ hT hq
+  refine ⟨C * 256, by positivity, ?_⟩
+  intro ρ χ hρ hχ hSupp ε N hε hN t ht x
+  rw [show C * 256 * G ^ 2 = C * G ^ 2 * 256 by ring]
+  exact lintegral_sq_lagLocalizedCovariantHeatKernel_le_uniform q hρ hχ hSupp hε hN t x
     (mul_nonneg hC.le (sq_nonneg G)) (fun s hs => hSpatial hs.1 hs.2 ht x)
 
 /-- The actual curvature kernel difference has a quantitative
