@@ -555,7 +555,7 @@ private theorem roughHeatCoefficient_bound {κ b C M s : ℝ} (hs : 0 < s) (hC :
       (mul_nonneg hC (Real.rpow_nonneg hs.le _)))
   _ = _ := by rw [mul_mul_mul_comm, ← Real.rpow_add hs, ← neg_add]
 
-private theorem roughHeatVolterraIntegrable {κ δ T C M : ℝ}
+private theorem roughHeatVolterraControl {κ δ T C M : ℝ}
     (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hδ : 0 ≤ δ) (hδκ : δ + κ / 2 < 1)
     (hC : 0 ≤ C) (hM : 0 ≤ M)
     (B : Fin 2 → ℝ → C(Torus2, E) →L[ℝ] C(Torus2, E))
@@ -565,8 +565,12 @@ private theorem roughHeatVolterraIntegrable {κ δ T C M : ℝ}
     (hNormB : ∀ j t, t ∈ Ioc 0 T → ‖B j t‖ ≤ C * t ^ (-(κ / 2)))
     (hNormc : ∀ t ∈ Ioc 0 T, ‖c t‖ ≤ C * t ^ (-δ))
     (hNormu : ∀ t ∈ Ioc 0 T, ‖u t‖ ≤ M * t ^ (-(κ / 2)))
-    (i : Option (Fin 2)) (t : ℝ) (ht : t ∈ Ioc 0 T) :
-    IntervalIntegrable (fun s => roughHeatKernel i (t - s) ((i.elim c B) s (u s))) volume 0 t := by
+    (i : Option (Fin 2)) :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ t ∈ Ioc 0 T,
+      IntervalIntegrable (fun s => roughHeatKernel i (t - s) ((i.elim c B) s (u s)))
+        volume 0 t ∧
+      ‖roughHeatVolterraIntegral (roughHeatKernel i) (fun s => (i.elim c B) s (u s)) t‖ ≤
+        D * t ^ (1 - (i.elim 0 fun _ => 1 / 2 : ℝ) - (i.elim δ (fun _ => κ / 2) + κ / 2)) := by
   let a : ℝ := i.elim 0 fun _ => 1 / 2
   let b : ℝ := i.elim δ fun _ => κ / 2
   let P := i.elim c B
@@ -591,7 +595,11 @@ private theorem roughHeatVolterraIntegrable {κ δ T C M : ℝ}
   have hInt := continuousOn_norm_roughHeatVolterraIntegral (roughHeatKernel (E := E) i)
     (fun s => P s (u s)) ha (add_nonneg hb (half_pos hκ).le) hab hK (mul_nonneg hC hM)
     (continuous_roughHeatKernel (E := E) i) (hP.clm_apply hu) hNormK hNormF
-  exact (hInt.2 t (Ioc_subset_Icc_self ht)).1
+  refine ⟨K * (C * M) * roughVolterraConstant a (b + κ / 2),
+    mul_nonneg (mul_nonneg hK (mul_nonneg hC hM)) (roughVolterraConstant_nonneg _ _),
+    fun t ht => ?_⟩
+  obtain ⟨hI, hN⟩ := hInt.2 t (Ioc_subset_Icc_self ht)
+  exact ⟨hI, hN.trans_eq (mul_right_comm _ _ _)⟩
 
 private theorem exists_short_roughDivergenceHeatMild {κ δ T C : ℝ}
     (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T) (hT₁ : T ≤ 1)
@@ -606,6 +614,8 @@ private theorem exists_short_roughDivergenceHeatMild {κ δ T C : ℝ}
       (∃ W, IsContNegHolderOn (-κ) (Icc 0 τ) W ∧ W 0 = u₀ ∧
         ∀ t ∈ Ioc 0 τ, IsRepresentedBy (W t) (u t)) ∧
       (∃ M : ℝ, 0 ≤ M ∧ ∀ t ∈ Ioc 0 τ, ‖u t‖ ≤ M * t ^ (-(κ / 2))) ∧
+      (∃ K : ℝ, 0 ≤ K ∧ ∀ t ∈ Ioc 0 τ, ∀ x,
+        ‖u t x - heatFlow t u₀ x‖ ≤ K * (t ^ (1 - δ - κ / 2) + t ^ (1 / 2 - κ))) ∧
       ∀ r ∈ Ioc 0 τ, ∀ t ∈ Ioc 0 τ, r ≤ t →
         u t = flatHeatEvolution (Real.toNNReal (t - r)) (u r) +
           ((∫ s in r..t, flatHeatEvolution (Real.toNNReal (t - s)) (c s (u s))) +
@@ -644,18 +654,64 @@ private theorem exists_short_roughDivergenceHeatMild {κ δ T C : ℝ}
     simpa only [t₀, smul_add, Finset.smul_sum, smul_smul,
       hWeight t ht.1, one_smul, G, u, roughHeatUnweight,
       IccExtend_of_mem _ _ hMem, IccExtend_of_mem _ _ (Ioc_subset_Icc_self ht)] using h
-  have hI (i : Option (Fin 2)) (t : ℝ) (ht : t ∈ Ioc 0 τ) :=
-    roughHeatVolterraIntegrable hκ hκ' hδ hδκ hC (norm_nonneg v) B c u
+  have hE (i : Option (Fin 2)) :=
+    roughHeatVolterraControl hκ hκ' hδ hδκ hC (norm_nonneg v) B c u
       (fun j => (hB j).mono hSub) (hc.mono hSub) hCont
-      (fun j s hs => hNormB j s (hSub hs)) (fun s hs => hNormc s (hSub hs)) hNorm i t ht
+      (fun j s hs => hNormB j s (hSub hs)) (fun s hs => hNormc s (hSub hs)) hNorm i
+  choose D hD hI using hE
+  have hIntg (i : Option (Fin 2)) (t : ℝ) (ht : t ∈ Ioc 0 τ) := (hI i t ht).1
+  have hNone (t : ℝ) (ht : t ∈ Ioc 0 τ) :
+      ‖roughHeatVolterraIntegral (fun r => flatHeatEvolution (Real.toNNReal r))
+        (fun s => c s (u s)) t‖ ≤ D none * t ^ (1 - δ - κ / 2) := by
+    have he : (1 - ((none : Option (Fin 2)).elim 0 fun _ => 1 / 2 : ℝ) -
+        (((none : Option (Fin 2)).elim δ fun _ => κ / 2) + κ / 2)) = 1 - δ - κ / 2 := by
+      simp only [Option.elim_none]; ring
+    have h := (hI none t ht).2
+    rw [he] at h
+    exact h
+  have hSome (j : Fin 2) (t : ℝ) (ht : t ∈ Ioc 0 τ) :
+      ‖roughHeatVolterraIntegral (flatHeatEvolutionPartial j)
+        (fun s => B j s (u s)) t‖ ≤ D (some j) * t ^ (1 / 2 - κ) := by
+    have he : (1 - ((some j).elim 0 fun _ => 1 / 2 : ℝ) -
+        (((some j).elim δ fun _ => κ / 2) + κ / 2)) = 1 / 2 - κ := by
+      simp only [Option.elim_some]; ring
+    have h := (hI (some j) t ht).2
+    rw [he] at h
+    exact h
+  have hDiff (t : ℝ) (ht : t ∈ Ioc 0 τ) : u t - G t =
+      roughHeatVolterraIntegral (fun r => flatHeatEvolution (Real.toNNReal r))
+        (fun s => c s (u s)) t +
+      ∑ j, roughHeatVolterraIntegral (flatHeatEvolutionPartial j) (fun s => B j s (u s)) t := by
+    rw [hMild t ht, add_sub_cancel_left]
+  have hDnn : 0 ≤ ∑ j, D (some j) := Finset.sum_nonneg fun j _ => hD _
+  have hEst (t : ℝ) (ht : t ∈ Ioc 0 τ) (x : Torus2) :
+      ‖u t x - heatFlow t u₀ x‖ ≤
+        (D none + ∑ j, D (some j)) * (t ^ (1 - δ - κ / 2) + t ^ (1 / 2 - κ)) := by
+    have h0 : ‖u t x - heatFlow t u₀ x‖ ≤ ‖u t - G t‖ := by
+      have h := (u t - G t).norm_coe_le_norm x
+      rwa [ContinuousMap.sub_apply, hFree t ht x] at h
+    refine h0.trans ?_
+    rw [hDiff t ht]
+    have hsum : ‖∑ j, roughHeatVolterraIntegral (flatHeatEvolutionPartial j)
+        (fun s => B j s (u s)) t‖ ≤ (∑ j, D (some j)) * t ^ (1 / 2 - κ) := by
+      rw [Finset.sum_mul]
+      exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => hSome j t ht)
+    have hp₁ := Real.rpow_nonneg ht.1.le (1 - δ - κ / 2)
+    have hp₂ := Real.rpow_nonneg ht.1.le (1 / 2 - κ)
+    refine ((norm_add_le _ _).trans (add_le_add (hNone t ht) hsum)).trans ?_
+    rw [mul_add]
+    exact add_le_add
+      (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hDnn) hp₁)
+      (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (hD none)) hp₂)
   refine ⟨τ, hτ, u, hCont, ⟨W, hW, hW₀, ?_⟩, ⟨‖v‖, norm_nonneg v, hNorm⟩,
+    ⟨D none + ∑ j, D (some j), add_nonneg (hD none) hDnn, hEst⟩,
     fun r hr t ht hrt => ?_⟩
   · intro t ht
     rw [hTrace t ht]
     change IsRepresentedBy (W t) (fun x => G t x + R ⟨t, Ioc_subset_Icc_self ht⟩ x)
     simpa only [hFree t ht] using hRep ⟨t, ht⟩
   · exact roughDivergenceHeatMild_restart hκ hτ₁ hu₀ G u B c hFree hMild
-      (hI none) (fun j => hI (some j)) hr ht hrt
+      (hIntg none) (fun j => hIntg (some j)) hr ht hrt
 
 end ShortSlab
 
@@ -932,10 +988,9 @@ section ClassicalPropagation
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- Positive-time continuation of the actual short rough evolution gives a
-classical solution with the frozen negative Hölder trace and its weighted
-pointwise bound. The potential is the divergence-corrected coefficient. -/
-theorem exists_isPropagationFrom_torusDivergenceHeatOperator
+/-- The rough divergence-form evolution has a quantitative correction to free heat
+on a short slab. The decay rates come from the potential and drift Volterra integrals. -/
+theorem exists_isPropagationFrom_torusDivergenceHeatOperator_with_estimate
     {κ δ T C : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T)
     (hδ : 0 ≤ δ) (hδκ : δ + κ / 2 < 1) (hC : 0 ≤ C)
     {u₀ : TestDual E} (hu₀ : u₀ ∈ negHolderSpace (-κ))
@@ -946,14 +1001,16 @@ theorem exists_isPropagationFrom_torusDivergenceHeatOperator
       (Ioc 0 T ×ˢ univ))
     (hNormB : ∀ j t, t ∈ Ioc 0 T → ∀ x, ‖B j t x‖ ≤ C * t ^ (-(κ / 2)))
     (hNormc : ∀ t ∈ Ioc 0 T, ∀ x, ‖c t x‖ ≤ C * t ^ (-δ)) :
-    ∃ v : ℝ → Torus2 → E, IsPropagationFrom (torusDivergenceHeatOperator B c) κ T u₀ v := by
+    ∃ v : ℝ → Torus2 → E, IsPropagationFrom (torusDivergenceHeatOperator B c) κ T u₀ v ∧
+      ∃ K : ℝ, 0 ≤ K ∧ ∃ τ : ℝ, 0 < τ ∧ τ ≤ T ∧ ∀ t ∈ Ioc 0 τ, ∀ x,
+        ‖v t x - heatFlow t u₀ x‖ ≤ K * (t ^ (1 - δ - κ / 2) + t ^ (1 / 2 - κ)) := by
   let B₀ (j : Fin 2) := roughCoefficientAction (hB j).continuousOn
   let c₀ := roughCoefficientAction hc.continuousOn
   let T₀ := min T 1
   have hT₀ : 0 < T₀ := lt_min hT zero_lt_one
   have hT₀T : T₀ ≤ T := min_le_left _ _
   have hSub₀ : Ioc 0 T₀ ⊆ Ioc 0 T := Ioc_subset_Ioc_right hT₀T
-  obtain ⟨τ, hτ, u, hu, ⟨W, hW, hW₀, hRep⟩, ⟨M, hM, hMNorm⟩, hRestart⟩ :=
+  obtain ⟨τ, hτ, u, hu, ⟨W, hW, hW₀, hRep⟩, ⟨M, hM, hMNorm⟩, ⟨K, hK, hKEst⟩, hRestart⟩ :=
     exists_short_roughDivergenceHeatMild hκ hκ' hT₀ (min_le_right _ _) hδ hδκ hC hu₀ B₀ c₀
       (fun j => (continuousOn_roughCoefficientAction (hB j).continuousOn).mono hSub₀)
       ((continuousOn_roughCoefficientAction hc.continuousOn).mono hSub₀)
@@ -1037,7 +1094,7 @@ theorem exists_isPropagationFrom_torusDivergenceHeatOperator
         (hBD a T ha le_rfl) (hcD a T ha le_rfl) (u a) q hq
   obtain ⟨hClass, hCont⟩ :=
     classical_and_continuous_of_localHeatPaths (torusDivergenceHeatOperator B c) T v hLocal
-  refine ⟨fun t x => v t x, hClass, ?_, ?_⟩
+  refine ⟨fun t x => v t x, ⟨hClass, ?_, ?_⟩, K, hK, τ, hτ.1, hτT, fun t ht x => ?_⟩
   · apply exists_contNegHolderOn_of_short_trace hκ hτ.1 hτT v hCont W hW hW₀
     intro t ht
     rw [hShort t ht]
@@ -1061,6 +1118,28 @@ theorem exists_isPropagationFrom_torusDivergenceHeatOperator
       exact mul_le_mul (Real.rpow_le_rpow ht.1.le ht.2 (half_pos hκ).le)
         (((q ⟨t, htA.le, ht.2⟩).norm_coe_le_norm x).trans (q.norm_coe_le_norm _))
         (norm_nonneg _) (Real.rpow_nonneg hT.le _)
+  · change ‖v t x - heatFlow t u₀ x‖ ≤ _
+    rw [hShort t ht]
+    exact hKEst t ht x
+
+/-- Positive-time continuation of the actual short rough evolution gives a
+classical solution with the frozen negative Hölder trace and its weighted
+pointwise bound. The potential is the divergence-corrected coefficient. -/
+theorem exists_isPropagationFrom_torusDivergenceHeatOperator
+    {κ δ T C : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T)
+    (hδ : 0 ≤ δ) (hδκ : δ + κ / 2 < 1) (hC : 0 ≤ C)
+    {u₀ : TestDual E} (hu₀ : u₀ ∈ negHolderSpace (-κ))
+    (B : Fin 2 → ℝ → Torus2 → E →L[ℝ] E) (c : ℝ → Torus2 → E →L[ℝ] E)
+    (hB : ∀ j, ContDiffOn ℝ ∞ (fun p : ℝ × (Fin 2 → ℝ) => B j p.1 (torusProj p.2))
+      (Ioc 0 T ×ˢ univ))
+    (hc : ContDiffOn ℝ ∞ (fun p : ℝ × (Fin 2 → ℝ) => c p.1 (torusProj p.2))
+      (Ioc 0 T ×ˢ univ))
+    (hNormB : ∀ j t, t ∈ Ioc 0 T → ∀ x, ‖B j t x‖ ≤ C * t ^ (-(κ / 2)))
+    (hNormc : ∀ t ∈ Ioc 0 T, ∀ x, ‖c t x‖ ≤ C * t ^ (-δ)) :
+    ∃ v : ℝ → Torus2 → E, IsPropagationFrom (torusDivergenceHeatOperator B c) κ T u₀ v := by
+  obtain ⟨v, hv, _⟩ := exists_isPropagationFrom_torusDivergenceHeatOperator_with_estimate
+    hκ hκ' hT hδ hδκ hC hu₀ B c hB hc hNormB hNormc
+  exact ⟨v, hv⟩
 
 end ClassicalPropagation
 
