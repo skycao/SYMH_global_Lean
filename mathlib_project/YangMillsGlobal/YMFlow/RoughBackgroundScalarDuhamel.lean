@@ -132,40 +132,42 @@ private theorem scalarDuhamel_shifted_background (S : YMHSetting n 𝔤 V) {a : 
   simpa only [Function.comp_def, one_smul] using
     (hB.2 (a + t) ht' x).scomp t ((hasDerivAt_id t).const_add a)
 
-private theorem scalarDuhamel_potential_smooth (S : YMHSetting n 𝔤 V)
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+private theorem scalarDuhamel_potential_smooth (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     {a b : ℝ} (hab : a < b) {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
       (Icc a b ×ˢ univ)) :
     ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) =>
-      covLapDivergencePotential S.bracket.toContinuousBilinearMap (B z.1) (torusProj z.2))
+      covLapDivergencePotential act.toContinuousBilinearMap (B z.1) (torusProj z.2))
       (Icc a b ×ˢ univ) := by
-  let act := S.bracket.toContinuousBilinearMap
+  let a := act.toContinuousBilinearMap
   rw [contDiffOn_infty]
   intro k
-  have hZ := contDiffOn_covLapZerothOrder_lift act hab (m := (k : ℕ∞ω))
+  have hZ := contDiffOn_covLapZerothOrder_lift a hab (m := (k : ℕ∞ω))
     (by simpa only [Nat.cast_succ] using (contDiffOn_infty.mp hB) k.succ)
   have hD (j : Fin 2) := contDiffOn_torusPartial_lift
-    (f := fun r => covLapFirstOrder act (B r) j) hab (m := (k : ℕ∞ω))
+    (f := fun r => covLapFirstOrder a (B r) j) hab (m := (k : ℕ∞ω))
     (by simpa only [Nat.cast_succ] using (contDiffOn_infty.mp
-      (contDiffOn_covLapFirstOrder_lift act hB j)) k.succ) j
+      (contDiffOn_covLapFirstOrder_lift a hB j)) k.succ) j
   simpa only [covLapDivergencePotential, Fin.sum_univ_two] using hZ.sub ((hD 0).add (hD 1))
 
-private theorem scalarDuhamel_operator_eq (S : YMHSetting n 𝔤 V)
-    {B : ℝ → Torus2 → OneFormVal 𝔤} {r : ℝ} {u : Torus2 → 𝔤}
+private theorem scalarDuhamel_operator_eq (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {r : ℝ} {u : Torus2 → E}
     (hB : ContDiff ℝ 1 (B r ∘ torusProj)) (hu : ContDiff ℝ 2 (u ∘ torusProj)) (x : Torus2) :
     torusDivergenceHeatOperator
-      (fun j s => covLapFirstOrder S.bracket.toContinuousBilinearMap (B s) j)
-      (fun s => covLapDivergencePotential S.bracket.toContinuousBilinearMap (B s)) r u x =
-      covLap S.bracket (B r) u x := by
+      (fun j s => covLapFirstOrder act.toContinuousBilinearMap (B s) j)
+      (fun s => covLapDivergencePotential act.toContinuousBilinearMap (B s)) r u x =
+      covLap act (B r) u x := by
   have hAct : (ContinuousLinearMap.coeLM ℝ).comp
-      S.bracket.toContinuousBilinearMap.toLinearMap = S.bracket := by
+      act.toContinuousBilinearMap.toLinearMap = act := by
     ext X v
-    exact S.bracket.toContinuousBilinearMap_apply X v
-  let D (j : Fin 2) := covLapFirstOrder S.bracket.toContinuousBilinearMap (B r) j
+    exact act.toContinuousBilinearMap_apply X v
+  let D (j : Fin 2) := covLapFirstOrder act.toContinuousBilinearMap (B r) j
   have hD (j : Fin 2) : ContDiff ℝ 1 (D j ∘ torusProj) := by
     let P := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j
-    exact ((S.bracket.toContinuousBilinearMap.comp P).contDiff.comp hB).const_smul _
-  have h := covLap_eq_sum_torusPartial_divergence S.bracket.toContinuousBilinearMap hB hu x
+    exact ((act.toContinuousBilinearMap.comp P).contDiff.comp hB).const_smul _
+  have h := covLap_eq_sum_torusPartial_divergence act.toContinuousBilinearMap hB hu x
   rw [hAct] at h
   unfold torusDivergenceHeatOperator covLapDivergencePotential
   change _ + ((∑ j, D j x (torusPartial j u x)) + _) = _
@@ -175,8 +177,8 @@ private theorem scalarDuhamel_operator_eq (S : YMHSetting n 𝔤 V)
   abel
 
 private theorem scalarDuhamel_kernel_continuous
-    {L : ℝ → (Torus2 → 𝔤) → Torus2 → 𝔤} {b T : ℝ}
-    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤}
+    {L : ℝ → (Torus2 → E) → Torus2 → E} {b T : ℝ}
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}
     (hp : IsFundamentalSolOn L T p) (hb : b ≤ T) :
     Continuous (fun z : Ioo (0 : ℝ) b × Torus2 × Torus2 => p z.1 z.2.1 b z.2.2) := by
   apply (IsOpenQuotientMap.id.prodMap
@@ -188,31 +190,33 @@ private theorem scalarDuhamel_kernel_continuous
     (fun z => ⟨z.1.property.1, z.1.property.2, hb⟩)
 
 private theorem scalarDuhamel_endpoint_eq_kernel (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
     {r b T : ℝ} (hr : 0 < r) (hrb : r < b) (hb : b ≤ T)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
-    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤} (hp : IsCovHeatKernel S.bracket T B p)
-    (g : C(Torus2, 𝔤)) (x : Torus2) :
-    let D (j : Fin 2) (s : ℝ) := covLapFirstOrder S.bracket.toContinuousBilinearMap (B s) j
-    let c (s : ℝ) := covLapDivergencePotential S.bracket.toContinuousBilinearMap (B s)
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    (g : C(Torus2, E)) (x : Torus2) :
+    let D (j : Fin 2) (s : ℝ) := covLapFirstOrder act.toContinuousBilinearMap (B s) j
+    let c (s : ℝ) := covLapDivergencePotential act.toContinuousBilinearMap (B s)
     let hBs := hB.1.mono (Set.prod_mono
       (show Icc r b ⊆ Ioc 0 T from fun _ hz => ⟨hr.trans_le hz.1, hz.2.trans hb⟩) Subset.rfl)
     liftedHeatEndpointCLM hrb D c
       (fun j => (contDiffOn_covLapFirstOrder_lift _ hBs j).of_le (by simp))
-      ((scalarDuhamel_potential_smooth S hrb hBs).of_le (by simp)) g x =
+      ((scalarDuhamel_potential_smooth act hrb hBs).of_le (by simp)) g x =
       ∫ y, p r y b x (g y) := by
   intro D c hBs
-  let hD (j : Fin 2) := contDiffOn_covLapFirstOrder_lift S.bracket.toContinuousBilinearMap hBs j
-  let hc := scalarDuhamel_potential_smooth S hrb hBs
+  let hD (j : Fin 2) := contDiffOn_covLapFirstOrder_lift act.toContinuousBilinearMap hBs j
+  let hc := scalarDuhamel_potential_smooth act hrb hBs
   let hD₁ (j : Fin 2) := (hD j).of_le (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
   let hc₁ := hc.of_le (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
   let P := liftedHeatEndpointCLM hrb D c hD₁ hc₁
-  have hF : IsFundamentalSolOn (fun s => covLap S.bracket (B s)) T p := hp
-  have hSmooth (f : C(Torus2, 𝔤)) (hf : ContDiff ℝ (⊤ : ℕ∞) (f ∘ torusProj)) :
+  have hF : IsFundamentalSolOn (fun s => covLap act (B s)) T p := hp
+  have hSmooth (f : C(Torus2, E)) (hf : ContDiff ℝ (⊤ : ℕ∞) (f ∘ torusProj)) :
       P f x = ∫ y, p r y b x (f y) := by
     let w := liftedHeatPathCLM hrb D c hD₁ hc₁ f
     let W (s : ℝ) := IccExtend hrb.le w s
     have hw := isLiftedHeatSlabMild_liftedHeatPathCLM hrb D c hD₁ hc₁ f
-    have hwC : IsClassicalSolOn (fun s => covLap S.bracket (B s)) (Icc r b) (fun s y => W s y) := by
+    have hwC : IsClassicalSolOn (fun s => covLap act (B s)) (Icc r b) (fun s y => W s y) := by
       refine ⟨contDiffOn_infty_liftedDivergenceHeatSlabMild hrb D c hD hc f w hw hf, ?_⟩
       intro s hs y
       rw [interior_Icc] at hs
@@ -225,34 +229,34 @@ private theorem scalarDuhamel_endpoint_eq_kernel (S : YMHSetting n 𝔤 V)
         rw [hWs]
         exact contDiff_two_of_heatSlabMild hrb D c (fun j => (hD j).of_le (by simp))
           (hc.of_le (by simp)) f w hw ⟨s, hs.1, hs.2.le⟩
-      have hAy' : A y = covLap S.bracket (B s) (W s) y := by
-        rw [← scalarDuhamel_operator_eq S
+      have hAy' : A y = covLap act (B s) (W s) y := by
+        rw [← scalarDuhamel_operator_eq act
           ((contDiff_torusLift_slice hBs (Ioo_subset_Icc_self hs)).of_le (by simp)) hw₂ y, hWs]
         exact hAy y
       exact hTime.congr_deriv hAy'
     obtain ⟨v, hv, hv₀, hVert⟩ := hF.2 r ⟨hr, hrb.trans_le hb⟩ f hf
-    have hvC : IsClassicalSolOn (fun s => covLap S.bracket (B s)) (Icc r b) v :=
+    have hvC : IsClassicalSolOn (fun s => covLap act (B s)) (Icc r b) v :=
       ⟨hv.1.mono (Set.prod_mono (Icc_subset_Icc_right hb) Subset.rfl),
         fun s hs => hv.2 s (interior_mono (Icc_subset_Icc_right hb) hs)⟩
     have hW₀ : W r = f := by
       change IccExtend hrb.le w r = f
       rw [IccExtend_of_mem hrb.le w ⟨le_rfl, hrb.le⟩]
       exact hw.initial
-    have hU := eqOn_isClassicalSolOn_covLap S.bracket S.inner_bracket_left hrb hBs hwC hvC
+    have hU := eqOn_isClassicalSolOn_covLap act hskew hrb hBs hwC hvC
       (by rw [hW₀, hv₀]) ⟨hrb.le, le_rfl⟩
     have hWb : W b = P f := IccExtend_of_mem hrb.le w ⟨hrb.le, le_rfl⟩
-    exact (congrArg (fun k : C(Torus2, 𝔤) => k x) hWb).symm.trans
+    exact (congrArg (fun k : C(Torus2, E) => k x) hWb).symm.trans
       ((congrFun hU x).trans (hVert b ⟨hrb, hb⟩ x))
   have hHeat : Tendsto (fun d : ℝ => flatHeatOperator d g) (𝓝[>] 0) (𝓝 g) := by
     have h := (continuousOn_flatHeatOperator_apply g).continuousWithinAt
       (show (0 : ℝ) ∈ Ici 0 from le_rfl)
     rw [ContinuousWithinAt, flatHeatOperator_zero, ContinuousLinearMap.id_apply] at h
     exact h.mono_left (nhdsWithin_mono _ Ioi_subset_Ici_self)
-  let Q (f : C(Torus2, 𝔤)) := ∫ y, p r y b x (f y)
-  have hQ (f : C(Torus2, 𝔤)) :=
-    integrable_and_norm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
+  let Q (f : C(Torus2, E)) := ∫ y, p r y b x (f y)
+  have hQ (f : C(Torus2, E)) :=
+    integrable_and_norm_integral_covHeatKernel_apply_le S act hskew
       hB hp hr hrb hb f x
-  have hDist (f : C(Torus2, 𝔤)) : dist (Q f) (Q g) ≤ dist f g := by
+  have hDist (f : C(Torus2, E)) : dist (Q f) (Q g) ≤ dist f g := by
     rw [dist_eq_norm, dist_eq_norm]
     have h := (hQ (f - g)).2
     simpa only [ContinuousMap.sub_apply, map_sub, integral_sub (hQ f).1 (hQ g).1, Q] using h
@@ -267,17 +271,17 @@ private theorem scalarDuhamel_endpoint_eq_kernel (S : YMHSetting n 𝔤 V)
   exact tendsto_nhds_unique_of_eventuallyEq hPt (hQt.tendsto.comp hHeat) hNear
 
 private theorem scalarDuhamel_hasDerivAt_slices
-    {a b : ℝ} (hab : a < b) {v : ℝ → Torus2 → 𝔤}
+    {a b : ℝ} (hab : a < b) {v : ℝ → Torus2 → E}
     (hv : ContDiffOn ℝ 1 (fun z : ℝ × (Fin 2 → ℝ) => v z.1 (torusProj z.2))
       (Icc a b ×ˢ univ)) :
-    ∃ u : ℝ → C(Torus2, 𝔤), Continuous u ∧
-      (∀ r ∈ Icc a b, (u r : Torus2 → 𝔤) = v r) ∧
-      ∀ r ∈ Ioo a b, ∃ A : C(Torus2, 𝔤),
+    ∃ u : ℝ → C(Torus2, E), Continuous u ∧
+      (∀ r ∈ Icc a b, (u r : Torus2 → E) = v r) ∧
+      ∀ r ∈ Ioo a b, ∃ A : C(Torus2, E),
         HasDerivAt u A r ∧ ∀ x, A x = deriv (fun s => v s x) r := by
-  let U : C(Icc a b × Torus2, 𝔤) := ⟨_, continuous_torusLift_slab hv.continuousOn⟩
+  let U : C(Icc a b × Torus2, E) := ⟨_, continuous_torusLift_slab hv.continuousOn⟩
   let u := IccExtend hab.le U.curry
   have hu : Continuous u := U.curry.continuous.Icc_extend'
-  have huval (r : ℝ) (hr : r ∈ Icc a b) : (u r : Torus2 → 𝔤) = v r := by
+  have huval (r : ℝ) (hr : r ∈ Icc a b) : (u r : Torus2 → E) = v r := by
     rw [show u r = IccExtend hab.le U.curry r from rfl, IccExtend_of_mem _ _ hr]
     rfl
   let d (r : ℝ) (x : Torus2) := derivWithin (fun s => v s x) (Icc a b) r
@@ -285,7 +289,7 @@ private theorem scalarDuhamel_hasDerivAt_slices
     apply continuous_torusLift_slab (f := d)
     let W := Icc a b ×ˢ (univ : Set (Fin 2 → ℝ))
     have hW : UniqueDiffOn ℝ W := (uniqueDiffOn_Icc hab).prod uniqueDiffOn_univ
-    refine ((ContinuousLinearMap.apply ℝ 𝔤 (1, 0)).continuous.comp_continuousOn
+    refine ((ContinuousLinearMap.apply ℝ E (1, 0)).continuous.comp_continuousOn
       (hv.continuousOn_fderivWithin hW (by simp))).congr ?_
     rintro ⟨s, y⟩ hs
     have hline : HasDerivAt (fun t : ℝ => (t, y)) (1, 0) s :=
@@ -295,7 +299,7 @@ private theorem scalarDuhamel_hasDerivAt_slices
     have hcomp := (hv.differentiableOn (by simp) _ hs).hasFDerivWithinAt
       |>.comp_hasDerivWithinAt s hline.hasDerivWithinAt hMap
     exact hcomp.derivWithin (uniqueDiffOn_Icc hab s hs.1)
-  let A₀ : C(Icc a b × Torus2, 𝔤) := ⟨_, hdC⟩
+  let A₀ : C(Icc a b × Torus2, E) := ⟨_, hdC⟩
   let A := IccExtend hab.le A₀.curry
   have hA : Continuous A := A₀.curry.continuous.Icc_extend'
   have hAval (s : ℝ) (hs : s ∈ Ioo a b) (x : Torus2) :
@@ -309,7 +313,7 @@ private theorem scalarDuhamel_hasDerivAt_slices
   refine (hPrim.const_add (u a)).congr_of_eventuallyEq ?_
   filter_upwards [Ioo_mem_nhds hr.1 hr.2] with t ht
   ext x
-  let ev : C(Torus2, 𝔤) →L[ℝ] 𝔤 := ContinuousMap.evalCLM ℝ x
+  let ev : C(Torus2, E) →L[ℝ] E := ContinuousMap.evalCLM ℝ x
   have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht.1.le
     (ev.continuous.comp hu).continuousOn (f' := fun s => ev (A s)) (fun s hs => by
       have hs' : s ∈ Ioo a b := ⟨hs.1, hs.2.trans ht.2⟩
@@ -330,11 +334,11 @@ private theorem scalarDuhamel_hasDerivAt_slices
   abel
 
 private theorem scalarDuhamel_forcing_path
-    {L : ℝ → (Torus2 → 𝔤) → Torus2 → 𝔤} {b T : ℝ}
-    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤}
+    {L : ℝ → (Torus2 → E) → Torus2 → E} {b T : ℝ}
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}
     (hp : IsFundamentalSolOn L T p) (hb : b ≤ T)
-    (G : ℝ → C(Torus2, 𝔤)) (hG : Continuous G) :
-    ∃ K : ℝ → C(Torus2, 𝔤), ContinuousOn K (Ioo 0 b) ∧
+    (G : ℝ → C(Torus2, E)) (hG : Continuous G) :
+    ∃ K : ℝ → C(Torus2, E), ContinuousOn K (Ioo 0 b) ∧
       ∀ r ∈ Ioo 0 b, ∀ x, K r x = ∫ y, p r y b x (G r y) := by
   let J (z : Ioo (0 : ℝ) b × Torus2) (y : Torus2) := p z.1 y b z.2 (G z.1 y)
   have hJ : Continuous (fun z : (Ioo (0 : ℝ) b × Torus2) × Torus2 => J z.1 z.2) := by
@@ -351,8 +355,8 @@ private theorem scalarDuhamel_forcing_path
     simpa only [setIntegral_univ] using
       continuous_parametric_integral_of_continuous (μ := (volume : Measure Torus2))
         (f := J) hJ isCompact_univ
-  let A : C(Ioo (0 : ℝ) b × Torus2, 𝔤) := ⟨_, hI⟩
-  let K (r : ℝ) : C(Torus2, 𝔤) := if hr : r ∈ Ioo 0 b then A.curry ⟨r, hr⟩ else 0
+  let A : C(Ioo (0 : ℝ) b × Torus2, E) := ⟨_, hI⟩
+  let K (r : ℝ) : C(Torus2, E) := if hr : r ∈ Ioo 0 b then A.curry ⟨r, hr⟩ else 0
   refine ⟨K, ?_, fun r hr x => ?_⟩
   · rw [continuousOn_iff_continuous_domRestrict]
     apply A.curry.continuous.congr
@@ -363,35 +367,37 @@ private theorem scalarDuhamel_forcing_path
     rfl
 
 private theorem scalarDuhamel_positive_window (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
     {r b T : ℝ} (hr : 0 < r) (hrb : r < b) (hb : b ≤ T)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
-    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤} (hp : IsCovHeatKernel S.bracket T B p)
-    (u G K : ℝ → C(Torus2, 𝔤)) (hu : ContinuousOn u (Icc r b)) (hG : ContinuousOn G (Icc r b))
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    (u G K : ℝ → C(Torus2, E)) (hu : ContinuousOn u (Icc r b)) (hG : ContinuousOn G (Icc r b))
     (hu₂ : ∀ s ∈ Ioo r b, ContDiff ℝ 2 (u s ∘ torusProj))
-    (hEq : ∀ s ∈ Ioo r b, ∃ A : C(Torus2, 𝔤),
-      HasDerivAt u (A + G s) s ∧ ∀ x, A x = covLap S.bracket (B s) (u s) x)
+    (hEq : ∀ s ∈ Ioo r b, ∃ A : C(Torus2, E),
+      HasDerivAt u (A + G s) s ∧ ∀ x, A x = covLap act (B s) (u s) x)
     (hKI : IntervalIntegrable K volume r b)
     (hK : ∀ s ∈ Ioo 0 b, ∀ x, K s x = ∫ y, p s y b x (G s y)) (x : Torus2) :
     u b x = (∫ y, p r y b x (u r y)) + (∫ s in r..b, K s) x := by
-  let D (j : Fin 2) (s : ℝ) := covLapFirstOrder S.bracket.toContinuousBilinearMap (B s) j
-  let c (s : ℝ) := covLapDivergencePotential S.bracket.toContinuousBilinearMap (B s)
+  let D (j : Fin 2) (s : ℝ) := covLapFirstOrder act.toContinuousBilinearMap (B s) j
+  let c (s : ℝ) := covLapDivergencePotential act.toContinuousBilinearMap (B s)
   have hBs := hB.1.mono (Set.prod_mono
     (show Icc r b ⊆ Ioc 0 T from fun _ hz => ⟨hr.trans_le hz.1, hz.2.trans hb⟩) Subset.rfl)
   let hD (j : Fin 2) :=
-    (contDiffOn_covLapFirstOrder_lift S.bracket.toContinuousBilinearMap hBs j).of_le
+    (contDiffOn_covLapFirstOrder_lift act.toContinuousBilinearMap hBs j).of_le
     (show (3 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
-  let hc := (scalarDuhamel_potential_smooth S hrb hBs).of_le
+  let hc := (scalarDuhamel_potential_smooth act hrb hBs).of_le
     (show (2 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
   let P := liftedHeatEndpointCLM hrb D c
     (fun j => (hD j).of_le (by norm_num)) (hc.of_le (by norm_num))
-  have hForce (s : ℝ) (hs : s ∈ Ioo r b) : ∃ A : C(Torus2, 𝔤),
+  have hForce (s : ℝ) (hs : s ∈ Ioo r b) : ∃ A : C(Torus2, E),
       HasDerivAt u (A + G s) s ∧ ∀ x, A x = torusDivergenceHeatOperator D c s (u s) x := by
     obtain ⟨A, hA, hAx⟩ := hEq s hs
     refine ⟨A, hA, fun x => (hAx x).trans ?_⟩
-    exact (scalarDuhamel_operator_eq S
+    exact (scalarDuhamel_operator_eq act
       ((contDiff_torusLift_slice hBs (Ioo_subset_Icc_self hs)).of_le (by simp)) (hu₂ s hs) x).symm
   let w := u b - (P (u r) + ∫ s in r..b, K s)
-  let L : C(Torus2, 𝔤) →ₗ[ℝ] ℝ :=
+  let L : C(Torus2, E) →ₗ[ℝ] ℝ :=
     { toFun := fun z => torusInnerPairing z w
       map_add' := fun v z => by
         simp only [torusInnerPairing, ContinuousMap.add_apply, inner_add_left]
@@ -401,7 +407,7 @@ private theorem scalarDuhamel_positive_window (S : YMHSetting n 𝔤 V)
       map_smul' := fun k z => by
         simp only [torusInnerPairing, ContinuousMap.smul_apply, real_inner_smul_left,
           integral_const_mul, smul_eq_mul, RingHom.id_apply] }
-  have hL (z : C(Torus2, 𝔤)) : ‖L z‖ ≤ (‖w‖ * volume.real (univ : Set Torus2)) * ‖z‖ := by
+  have hL (z : C(Torus2, E)) : ‖L z‖ ≤ (‖w‖ * volume.real (univ : Set Torus2)) * ‖z‖ := by
     have hBound (x : Torus2) : ‖inner ℝ (z x) (w x)‖ ≤ ‖z‖ * ‖w‖ := by
       rw [Real.norm_eq_abs]
       exact (abs_real_inner_le_norm (z x) (w x)).trans
@@ -420,7 +426,7 @@ private theorem scalarDuhamel_positive_window (S : YMHSetting n 𝔤 V)
     rw [dite_eq_left hs]
     congr 1
     ext x
-    exact (scalarDuhamel_endpoint_eq_kernel S (hr.trans hs.1) hs.2 hb hB hp (G s) x).trans
+    exact (scalarDuhamel_endpoint_eq_kernel S act hskew (hr.trans hs.1) hs.2 hb hB hp (G s) x).trans
       (hK s ⟨hr.trans hs.1, hs.2⟩ x).symm
   have hw : torusInnerPairing w w = 0 := by
     change M w = 0
@@ -433,7 +439,7 @@ private theorem scalarDuhamel_positive_window (S : YMHSetting n 𝔤 V)
   have hU : u b = P (u r) + ∫ s in r..b, K s :=
     sub_eq_zero.mp (ContinuousMap.ext fun y => inner_self_eq_zero.mp (congrFun hZero y) : w = 0)
   have hP : P (u r) x = ∫ y, p r y b x (u r y) :=
-    scalarDuhamel_endpoint_eq_kernel S hr hrb hb hB hp (u r) x
+    scalarDuhamel_endpoint_eq_kernel S act hskew hr hrb hb hB hp (u r) x
   rw [hU, ContinuousMap.add_apply, hP]
 
 /-- Internal (L12496–12499, `e:vh_duhamel`, scalar Duhamel representation; Q4). A classical
@@ -535,7 +541,7 @@ theorem eq_duhamel_isCovHeatKernel_bracket_shift_of_isClassicalSolOn (S : YMHSet
   have hMatch : (fun _ : ℝ => u b x) =ᶠ[𝓝[>] (0 : ℝ)]
       fun r => (∫ y, p r y b x (u r y)) + ev (∫ s in r..b, K s) := by
     filter_upwards [hNear] with r hr
-    exact scalarDuhamel_positive_window S hr.1 hr.2 hb₂ hB' hp u G K
+    exact scalarDuhamel_positive_window S S.bracket S.inner_bracket_left hr.1 hr.2 hb₂ hB' hp u G K
       hu.continuousOn hG.continuousOn (fun s hs => hu₂ s ⟨hr.1.trans hs.1, hs.2⟩)
       (fun s hs => hEq s ⟨hr.1.trans hs.1, hs.2⟩) (hKI.mono_set (by
         rw [uIcc_of_le hr.2.le, uIcc_of_le hb.le]
@@ -577,7 +583,7 @@ theorem isClassicalSolOn_duhamel_isCovHeatKernel_bracket_shift (S : YMHSetting n
   obtain ⟨w, A, hw, hw₀, _, hA⟩ := exists_smooth_forcedDivergenceHeatSlab_zero ha
     (fun j r => covLapFirstOrder S.bracket.toContinuousBilinearMap (B r) j)
     (fun r => covLapDivergencePotential S.bracket.toContinuousBilinearMap (B r)) f
-    (contDiffOn_covLapFirstOrder_lift _ hB.1) (scalarDuhamel_potential_smooth S ha hB.1) hf
+    (contDiffOn_covLapFirstOrder_lift _ hB.1) (scalarDuhamel_potential_smooth S.bracket ha hB.1) hf
   have hwC : IsClassicalSolOn (fun r φ y => covLap S.bracket (B r) φ y + f r y) (Icc a (a + 2))
       (fun r y => w r y) := by
     refine ⟨hw, fun r hr x => ?_⟩
@@ -587,7 +593,7 @@ theorem isClassicalSolOn_duhamel_isCovHeatKernel_bracket_shift (S : YMHSetting n
     have hEval := (ContinuousMap.evalCLM ℝ x).hasFDerivAt.comp_hasDerivAt r hDer
     apply hEval.congr_deriv
     change A r x = covLap S.bracket (B r) (w r) x + f r x
-    rw [(hA r hrI).2, scalarDuhamel_operator_eq S
+    rw [(hA r hrI).2, scalarDuhamel_operator_eq S.bracket
       ((contDiff_torusLift_slice hB.1 hrI).of_le (by simp))
       ((contDiff_torusLift_slice (f := fun s y => w s y) hw hrI).of_le (by simp))]
   have hf' : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc a (a + 2) ×ˢ univ) := by
@@ -688,21 +694,23 @@ private theorem scalarDuhamel_shifted_background_Ioc (S : YMHSetting n 𝔤 V) {
       (hB.2 (a + t) ht x).scomp t ((hasDerivAt_id t).const_add a)
 
 private theorem scalarDuhamel_forcing_path_on_Icc (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
     {T r b : ℝ} (hr : 0 ≤ r) (hrb : r < b) (hbT : b ≤ T)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
-    {p : ℝ → Torus2 → ℝ → Torus2 → 𝔤 →L[ℝ] 𝔤} (hp : IsCovHeatKernel S.bracket T B p)
-    {f : ℝ → Torus2 → 𝔤}
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    {f : ℝ → Torus2 → E}
     (hf : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc r b ×ˢ univ)) :
-    ∃ G K : ℝ → C(Torus2, 𝔤), Continuous G ∧
+    ∃ G K : ℝ → C(Torus2, E), Continuous G ∧
       (∀ s ∈ Icc r b, ∀ y, G s y = f s y) ∧ IntervalIntegrable K volume r b ∧
       ∀ s ∈ Ioo 0 b, ∀ x, K s x = ∫ y, p s y b x (G s y) := by
-  let F : C(Icc r b × Torus2, 𝔤) := ⟨_, hf.comp_continuous
+  let F : C(Icc r b × Torus2, E) := ⟨_, hf.comp_continuous
     ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
     (fun z => ⟨z.1.property, mem_univ _⟩)⟩
   let G := IccExtend hrb.le F.curry
   have hG : Continuous G := F.curry.continuous.Icc_extend'
   obtain ⟨K, hKc, hK⟩ := scalarDuhamel_forcing_path
-    (show IsFundamentalSolOn (fun s => covLap S.bracket (B s)) T p from hp) hbT G hG
+    (show IsFundamentalSolOn (fun s => covLap act (B s)) T p from hp) hbT G hG
   refine ⟨G, K, hG, fun s hs y => ?_, ?_, hK⟩
   · rw [show G s = IccExtend hrb.le F.curry s from rfl, IccExtend_of_mem _ _ hs]
     rfl
@@ -714,8 +722,46 @@ private theorem scalarDuhamel_forcing_path_on_Icc (S : YMHSetting n 𝔤 V)
     have hs' := hsub hs
     exact (ContinuousMap.norm_le_of_nonempty (K s)).mpr fun x =>
       (congrArg norm (hK s hs' x)).trans_le
-        (integrable_and_norm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
+        (integrable_and_norm_integral_covHeatKernel_apply_le S act hskew
           hB hp hs'.1 hs'.2 hbT (G s) x).2
+
+/-- Positive-time variation of constants for a forced classical solution with a skew action. -/
+theorem eq_integral_isCovHeatKernel_add_duhamel_of_isClassicalSolOn_act
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    {r b : ℝ} (hr : 0 < r) (hrb : r < b) (hbT : b ≤ T) {f : ℝ → Torus2 → E}
+    (hf : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc r b ×ˢ univ))
+    {v : ℝ → Torus2 → E}
+    (hv : IsClassicalSolOn (fun s φ y => covLap act (B s) φ y + f s y) (Icc r b) v)
+    (x : Torus2) :
+    v b x = (∫ z, p r z b x (v r z)) + ∫ s in r..b, ∫ y, p s y b x (f s y) := by
+  obtain ⟨u, hu, huval, huDer⟩ := scalarDuhamel_hasDerivAt_slices hrb
+    (hv.1.of_le (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
+  obtain ⟨G, K, hG, hGval, hKI, hK⟩ :=
+    scalarDuhamel_forcing_path_on_Icc S act hskew hr.le hrb hbT hB hp hf
+  have hu₂ (s : ℝ) (hs : s ∈ Ioo r b) : ContDiff ℝ 2 (u s ∘ torusProj) := by
+    rw [huval s (Ioo_subset_Icc_self hs)]
+    exact (contDiff_torusLift_slice hv.1 (Ioo_subset_Icc_self hs)).of_le (by simp)
+  have hEq (s : ℝ) (hs : s ∈ Ioo r b) : ∃ A : C(Torus2, E),
+      HasDerivAt u (A + G s) s ∧ ∀ y, A y = covLap act (B s) (u s) y := by
+    obtain ⟨A, hA, hAy⟩ := huDer s hs
+    refine ⟨A - G s, by simpa only [sub_add_cancel] using hA, fun y => ?_⟩
+    rw [ContinuousMap.sub_apply, hAy y, (hv.2 s (by rwa [interior_Icc]) y).deriv,
+      hGval _ (Ioo_subset_Icc_self hs), add_sub_cancel_right, huval _ (Ioo_subset_Icc_self hs)]
+  let ev : C(Torus2, E) →L[ℝ] E := ContinuousMap.evalCLM ℝ x
+  have hRep := scalarDuhamel_positive_window S act hskew hr hrb hbT hB hp u G K
+    hu.continuousOn hG.continuousOn hu₂ hEq hKI hK x
+  change u b x = (∫ y, p r y b x (u r y)) + ev (∫ s in r..b, K s) at hRep
+  rw [← ev.intervalIntegral_comp_comm hKI, huval b ⟨hrb.le, le_rfl⟩,
+    huval r ⟨le_rfl, hrb.le⟩] at hRep
+  rw [hRep]
+  congr 1
+  apply intervalIntegral.integral_congr_Ioo_of_le hrb.le
+  intro s hs
+  change K s x = _
+  simp only [hK s ⟨hr.trans hs.1, hs.2⟩ x, hGval s (Ioo_subset_Icc_self hs)]
 
 /-- Internal (S0; L12496–12499 and L12577–12600, the scalar variation of constants from an interior
 source time). For a flow on `(0, T]` (singular at `0` allowed), its bracket kernel `p`,
@@ -736,32 +782,9 @@ theorem eq_integral_isCovHeatKernel_add_duhamel_of_isClassicalSolOn (S : YMHSett
     {v : ℝ → Torus2 → 𝔤}
     (hv : IsClassicalSolOn (fun s φ y => covLap S.bracket (B s) φ y + f s y) (Icc r b) v)
     (x : Torus2) :
-    v b x = (∫ z, p r z b x (v r z)) + ∫ s in r..b, ∫ y, p s y b x (f s y) := by
-  obtain ⟨u, hu, huval, huDer⟩ := scalarDuhamel_hasDerivAt_slices hrb
-    (hv.1.of_le (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
-  obtain ⟨G, K, hG, hGval, hKI, hK⟩ :=
-    scalarDuhamel_forcing_path_on_Icc S hr.le hrb hbT hB hp hf
-  have hu₂ (s : ℝ) (hs : s ∈ Ioo r b) : ContDiff ℝ 2 (u s ∘ torusProj) := by
-    rw [huval s (Ioo_subset_Icc_self hs)]
-    exact (contDiff_torusLift_slice hv.1 (Ioo_subset_Icc_self hs)).of_le (by simp)
-  have hEq (s : ℝ) (hs : s ∈ Ioo r b) : ∃ A : C(Torus2, 𝔤),
-      HasDerivAt u (A + G s) s ∧ ∀ y, A y = covLap S.bracket (B s) (u s) y := by
-    obtain ⟨A, hA, hAy⟩ := huDer s hs
-    refine ⟨A - G s, by simpa only [sub_add_cancel] using hA, fun y => ?_⟩
-    rw [ContinuousMap.sub_apply, hAy y, (hv.2 s (by rwa [interior_Icc]) y).deriv,
-      hGval _ (Ioo_subset_Icc_self hs), add_sub_cancel_right, huval _ (Ioo_subset_Icc_self hs)]
-  let ev : C(Torus2, 𝔤) →L[ℝ] 𝔤 := ContinuousMap.evalCLM ℝ x
-  have hRep := scalarDuhamel_positive_window S hr hrb hbT hB hp u G K
-    hu.continuousOn hG.continuousOn hu₂ hEq hKI hK x
-  change u b x = (∫ y, p r y b x (u r y)) + ev (∫ s in r..b, K s) at hRep
-  rw [← ev.intervalIntegral_comp_comm hKI, huval b ⟨hrb.le, le_rfl⟩,
-    huval r ⟨le_rfl, hrb.le⟩] at hRep
-  rw [hRep]
-  congr 1
-  apply intervalIntegral.integral_congr_Ioo_of_le hrb.le
-  intro s hs
-  change K s x = _
-  simp only [hK s ⟨hr.trans hs.1, hs.2⟩ x, hGval s (Ioo_subset_Icc_self hs)]
+    v b x = (∫ z, p r z b x (v r z)) + ∫ s in r..b, ∫ y, p s y b x (f s y) :=
+  eq_integral_isCovHeatKernel_add_duhamel_of_isClassicalSolOn_act
+    S S.bracket S.inner_bracket_left hB hp hr hrb hbT hf hv x
 
 /-- Internal (H4; L12496–12499, splitting the forcing, general horizon). The statement of
 `integrable_intervalIntegrable_isCovHeatKernel_bracket_shift` with the kernel horizon `b − a` and,
@@ -788,7 +811,7 @@ theorem integrable_intervalIntegrable_isCovHeatKernel_bracket_horizon (S : YMHSe
         change a + z.1 ∈ Icc a b
         exact ⟨by linarith [hz.1.1], by linarith [hz.1.2, ht.2]⟩, hz.2⟩)
   obtain ⟨G, K, _, hGval, hKI, hK⟩ :=
-    scalarDuhamel_forcing_path_on_Icc S le_rfl hd hdT hB' hp (f := fun r => f (a + r)) hf'
+    scalarDuhamel_forcing_path_on_Icc S S.bracket S.inner_bracket_left le_rfl hd hdT hB' hp (f := fun r => f (a + r)) hf'
   refine ⟨fun s hs => ?_, ?_⟩
   · have hs' : s - a ∈ Ioo 0 (t - a) := ⟨sub_pos.mpr hs.1, sub_lt_sub_right hs.2 a⟩
     have hi := (integrable_and_norm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
@@ -990,7 +1013,7 @@ theorem isClassicalSolOn_duhamel_isCovHeatKernel_bracket_horizon (S : YMHSetting
   · obtain ⟨w, A, hw, hw₀, _, hA⟩ := exists_smooth_forcedDivergenceHeatSlab_zero hab
       (fun j r => covLapFirstOrder S.bracket.toContinuousBilinearMap (B r) j)
       (fun r => covLapDivergencePotential S.bracket.toContinuousBilinearMap (B r)) f
-      (contDiffOn_covLapFirstOrder_lift _ hB.1) (scalarDuhamel_potential_smooth S hab hB.1) hf
+      (contDiffOn_covLapFirstOrder_lift _ hB.1) (scalarDuhamel_potential_smooth S.bracket hab hB.1) hf
     have hwC : IsClassicalSolOn (fun r φ y => covLap S.bracket (B r) φ y + f r y) (Icc a b)
         (fun r y => w r y) := by
       refine ⟨hw, fun r hr x => ?_⟩
@@ -1000,7 +1023,7 @@ theorem isClassicalSolOn_duhamel_isCovHeatKernel_bracket_horizon (S : YMHSetting
       have hEval := (ContinuousMap.evalCLM ℝ x).hasFDerivAt.comp_hasDerivAt r hDer
       apply hEval.congr_deriv
       change A r x = covLap S.bracket (B r) (w r) x + f r x
-      rw [(hA r hrI).2, scalarDuhamel_operator_eq S
+      rw [(hA r hrI).2, scalarDuhamel_operator_eq S.bracket
         ((contDiff_torusLift_slice hB.1 hrI).of_le (by simp))
         ((contDiff_torusLift_slice (f := fun s y => w s y) hw hrI).of_le (by simp))]
     have hf' : ContinuousOn (fun z : ℝ × Torus2 => f z.1 z.2) (Icc a b ×ˢ univ) := by
