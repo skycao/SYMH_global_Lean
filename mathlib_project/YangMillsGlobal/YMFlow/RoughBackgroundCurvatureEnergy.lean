@@ -1,18 +1,23 @@
 module
 
 public import YangMillsGlobal.Frozen.Setting.CovDivCurvature
+public import YangMillsGlobal.Heat.CurvatureGradientLocalization
+public import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureBounds
 public import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureGradientBound
 public import YangMillsGlobal.YMFlow.RoughComparison
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 import YangMillsGlobal.Heat.BackwardRegularity
+import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.InvNorm.GaugeInvariance
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.YMFlow.CovariantIntegral
 import YangMillsGlobal.YMFlow.Curvature2d
 import YangMillsGlobal.YMFlow.FlowCalculus
+import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 import YangMillsGlobal.YMFlow.TorusCalculus
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -20,6 +25,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-! # Curvature energy of the prescribed rough perturbation -/
@@ -27,7 +33,7 @@ import Mathlib.Tactic.Ring
 public section
 
 open Filter MeasureTheory Set
-open scoped ContDiff Interval
+open scoped ContDiff ENNReal Interval Matrix.Norms.Elementwise Topology
 
 namespace YangMillsGlobal
 
@@ -411,6 +417,337 @@ theorem abs_integral_curvature_energy_error_le (S : YMHSetting n 𝔤 V)
     (mul_le_mul_of_nonneg_left hCross (by norm_num : (0 : ℝ) ≤ 2))).trans_eq ?_
   dsimp only [A, P, V, C]
   ring
+
+private theorem le_mul_rpow_neg_of_weighted_le {t e k a : ℝ} (ht : 0 < t)
+    (h : t ^ e * a ≤ k) : a ≤ k * t ^ (-e) := by
+  rw [Real.rpow_neg ht.le, ← div_eq_mul_inv, le_div_iff₀ (Real.rpow_pos_of_pos ht e), mul_comm]
+  exact h
+
+private theorem norm_covD_le_norm_covariantGradientOneForm (S : YMHSetting n 𝔤 V)
+    (B u : Torus2 → OneFormVal 𝔤) (x : Torus2) (i j : Fin 2) :
+    ‖covD S.bracket B i (fun y => u y j) x‖ ≤ ‖covariantGradientOneForm S.bracket B u x‖ := by
+  let D := covariantGradientOneForm S.bracket B u x
+  change ‖D j i‖ ≤ ‖D‖
+  exact (PiLp.norm_apply_le (D j) i).trans (PiLp.norm_apply_le D j)
+
+/-- The weighted first-exit bounds imply the three error orders in the
+squared-energy comparison, with the full-horizon Grönwall factor of order three. -/
+theorem abs_integral_curvature_energy_error_le_of_weighted_jets (S : YMHSetting n 𝔤 V)
+    {T t κ C₀ Cstar K : ℝ} (ht : t ∈ Ioc 0 T) (hκ : κ < 1)
+    (hC₀ : 0 ≤ C₀) (hCstar : 0 ≤ Cstar) (hK : 0 ≤ K)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {u v : Torus2 → OneFormVal 𝔤} (hu : ContDiff ℝ 1 (u ∘ torusProj))
+    (hv : ContDiff ℝ 1 (v ∘ torusProj))
+    (hSmall : (Cstar + 1) * (gronwallPertLoss S C₀ T B 2).toReal *
+      T ^ ((1 - κ) / 2) * K ≤ 1 / 10000)
+    (hV : ∀ x, t ^ (κ / 2) * ‖v x‖ ≤ K)
+    (hDV : ∀ x, t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B t) v x‖ ≤ K)
+    (hR : ∀ x, t ^ (κ / 2) * ‖(u - v) x‖ ≤
+      12 * (Cstar * (gronwallPertLoss S C₀ T B 2).toReal) * t ^ ((1 - κ) / 2) * K ^ 2)
+    (hDR : ∀ x, t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B t) (u - v) x‖ ≤
+      12 * (Cstar * (gronwallPertLoss S C₀ T B 2).toReal) * t ^ ((1 - κ) / 2) * K ^ 2) :
+    let C := ‖S.bracket.toContinuousBilinearMap‖
+    let F (x : Torus2) := curvature S (B t) x 0 1
+    let L := covariantCurl S (B t) v
+    let Q (x : Torus2) := S.bracket (v x 0) (v x 1)
+    let U (s : ℝ) := covariantGradient S.bracket (B s) (fun y => curvature S (B s) y 0 1)
+    let V := (volume (univ : Set Torus2)).toReal
+    |(∫ x, ‖curvature S (B t + u) x 0 1‖ ^ 2) - (∫ x, ‖F x‖ ^ 2) - (∫ x, ‖L x‖ ^ 2) -
+        2 * (∫ x, inner ℝ (F x) (L x + Q x))| ≤
+      (gronwallPertLoss S C₀ T B 3).toReal *
+        (((4 * C + C ^ 2) + (2 * (2 + C) * (2 + 3 * C) + (2 + 3 * C) ^ 2) * (12 * Cstar)) *
+            V * (K ^ 3 * t ^ (-(1 + 3 * κ) / 2)) +
+          (72 * C * Cstar * Real.sqrt V) *
+            (K ^ 3 * t ^ ((1 - 3 * κ) / 2) * Real.sqrt (∫ x, ‖F x‖ ^ 2)) +
+          (24 * Cstar * (1 + 2 * C) * Real.sqrt V) *
+            (K ^ 2 * t ^ (-κ) * Real.sqrt (∫ s in 0..t, ∫ x, ‖U s x‖ ^ 2))) := by
+  intro C F L Q U V
+  have ht₀ : 0 < t := ht.1
+  have hT : 0 < T := ht₀.trans_le ht.2
+  let m₂ := (gronwallPertLoss S C₀ T B 2).toReal
+  let m₃ := (gronwallPertLoss S C₀ T B 3).toReal
+  let w := t ^ ((1 - κ) / 2)
+  let ℓ := 12 * Cstar * m₂
+  let a := K * t ^ (-(κ / 2))
+  let b := K * t ^ (-((1 + κ) / 2))
+  let p := ℓ * K ^ 2 * t ^ (1 / 2 - κ)
+  let q := ℓ * K ^ 2 * t ^ (-κ)
+  have hm₂ : 1 ≤ m₂ := by
+    have h := (one_le_gronwallFactor hC₀ (fun s => curvature S (B s)) 0 T).trans
+      (gronwallFactor_le_gronwallPertLoss S C₀ T B 2)
+    simpa only [m₂, ENNReal.toReal_one] using
+      ENNReal.toReal_mono (gronwallPertLoss_ne_top_of_isYMFlowOn S (C₀ := C₀) hT hB) h
+  have hm₃fin : gronwallPertLoss S C₀ T B 3 ≠ ⊤ := by
+    have hL := twoFormL1LinfNorm_curvature_ne_top S hT hB
+    have hG : gronwallFactor C₀ (fun s => curvature S (B s)) 0 T ≠ ⊤ := by
+      unfold gronwallFactor ennrealExpMul
+      rw [ite_eq_right hL]
+      exact ENNReal.ofReal_ne_top
+    unfold gronwallPertLoss
+    exact ENNReal.mul_ne_top hG (ENNReal.pow_ne_top
+      (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, curvNorm_ne_top_of_isYMFlowOn S hT hB⟩))
+  have hm₂₃ : m₂ ≤ m₃ :=
+    ENNReal.toReal_mono hm₃fin (gronwallPertLoss_mono_k S C₀ T B (by decide : 2 ≤ 3))
+  have hm₃ : 1 ≤ m₃ := hm₂.trans hm₂₃
+  have h₀m₂ : 0 ≤ m₂ := ENNReal.toReal_nonneg
+  have h₀ℓ : 0 ≤ ℓ := by positivity
+  have h₀w : 0 ≤ w := Real.rpow_nonneg ht₀.le _
+  have ha : 0 ≤ a := mul_nonneg hK (Real.rpow_nonneg ht₀.le _)
+  have hb : 0 ≤ b := mul_nonneg hK (Real.rpow_nonneg ht₀.le _)
+  have hp : 0 ≤ p := mul_nonneg (mul_nonneg h₀ℓ (sq_nonneg _)) (Real.rpow_nonneg ht₀.le _)
+  have hq : 0 ≤ q := mul_nonneg (mul_nonneg h₀ℓ (sq_nonneg _)) (Real.rpow_nonneg ht₀.le _)
+  have hw : w ≤ T ^ ((1 - κ) / 2) := Real.rpow_le_rpow ht₀.le ht.2 (by linarith)
+  have hScaled : (Cstar + 1) * m₂ * (w * K) ≤ 1 / 10000 := calc
+    _ ≤ (Cstar + 1) * m₂ * (T ^ ((1 - κ) / 2) * K) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hw hK) (by positivity)
+    _ ≤ _ := by simpa only [m₂, ← mul_assoc] using hSmall
+  have hwK : w * K ≤ 1 := by
+    have hOne : 1 ≤ (Cstar + 1) * m₂ :=
+      hm₂.trans (le_mul_of_one_le_left h₀m₂ (by linarith))
+    have h := (le_mul_of_one_le_left (mul_nonneg h₀w hK) hOne).trans hScaled
+    linarith
+  have hℓwK : ℓ * (w * K) ≤ 1 := calc
+    _ ≤ 12 * ((Cstar + 1) * m₂ * (w * K)) := by
+      dsimp only [ℓ]
+      have h := mul_nonneg h₀m₂ (mul_nonneg h₀w hK)
+      nlinarith only [h]
+    _ ≤ 1 := by linarith only [hScaled]
+  have hPow (e f : ℝ) : t ^ e * t ^ f = t ^ (e + f) := (Real.rpow_add ht₀ e f).symm
+  have hab : a ^ 2 ≤ b := calc
+    _ = (w * K) * b := by
+      dsimp only [a, b, w]
+      rw [mul_pow, pow_two (t ^ (-(κ / 2))), hPow]
+      rw [show t ^ ((1 - κ) / 2) * K * (K * t ^ (-((1 + κ) / 2))) =
+        K ^ 2 * (t ^ ((1 - κ) / 2) * t ^ (-((1 + κ) / 2))) by ring, hPow]
+      congr 2
+      ring
+    _ ≤ _ := by simpa only [one_mul] using mul_le_mul_of_nonneg_right hwK hb
+  have hap : a * p ≤ q := calc
+    _ = (w * K) * q := by
+      dsimp only [a, p, q, w]
+      rw [show K * t ^ (-(κ / 2)) * (ℓ * K ^ 2 * t ^ (1 / 2 - κ)) =
+        (ℓ * K ^ 3) * (t ^ (-(κ / 2)) * t ^ (1 / 2 - κ)) by ring,
+        show t ^ ((1 - κ) / 2) * K * (ℓ * K ^ 2 * t ^ (-κ)) =
+          (ℓ * K ^ 3) * (t ^ ((1 - κ) / 2) * t ^ (-κ)) by ring, hPow, hPow]
+      congr 2
+      ring
+    _ ≤ _ := by simpa only [one_mul] using mul_le_mul_of_nonneg_right hwK hq
+  have hqb : q ≤ b := calc
+    _ = ℓ * (w * K) * b := by
+      dsimp only [q, b, w]
+      rw [show ℓ * (t ^ ((1 - κ) / 2) * K) * (K * t ^ (-((1 + κ) / 2))) =
+        ℓ * K ^ 2 * (t ^ ((1 - κ) / 2) * t ^ (-((1 + κ) / 2))) by ring, hPow]
+      congr 2
+      ring
+    _ ≤ _ := by simpa only [one_mul] using mul_le_mul_of_nonneg_right hℓwK hb
+  have hpa : p ≤ a := calc
+    _ = ℓ * (w * K) * a := by
+      dsimp only [p, a, w]
+      rw [show ℓ * (t ^ ((1 - κ) / 2) * K) * (K * t ^ (-(κ / 2))) =
+        ℓ * K ^ 2 * (t ^ ((1 - κ) / 2) * t ^ (-(κ / 2))) by ring, hPow]
+      congr 2
+      ring
+    _ ≤ _ := by simpa only [one_mul] using mul_le_mul_of_nonneg_right hℓwK ha
+  have hVa (x : Torus2) : ‖v x‖ ≤ a := le_mul_rpow_neg_of_weighted_le ht₀ (hV x)
+  have hRp (x : Torus2) : ‖(u - v) x‖ ≤ p := calc
+    _ ≤ (12 * (Cstar * m₂) * w * K ^ 2) * t ^ (-(κ / 2)) :=
+      le_mul_rpow_neg_of_weighted_le ht₀ (hR x)
+    _ = _ := by
+      dsimp only [p, w, ℓ]
+      rw [show 12 * (Cstar * m₂) * t ^ ((1 - κ) / 2) * K ^ 2 * t ^ (-(κ / 2)) =
+        (12 * Cstar * m₂ * K ^ 2) * (t ^ ((1 - κ) / 2) * t ^ (-(κ / 2))) by ring, hPow]
+      congr 2
+      ring
+  have hUa (x : Torus2) : ‖u x‖ ≤ 2 * a := by
+    rw [show u x = (u - v) x + v x by simp, two_mul]
+    exact (norm_add_le _ _).trans (add_le_add ((hRp x).trans hpa) (hVa x))
+  have hDVb (x : Torus2) (i j : Fin 2) :
+      ‖covD S.bracket (B t) i (fun y => v y j) x‖ ≤ b :=
+    (norm_covD_le_norm_covariantGradientOneForm S (B t) v x i j).trans
+      (le_mul_rpow_neg_of_weighted_le ht₀ (hDV x))
+  have hDRq (x : Torus2) (i j : Fin 2) :
+      ‖covD S.bracket (B t) i (fun y => (u - v) y j) x‖ ≤ q := calc
+    _ ≤ ‖covariantGradientOneForm S.bracket (B t) (u - v) x‖ :=
+      norm_covD_le_norm_covariantGradientOneForm S (B t) (u - v) x i j
+    _ ≤ (12 * (Cstar * m₂) * w * K ^ 2) * t ^ (-((1 + κ) / 2)) :=
+      le_mul_rpow_neg_of_weighted_le ht₀ (hDR x)
+    _ = _ := by
+      dsimp only [q, w, ℓ]
+      rw [show 12 * (Cstar * m₂) * t ^ ((1 - κ) / 2) * K ^ 2 * t ^ (-((1 + κ) / 2)) =
+        (12 * Cstar * m₂ * K ^ 2) * (t ^ ((1 - κ) / 2) * t ^ (-((1 + κ) / 2))) by ring, hPow]
+      congr 2
+      ring
+  have hBt : IsYMFlowOn S (Icc 0 t) B :=
+    ⟨hB.1.mono (prod_mono_left (Icc_subset_Icc_right ht.2)),
+      fun r hr => hB.2 r (interior_mono (Icc_subset_Icc_right ht.2) hr)⟩
+  refine (abs_integral_curvature_energy_error_le S ht₀ hBt hu hv hp hq hab hap hqb
+    hVa hUa hRp hDVb hDRq).trans ?_
+  let X := K ^ 3 * t ^ (-(1 + 3 * κ) / 2)
+  let Y := K ^ 3 * t ^ ((1 - 3 * κ) / 2)
+  let Z := K ^ 2 * t ^ (-κ)
+  let KQ := 2 * (2 + C) * (2 + 3 * C) + (2 + 3 * C) ^ 2
+  let J := 1 + 2 * C * (curvNorm S B (fun s => curvature S (B s)) 0 t 0).toReal
+  let F₂ := Real.sqrt (∫ x, ‖F x‖ ^ 2)
+  let U₂ := Real.sqrt (∫ s in 0..t, ∫ x, ‖U s x‖ ^ 2)
+  have hX : 0 ≤ X := by positivity
+  have hY : 0 ≤ Y := by positivity
+  have hZ : 0 ≤ Z := by positivity
+  have hKQ : 0 ≤ KQ := by positivity
+  have hV₀ : 0 ≤ V := ENNReal.toReal_nonneg
+  have hC : 0 ≤ C := norm_nonneg _
+  have hba : b * a ^ 2 = X := by
+    dsimp only [a, b, X]
+    rw [mul_pow, pow_two (t ^ (-(κ / 2))),
+      show K * t ^ (-((1 + κ) / 2)) * (K ^ 2 * (t ^ (-(κ / 2)) * t ^ (-(κ / 2)))) =
+        K ^ 3 * (t ^ (-((1 + κ) / 2)) * (t ^ (-(κ / 2)) * t ^ (-(κ / 2)))) by ring,
+      hPow, hPow]
+    congr 2
+    ring
+  have hbq : b * q = ℓ * X := by
+    dsimp only [b, q, X]
+    rw [show K * t ^ (-((1 + κ) / 2)) * (ℓ * K ^ 2 * t ^ (-κ)) =
+      (ℓ * K ^ 3) * (t ^ (-((1 + κ) / 2)) * t ^ (-κ)) by ring, hPow]
+    rw [show -((1 + κ) / 2) + -κ = -(1 + 3 * κ) / 2 by ring]
+    ring
+  have hap' : a * p = ℓ * Y := by
+    dsimp only [a, p, Y]
+    rw [show K * t ^ (-(κ / 2)) * (ℓ * K ^ 2 * t ^ (1 / 2 - κ)) =
+      (ℓ * K ^ 3) * (t ^ (-(κ / 2)) * t ^ (1 / 2 - κ)) by ring, hPow]
+    rw [show -(κ / 2) + (1 / 2 - κ) = (1 - 3 * κ) / 2 by ring]
+    ring
+  have hp' : p / Real.sqrt t = ℓ * Z := by
+    dsimp only [p, Z]
+    rw [div_eq_mul_inv, Real.sqrt_eq_rpow, ← Real.rpow_neg ht₀.le, mul_assoc, hPow]
+    rw [show 1 / 2 - κ + -(1 / 2) = -κ by ring]
+    ring
+  have hℓ₃ : ℓ ≤ 12 * Cstar * m₃ := mul_le_mul_of_nonneg_left hm₂₃ (by positivity)
+  have hJ : ℓ * J ≤ 12 * Cstar * (1 + 2 * C) * m₃ := by
+    have h := mul_le_mul_of_nonneg_left
+      (gronwallPertLoss_two_mul_curvatureGradient_loss_le S (C₀ := C₀) hT ht.2 hB)
+      (show 0 ≤ 12 * Cstar by positivity)
+    change 12 * Cstar * (m₂ * J) ≤ 12 * Cstar * ((1 + 2 * C) * m₃) at h
+    simpa only [ℓ, mul_assoc] using h
+  change ((4 * C + C ^ 2) * (b * a ^ 2) + KQ * (b * q)) * V +
+    6 * C * a * p * Real.sqrt V * F₂ + 2 * (p * Real.sqrt V) * (J * U₂ / Real.sqrt t) ≤ _
+  rw [hba, hbq, mul_assoc (6 * C) a p, hap']
+  have hLast : 2 * (p * Real.sqrt V) * (J * U₂ / Real.sqrt t) =
+      (ℓ * J) * (2 * Real.sqrt V * Z * U₂) := calc
+    _ = (p / Real.sqrt t) * (J * (2 * Real.sqrt V * U₂)) := by ring
+    _ = _ := by rw [hp']; ring
+  rw [hLast]
+  calc
+    _ ≤ ((4 * C + C ^ 2) * (m₃ * X) + KQ * ((12 * Cstar * m₃) * X)) * V +
+        6 * C * ((12 * Cstar * m₃) * Y) * Real.sqrt V * F₂ +
+        (12 * Cstar * (1 + 2 * C) * m₃) * (2 * Real.sqrt V * Z * U₂) := by
+      have hX₃ : X ≤ m₃ * X := le_mul_of_one_le_left hX hm₃
+      have hXY := mul_le_mul_of_nonneg_right hℓ₃ hX
+      have hYY := mul_le_mul_of_nonneg_right hℓ₃ hY
+      have hF₂ : 0 ≤ F₂ := Real.sqrt_nonneg _
+      have hU₂ : 0 ≤ U₂ := Real.sqrt_nonneg _
+      gcongr
+    _ = _ := by ring
+
+/-- The prescribed Yang–Mills flow satisfies the squared-curvature energy
+comparison after the same terminal gauge used for its initial trace. -/
+theorem YMHSetting.exists_rough_yangMills_with_curvature_energy_on_prescribed_horizon
+    (S : YMHSetting n 𝔤 V) {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ Cstar Cenergy : ℝ, 0 ≤ Cstar ∧ 0 ≤ Cenergy ∧
+    ∀ {T : ℝ}, 0 < T → T ≤ 1 →
+    ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T) B →
+    ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+      IsCovHeatKernelCurv S S.bracket T B q →
+    ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
+    ∀ {v : ℝ → Torus2 → OneFormVal 𝔤},
+      IsCovHeatPropagationCurv S S.bracket κ T B u₀ v →
+    ∀ {C₀ K : ℝ}, 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ → 0 < K →
+    (∀ t ∈ Ioc 0 T, ∀ x, t ^ (κ / 2) * ‖v t x‖ ≤ K) →
+    (∀ t ∈ Ioc 0 T, ∀ x, t ^ ((1 + κ) / 2) *
+      ‖covariantGradientOneForm S.bracket (B t) (v t) x‖ ≤ K) →
+    (∀ t ∈ Ioc 0 T, ∀ x, t ^ (1 + κ / 2) *
+      ‖covariantHessianOneForm S.bracket (B t) (v t) x‖ ≤ K) →
+    (Cstar + 1) * (gronwallPertLoss S C₀ T B 2).toReal * T ^ ((1 - κ) / 2) * K ≤ 1 / 10000 →
+    ∃ u : ℝ → C(Torus2, OneFormVal 𝔤), ∃ g : ℝ → Torus2 → S.G,
+    ∃ B₀ : C(Torus2, OneFormVal 𝔤), ∃ Z : ℝ → TestDual (OneFormVal 𝔤),
+      let B_g (t : ℝ) := S.matrixGaugeActionConn (g t) (B t + ⇑(u t))
+      ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
+        (Ioc 0 T ×ˢ univ) ∧
+      ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => gaugeMatrix S (g z.1) (torusProj z.2))
+        (Ioc 0 T ×ˢ univ) ∧
+      (∀ x, g T x = 1) ∧ (∀ t ∈ Icc 0 T, IsHolderGauge S (1 - κ) (g t)) ∧
+      (∀ t ∈ Icc 0 T, Tendsto
+        (fun s => holderNormLtOne (1 - κ) (gaugeMatrix S (g s) - gaugeMatrix S (g t)))
+        (𝓝[Icc 0 T] t) (𝓝 0)) ∧
+      IsYMFlowOn S (Ioc 0 T) B_g ∧ ⇑B₀ = B 0 ∧ IsContNegHolderOn (-κ) (Icc 0 T) Z ∧
+      IsGaugeActionConn S κ (g 0) (torusContinuousTestDual B₀ + u₀) (Z 0) ∧
+      (∀ t ∈ Ioc 0 T, IsRepresentedBy (Z t) (B_g t)) ∧
+      ∀ t ∈ Ioc 0 T,
+        let F (x : Torus2) := curvature S (B t) x 0 1
+        let L := covariantCurl S (B t) (v t)
+        let Q (x : Torus2) := S.bracket (v t x 0) (v t x 1)
+        let U (s : ℝ) := covariantGradient S.bracket (B s) (fun y => curvature S (B s) y 0 1)
+        |(∫ x, ‖curvature S (B_g t) x 0 1‖ ^ 2) - (∫ x, ‖F x‖ ^ 2) -
+            (∫ x, ‖L x‖ ^ 2) - 2 * (∫ x, inner ℝ (F x) (L x + Q x))| ≤
+          Cenergy * (gronwallPertLoss S C₀ T B 3).toReal *
+            (K ^ 2 * t ^ (-κ) * Real.sqrt (∫ s in 0..t, ∫ x, ‖U s x‖ ^ 2) +
+              K ^ 3 * t ^ (-(1 + 3 * κ) / 2) +
+              K ^ 3 * t ^ ((1 - 3 * κ) / 2) * Real.sqrt (∫ x, ‖F x‖ ^ 2)) := by
+  obtain ⟨Cstar, hCstar, hSolve⟩ :=
+    S.exists_rough_yangMills_with_curvature_bounds_on_prescribed_horizon hκ hκ'
+  let C := ‖S.bracket.toContinuousBilinearMap‖
+  let V := (volume (univ : Set Torus2)).toReal
+  let c₁ := ((4 * C + C ^ 2) + (2 * (2 + C) * (2 + 3 * C) + (2 + 3 * C) ^ 2) *
+    (12 * Cstar)) * V
+  let c₂ := 72 * C * Cstar * Real.sqrt V
+  let c₃ := 24 * Cstar * (1 + 2 * C) * Real.sqrt V
+  let Cenergy := c₁ + c₂ + c₃
+  have hC : 0 ≤ C := norm_nonneg _
+  have hV : 0 ≤ V := ENNReal.toReal_nonneg
+  have hc₁ : 0 ≤ c₁ := by positivity
+  have hc₂ : 0 ≤ c₂ := by positivity
+  have hc₃ : 0 ≤ c₃ := by positivity
+  refine ⟨Cstar, Cenergy, hCstar, by positivity, ?_⟩
+  intro T hT hT₁ B hB q hq u₀ hu₀ v hv C₀ K hC₀ hK hv₀ hv₁ hv₂ hSmall
+  obtain ⟨u, W, G, g, B₀, Z, hu, hW, hW₀, hG, hInt, hForce, hMild, hRem, hg, hEnd, hODE,
+    hHolder, hCont, hYM, hDeriv, hB₀, hZ, hGauge, hRep, hCurv⟩ :=
+    hSolve hT hT₁ hB hq hu₀ hv hC₀ hK hv₀ hv₁ hv₂ hSmall
+  refine ⟨u, g, B₀, Z, hu, hg, hEnd, hHolder, hCont, hYM, hB₀, hZ, hGauge, hRep, ?_⟩
+  intro t ht F L Q U
+  have hUs : ContDiff ℝ 1 (u t ∘ torusProj) := ((hMild t ht).2.1).of_le (by simp)
+  have hVs : ContDiff ℝ 1 (v t ∘ torusProj) :=
+    (contDiff_torusLift_slice hv.1.1 ht).of_le (by simp)
+  have hBs : ContDiff ℝ 1 (B t ∘ torusProj) :=
+    (contDiff_torusLift_slice hB.1 (Ioc_subset_Icc_self ht)).of_le (by simp)
+  have hGs : IsSmoothGauge S (g t) :=
+    contDiff_torus_slice (f := fun s => gaugeMatrix S (g s)) hg ht
+  have hNorm (x : Torus2) :
+      ‖curvature S (S.matrixGaugeActionConn (g t) (B t + ⇑(u t))) x 0 1‖ =
+        ‖curvature S (B t + ⇑(u t)) x 0 1‖ := by
+    simpa only [twoFormNorm_curvature_eq_norm] using
+      S.twoFormNorm_curvature_matrixGaugeActionConn (g t) hGs (A := B t + ⇑(u t))
+        ((hBs.add hUs).differentiable (by simp)) x
+  simp only [hNorm]
+  have h := abs_integral_curvature_energy_error_le_of_weighted_jets S ht
+    (hκ'.trans (by norm_num)) ((by positivity : 0 ≤ 108 * C).trans hC₀) hCstar hK.le
+    hB hUs hVs hSmall (hv₀ t ht) (hv₁ t ht)
+    (fun x => (hRem t ht x).1) (fun x => (hRem t ht x).2.1)
+  refine h.trans ?_
+  let m := (gronwallPertLoss S C₀ T B 3).toReal
+  let E₁ := K ^ 3 * t ^ (-(1 + 3 * κ) / 2)
+  let E₂ := K ^ 3 * t ^ ((1 - 3 * κ) / 2) * Real.sqrt (∫ x, ‖F x‖ ^ 2)
+  let E₃ := K ^ 2 * t ^ (-κ) * Real.sqrt (∫ s in 0..t, ∫ x, ‖U s x‖ ^ 2)
+  have ht₀ : 0 < t := ht.1
+  have hE₁ : 0 ≤ E₁ := by positivity
+  have hE₂ : 0 ≤ E₂ := by positivity
+  have hE₃ : 0 ≤ E₃ := by positivity
+  have hm : 0 ≤ m := ENNReal.toReal_nonneg
+  change m * (c₁ * E₁ + c₂ * E₂ + c₃ * E₃) ≤ Cenergy * m * (E₃ + E₁ + E₂)
+  calc
+    _ ≤ m * (Cenergy * E₁ + Cenergy * E₂ + Cenergy * E₃) := by
+      have hc₁' : c₁ ≤ Cenergy := by dsimp only [Cenergy]; linarith
+      have hc₂' : c₂ ≤ Cenergy := by dsimp only [Cenergy]; linarith
+      have hc₃' : c₃ ≤ Cenergy := by dsimp only [Cenergy]; linarith
+      gcongr
+    _ = _ := by ring
 
 end YangMillsGlobal
 
