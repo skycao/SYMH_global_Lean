@@ -83,6 +83,17 @@ The approval is recorded through Sky's session and branch under
 These conventions guide the #105 and #106 drafts. Each exact source-facing
 declaration is reviewed and approved separately.
 
+### R-036 Gauge witness for the rough-flow comparison
+
+On 2026-11-23, Sky Cao answered “yes” to using the gauge selected by the
+rough Yang–Mills construction for the comparison at L6343–6365 (#102).
+The approval is recorded through Sky's session and branch under
+`CONTRIBUTING.md` §1.1. The comparison and rough flow share the same gauge
+witness. The ODE used at L6646–6648 comes from the construction at L6405–6409.
+This interpretation applies to the scalar and one-form comparisons and their
+uses in #103. The exact source-facing declaration awaits independent review
+and approval. [Source discussion](https://github.com/skycao/SYMH_global_Lean/issues/102#issuecomment-7107451599)
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |
