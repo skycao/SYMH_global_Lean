@@ -151,7 +151,7 @@ private theorem exists_nonneg_abs_le_of_continuous {f : ℝ → ℝ} (hf : Conti
     simpa only [Real.norm_eq_abs] using (hB d hd).trans (le_max_left _ _)⟩
 
 /-- The `χ(N² d)` factor vanishes below a positive lag. -/
-private theorem exists_pos_forall_lt_chi_eq_zero {χ : ℝ → ℝ}
+theorem exists_pos_forall_lt_chi_eq_zero {χ : ℝ → ℝ}
     (hχs : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16) (N : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ d, d < δ → χ (N ^ 2 * d) = 0 := by
   by_cases hN : N = 0

@@ -42,7 +42,8 @@ variable {𝔤 Y : Type*}
       (centredCellLift 0 y) (t - s) (flatBandRayDisplacement y x) 1
   else ContinuousLinearMap.id ℝ Y
 
-private theorem inner_flatBandRayTransport_adjoint
+/-- The adjoint of the flat-band ray transport preserves the fiber inner product. -/
+theorem inner_flatBandRayTransport_adjoint
     (act : 𝔤 →ₗ[ℝ] Y →ₗ[ℝ] Y)
     (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
     {B : ℝ → Torus2 → OneFormVal 𝔤} {T : ℝ}
@@ -71,7 +72,8 @@ private theorem inner_flatBandRayTransport_adjoint
     · simpa only [Q, transportAlongRay, dite_eq_right hLag] using hId
   next => exact hId
 
-private theorem adjoint_real_smul_apply (c : ℝ) (A : Y →L[ℝ] Y) (u : Y) :
+/-- Applying the adjoint of a real scalar multiple acts by that same scalar. -/
+theorem adjoint_real_smul_apply (c : ℝ) (A : Y →L[ℝ] Y) (u : Y) :
     (c • A).adjoint u = c • A.adjoint u := by
   apply ext_inner_right ℝ
   intro w
