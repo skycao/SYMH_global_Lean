@@ -202,6 +202,17 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-23 — Section 7 approved theorem statements
+
+A-019 and R-034 record the approved Section 7 statements for #105. The three
+anchors cover solution-space Hölder regularity, comparison of regularities
+and weights, and the pointwise curvature estimate for every derivative
+order. Each anchor has one manifest-authorized proof body and a quarantined
+provider. Their Lean status is **FROZEN_UNPROVED**. The two linear evolution
+statements await revised types after the §8 Assumption B scope finding.
+
+[Exact statement audit](audits/2026-11-23-sec7-exact-frozen-statement-audit.md)
+
 ### 2026-11-22 — Shared norms and parameters for local theory
 
 Bjoern Bringmann's revision 3 defines 47 whole-file `SEALED` anchors under
