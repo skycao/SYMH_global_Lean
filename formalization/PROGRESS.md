@@ -202,6 +202,32 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-23 — Restart, covariance, and Mehler inputs
+
+[PR #344](https://github.com/skycao/SYMH_global_Lean/pull/344) integrated the
+conjugated curvature-kernel equation (#108), the flat variance subtraction and
+torus-to-plane defect (#106), and measurable representatives of the prescribed
+smooth curvature fields (#104 and #105). The exact landing passed the focused
+checks, axiom checks, and full kernel replay.
+
+[PR #348](https://github.com/skycao/SYMH_global_Lean/pull/348) integrated the
+conditional probability bound for early restart endpoints (#104), the full
+finite-time \(L^p\) limit of the flat variance after subtraction (#106), and the
+cutoff equation for a forced profile minus the time-shifted stationary Mehler
+model (#108). The combined tree passed the full landing gate. The next uses are
+the short-time inverse restart maximum, the covariance comparison with the
+covariant rows, and the estimate of the actual Mehler forcing.
+
+[PR #354](https://github.com/skycao/SYMH_global_Lean/pull/354) integrated the
+singular-start scalar Duhamel, jump moment, curl split, and common-event
+window-field identities (#107), together with the solution-norm limits and
+series on the one-sided terminal interval (#105). The batch passed the full
+landing gate. The Section 10 providers can use the singular-start transfers
+and field identity, and the local fixed-point assembly can use the norm limit
+and series results.
+
+[Integration audit](audits/2026-11-23-restart-covariance-mehler-landings.md)
+
 ### 2026-11-22 — Shared norms and parameters for local theory
 
 Bjoern Bringmann's revision 3 defines 47 whole-file `SEALED` anchors under
