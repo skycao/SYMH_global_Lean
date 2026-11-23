@@ -45,6 +45,17 @@ private theorem dyadic_cutoff_high {k n : ℕ} (h : k + 2 ≤ n) :
   norm_num at hq
   nlinarith only [hq]
 
+/-- The cutoff at index `k` removes every band at index at least `k + 2`. -/
+theorem lagLocalizedCovariantHeatKernel_dyadic_eq_zero
+    {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
+    (q : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    {k j : ℕ} (hk : k + 2 ≤ j) (t : ℝ) (x : Torus2) :
+    lagLocalizedCovariantHeatKernel q ρ χ ((1 / 2 : ℝ) ^ k) ((2 : ℝ) ^ j) t x = 0 :=
+  lagLocalizedCovariantHeatKernel_eq_zero_of_high_scale q hρ hχ
+    (by positivity) (by positivity) (dyadic_cutoff_high hk) t x
+
 /-- At the fine cutoff indices the localized kernel is the dyadic band
 with its temporal regularizer removed. -/
 theorem lagLocalizedCovariantHeatKernel_dyadic_eq_unregulated
@@ -312,8 +323,7 @@ theorem IsInitialClassFlow.exists_ae_dyadic_integrated_curvatureBands_tendsto
           apply integral_congr_ae
           filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := a) (b := b))]
             with t ht
-          have hK := lagLocalizedCovariantHeatKernel_eq_zero_of_high_scale q hρ hSupp
-            (hε k) (hN j) (dyadic_cutoff_high h) t x
+          have hK := lagLocalizedCovariantHeatKernel_dyadic_eq_zero q hρ hSupp h t x
           have hr := hRow k j t (hPhys t ht) i
           rw [hK] at hr
           have hz : cylindricalKernelRowOn
