@@ -87,15 +87,6 @@ private theorem jump_integral_window_of_slice_bound {a σ : ℝ} (haσ : a ≤ �
       (hs.mono fun s hs => (hf s hs).2)
     _ = C * (σ - a) := by simp [Real.volume_real_Ioo_of_le haσ, mul_comm]
 
-private theorem intervalIntegrable_jump_curvature_sup (S : YMHSetting n 𝔤 V) {a σ : ℝ}
-    {Bm : ℝ → Torus2 → OneFormVal 𝔤} (haσ : a < σ) (hBm : IsYMFlowOn S (Icc a σ) Bm) :
-    IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ := by
-  have hc := continuous_curvature_on_torus_slab S haσ (hBm.1.of_le (by simp))
-  have hsup := (continuousOn_iSup_norm_torus_slab
-    (F := fun r z => curvature S (Bm r) z 0 1)
-    ((continuous_apply 1).comp ((continuous_apply 0).comp hc))).1
-  exact hsup.intervalIntegrable_of_Icc haσ.le
-
 private theorem norm_jumpKernel_le_window (S : YMHSetting n 𝔤 V) {a σ : ℝ}
     {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
     (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
@@ -790,11 +781,14 @@ variable {n : ℕ} {𝔤 V : Type*}
 bounded for `t − s ∈ [t − σ, t − a]`, as the private `exists_torusHeatKernel_bound_of_pos_lag`) and
 `continuous_jumpKernel_field`. Mode: at each `x`, `L²(P)` limit of `∫_r^{σ'} Q(·, ·; t, x) ξ`
 along `(𝓝[>] a) ×ˢ (𝓝[<] σ)`, a.s. equal to `cylindricalVectorIntegral` of the full row on
-`(a, σ]`; a.s. convergence only along subsequences or summable exhaustions. -/
+`(a, σ]`; a.s. convergence only along subsequences or summable exhaustions.
+Generalized in place (#107, lead comment 7093356725): the pre-jump flow is on `Ioc a σ`, with the
+integrability `hInt` of its curvature sup. -/
 theorem IsCylindricalWiener.exists_stronglyMeasurable_jumpField
     (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
     (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
-    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Icc a σ) Bm)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
     (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
     {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
@@ -810,14 +804,12 @@ theorem IsCylindricalWiener.exists_stronglyMeasurable_jumpField
       Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
           noisePathIntegral (W ω) (fun s y => Q s y t x) w.1 w.2 - U (x, ω)) 2 P)
         ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
-  have hInt := intervalIntegrable_jump_curvature_sup S haσ hBm
   have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
   obtain ⟨C, hC⟩ := exists_uniform_jump_windowKernel_bound
     (a := a) (σ := σ) (t := t) (K := fun x s y => Q s y t x) (δ := 0) (by linarith)
     (fun x _ hs y => by
       simpa only [add_zero] using
-        norm_jumpKernel_le_window S (hBm.mono Ioc_subset_Icc_self) hInt hBp hqm hqp hKp hQ
-          hs ht' y x)
+        norm_jumpKernel_le_window S hBm hInt hBp hqm hqp hKp hQ hs ht' y x)
   exact hW.exists_stronglyMeasurable_windowField ha haσ
     (contDiffOn_jumpKernel_source S hBp hqm hqp hKp hQ ht') hC
     (fun _ hs _ => (continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').1.comp
@@ -827,11 +819,14 @@ theorem IsCylindricalWiener.exists_stronglyMeasurable_jumpField
 measurable version in the `L²` window mode). As the previous lemma with
 `contDiffOn_terminalGradient_jumpKernel_source`, `exists_norm_terminalGradient_jumpKernel_le` at
 `m = (σ + t)/2` (uniform bound) and `continuous_jumpKernel_field`. Mode: as the previous lemma,
-for the kernel `∇^k_{B(t)} Q(·, ·; t, x)`. -/
+for the kernel `∇^k_{B(t)} Q(·, ·; t, x)`.
+Generalized in place (#107, lead comment 7093356725): the pre-jump flow is on `Ioc a σ`, with the
+integrability `hInt` of its curvature sup. -/
 theorem IsCylindricalWiener.exists_stronglyMeasurable_terminalGradient_jumpField
     (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
     (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
-    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Icc a σ) Bm)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
     (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
     {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
@@ -848,14 +843,13 @@ theorem IsCylindricalWiener.exists_stronglyMeasurable_terminalGradient_jumpField
           noisePathIntegral (W ω) (fun s y => curvatureTerminalGradientKernel S Bp Q k s y t x)
             w.1 w.2 - U (x, ω)) 2 P)
         ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
-  have hInt := intervalIntegrable_jump_curvature_sup S haσ hBm
   have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
   obtain ⟨L, _, hgrad⟩ := exists_norm_terminalGradient_jumpKernel_le_window
     (n := n) (𝔤 := 𝔤) (V := V)
   obtain ⟨C, hC⟩ := exists_uniform_jump_windowKernel_bound
     (K := fun x s y => curvatureTerminalGradientKernel S Bp Q k s y t x)
     (δ := 7 * ((t - σ) / 2)) (by linarith)
-    (fun x _ hs y => hgrad S (hBm.mono Ioc_subset_Icc_self) hInt hBp hqm hqp hKp hQ hs ht' k y x)
+    (fun x _ hs y => hgrad S hBm hInt hBp hqm hqp hKp hQ hs ht' k y x)
   exact hW.exists_stronglyMeasurable_windowField ha haσ
     (contDiffOn_terminalGradient_jumpKernel_source S hBp hqm hqp hKp hQ k ht') hC
     (fun _ hs _ => ((continuous_jumpKernel_field S hBp hqm hqp hKp hQ hs ht').2 k).comp

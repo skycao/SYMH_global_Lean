@@ -783,4 +783,381 @@ theorem IsCylindricalWiener.eLpNorm_sub_integral_bilinear_windowField_le
 
 end WindowField
 
+/-! ## Linearity of window fields (#107, U_curl) -/
+
+/-! ## U-A. Kernel level (generic; posted on #106; interim private copies in #107's
+`WindowFieldChaos`) -/
+
+section KernelLevel
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+
+/-- Internal (U-A1; L13973, the frozen pairing commutes with a fixed operator). For a smooth
+spatial kernel `K` and `Λ : Y →L Y`, `⟪u, Λ ∘ K⟫ = Λ ⟪u, K⟫`. Route:
+`pairKernel_eq_sum_matrixTests` for `K` and for `Λ ∘ K` (smooth by `Λ.contDiff.comp`, via
+`ContinuousLinearMap.compL`); the `(a, c)` entry test of `Λ ∘ K` is
+`Σ_b ⟨e_c, Λ e_b⟩ • (entry (a, b) of K)` (`OrthonormalBasis.sum_repr'` on `K y e_a`), `u` is
+linear (`TestDual = testFunctions →ₗ[ℝ] Y`), and `Σ_c ⟨e_c, Λ e_b⟩ e_c = Λ e_b`. Cf. the
+scalar case `pairKernel_smul_of_contDiff`. -/
+private theorem pairKernel_clm_comp_of_contDiff (u : TestDual Y) (K : Torus2 → Y →L[ℝ] Y)
+    (hK : ContDiff ℝ (⊤ : ℕ∞) (K ∘ torusProj)) (Λ : Y →L[ℝ] Y) :
+    pairKernel u (fun y => Λ.comp (K y)) = Λ (pairKernel u K) := by
+  have hΛK : ContDiff ℝ (⊤ : ℕ∞) ((fun y => Λ.comp (K y)) ∘ torusProj) :=
+    (ContinuousLinearMap.compL ℝ Y Y Y Λ).contDiff.comp hK
+  set e := stdOrthonormalBasis ℝ Y with he
+  have htest (i j : Fin (Module.finrank ℝ Y)) :
+      pairKernelMatrixTest (fun y => Λ.comp (K y)) hΛK i j =
+        ∑ c, inner ℝ (e j) (Λ (e c)) • pairKernelMatrixTest K hK i c := by
+    apply Subtype.ext
+    funext y
+    simp only [pairKernelMatrixTest, Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul, ContinuousLinearMap.comp_apply]
+    conv_lhs => rw [← e.sum_repr' (K y (e i))]
+    simp only [map_sum, map_smul, inner_sum, real_inner_smul_right]
+    exact Finset.sum_congr rfl fun c _ => mul_comm _ _
+  rw [pairKernel_eq_sum_matrixTests _ _ hΛK, pairKernel_eq_sum_matrixTests _ _ hK]
+  simp only [htest, map_sum, map_smul, sum_inner, real_inner_smul_left, Finset.sum_smul]
+  conv_rhs =>
+    arg 2; ext i; arg 2; ext c
+    rw [← e.sum_repr' (Λ (e c))]
+  simp only [Finset.smul_sum, smul_smul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [mul_comm]
+
+variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
+  {W : Ω → ℝ → TestDual Y}
+
+-- Private copies of helpers from CylindricalDyadicReconstruction.
+omit [FiniteDimensional ℝ Y] in
+private theorem contDiff_kernelSlice
+    {L : ℝ → Torus2 → Y →L[ℝ] Y} {U : Set ℝ}
+    (hL : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => L p.1 (torusProj p.2))
+      (U ×ˢ (univ : Set (Fin 2 → ℝ)))) {s : ℝ} (hs : s ∈ U) :
+    ContDiff ℝ (⊤ : ℕ∞) (L s ∘ torusProj) := by
+  apply contDiffOn_univ.mp
+  exact hL.comp (contDiff_const.prodMk contDiff_id).contDiffOn
+    (fun _ _ => ⟨hs, mem_univ _⟩)
+
+omit [FiniteDimensional ℝ Y] in
+private theorem contDiffOn_kernelTimeDeriv
+    {L : ℝ → Torus2 → Y →L[ℝ] Y} {U : Set ℝ} (hU : IsOpen U)
+    (hL : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => L p.1 (torusProj p.2))
+      (U ×ˢ (univ : Set (Fin 2 → ℝ)))) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => torusTimeDeriv L p.1 (torusProj p.2))
+      (U ×ˢ (univ : Set (Fin 2 → ℝ))) := by
+  let F (p : ℝ × (Fin 2 → ℝ)) := L p.1 (torusProj p.2)
+  have hO : IsOpen (U ×ˢ (univ : Set (Fin 2 → ℝ))) := hU.prod isOpen_univ
+  have hd : ContDiffOn ℝ (⊤ : ℕ∞) (fderiv ℝ F) (U ×ˢ (univ : Set (Fin 2 → ℝ))) :=
+    hL.fderiv_of_isOpen hO (by simp)
+  let e : ℝ × (Fin 2 → ℝ) := (1, 0)
+  refine (((ContinuousLinearMap.apply ℝ (Y →L[ℝ] Y) e).contDiff).comp_contDiffOn hd).congr ?_
+  intro p hp
+  have hD := (hL.contDiffAt (hO.mem_nhds hp)).differentiableAt (by simp)
+  have hline : HasDerivAt (fun s : ℝ => (s, p.2)) (1, (0 : Fin 2 → ℝ)) p.1 :=
+    (hasDerivAt_id p.1).prodMk (hasDerivAt_const p.1 p.2)
+  exact (hD.hasFDerivAt.comp_hasDerivAt p.1 hline).deriv
+
+private theorem pairKernel_add_of_contDiff
+    (w : TestDual Y) (K L : Torus2 → Y →L[ℝ] Y)
+    (hK : ContDiff ℝ (⊤ : ℕ∞) (K ∘ torusProj))
+    (hL : ContDiff ℝ (⊤ : ℕ∞) (L ∘ torusProj)) :
+    pairKernel w (fun y => K y + L y) = pairKernel w K + pairKernel w L := by
+  have hKL : ContDiff ℝ (⊤ : ℕ∞) ((fun y => K y + L y) ∘ torusProj) := hK.add hL
+  have he (i j : Fin (Module.finrank ℝ Y)) :
+      pairKernelMatrixTest (fun y => K y + L y) hKL i j =
+        pairKernelMatrixTest K hK i j + pairKernelMatrixTest L hL i j := by
+    apply Subtype.ext
+    funext y
+    exact inner_add_right _ _ _
+  rw [pairKernel_eq_sum_matrixTests _ _ hKL, pairKernel_eq_sum_matrixTests _ _ hK,
+    pairKernel_eq_sum_matrixTests _ _ hL]
+  simp only [he, map_add, inner_add_left, add_smul, Finset.sum_add_distrib]
+
+private theorem pairKernel_finsetSum_of_contDiff {ι : Type*}
+    (w : TestDual Y) (I : Finset ι) (K : ι → Torus2 → Y →L[ℝ] Y)
+    (hK : ∀ i ∈ I, ContDiff ℝ (⊤ : ℕ∞) (K i ∘ torusProj)) :
+    pairKernel w (fun y => ∑ i ∈ I, K i y) = ∑ i ∈ I, pairKernel w (K i) := by
+  classical
+  induction I using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    simpa only [zero_smul] using pairKernel_smul_of_contDiff w
+      (fun _ => (0 : Y →L[ℝ] Y)) contDiff_const 0
+  | insert i I hi ih =>
+    have hI (j : ι) (hj : j ∈ I) := hK j (Finset.mem_insert_of_mem hj)
+    have hSum : ContDiff ℝ (⊤ : ℕ∞) ((fun y => ∑ j ∈ I, K j y) ∘ torusProj) :=
+      ContDiff.sum hI
+    simp only [Finset.sum_insert hi]
+    rw [pairKernel_add_of_contDiff _ _ _ (hK i (Finset.mem_insert_self _ _))
+      hSum, ih hI]
+
+private theorem noisePathIntegral_finsetSum_of_contDiffOn
+    (hW : IsCylindricalWiener 𝓕 P W) (ω : Ω)
+    {ι : Type*} (I : Finset ι) (K : ι → ℝ → Torus2 → Y →L[ℝ] Y)
+    {U : Set ℝ} (hU : IsOpen U) {r t : ℝ≥0} (hrt : r ≤ t)
+    (hS : Icc (r : ℝ) (t : ℝ) ⊆ U)
+    (hK : ∀ i ∈ I, ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × (Fin 2 → ℝ) => K i p.1 (torusProj p.2))
+      (U ×ˢ (univ : Set (Fin 2 → ℝ)))) :
+    noisePathIntegral (W ω) (fun s y => ∑ i ∈ I, K i s y) r t =
+      ∑ i ∈ I, noisePathIntegral (W ω) (K i) r t := by
+  have hr : (r : ℝ) ≤ t := NNReal.coe_le_coe.mpr hrt
+  have hPair (s : ℝ) (hs : s ∈ Icc (r : ℝ) t) :
+      pairKernel (W ω s) (fun y => ∑ i ∈ I, K i s y) =
+        ∑ i ∈ I, pairKernel (W ω s) (K i s) :=
+    pairKernel_finsetSum_of_contDiff _ I _ (fun i hi => contDiff_kernelSlice (hK i hi) (hS hs))
+  have hInt (i : ι) (hi : i ∈ I) : IntervalIntegrable
+      (fun s => pairKernel (W ω s) (torusTimeDeriv (K i) s)) volume r t :=
+    (hW.continuousOn_pairKernel_timeDerivative ω (K i) hU hS (hK i hi)).intervalIntegrable_of_Icc hr
+  have hDer (s : ℝ) (hs : s ∈ Ioo (r : ℝ) t) :
+      (fun y => deriv (fun v => ∑ i ∈ I, K i v y) s) =
+        fun y => ∑ i ∈ I, torusTimeDeriv (K i) s y := by
+    funext y
+    obtain ⟨z, rfl⟩ := torusProj_surjective y
+    apply deriv_fun_sum
+    intro i hi
+    have hOpen : IsOpen (U ×ˢ (univ : Set (Fin 2 → ℝ))) := hU.prod isOpen_univ
+    have hsU : (s, z) ∈ U ×ˢ univ := ⟨hS ⟨hs.1.le, hs.2.le⟩, mem_univ _⟩
+    have hd := ((hK i hi).contDiffAt (hOpen.mem_nhds hsU)).differentiableAt (by simp)
+    have hline : DifferentiableAt ℝ (fun v : ℝ => (v, z)) s :=
+      (differentiableAt_id (𝕜 := ℝ)).prodMk (differentiableAt_const z)
+    exact hd.comp s hline
+  have hIntegral :
+      (∫ s in (r : ℝ)..(t : ℝ), pairKernel (W ω s)
+        (fun y => deriv (fun v => ∑ i ∈ I, K i v y) s)) =
+        ∑ i ∈ I, ∫ s in (r : ℝ)..(t : ℝ), pairKernel (W ω s) (torusTimeDeriv (K i) s) := by
+    rw [← intervalIntegral.integral_finsetSum hInt]
+    apply intervalIntegral.integral_congr_Ioo_of_le hr
+    intro s hs
+    change pairKernel (W ω s) (fun y => deriv (fun v => ∑ i ∈ I, K i v y) s) =
+      ∑ i ∈ I, pairKernel (W ω s) (torusTimeDeriv (K i) s)
+    rw [hDer s hs]
+    exact pairKernel_finsetSum_of_contDiff _ I _
+      (fun i hi => contDiff_kernelSlice (contDiffOn_kernelTimeDeriv hU (hK i hi))
+        (hS ⟨hs.1.le, hs.2.le⟩))
+  unfold noisePathIntegral
+  rw [hPair _ ⟨hr, le_rfl⟩, hPair _ ⟨le_rfl, hr⟩, hIntegral]
+  simp only [Finset.sum_sub_distrib]
+  rfl
+
+/-- The single-map step. -/
+private theorem noisePathIntegral_clm_comp (hW : IsCylindricalWiener 𝓕 P W) (ω : Ω)
+    (Λ : Y →L[ℝ] Y) (K : ℝ → Torus2 → Y →L[ℝ] Y)
+    {U : Set ℝ} (hU : IsOpen U) {r t : ℝ≥0} (hrt : r ≤ t) (hS : Icc (r : ℝ) (t : ℝ) ⊆ U)
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2))
+      (U ×ˢ (univ : Set (Fin 2 → ℝ)))) :
+    noisePathIntegral (W ω) (fun s y => Λ.comp (K s y)) r t =
+      Λ (noisePathIntegral (W ω) K r t) := by
+  have hr : (r : ℝ) ≤ t := NNReal.coe_le_coe.mpr hrt
+  have hInt : IntervalIntegrable
+      (fun s => pairKernel (W ω s) (torusTimeDeriv K s)) volume r t :=
+    (hW.continuousOn_pairKernel_timeDerivative ω K hU hS hK).intervalIntegrable_of_Icc hr
+  have hDer (s : ℝ) (hs : s ∈ Ioo (r : ℝ) t) :
+      (fun y => deriv (fun v => Λ.comp (K v y)) s) =
+        fun y => Λ.comp (torusTimeDeriv K s y) := by
+    funext y
+    obtain ⟨z, rfl⟩ := torusProj_surjective y
+    have hOpen : IsOpen (U ×ˢ (univ : Set (Fin 2 → ℝ))) := hU.prod isOpen_univ
+    have hsU : (s, z) ∈ U ×ˢ univ := ⟨hS ⟨hs.1.le, hs.2.le⟩, mem_univ _⟩
+    have hd := (hK.contDiffAt (hOpen.mem_nhds hsU)).differentiableAt (by simp)
+    have hline : DifferentiableAt ℝ (fun v : ℝ => (v, z)) s :=
+      (differentiableAt_id (𝕜 := ℝ)).prodMk (differentiableAt_const z)
+    have hK' : DifferentiableAt ℝ (fun v => K v (torusProj z)) s :=
+      DifferentiableAt.comp (g := fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2)) s hd hline
+    exact ((ContinuousLinearMap.compL ℝ Y Y Y Λ).hasFDerivAt.comp_hasDerivAt s
+      hK'.hasDerivAt).deriv
+  have hIntegral :
+      (∫ s in (r : ℝ)..(t : ℝ), pairKernel (W ω s)
+        (fun y => deriv (fun v => Λ.comp (K v y)) s)) =
+        Λ (∫ s in (r : ℝ)..(t : ℝ), pairKernel (W ω s) (torusTimeDeriv K s)) := by
+    rw [← ContinuousLinearMap.intervalIntegral_comp_comm Λ hInt]
+    apply intervalIntegral.integral_congr_Ioo_of_le hr
+    intro s hs
+    change pairKernel (W ω s) (fun y => deriv (fun v => Λ.comp (K v y)) s) =
+      Λ (pairKernel (W ω s) (torusTimeDeriv K s))
+    rw [hDer s hs]
+    exact pairKernel_clm_comp_of_contDiff _ _
+      (contDiff_kernelSlice (contDiffOn_kernelTimeDeriv hU hK) (hS ⟨hs.1.le, hs.2.le⟩)) Λ
+  unfold noisePathIntegral
+  rw [pairKernel_clm_comp_of_contDiff _ _ (contDiff_kernelSlice hK (hS ⟨hr, le_rfl⟩)),
+    pairKernel_clm_comp_of_contDiff _ _ (contDiff_kernelSlice hK (hS ⟨le_rfl, hr⟩)), hIntegral]
+  simp only [map_sub]
+  rfl
+
+/-- Internal (U-A2; L13973, linearity of the frozen path integral in the kernel, every path).
+For a finite family of kernels `Kᵢ` smooth on `U × 𝕋²`, `[r, t] ⊆ U` open, and fixed
+`Λᵢ : Y →L Y`, for every `ω`:
+`∫_r^t (Σᵢ Λᵢ ∘ Kᵢ) ξ = Σᵢ Λᵢ ∫_r^t Kᵢ ξ`. Route: as the private
+`noisePathIntegral_finsetSum_of_contDiffOn` (`Stochastic/CylindricalDyadicReconstruction`:163):
+`pairKernel_clm_comp_of_contDiff` with the private `pairKernel_finsetSum_of_contDiff` at the
+endpoints and on the time derivative (`deriv_fun_sum`, `HasDerivAt` of `Λ.comp ∘ K` by
+`(ContinuousLinearMap.compL ℝ Y Y Y Λ).hasFDerivAt.comp_hasDerivAt`), integrability of each
+`s ↦ ⟪W ω s, ∂_s Kᵢ⟫` by `IsCylindricalWiener.continuousOn_pairKernel_timeDerivative`, then
+`intervalIntegral.integral_finsetSum` and `ContinuousLinearMap.intervalIntegral_comp_comm`. -/
+private theorem IsCylindricalWiener.noisePathIntegral_sum_clm_comp (hW : IsCylindricalWiener 𝓕 P W)
+    (ω : Ω) {ι : Type*} [Fintype ι] (Λ : ι → Y →L[ℝ] Y) (K : ι → ℝ → Torus2 → Y →L[ℝ] Y)
+    {U : Set ℝ} (hU : IsOpen U) {r t : ℝ≥0} (hrt : r ≤ t) (hS : Icc (r : ℝ) (t : ℝ) ⊆ U)
+    (hK : ∀ i, ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => K i p.1 (torusProj p.2))
+      (U ×ˢ (univ : Set (Fin 2 → ℝ)))) :
+    noisePathIntegral (W ω) (fun s y => ∑ i, (Λ i).comp (K i s y)) r t =
+      ∑ i, Λ i (noisePathIntegral (W ω) (K i) r t) := by
+  rw [noisePathIntegral_finsetSum_of_contDiffOn hW ω Finset.univ
+    (fun i s y => (Λ i).comp (K i s y)) hU hrt hS
+    (fun i _ => (contDiffOn_const (c := Λ i)).clm_comp (hK i))]
+  exact Finset.sum_congr rfl fun i _ => noisePathIntegral_clm_comp hW ω (Λ i) (K i) hU hrt hS (hK i)
+
+end KernelLevel
+
+/-! ## U-B / U-C. Limit and field level (generic) -/
+
+section LimitLevel
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+  {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
+  {W : Ω → ℝ → TestDual Y} [IsProbabilityMeasure P]
+
+omit [IsProbabilityMeasure P] in
+/-- Internal (U-B1; L14008, the `L²` window limit is linear in the kernel; jump mode). Let `Kᵢ`
+be smooth on `(a, σ) × 𝕋²`, `J = Σᵢ Λᵢ ∘ Kᵢ` on `(a, σ)` (only there; `J` is the kernel the
+consumer names), and `Lᵢ` the `L²(P)` window limits of `∫_r^{σ'} Kᵢ ξ` along
+`(𝓝[>] a) ×ˢ (𝓝[<] σ)`. Then `Σᵢ Λᵢ Lᵢ` is the `L²(P)` window limit of `∫_r^{σ'} J ξ`. Route:
+eventually `a < r ≤ σ' < σ` (the private `eventually_valid_windows`, copied); there
+`noisePathIntegral_congr_of_eqOn_Icc` (private copy in `WindowFieldChaos`) and
+`IsCylindricalWiener.noisePathIntegral_sum_clm_comp` with `U = Ioo a σ` and `r, σ' ≥ 0` from
+`ha`, for every `ω`; then `eLpNorm_sum_le` (no measurability needed: `eLpNorm_add_le` holds
+for all functions in this Mathlib), `eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul` with
+`ContinuousLinearMap.le_opNorm` (`eLpNorm (Λᵢ ∘ f) ≤ ‖Λᵢ‖₊ · eLpNorm f`; its input
+`AEStronglyMeasurable (Λᵢ ∘ f)` holds eventually, because `hL` makes `eLpNorm f` eventually finite:
+`aestronglyMeasurable_of_eLpNorm_ne_top`, then `Λᵢ.continuous.comp_aestronglyMeasurable`),
+`ENNReal.Tendsto.const_mul`
+and `tendsto_finsetSum`, squeezed by `tendsto_of_tendsto_of_tendsto_of_le_of_le'`. No uniform
+kernel bound. -/
+theorem IsCylindricalWiener.tendsto_eLpNorm_noisePathIntegral_window_sum_clm
+    (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
+    {ι : Type*} [Fintype ι] (Λ : ι → Y →L[ℝ] Y) {K : ι → ℝ → Torus2 → Y →L[ℝ] Y}
+    (hSmooth : ∀ i, ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K i z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    {J : ℝ → Torus2 → Y →L[ℝ] Y} (hJ : ∀ s ∈ Ioo a σ, ∀ y, J s y = ∑ i, (Λ i).comp (K i s y))
+    {L : ι → Ω → Y}
+    (hL : ∀ i, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K i) w.1 w.2 - L i ω) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)) :
+    Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) J w.1 w.2 - ∑ i, Λ i (L i ω)) 2 P)
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0) := by
+  let l := (𝓝[>] a) ×ˢ (𝓝[<] σ)
+  let f (i : ι) (w : ℝ × ℝ) (ω : Ω) := noisePathIntegral (W ω) (K i) w.1 w.2 - L i ω
+  let b (w : ℝ × ℝ) := ∑ i, (‖Λ i‖₊ : ℝ≥0∞) * eLpNorm (f i w) 2 P
+  have hb : Tendsto b l (𝓝 0) := by
+    have hterm (i : ι) : Tendsto (fun w => (‖Λ i‖₊ : ℝ≥0∞) * eLpNorm (f i w) 2 P)
+        l (𝓝 0) := by
+      simpa only [mul_zero] using
+        ENNReal.Tendsto.const_mul (a := (‖Λ i‖₊ : ℝ≥0∞)) (hL i) (Or.inr ENNReal.coe_ne_top)
+    simpa only [Finset.sum_const_zero] using tendsto_finsetSum Finset.univ (fun i _ => hterm i)
+  have hfinite : ∀ᶠ w in l, ∀ i, eLpNorm (f i w) 2 P < ∞ :=
+    Filter.eventually_all.2 fun i => (hL i).eventually_lt_const ENNReal.zero_lt_top
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
+    (Eventually.of_forall fun _ => zero_le) ?_
+  filter_upwards [eventually_valid_windows haσ, hfinite] with w hw hwfinite
+  let r : ℝ≥0 := ⟨w.1, ha.trans hw.1.le⟩
+  let t : ℝ≥0 := ⟨w.2, r.2.trans hw.2.1⟩
+  have hI : Icc (r : ℝ) (t : ℝ) ⊆ Ioo a σ :=
+    fun _ hs => ⟨hw.1.trans_le hs.1, hs.2.trans_lt hw.2.2⟩
+  have hpath (ω : Ω) : noisePathIntegral (W ω) J w.1 w.2 =
+      ∑ i, Λ i (noisePathIntegral (W ω) (K i) w.1 w.2) := by
+    calc
+      _ = noisePathIntegral (W ω) (fun s y => ∑ i, (Λ i).comp (K i s y)) w.1 w.2 :=
+        noisePathIntegral_congr_of_eqOn_Icc (W ω) hw.2.1
+          (fun s hs => funext (hJ s (hI hs)))
+      _ = _ := hW.noisePathIntegral_sum_clm_comp ω Λ K isOpen_Ioo
+        (r := r) (t := t) hw.2.1 hI hSmooth
+  have hdiff : (fun ω => noisePathIntegral (W ω) J w.1 w.2 - ∑ i, Λ i (L i ω)) =
+      ∑ i, (fun ω => Λ i (f i w ω)) := by
+    funext ω
+    simp only [hpath, Finset.sum_apply, f, map_sub, Finset.sum_sub_distrib]
+  rw [hdiff]
+  refine (eLpNorm_sum_le (by norm_num : (1 : ℝ≥0∞) ≤ 2)).trans (Finset.sum_le_sum ?_)
+  intro i _
+  have hf := aestronglyMeasurable_of_eLpNorm_ne_top (hwfinite i).ne
+  simpa only [ENNReal.smul_def, smul_eq_mul] using
+    eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul
+      ((Λ i).continuous.comp_aestronglyMeasurable hf)
+      (ae_of_all P fun ω => (Λ i).le_opNNNorm (f i w ω)) 2
+
+omit [IsProbabilityMeasure P] in
+/-- Internal (U-C1; L14008, one field point, jump mode). In the setting of U-B1, any `L²(P)`
+window limit `M` of `∫_r^{σ'} J ξ` is a.s. `Σᵢ Λᵢ Lᵢ`. Route: U-B1 and
+`tendstoInMeasure_ae_unique` (two `tendstoInMeasure_of_tendsto_eLpNorm`, the filter is `NeBot`
+by `a < σ` and countably generated), as in
+`IsCylindricalWiener.ae_eq_of_tendsto_eLpNorm_windowField`. No measurability hypothesis: a
+finite `eLpNorm` limit forces eventual a.e.-strong measurability in this Mathlib. -/
+theorem IsCylindricalWiener.ae_eq_sum_clm_of_tendsto_eLpNorm_window
+    (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
+    {ι : Type*} [Fintype ι] (Λ : ι → Y →L[ℝ] Y) {K : ι → ℝ → Torus2 → Y →L[ℝ] Y}
+    (hSmooth : ∀ i, ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => K i z.1 (torusProj z.2))
+      (Ioo a σ ×ˢ univ))
+    {J : ℝ → Torus2 → Y →L[ℝ] Y} (hJ : ∀ s ∈ Ioo a σ, ∀ y, J s y = ∑ i, (Λ i).comp (K i s y))
+    {L : ι → Ω → Y}
+    (hL : ∀ i, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K i) w.1 w.2 - L i ω) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0))
+    {M : Ω → Y}
+    (hM : Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) J w.1 w.2 - M ω) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)) :
+    M =ᵐ[P] fun ω => ∑ i, Λ i (L i ω) := by
+  exact tendstoInMeasure_ae_unique
+    (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num) hM)
+    (tendstoInMeasure_of_tendsto_eLpNorm (by norm_num)
+      (hW.tendsto_eLpNorm_noisePathIntegral_window_sum_clm ha haσ Λ hSmooth hJ hL))
+
+/-- Internal (U-C2; L14008 with L13983–14029, the common event, jump mode, W5: every family of
+versions). Let `Uᵢ`, `V` be `vol ⊗ P`-a.e.-strongly measurable maps that are, at every `x`, the
+`L²(P)` window limits for `K_{i,x}` and `J_x`, with `J_x = Σᵢ Λᵢ ∘ K_{i,x}` on `(a, σ)`.
+Then `V = Σᵢ Λᵢ Uᵢ` `vol ⊗ P`-a.e., and there is one full-measure event of `ω` on which
+`V(x, ω) = Σᵢ Λᵢ Uᵢ(x, ω)` for a.e. `x`. Route: U-C1 at every `x` gives the sections; then
+Tonelli on `{V ≠ Σᵢ Λᵢ Uᵢ}` for strongly measurable modifications, as in
+`IsCylindricalWiener.ae_eq_of_tendsto_eLpNorm_windowField` (`Measure.ae_prod_iff_ae_ae`,
+`Measure.ae_ae_of_ae_prod`); the `ω`-first form by `Measure.ae_ae_comm` (or `Measure.prod_swap`)
+on the measurable set `{z | mk V z = Σᵢ Λᵢ (mk Uᵢ z)}`. -/
+theorem IsCylindricalWiener.ae_eq_sum_clm_windowField
+    (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
+    {ι : Type*} [Fintype ι] (Λ : ι → Y →L[ℝ] Y) {K : ι → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
+    (hSmooth : ∀ i x, ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun z : ℝ × (Fin 2 → ℝ) => K i x z.1 (torusProj z.2)) (Ioo a σ ×ˢ univ))
+    {J : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
+    (hJ : ∀ x, ∀ s ∈ Ioo a σ, ∀ y, J x s y = ∑ i, (Λ i).comp (K i x s y))
+    {U : ι → Torus2 × Ω → Y} {V : Torus2 × Ω → Y}
+    (hU : ∀ i, AEStronglyMeasurable (U i) ((volume : Measure Torus2).prod P))
+    (hV : AEStronglyMeasurable V ((volume : Measure Torus2).prod P))
+    (hUlim : ∀ i x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K i x) w.1 w.2 - U i (x, ω)) 2 P)
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0))
+    (hVlim : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (J x) w.1 w.2 - V (x, ω)) 2 P)
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)) :
+    V =ᵐ[(volume : Measure Torus2).prod P] (fun z => ∑ i, Λ i (U i z)) ∧
+      ∀ᵐ ω ∂P, ∀ᵐ x ∂(volume : Measure Torus2), V (x, ω) = ∑ i, Λ i (U i (x, ω)) := by
+  let : MeasurableSpace Y := borel Y
+  let : BorelSpace Y := ⟨rfl⟩
+  let S (z : Torus2 × Ω) := ∑ i, Λ i (U i z)
+  have hS : AEStronglyMeasurable S ((volume : Measure Torus2).prod P) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ =>
+      (Λ i).continuous.comp_aestronglyMeasurable (hU i)
+  have hsection (x : Torus2) : (fun ω => V (x, ω)) =ᵐ[P] fun ω => S (x, ω) :=
+    hW.ae_eq_sum_clm_of_tendsto_eLpNorm_window ha haσ Λ (fun i => hSmooth i x)
+      (hJ x) (fun i => hUlim i x) (hVlim x)
+  have hmk : hV.mk V =ᵐ[(volume : Measure Torus2).prod P] hS.mk S := by
+    apply (Measure.ae_prod_iff_ae_ae
+      (measurableSet_eq_fun hV.stronglyMeasurable_mk.measurable
+        hS.stronglyMeasurable_mk.measurable)).2
+    filter_upwards [Measure.ae_ae_of_ae_prod hV.ae_eq_mk,
+      Measure.ae_ae_of_ae_prod hS.ae_eq_mk] with x hxV hxS
+    filter_upwards [hxV, hxS, hsection x] with ω hωV hωS hω
+    exact hωV.symm.trans (hω.trans hωS)
+  have heq := hV.ae_eq_mk.trans (hmk.trans hS.ae_eq_mk.symm)
+  have hswap := Measure.measurePreserving_swap (μ := P) (ν := (volume : Measure Torus2))
+  exact ⟨heq, Measure.ae_ae_of_ae_prod (hswap.quasiMeasurePreserving.ae heq)⟩
+
+end LimitLevel
+
 end YangMillsGlobal

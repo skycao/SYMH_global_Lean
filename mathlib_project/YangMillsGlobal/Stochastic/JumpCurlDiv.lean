@@ -1106,4 +1106,191 @@ theorem exists_eLpNorm_wick_integral_sq_norm_curlDiv_jumpField_le :
 
 end JumpCurlDivMoments
 
+/-! ## The curl as a combination of terminal gradients (#107, U_curl) -/
+
+section JumpCurlDivTerminalGradients
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Internal (U-D1; L12471–12479, L13973, kernel level, no smoothness). For any connection `A`,
+any column family `Qc` and any field point `x`: if `Kc` is a curl/div column map
+(`Kc v = (curl_A(Qc v)(x), −∇_A^*(Qc v)(x))`) and `Kg k` are the frozen-`covD` gradient column
+maps (`(Kg k v)ᵢ = ∇^k_A (Qc v)ᵢ (x)`, the `hK` form of `cross_term_expansion`), then
+`Kc v = (Kg 0 v)₁ − (Kg 1 v)₀` in slot `0` and `(Kg 0 v)₀ + (Kg 1 v)₁` in slot `1`. Route:
+unfold `covariantCurl` (`covD 0 (·₁) − covD 1 (·₀)`, by `rfl`) and `covCodiff`
+(`−Σⱼ covD j (·ⱼ)`), `Fin.sum_univ_two`, `neg_neg`. -/
+private theorem curlDiv_column_eq_covD_gradient (S : YMHSetting n 𝔤 V) (A : Torus2 → OneFormVal 𝔤)
+    (Qc : Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) (x : Torus2)
+    {Kc : OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤} {Kg : Fin 2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKc : ∀ v, Kc v 0 = covariantCurl S A (fun x' => Qc x' v) x ∧
+      Kc v 1 = -covCodiff S.bracket A (fun x' => Qc x' v) x)
+    (hKg : ∀ k v i, Kg k v i = covD S.bracket A k (fun x' => Qc x' v i) x) (v : OneFormVal 𝔤) :
+    Kc v 0 = Kg 0 v 1 - Kg 1 v 0 ∧ Kc v 1 = Kg 0 v 0 + Kg 1 v 1 := by
+  obtain ⟨h0, h1⟩ := hKc v
+  refine ⟨h0.trans ?_, h1.trans ?_⟩
+  · simp only [covariantCurl, hKg]
+  · simp only [covCodiff, Fin.sum_univ_two, neg_neg, hKg]
+
+variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
+  [IsProbabilityMeasure P]
+
+/-- Internal (U-D2; L13983–14029 with the jump, L14008: `U_curl = Λ(U⁰, U¹)` for the window
+fields, every family of versions, W5). Let `U` be any version of the curl/div jump field (kernel
+`K_x` of `exists_stronglyMeasurable_curlDiv_jumpField`) and `Uᵏ` any versions of the gradient
+jump fields with the frozen-`covD` kernels `Kgᵏ_x` (the `hK` form of `cross_term_expansion`,
+`B = Bp`). At every `x`, a.s., and on one full-measure `ω`-event for a.e. `x`:
+`U(x)₀ = U⁰(x)₁ − U¹(x)₀` and `U(x)₁ = U⁰(x)₀ + U¹(x)₁`. Route: U-D0 (`Λ`), U-D1 at each
+`(x, s, y)` with `s ∈ (a, σ)` gives `K_x = Σₖ Λₖ ∘ Kgᵏ_x` there (`ContinuousLinearMap.ext`,
+`PiLp.ext`, `Fin.forall_fin_two`); smoothness of `Kgᵏ_x` on `(a, σ) × 𝕋²` by
+`eq_curvatureTerminalGradientKernel_of_covD_jump` (J4c) and
+`contDiffOn_terminalGradient_jumpKernel_source` (`ContDiffOn.congr`); then U-C1 at each `x` and
+U-C2, read in components by U-D0. No `Bm` hypothesis and no kernel bound are used. -/
+theorem IsCylindricalWiener.curlDiv_jumpField_eq_terminalGradient
+    (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
+    {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
+    (hqp : IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp)
+    {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKp : ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+      Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)))
+    {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hQ : ∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+      Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z))
+    {t : ℝ} (hσt : σ < t) (ht : t ≤ a + 2)
+    {K : Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ x, ∀ s ∈ Ioo a σ, ∀ y v,
+      K x s y v 0 = covariantCurl S (Bp t) (fun x' => Q s y t x' v) x ∧
+      K x s y v 1 = -covCodiff S.bracket (Bp t) (fun x' => Q s y t x' v) x)
+    {Kg : Fin 2 → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKg : ∀ k x, ∀ s ∈ Ioo a σ, ∀ y v i,
+      Kg k x s y v i = covD S.bracket (Bp t) k (fun x' => Q s y t x' v i) x)
+    {U : Torus2 × Ω → OneFormVal 𝔤} {Ug : Fin 2 → Torus2 × Ω → OneFormVal 𝔤}
+    (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hUg : ∀ k, AEStronglyMeasurable (Ug k) ((volume : Measure Torus2).prod P))
+    (hlim : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K x) w.1 w.2 - U (x, ω)) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0))
+    (hglim : ∀ k x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (Kg k x) w.1 w.2 - Ug k (x, ω)) 2 P)
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0)) :
+    (∀ x, ∀ᵐ ω ∂P, U (x, ω) 0 = Ug 0 (x, ω) 1 - Ug 1 (x, ω) 0 ∧
+        U (x, ω) 1 = Ug 0 (x, ω) 0 + Ug 1 (x, ω) 1) ∧
+      ∀ᵐ ω ∂P, ∀ᵐ x ∂(volume : Measure Torus2),
+        U (x, ω) 0 = Ug 0 (x, ω) 1 - Ug 1 (x, ω) 0 ∧
+          U (x, ω) 1 = Ug 0 (x, ω) 0 + Ug 1 (x, ω) 1 := by
+  have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
+  obtain ⟨L₀, L₁, hL, _⟩ := exists_curlDiv_gradient_combinations (𝔤 := 𝔤)
+  let Λ : Fin 2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 := ![L₀, L₁]
+  have hKernel (x : Torus2) (s : ℝ) (hs : s ∈ Ioo a σ) (y : Torus2) :
+      K x s y = ∑ k, (Λ k).comp (Kg k x s y) := by
+    apply ContinuousLinearMap.ext
+    intro v
+    rw [Fin.sum_univ_two, add_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.comp_apply]
+    apply PiLp.ext
+    have h := curlDiv_column_eq_covD_gradient S (Bp t) (Q s y t) x
+      (hK x s hs y) (fun k => hKg k x s hs y) v
+    have hParts := hL (Kg 0 x s y v) (Kg 1 x s y v)
+    exact Fin.forall_fin_two.mpr ⟨h.1.trans hParts.1.symm, h.2.trans hParts.2.symm⟩
+  have hSmooth (k : Fin 2) (x : Torus2) :
+      ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => Kg k x z.1 (torusProj z.2))
+        (Ioo a σ ×ˢ univ) := by
+    refine (contDiffOn_terminalGradient_jumpKernel_source S hBp hqm hqp hKp hQ k ht' x).congr ?_
+    intro z hz
+    exact eq_curvatureTerminalGradientKernel_of_covD_jump S hBp hqm hqp hKp hQ k ht'
+      (hKg k) x z.1 hz.1 (torusProj z.2)
+  have hComponents (z : Torus2 × Ω) (hz : U z = ∑ k, Λ k (Ug k z)) :
+      U z 0 = Ug 0 z 1 - Ug 1 z 0 ∧ U z 1 = Ug 0 z 0 + Ug 1 z 1 := by
+    rw [hz, Fin.sum_univ_two]
+    exact hL _ _
+  refine ⟨fun x => ?_, ?_⟩
+  · exact (hW.ae_eq_sum_clm_of_tendsto_eLpNorm_window ha haσ Λ (fun k => hSmooth k x)
+      (hKernel x) (fun k => hglim k x) (hlim x)).mono fun ω hω => hComponents (x, ω) hω
+  · exact (hW.ae_eq_sum_clm_windowField ha haσ Λ hSmooth hKernel hUg hU hglim hlim).2.mono
+      fun ω hω => hω.mono fun x hx => hComponents (x, ω) hx
+
+/-- Internal (U-D3; L14008–14021, the forecast cross term on a common event, jump case, W5).
+In the setting of U-D2, with the pre-jump flow on `Ioc a σ` and the integrability of its
+curvature sup (as the curl/div lemmas of `JumpCurlDiv`), and any `G ∈ L²(𝕋²; 𝔤)` (in the
+source `G = F^{12}_{B(t)}`): almost surely the three pairings are integrable in `x` and
+`∫_x ⟨G, U(x)₀⟩ = ∫_x ⟨G, U⁰(x)₁⟩ − ∫_x ⟨G, U¹(x)₀⟩`. The consumer then bounds the left side by
+`Section10Draft.cross_term_expansion` at `(k, j) = (0, 1)` and `(1, 0)` and the triangle
+inequality in `L^p(Ω)`. Route: U-D2 (common event); `MemLp` of the three fields on `vol ⊗ P`:
+`IsCylindricalWiener.memLp_windowField` with the inputs of
+`IsCylindricalWiener.integral_integral_sq_norm_curlDiv_jumpField_eq` for `U`, and
+`IsCylindricalWiener.memLp_terminalGradient_jumpField` after W1b
+(`tendsto_eLpNorm_noisePathIntegral_window_congr` with J4c) for `Uᵏ`; a.e. `ω`-sections in
+`L²(vol)` (`integrable_prod_iff'` on `‖·‖²`); Cauchy–Schwarz (`norm_inner_le_norm`,
+`PiLp.norm_apply_le`, `MemLp.integrable_mul` on norms); then `integral_congr_ae` and
+`integral_sub`. -/
+theorem IsCylindricalWiener.ae_integral_inner_curl_jumpField_eq_sub
+    (S : YMHSetting n 𝔤 V) {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    (hW : IsCylindricalWiener 𝓕 P W) {a σ : ℝ} (ha : 0 ≤ a) (haσ : a < σ)
+    {Bm Bp : ℝ → Torus2 → OneFormVal 𝔤} (hBm : IsYMFlowOn S (Ioc a σ) Bm)
+    (hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (Bm r) z 0 1‖) volume a σ)
+    (hBp : IsYMFlowOn S (Icc σ (a + 2)) Bp)
+    {qm qp : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hqm : IsCovHeatKernelCurv S S.bracket (σ - a) (fun τ => Bm (a + τ)) qm)
+    (hqp : IsCovHeatKernelCurv S S.bracket (a + 2 - σ) (fun τ => Bp (σ + τ)) qp)
+    {Kp : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKp : ∀ t ∈ Ioc σ (a + 2), ∀ x z,
+      Tendsto (fun r => qp r z (t - σ) x) (𝓝[>] 0) (𝓝 (Kp t x z)))
+    {Q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hQ : ∀ s ∈ Ioo a σ, ∀ y, ∀ t ∈ Ioc σ (a + 2), ∀ x,
+      Q s y t x = ∫ z, (Kp t x z).comp (qm (s - a) y (σ - a) z))
+    {t : ℝ} (hσt : σ < t) (ht : t ≤ a + 2)
+    {K : Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hK : ∀ x, ∀ s ∈ Ioo a σ, ∀ y v,
+      K x s y v 0 = covariantCurl S (Bp t) (fun x' => Q s y t x' v) x ∧
+      K x s y v 1 = -covCodiff S.bracket (Bp t) (fun x' => Q s y t x' v) x)
+    {Kg : Fin 2 → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hKg : ∀ k x, ∀ s ∈ Ioo a σ, ∀ y v i,
+      Kg k x s y v i = covD S.bracket (Bp t) k (fun x' => Q s y t x' v i) x)
+    {U : Torus2 × Ω → OneFormVal 𝔤} {Ug : Fin 2 → Torus2 × Ω → OneFormVal 𝔤}
+    (hU : AEStronglyMeasurable U ((volume : Measure Torus2).prod P))
+    (hUg : ∀ k, AEStronglyMeasurable (Ug k) ((volume : Measure Torus2).prod P))
+    (hlim : ∀ x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (K x) w.1 w.2 - U (x, ω)) 2 P) ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0))
+    (hglim : ∀ k x, Tendsto (fun w : ℝ × ℝ => eLpNorm (fun ω =>
+        noisePathIntegral (W ω) (Kg k x) w.1 w.2 - Ug k (x, ω)) 2 P)
+      ((𝓝[>] a) ×ˢ (𝓝[<] σ)) (𝓝 0))
+    {G : Torus2 → 𝔤} (hG : MemLp G 2 (volume : Measure Torus2)) :
+    ∀ᵐ ω ∂P, Integrable (fun x => inner ℝ (G x) (U (x, ω) 0)) ∧
+      Integrable (fun x => inner ℝ (G x) (Ug 0 (x, ω) 1)) ∧
+      Integrable (fun x => inner ℝ (G x) (Ug 1 (x, ω) 0)) ∧
+      (∫ x, inner ℝ (G x) (U (x, ω) 0)) =
+        (∫ x, inner ℝ (G x) (Ug 0 (x, ω) 1)) - ∫ x, inner ℝ (G x) (Ug 1 (x, ω) 0) := by
+  have ht' : t ∈ Ioc σ (a + 2) := ⟨hσt, ht⟩
+  obtain ⟨C, _, hbound⟩ :=
+    exists_norm_curlDivKernel_jump_le_uniform S hBm hInt hBp hqm hqp hKp hQ ht'
+  have hSmooth (x : Torus2) :=
+    contDiffOn_curlDivKernel_jump_source S hBp hqm hqp hKp hQ ht' x (hK x)
+  have hcont := continuous_curlDivKernel_jump_target S hBp hqm hqp hKp hQ ht' hK
+  have hMem := hW.memLp_windowField ha haσ hSmooth (fun x => hbound x (hK x)) hcont hU hlim
+  have hMemGrad (k : Fin 2) : MemLp (Ug k) 2 ((volume : Measure Torus2).prod P) := by
+    have hGradEq := eq_curvatureTerminalGradientKernel_of_covD_jump S hBp hqm hqp hKp hQ
+      k ht' (hKg k)
+    exact hW.memLp_terminalGradient_jumpField S ha haσ hBm hInt hBp hqm hqp hKp hQ
+      hσt ht k (hUg k) fun x =>
+        tendsto_eLpNorm_noisePathIntegral_window_congr haσ (hGradEq x) (hglim k x)
+  have hPair {F : Torus2 × Ω → OneFormVal 𝔤}
+      (hF : MemLp F 2 ((volume : Measure Torus2).prod P)) (i : Fin 2) :
+      ∀ᵐ ω ∂P, Integrable (fun x => inner ℝ (G x) (F (x, ω) i)) :=
+    ae_integrable_inner_section_of_memLp_prod
+      ((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i).comp_memLp' hF) hG
+  have hEq :=
+    (hW.curlDiv_jumpField_eq_terminalGradient S ha haσ hBp hqm hqp hKp hQ hσt ht
+      hK hKg hU hUg hlim hglim).2
+  filter_upwards [hPair hMem 0, hPair (hMemGrad 0) 1, hPair (hMemGrad 1) 0, hEq]
+    with ω hCurl hGrad₀ hGrad₁ hω
+  refine ⟨hCurl, hGrad₀, hGrad₁, ?_⟩
+  refine (integral_congr_ae ?_).trans (integral_sub hGrad₀ hGrad₁)
+  filter_upwards [hω] with x hx
+  rw [hx.1, inner_sub_right]
+
+end JumpCurlDivTerminalGradients
+
 end YangMillsGlobal
