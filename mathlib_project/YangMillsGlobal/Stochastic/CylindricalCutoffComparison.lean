@@ -3,10 +3,17 @@ module
 public import YangMillsGlobal.Frozen.Local.YKernel
 public import YangMillsGlobal.Stochastic.CylindricalTimeIntegralVersion
 
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Normed.Operator.Prod
+import Mathlib.Topology.LocalAtTarget
+import Mathlib.Topology.Maps.OpenQuotient
 import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Stochastic.CylindricalKernelLowerCutoffVersion
+import YangMillsGlobal.Stochastic.CylindricalSlabClosure
+import YangMillsGlobal.YMFlow.TorusCalculus
 
 /-!
 # Same-noise comparison of localized temporal cutoffs
@@ -445,24 +452,14 @@ theorem IsCylindricalWiener.integral_mul_inner_sub_kernelVectorIntegral
     _ = _ := hW.integral_mul_inner_kernelVectorIntegral D D 0 t
       (fun j => F j - G j) (fun j => F j - G j) u v hD hD
 
-private theorem norm_sq_closedCutoffRow_le
-    {K : ℝ → Torus2 → Y →L[ℝ] Y} {j : Fin (Module.finrank ℝ Y)} {t U : ℝ}
-    (hU : 0 ≤ U) {F : cylindricalIntervalClosure Y}
-    (hF : (F : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
-      cylindricalKernelRowOn K j 0 t)
-    (hvar : (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2, ‖K s y‖ₑ ^ 2) ≤
-      ENNReal.ofReal U) :
-    ‖F‖ ^ 2 ≤ U := by
+private theorem lintegral_enorm_sq_cylindricalKernelRowOn_le
+    {K : ℝ → Torus2 → Y →L[ℝ] Y} {j : Fin (Module.finrank ℝ Y)} {t : ℝ}
+    (hR : AEStronglyMeasurable (cylindricalKernelRowOn K j 0 t)
+      (volume : Measure (ℝ × Torus2))) :
+    (∫⁻ z : ℝ × Torus2, ‖cylindricalKernelRowOn K j 0 t z‖ₑ ^ 2) ≤
+      ∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2, ‖K s y‖ₑ ^ 2 := by
   let μ : Measure (ℝ × Torus2) := volume
-  let f : Lp Y 2 μ := F
   let R := cylindricalKernelRowOn K j 0 t
-  have hR : AEStronglyMeasurable R μ := (Lp.aestronglyMeasurable f).congr hF
-  have hF₂ : ‖f‖ₑ ^ (2 : ℕ) = ∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ) ∂μ := by
-    rw [Lp.enorm_def, eLpNorm_congr_ae hF,
-      eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by simp) hR,
-      ENNReal.toReal_ofNat, ← ENNReal.rpow_mul_natCast,
-      show (1 / 2 : ℝ) * (2 : ℕ) = 1 by norm_num, ENNReal.rpow_one]
-    exact lintegral_congr fun z => by exact_mod_cast ENNReal.rpow_natCast ‖R z‖ₑ 2
   have hm : μ = (volume : Measure ℝ).prod (volume : Measure Torus2) :=
     Measure.volume_eq_prod _ _
   have hProd : AEMeasurable (fun z => ‖R z‖ₑ ^ (2 : ℕ))
@@ -491,14 +488,106 @@ private theorem norm_sq_closedCutoffRow_le
       have hzero (y : Torus2) : R (s, y) = 0 :=
         indicator_of_notMem (show (s, y) ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) t from hs) _
       simp only [hzero, enorm_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), lintegral_zero, le_refl]
-  have hbound : ‖f‖ₑ ^ (2 : ℕ) ≤ ENNReal.ofReal U := by
-    rw [hF₂, hm, lintegral_prod _ hProd]
-    refine (lintegral_mono hpt).trans ?_
-    rw [lintegral_indicator measurableSet_Ioc]
-    exact hvar
+  change (∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ) ∂μ) ≤ _
+  rw [hm, lintegral_prod _ hProd, ← lintegral_indicator measurableSet_Ioc]
+  exact lintegral_mono hpt
+
+private theorem norm_sq_closedCutoffRow_le
+    {K : ℝ → Torus2 → Y →L[ℝ] Y} {j : Fin (Module.finrank ℝ Y)} {t U : ℝ}
+    (hU : 0 ≤ U) {F : cylindricalIntervalClosure Y}
+    (hF : (F : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn K j 0 t)
+    (hvar : (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2, ‖K s y‖ₑ ^ 2) ≤
+      ENNReal.ofReal U) :
+    ‖F‖ ^ 2 ≤ U := by
+  let f : Lp Y 2 (volume : Measure (ℝ × Torus2)) := F
+  let R := cylindricalKernelRowOn K j 0 t
+  have hR : AEStronglyMeasurable R volume := (Lp.aestronglyMeasurable f).congr hF
+  have hF₂ : ‖f‖ₑ ^ (2 : ℕ) = ∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ) := by
+    rw [Lp.enorm_def, eLpNorm_congr_ae hF,
+      eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by simp) hR,
+      ENNReal.toReal_ofNat, ← ENNReal.rpow_mul_natCast,
+      show (1 / 2 : ℝ) * (2 : ℕ) = 1 by norm_num, ENNReal.rpow_one]
+    exact lintegral_congr fun z => by exact_mod_cast ENNReal.rpow_natCast ‖R z‖ₑ 2
   apply (ENNReal.ofReal_le_ofReal_iff hU).1
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  exact hbound
+  change ‖f‖ₑ ^ (2 : ℕ) ≤ _
+  rw [hF₂]
+  exact (lintegral_enorm_sq_cylindricalKernelRowOn_le hR).trans hvar
+
+private theorem exists_closedRow_of_lintegral_sq
+    {K : ℝ → Torus2 → Y →L[ℝ] Y} {j : Fin (Module.finrank ℝ Y)} {t : ℝ}
+    (hR : AEStronglyMeasurable (cylindricalKernelRowOn K j 0 t)
+      (volume : Measure (ℝ × Torus2)))
+    (hV : (∫⁻ s in Ioc (0 : ℝ) t, ∫⁻ y : Torus2, ‖K s y‖ₑ ^ 2) < ∞) :
+    ∃ F : cylindricalIntervalClosure Y,
+      (F : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn K j 0 t := by
+  let R := cylindricalKernelRowOn K j 0 t
+  have hInt := (lintegral_enorm_sq_cylindricalKernelRowOn_le hR).trans_lt hV
+  have hLp : MemLp R 2 (volume : Measure (ℝ × Torus2)) := by
+    change eLpNorm R 2 (volume : Measure (ℝ × Torus2)) < ∞
+    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by simp) hR, ENNReal.toReal_ofNat]
+    apply ENNReal.rpow_lt_top_of_nonneg (by norm_num)
+    have he : (∫⁻ z, ‖R z‖ₑ ^ (2 : ℝ)) = ∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ) :=
+      lintegral_congr fun z => by exact_mod_cast ENNReal.rpow_natCast ‖R z‖ₑ 2
+    rw [he]
+    exact hInt.ne
+  have hsupp (z : ℝ × Torus2) (hz : z.1 ∉ Ioc (0 : ℝ) t) : R z = 0 :=
+    indicator_of_notMem (show z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) t from hz) _
+  exact ⟨⟨hLp.toLp R, mem_cylindricalIntervalClosure_of_memLp_slab t hLp hsupp⟩, hLp.coeFn_toLp⟩
+
+private theorem aestronglyMeasurable_cylindricalKernelRowOn_lagLocalized
+    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {t : ℝ} {ξ : Fin 2 → ℝ}
+    (hLift : ContinuousOn (fun w : ℝ × (Fin 2 → ℝ) =>
+      K w.1 (torusProj w.2) t (torusProj ξ)) (Ioo (0 : ℝ) t ×ˢ univ))
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχm : Measurable χ)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (ε N : ℝ) (j : Fin (Module.finrank ℝ Y)) :
+    AEStronglyMeasurable
+      (cylindricalKernelRowOn (lagLocalizedCovariantHeatKernel K ρ χ ε N t (torusProj ξ)) j 0 t)
+      (volume : Measure (ℝ × Torus2)) := by
+  let J := lagLocalizedCovariantHeatKernel K ρ χ ε N t (torusProj ξ)
+  let V : Set (ℝ × Torus2) := Ioo (0 : ℝ) t ×ˢ univ
+  have hV : MeasurableSet V := measurableSet_Ioo.prod MeasurableSet.univ
+  have hBase : ContinuousOn (fun z : ℝ × Torus2 => K z.1 z.2 t (torusProj ξ)) V := by
+    let π : (ℝ × (Fin 2 → ℝ)) → ℝ × Torus2 := Prod.map id torusProj
+    have hπ : IsOpenQuotientMap π := IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap
+    apply continuousOn_iff_continuous_domRestrict.2
+    apply (hπ.restrictPreimage V).continuous_comp_iff.1
+    exact continuousOn_iff_continuous_domRestrict.1 hLift
+  have hρc : Continuous (rhoEps ρ ε) :=
+    hρ.1.continuous.comp (continuous_const.mul continuous_id)
+  have hc : Measurable fun s : ℝ => rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s)) :=
+    (hρc.measurable.comp (measurable_const.sub measurable_id)).mul
+      (hχm.comp (measurable_const.mul (measurable_const.sub measurable_id)))
+  let b := stdOrthonormalBasis ℝ Y j
+  let g : ℝ × Torus2 → Y := fun z => (J z.1 z.2).adjoint b
+  have hg : AEStronglyMeasurable g (volume.restrict V) := by
+    have hJ : AEStronglyMeasurable (fun z : ℝ × Torus2 => J z.1 z.2) (volume.restrict V) :=
+      (hc.comp measurable_fst).aestronglyMeasurable.smul (hBase.aestronglyMeasurable hV)
+    have hadj : Continuous fun A : Y →L[ℝ] Y => A.adjoint b :=
+      (ContinuousLinearMap.apply ℝ Y b).continuous.comp ContinuousLinearMap.adjoint.continuous
+    exact hadj.comp_aestronglyMeasurable hJ
+  have hR : cylindricalKernelRowOn J j 0 t = V.indicator g := by
+    funext z
+    change (Prod.fst ⁻¹' Ioc (0 : ℝ) t).indicator (cylindricalKernelRow J j) z = V.indicator g z
+    by_cases hz : z.1 ∈ Ioo (0 : ℝ) t
+    · rw [indicator_of_mem (show z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) t from ⟨hz.1, hz.2.le⟩),
+        indicator_of_mem (show z ∈ V from ⟨hz, mem_univ _⟩)]
+      exact cylindricalKernelRow_eq_adjoint J j z
+    · rw [indicator_of_notMem (show z ∉ V from fun h => hz h.1)]
+      by_cases hA : z.1 ∈ Ioc (0 : ℝ) t
+      · have hzt : z.1 = t := le_antisymm hA.2 (not_lt.1 fun h => hz ⟨hA.1, h⟩)
+        have hJ₀ : J z.1 z.2 = 0 :=
+          lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem K hSupp ρ ε N t (torusProj ξ)
+            z.1 z.2 (by rw [hzt, sub_self, mul_zero]; norm_num [mem_Icc])
+        rw [indicator_of_mem (show z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) t from hA),
+          cylindricalKernelRow_eq_adjoint, hJ₀]
+        simp
+      · exact indicator_of_notMem (show z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) t from hA) _
+  rw [hR]
+  exact (aestronglyMeasurable_indicator_iff hV).2 hg
 
 section Covariant
 
@@ -667,6 +756,121 @@ theorem exists_lintegral_sq_lagLocalizedYKernel_le_uniform :
   exact ENNReal.ofReal_le_ofReal
     (by nlinarith [mul_le_mul_of_nonneg_left hG₂ hC.le])
 
+private theorem contDiff_yEndSum :
+    ContDiff ℝ (⊤ : ℕ∞)
+      (fun ab : (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) × (V →L[ℝ] V) =>
+      yEndSum ab.1 ab.2) := by
+  let P := WithLp.prodContinuousLinearEquiv 2 ℝ (OneFormVal 𝔤) V
+  let D := ContinuousLinearMap.prodMapL ℝ (OneFormVal 𝔤) (OneFormVal 𝔤) V V
+  change ContDiff ℝ (⊤ : ℕ∞) (fun ab => P.symm.toContinuousLinearMap.comp
+    ((D ab).comp P.toContinuousLinearMap))
+  exact contDiff_const.clm_comp (D.contDiff.clm_comp contDiff_const)
+
+private theorem contDiffOn_lift_yKernel {S : YMHSetting n 𝔤 V} {T : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}
+    (hp : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (fun w : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>
+      yKernel q p w.1 (torusProj w.2.1) w.2.2.1 (torusProj w.2.2.2))
+      {w | 0 < w.1 ∧ w.1 < w.2.2.1 ∧ w.2.2.1 ≤ T} := by
+  have hPair := (show IsFundamentalSolOn _ _ q from hq).1.prodMk
+    (show IsFundamentalSolOn _ _ p from hp).1
+  simpa only [Function.comp_def, yKernel, Prod.fst, Prod.snd] using
+    (contDiff_yEndSum (𝔤 := 𝔤) (V := V)).comp_contDiffOn hPair
+
+private theorem continuousOn_lift_yKernel_source {S : YMHSetting n 𝔤 V} {T : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}
+    (hp : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p)
+    {t : ℝ} (ht : t ≤ T) (ξ : Fin 2 → ℝ) :
+    ContinuousOn (fun w : ℝ × (Fin 2 → ℝ) => yKernel q p w.1 (torusProj w.2) t (torusProj ξ))
+      (Ioo (0 : ℝ) t ×ˢ univ) := by
+  let A := Ioo (0 : ℝ) t ×ˢ (univ : Set (Fin 2 → ℝ))
+  let g (z : ℝ × (Fin 2 → ℝ)) := (z.1, z.2, t, ξ)
+  have hg : Continuous g :=
+    continuous_fst.prodMk (continuous_snd.prodMk continuous_const)
+  have hDom : MapsTo g A {w | 0 < w.1 ∧ w.1 < w.2.2.1 ∧ w.2.2.1 ≤ T} :=
+    fun _ hz => ⟨hz.1.1, hz.1.2, ht⟩
+  simpa only [Function.comp_def, g, Prod.fst, Prod.snd] using
+    (contDiffOn_lift_yKernel hq hp).continuousOn.comp hg.continuousOn hDom
+
+private theorem exists_norm_lagLocalizedYKernel_le
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}
+    (hp : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16) (ε N : ℝ) :
+    ∃ M : ℝ≥0, ∀ t ∈ Icc (0 : ℝ) T, ∀ s ∈ Ioc (0 : ℝ) t, ∀ x y,
+      ‖lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x s y‖ ≤ (M : ℝ) := by
+  obtain ⟨M₁, h₁⟩ := exists_norm_lagLocalizedCurvature_le hI hκ hT hq hρ hχ hSupp ε N
+  have hB : ∀ s ∈ Ioc (0 : ℝ) T, ContDiff ℝ 1 (B s ∘ torusProj) := fun s hs =>
+    contDiff_torusLift_slice (hI.1.2.1.1.of_le (by simp)) hs
+  obtain ⟨M₂, h₂⟩ := exists_norm_lagLocalizedCovariantHeatKernel_le _ S.inner_rhoStar_left
+    hT hp hB hρ hχ hSupp ε N
+  refine ⟨M₁ + M₂, fun t ht s hs x y => ?_⟩
+  let c := rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s))
+  have hSum : ‖yEndSum (q s y t x) (p s y t x)‖ ≤ ‖q s y t x‖ + ‖p s y t x‖ := by
+    have hNonneg : 0 ≤ ‖q s y t x‖ + ‖p s y t x‖ := add_nonneg (norm_nonneg _) (norm_nonneg _)
+    have hProd : 0 ≤ ‖q s y t x‖ * ‖p s y t x‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
+    apply (pow_le_pow_iff_left₀ (norm_nonneg _) hNonneg (by norm_num : (2 : ℕ) ≠ 0)).mp
+    exact (norm_yEndSum_sq_le _ _).trans (by nlinarith only [hProd])
+  calc
+    _ = ‖c‖ * ‖yEndSum (q s y t x) (p s y t x)‖ := norm_smul _ _
+    _ ≤ ‖c‖ * (‖q s y t x‖ + ‖p s y t x‖) := mul_le_mul_of_nonneg_left hSum (norm_nonneg _)
+    _ = ‖lagLocalizedCovariantHeatKernel q ρ χ ε N t x s y‖ +
+        ‖lagLocalizedCovariantHeatKernel p ρ χ ε N t x s y‖ := by
+      simp only [lagLocalizedCovariantHeatKernel, norm_smul, ← mul_add, c]
+    _ ≤ _ := add_le_add (h₁ t ht s hs x y) (h₂ t ht s hs x y)
+
+/-- The genuine noise-space heat band defines closed cylindrical adjoint rows.
+Their squared norms inherit the uniform curvature-weighted estimate. -/
+theorem exists_closedRows_lagLocalizedYKernel :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+        {B : ℝ → Torus2 → OneFormVal 𝔤}, IsInitialClassFlow S κ T A₀ B →
+        κ < 1 → T ≤ 1 →
+        ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+          IsCovHeatKernelCurv S S.bracket T B q →
+        ∀ {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V},
+          IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p →
+        let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+          (∫ r in 0..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖))
+        ∀ {ρ χ : ℝ → ℝ},
+          ρ ∈ mollifierClass → Measurable χ → (∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1) →
+          Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+          ∀ {ε N : ℝ}, 0 < ε → 0 < N → ∀ t ≤ T, ∀ x,
+          ∃ F : Fin (Module.finrank ℝ (NoiseSpace 𝔤 V)) →
+              cylindricalIntervalClosure (NoiseSpace 𝔤 V),
+            (∀ j, (F j : Lp (NoiseSpace 𝔤 V) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+              cylindricalKernelRowOn
+                (lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x) j 0 t) ∧
+            ∀ j, ‖F j‖ ^ 2 ≤ C * G ^ 2 := by
+  obtain ⟨C, hC, hVar⟩ :=
+    exists_lintegral_sq_lagLocalizedYKernel_le_uniform (n := n) (𝔤 := 𝔤) (V := V)
+  refine ⟨C, hC, ?_⟩
+  intro S κ T A₀ B hI hκ hT q hq p hp G ρ χ hρ hχm hχ hSupp ε N hε hN t ht x
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  have hv := hVar hI hκ hT hq hp hρ hχ hSupp hε hN t ht (torusProj ξ)
+  have hU : 0 ≤ C * G ^ 2 := mul_nonneg hC.le (sq_nonneg G)
+  let Y := NoiseSpace 𝔤 V
+  let J := lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t (torusProj ξ)
+  let μ : Measure (ℝ × Torus2) := volume
+  have hRows (j : Fin (Module.finrank ℝ Y)) :
+      ∃ F : cylindricalIntervalClosure Y, (F : Lp Y 2 μ) =ᵐ[μ] cylindricalKernelRowOn J j 0 t := by
+    have hMeas := aestronglyMeasurable_cylindricalKernelRowOn_lagLocalized
+      (continuousOn_lift_yKernel_source hq hp ht ξ) hρ hχm hSupp ε N j
+    exact exists_closedRow_of_lintegral_sq (K := J) hMeas (hv.trans_lt ENNReal.ofReal_lt_top)
+  choose F hF using hRows
+  exact ⟨F, hF, fun j => norm_sq_closedCutoffRow_le hU (hF j) hv⟩
+
 end NoiseSpaceBand
 
 private theorem inner_eq_zero_of_lag_supported_rows
@@ -718,6 +922,117 @@ private theorem IsCylindricalWiener.eLpNorm_sub_cylindricalVectorIntegral_le_of_
       _ = _ := by simp
   rw [mul_assoc]
   exact mul_le_mul_of_nonneg_left ht (by linarith)
+
+private theorem IsCylindricalWiener.eLpNorm_cylindricalVectorIntegral_le_of_cutoffRows
+    (hW : IsCylindricalWiener 𝓕 P W)
+    (F : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y)
+    {Q r : ℝ} (hr : 2 ≤ r) (hQ : ∀ j, ‖F j‖ ^ 2 ≤ Q) :
+    eLpNorm (hW.cylindricalVectorIntegral F) (ENNReal.ofReal r) P ≤
+      ENNReal.ofReal (Real.sqrt ((r + 2) * (Module.finrank ℝ Y : ℝ) * Q)) := by
+  have h := hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_cutoffRows F (fun _ => 0) hr
+    (Q := Q) (fun j => by simpa only [sub_zero] using hQ j)
+  have hEq : (fun ω => hW.cylindricalVectorIntegral F ω -
+      hW.cylindricalVectorIntegral (fun _ => 0) ω) =ᵐ[P] hW.cylindricalVectorIntegral F := by
+    filter_upwards [Lp.coeFn_zero (E := ℝ) (p := 2) (μ := P)] with ω hω
+    have hz : hW.cylindricalVectorIntegral (fun _ => 0) ω = 0 := by
+      simp only [IsCylindricalWiener.cylindricalVectorIntegral, map_zero, hω, Pi.zero_apply,
+        zero_smul, Finset.sum_const_zero]
+    rw [hz, sub_zero]
+  rwa [eLpNorm_congr_ae hEq] at h
+
+section NoiseSpaceMoments
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Pointwise finite probability moments for the actual covariant noise-space
+heat band, on a single cylindrical Wiener path. -/
+theorem IsCylindricalWiener.exists_eLpNorm_lagLocalizedYKernel_le :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
+        {P : Measure Ω} [IsProbabilityMeasure P] {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
+        (hW : IsCylindricalWiener 𝓕 P W),
+      ∀ {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+        {B : ℝ → Torus2 → OneFormVal 𝔤}, IsInitialClassFlow S κ T A₀ B →
+        κ < 1 → T ≤ 1 →
+        ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+          IsCovHeatKernelCurv S S.bracket T B q →
+        ∀ {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V},
+          IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p →
+        let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+          (∫ r in 0..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖))
+        ∀ {ρ χ : ℝ → ℝ},
+          ρ ∈ mollifierClass → Measurable χ → (∀ τ ≥ 0, χ τ ∈ Icc (0 : ℝ) 1) →
+          Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+          ∀ {ε N : ℝ}, 0 < ε → 0 < N → ∀ t ≤ T, ∀ x,
+          ∃ F : Fin (Module.finrank ℝ (NoiseSpace 𝔤 V)) →
+              cylindricalIntervalClosure (NoiseSpace 𝔤 V),
+            (∀ j, (F j : Lp (NoiseSpace 𝔤 V) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+              cylindricalKernelRowOn
+                (lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x) j 0 t) ∧
+            ∀ r : ℝ, 2 ≤ r →
+              eLpNorm (hW.cylindricalVectorIntegral F) (ENNReal.ofReal r) P ≤
+                ENNReal.ofReal (Real.sqrt ((r + 2) *
+                  (Module.finrank ℝ (NoiseSpace 𝔤 V) : ℝ) * C) * G) := by
+  obtain ⟨C, hC, hRows⟩ := exists_closedRows_lagLocalizedYKernel (n := n) (𝔤 := 𝔤) (V := V)
+  refine ⟨C, hC, ?_⟩
+  intro Ω mΩ 𝓕 P hP W hW S κ T A₀ B hI hκ hT q hq p hp G ρ χ hρ hχm hχ hSupp ε N hε hN t ht x
+  obtain ⟨F, hF, hnorm⟩ := hRows hI hκ hT hq hp hρ hχm hχ hSupp hε hN t ht x
+  refine ⟨F, hF, fun r hr => ?_⟩
+  have hG₀ : 0 ≤ G := Real.exp_nonneg _
+  refine (hW.eLpNorm_cylindricalVectorIntegral_le_of_cutoffRows F hr hnorm).trans ?_
+  apply ENNReal.ofReal_le_ofReal
+  rw [show (r + 2) * (Module.finrank ℝ (NoiseSpace 𝔤 V) : ℝ) * (C * G ^ 2) =
+      ((r + 2) * (Module.finrank ℝ (NoiseSpace 𝔤 V) : ℝ) * C) * G ^ 2 by ring,
+    Real.sqrt_mul (by positivity), Real.sqrt_sq hG₀]
+
+/-- At a fixed positive terminal point, the pathwise lower-cutoff integrals
+converge almost surely to the cylindrical integral of the actual noise band. -/
+theorem IsCylindricalWiener.ae_tendsto_noisePathIntegral_lagLocalizedYKernel
+    [MeasurableSpace (NoiseSpace 𝔤 V)] [BorelSpace (NoiseSpace 𝔤 V)]
+    {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)} (hW : IsCylindricalWiener 𝓕 P W)
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}
+    (hp : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (ε : ℝ) {N t : ℝ} (hN : 0 < N) (ht₀ : 0 < t) (ht : t ≤ T) (x : Torus2)
+    (F : Fin (Module.finrank ℝ (NoiseSpace 𝔤 V)) → cylindricalIntervalClosure (NoiseSpace 𝔤 V))
+    (hF : ∀ j, (F j : Lp (NoiseSpace 𝔤 V) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x) j 0 t) :
+    ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
+      (lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x) r t)
+      (𝓝[>] (0 : ℝ)) (𝓝 (hW.cylindricalVectorIntegral F ω)) := by
+  let Y := NoiseSpace 𝔤 V
+  let J := lagLocalizedCovariantHeatKernel (yKernel q p) ρ χ ε N t x
+  let t' : ℝ≥0 := ⟨t, ht₀.le⟩
+  have ht' : 0 < t' := NNReal.coe_pos.1 ht₀
+  have hSmooth : KernelSmoothOnPositiveTails J t' :=
+    kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel_of_contDiffOn
+      (contDiffOn_lift_yKernel hq hp) hρ hχsmooth hSupp ε hN (t := t') ht x
+  obtain ⟨M, hM⟩ := exists_norm_lagLocalizedYKernel_le hI hκ hT hq hp hρ hχ hSupp ε N
+  have hEnv (s : ℝ) (hs : s ∈ Ioc (0 : ℝ) (t' : ℝ)) (y : Torus2) :
+      ‖J s y‖ ≤ (M : ℝ) * s ^ (-(0 : ℝ)) := by
+    simpa only [neg_zero, Real.rpow_zero, mul_one] using hM t ⟨ht₀.le, ht⟩ s hs x y
+  let hMem (j : Fin (Module.finrank ℝ Y)) :=
+    memLp_cylindricalKernelInitialRow_of_power ht' hSmooth j
+      (γ := 0) le_rfl (by norm_num) M hEnv
+  have hEq (j : Fin (Module.finrank ℝ Y)) :
+      F j = cylindricalKernelInitialInput ht' hSmooth (hMem j) :=
+    closedRow_eq_of_kernel_eq rfl (hF j) (hMem j).coeFn_toLp
+  obtain ⟨_, _, _, _, _, hlim⟩ := hW.exists_continuous_lowerCutoff_noisePathIntegral_of_power
+    ht' hSmooth (γ := 0) le_rfl (by norm_num) M hEnv
+  filter_upwards [hlim] with ω hω
+  rw [funext hEq]
+  exact hω.2
+
+end NoiseSpaceMoments
 
 private theorem norm_sq_integral_sub_cutoffRows_le
     {F G : ℝ → Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y}
