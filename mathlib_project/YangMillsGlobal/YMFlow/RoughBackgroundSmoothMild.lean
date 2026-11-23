@@ -39,31 +39,55 @@ private noncomputable local instance backgroundSmoothEndSpace :
 
 /-- The smooth Yang–Mills velocity also gives the time derivative within the
 closed slab at its endpoints. -/
-theorem hasDerivWithinAt_backgroundYM (S : YMHSetting n 𝔤 V)
-    {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
-    (hB : IsYMFlowOn S (Icc 0 T) B) {t : ℝ} (ht : t ∈ Icc 0 T) (x : Torus2) :
-    HasDerivWithinAt (fun s => B s x) (-covDivCurvature S (B t) x) (Icc 0 T) t := by
+theorem hasDerivWithinAt_YMFlow_Icc (S : YMHSetting n 𝔤 V)
+    {a b : ℝ} (hab : a < b) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc a b) B) {t : ℝ} (ht : t ∈ Icc a b) (x : Torus2) :
+    HasDerivWithinAt (fun s => B s x) (-covDivCurvature S (B t) x) (Icc a b) t := by
   obtain ⟨y, rfl⟩ := torusProj_surjective x
   have hTime : Continuous (fun s : ℝ => (s, y)) := continuous_id.prodMk continuous_const
-  have hMap : MapsTo (fun s : ℝ => (s, y)) (Icc 0 T) (Icc 0 T ×ˢ univ) :=
+  have hMap : MapsTo (fun s : ℝ => (s, y)) (Icc a b) (Icc a b ×ˢ univ) :=
     fun _ hs => ⟨hs, mem_univ _⟩
   have hD (i j : Fin 2) : ContinuousOn (fun s =>
-      covD S.bracket (B s) j (fun z => curvature S (B s) z j i) (torusProj y)) (Icc 0 T) := by
-    have hF := Proofs.contDiffOn_curvature_torusLift S hT (m := (⊤ : ℕ∞))
+      covD S.bracket (B s) j (fun z => curvature S (B s) z j i) (torusProj y)) (Icc a b) := by
+    have hF := Proofs.contDiffOn_curvature_torusLift S hab (m := (⊤ : ℕ∞))
       (by simpa using hB.1) j i
-    have hCov := Proofs.contDiffOn_covD_torusLift S.bracket hT (m := (⊤ : ℕ∞))
+    have hCov := Proofs.contDiffOn_covD_torusLift S.bracket hab (m := (⊤ : ℕ∞))
       (u := fun s z => curvature S (B s) z j i) hB.1 (by simpa using hF) j
     exact hCov.continuousOn.comp hTime.continuousOn hMap
-  have hVel : ContinuousOn (fun s => -covDivCurvature S (B s) (torusProj y)) (Icc 0 T) := by
+  have hVel : ContinuousOn (fun s => -covDivCurvature S (B s) (torusProj y)) (Icc a b) := by
     apply ContinuousOn.neg
     unfold covDivCurvature
     apply (PiLp.continuous_toLp 2 (fun _ : Fin 2 => 𝔤)).comp_continuousOn
     apply continuousOn_pi.mpr
     intro i
     exact (continuousOn_finsetSum _ (fun j _ => hD i j)).neg
-  refine hasDerivWithinAt_Icc_of_interior hT
+  refine hasDerivWithinAt_Icc_of_interior hab
     (hB.1.continuousOn.comp hTime.continuousOn hMap) hVel (fun s hs => ?_) ht
   exact hB.2 s (by rwa [interior_Icc]) (torusProj y)
+
+/-- The background velocity is valid within its full closed time slab. -/
+theorem hasDerivWithinAt_backgroundYM (S : YMHSetting n 𝔤 V)
+    {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B) {t : ℝ} (ht : t ∈ Icc 0 T) (x : Torus2) :
+    HasDerivWithinAt (fun s => B s x) (-covDivCurvature S (B t) x) (Icc 0 T) t :=
+  hasDerivWithinAt_YMFlow_Icc S hT hB ht x
+
+/-- A Yang–Mills solution on the positive slab has its classical time
+velocity within the slab, including at the terminal slice. -/
+theorem hasDerivWithinAt_YMFlow_Ioc (S : YMHSetting n 𝔤 V)
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Ioc 0 T) B) {t : ℝ} (ht : t ∈ Ioc 0 T) (x : Torus2) :
+    HasDerivWithinAt (fun s => B s x) (-covDivCurvature S (B t) x) (Ioc 0 T) t := by
+  have hat : t / 2 < t := half_lt_self ht.1
+  have sub : Icc (t / 2) T ⊆ Ioc 0 T :=
+    fun _ hs => ⟨(half_pos ht.1).trans_le hs.1, hs.2⟩
+  have hs : IsYMFlowOn S (Icc (t / 2) T) B :=
+    ⟨hB.1.mono (prod_mono_left sub), fun s hs => hB.2 s (interior_mono sub hs)⟩
+  apply (hasDerivWithinAt_YMFlow_Icc S (hat.trans_le ht.2) hs ⟨hat.le, ht.2⟩ x)
+    |>.mono_of_mem_nhdsWithin
+  filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hat), self_mem_nhdsWithin]
+    with s ha hs
+  exact ⟨ha.le, hs.2⟩
 
 /-- The actual flat mild path is jointly smooth on the positive slab and has
 classical velocity given by its Laplacian and flat forcing. -/
