@@ -153,6 +153,50 @@ theorem integral_adjoint_rayCoefficientVariation_eq_endpoint_add
   rw [hz, sub_zero, hone] at hInt
   exact sub_eq_iff_eq_add.mp hInt
 
+/-- Along a skew transport frame, the endpoint change of a conjugated
+coefficient is the integral of the conjugated coefficient derivative and
+commutator (L5742). -/
+theorem adjoint_comp_rayConjugate_sub_eq_integral
+    (ρ : 𝔤 →L[ℝ] E →L[ℝ] E) (bracket : 𝔤 →L[ℝ] 𝔤 →L[ℝ] 𝔤)
+    {C K K' : ℝ → 𝔤} {P : ℝ → E →L[ℝ] E}
+    (hBracket : ∀ x y, ρ (bracket x y) = (ρ x).comp (ρ y) - (ρ y).comp (ρ x))
+    (hSkew : ∀ r ∈ Ioo (0 : ℝ) 1, (ρ (C r)).adjoint = -ρ (C r))
+    (hPt : ∀ r ∈ Ioo (0 : ℝ) 1, HasDerivAt P (-((ρ (C r)).comp (P r))) r)
+    (hKt : ∀ r ∈ Ioo (0 : ℝ) 1, HasDerivAt K (K' r) r)
+    (hP : ContinuousOn P (Icc 0 1)) (hC : ContinuousOn C (Icc 0 1))
+    (hK : ContinuousOn K (Icc 0 1)) (hK' : ContinuousOn K' (Icc 0 1))
+    (hP0 : P 0 = ContinuousLinearMap.id ℝ E) :
+    (P 1).adjoint.comp ((ρ (K 1)).comp (P 1)) - ρ (K 0) =
+      ∫ r in (0 : ℝ)..1, (P r).adjoint.comp ((ρ (K' r + bracket (C r) (K r))).comp (P r)) := by
+  let adj : (E →L[ℝ] E) →L[ℝ] E →L[ℝ] E :=
+    ContinuousLinearMap.adjoint.toLinearIsometry.toContinuousLinearMap
+  have hAdj : ContinuousOn (fun r => (P r).adjoint) (Icc 0 1) :=
+    adj.continuous.comp_continuousOn hP
+  have hG : ContinuousOn (fun r => (P r).adjoint.comp ((ρ (K r)).comp (P r))) (Icc 0 1) :=
+    hAdj.clm_comp ((ρ.continuous.comp_continuousOn hK).clm_comp hP)
+  have hI : ContinuousOn (fun r => (P r).adjoint.comp
+      ((ρ (K' r + bracket (C r) (K r))).comp (P r))) (Icc 0 1) :=
+    hAdj.clm_comp ((ρ.continuous.comp_continuousOn (hK'.add
+      ((bracket.continuous.comp_continuousOn hC).clm_apply hK))).clm_comp hP)
+  have hD (r : ℝ) (hr : r ∈ Ioo (0 : ℝ) 1) :
+      HasDerivAt (fun r => (P r).adjoint.comp ((ρ (K r)).comp (P r)))
+        ((P r).adjoint.comp ((ρ (K' r + bracket (C r) (K r))).comp (P r))) r := by
+    have h := hasDerivAt_adjoint_comp_mul_of_skew (A := fun s => ρ (C s))
+      (F := fun s => ρ (K s)) (F' := ρ (K' r)) (hSkew r hr) (hPt r hr)
+      (ρ.hasFDerivAt.comp_hasDerivAt r (hKt r hr))
+    refine h.congr_deriv ?_
+    simp only [map_add, hBracket, add_sub_assoc]
+  have hAdjId : (ContinuousLinearMap.id ℝ E).adjoint = ContinuousLinearMap.id ℝ E := by
+    ext u
+    apply ext_inner_right ℝ
+    intro w
+    rw [ContinuousLinearMap.adjoint_inner_left]
+    rfl
+  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hG hD
+    (hI.intervalIntegrable_of_Icc zero_le_one)
+  rw [hFTC]
+  simp only [hP0, hAdjId, ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_id]
+
 end RayCoefficientIntegral
 
 variable {𝔤 E : Type*}
@@ -823,6 +867,116 @@ theorem covD_actualTransport_lagWalls
   rw [covD, hPart, hUpt]
   have := congrArg (fun X : E →L[ℝ] E => X e) hrec
   simpa [hN1] using this
+
+end YangMillsGlobal
+
+namespace YangMillsGlobal
+
+section RayConjugateEstimate
+
+variable {𝔤 E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+-- Use the operator norm on the endomorphism space.
+noncomputable local instance rayConjugateEndomorphismNorm : NormedAddCommGroup (E →L[ℝ] E) :=
+  ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
+
+noncomputable local instance rayConjugateEndomorphismNormedSpace : NormedSpace ℝ (E →L[ℝ] E) :=
+  ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
+
+/-- The L5742 endpoint change for actual ray transport is bounded in operator
+norm by a uniform bound on the coefficient derivative plus commutator. -/
+theorem norm_transportAlongRay_conj_sub_le_of_rayDeriv
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (bracket : 𝔤 →L[ℝ] 𝔤 →L[ℝ] 𝔤)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hBracket : ∀ X Y, act.toContinuousBilinearMap (bracket X Y) =
+      (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
+        (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ))
+    (y δ : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Icc 0 (T - s))
+    {K K' : ℝ → 𝔤} (hKt : ∀ r ∈ Ioo (0 : ℝ) 1, HasDerivAt K (K' r) r)
+    (hK : ContinuousOn K (Icc 0 1)) (hK' : ContinuousOn K' (Icc 0 1)) {M : ℝ}
+    (hM : ∀ r ∈ Icc (0 : ℝ) 1,
+      ‖K' r + bracket (connectionAlongRay B s y lag δ r) (K r)‖ ≤ M) :
+    let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+    let P := transportAlongRay act hSkew hB y lag δ
+    ‖(P 1).adjoint.comp ((act.toContinuousBilinearMap (K 1)).comp (P 1)) -
+        act.toContinuousBilinearMap (K 0)‖ ≤ ‖act.toContinuousBilinearMap‖ * M := by
+  intro _ P
+  let ρ := act.toContinuousBilinearMap
+  let C := connectionAlongRay B s y lag δ
+  have hspec := transportAlongRay_spec act hSkew hB y δ hlag
+  have hPw := hspec.2.1
+  have hP : ContinuousOn P (Icc 0 1) := fun r hr => (hPw r hr).continuousWithinAt
+  have hPt (r : ℝ) (hr : r ∈ Ioo (0 : ℝ) 1) : HasDerivAt P (-((ρ (C r)).comp (P r))) r := by
+    simpa only [ContinuousLinearMap.neg_comp] using
+      (hPw r (Ioo_subset_Icc_self hr)).hasDerivAt (Icc_mem_nhds hr.1 hr.2)
+  have hρ (r : ℝ) (_ : r ∈ Ioo (0 : ℝ) 1) : (ρ (C r)).adjoint = -ρ (C r) := by
+    apply ContinuousLinearMap.ext
+    intro u
+    apply ext_inner_right ℝ
+    intro w
+    rw [ContinuousLinearMap.adjoint_inner_left, neg_apply, inner_neg_left]
+    calc
+      inner ℝ u (ρ (C r) w) = inner ℝ (ρ (C r) w) u := real_inner_comm _ _
+      _ = -inner ℝ w (ρ (C r) u) := hSkew (C r) w u
+      _ = -inner ℝ (ρ (C r) u) w := congrArg Neg.neg (real_inner_comm _ _)
+  have hC : ContinuousOn C (Icc 0 1) := by
+    let ray (r : ℝ) : ℝ × (Fin 2 → ℝ) := (s + r * lag, y + r • δ)
+    have hRay : Continuous ray :=
+      (continuous_const.add (continuous_id.mul continuous_const)).prodMk
+        (continuous_const.add (continuous_id.smul continuous_const))
+    have hMaps : MapsTo ray (Icc 0 1) (Icc s T ×ˢ (univ : Set (Fin 2 → ℝ))) := by
+      intro r hr
+      have hle : r * lag ≤ lag := mul_le_of_le_one_left hlag.1 hr.2
+      refine ⟨⟨?_, ?_⟩, mem_univ _⟩
+      · exact le_add_of_nonneg_right (mul_nonneg hr.1 hlag.1)
+      · change s + r * lag ≤ T
+        linarith [hlag.2]
+    have hA : ContinuousOn (fun r => B (s + r * lag) (torusProj (y + r • δ))) (Icc 0 1) :=
+      hB.comp hRay.continuousOn hMaps
+    change ContinuousOn
+      (fun r => ∑ j : Fin 2, δ j • B (s + r * lag) (torusProj (y + r • δ)) j) (Icc 0 1)
+    simp only [Fin.sum_univ_two]
+    have hComponent (j : Fin 2) :
+        ContinuousOn (fun r => B (s + r * lag) (torusProj (y + r • δ)) j) (Icc 0 1) :=
+      (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).continuous.comp_continuousOn hA
+    exact ((hComponent 0).const_smul (δ 0)).add ((hComponent 1).const_smul (δ 1))
+  have hPn (r : ℝ) (hr : r ∈ Icc (0 : ℝ) 1) : ‖P r‖ ≤ 1 :=
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u =>
+      ((norm_transportAlongRay_apply act hSkew hB y δ hlag hr u).trans (one_mul _).symm).le
+  have hId := adjoint_comp_rayConjugate_sub_eq_integral ρ bracket hBracket hρ hPt hKt
+    hP hC hK hK' hspec.1
+  have hpt : ∀ r ∈ Set.uIoc (0 : ℝ) 1,
+      ‖(P r).adjoint.comp ((ρ (K' r + bracket (C r) (K r))).comp (P r))‖ ≤ ‖ρ‖ * M := by
+    intro r hr
+    rw [uIoc_of_le zero_le_one] at hr
+    have hr' : r ∈ Icc (0 : ℝ) 1 := Ioc_subset_Icc_self hr
+    have hAdj : ‖(P r).adjoint‖ ≤ 1 := by
+      rw [LinearIsometryEquiv.norm_map]
+      exact hPn r hr'
+    have hρr : ‖ρ (K' r + bracket (C r) (K r))‖ ≤ ‖ρ‖ * M :=
+      (ρ.le_opNorm _).trans (mul_le_mul_of_nonneg_left (hM r hr') (norm_nonneg ρ))
+    have hM0 : 0 ≤ ‖ρ‖ * M := (norm_nonneg _).trans hρr
+    calc ‖(P r).adjoint.comp ((ρ (K' r + bracket (C r) (K r))).comp (P r))‖
+        ≤ ‖(P r).adjoint‖ * (‖ρ (K' r + bracket (C r) (K r))‖ * ‖P r‖) :=
+          ((P r).adjoint.opNorm_comp_le _).trans
+            (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
+      _ ≤ 1 * ((‖ρ‖ * M) * 1) :=
+          mul_le_mul hAdj (mul_le_mul hρr (hPn r hr') (norm_nonneg _) hM0) (by positivity)
+            zero_le_one
+      _ = ‖ρ‖ * M := by ring
+  have hInt := intervalIntegral.norm_integral_le_of_norm_le_const hpt
+  rw [sub_zero, abs_one, mul_one] at hInt
+  calc _ = ‖∫ r in (0 : ℝ)..1,
+          (P r).adjoint.comp ((ρ (K' r + bracket (C r) (K r))).comp (P r))‖ :=
+        congrArg norm hId
+    _ ≤ ‖ρ‖ * M := hInt
+
+end RayConjugateEstimate
 
 end YangMillsGlobal
 
