@@ -4,9 +4,11 @@ public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
 public import YangMillsGlobal.Heat.SourceDerivativeLpBound
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Topology.Compactness.LocallyCompact
 import YangMillsGlobal.Heat.HigherCovariantCommutation
@@ -202,6 +204,31 @@ private theorem eLpNorm_four_intervalIntegral_le_of_continuous_slab
       rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
     _ ≤ _ := ENNReal.ofReal_le_ofReal hnorm
 
+private theorem tendsto_intervalIntegral_tail_zero
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    {t : ℝ} (ht : 0 < t) {f : ℝ → G} (hf : IntervalIntegrable f volume 0 t) :
+    Tendsto (fun a => ∫ s in a..t, f s) (𝓝[>] 0) (𝓝 (∫ s in (0 : ℝ)..t, f s)) := by
+  have hNear : uIcc (0 : ℝ) t ∈ 𝓝[>] (0 : ℝ) := by
+    rw [uIcc_of_le ht.le]
+    exact mem_of_superset (Ioo_mem_nhdsGT ht) Ioo_subset_Icc_self
+  have hprim := intervalIntegral.continuousOn_primitive_interval' hf left_mem_uIcc
+  have hZero : Tendsto (fun a => ∫ s in (0 : ℝ)..a, f s) (𝓝[>] 0) (𝓝 0) := by
+    simpa only [intervalIntegral.integral_same] using
+      (hprim 0 left_mem_uIcc).mono_left (nhdsWithin_le_of_mem hNear)
+  have hDiff : Tendsto (fun a => (∫ s in (0 : ℝ)..t, f s) - ∫ s in (0 : ℝ)..a, f s)
+      (𝓝[>] 0) (𝓝 (∫ s in (0 : ℝ)..t, f s)) := by
+    simpa only [sub_zero] using tendsto_const_nhds.sub hZero
+  apply hDiff.congr'
+  filter_upwards [Ioo_mem_nhdsGT ht] with a ha
+  have hfirst := hf.mono_set' (by
+    rw [uIoc_of_le ha.1.le, uIoc_of_le ht.le]
+    exact Ioc_subset_Ioc_right ha.2.le)
+  have hsecond := hf.mono_set' (by
+    rw [uIoc_of_le ha.2.le, uIoc_of_le ht.le]
+    exact Ioc_subset_Ioc_left ha.1.le)
+  rw [← intervalIntegral.integral_add_adjacent_intervals hfirst hsecond]
+  abel
+
 private theorem exists_lp_limit_intervalIntegral_of_slab_continuous
     {t : ℝ} (ht : 0 < t) (F : ℝ → Torus2 → E)
     (hF : ∀ a, 0 < a → a < t → Continuous (fun z : Ioo a t × Torus2 => F z.1 z.2))
@@ -254,28 +281,8 @@ private theorem exists_lp_limit_intervalIntegral_of_slab_continuous
   · refine intervalIntegral.norm_integral_le_of_norm_le ht.le ?_ hg
     filter_upwards [ae_mem_Ioo_of_mem_Ioc 0 t] with s hs hsi
     exact hfn s (hs hsi)
-  · have hNear : uIcc (0 : ℝ) t ∈ 𝓝[>] (0 : ℝ) := by
-      rw [uIcc_of_le ht.le]
-      exact mem_of_superset (Ioo_mem_nhdsGT ht) Ioo_subset_Icc_self
-    have hprim := intervalIntegral.continuousOn_primitive_interval' hfint left_mem_uIcc
-    have hZero : Tendsto (fun a => ∫ s in (0 : ℝ)..a, f s) (𝓝[>] 0) (𝓝 0) := by
-      simpa only [intervalIntegral.integral_same] using
-        (hprim 0 left_mem_uIcc).mono_left (nhdsWithin_le_of_mem hNear)
-    have hTail : Tendsto (fun a => ∫ s in a..t, f s) (𝓝[>] 0) (𝓝 Φ) := by
-      have hDiff : Tendsto (fun a => Φ - ∫ s in (0 : ℝ)..a, f s)
-          (𝓝[>] 0) (𝓝 Φ) := by
-        simpa only [sub_zero] using tendsto_const_nhds.sub hZero
-      apply hDiff.congr'
-      filter_upwards [Ioo_mem_nhdsGT ht] with a ha
-      have hfirst := hfint.mono_set' (by
-        rw [uIoc_of_le ha.1.le, uIoc_of_le ht.le]
-        exact Ioc_subset_Ioc_right ha.2.le)
-      have hsecond := hfint.mono_set' (by
-        rw [uIoc_of_le ha.2.le, uIoc_of_le ht.le]
-        exact Ioc_subset_Ioc_left ha.1.le)
-      dsimp only [Φ]
-      rw [← intervalIntegral.integral_add_adjacent_intervals hfirst hsecond]
-      abel
+  · have hTail : Tendsto (fun a => ∫ s in a..t, f s) (𝓝[>] 0) (𝓝 Φ) :=
+      tendsto_intervalIntegral_tail_zero ht hfint
     have hNorm : Tendsto (fun a => ‖(∫ s in a..t, f s) - Φ‖)
         (𝓝[>] 0) (𝓝 0) := by
       simpa only [sub_self, norm_zero] using
@@ -302,6 +309,63 @@ private theorem exists_lp_limit_intervalIntegral_of_slab_continuous
       rw [hs, Pi.sub_apply, hx]
     rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _)]
     exact eLpNorm_congr_ae hEq
+
+private theorem ae_intervalIntegrable_and_eq_intervalIntegral_of_lp_limit
+    {t : ℝ} (ht : 0 < t) (F : ℝ → Torus2 → E)
+    (hF : ∀ a, 0 < a → a < t → Continuous (fun z : Ioo a t × Torus2 => F z.1 z.2))
+    {g : ℝ → ℝ} (hg : IntervalIntegrable g volume 0 t)
+    (hFg : ∀ s ∈ Ioo 0 t, eLpNorm (F s) 4 volume ≤ ENNReal.ofReal (g s))
+    (Φ : Lp E 4 (volume : Measure Torus2))
+    (hLim : Tendsto (fun a => eLpNorm (fun x => (∫ s in a..t, F s x) - Φ x) 4 volume)
+      (𝓝[>] 0) (𝓝 0)) :
+    (∀ᵐ x ∂(volume : Measure Torus2), IntervalIntegrable (fun s => F s x) volume 0 t) ∧
+      ⇑Φ =ᵐ[volume] fun x => ∫ s in (0 : ℝ)..t, F s x := by
+  let slab (a : ℝ) := Ioo a t ×ˢ (univ : Set Torus2)
+  have hOpen (a : ℝ) : IsOpen (slab a) := isOpen_Ioo.prod isOpen_univ
+  let J (z : ℝ × Torus2) := F z.1 z.2
+  have hJoint : ContinuousOn J (slab 0) := by
+    rw [(hOpen 0).continuousOn_iff]
+    rintro ⟨s, x⟩ ⟨hs, -⟩
+    have hSmall : (s, x) ∈ slab (s / 2) := ⟨⟨half_lt_self hs.1, hs.2⟩, mem_univ _⟩
+    refine ContinuousOn.continuousAt ?_ ((hOpen (s / 2)).mem_nhds hSmall)
+    rw [continuousOn_iff_continuous_domRestrict]
+    exact (hF (s / 2) (half_pos hs.1) (hSmall.1.1.trans hs.2)).comp
+      (((continuous_fst.comp continuous_subtype_val).subtype_mk (fun z => z.2.1)).prodMk
+        (continuous_snd.comp continuous_subtype_val))
+  let μ := (volume : Measure ℝ).restrict (Ioo 0 t)
+  let ν := (volume : Measure Torus2)
+  have hMeas : AEStronglyMeasurable J (μ.prod ν) := by
+    rw [show μ.prod ν = ((volume : Measure ℝ).prod ν).restrict (slab 0) from by
+      simpa only [Measure.restrict_univ] using
+        (Measure.prod_restrict (μ := (volume : Measure ℝ)) (ν := ν) (Ioo 0 t) univ)]
+    exact hJoint.aestronglyMeasurable (measurableSet_Ioo.prod MeasurableSet.univ)
+  let mass := ν univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / (4 : ℝ≥0∞).toReal)
+  have hMass : mass < ⊤ := ENNReal.rpow_lt_top_of_nonneg (by norm_num) (measure_ne_top ν univ)
+  have hgI : Integrable g μ := (intervalIntegrable_iff_integrableOn_Ioo_of_le ht.le).1 hg
+  have hProd : Integrable J (μ.prod ν) := by
+    refine ⟨hMeas, ?_⟩
+    unfold HasFiniteIntegral
+    rw [lintegral_prod _ hMeas.enorm]
+    calc
+      _ ≤ ∫⁻ s, ENNReal.ofReal (g s) * mass ∂μ := by
+        refine setLIntegral_mono' measurableSet_Ioo fun s hs => ?_
+        calc
+          _ ≤ eLpNorm (F s) 1 ν := lintegral_enorm_le_eLpNorm_one
+          _ ≤ eLpNorm (F s) 4 ν * mass :=
+            eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos (by norm_num) (by norm_num)
+          _ ≤ _ := mul_le_mul_of_nonneg_right (hFg s hs) zero_le
+      _ = (∫⁻ s, ENNReal.ofReal (g s) ∂μ) * mass :=
+        lintegral_mul_const' mass _ hMass.ne
+      _ < ⊤ := ENNReal.mul_lt_top hgI.lintegral_lt_top hMass
+  have hSlice : ∀ᵐ x ∂ν, IntervalIntegrable (fun s => F s x) volume 0 t := by
+    filter_upwards [hProd.prod_left_ae] with x hx
+    exact (intervalIntegrable_iff_integrableOn_Ioo_of_le ht.le).2 hx
+  have hMeasure : TendstoInMeasure ν (fun a x => ∫ s in a..t, F s x) (𝓝[>] 0) ⇑Φ :=
+    tendstoInMeasure_of_tendsto_eLpNorm (p := 4) (by norm_num) hLim
+  obtain ⟨a, ha, hAe⟩ := hMeasure.exists_seq_tendsto_ae'
+  refine ⟨hSlice, ?_⟩
+  filter_upwards [hSlice, hAe] with x hx hxLim
+  exact tendsto_nhds_unique hxLim ((tendsto_intervalIntegral_tail_zero ht hx).comp ha)
 
 variable {n : ℕ} {V : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -411,9 +475,10 @@ theorem exists_eLpNorm_four_sourceDerivativeDuhamel_cutoff_le {α κ : ℝ} (hα
       dsimp only [factor]
       ring
 
-/-- The actual positive-cutoff source-derivative integrals converge in L⁴ as the
-cutoff tends down to zero, with the same weighted bound as on the positive slabs. -/
-theorem exists_lp_limit_sourceDerivativeDuhamel {α κ : ℝ} (hακ : α + κ < 1) :
+/-- The source-derivative Duhamel integral from time zero exists at almost every spatial point.
+It represents the strong L⁴ limit of the positive cutoffs and satisfies the weighted estimate
+of the scalar source term in L6651–6667. -/
+theorem exists_lp_limit_sourceDerivativeDuhamel_eq_integral {α κ : ℝ} (hακ : α + κ < 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E),
       (∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u)) →
       (∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) →
@@ -426,6 +491,10 @@ theorem exists_lp_limit_sourceDerivativeDuhamel {α κ : ℝ} (hακ : α + κ <
       (∀ s ∈ Ioo 0 t, eLpNorm (u s) 4 volume ≤ ENNReal.ofReal (L * s ^ (-((α + κ) / 2)))) →
       (∀ s ∈ Ioo 0 t, sourceCovariantGradientControlSq S act B s t ≤ M) →
       ∃ Φ : Lp E 4 (volume : Measure Torus2),
+        (∀ᵐ x ∂(volume : Measure Torus2),
+          IntervalIntegrable (fun s => ∫ y, p s y t x (covD act (B s) j (u s) y)) volume 0 t) ∧
+        (⇑Φ =ᵐ[volume] fun x => ∫ s in (0 : ℝ)..t,
+          ∫ y, p s y t x (covD act (B s) j (u s) y)) ∧
         ENNReal.ofReal (t ^ (α / 2)) * ENNReal.ofReal ‖Φ‖ ≤
           ENNReal.ofReal (C * L * Real.sqrt (1 + M) * t ^ ((1 - κ) / 2)) ∧
         Tendsto (fun a => eLpNorm (fun x =>
@@ -462,7 +531,9 @@ theorem exists_lp_limit_sourceDerivativeDuhamel {α κ : ℝ} (hακ : α + κ <
     (hWFull.const_mul factor)
     (fun s hs => mul_nonneg hfactor (div_nonneg (Real.rpow_nonneg hs.1.le _) (Real.sqrt_nonneg _)))
     hLp
-  refine ⟨Φ, ?_, hLim⟩
+  obtain ⟨hSlice, hAE⟩ := ae_intervalIntegrable_and_eq_intervalIntegral_of_lp_limit ht0 F
+    (fun a ha hat => (hSlab a ha hat).1) (hWFull.const_mul factor) hLp Φ hLim
+  refine ⟨Φ, hSlice, hAE, ?_, hLim⟩
   calc
     _ ≤ ENNReal.ofReal (t ^ (α / 2)) * ENNReal.ofReal (∫ s in 0..t, factor * w s) :=
       mul_le_mul_of_nonneg_left (ENNReal.ofReal_le_ofReal hPhi) zero_le
@@ -476,6 +547,34 @@ theorem exists_lp_limit_sourceDerivativeDuhamel {α κ : ℝ} (hακ : α + κ <
       congr 1
       dsimp only [factor]
       ring
+
+/-- The actual positive-cutoff source-derivative integrals converge in L⁴ as the
+cutoff tends down to zero, with the same weighted bound as on the positive slabs. -/
+theorem exists_lp_limit_sourceDerivativeDuhamel {α κ : ℝ} (hακ : α + κ < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E),
+      (∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u)) →
+      (∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) →
+      ∀ {t T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 T) B →
+      ∀ {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}, IsCovHeatKernel act T B p →
+      0 < t → t ≤ T → t ≤ 1 → ∀ (j : Fin 2) {u : ℝ → Torus2 → E} {L M : ℝ},
+      0 ≤ L →
+      ContDiffOn ℝ 1 (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
+        (Ioc 0 t ×ˢ univ) →
+      (∀ s ∈ Ioo 0 t, eLpNorm (u s) 4 volume ≤ ENNReal.ofReal (L * s ^ (-((α + κ) / 2)))) →
+      (∀ s ∈ Ioo 0 t, sourceCovariantGradientControlSq S act B s t ≤ M) →
+      ∃ Φ : Lp E 4 (volume : Measure Torus2),
+        ENNReal.ofReal (t ^ (α / 2)) * ENNReal.ofReal ‖Φ‖ ≤
+          ENNReal.ofReal (C * L * Real.sqrt (1 + M) * t ^ ((1 - κ) / 2)) ∧
+        Tendsto (fun a => eLpNorm (fun x =>
+            (∫ s in a..t, ∫ y, p s y t x (covD act (B s) j (u s) y)) - Φ x) 4 volume)
+          (𝓝[>] 0) (𝓝 0) := by
+  obtain ⟨C, hC, hIntegral⟩ := exists_lp_limit_sourceDerivativeDuhamel_eq_integral
+    (n := n) (𝔤 := 𝔤) (E := E) (V := V) hακ
+  refine ⟨C, hC, ?_⟩
+  intro S act hLie hskew t T B hB p hp ht0 ht ht1 j u L M hL hu huLp hLoss
+  obtain ⟨Φ, _, _, hBound, hLim⟩ :=
+    hIntegral S act hLie hskew hB hp ht0 ht ht1 j hL hu huLp hLoss
+  exact ⟨Φ, hBound, hLim⟩
 
 end YangMillsGlobal.Proofs
 
