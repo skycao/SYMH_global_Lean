@@ -732,6 +732,54 @@ private theorem ofReal_min_mul_enorm_le {E : Type*} [NormedAddCommGroup E]
   exact ENNReal.ofReal_le_ofReal
     ((mul_le_mul_of_nonneg_right (min_le_left _ _) (norm_nonneg _)).trans h)
 
+/-- The weighted first-order Hölder norm of a path with a value bound `A` and a weighted
+gradient bound `M` is finite and bounded by `max A (M + M)`. -/
+private theorem covHolderNormOf_covDOneForm_toReal_le
+    (S : YMHSetting n 𝔤 V) {κ T A M : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {v : ℝ → Torus2 → OneFormVal 𝔤} (hA₀ : 0 ≤ A) (hM₀ : 0 ≤ M)
+    (hval : ∀ t ∈ Ioc 0 T, ∀ x : Torus2, t ^ (κ / 2) * ‖v t x‖ ≤ A)
+    (hG : ∀ t ∈ Ioc 0 T, ∀ x : Torus2,
+      t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B t) (v t) x‖ ≤ M) :
+    covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v ≠ ⊤ ∧
+      (covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v).toReal ≤
+        max A (M + M) := by
+  have h1 : (⨆ s ∈ Ioc (0 : ℝ) T, ENNReal.ofReal (min (s ^ (-(-κ) / 2)) 1) *
+        ⨆ x : Torus2, ‖v s x‖ₑ) ≤ ENNReal.ofReal A := by
+    refine iSup₂_le fun s hs => ?_
+    rw [ENNReal.mul_iSup]
+    refine iSup_le fun x => ofReal_min_mul_enorm_le (Real.rpow_nonneg hs.1.le _) _ ?_
+    rw [neg_neg]
+    exact hval s hs x
+  have h2 : (⨆ s ∈ Ioc (0 : ℝ) T, ENNReal.ofReal (min (s ^ ((-(-κ) + 1) / 2)) 1) *
+        ∑ i : Fin 2, ⨆ x : Torus2,
+          ‖(fun r i => covDOneForm S.bracket (B r) i) s i (v s) x‖ₑ) ≤
+      ENNReal.ofReal M + ENNReal.ofReal M := by
+    refine iSup₂_le fun s hs => ?_
+    rw [Fin.sum_univ_two, mul_add]
+    refine add_le_add ?_ ?_ <;>
+    · rw [ENNReal.mul_iSup]
+      refine iSup_le fun x => ofReal_min_mul_enorm_le (Real.rpow_nonneg hs.1.le _) _ ?_
+      refine le_trans ?_ (hG s hs x)
+      rw [neg_neg, add_comm 1 κ]
+      exact mul_le_mul_of_nonneg_left
+        (norm_covDOneForm_le_norm_covariantGradientOneForm _ _ _ _ _)
+        (Real.rpow_nonneg hs.1.le _)
+  have hle : covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v ≤
+      max (ENNReal.ofReal A) (ENNReal.ofReal M + ENNReal.ofReal M) :=
+    max_le_max h1 h2
+  have hne : max (ENNReal.ofReal A) (ENNReal.ofReal M + ENNReal.ofReal M) ≠ ⊤ :=
+    (max_lt ENNReal.ofReal_lt_top
+      (ENNReal.add_lt_top.2 ⟨ENNReal.ofReal_lt_top, ENNReal.ofReal_lt_top⟩)).ne
+  refine ⟨ne_top_of_le_ne_top hne hle, ?_⟩
+  calc (covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v).toReal
+      ≤ (max (ENNReal.ofReal A) (ENNReal.ofReal M + ENNReal.ofReal M)).toReal :=
+        ENNReal.toReal_mono hne hle
+    _ = max A (M + M) := by
+        rw [ENNReal.toReal_max ENNReal.ofReal_ne_top
+            (ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, ENNReal.ofReal_ne_top⟩),
+          ENNReal.toReal_add ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top,
+          ENNReal.toReal_ofReal hA₀, ENNReal.toReal_ofReal hM₀]
+
 /-- Finiteness of the weighted first jet of the actual curvature heat propagation
 on a smooth closed slab. -/
 theorem covHolderNormOf_covDOneForm_ne_top_of_isCovHeatPropagationCurv
@@ -759,34 +807,15 @@ theorem covHolderNormOf_covDOneForm_ne_top_of_isCovHeatPropagationCurv
           have := curvatureHeatGradientFactor_halfWindow_le_terminal S hT hB le_rfl ht.1 ht.2
           have hc : 0 ≤ C * (2 : ℝ) ^ (κ / 2) := by positivity
           exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left this hc) hA₀
-  have h1 : (⨆ s ∈ Ioc (0 : ℝ) T, ENNReal.ofReal (min (s ^ (-(-κ) / 2)) 1) *
-        ⨆ x : Torus2, ‖v s x‖ₑ) ≤ ENNReal.ofReal A := by
-    refine iSup₂_le fun s hs => ?_
-    rw [ENNReal.mul_iSup]
-    refine iSup_le fun x => ofReal_min_mul_enorm_le (Real.rpow_nonneg hs.1.le _) _ ?_
-    rw [neg_neg]
-    exact hval s hs x
-  have h2 : (⨆ s ∈ Ioc (0 : ℝ) T, ENNReal.ofReal (min (s ^ ((-(-κ) + 1) / 2)) 1) *
-        ∑ i : Fin 2, ⨆ x : Torus2,
-          ‖(fun r i => covDOneForm S.bracket (B r) i) s i (v s) x‖ₑ) ≤
-      ENNReal.ofReal M + ENNReal.ofReal M := by
-    refine iSup₂_le fun s hs => ?_
-    rw [Fin.sum_univ_two, mul_add]
-    refine add_le_add ?_ ?_ <;>
-    · rw [ENNReal.mul_iSup]
-      refine iSup_le fun x => ofReal_min_mul_enorm_le (Real.rpow_nonneg hs.1.le _) _ ?_
-      refine le_trans ?_ (hG s hs x)
-      rw [neg_neg, add_comm 1 κ]
-      exact mul_le_mul_of_nonneg_left
-        (norm_covDOneForm_le_norm_covariantGradientOneForm _ _ _ _ _)
-        (Real.rpow_nonneg hs.1.le _)
-  have hle : covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v ≤
-      max (ENNReal.ofReal A) (ENNReal.ofReal M + ENNReal.ofReal M) :=
-    max_le_max h1 h2
-  exact ne_top_of_le_ne_top
-    (max_lt ENNReal.ofReal_lt_top
-      (ENNReal.add_lt_top.2 ⟨ENNReal.ofReal_lt_top, ENNReal.ofReal_lt_top⟩)).ne hle
-
+  have hF₀nn : 0 ≤ F₀ := by
+    have h : 0 ≤ weightedCurvatureGradient01L1 S S.bracket B 0 T := by
+      apply intervalIntegral.integral_nonneg hT.le
+      intro r _
+      exact mul_nonneg (Real.sqrt_nonneg _)
+        (mul_nonneg (by positivity) (Real.iSup_nonneg fun _ => norm_nonneg _))
+    exact mul_nonneg (Real.exp_nonneg _) (add_nonneg zero_le_one h)
+  have hM₀ : 0 ≤ M := mul_nonneg (mul_nonneg (by positivity) hF₀nn) hA₀
+  exact (covHolderNormOf_covDOneForm_toReal_le S hA₀ hM₀ hval hG).1
 
 /-- Weighted Hessian of the actual curvature heat propagation on a smooth closed slab,
 with the full-slab Hessian loss and the first-order covariant Hölder norm. -/
@@ -819,6 +848,74 @@ theorem exists_weighted_covariantHessian_le_fullSlab_of_isCovHeatPropagationCurv
   refine (hH S hκ hB' hq hv hfin ht (ht.2.trans hT₁) x).trans ?_
   have hc : 0 ≤ C * (2 : ℝ) ^ (κ / 2) := by positivity
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hF hc) ENNReal.toReal_nonneg
+
+/-- Joint weighted order-zero, one and two bounds for the actual restarted curvature
+propagation, with one amplitude `A` coming from `hv` and full-slab losses. -/
+theorem exists_weighted_jetBounds_fullSlab_of_isCovHeatPropagationCurv :
+    ∃ CG CH : ℝ, 0 < CG ∧ 0 < CH ∧ ∀ (S : YMHSetting n 𝔤 V) {κ T : ℝ}
+      {B : ℝ → Torus2 → OneFormVal 𝔤}, 0 ≤ κ → 0 < T → T ≤ 1 →
+      IsYMFlowOn S (Icc 0 T) B →
+      ∀ {u₀ : TestDual (OneFormVal 𝔤)} {v : ℝ → Torus2 → OneFormVal 𝔤},
+        IsCovHeatPropagationCurv S S.bracket κ T B u₀ v →
+      ∃ A : ℝ, 0 ≤ A ∧ ∀ t ∈ Ioc 0 T, ∀ x : Torus2,
+        t ^ (κ / 2) * ‖v t x‖ ≤ A ∧
+        t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B t) (v t) x‖ ≤
+          CG * (2 : ℝ) ^ (κ / 2) * curvatureHeatGradientFactor S S.bracket B 0 T * A ∧
+        t ^ (1 + κ / 2) * ‖covariantHessianOneForm S.bracket (B t) (v t) x‖ ≤
+          CH * (2 : ℝ) ^ (κ / 2) * curvatureHeatHessianFactor S S.bracket B 0 T *
+            (A * max 1 (2 * CG * (2 : ℝ) ^ (κ / 2) *
+              curvatureHeatGradientFactor S S.bracket B 0 T)) := by
+  obtain ⟨CG, hCG, hG⟩ :=
+    exists_weighted_covariantGradient_isCovHeatPropagationCurv_le (n := n) (𝔤 := 𝔤) (V := V)
+  obtain ⟨CH, hCH, hH⟩ :=
+    exists_weighted_covariantHessian_le_fullSlab_of_isCovHeatPropagationCurv
+      (n := n) (𝔤 := 𝔤) (V := V)
+  refine ⟨CG, CH, hCG, hCH, ?_⟩
+  intro S κ T B hκ hT hT₁ hB u₀ v hv
+  have hB' : IsYMFlowOn S (Ioc 0 T) B :=
+    ⟨hB.1.mono (Set.prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun s hs => hB.2 s (interior_mono Ioc_subset_Icc_self hs)⟩
+  obtain ⟨q, hq⟩ := (existsUnique_isCovHeatKernelCurv S hT hB').1
+  obtain ⟨A, hA₀, hval, hgrad⟩ := hG S hB' hq hv
+  set F₀ := curvatureHeatGradientFactor S S.bracket B 0 T with hF₀
+  have hGfull : ∀ t ∈ Ioc 0 T, ∀ x : Torus2,
+      t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm S.bracket (B t) (v t) x‖ ≤
+        CG * (2 : ℝ) ^ (κ / 2) * F₀ * A := fun t ht x =>
+    (hgrad t ht (ht.2.trans hT₁) x).trans <| by
+      have := curvatureHeatGradientFactor_halfWindow_le_terminal S hT hB le_rfl ht.1 ht.2
+      have hc : 0 ≤ CG * (2 : ℝ) ^ (κ / 2) := by positivity
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left this hc) hA₀
+  have hF₀nn : 0 ≤ F₀ := by
+    have h : 0 ≤ weightedCurvatureGradient01L1 S S.bracket B 0 T := by
+      apply intervalIntegral.integral_nonneg hT.le
+      intro r _
+      exact mul_nonneg (Real.sqrt_nonneg _)
+        (mul_nonneg (by positivity) (Real.iSup_nonneg fun _ => norm_nonneg _))
+    exact mul_nonneg (Real.exp_nonneg _) (add_nonneg zero_le_one h)
+  have hM₀ : 0 ≤ CG * (2 : ℝ) ^ (κ / 2) * F₀ * A :=
+    mul_nonneg (mul_nonneg (by positivity) hF₀nn) hA₀
+  obtain ⟨-, hK⟩ := covHolderNormOf_covDOneForm_toReal_le S hA₀ hM₀ hval hGfull
+  have hKA : (covHolderNormOf (fun r i => covDOneForm S.bracket (B r) i) (-κ) T v).toReal ≤
+      A * max 1 (2 * CG * (2 : ℝ) ^ (κ / 2) * F₀) := by
+    refine hK.trans (max_le ?_ ?_)
+    · exact le_mul_of_one_le_right hA₀ (le_max_left _ _)
+    · calc _ = A * (2 * CG * (2 : ℝ) ^ (κ / 2) * F₀) := by ring
+        _ ≤ _ := mul_le_mul_of_nonneg_left (le_max_right _ _) hA₀
+  refine ⟨A, hA₀, fun t ht x => ⟨hval t ht x, hGfull t ht x, ?_⟩⟩
+  refine (hH S hκ hT hT₁ hB hv t ht x).trans ?_
+  have hHnn : 0 ≤ curvatureHeatHessianFactor S S.bracket B 0 T := by
+    have hg : 0 ≤ weightedCurvatureGradient01L1 S S.bracket B 0 T ^ 2 := sq_nonneg _
+    have hh : 0 ≤ weightedCurvatureHessian01L1 S S.bracket B 0 T := by
+      apply intervalIntegral.integral_nonneg hT.le
+      intro r hr
+      exact mul_nonneg (sub_nonneg.2 hr.1)
+        (mul_nonneg (by positivity) (Real.iSup_nonneg fun _ => norm_nonneg _))
+    exact mul_nonneg (Real.exp_nonneg _)
+      (add_nonneg zero_le_one (add_nonneg hg hh))
+  have hc : 0 ≤ CH * (2 : ℝ) ^ (κ / 2) * curvatureHeatHessianFactor S S.bracket B 0 T :=
+    mul_nonneg (by positivity) hHnn
+  exact mul_le_mul_of_nonneg_left hKA hc
+
 end PropagationFirstJet
 
 end YangMillsGlobal
