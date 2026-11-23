@@ -209,6 +209,63 @@ private theorem noisePathIntegral_finsetSum_of_contDiffOn
   simp only [Finset.sum_sub_distrib]
   rfl
 
+private theorem noisePathIntegral_clm_comp (hW : IsCylindricalWiener 𝓕 P W) (ω : Ω)
+    (Λ : Y →L[ℝ] Y) (K : ℝ → Torus2 → Y →L[ℝ] Y)
+    {U : Set ℝ} (hU : IsOpen U) {r t : ℝ≥0} (hrt : r ≤ t) (hS : Icc (r : ℝ) (t : ℝ) ⊆ U)
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2))
+      (U ×ˢ (univ : Set (Fin 2 → ℝ)))) :
+    noisePathIntegral (W ω) (fun s y => Λ.comp (K s y)) r t =
+      Λ (noisePathIntegral (W ω) K r t) := by
+  have hr : (r : ℝ) ≤ t := NNReal.coe_le_coe.mpr hrt
+  have hInt : IntervalIntegrable
+      (fun s => pairKernel (W ω s) (torusTimeDeriv K s)) volume r t :=
+    (hW.continuousOn_pairKernel_timeDerivative ω K hU hS hK).intervalIntegrable_of_Icc hr
+  have hDer (s : ℝ) (hs : s ∈ Ioo (r : ℝ) t) :
+      (fun y => deriv (fun v => Λ.comp (K v y)) s) =
+        fun y => Λ.comp (torusTimeDeriv K s y) := by
+    funext y
+    obtain ⟨z, rfl⟩ := torusProj_surjective y
+    have hOpen : IsOpen (U ×ˢ (univ : Set (Fin 2 → ℝ))) := hU.prod isOpen_univ
+    have hsU : (s, z) ∈ U ×ˢ univ := ⟨hS ⟨hs.1.le, hs.2.le⟩, mem_univ _⟩
+    have hd := (hK.contDiffAt (hOpen.mem_nhds hsU)).differentiableAt (by simp)
+    have hline : DifferentiableAt ℝ (fun v : ℝ => (v, z)) s :=
+      (differentiableAt_id (𝕜 := ℝ)).prodMk (differentiableAt_const z)
+    have hK' : DifferentiableAt ℝ (fun v => K v (torusProj z)) s :=
+      DifferentiableAt.comp (g := fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2)) s hd hline
+    exact ((ContinuousLinearMap.compL ℝ Y Y Y Λ).hasFDerivAt.comp_hasDerivAt s
+      hK'.hasDerivAt).deriv
+  have hIntegral :
+      (∫ s in (r : ℝ)..(t : ℝ), pairKernel (W ω s)
+        (fun y => deriv (fun v => Λ.comp (K v y)) s)) =
+        Λ (∫ s in (r : ℝ)..(t : ℝ), pairKernel (W ω s) (torusTimeDeriv K s)) := by
+    rw [← ContinuousLinearMap.intervalIntegral_comp_comm Λ hInt]
+    apply intervalIntegral.integral_congr_Ioo_of_le hr
+    intro s hs
+    change pairKernel (W ω s) (fun y => deriv (fun v => Λ.comp (K v y)) s) =
+      Λ (pairKernel (W ω s) (torusTimeDeriv K s))
+    rw [hDer s hs]
+    exact pairKernel_clm_comp_of_contDiff _ _
+      (contDiff_kernelSlice (contDiffOn_kernelTimeDeriv hU hK) (hS ⟨hs.1.le, hs.2.le⟩)) Λ
+  unfold noisePathIntegral
+  rw [pairKernel_clm_comp_of_contDiff _ _ (contDiff_kernelSlice hK (hS ⟨hr, le_rfl⟩)),
+    pairKernel_clm_comp_of_contDiff _ _ (contDiff_kernelSlice hK (hS ⟨le_rfl, hr⟩)), hIntegral]
+  simp only [map_sub]
+  rfl
+
+/-- The frozen path integral commutes with finite sums of smooth kernels
+postcomposed by fixed continuous linear maps, for every path. -/
+theorem IsCylindricalWiener.noisePathIntegral_sum_clm_comp (hW : IsCylindricalWiener 𝓕 P W)
+    (ω : Ω) {ι : Type*} [Fintype ι] (Λ : ι → Y →L[ℝ] Y) (K : ι → ℝ → Torus2 → Y →L[ℝ] Y)
+    {U : Set ℝ} (hU : IsOpen U) {r t : ℝ≥0} (hrt : r ≤ t) (hS : Icc (r : ℝ) (t : ℝ) ⊆ U)
+    (hK : ∀ i, ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => K i p.1 (torusProj p.2))
+      (U ×ˢ (univ : Set (Fin 2 → ℝ)))) :
+    noisePathIntegral (W ω) (fun s y => ∑ i, (Λ i).comp (K i s y)) r t =
+      ∑ i, Λ i (noisePathIntegral (W ω) (K i) r t) := by
+  rw [noisePathIntegral_finsetSum_of_contDiffOn hW ω Finset.univ
+    (fun i s y => (Λ i).comp (K i s y)) hU hrt hS
+    (fun i _ => (contDiffOn_const (c := Λ i)).clm_comp (hK i))]
+  exact Finset.sum_congr rfl fun i _ => noisePathIntegral_clm_comp hW ω (Λ i) (K i) hU hrt hS (hK i)
+
 private theorem contDiffOn_lagLocalizedBand
     {D : ℝ → (Torus2 → Y) → Torus2 → Y} {T : ℝ}
     {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsFundamentalSolOn D T K)
