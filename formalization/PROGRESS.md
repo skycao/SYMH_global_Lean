@@ -224,7 +224,8 @@ value and gradient bounds and the a priori bound `‖G(s)‖ ≤ K s^{η/2}`
 finite-regularity Duhamel representation (`YMFlow/RoughBackgroundScalarDuhamel.lean`), the
 public smooth slab approximation (`Heat/SlabSmoothApproximation.lean`), and the cutoff-heat
 exports and integrable-majorant iterated integral of `LocalTheory/DuhamelCommutator.lean`.
-[Proof audits](audits/2026-11-24-proof-audits-section7-integral-commutator.md)
+[Proof audits](audits/2026-11-24-proof-audits-section7-integral-commutator.md) ·
+[Seal audit](audits/2026-11-24-seal-section7-integral-commutator.md)
 
 ### 2026-11-24 — Section 7.3 products and Section 7 Duhamel commutators frozen
 
