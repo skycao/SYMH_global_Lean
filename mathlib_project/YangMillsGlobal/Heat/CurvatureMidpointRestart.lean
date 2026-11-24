@@ -507,7 +507,7 @@ private theorem twoFormNorm_const_smul {E : Type*} [NormedAddCommGroup E] [Norme
   rw [twoFormNorm, twoFormNorm, h, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (abs_nonneg _)]
 
 /-- A scalar time weight factors out of the frozen spatial supremum. -/
-private theorem weightedTwoFormSup_rpow_smul_curvature (S : YMHSetting n 𝔤 V)
+theorem weightedTwoFormSup_rpow_smul_curvature (S : YMHSetting n 𝔤 V)
     (B : ℝ → Torus2 → OneFormVal 𝔤) (p : ℝ) (word : List (Fin 2)) (c : ℝ) {t : ℝ}
     (ht : 0 ≤ t) :
     weightedTwoFormSup S B (fun t x i j => t ^ p • curvature S (B t) x i j) word c 0 t =

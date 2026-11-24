@@ -34,7 +34,7 @@ import YangMillsGlobal.LocalTheory.WeightedSpaces
 # Provider for the frozen anchor `trichotomy_three_v1`
 
 Exports `YangMillsGlobal.Proofs.Section8.trichotomy_three`.
-This provider is quarantined while the anchor is `DRAFT_SORRY`.
+The sealed anchor uses this provider.
 -/
 
 public section
