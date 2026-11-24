@@ -3,7 +3,12 @@ module
 public import YangMillsGlobal.Heat.StationaryMehlerActualAnnulus
 public import YangMillsGlobal.Heat.StationaryMehlerClosedSource
 public import YangMillsGlobal.YMFlow.Bracket
+public import YangMillsGlobal.Heat.StationaryComparison
+public import YangMillsGlobal.Heat.StationaryMehlerPhasedEquation
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -190,6 +195,152 @@ theorem eventually_exists_timeZeroTrace_conjugated_column_bounds
             ENNReal.ofReal ‖v‖) :=
           add_le_add (mul_le_mul' h1 le_rfl) (mul_le_mul' le_rfl (mul_le_mul' h0 le_rfl))
       _ = _ := by ring
+
+/-! ## Annular absorption and the cutoff commutator `R₄` (L5955, L5963–5967) -/
+
+section CutoffCommutator
+
+/-- The sup norm of a plane displacement is at most its Euclidean length. -/
+theorem norm_sq_le_planeSq (δ : Fin 2 → ℝ) : ‖δ‖ ^ 2 ≤ planeSq δ := by
+  have hs : 0 ≤ planeSq δ := by unfold planeSq; positivity
+  have h : ‖δ‖ ≤ Real.sqrt (planeSq δ) := by
+    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+    · rw [Real.norm_eq_abs]
+      exact Real.abs_le_sqrt (by unfold planeSq; nlinarith [sq_nonneg (δ 1)])
+    · rw [Real.norm_eq_abs]
+      exact Real.abs_le_sqrt (by unfold planeSq; nlinarith [sq_nonneg (δ 0)])
+  calc ‖δ‖ ^ 2 ≤ Real.sqrt (planeSq δ) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+    _ = planeSq δ := Real.sq_sqrt hs
+
+/-- A one-form value is bounded by the sum of its two component norms. -/
+theorem norm_oneFormVal_le_add {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (w : OneFormVal E) : ‖w‖ ≤ ‖w 0‖ + ‖w 1‖ := by
+  have hsq : ‖w‖ ^ 2 ≤ (‖w 0‖ + ‖w 1‖) ^ 2 := by
+    rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
+    nlinarith [norm_nonneg (w 0), norm_nonneg (w 1)]
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _)
+    (add_nonneg (norm_nonneg _) (norm_nonneg _)) two_ne_zero).1 hsq
+
+/-- The diagonal block of `X` has operator bound `K` whenever `X` does. -/
+theorem norm_diagBlock_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {X : E →ₗ[ℝ] E} {K : ℝ} (hK0 : 0 ≤ K) (hK : ∀ u : E, ‖X u‖ ≤ K * ‖u‖)
+    (w : OneFormVal E) : ‖diagBlock X w‖ ≤ K * ‖w‖ := by
+  have h (u : E) : ‖X u‖ ^ 2 ≤ K ^ 2 * ‖u‖ ^ 2 := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hK u) 2
+  have hsq : ‖diagBlock X w‖ ^ 2 ≤ (K * ‖w‖) ^ 2 := by
+    rw [mul_pow, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two,
+      Fin.sum_univ_two, diagBlock_apply, diagBlock_apply, mul_add]
+    exact add_le_add (h (w 0)) (h (w 1))
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _)
+    (mul_nonneg hK0 (norm_nonneg _)) two_ne_zero).1 hsq
+
+/-- Internal (annular absorption, L5963–5967). On the annulus `ρ ≤ d`, every lag power
+`b ^ p` with `-2 ≤ p` in front of the Gaussian `exp(-α d²/b)` is absorbed into `b ^ k` at
+half the rate, uniformly in `0 < b ≤ 1`. The constant depends only on `k`, `α` and `ρ`.
+Rescaling of `exists_exp_div_lag_mul_sqrt_le_pow_mul_exp_of_separated` (`d ↦ 4√α d`). -/
+theorem exists_rpow_mul_exp_le_pow_mul_exp_of_separated (k : ℕ) {α ρ : ℝ} (hα : 0 < α)
+    (hρ : 0 < ρ) :
+    ∃ A : ℝ, 0 < A ∧ ∀ {b : ℝ}, 0 < b → b ≤ 1 → ∀ {d : ℝ}, ρ ≤ d → ∀ {p : ℝ}, -2 ≤ p →
+      b ^ p * Real.exp (-(α * d ^ 2 / b)) ≤ A * b ^ k * Real.exp (-(α / 2 * d ^ 2 / b)) := by
+  have hsα0 : 0 < Real.sqrt α := Real.sqrt_pos.2 hα
+  obtain ⟨A, hA, h⟩ := exists_exp_div_lag_mul_sqrt_le_pow_mul_exp_of_separated (k + 1)
+    (c := 4 * Real.sqrt α * ρ) (mul_pos (mul_pos four_pos hsα0) hρ)
+  refine ⟨A, hA, ?_⟩
+  intro b hb hb₁ d hd p hp
+  have hsα : Real.sqrt α ^ 2 = α := Real.sq_sqrt hα.le
+  have hd' : 4 * Real.sqrt α * ρ ≤ 4 * Real.sqrt α * d :=
+    mul_le_mul_of_nonneg_left hd (mul_nonneg zero_le_four hsα0.le)
+  have h1 := @h b hb hb₁ (4 * Real.sqrt α * d) hd'
+  have he1 : -(4 * Real.sqrt α * d) ^ 2 / (16 * b) = -(α * d ^ 2 / b) := by
+    rw [mul_pow, mul_pow, hsα]; ring
+  have he2 : -(4 * Real.sqrt α * d) ^ 2 / (32 * b) = -(α / 2 * d ^ 2 / b) := by
+    rw [mul_pow, mul_pow, hsα]; ring
+  have hsb0 : 0 < Real.sqrt b := Real.sqrt_pos.2 hb
+  rw [he1, he2, div_le_iff₀ (mul_pos hb hsb0)] at h1
+  have hsb1 : Real.sqrt b ≤ 1 := by simpa only [Real.sqrt_one] using Real.sqrt_le_sqrt hb₁
+  have hE : Real.exp (-(α * d ^ 2 / b)) ≤
+      A * b ^ (k + 2) * Real.exp (-(α / 2 * d ^ 2 / b)) := calc
+    _ ≤ A * b ^ (k + 1) * Real.exp (-(α / 2 * d ^ 2 / b)) * (b * Real.sqrt b) := h1
+    _ ≤ A * b ^ (k + 1) * Real.exp (-(α / 2 * d ^ 2 / b)) * (b * 1) := by gcongr
+    _ = _ := by ring
+  have hp' : b ^ p ≤ b ^ (-2 : ℝ) := Real.rpow_le_rpow_of_exponent_ge hb hb₁ hp
+  have h2 : b ^ (-2 : ℝ) = (b ^ 2)⁻¹ := by rw [Real.rpow_neg hb.le, Real.rpow_two]
+  calc b ^ p * Real.exp (-(α * d ^ 2 / b))
+      ≤ b ^ (-2 : ℝ) * (A * b ^ (k + 2) * Real.exp (-(α / 2 * d ^ 2 / b))) :=
+        mul_le_mul hp' hE (Real.exp_pos _).le (Real.rpow_nonneg hb.le _)
+    _ = A * b ^ k * Real.exp (-(α / 2 * d ^ 2 / b)) * ((b ^ 2)⁻¹ * b ^ 2) := by
+        rw [h2, pow_add]; ring
+    _ = A * b ^ k * Real.exp (-(α / 2 * d ^ 2 / b)) := by
+        rw [inv_mul_cancel₀ (pow_ne_zero 2 hb.ne'), mul_one]
+
+/-- Internal (L5955). Pointwise bound for the cutoff commutator
+`R₄ = −Σⱼ 2∂ⱼχ ∂ⱼw − (Δχ) w − (∂_θχ) diag(X) w` at `δ`, in terms of the cutoff data `M` at
+`δ`, an operator bound `K` of `X`, and ENNReal bounds on `w δ` and its two plane partials.
+No differentiability of `w` is assumed. -/
+theorem ofReal_norm_cutoffCommutator_le {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {X : E →ₗ[ℝ] E} {K M : ℝ} (hK0 : 0 ≤ K)
+    (hK : ∀ u : E, ‖X u‖ ≤ K * ‖u‖) (hM : 0 ≤ M) {χ : (Fin 2 → ℝ) → ℝ}
+    {w : (Fin 2 → ℝ) → OneFormVal E} {δ : Fin 2 → ℝ}
+    (hχ₁ : ∀ j, |planePartial j χ δ| ≤ M) (hχ₂ : |planeLap χ δ| ≤ M)
+    (hχ₃ : |planeAngularV χ δ| ≤ M) {Y : ℝ≥0∞} {p₀ p₁ : ℝ} (hp₀ : 0 ≤ p₀) (hp₁ : 0 ≤ p₁)
+    (h₀ : ENNReal.ofReal ‖w δ‖ ≤ ENNReal.ofReal p₀ * Y)
+    (h₁ : ∀ j, ENNReal.ofReal ‖planePartialV j w δ‖ ≤ ENNReal.ofReal p₁ * Y) :
+    ENNReal.ofReal ‖-(∑ j : Fin 2, (2 * planePartial j χ δ) • planePartialV j w δ)
+        - planeLap χ δ • w δ - planeAngularV χ δ • diagBlock X (w δ)‖ ≤
+      ENNReal.ofReal (4 * M * p₁ + M * (1 + K) * p₀) * Y := by
+  have hterm (j : Fin 2) : ‖(2 * planePartial j χ δ) • planePartialV j w δ‖ ≤
+      2 * M * ‖planePartialV j w δ‖ := by
+    rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_two]
+    exact mul_le_mul_of_nonneg_right (by linarith [hχ₁ j]) (norm_nonneg _)
+  have hreal : ‖-(∑ j : Fin 2, (2 * planePartial j χ δ) • planePartialV j w δ)
+        - planeLap χ δ • w δ - planeAngularV χ δ • diagBlock X (w δ)‖ ≤
+      2 * M * ‖planePartialV 0 w δ‖ + 2 * M * ‖planePartialV 1 w δ‖ +
+        M * (1 + K) * ‖w δ‖ := by
+    calc _ ≤ ‖∑ j : Fin 2, (2 * planePartial j χ δ) • planePartialV j w δ‖ +
+          ‖planeLap χ δ • w δ‖ + ‖planeAngularV χ δ • diagBlock X (w δ)‖ := by
+          refine (norm_sub_le _ _).trans (add_le_add ?_ le_rfl)
+          exact (norm_sub_le _ _).trans_eq (by rw [norm_neg])
+      _ ≤ (2 * M * ‖planePartialV 0 w δ‖ + 2 * M * ‖planePartialV 1 w δ‖) +
+          M * ‖w δ‖ + M * (K * ‖w δ‖) := by
+          refine add_le_add (add_le_add ?_ ?_) ?_
+          · rw [Fin.sum_univ_two]
+            exact (norm_add_le _ _).trans (add_le_add (hterm 0) (hterm 1))
+          · rw [norm_smul, Real.norm_eq_abs]
+            exact mul_le_mul_of_nonneg_right hχ₂ (norm_nonneg _)
+          · rw [norm_smul, Real.norm_eq_abs]
+            exact mul_le_mul hχ₃ (norm_diagBlock_le hK0 hK _) (norm_nonneg _) hM
+      _ = _ := by ring
+  have h2M : 0 ≤ 2 * M := mul_nonneg zero_le_two hM
+  have hMK : 0 ≤ M * (1 + K) := mul_nonneg hM (by linarith)
+  have hx0 := norm_nonneg (planePartialV 0 w δ)
+  have hx1 := norm_nonneg (planePartialV 1 w δ)
+  have hxw := norm_nonneg (w δ)
+  calc _ ≤ ENNReal.ofReal (2 * M * ‖planePartialV 0 w δ‖ + 2 * M * ‖planePartialV 1 w δ‖ +
+        M * (1 + K) * ‖w δ‖) := ENNReal.ofReal_le_ofReal hreal
+    _ = ENNReal.ofReal (2 * M) * ENNReal.ofReal ‖planePartialV 0 w δ‖ +
+        ENNReal.ofReal (2 * M) * ENNReal.ofReal ‖planePartialV 1 w δ‖ +
+        ENNReal.ofReal (M * (1 + K)) * ENNReal.ofReal ‖w δ‖ := by
+        rw [ENNReal.ofReal_add (add_nonneg (mul_nonneg h2M hx0) (mul_nonneg h2M hx1))
+            (mul_nonneg hMK hxw),
+          ENNReal.ofReal_add (mul_nonneg h2M hx0) (mul_nonneg h2M hx1),
+          ENNReal.ofReal_mul h2M, ENNReal.ofReal_mul h2M, ENNReal.ofReal_mul hMK]
+    _ ≤ ENNReal.ofReal (2 * M) * (ENNReal.ofReal p₁ * Y) +
+        ENNReal.ofReal (2 * M) * (ENNReal.ofReal p₁ * Y) +
+        ENNReal.ofReal (M * (1 + K)) * (ENNReal.ofReal p₀ * Y) := by
+        gcongr
+        · exact h₁ 0
+        · exact h₁ 1
+    _ = ENNReal.ofReal (2 * M * p₁ + 2 * M * p₁ + M * (1 + K) * p₀) * Y := by
+        rw [ENNReal.ofReal_add (add_nonneg (mul_nonneg h2M hp₁) (mul_nonneg h2M hp₁))
+            (mul_nonneg hMK hp₀),
+          ENNReal.ofReal_add (mul_nonneg h2M hp₁) (mul_nonneg h2M hp₁),
+          ENNReal.ofReal_mul h2M, ENNReal.ofReal_mul hMK]
+        ring
+    _ = ENNReal.ofReal (4 * M * p₁ + M * (1 + K) * p₀) * Y := by
+        rw [show 2 * M * p₁ + 2 * M * p₁ + M * (1 + K) * p₀ =
+          4 * M * p₁ + M * (1 + K) * p₀ by ring]
+
+end CutoffCommutator
 
 end YangMillsGlobal.Proofs
 
