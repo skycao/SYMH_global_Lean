@@ -348,6 +348,51 @@ theorem exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_mul_globalCo
   rw [globalCovHolderNormCurv_eq_covHolderNormCurv_of_isSmoothYMFlowFrom S S.bracket hB]
   exact hJet S hκ hκ' hT hTH hH hBH hu₀ hC₀
 
+/-- Adding a Higgs field only lowers `T^{(1)}`: the Higgs entry of the minimum is `⊤` at
+`Φ = 0`, and the other entries do not depend on `Φ` (TeX L13404–13411). -/
+theorem timeScale1_le_timeScale1_zero (S : YMHSetting n 𝔤 V) (ε₀ δ r γ₀ : ℝ)
+    (A : Torus2 → OneFormVal 𝔤) (Φ : Torus2 → V) :
+    timeScale1 S ε₀ δ r γ₀ A Φ ≤ timeScale1 S ε₀ δ r γ₀ A 0 := by
+  unfold timeScale1
+  refine min_le_min le_rfl (min_le_min ?_ le_rfl)
+  have h0 : eLpNorm (0 : Torus2 → V) (ENNReal.ofReal r) volume = 0 := eLpNorm_zero
+  rw [if_pos h0]
+  exact le_top
+
+/-- The real value of the restart horizon `T^{(L)}(A, Φ)` (TeX L13387) is at most
+the real value of `(T^{(1)} ∧ T^{(2)})(A, 0)`. -/
+theorem restartHorizon_toReal_le_timeScale_zero (S : YMHSetting n 𝔤 V)
+    (ε₀ δ r γ₀ L : ℝ) (A : Torus2 → OneFormVal 𝔤) (Φ : Torus2 → V) :
+    (min (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A))
+        (ENNReal.ofReal L⁻¹)).toReal ≤
+      (min (timeScale1 S ε₀ δ r γ₀ A 0) (timeScale2 S ε₀ A)).toReal :=
+  ENNReal.toReal_mono (AdmissibleRestart.min_timeScale_ne_top S ε₀ δ r γ₀ A 0)
+    ((min_le_left _ _).trans
+      (min_le_min (timeScale1_le_timeScale1_zero S ε₀ δ r γ₀ A Φ) le_rfl))
+
+/-- The order-two heat jet on the admissible restart horizon `T^{(L)}` is controlled by one
+Gronwall loss on `[0, T]` times the global covariant Hölder norm of `(A, 0)`. -/
+theorem exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_mul_globalCovHolderNormCurv_of_restartHorizon :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {κ ε₀ δ r γ₀ L T : ℝ}
+      {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤}
+      {u₀ : TestDual (OneFormVal 𝔤)} {C₀ : ℝ},
+      0 < κ → κ < 1 / 2 → ε₀ ≤ 1 → 0 < T →
+      T ≤ (min (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A))
+        (ENNReal.ofReal L⁻¹)).toReal →
+      IsSmoothYMFlowFrom S A B → u₀ ∈ negHolderSpace (-κ) →
+      108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ →
+      covariantHeatJetOrderTwoNormCurv S κ (-κ) T B u₀ ≤
+        ENNReal.ofReal (C * (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2 *
+          (gronwallPertLoss S C₀ T B 2).toReal *
+          (globalCovHolderNormCurv S S.bracket κ (-κ) ε₀ δ r γ₀ A u₀).toReal) := by
+  obtain ⟨C, hC, hJet⟩ :=
+    exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_mul_globalCovHolderNormCurv
+      (n := n) (𝔤 := 𝔤) (V := V)
+  refine ⟨C, hC, ?_⟩
+  intro S κ ε₀ δ r γ₀ L T A Φ B u₀ C₀ hκ hκ' hε₀ hT hTL hB hu₀ hC₀
+  exact hJet S hκ hκ' hε₀ hT
+    (hTL.trans (restartHorizon_toReal_le_timeScale_zero S ε₀ δ r γ₀ L A Φ)) hB hu₀ hC₀
+
 end YangMillsGlobal
 
 end
