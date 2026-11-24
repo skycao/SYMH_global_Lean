@@ -1272,13 +1272,10 @@ theorem exists_const_tested_lagBandCurvature_increment_moment_le
   exact (eLpNorm_congr_ae hEq).le.trans ((hMom p hp).trans
     (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hNorm (Real.sqrt_nonneg _))))
 
-/-- Internal (TeX L11564–11572, `‖P_r X_N(b,x)‖_{L^p(Ω)} ≲ √(p+2) G min(1, (N√r)⁻¹)`). For the
-actual lag band of the regulated curvature kernel at terminal time `b`, tested against the flat
-heat smoothing test `y ↦ p_r(x₀ − y) v` (`0 < r ≤ 1`), the tested original Wiener integral on the
-same `W` has all moments of order `p ≥ 2` bounded by
-`√(p+2) · C · G · min(1, (N√r)⁻¹) · ‖v‖`, with `G = lollipopRowGronwallFactor S B b` and a
-universal constant `C`. The `1` branch uses the `L¹` test mass `‖v‖`, the `(N√r)⁻¹` branch the
-`L²` test mass `≲ r⁻¹ ‖v‖²` and the lag width `16 N⁻²`. -/
+/-- Internal (TeX L11564–11572). Testing the actual curvature lag band at time `b` with the
+flat heat test `p_r(x₀ − ·) v` gives the original Wiener integral with moments bounded by
+`√(p+2) · C · G · min(1, (N√r)⁻¹) · ‖v‖`, where `G = lollipopRowGronwallFactor S B b`.
+The two branches use the `L¹` test mass and the lag-width-weighted squared `L²` test mass. -/
 theorem exists_const_tested_lagBandCurvature_heatSmoothing_moment_le
     [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)] :
     ∃ C : ℝ, 0 < C ∧ ∀ {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
@@ -1371,6 +1368,129 @@ theorem exists_const_tested_lagBandCurvature_heatSmoothing_moment_le
       _ = _ := Real.sqrt_sq hBd
   exact ⟨F, G, X, hX, hVersion, hFRep, hTest, hGle, fun p hp => (hMom p hp).trans
     (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hGle (Real.sqrt_nonneg _)))⟩
+
+/-- Combine the two squared moment estimates on a common smoothing scale. -/
+private theorem sqrt_min_flatTestMoments_le {C C₁ C₂ L₁ L₂ d N R v : ℝ}
+    (hC : 0 ≤ C) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hd : 0 ≤ d) (hd₁ : d ≤ 1)
+    (hN : 0 < N) (hR : 0 < R) (hv : 0 ≤ v) (hL₁ : 0 ≤ L₁)
+    (h₁ : L₁ ≤ C₁ * d * v) (h₂ : L₂ ≤ C₂ * (d / R) * v ^ 2) :
+    Real.sqrt (min (C * L₁ ^ 2) (16 * (N ^ 2)⁻¹ * L₂)) ≤
+      Real.sqrt (C * C₁ ^ 2 + 16 * C₂) * Real.sqrt d * min 1 (N * Real.sqrt R)⁻¹ * v := by
+  let K := C * C₁ ^ 2 + 16 * C₂
+  let a := (N * Real.sqrt R)⁻¹
+  have hK : 0 ≤ K := by dsimp [K]; positivity
+  have hK₁ : C * C₁ ^ 2 ≤ K := le_add_of_nonneg_right (by positivity)
+  have hK₂ : 16 * C₂ ≤ K := le_add_of_nonneg_left (by positivity)
+  have ha : 0 ≤ a := by dsimp [a]; positivity
+  have ha₂ : a ^ 2 = (N ^ 2)⁻¹ * R⁻¹ := by
+    simp only [a, inv_pow, mul_pow, Real.sq_sqrt hR.le, mul_inv]
+  have hD : d ^ 2 ≤ d := by nlinarith only [mul_nonneg hd (sub_nonneg.mpr hd₁)]
+  have hA : L₁ ^ 2 ≤ C₁ ^ 2 * d * v ^ 2 := (pow_le_pow_left₀ hL₁ h₁ 2).trans (by
+    rw [mul_pow, mul_pow]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hD (sq_nonneg _)) (sq_nonneg _))
+  have hSq : min (C * L₁ ^ 2) (16 * (N ^ 2)⁻¹ * L₂) ≤
+      (Real.sqrt K * Real.sqrt d * min 1 a * v) ^ 2 := by
+    rw [mul_pow, mul_pow, mul_pow, Real.sq_sqrt hK, Real.sq_sqrt hd]
+    rcases min_choice (1 : ℝ) a with hm | hm
+    · rw [hm, one_pow, mul_one]
+      calc
+        _ ≤ C * L₁ ^ 2 := min_le_left _ _
+        _ ≤ C * (C₁ ^ 2 * d * v ^ 2) := mul_le_mul_of_nonneg_left hA hC
+        _ = (C * C₁ ^ 2) * d * v ^ 2 := by ring
+        _ ≤ _ := by gcongr
+    · rw [hm, ha₂]
+      calc
+        _ ≤ 16 * (N ^ 2)⁻¹ * L₂ := min_le_right _ _
+        _ ≤ 16 * (N ^ 2)⁻¹ * (C₂ * (d / R) * v ^ 2) :=
+          mul_le_mul_of_nonneg_left h₂ (by positivity)
+        _ = (16 * C₂) * d * ((N ^ 2)⁻¹ * R⁻¹) * v ^ 2 := by ring
+        _ ≤ _ := by gcongr
+  exact (Real.sqrt_le_sqrt hSq).trans_eq (Real.sqrt_sq
+    (mul_nonneg (mul_nonneg (by positivity) (le_min zero_le_one ha)) hv))
+
+/-- Internal fixed-terminal flat heat test moments (TeX L11564–11659). One measurable version
+of the actual curvature lag band on the original Wiener space supports both estimates.
+Here the tests use the flat heat kernel. -/
+theorem exists_const_tested_lagBandCurvature_flatSmoothing_moments_le
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)] :
+    ∃ C : ℝ, 0 < C ∧ ∀ {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+      {B : ℝ → Torus2 → OneFormVal 𝔤} (_hI : IsInitialClassFlow S κ T A₀ B) (_hκ : κ < 1)
+      (_hT : T ≤ 1) {b : ℝ≥0} (_hbT : (b : ℝ) ≤ T)
+      {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      (_hq : IsCovHeatKernelCurv S S.bracket T B q) {ρ χ : ℝ → ℝ} (_hρ : ρ ∈ mollifierClass)
+      (_hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ) (_hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1)
+      (_hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+      (ε : ℝ) {N : ℝ} (_hN : 0 < N) (hW : IsCylindricalWiener 𝓕 P W),
+      ∃ (F : Torus2 → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
+          cylindricalIntervalClosure (OneFormVal 𝔤)) (X : Torus2 × Ω → OneFormVal 𝔤),
+        Measurable X ∧
+        (∀ x, (fun ω => X (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x)) ∧
+        (∀ x j, (F x j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalKernelRowOn (lagLocalizedCovariantHeatKernel q ρ χ ε N b x) j 0 b) ∧
+        (∀ {r : ℝ} (hr : 0 < r), r ≤ 1 → ∀ (x₀ : Torus2) (v : OneFormVal 𝔤) (p : ℝ), 2 ≤ p →
+          eLpNorm (fun ω => ∫ x, inner ℝ (torusHeatSmoothingTest hr x₀ v x) (X (x, ω)))
+            (ENNReal.ofReal p) P ≤ ENNReal.ofReal (Real.sqrt (p + 2) *
+              (lollipopRowGronwallFactor S B b * (C * min 1 (N * Real.sqrt r)⁻¹ * ‖v‖)))) ∧
+        ∀ {R r r' : ℝ} (hR : 0 < R), 2 * R ≤ 1 → ∀ (hRr : R ≤ r), r ≤ 2 * R →
+          ∀ (hRr' : R ≤ r'), r' ≤ 2 * R → ∀ (x₀ : Torus2) (v : OneFormVal 𝔤),
+          let φ₁ := torusHeatSmoothingTest (hR.trans_le hRr) x₀ v
+          let φ₂ := torusHeatSmoothingTest (hR.trans_le hRr') x₀ v
+          let ΔX := fun ω => (∫ x, inner ℝ (φ₂ x) (X (x, ω))) - ∫ x, inner ℝ (φ₁ x) (X (x, ω))
+          ∃ G : cylindricalIntervalClosure (OneFormVal 𝔤),
+            ΔX =ᵐ[P] (hW.cylindricalIntegration G : Ω → ℝ) ∧
+            ∀ p : ℝ, 2 ≤ p → eLpNorm ΔX (ENNReal.ofReal p) P ≤
+              ENNReal.ofReal (Real.sqrt (p + 2) * (lollipopRowGronwallFactor S B b *
+                (C * Real.sqrt (|r - r'| / R) * min 1 (N * Real.sqrt R)⁻¹ * ‖v‖))) := by
+  obtain ⟨C, hC, hTests⟩ := exists_const_tested_lagBandCurvature_increment_moment_le
+    (n := n) (𝔤 := 𝔤) (V := V) (P := P) (W := W)
+  obtain ⟨C₁, hC₁, hL₁⟩ := exists_integral_norm_torusHeatKernel_smul_sub_le (E := OneFormVal 𝔤)
+  obtain ⟨C₂, hC₂, hL₂⟩ := exists_integral_norm_sq_torusHeatKernel_smul_sub_le (E := OneFormVal 𝔤)
+  obtain ⟨C₃, -, hLsingle⟩ := exists_integral_norm_sq_torusHeatSmoothingTest_le (E := OneFormVal 𝔤)
+  let A := max 1 C₁
+  let D := max C₂ C₃
+  have hA : 0 ≤ A := zero_le_one.trans (le_max_left _ _)
+  have hD : 0 ≤ D := hC₂.le.trans (le_max_left _ _)
+  refine ⟨Real.sqrt (C * A ^ 2 + 16 * D), Real.sqrt_pos.2 (by positivity), ?_⟩
+  intro S κ T A₀ B hI hκ hT b hbT q hq ρ χ hρ hχsmooth hχ hSupp ε N hN hW
+  obtain ⟨F, X, hX, hVersion, hFRep, hm⟩ := hTests hI hκ hT hbT hq hρ hχsmooth hχ hSupp ε hN hW
+  have hGron : 0 ≤ lollipopRowGronwallFactor S B b := Real.exp_nonneg _
+  refine ⟨F, X, hX, hVersion, hFRep, ?_, ?_⟩
+  · intro r hr hr₁ x₀ v p hp
+    let φ := torusHeatSmoothingTest hr x₀ v
+    obtain ⟨_, _, _, hφ⟩ := hm 0 φ
+    have h₁ : (∫ x, ‖φ x‖) ≤ A * 1 * ‖v‖ := by
+      simp only [φ, integral_norm_torusHeatSmoothingTest, mul_one]
+      exact le_mul_of_one_le_left (norm_nonneg _) (le_max_left _ _)
+    have h₂ : (∫ x, ‖φ x‖ ^ 2) ≤ D * (1 / r) * ‖v‖ ^ 2 := by
+      refine (hLsingle hr hr₁ x₀ v).trans ?_
+      rw [div_eq_mul_inv C₃, one_div]
+      gcongr
+      exact le_max_right _ _
+    have h := sqrt_min_flatTestMoments_le hC.le hA hD zero_le_one le_rfl hN hr
+      (norm_nonneg _) (integral_nonneg fun _ => norm_nonneg _) h₁ h₂
+    simp only [sub_zero, ContinuousMap.zero_apply, inner_zero_left, integral_zero] at hφ
+    exact (hφ p hp).trans (ENNReal.ofReal_le_ofReal (by rw [Real.sqrt_one, mul_one] at h; gcongr))
+  · intro R r r' hR h2R hRr hr₂ hRr' hr'₂ x₀ v
+    let φ₁ := torusHeatSmoothingTest (hR.trans_le hRr) x₀ v
+    let φ₂ := torusHeatSmoothingTest (hR.trans_le hRr') x₀ v
+    obtain ⟨G, hΔ, -, hφ⟩ := hm φ₁ φ₂
+    refine ⟨G, hΔ, fun p hp => (hφ p hp).trans (ENNReal.ofReal_le_ofReal ?_)⟩
+    let d := |r - r'| / R
+    have hd : 0 ≤ d := div_nonneg (abs_nonneg _) hR.le
+    have hd₁ : d ≤ 1 := by
+      simp only [d, div_le_one hR, abs_le]
+      constructor <;> linarith only [hRr, hr₂, hRr', hr'₂]
+    have h₁ : (∫ x, ‖(φ₂ - φ₁) x‖) ≤ A * d * ‖v‖ := by
+      refine le_trans ?_ (show C₁ * d * ‖v‖ ≤ _ by gcongr; exact le_max_right _ _)
+      simpa only [d, φ₁, φ₂, ContinuousMap.sub_apply, torusHeatSmoothingTest_apply, abs_sub_comm r' r]
+        using hL₁ hR hRr' hr'₂ hRr hr₂ x₀ v
+    have h₂ : (∫ x, ‖(φ₂ - φ₁) x‖ ^ 2) ≤ D * (d / R) * ‖v‖ ^ 2 := by
+      refine le_trans ?_ (show C₂ * (d / R) * ‖v‖ ^ 2 ≤ _ by gcongr; exact le_max_left _ _)
+      simpa only [d, φ₁, φ₂, ContinuousMap.sub_apply, torusHeatSmoothingTest_apply, div_div,
+        ← pow_two R, abs_sub_comm r' r] using hL₂ hR h2R hRr' hr'₂ hRr hr₂ x₀ v
+    have h := sqrt_min_flatTestMoments_le hC.le hA hD hd hd₁ hN hR
+      (norm_nonneg _) (integral_nonneg fun _ => norm_nonneg _) h₁ h₂
+    gcongr
 
 end TestedLagBand
 
