@@ -10,6 +10,14 @@ public import YangMillsGlobal.Frozen.SYMHEps.IsSYMHEpsSol
 public import YangMillsGlobal.YMFlow.RoughBackground
 public import YangMillsGlobal.Frozen.Local.IsYEquivariant
 public import YangMillsGlobal.Frozen.Local.YAct
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
+public import YangMillsGlobal.Frozen.Local.YKernel
+public import YangMillsGlobal.Frozen.Local.LossFactor
+public import YangMillsGlobal.Frozen.Local.DyadicKernel
+public import YangMillsGlobal.Frozen.Local.DyadicCutoffClass
+public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
+public import YangMillsGlobal.LocalTheory.SchauderInterfaces
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -29,6 +37,18 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import YangMillsGlobal.Gauge.MatrixRepresentation
 import YangMillsGlobal.YMFlow.Gauge.ExpChart
+import Mathlib.Analysis.Normed.Operator.Prod
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Topology.LocalAtTarget
+import YangMillsGlobal.Heat.CurvatureKernelBounds
+import YangMillsGlobal.Heat.CurvatureKernelWordEvolution
+import YangMillsGlobal.Heat.CurvatureNormTransfer
+import YangMillsGlobal.Heat.KernelUniqueness
+import YangMillsGlobal.Heat.PointwiseKernelBounds
+import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Heat.PositiveTimeL1Smoothing
 
 /-!
 # Covariant ansatz: lag cutoffs, dyadic scales, the equation for C and equivariant products
@@ -838,5 +858,269 @@ theorem yAct_bilin_of_equivariant (S : YMHSetting n 𝔤 V)
   exact hk.unique hQg
 
 end Equivariance
+
+namespace Proofs
+
+open Filter MeasureTheory
+open scoped ENNReal
+
+private theorem schauderCylinder_eq_restrict (T : ℝ) :
+    schauderCylinder T = volume.restrict (Ioc (0 : ℝ) T ×ˢ (univ : Set Torus2)) :=
+  Measure.restrict_prod_eq_prod_univ _
+
+private theorem schauderCylinder_ae_time_pos (T : ℝ) :
+    ∀ᵐ z ∂schauderCylinder T, 0 < z.1 := by
+  rw [schauderCylinder_eq_restrict]
+  exact (ae_restrict_mem (measurableSet_Ioc.prod MeasurableSet.univ)).mono fun _ hz => hz.1.1
+
+section WeightedJointNorm
+
+variable {E E₁ E₂ : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [CompleteSpace E₁]
+  [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [CompleteSpace E₂]
+
+omit [CompleteSpace E] [CompleteSpace E₁] [CompleteSpace E₂] in
+/-- TeX L8634–8641 and L8648–8650. Use the operator norm of the continuous bilinear map
+after multiplying the weights. If one norm is zero the product field vanishes almost everywhere. -/
+theorem weightedJointENorm_bilinear_le
+    (Q : E₁ →L[ℝ] E₂ →L[ℝ] E) {T η₁ η₂ : ℝ} (f : SchauderCylinderField E₁)
+    (g : SchauderCylinderField E₂) :
+    schauderWeightedJointENorm T (η₁ + η₂) (fun t x => Q (f t x) (g t x)) ≤
+      (1 + ‖Q‖ₑ) * (schauderWeightedJointENorm T η₁ f * schauderWeightedJointENorm T η₂ g) := by
+  let μ := schauderCylinder T
+  let F := Function.uncurry (schauderWeightedField η₁ f)
+  let G := Function.uncurry (schauderWeightedField η₂ g)
+  let W₁ := eLpNorm F ⊤ μ
+  let W₂ := eLpNorm G ⊤ μ
+  have hWeight : Function.uncurry
+      (schauderWeightedField (η₁ + η₂) (fun t x => Q (f t x) (g t x)))
+      =ᵐ[μ] fun z => Q (F z) (G z) := by
+    filter_upwards [schauderCylinder_ae_time_pos T] with z hz
+    change z.1 ^ (-(η₁ + η₂) / 2) • Q (f z.1 z.2) (g z.1 z.2) =
+      Q (z.1 ^ (-η₁ / 2) • f z.1 z.2) (z.1 ^ (-η₂ / 2) • g z.1 z.2)
+    rw [show -(η₁ + η₂) / 2 = -η₂ / 2 + -η₁ / 2 by ring, Real.rpow_add hz]
+    simp only [map_smul, smul_apply, smul_smul]
+  change eLpNorm _ ⊤ μ ≤ (1 + ‖Q‖ₑ) * (W₁ * W₂)
+  rw [eLpNorm_congr_ae hWeight]
+  by_cases h₁ : W₁ = 0
+  · have hF : F =ᵐ[μ] 0 := (eLpNorm_eq_zero_iff ENNReal.top_ne_zero).mp h₁
+    rw [eLpNorm_eq_zero_of_ae_zero (hF.mono fun z hz => by simp [hz]), h₁, zero_mul, mul_zero]
+  by_cases h₂ : W₂ = 0
+  · have hG : G =ᵐ[μ] 0 := (eLpNorm_eq_zero_iff ENNReal.top_ne_zero).mp h₂
+    rw [eLpNorm_eq_zero_of_ae_zero (hG.mono fun z hz => by simp [hz]), h₂, mul_zero, mul_zero]
+  have hQ : (1 + ‖Q‖ₑ) ≠ 0 := by positivity
+  by_cases h₁' : W₁ = ⊤
+  · rw [h₁', ENNReal.top_mul h₂, ENNReal.mul_top hQ]
+    exact le_top
+  by_cases h₂' : W₂ = ⊤
+  · rw [h₂', ENNReal.mul_top h₁, ENNReal.mul_top hQ]
+    exact le_top
+  have hF := aestronglyMeasurable_of_eLpNorm_ne_top h₁'
+  have hG := aestronglyMeasurable_of_eLpNorm_ne_top h₂'
+  have hFBound : ∀ᵐ z ∂μ, ‖F z‖ₑ ≤ W₁ := by
+    simpa only [W₁, eLpNorm_exponent_top hF] using enorm_ae_le_eLpNormEssSup F μ
+  have hGBound : ∀ᵐ z ∂μ, ‖G z‖ₑ ≤ W₂ := by
+    simpa only [W₂, eLpNorm_exponent_top hG] using enorm_ae_le_eLpNormEssSup G μ
+  rw [eLpNorm_exponent_top (Q.aestronglyMeasurable_comp₂ hF hG)]
+  apply eLpNormEssSup_le_of_ae_enorm_bound
+  filter_upwards [hFBound, hGBound] with z hzF hzG
+  have hOp : ‖Q (F z) (G z)‖ ≤ ‖Q‖ * ‖F z‖ * ‖G z‖ :=
+    ((Q (F z)).le_opNorm (G z)).trans
+      (mul_le_mul_of_nonneg_right (Q.le_opNorm (F z)) (norm_nonneg _))
+  have hOpₑ : ‖Q (F z) (G z)‖ₑ ≤ ‖Q‖ₑ * ‖F z‖ₑ * ‖G z‖ₑ := by
+    simpa only [← ofReal_norm, ENNReal.ofReal_mul (norm_nonneg Q),
+      ENNReal.ofReal_mul (mul_nonneg (norm_nonneg Q) (norm_nonneg (F z)))] using
+      ENNReal.ofReal_le_ofReal hOp
+  rw [mul_assoc] at hOpₑ
+  exact hOpₑ.trans (mul_le_mul' le_add_self (mul_le_mul' hzF hzG))
+
+omit [CompleteSpace E] in
+/-- TeX L8637–8641 and L8648–8650. Integrate t^(η/2) against the a.e. bound and recover
+joint measurability from the finite L∞ norm by division by the positive time weight. -/
+theorem integrable_of_weightedJointENorm_lt_top
+    {T η : ℝ} (hT : 0 < T) (hη : -2 < η) {f : SchauderCylinderField E}
+    (hf : schauderWeightedJointENorm T η f < ⊤) :
+    Integrable (Function.uncurry f) (schauderCylinder T) := by
+  let μ := schauderCylinder T
+  let F := Function.uncurry (schauderWeightedField η f)
+  let W := eLpNorm F ⊤ μ
+  have hW : W ≠ ⊤ := hf.ne
+  have hF := aestronglyMeasurable_of_eLpNorm_ne_top hW
+  have hpow : Integrable (fun z : ℝ × Torus2 => z.1 ^ (η / 2)) μ := by
+    have hI := intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := T)
+      (r := η / 2) (by linarith)
+    exact ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT.le).mp hI).comp_fst volume
+  have hRecover : (fun z : ℝ × Torus2 => z.1 ^ (η / 2) • F z) =ᵐ[μ] Function.uncurry f := by
+    filter_upwards [schauderCylinder_ae_time_pos T] with z hz
+    change z.1 ^ (η / 2) • (z.1 ^ (-η / 2) • f z.1 z.2) = f z.1 z.2
+    rw [smul_smul, ← Real.rpow_add hz, show η / 2 + -η / 2 = 0 by ring,
+      Real.rpow_zero, one_smul]
+  have hBound : ∀ᵐ z ∂μ, ‖F z‖ₑ ≤ W := by
+    simpa only [W, eLpNorm_exponent_top hF] using enorm_ae_le_eLpNormEssSup F μ
+  refine (hpow.mul_const W.toReal).mono' (hpow.aestronglyMeasurable.smul hF |>.congr hRecover) ?_
+  filter_upwards [schauderCylinder_ae_time_pos T, hRecover, hBound] with z hz hEq hLe
+  rw [← hEq, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg hz.le _)]
+  exact mul_le_mul_of_nonneg_left (by simpa only [toReal_enorm] using ENNReal.toReal_mono hW hLe)
+    (Real.rpow_nonneg hz.le _)
+
+end WeightedJointNorm
+
+section DyadicRows
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+local notation "Y" => NoiseSpace 𝔤 V
+
+private theorem continuousOn_schauder_sourceRow
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {L : ℝ → (Torus2 → E) → Torus2 → E} {T t : ℝ} {K : OperatorKernel E}
+    (hK : IsFundamentalSolOn L T K) (ht : t ≤ T) (x : Torus2) :
+    ContinuousOn (fun z : ℝ × Torus2 => K z.1 z.2 t x) (Ioo 0 t ×ˢ univ) := by
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  let P : ℝ × (Fin 2 → ℝ) → ℝ × Torus2 := Prod.map id torusProj
+  have hP : IsOpenQuotientMap P := IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap
+  rw [continuousOn_iff_continuous_domRestrict]
+  apply (hP.restrictPreimage (Ioo 0 t ×ˢ univ)).continuous_comp_iff.mp
+  let R (z : ℝ × (Fin 2 → ℝ)) := (z.1, z.2, t, ξ)
+  have hR : Continuous R := continuous_fst.prodMk
+    (continuous_snd.prodMk (continuous_const.prodMk continuous_const))
+  exact hK.1.continuousOn.comp_continuous (hR.comp continuous_subtype_val)
+    (fun z => ⟨z.property.1.1, z.property.1.2, ht⟩)
+
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
+private theorem schauder_norm_yEndSum_le_max
+    (a : OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) (b : V →L[ℝ] V) :
+    ‖yEndSum a b‖ ≤ max ‖a‖ ‖b‖ := by
+  let M := max ‖a‖ ‖b‖
+  have hM : 0 ≤ M := (norm_nonneg a).trans (le_max_left _ _)
+  apply ContinuousLinearMap.opNorm_le_bound _ hM
+  intro z
+  apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hM (norm_nonneg z))).mp
+  change ‖WithLp.toLp 2 (a z.fst, b z.snd)‖ ^ 2 ≤ (M * ‖z‖) ^ 2
+  rw [WithLp.prod_norm_sq_eq_of_L2, mul_pow, WithLp.prod_norm_sq_eq_of_L2 z,
+    mul_add, ← mul_pow, ← mul_pow]
+  refine add_le_add ?_ ?_ <;> apply pow_le_pow_left₀ (norm_nonneg _) _ 2
+  · exact (a.le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  · exact (b.le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+
+/-- TeX L8344–8351, L8440–8449 and L8653–8657. Use the zeroth-order scalar and
+curvature-kernel estimates on the positive lag window. Finite loss gives a finite
+uniform row bound and the kernel is jointly measurable there. -/
+theorem section7_dyadic_rows_preserveL1_of_finite_loss (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ in atTop, ∀ (ϰ : ℝ) (χ : ℝ → ℝ), χ ∈ dyadicCutoffClass →
+    ∀ {T N : ℝ} {B : SchauderCylinderField (OneFormVal 𝔤)}
+      {p : OperatorKernel V} {K : OperatorKernel Y},
+      0 < T → T ≤ 1 / 128 → 0 < N → IsYMFlowOn S (Ioc 0 T) B →
+      IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p →
+      SchauderKernelChoice S T B p K →
+      lossFactor S C₀ ϰ T B < ⊤ → DyadicRowsPreserveL1 K χ T N := by
+  let c := 2 * ‖S.bracket.toContinuousBilinearMap‖
+  have hc : 0 ≤ c :=
+    mul_nonneg zero_le_two (ContinuousLinearMap.opNorm_nonneg S.bracket.toContinuousBilinearMap)
+  filter_upwards [eventually_ge_atTop c] with C₀ hC₀
+  intro ϰ χ hχ T N B p K _ hTsmall hN hB hp hK hLoss f hf t ht x
+  let F := fun r => curvature S (B r)
+  let Gr := gronwallFactor C₀ F 0 T
+  have hGrLoss : Gr ≤ lossFactor S C₀ ϰ T B := by
+    unfold lossFactor
+    refine le_mul_of_one_le_right' (one_le_pow₀ ?_)
+    rw [add_assoc]
+    exact le_self_add
+  have hGr : Gr ≠ ⊤ := (hGrLoss.trans_lt hLoss).ne
+  let A := max 1 Gr.toReal
+  have hA : 0 ≤ A := zero_le_one.trans (le_max_left _ _)
+  have hExp {s : ℝ} (hs : s ∈ Ioo 0 t) :
+      Real.exp (c * ∫ r in s..t, ⨆ y : Torus2, ‖F r y 0 1‖) ≤ A := by
+    apply le_trans _ (le_max_right _ _)
+    apply (ENNReal.ofReal_le_iff_le_toReal hGr).mp
+    exact (ofReal_exp_curvature01_le_gronwallFactor S B hc hs.2.le).trans
+      ((gronwallFactor_mono_const hC₀ F s t).trans
+        (gronwallFactor_mono_interval (hc.trans hC₀) F hs.1.le ht.2))
+  have hSmooth {s : ℝ} (hs : s ∈ Ioo 0 t) :
+      ∀ r ∈ Ioo s t, ContDiff ℝ 1 (B r ∘ torusProj) := by
+    intro r hr
+    exact contDiff_torusLift_slice (hB.1.of_le (by simp))
+      ⟨hs.1.trans hr.1, hr.2.le.trans ht.2⟩
+  have hpBound {s : ℝ} (hs : s ∈ Ioo 0 t) (y : Torus2) :
+      ‖p s y t x‖ ≤ torusHeatKernel (t - s) (x - y) :=
+    norm_isCovHeatKernel_le_torusHeatKernel_of_skew _ S.inner_rhoStar_left hp
+      hs.1 hs.2 ht.2 (hSmooth hs) y x
+  have hFirst : ∃ q : OperatorKernel (OneFormVal 𝔤), K = yKernel q p ∧
+      ContinuousOn (fun z : ℝ × Torus2 => q z.1 z.2 t x) (Ioo 0 t ×ˢ univ) ∧
+      ∀ s ∈ Ioo 0 t, ∀ y : Torus2, ‖q s y t x‖ ≤ A * torusHeatKernel (t - s) (x - y) := by
+    rcases hK with ⟨q, hq, rfl⟩ | ⟨q, hq, rfl⟩
+    · refine ⟨q, rfl, continuousOn_schauder_sourceRow hq ht.2 x, fun s hs y => ?_⟩
+      exact (norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel S hB hq hs.1 hs.2 ht.2 y x).trans
+        (mul_le_mul_of_nonneg_right (hExp hs) (torusHeatKernel_pos (sub_pos.mpr hs.2) _).le)
+    · refine ⟨q, rfl, continuousOn_schauder_sourceRow hq ht.2 x, fun s hs y => ?_⟩
+      exact (norm_isCovHeatKernel_le_torusHeatKernel_of_skew _
+        (oneFormAct_skew S.bracket S.inner_bracket_left) hq hs.1 hs.2 ht.2 (hSmooth hs) y x).trans
+        (le_mul_of_one_le_left (torusHeatKernel_pos (sub_pos.mpr hs.2) _).le (le_max_left _ _))
+  obtain ⟨q, rfl, hqCont, hqBound⟩ := hFirst
+  let D : Set (ℝ × Torus2) := Ioo 0 t ×ˢ univ
+  let row (z : ℝ × Torus2) := dyadicKernel (yKernel q p) χ N t x z.1 z.2
+  have hD : MeasurableSet D := measurableSet_Ioo.prod MeasurableSet.univ
+  have hμ : volume.restrict D ≤ schauderCylinder T := by
+    rw [schauderCylinder_eq_restrict]
+    exact Measure.restrict_mono_set _
+      (prod_mono (fun _ hs => ⟨hs.1, hs.2.le.trans ht.2⟩) Subset.rfl)
+  have hfD := hf.mono_measure hμ
+  have hRowCont : ContinuousOn row D := by
+    have hpCont : ContinuousOn (fun z : ℝ × Torus2 => p z.1 z.2 t x) D :=
+      continuousOn_schauder_sourceRow hp ht.2 x
+    let P := WithLp.prodContinuousLinearEquiv 2 ℝ (OneFormVal 𝔤) V
+    have hSum : ContinuousOn (fun z : ℝ × Torus2 => yKernel q p z.1 z.2 t x) D := by
+      change ContinuousOn (fun z : ℝ × Torus2 => P.symm.toContinuousLinearMap.comp
+        (((q z.1 z.2 t x).prodMap (p z.1 z.2 t x)).comp P.toContinuousLinearMap)) D
+      exact continuousOn_const.clm_comp
+        ((ContinuousOn.prod_mapL ℝ hqCont hpCont).clm_comp continuousOn_const)
+    have hCut : Continuous (fun z : ℝ × Torus2 => χ (N ^ 2 * (t - z.1))) :=
+      hχ.1.continuous.comp (continuous_const.mul (continuous_const.sub continuous_fst))
+    exact hCut.continuousOn.smul hSum
+  obtain ⟨C, hC, hHeat⟩ := exists_norm_torusHeatKernel_le_small
+  let M := A * (C * (16 * N ^ 2))
+  have hRowBound {s : ℝ} (hs : s ∈ Ioo 0 t) (y : Torus2) : ‖row (s, y)‖ ≤ M := by
+    change ‖χ (N ^ 2 * (t - s)) • yEndSum (q s y t x) (p s y t x)‖ ≤ M
+    refine (ContinuousLinearMap.opNorm_smul_le (χ (N ^ 2 * (t - s)))
+      (yEndSum (q s y t x) (p s y t x))).trans ?_
+    have hLag := sub_pos.mpr hs.2
+    have hLag₁ : t - s ≤ 1 := by linarith [ht.2, hs.1]
+    have hN₂ : 0 < N ^ 2 := sq_pos_of_pos hN
+    by_cases hCut : χ (N ^ 2 * (t - s)) = 0
+    · rw [hCut, norm_zero, zero_mul]
+      exact mul_nonneg hA (mul_nonneg hC (by positivity))
+    have hSupport := (hχ.2.2.1 (Function.mem_support.mpr hCut)).1
+    have hInv : (t - s)⁻¹ ≤ 16 * N ^ 2 := by
+      rw [← one_div]
+      apply (div_le_iff₀ hLag).2
+      nlinarith only [hSupport]
+    have hHeatBound : torusHeatKernel (t - s) (x - y) ≤ C * (16 * N ^ 2) :=
+      (le_abs_self _).trans ((hHeat _ hLag hLag₁ _).trans (mul_le_mul_of_nonneg_left hInv hC))
+    have hCutNorm : ‖χ (N ^ 2 * (t - s))‖ ≤ 1 := by
+      obtain ⟨hlo, hhi⟩ := hχ.2.1 _ (mul_nonneg hN₂.le hLag.le)
+      rwa [Real.norm_of_nonneg hlo]
+    have hDiag : ‖yEndSum (q s y t x) (p s y t x)‖ ≤
+        A * torusHeatKernel (t - s) (x - y) := by
+      refine (schauder_norm_yEndSum_le_max _ _).trans (max_le (hqBound s hs y) ?_)
+      exact (hpBound hs y).trans
+        (le_mul_of_one_le_left (torusHeatKernel_pos hLag _).le (le_max_left _ _))
+    exact (mul_le_of_le_one_left
+      (ContinuousLinearMap.opNorm_nonneg (yEndSum (q s y t x) (p s y t x))) hCutNorm).trans
+      (hDiag.trans (mul_le_mul_of_nonneg_left hHeatBound hA))
+  have hMeas : AEStronglyMeasurable (fun z => row z (f z.1 z.2)) (volume.restrict D) :=
+    (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable₂
+      (hRowCont.aestronglyMeasurable hD) hfD.aestronglyMeasurable
+  refine (hfD.norm.const_mul M).mono' hMeas ?_
+  filter_upwards [ae_restrict_mem hD] with z hz
+  exact ((row z).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hRowBound hz.1 _) (norm_nonneg _))
+
+end DyadicRows
+
+end Proofs
 
 end YangMillsGlobal
