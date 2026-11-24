@@ -64,19 +64,25 @@ theorem one_le_rpow_neg_two_mul {T α : ℝ} (hT : 0 < T) (hT1 : T ≤ 1) (hα :
   have h := Real.rpow_le_rpow_of_exponent_ge hT hT1 (show -(2 * α) ≤ 0 by linarith)
   rwa [Real.rpow_zero] at h
 
-/-- Heat comparison to the restart size (L13404–13410): if T ≤ L⁻¹, M ≤ T^{-α},
-ρ ≤ L^α and H ≤ C·M·ρ, then H ≤ C·T^{-2α}. -/
-theorem le_mul_rpow_neg_two_mul {T L α M ρ H C : ℝ} (hT : 0 < T) (hTL : T ≤ L⁻¹)
-    (hα : 0 ≤ α) (hC : 0 ≤ C) (hM0 : 0 ≤ M) (hM : M ≤ T ^ (-α)) (hρ : ρ ≤ L ^ α)
-    (hH : H ≤ C * M * ρ) : H ≤ C * T ^ (-(2 * α)) := by
+/-- Multiply the separate curvature and data losses on the restart horizon
+(TeX L13429–13440). -/
+theorem le_mul_rpow_neg_add_of_le_inv {T L α β M ρ H C : ℝ} (hT : 0 < T) (hTL : T ≤ L⁻¹)
+    (hα : 0 ≤ α) (hC : 0 ≤ C) (hM0 : 0 ≤ M) (hM : M ≤ T ^ (-β)) (hρ : ρ ≤ L ^ α)
+    (hH : H ≤ C * M * ρ) : H ≤ C * T ^ (-(α + β)) := by
   have hρT : ρ ≤ T ^ (-α) := hρ.trans (rpow_le_rpow_neg_of_le_inv hT hTL hα)
   calc H ≤ C * M * ρ := hH
     _ ≤ C * M * T ^ (-α) := mul_le_mul_of_nonneg_left hρT (mul_nonneg hC hM0)
-    _ ≤ C * T ^ (-α) * T ^ (-α) :=
+    _ ≤ C * T ^ (-β) * T ^ (-α) :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hM hC)
           (Real.rpow_nonneg hT.le _)
-    _ = C * T ^ (-(2 * α)) := by
-        rw [mul_assoc, ← Real.rpow_add hT, show -α + -α = -(2 * α) by ring]
+    _ = C * T ^ (-(α + β)) := by
+        rw [mul_assoc, ← Real.rpow_add hT, show -β + -α = -(α + β) by ring]
+
+/-- Use the same exponent for both the curvature and the admissibility loss. -/
+theorem le_mul_rpow_neg_two_mul {T L α M ρ H C : ℝ} (hT : 0 < T) (hTL : T ≤ L⁻¹)
+    (hα : 0 ≤ α) (hC : 0 ≤ C) (hM0 : 0 ≤ M) (hM : M ≤ T ^ (-α)) (hρ : ρ ≤ L ^ α)
+    (hH : H ≤ C * M * ρ) : H ≤ C * T ^ (-(2 * α)) := by
+  simpa only [two_mul] using le_mul_rpow_neg_add_of_le_inv hT hTL hα hC hM0 hM hρ hH
 
 /-- Smallness `e:admissible_timescale_smallness` (L6290) for K = C·T^{-2α}: if
 M ≤ T^{-α}, (1-κ)/2 - 3α > 0 and T ≤ (c/C)^{((1-κ)/2-3α)⁻¹}, then
