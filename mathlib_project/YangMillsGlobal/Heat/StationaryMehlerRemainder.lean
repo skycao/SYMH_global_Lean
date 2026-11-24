@@ -175,6 +175,71 @@ theorem cutoff_sub_stationaryMehlerF_hasDerivAt_forced {χ : (Fin 2 → ℝ) →
 
 end Forced
 
+/-! ## Local-zero calculus for the plane operators -/
+
+section LocalZero
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+private theorem deriv_line_eq_zero_of_eventuallyEq {f : (Fin 2 → ℝ) → F} {z : Fin 2 → ℝ}
+    (hf : f =ᶠ[𝓝 z] fun _ => 0) {g : ℝ → Fin 2 → ℝ} (hg : Continuous g) (h0 : g 0 = z) :
+    deriv (fun r => f (g r)) 0 = 0 := by
+  have hev : (fun r => f (g r)) =ᶠ[𝓝 0] fun _ => (0 : F) := by
+    have ht := hg.continuousAt (x := (0 : ℝ)).tendsto
+    rw [h0] at ht
+    exact ht.eventually hf
+  rw [hev.deriv_eq]
+  simp
+
+private theorem planePartialV_eventuallyEq_zero {f : (Fin 2 → ℝ) → F} {x : Fin 2 → ℝ}
+    (hf : f =ᶠ[𝓝 x] fun _ => 0) (j : Fin 2) :
+    planePartialV j f =ᶠ[𝓝 x] fun _ => 0 := by
+  have hline : Continuous (fun s : ℝ => (Pi.single j s : Fin 2 → ℝ)) := by
+    have hEq : (fun s : ℝ => (Pi.single j s : Fin 2 → ℝ)) =
+        fun s : ℝ => s • Pi.single j (1 : ℝ) := by
+      funext s
+      ext i
+      by_cases hi : i = j <;> simp [hi]
+    rw [hEq]
+    exact continuous_id.smul continuous_const
+  filter_upwards [hf.eventuallyEq_nhds] with z hz
+  exact deriv_line_eq_zero_of_eventuallyEq hz
+    (g := fun s => z + Pi.single j s) (continuous_const.add hline) (by simp)
+
+private theorem planeLapV_eq_zero_of_eventuallyEq {f : (Fin 2 → ℝ) → F} {x : Fin 2 → ℝ}
+    (hf : f =ᶠ[𝓝 x] fun _ => 0) : planeLapV f x = 0 := by
+  unfold planeLapV
+  refine Finset.sum_eq_zero fun j _ => ?_
+  exact (planePartialV_eventuallyEq_zero (planePartialV_eventuallyEq_zero hf j) j).self_of_nhds
+
+private theorem planePartialV_eq_zero_of_eventuallyEq {f : (Fin 2 → ℝ) → F} {x : Fin 2 → ℝ}
+    (hf : f =ᶠ[𝓝 x] fun _ => 0) (j : Fin 2) : planePartialV j f x = 0 :=
+  (planePartialV_eventuallyEq_zero hf j).self_of_nhds
+
+private theorem planeAngularV_eq_zero_of_eventuallyEq {f : (Fin 2 → ℝ) → F} {x : Fin 2 → ℝ}
+    (hf : f =ᶠ[𝓝 x] fun _ => 0) : planeAngularV f x = 0 :=
+  deriv_line_eq_zero_of_eventuallyEq hf
+    (g := fun r : ℝ => x + r • planeRot x)
+    (continuous_const.add (continuous_id.smul continuous_const))
+    (by simp)
+
+/-- All cutoff terms vanish at points where `χ` vanishes on a neighbourhood. -/
+private theorem planeCutoff_terms_eq_zero {χ : (Fin 2 → ℝ) → ℝ} {x : Fin 2 → ℝ}
+    (hz : χ =ᶠ[𝓝 x] fun _ => 0) (W : (Fin 2 → ℝ) → F) :
+    χ x = 0 ∧ planeLapV (fun z => χ z • W z) x = 0 ∧
+      planeAngularV (fun z => χ z • W z) x = 0 ∧ (∀ j : Fin 2, planePartial j χ x = 0) ∧
+      planeLap χ x = 0 ∧ planeAngularV χ x = 0 := by
+  have hW : (fun z => χ z • W z) =ᶠ[𝓝 x] fun _ => (0 : F) := by
+    filter_upwards [hz] with z hz'
+    simp [hz']
+  refine ⟨hz.self_of_nhds, planeLapV_eq_zero_of_eventuallyEq hW,
+    planeAngularV_eq_zero_of_eventuallyEq hW, fun j => ?_, ?_,
+    planeAngularV_eq_zero_of_eventuallyEq hz⟩
+  · exact planePartialV_eq_zero_of_eventuallyEq hz j
+  · exact planeLapV_eq_zero_of_eventuallyEq hz
+
+end LocalZero
+
 section ActualTransport
 
 variable {n : ℕ} {𝔤 E V : Type*}
@@ -286,6 +351,68 @@ theorem cutoff_sub_stationaryMehlerF_hasDerivAt_transportConjugated
     simp only [G, hPart]
     abel
   exact cutoff_sub_stationaryMehlerF_hasDerivAt_forced hX hχ ht.1 hv x e hvt
+
+/-- Nested-cutoff form of `cutoff_sub_stationaryMehlerF_hasDerivAt_transportConjugated`
+(L5705–5723 and L5942–5955). The transport cutoff `ψ` is one in a spatial neighbourhood of
+every point of `tsupport χ`. Outside `tsupport χ` the local vanishing of `χ` gives the same
+identity with every term zero. -/
+theorem cutoff_sub_stationaryMehlerF_hasDerivAt_transportConjugated_of_tsupport
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s t T : ℝ} (hs : 0 < s) (ht : t ∈ Ioo s T)
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ))
+    {K : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hK : IsCovHeatKernelCurv S act T B K) (y : Fin 2 → ℝ) (e : OneFormVal E)
+    {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
+    {χ : (Fin 2 → ℝ) → ℝ} (hχ : ContDiff ℝ 2 χ) (x : Fin 2 → ℝ)
+    (hplateau : ∀ x' ∈ tsupport χ,
+      ∀ᶠ z in 𝓝 (torusProj (y + x')), ψ (centredCellLift y z - y) = 1) :
+    let _ : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+    let D := oneFormDiagonalAction act
+    let P (r : ℝ) (z : Torus2) := localizedRayTransportOperator D
+      (oneFormDiagonalAction_inner_skew act hSkew) hB.continuousOn ψ y (r - s) z
+    let Q (r : ℝ) (z : Torus2) := K s (torusProj y) r z e
+    let u (r : ℝ) (z : Torus2) := (P r z).adjoint (Q r z)
+    let v (r : ℝ) (z : Fin 2 → ℝ) := u r (torusProj (y + z))
+    let θ := torusProj (y + x)
+    let X := act (curvature S (B s) (torusProj y) 0 1)
+    let hX : ∀ u v : E, inner ℝ (X u) v = -inner ℝ u (X v) := hSkew _
+    let G : OneFormVal E :=
+      -(P t θ).adjoint ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ)
+          (v t x))
+        + (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
+            (covD (leftOperatorAct D) (B t) j (P t) θ (planePartialV j (v t) x)))
+        + (2 : ℝ) • (P t θ).adjoint (curvAct S act (B t) θ (Q t θ))
+        - ((2 : ℝ) • rotBlock X (v t x) + (planeSq x / 4) • diagBlock (X ∘ₗ X) (v t x)
+          + diagBlock X (planeAngularV (v t) x))
+    HasDerivAt (fun r => χ x • (v r x - stationaryMehlerF X hX (r - s) x e))
+      (planeLapV (fun z => χ z • (v t z - stationaryMehlerF X hX (t - s) z e)) x
+        + (2 : ℝ) • rotBlock X (χ x • (v t x - stationaryMehlerF X hX (t - s) x e))
+        + (planeSq x / 4) •
+            diagBlock (X ∘ₗ X) (χ x • (v t x - stationaryMehlerF X hX (t - s) x e))
+        + diagBlock X
+            (planeAngularV (fun z => χ z • (v t z - stationaryMehlerF X hX (t - s) z e)) x)
+        + χ x • G
+        - ∑ j : Fin 2, (2 * planePartial j χ x) •
+            planePartialV j (fun z => v t z - stationaryMehlerF X hX (t - s) z e) x
+        - planeLap χ x • (v t x - stationaryMehlerF X hX (t - s) x e)
+        - planeAngularV χ x •
+            diagBlock X (v t x - stationaryMehlerF X hX (t - s) x e)) t := by
+  by_cases hx : x ∈ tsupport χ
+  · exact cutoff_sub_stationaryMehlerF_hasDerivAt_transportConjugated S act hSkew hs ht hB hK
+      y e hψ hρ hψρ hχ x (hplateau x hx)
+  · intro _ D P Q u v θ X hX G
+    have hz : χ =ᶠ[𝓝 x] fun _ => (0 : ℝ) := notMem_tsupport_iff_eventuallyEq.mp hx
+    obtain ⟨h0, h1, h2, h3, h4, h5⟩ := planeCutoff_terms_eq_zero hz
+      (fun z => v t z - stationaryMehlerF X hX (t - s) z e)
+    have hfun : (fun r => χ x • (v r x - stationaryMehlerF X hX (r - s) x e)) =
+        fun _ => (0 : OneFormVal E) := funext fun r => by rw [h0, zero_smul]
+    rw [hfun]
+    refine (hasDerivAt_const t (0 : OneFormVal E)).congr_deriv ?_
+    simp only [h0, h1, h2, h3, h4, h5, zero_smul, smul_zero, mul_zero, Finset.sum_const_zero,
+      ← diagBlockLin_apply, ← rotBlockLin_apply, map_zero, add_zero, sub_zero]
 
 end ActualTransport
 
