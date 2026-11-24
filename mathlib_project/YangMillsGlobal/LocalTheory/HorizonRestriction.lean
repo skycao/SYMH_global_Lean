@@ -25,13 +25,14 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
 import YangMillsGlobal.LocalTheory.SolutionNorms
+import YangMillsGlobal.LocalTheory.TemporalProduct
 import YangMillsGlobal.LocalTheory.WeightedSpaces
 import YangMillsGlobal.Prelim.AnalyticEstimates
 
 /-! # Shorter horizons and Duhamel support
 
 Internal helpers for issue #105, from `Yang-Mills_Global.tex` rev `54eeb35`,
-L7887–7902, L8247–8355, and L10202–10214.
+L7887–7902, L8247–8355, L9150–9156, L10202–10214, and L10254–10261.
 -/
 
 @[expose] public section
@@ -1204,6 +1205,134 @@ theorem schauderIntegral_primitive_parts {T t a : ℝ} (ht : 0 < t) (htT : t ≤
       exact congrArg Neg.neg (integral_prod _ hVi).symm
 
 end SchauderPrimitiveParts
+
+section WeightedTemporalProduct
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+local notation "Y" => NoiseSpace 𝔤 V
+
+/-- Internal, TeX L10254–10261 and L9150–9156. Apply the temporal product estimate
+to a weighted low word and the bounded high field. Extend the low field by zero at time zero. -/
+theorem timeRegLrENorm_weighted_bilinear_le
+    (S : YMHSetting n 𝔤 V) (Q : Y →ₗ[ℝ] Y →ₗ[ℝ] Y)
+    {ϰ a b β η c : ℝ} (ha : a ∈ Icc (-1 : ℝ) (-kappaOf ϰ))
+    (ha₀ : a < 0) (hb : 0 < b) (hb₂ : b ≤ 2) (hab : 0 < a + b)
+    (hr : 1 ≤ rOf ϰ) (hc : 0 < c) :
+    ∃ C : ℝ, 0 < C ∧ ∀ w : List (Option (Fin 2)), parabolicOrder w ≤ 8 →
+      ∀ {T M N : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} {W g : ℝ → Torus2 → Y},
+        0 < T → T ≤ 1 → 1 ≤ M → 0 < N →
+        (∀ t ∈ Ioc (0 : ℝ) T, t < c / M ^ 2 → W t = 0) →
+        solBlockNorm (yAct S) B T β η M W < ⊤ →
+        modSolBlockNorm (yAct S) B ϰ T (-kappaOf ϰ) N g < ⊤ →
+        timeRegLrENorm T (a / 2) (ENNReal.ofReal (rOf ϰ))
+            (schauderWeightedField η fun t x =>
+              Q (spaceTimeDerivativeWord (yAct S) B T W w t x) (g t x)) ≤
+          ENNReal.ofReal
+              (C * M ^ (-β + b + (parabolicOrder w : ℝ)) * N ^ (a + kappaOf ϰ)) *
+            modSolBlockNorm (yAct S) B ϰ T (-kappaOf ϰ) N g *
+            solBlockNorm (yAct S) B T β η M W := by
+  let r := ENNReal.ofReal (rOf ϰ)
+  have hr' : 1 ≤ r := by
+    simpa [r] using ENNReal.ofReal_le_ofReal hr
+  have haNeg : a / 2 < 0 := by linarith
+  have hbPos : 0 < b / 2 := by linarith
+  obtain ⟨C₁, hC₁, hProduct⟩ :=
+    exists_timeRegLrENorm_bilinear_le_of_bounded Q.toContinuousBilinearMap
+      (a := a / 2) (b := b / 2)
+      (by linarith [ha.1]) haNeg hbPos (by linarith) (by linarith) hr'
+  obtain ⟨C₂, hC₂, hHolder⟩ :=
+    exists_timeHolderLrENorm_le_rpow_mul_solBlockNorm (𝔤 := 𝔤) (E := Y)
+      (α := β) (η := η) hb.le hb₂ hc
+  refine ⟨C₁ * C₂, mul_pos hC₁ hC₂, ?_⟩
+  intro w hw T M N B W g hT hT₁ hM hN hSupport hWfin hgfin
+  let Z := solBlockNorm (yAct S) B T β η M W
+  let X := modSolBlockNorm (yAct S) B ϰ T (-kappaOf ϰ) N g
+  let L : ℝ := M ^ (-β + b + (parabolicOrder w : ℝ))
+  let H : ℝ := N ^ (a + kappaOf ϰ)
+  have hL : 0 ≤ L := Real.rpow_nonneg (zero_le_one.trans hM) _
+  have hCut : 0 < c / M ^ 2 := div_pos hc (pow_pos (zero_lt_one.trans_le hM) _)
+  -- The Hölder norm includes the slice at zero.
+  let W₀ (t : ℝ) : Torus2 → Y := if t = 0 then 0 else W t
+  have hExtend : ∀ t ∈ Ioc (0 : ℝ) T, W₀ t = W t :=
+    fun _ ht => ite_eq_right ht.1.ne'
+  have hSupport₀ (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) (h : t < c / M ^ 2) : W₀ t = 0 := by
+    rcases ht.1.eq_or_lt with he | htPos
+    · simp [W₀, ← he]
+    · exact (hExtend t ⟨htPos, ht.2⟩).trans (hSupport t ⟨htPos, ht.2⟩ h)
+  let f := schauderWeightedField η (spaceTimeDerivativeWord (yAct S) B T W₀ w)
+  have hWord := spaceTimeDerivativeWord_congr_Ioc (act := yAct S) (B := B) hExtend w
+  have hNorm := solBlockNorm_congr_Ioc (act := yAct S) (B := B) β η M hExtend
+  have hClass := isParabolicC10On_of_solBlockNorm_ne_top (hNorm.trans_ne hWfin.ne)
+  have hWeight : ContinuousOn (fun z : ℝ × Torus2 => z.1 ^ (-η / 2))
+      (Ioc (0 : ℝ) T ×ˢ univ) :=
+    continuous_fst.continuousOn.rpow_const fun _ hz => Or.inl hz.1.1.ne'
+  have hPositive : ContinuousOn (Function.uncurry f) (Ioc (0 : ℝ) T ×ˢ univ) :=
+    hWeight.smul (hClass w (hw.trans (by decide))).1
+  have hf : ContinuousOn (Function.uncurry f) (Icc (0 : ℝ) T ×ˢ univ) := by
+    intro z hz
+    rcases hz.1.1.eq_or_lt with hz₀ | hzPos
+    · have hNear : {p : ℝ × Torus2 | p.1 < c / M ^ 2} ∈ 𝓝 z :=
+        continuous_fst.continuousAt (Iio_mem_nhds (hz₀ ▸ hCut))
+      refine (continuousWithinAt_const (b := (0 : Y))).congr_of_eventuallyEq_of_mem ?_ hz
+      filter_upwards [eventually_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds hNear] with p hp hpCut
+      have hZero := spaceTimeDerivativeWord_eq_zero_of_forall_Icc
+        (act := yAct S) (B := B) hSupport₀ w p.1 hp.1 hpCut
+      simp [f, Function.uncurry, schauderWeightedField, hZero]
+    · have hNear : {p : ℝ × Torus2 | 0 < p.1} ∈ 𝓝 z :=
+        continuous_fst.continuousAt (Ioi_mem_nhds hzPos)
+      apply (hPositive z ⟨⟨hzPos, hz.1.2⟩, hz.2⟩).mono_of_mem_nhdsWithin
+      filter_upwards [eventually_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds hNear] with p hp hpPos
+      exact ⟨⟨hpPos, hp.1.2⟩, hp.2⟩
+  have hLow : timeRegLrENorm T (b / 2) ⊤ f ≤ ENNReal.ofReal (C₂ * L) * Z := by
+    have h := hHolder w hw (yAct S) B T M W₀ hM hSupport₀
+    rw [hNorm] at h
+    rw [timeRegLrENorm, ite_eq_right hbPos.not_gt, ite_eq_right hbPos.ne']
+    exact h
+  -- The zeroth word supplies the uniform bound required by the product estimate.
+  have hBase : solBlockNorm (yAct S) B T (-kappaOf ϰ) 0 N g ≤ X := le_self_add
+  have hg : ContinuousOn (Function.uncurry g) (Ioc (0 : ℝ) T ×ˢ univ) :=
+    (isParabolicC10On_of_solBlockNorm_ne_top (hBase.trans_lt hgfin).ne [] (by decide)).1
+  let G := ⨆ t ∈ Ioc (0 : ℝ) T, ⨆ x, ‖g t x‖ₑ
+  have hSup : ENNReal.ofReal (N ^ (-kappaOf ϰ)) * G ≤ X := by
+    apply le_trans _ hBase
+    simpa [G, weightedWordSup, spaceTimeDerivativeWord] using
+      (weightedWordSup_le_solBlockNorm (act := yAct S) (B := B) (-kappaOf ϰ) 0 N g 0
+        (w := []) ((mem_spaceTimeWords_iff _ _).2 rfl))
+  have hG : G ≠ ⊤ := by
+    intro h
+    rw [h, ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr (Real.rpow_pos_of_pos hN _))] at hSup
+    exact hgfin.not_ge hSup
+  have hBound : ∃ U : ℝ, ∀ t ∈ Ioc (0 : ℝ) T, ∀ x, ‖g t x‖ ≤ U := by
+    refine ⟨G.toReal, fun t ht x => ?_⟩
+    rw [← ENNReal.ofReal_le_iff_le_toReal hG, ofReal_norm]
+    exact le_iSup_of_le t (le_iSup_of_le ht (le_iSup (fun y => ‖g t y‖ₑ) x))
+  have hHigh : timeRegLrENorm T (a / 2) r g ≤ ENNReal.ofReal H * X := by
+    simpa [r, H, X, spaceTimeDerivativeWord] using
+      (timeRegWord_le_modSolBlockNorm (yAct S) B hN ha g 0 [] ((mem_spaceTimeWords_iff _ _).2 rfl))
+  let P (t : ℝ) (x : Torus2) := Q.toContinuousBilinearMap (f t x) (g t x)
+  rw [timeRegLrENorm_congr_of_neg r (g := P) haNeg]
+  · calc
+      _ ≤ ENNReal.ofReal C₁ * timeRegLrENorm T (b / 2) ⊤ f *
+          timeRegLrENorm T (a / 2) r g :=
+        hProduct hT hT₁ hf hg hBound
+          (hHigh.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hgfin))
+          (hLow.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hWfin))
+      _ ≤ ENNReal.ofReal C₁ * (ENNReal.ofReal (C₂ * L) * Z) * (ENNReal.ofReal H * X) :=
+        mul_le_mul' (mul_le_mul_right hLow _) hHigh
+      _ = ENNReal.ofReal (C₁ * C₂ * L * H) * X * Z := by
+        rw [ENNReal.ofReal_mul (mul_nonneg (mul_nonneg hC₁.le hC₂.le) hL),
+          ENNReal.ofReal_mul (mul_nonneg hC₁.le hC₂.le),
+          ENNReal.ofReal_mul hC₁.le, ENNReal.ofReal_mul hC₂.le]
+        ac_rfl
+  · intro t ht
+    funext x
+    simp [P, f, schauderWeightedField, hWord t ht, LinearMap.toContinuousBilinearMap_apply,
+      map_smul]
+
+end WeightedTemporalProduct
 
 end Proofs
 

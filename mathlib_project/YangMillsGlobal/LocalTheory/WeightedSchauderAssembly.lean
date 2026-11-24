@@ -9,6 +9,7 @@ public import YangMillsGlobal.Frozen.Local.LossFactor
 public import YangMillsGlobal.Frozen.Local.LowDyadicScale
 public import YangMillsGlobal.LocalTheory.SchauderInterfaces
 
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Tactic.Linarith
@@ -16,6 +17,8 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import YangMillsGlobal.Heat.CurvatureKernelWordEvolution
+import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.LocalTheory.CovariantAnsatz
 import YangMillsGlobal.LocalTheory.HorizonRestriction
 import YangMillsGlobal.LocalTheory.SchauderAndParaproduct
@@ -24,11 +27,16 @@ import YangMillsGlobal.LocalTheory.SolutionNormSeries
 import YangMillsGlobal.LocalTheory.SolutionNorms
 import YangMillsGlobal.LocalTheory.WeightedSchauder
 import YangMillsGlobal.LocalTheory.WeightedSpaces
+import YangMillsGlobal.Prelim.CovariantCommutators
+import YangMillsGlobal.Prelim.GeometricIdentities
+import YangMillsGlobal.YMFlow.Bracket
 
 /-! # Weighted Schauder assembly
 
 TeX L8640–8700. The input and lag cutoffs restrict the contributing dyadic blocks.
 The finite count of comparable input scales and the geometric tail control their sum.
+The last part supplies the §8 trichotomy (L10178–10200) with the Lie and skew identities
+of the combined action and the covariant heat kernel of the pair (L8213–8241).
 -/
 
 public section
@@ -1199,5 +1207,178 @@ theorem eventually_section7_dyadic_weighted_joint (S : YMHSetting n 𝔤 V) :
     simpa only [one_mul] using mul_le_mul' hC' (one_le_lossFactor S hC₀pos ϰ T B)
   exact weighted_joint_estimate_of_temporal_endpoint (yAct S) B K χ hT hN hη hA hweight
     (e hT hT' hB hp hj hK)
+
+end YangMillsGlobal.Proofs
+
+namespace YangMillsGlobal.Proofs
+
+section TrichotomyKernel
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+local notation "Y" => NoiseSpace 𝔤 V
+
+/-- Internal, TeX L8213–8216 and L10182–10193. Combine the Lie and skew identities
+of the one-form and Higgs actions for the commutator. -/
+theorem yAct_bracket_and_skew (S : YMHSetting n 𝔤 V) :
+    (∀ (X Z : 𝔤) (u : Y), yAct S (S.bracket X Z) u =
+      yAct S X (yAct S Z u) - yAct S Z (yAct S X u)) ∧
+    (∀ (X : 𝔤) (u v : Y), inner ℝ (yAct S X u) v = -inner ℝ u (yAct S X v)) := by
+  constructor
+  · intro X Z u
+    apply WithLp.ofLp_injective 2
+    exact Prod.ext (oneFormAct_bracket S S.bracket S.bracket_act X Z u.fst)
+      (S.ρStar_act X Z u.snd)
+  · intro X u v
+    rw [WithLp.prod_inner_apply, WithLp.prod_inner_apply]
+    change inner ℝ (oneFormAct S.bracket X u.fst) v.fst + inner ℝ (S.ρStar X u.snd) v.snd =
+      -(inner ℝ u.fst (oneFormAct S.bracket X v.fst) + inner ℝ u.snd (S.ρStar X v.snd))
+    rw [oneFormAct_skew S.bracket S.inner_bracket_left, S.inner_rhoStar_left, neg_add]
+
+end TrichotomyKernel
+
+section TrichotomyHeatKernel
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+private theorem trichotomyKernel_covD_yAct_components (S : YMHSetting n 𝔤 V)
+    (A : Torus2 → OneFormVal 𝔤) {u : Torus2 → NoiseSpace 𝔤 V}
+    (hu : Differentiable ℝ (u ∘ torusProj)) (j : Fin 2) (x : Torus2) :
+    covD (yAct S) A j u x = WithLp.toLp 2
+      (covD (oneFormAct S.bracket) A j (fun y => (u y).fst) x,
+        covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) A j (fun y => (u y).snd) x) := by
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  have hline (r : ℝ) : torusProj (ξ + r • Pi.single j 1) =
+      torusProj ξ + Pi.single j (r : AddCircle (2 * Real.pi)) := by
+    ext i
+    by_cases hi : i = j
+    · subst i
+      simp [torusProj]
+    · simp [torusProj, hi]
+  have hcurve : Differentiable ℝ (fun r : ℝ => ξ + r • Pi.single j (1 : ℝ)) := by
+    fun_prop
+  have hd : DifferentiableAt ℝ (fun r : ℝ => u (torusProj (ξ + r • Pi.single j 1))) 0 :=
+    (hu.comp hcurve) 0
+  rw [covD_yAct_eq S A j u _ (by simpa only [hline] using hd)]
+  apply congrArg (WithLp.toLp 2)
+  refine Prod.ext (PiLp.ext fun i => ?_) rfl
+  let P := WithLp.prodContinuousLinearEquiv 2 ℝ (OneFormVal 𝔤) V
+  let fst := (ContinuousLinearMap.fst ℝ (OneFormVal 𝔤) V).comp P.toContinuousLinearMap
+  let proj := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i
+  have hf : DifferentiableAt ℝ ((fun y => (u y).fst) ∘ torusProj) ξ :=
+    fst.differentiable.comp hu ξ
+  have h := proj.hasFDerivAt.comp ξ hf.hasFDerivAt
+  change HasFDerivAt ((fun y => (u y).fst i) ∘ torusProj) _ ξ at h
+  change torusPartial j (fun y => (u y).fst i) (torusProj ξ) + _ =
+    torusPartial j (fun y => (u y).fst) (torusProj ξ) i + _
+  rw [torusPartial_torusProj h.differentiableAt, torusPartial_torusProj hf, h.fderiv]
+  rfl
+
+private theorem trichotomyKernel_covLap_yAct_components (S : YMHSetting n 𝔤 V)
+    {A : Torus2 → OneFormVal 𝔤} (hA : Differentiable ℝ (A ∘ torusProj))
+    {u : Torus2 → NoiseSpace 𝔤 V} (hu : ContDiff ℝ 2 (u ∘ torusProj)) (x : Torus2) :
+    covLap (yAct S) A u x = WithLp.toLp 2
+      (covLap (oneFormAct S.bracket) A (fun y => (u y).fst) x,
+        covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) A (fun y => (u y).snd) x) := by
+  let actV := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+  have hud := hu.differentiable (by norm_num)
+  have hterm (j : Fin 2) :
+      covD (yAct S) A j (covD (yAct S) A j u) x = WithLp.toLp 2
+        (covD (oneFormAct S.bracket) A j (covD (oneFormAct S.bracket) A j (fun y => (u y).fst)) x,
+          covD actV A j (covD actV A j (fun y => (u y).snd)) x) := by
+    have hAj := (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).differentiable.comp hA
+    have hAct := ((yAct S).toContinuousBilinearMap.differentiable.comp hAj).clm_apply hud
+    have hcov : Differentiable ℝ (covD (yAct S) A j u ∘ torusProj) :=
+      (differentiable_torusPartial_lift hu j).add hAct
+    rw [trichotomyKernel_covD_yAct_components S A hcov j x]
+    have hinner := funext (trichotomyKernel_covD_yAct_components S A hud j)
+    rw [hinner]
+    rfl
+  simp only [covLap, hterm]
+  let D := (WithLp.prodContinuousLinearEquiv 2 ℝ (OneFormVal 𝔤) V).symm.toContinuousLinearMap
+  change (∑ j : Fin 2, D _) = D _
+  rw [← map_sum]
+  exact congrArg D (Prod.ext (by simp) (by simp [actV]))
+
+private theorem trichotomyKernel_integrable_row
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {K : OperatorKernel F} {T s t : ℝ} (hK : IsPositiveGapSmooth K T)
+    (hs : 0 < s) (ht : t ∈ Ioc s T) (x : Torus2)
+    {f : Torus2 → F} (hf : Continuous f) :
+    Integrable (fun y => K s y t x (f y)) volume := by
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  have hrow : Continuous (fun y => K s y t (torusProj ξ)) := by
+    apply continuous_of_continuous_comp_torusProj
+    exact continuousOn_univ.mp (hK.continuousOn.comp
+      (continuous_const.prodMk (continuous_id.prodMk
+        (continuous_const.prodMk continuous_const))).continuousOn
+      (fun _ _ => ⟨hs, ht.1, ht.2⟩))
+  exact (hrow.clm_apply hf).integrable_of_hasCompactSupport (.of_compactSpace _)
+
+/-- Internal, TeX L8213–8241 and L10178–10200. Pair the component solutions and use
+componentwise covariant differentiation and Bochner integration. -/
+theorem isCovHeatKernel_yKernel (S : YMHSetting n 𝔤 V)
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ∀ t ∈ Ioo (0 : ℝ) T, Differentiable ℝ (fun ξ : Fin 2 → ℝ => B t (torusProj ξ)))
+    {p' : OperatorKernel (OneFormVal 𝔤)} {p : OperatorKernel V}
+    (hp' : IsCovHeatKernel (oneFormAct S.bracket) T B p')
+    (hp : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p) :
+    IsCovHeatKernel (yAct S) T B (yKernel p' p) := by
+  refine ⟨isPositiveGapSmooth_yKernel hp'.1 hp.1, ?_⟩
+  intro s hs φs hφs
+  let P := WithLp.prodContinuousLinearEquiv 2 ℝ (OneFormVal 𝔤) V
+  let D := P.symm.toContinuousLinearMap
+  let f (y : Torus2) := (φs y).fst
+  let g (y : Torus2) := (φs y).snd
+  have hf : ContDiff ℝ (⊤ : ℕ∞) (f ∘ torusProj) :=
+    (ContinuousLinearMap.fst ℝ (OneFormVal 𝔤) V).contDiff.comp (P.contDiff.comp hφs)
+  have hg : ContDiff ℝ (⊤ : ℕ∞) (g ∘ torusProj) :=
+    (ContinuousLinearMap.snd ℝ (OneFormVal 𝔤) V).contDiff.comp (P.contDiff.comp hφs)
+  obtain ⟨u, hu, hu₀, hurep⟩ := hp'.2 s hs f hf
+  obtain ⟨v, hv, hv₀, hvrep⟩ := hp.2 s hs g hg
+  let φ (t : ℝ) (y : Torus2) := D (u t y, v t y)
+  have hφ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun q : ℝ × (Fin 2 → ℝ) => φ q.1 (torusProj q.2)) (Icc s T ×ˢ univ) :=
+    D.contDiff.comp_contDiffOn (hu.1.prodMk hv.1)
+  refine ⟨φ, ⟨hφ, ?_⟩, ?_, ?_⟩
+  · intro t ht x
+    have ht' : t ∈ Ioo s T := by simpa only [interior_Icc] using ht
+    have huv : ContDiff ℝ 2 (φ t ∘ torusProj) :=
+      (hφ.comp_contDiff (contDiff_const.prodMk contDiff_id)
+        (fun _ => ⟨interior_subset ht, mem_univ _⟩)).of_le (by simp)
+    have hLap := trichotomyKernel_covLap_yAct_components S (hB t ⟨hs.1.trans ht'.1, ht'.2⟩) huv x
+    have htime := D.hasFDerivAt.comp_hasDerivAt t (HasDerivAt.prodMk (hu.2 t ht x) (hv.2 t ht x))
+    change HasDerivAt (fun r => φ r x) (covLap (yAct S) (B t) (φ t) x) t
+    rw [hLap]
+    exact htime
+  · funext y
+    change D (u s y, v s y) = φs y
+    rw [hu₀, hv₀]
+    exact P.symm_apply_apply (φs y)
+  · intro t ht x
+    have hfi := trichotomyKernel_integrable_row hp'.1 hs.1 ht x
+      (continuous_of_continuous_comp_torusProj hf.continuous)
+    have hgi := trichotomyKernel_integrable_row hp.1 hs.1 ht x
+      (continuous_of_continuous_comp_torusProj hg.continuous)
+    change D (u t x, v t x) = ∫ y, D (p' s y t x (f y), p s y t x (g y))
+    rw [D.integral_comp_comm (hfi.prodMk hgi), integral_pair hfi hgi, hurep t ht x, hvrep t ht x]
+
+/-- Internal, TeX L9184–9189 and L10669. The Yang–Mills flow is smooth at positive times,
+so each interior time slice has a differentiable spatial lift. -/
+theorem differentiable_slice_of_isYMFlowOn (S : YMHSetting n 𝔤 V) {T : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B) :
+    ∀ t ∈ Ioo (0 : ℝ) T, Differentiable ℝ (fun ξ : Fin 2 → ℝ => B t (torusProj ξ)) := by
+  intro t ht ξ
+  have hmem : (t, ξ) ∈ interior (Ioc (0 : ℝ) T ×ˢ (univ : Set (Fin 2 → ℝ))) := by
+    rw [interior_prod_eq, interior_Ioc, interior_univ]
+    exact ⟨ht, trivial⟩
+  have h := (hB.1.contDiffAt (mem_interior_iff_mem_nhds.mp hmem)).differentiableAt (by simp)
+  exact h.comp ξ ((differentiableAt_const t).prodMk differentiableAt_id)
+
+end TrichotomyHeatKernel
 
 end YangMillsGlobal.Proofs
