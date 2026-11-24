@@ -36,6 +36,11 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.Section10Draft.decay_mechanism_fluctuations` (`decay_mechanism_fluctuations_v1`) | `le:decay_mechanism_fluctuations` | DRAFT_SORRY (2026-11-22) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-22-sec10-exact-frozen-statement-audit.md) |
 | `YangMillsGlobal.Section10Draft.curl_square_fluctuations` (`curl_square_fluctuations_v1`) | `le:curl_square_fluctuations` | DRAFT_SORRY (2026-11-22) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-22-sec10-exact-frozen-statement-audit.md) |
 | `YangMillsGlobal.Section10Draft.centered_curl_square_fluctuations` (`centered_curl_square_fluctuations_v1`) | `le:curl_square_fluctuations#centered-curl` | DRAFT_SORRY (2026-11-22) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-22-sec10-exact-frozen-statement-audit.md) |
+| `YangMillsGlobal.exists_deterministicSystemSol_with_estimates` (`exists_deterministicSystemSol_with_estimates_v1`) | `prop:Sdet-higgsdet-estimates`, L6726–6739 (R-041) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [freeze audit](audits/2026-11-24-freeze-section5.md) |
+| `YangMillsGlobal.deterministicSystemSol_eqOn_of_continuityNorm_lt_top` (`deterministicSystemSol_eqOn_of_continuityNorm_lt_top_v1`) | companion of `prop:Sdet-higgsdet-estimates`, L6706–6711, L6828–6835 (R-041 (a)) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section5-uniqueness.md) |
+| `YangMillsGlobal.paracontrolled_structure_localized` (`paracontrolled_structure_localized_v1`) | `local:eq-structure-frequency-localized`, L10313–10328 (R-042) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [freeze audit](audits/2026-11-24-freeze-section8.md) |
+| `YangMillsGlobal.paracontrolled_structure` (`paracontrolled_structure_v1`) | `local:eq-structure`, L10313–10321 (R-042) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [freeze audit](audits/2026-11-24-freeze-section8.md) |
+| `YangMillsGlobal.paracontrolled_estimate` (`paracontrolled_estimate_v1`) | `local:prop-paracontrolled`, L10078–10092 (R-042) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [freeze audit](audits/2026-11-24-freeze-section8.md) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
 | `YangMillsGlobal.Section7Draft.covariant_schauder_two` (`covariant_schauder_two_v1`) | `local:eq-covariant-Schauder-2`, L8385–8386 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
@@ -212,6 +217,21 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-24 — Section 5 uniqueness companion sealed
+
+The A-026 anchor `deterministicSystemSol_eqOn_of_continuityNorm_lt_top_v1` (R-041 option (a):
+uniqueness of the §5 pair in the class of finite continuity norms, L6706–6711, L6828–6835) is
+SEALED through its registered provider `Proofs/Section5/DeterministicSystemUniqueness.lean`.
+The short-prefix contraction `Proofs.exists_deterministicSystem_eqOn_short_prefix`
+(`Deterministic/SystemUniqueness.lean`) gives equality on a prefix `(0, t₀]`. It uses the
+difference bound `exists_deterministicSystem_difference_firstJet_prefix_le`, with every
+difference norm finite before `toReal`. Positive-slab uniqueness
+(`deterministicSystem_eqOn_of_eq_left`, `Deterministic/SystemPositiveSlab.lean`) carries the
+equality through `T`. FINDINGS F-§5: the uniqueness obligation is discharged; the construction
+and continuation remain for the existence anchor.
+[Proof audit](audits/2026-11-24-proof-audits-wave29.md) ·
+[Seal audit](audits/2026-11-24-seal-section5-uniqueness.md)
 
 ### 2026-11-24 — §5 bootstrap, restart, continuation and difference bound (internal)
 

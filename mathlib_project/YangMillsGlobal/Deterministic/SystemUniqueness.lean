@@ -5,6 +5,7 @@ public import YangMillsGlobal.Deterministic.System
 import Mathlib.MeasureTheory.Measure.OpenPos
 import YangMillsGlobal.Deterministic.ConnectionCorrectionJets
 import YangMillsGlobal.Deterministic.SystemFlatTrace
+import YangMillsGlobal.Deterministic.SystemRestriction
 import YangMillsGlobal.Gauge.GaugeActionApproximation
 import YangMillsGlobal.Heat.CurvatureKernelWordEvolution
 import YangMillsGlobal.Heat.HigherCovariantCommutation
@@ -1201,6 +1202,72 @@ theorem exists_deterministicSystem_difference_firstJet_prefix_le (S : YMHSetting
     dsimp only [D, d]
     ring
   simpa only [δ, firstJetMixed, add_zero, aC, aH] using hGoal
+
+/-- Internal (uniqueness companion). The weighted first-jet contraction gives equality on
+a positive prefix for two solutions with the same initial data and finite continuity norms. -/
+theorem exists_deterministicSystem_eqOn_short_prefix (S : YMHSetting n 𝔤 V)
+    {κ T : ℝ} {B₀ : TestDual (OneFormVal 𝔤)} {B C C' : ℝ → Torus2 → OneFormVal 𝔤}
+    {H H' : ℝ → Torus2 → V} {H₀ : TestDual V}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T) (hT₁ : T ≤ 1)
+    (hB : IsDeterministicBackground S κ T B₀ B)
+    (hSol : IsDeterministicSystemSol S T B C H H₀)
+    (hSol' : IsDeterministicSystemSol S T B C' H' H₀)
+    (hC : deterministicContinuityNorm (oneFormAct S.bracket) B T 0 C < ⊤)
+    (hC' : deterministicContinuityNorm (oneFormAct S.bracket) B T 0 C' < ⊤)
+    (hH : deterministicContinuityNorm (higgsAct S) B T κ H < ⊤)
+    (hH' : deterministicContinuityNorm (higgsAct S) B T κ H' < ⊤) :
+    ∃ t₀ ∈ Ioo 0 T, ∀ t ∈ Ioc 0 t₀, C t = C' t ∧ H t = H' t := by
+  obtain ⟨D, _, hEstimate⟩ :=
+    exists_deterministicSystem_difference_firstJet_prefix_le S hκ hκ' hT hT₁ hB
+      hSol hSol' hC hC' hH hH'
+  have hγ : 0 < 1 / 2 - κ := sub_pos.mpr hκ'
+  have hlim : Tendsto (fun t : ℝ => D * t ^ (1 / 2 - κ)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    simpa only [Real.zero_rpow hγ.ne', mul_zero] using
+      ((Real.continuousAt_rpow_const 0 (1 / 2 - κ) (.inr hγ.le)).tendsto.const_mul D).mono_left
+        nhdsWithin_le_nhds
+  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] (0 : ℝ), D * t ^ (1 / 2 - κ) < 1 :=
+    hlim (Iio_mem_nhds zero_lt_one)
+  obtain ⟨ε, hε, hεsmall⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hsmall
+  let t₀ := min T ε / 2
+  have ht₀pos : 0 < t₀ := half_pos (lt_min hT hε)
+  have ht₀lt : t₀ < T := (half_lt_self (lt_min hT hε)).trans_le (min_le_left T ε)
+  have ht₀ : t₀ ∈ Ioc 0 T := ⟨ht₀pos, ht₀lt.le⟩
+  have hfactor : ENNReal.ofReal (D * t₀ ^ (1 / 2 - κ)) < 1 :=
+    ENNReal.ofReal_lt_one.mpr (hεsmall ⟨ht₀pos, (half_lt_self (lt_min hT hε)).trans_le
+      (min_le_right T ε)⟩)
+  let actC := oneFormAct S.bracket
+  let actH := higgsAct S
+  have hBs := (isDeterministicBackground_mono_horizon hB ht₀pos ht₀.2).1.2.1.1
+  have hSol₀ := isDeterministicSystemSol_mono_horizon hSol ht₀pos ht₀.2
+  have hSol₀' := isDeterministicSystemSol_mono_horizon hSol' ht₀pos ht₀.2
+  obtain ⟨_, _, hCfin, _⟩ := firstJet_pair_bounds actC ht₀pos hBs hSol₀.2.1.1 hSol₀'.2.1.1
+    ((deterministicContinuityNorm_mono_horizon actC B 0 C ht₀.2).trans_lt hC)
+    ((deterministicContinuityNorm_mono_horizon actC B 0 C' ht₀.2).trans_lt hC')
+  obtain ⟨_, _, hHfin, _⟩ := firstJet_pair_bounds actH ht₀pos hBs hSol₀.2.2.1.1 hSol₀'.2.2.1.1
+    ((deterministicContinuityNorm_mono_horizon actH B κ H ht₀.2).trans_lt hH)
+    ((deterministicContinuityNorm_mono_horizon actH B κ H' ht₀.2).trans_lt hH')
+  let diff := firstJetMixed actC B t₀ 0 (C - C') + firstJetMixed actH B t₀ κ (H - H')
+  have hfin : diff ≠ ⊤ := (ENNReal.add_lt_top.mpr ⟨hCfin, hHfin⟩).ne
+  have hcontract : diff ≤ ENNReal.ofReal (D * t₀ ^ (1 / 2 - κ)) * diff := by
+    simpa only [diff, actC, actH, firstJetMixed, add_zero] using hEstimate t₀ ht₀
+  have hzero : diff = 0 := by
+    by_contra hne
+    have hlt := ENNReal.mul_lt_mul_left hne hfin hfactor
+    rw [one_mul] at hlt
+    exact (not_lt_of_ge hcontract) hlt
+  have hCzero : firstJetMixed actC B t₀ 0 (C - C') ≤ 0 := le_self_add.trans hzero.le
+  have hHzero : firstJetMixed actH B t₀ κ (H - H') ≤ 0 := le_add_self.trans hzero.le
+  have hCpt := pointwise_of_firstJetMixed_le actC ht₀pos hBs (hSol₀.2.1.1.sub hSol₀'.2.1.1)
+    (by simp) hCzero
+  have hHpt := pointwise_of_firstJetMixed_le actH ht₀pos hBs (hSol₀.2.2.1.1.sub hSol₀'.2.2.1.1)
+    (by simp) hHzero
+  refine ⟨t₀, ⟨ht₀pos, ht₀lt⟩, fun t ht => ⟨?_, ?_⟩⟩
+  · funext x
+    simpa only [ENNReal.toReal_zero, zero_mul, Pi.sub_apply, norm_le_zero_iff, sub_eq_zero]
+      using (hCpt t ht x).1
+  · funext x
+    simpa only [ENNReal.toReal_zero, zero_mul, Pi.sub_apply, norm_le_zero_iff, sub_eq_zero]
+      using (hHpt t ht x).1
 
 end YangMillsGlobal.Proofs
 
