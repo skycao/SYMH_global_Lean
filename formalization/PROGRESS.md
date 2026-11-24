@@ -213,6 +213,24 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §5 bootstrap, restart, continuation and difference bound (internal)
+
+Internal steps for #103; no anchor change. Toward `exists_deterministicSystemSol_with_estimates_v1`
+and the uniqueness companion (A-026):
+- `Deterministic/SystemRestriction.lean`: horizon monotonicity of covariant heat propagation and of
+  the covariant Hölder norm.
+- `SystemBootstrap.lean`: the prefix bootstrap of the running norms (L6923–6965).
+- `SystemFlatTrace.lean`: the flat first-jet estimate from a weak zero trace (L6921, L7054–7057).
+- `HiggsRemainderEstimates.lean`: first-jet decay of the remainder from finite jets (L7054–7063).
+- `RegularLinearHiggs.lean`: the regular linear Higgs with strong Lʳ trace (L6815–6816, L6894).
+- `SystemPositiveSlab.lean`: C¹ paths of smooth fields, positive-slab uniqueness from one slice,
+  and the uniform restart window (L6921).
+- `SystemExistence.lean`: continuation to the full horizon under a common prefix bound (L6921).
+- `SystemUniqueness.lean`: the short-prefix difference bound for the uniqueness companion.
+The short-time construction at the rough initial face (L6921) remains, in
+`SystemShortTime.lean` (in progress).
+[Proof audits](audits/2026-11-24-proof-audits-wave28.md)
+
 ### 2026-11-24 — Section 8 enhanced data and X-structure frozen
 
 The lead orchestrator froze the A-028 packet for #105 (R-042) under `Frozen/Section8/`. The ten
