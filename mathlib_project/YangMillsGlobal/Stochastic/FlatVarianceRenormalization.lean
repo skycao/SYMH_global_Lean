@@ -2,11 +2,13 @@ module
 
 public import YangMillsGlobal.Frozen.Renorm.MollifierClass
 public import YangMillsGlobal.Frozen.Renorm.SigmaSq
+public import YangMillsGlobal.Stochastic.RhoEpsDyadicCutoffConvolution
 public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 
 import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Stochastic.CylindricalCutoffComparison
+import YangMillsGlobal.YMFlow.FlatHeat.GradientCovariance
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
@@ -119,16 +121,17 @@ theorem tendsto_sigmaSq_tail {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {t
 namespace Proofs
 
 /-- The flat torus diagonal at twice the lag equals the planar squared-row value
-`(8πr)⁻¹` up to an `O(r¹⁰)` periodic-image defect (`eq:resonance-torus-to-plane`). -/
-theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le :
+`(8πr)⁻¹` up to a periodic-image defect of arbitrary polynomial order
+(`eq:resonance-torus-to-plane`). -/
+theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le_pow (k : ℕ) :
     ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 →
-      |torusHeatKernel (2 * r) 0 - (8 * Real.pi * r)⁻¹| ≤ C * r ^ 10 := by
+      |torusHeatKernel (2 * r) 0 - (8 * Real.pi * r)⁻¹| ≤ C * r ^ k := by
   have hsum : Summable fun n : ℤ => Real.exp (-|(n : ℝ)|) := by
     rw [summable_int_iff_summable_nat_and_neg]
     simpa using Real.summable_exp_neg_nat
   obtain ⟨A, hA⟩ := hsum
   have hA0 : 0 ≤ A := hA.nonneg fun _ => (Real.exp_pos _).le
-  set K := (Nat.factorial 11 : ℝ)
+  set K := (Nat.factorial (k + 1) : ℝ)
   have hK : 0 < K := by positivity
   refine ⟨K * A * (A + 2) / (8 * Real.pi) + 1,
     add_pos_of_nonneg_of_pos
@@ -139,11 +142,11 @@ theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le :
   set E := Real.exp (-r⁻¹)
   have hE1 : E ≤ 1 :=
     (Real.exp_le_exp.mpr (neg_nonpos.mpr (inv_nonneg.mpr hr.le))).trans_eq Real.exp_zero
-  have hexp : E ≤ K * r ^ 11 := by
-    have h := Real.pow_div_factorial_le_exp r⁻¹ (inv_nonneg.2 hr.le) 11
+  have hexp : E ≤ K * r ^ (k + 1) := by
+    have h := Real.pow_div_factorial_le_exp r⁻¹ (inv_nonneg.2 hr.le) (k + 1)
     calc Real.exp (-r⁻¹) = (Real.exp r⁻¹)⁻¹ := Real.exp_neg _
-      _ ≤ (r⁻¹ ^ 11 / (Nat.factorial 11 : ℝ))⁻¹ := inv_anti₀ (by positivity) h
-      _ = (Nat.factorial 11 : ℝ) * r ^ 11 := by rw [inv_div, inv_pow, div_inv_eq_mul]
+      _ ≤ (r⁻¹ ^ (k + 1) / (Nat.factorial (k + 1) : ℝ))⁻¹ := inv_anti₀ (by positivity) h
+      _ = (Nat.factorial (k + 1) : ℝ) * r ^ (k + 1) := by rw [inv_div, inv_pow, div_inv_eq_mul]
   let g (n : ℤ) := Real.exp (-((n : ℝ) * (2 * Real.pi)) ^ 2 / (4 * (2 * r)))
   have hg0 : g 0 = 1 := by simp [g]
   have hpi : (9 : ℝ) ≤ Real.pi ^ 2 := by nlinarith [Real.pi_gt_three]
@@ -192,7 +195,7 @@ theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le :
   rw [hT]
   generalize ∑' n, g n = S at hS1 hS2 ⊢
   have hP : 0 < (8 * Real.pi * r)⁻¹ := by positivity
-  have hD : S - 1 ≤ K * r ^ 11 * A :=
+  have hD : S - 1 ≤ K * r ^ (k + 1) * A :=
     (by linarith : S - 1 ≤ E * A).trans (mul_le_mul_of_nonneg_right hexp hA0)
   have hD2 : S + 1 ≤ A + 2 := by
     have : E * A ≤ A := mul_le_of_le_one_left hA0 hE1
@@ -201,13 +204,101 @@ theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le :
       (S - 1) * (S + 1) * (8 * Real.pi * r)⁻¹ by ring,
     abs_of_nonneg (mul_nonneg (mul_nonneg (by linarith) (by linarith)) hP.le)]
   calc (S - 1) * (S + 1) * (8 * Real.pi * r)⁻¹
-      ≤ (K * r ^ 11 * A) * (A + 2) * (8 * Real.pi * r)⁻¹ :=
+      ≤ (K * r ^ (k + 1) * A) * (A + 2) * (8 * Real.pi * r)⁻¹ :=
         mul_le_mul_of_nonneg_right
           (mul_le_mul hD hD2 (by linarith) (mul_nonneg (by positivity) hA0)) hP.le
-    _ = K * A * (A + 2) / (8 * Real.pi) * r ^ 10 * (r * r⁻¹) := by ring
-    _ = K * A * (A + 2) / (8 * Real.pi) * r ^ 10 := by rw [mul_inv_cancel₀ hr.ne', mul_one]
-    _ ≤ (K * A * (A + 2) / (8 * Real.pi) + 1) * r ^ 10 :=
+    _ = K * A * (A + 2) / (8 * Real.pi) * r ^ k * (r * r⁻¹) := by rw [pow_succ]; ring
+    _ = K * A * (A + 2) / (8 * Real.pi) * r ^ k := by rw [mul_inv_cancel₀ hr.ne', mul_one]
+    _ ≤ (K * A * (A + 2) / (8 * Real.pi) + 1) * r ^ k :=
         mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity)
+
+/-- The flat torus diagonal defect at the tenth power of the lag. -/
+theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le :
+    ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 →
+      |torusHeatKernel (2 * r) 0 - (8 * Real.pi * r)⁻¹| ≤ C * r ^ 10 :=
+  exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le_pow 10
+
+/-- The diagonal gradient covariance coefficient `-g''_{2r}(0) g_{2r}(0)` is the planar
+value `(32πr²)⁻¹` up to an `O(r¹⁰)` periodic-image defect. -/
+private theorem exists_abs_neg_iteratedDeriv_two_mul_circleHeatKernel_two_mul_zero_sub_le :
+    ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 / 2 →
+      |-(iteratedDeriv 2
+            (fun u : ℝ => circleHeatKernel (2 * r) (u : AddCircle (2 * Real.pi))) 0 *
+          circleHeatKernel (2 * r) 0) - (32 * Real.pi * r ^ 2)⁻¹| ≤ C * r ^ 10 := by
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_abs_iteratedDeriv_two_circleHeatKernel_zero_add_le 11
+  obtain ⟨C₂, hC₂, h₂⟩ := Proofs.exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le_pow 11
+  refine ⟨C₂ + 2 ^ 11 * C₁ * (1 + C₂) + 1, by positivity, fun r hr hr2 => ?_⟩
+  have hr1 : r ≤ 1 := by linarith
+  have hτ : 0 < 2 * r := by positivity
+  have hτ1 : 2 * r ≤ 1 := by linarith
+  have hT : torusHeatKernel (2 * r) 0 =
+      circleHeatKernel (2 * r) 0 * circleHeatKernel (2 * r) 0 := by
+    rw [torusHeatKernel, Fin.prod_univ_two]
+    rfl
+  have hA := h₁ (2 * r) hτ hτ1
+  have hB := h₂ r hr hr1
+  rw [hT] at hB
+  have hg : 0 < circleHeatKernel (2 * r) 0 := circleHeatKernel_pos (2 * r) hτ 0
+  generalize iteratedDeriv 2
+    (fun u : ℝ => circleHeatKernel (2 * r) (u : AddCircle (2 * Real.pi))) 0 = d at hA ⊢
+  generalize circleHeatKernel (2 * r) 0 = g at hA hB hg ⊢
+  -- hA : |d + g / (2 * (2 * r))| ≤ C₁ * (2 * r) ^ 11 * g
+  -- hB : |g * g - (8 * Real.pi * r)⁻¹| ≤ C₂ * r ^ 11
+  have hid : -(d * g) - (32 * Real.pi * r ^ 2)⁻¹ =
+      (g * g - (8 * Real.pi * r)⁻¹) / (4 * r) - (d + g / (2 * (2 * r))) * g := by
+    ring
+  have hπ : (8 * Real.pi * r)⁻¹ ≤ r⁻¹ :=
+    inv_anti₀ hr (by nlinarith [Real.pi_gt_three])
+  have hgg : g * g ≤ r⁻¹ + C₂ * r ^ 11 := by
+    have := (abs_le.mp hB).2
+    linarith
+  have hE1 : |(g * g - (8 * Real.pi * r)⁻¹) / (4 * r)| ≤ C₂ * r ^ 10 := by
+    rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 4 * r), div_le_iff₀ (by positivity)]
+    refine hB.trans ?_
+    nlinarith [mul_nonneg hC₂.le (pow_pos hr 11).le]
+  have hE2 : |(d + g / (2 * (2 * r))) * g| ≤ 2 ^ 11 * C₁ * (1 + C₂) * r ^ 10 := by
+    rw [abs_mul, abs_of_pos hg]
+    calc |d + g / (2 * (2 * r))| * g ≤ C₁ * (2 * r) ^ 11 * g * g :=
+          mul_le_mul_of_nonneg_right hA hg.le
+      _ = 2 ^ 11 * C₁ * r ^ 11 * (g * g) := by ring
+      _ ≤ 2 ^ 11 * C₁ * r ^ 11 * (r⁻¹ + C₂ * r ^ 11) :=
+          mul_le_mul_of_nonneg_left hgg (by positivity)
+      _ = 2 ^ 11 * C₁ * (r ^ 10 * (r * r⁻¹) + C₂ * r ^ 22) := by ring
+      _ ≤ 2 ^ 11 * C₁ * (r ^ 10 * 1 + C₂ * r ^ 10) := by
+          rw [mul_inv_cancel₀ hr.ne']
+          have hPow : r ^ (22 : ℕ) ≤ r ^ (10 : ℕ) :=
+            pow_le_pow_of_le_one hr.le hr1 (by norm_num)
+          gcongr
+      _ = 2 ^ 11 * C₁ * (1 + C₂) * r ^ 10 := by ring
+  rw [hid]
+  calc _ ≤ |(g * g - (8 * Real.pi * r)⁻¹) / (4 * r)| + |(d + g / (2 * (2 * r))) * g| :=
+        abs_sub _ _
+    _ ≤ C₂ * r ^ 10 + 2 ^ 11 * C₁ * (1 + C₂) * r ^ 10 := add_le_add hE1 hE2
+    _ ≤ (C₂ + 2 ^ 11 * C₁ * (1 + C₂) + 1) * r ^ 10 := by nlinarith [pow_pos hr 10]
+
+/-- Each squared gradient row has the planar coefficient and an `O(r¹⁰)` error for
+`0 < r ≤ 1/2` (TeX L11078–11082). -/
+theorem exists_abs_integral_sq_torusPartial_torusHeatKernel_sub_sub_le :
+    ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 / 2 → ∀ (x : Torus2) (j : Fin 2),
+      |(∫ y, torusPartial j (torusHeatKernel r) (x - y) ^ 2) - (32 * Real.pi * r ^ 2)⁻¹| ≤
+        C * r ^ 10 := by
+  obtain ⟨C, hC, h⟩ := exists_abs_neg_iteratedDeriv_two_mul_circleHeatKernel_two_mul_zero_sub_le
+  exact ⟨C, hC, fun r hr hr2 x j => by
+    rw [integral_sq_torusPartial_torusHeatKernel_sub hr x j]; exact h r hr hr2⟩
+
+/-- The flat gradient covariance matrix has the planar diagonal coefficient and
+an `O(r¹⁰)` error for `0 < r ≤ 1/2` (TeX L11078–11082). -/
+theorem exists_abs_integral_torusPartial_mul_sub_ite_le :
+    ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 / 2 → ∀ (x : Torus2) (k l : Fin 2),
+      |(∫ y, torusPartial k (torusHeatKernel r) (x - y) *
+          torusPartial l (torusHeatKernel r) (x - y)) -
+        (if k = l then (32 * Real.pi * r ^ 2)⁻¹ else 0)| ≤ C * r ^ 10 := by
+  obtain ⟨C, hC, h⟩ := exists_abs_neg_iteratedDeriv_two_mul_circleHeatKernel_two_mul_zero_sub_le
+  refine ⟨C, hC, fun r hr hr2 x k l => ?_⟩
+  rw [integral_torusPartial_torusHeatKernel_sub_mul_eq_ite hr x k l]
+  split_ifs
+  · exact h r hr hr2
+  · rw [neg_zero, sub_zero, abs_zero]; positivity
 
 /-- Row form: the squared flat row integral is `(8πr)⁻¹ + O(r¹⁰)`. -/
 theorem exists_abs_integral_torusHeatKernel_sub_sq_sub_inv_le :
@@ -482,6 +573,189 @@ theorem tendsto_eLpNorm_flatVariance_sub_sigmaSq {ρ : ℝ → ℝ} (hρ : ρ �
     ring
   rw [eLpNorm_congr_ae hEq]
   exact (eLpNorm_add_le hp).trans (by rw [eLpNorm_neg]; exact add_le_add le_rfl (hG ε hε))
+
+/-- `∫_{𝕋²} (∂_j p_r(x - y))² dy - (32 π r²)⁻¹` (TeX L11080, L11841). -/
+@[expose] noncomputable def flatHeatGradientVarianceDefect (x : Torus2) (j : Fin 2) (r : ℝ) :
+    ℝ :=
+  (∫ y, torusPartial j (torusHeatKernel r) (x - y) ^ 2) - (32 * Real.pi * r ^ 2)⁻¹
+
+/-- `∫₀ᵗ (ρ_ε ∗ χ_K)(s) (ρ_ε χ_L)(s) R_{x,j}(s) ds` (TeX L11847). -/
+@[expose] noncomputable def rhoEpsBandGradientRemainder (ρ χ : ℝ → ℝ) (ε K L : ℝ)
+    (x : Torus2) (j : Fin 2) (t : ℝ) : ℝ :=
+  ∫ s in (0 : ℝ)..t, rhoEpsDyadicCutoffConv ρ ε χ K s * (rhoEps ρ ε s * dyadicCutoffN χ L s) *
+    flatHeatGradientVarianceDefect x j s
+
+/-- `∫₀ᵗ (Iχ_K)(s) χ_L(s) R_{x,j}(s) ds`, the `ε → 0` limit of each pair. -/
+@[expose] noncomputable def primitiveBandGradientRemainder (χ : ℝ → ℝ) (K L : ℝ)
+    (x : Torus2) (j : Fin 2) (t : ℝ) : ℝ :=
+  ∫ s in (0 : ℝ)..t, dyadicCutoffPrimitive χ K s * dyadicCutoffN χ L s *
+    flatHeatGradientVarianceDefect x j s
+
+/-- The checked diagonal estimate, restated for the defect. -/
+theorem exists_abs_flatHeatGradientVarianceDefect_le :
+    ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 / 2 → ∀ (x : Torus2) (j : Fin 2),
+      |flatHeatGradientVarianceDefect x j r| ≤ C * r ^ 10 :=
+  Proofs.exists_abs_integral_sq_torusPartial_torusHeatKernel_sub_sub_le
+
+/-! ### Continuity of the defect in positive time -/
+
+private theorem continuousOn_circle_gradient_coefficient :
+    ContinuousOn (fun r : ℝ => -(iteratedDeriv 2
+        (fun u : ℝ => circleHeatKernel (2 * r) (u : AddCircle (2 * Real.pi))) 0 *
+          circleHeatKernel (2 * r) 0)) (Ioi 0) := by
+  let f : ℝ → ℝ := fun τ => circleHeatKernel τ ((0 : ℝ) : AddCircle (2 * Real.pi))
+  have hf : ContDiffOn ℝ (⊤ : ℕ∞) f (Ioi 0) :=
+    contDiffOn_circleHeatKernel_lift.comp
+      (contDiffOn_id.prodMk (contDiffOn_const (c := (0 : ℝ)))) fun τ hτ => ⟨hτ, mem_univ _⟩
+  have hdf : ContinuousOn (deriv f) (Ioi 0) :=
+    hf.continuousOn_deriv_of_isOpen isOpen_Ioi (by simp)
+  have h2 : MapsTo (fun r : ℝ => 2 * r) (Ioi 0) (Ioi 0) := fun r hr => mul_pos two_pos hr
+  have h2c : ContinuousOn (fun r : ℝ => 2 * r) (Ioi 0) :=
+    (continuous_const.mul continuous_id).continuousOn
+  refine ((hdf.comp h2c h2).mul (hf.continuousOn.comp h2c h2)).neg.congr fun r hr => ?_
+  have h2r : (0 : ℝ) < 2 * r := mul_pos two_pos hr
+  rw [← deriv_circleHeatKernel (2 * r) 0 h2r]
+  rfl
+
+private theorem continuousOn_flatHeatGradientVarianceDefect (x : Torus2) (j : Fin 2) :
+    ContinuousOn (flatHeatGradientVarianceDefect x j) (Ioi 0) := by
+  have hP : ContinuousOn (fun r : ℝ => (32 * Real.pi * r ^ 2)⁻¹) (Ioi 0) :=
+    (continuousOn_const.mul (continuousOn_id.pow 2)).inv₀ fun r hr =>
+      (mul_pos (by positivity) (pow_pos (show (0 : ℝ) < r from hr) 2)).ne'
+  refine (continuousOn_circle_gradient_coefficient.sub hP).congr fun r hr => ?_
+  have h := integral_sq_torusPartial_torusHeatKernel_sub (show (0 : ℝ) < r from hr) x j
+  simp only [flatHeatGradientVarianceDefect, h, Pi.sub_apply]
+
+/-- The diagonal remainder of `object:eq-explicit-integrals-p0b` (TeX L11847–11849), with the
+factor `1/(32π)` absorbed into the exact covariance defect,
+summed with the dyadic cutoffs over an arbitrary set `S` of index pairs. Both families are
+summable, the limit is bounded, and the mollified sum converges at rate `ε^{2ν}`. The
+constant is uniform in `ρ ∈ 𝒫`, `χ`, `ε`, `S`, `x`, `j` and `0 ≤ t ≤ 1/2`. -/
+theorem exists_bandGradientRemainder_tsum_sub_le {ν : ℝ} (hν : 0 < ν) (hν₁ : ν < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ}, ρ ∈ mollifierClass → χ ∈ dyadicCutoffClass →
+      ∀ {ε : ℝ}, 0 < ε → ∀ (S : Set (ℕ × ℕ)) (x : Torus2) (j : Fin 2) {t : ℝ},
+        0 ≤ t → t ≤ 1 / 2 →
+        Summable (S.indicator fun p =>
+          rhoEpsBandGradientRemainder ρ χ ε ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) ∧
+        Summable (S.indicator fun p =>
+          primitiveBandGradientRemainder χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) ∧
+        |∑' p, S.indicator (fun p =>
+            primitiveBandGradientRemainder χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) p| ≤ C ∧
+        |(∑' p, S.indicator (fun p =>
+            rhoEpsBandGradientRemainder ρ χ ε ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) p) -
+          ∑' p, S.indicator (fun p =>
+            primitiveBandGradientRemainder χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) p| ≤
+          C * ε ^ (2 * ν) := by
+  obtain ⟨Cw, hCw, hb⟩ := exists_abs_flatHeatGradientVarianceDefect_le
+  obtain ⟨C, hC, hgen⟩ := exists_weightedBand_tsum_sub_le hν.le hν₁ hCw.le
+  refine ⟨C, hC, ?_⟩
+  intro ρ χ hρ hχ ε hε S x j t ht ht1
+  exact hgen (continuousOn_flatHeatGradientVarianceDefect x j)
+    (fun r hr hr2 => hb r hr hr2 x j) hρ hχ hε S ht ht1
+
+/-- The positive-time diagonal covariance defect is independent of center and coordinate. -/
+theorem flatHeatGradientVarianceDefect_eq_center_zero {r : ℝ} (hr : 0 < r)
+    (x : Torus2) (j : Fin 2) :
+    flatHeatGradientVarianceDefect x j r = flatHeatGradientVarianceDefect 0 0 r := by
+  simp only [flatHeatGradientVarianceDefect, integral_sq_torusPartial_torusHeatKernel_sub hr]
+
+private theorem primitiveBandGradientRemainder_eq_center_zero
+    (χ : ℝ → ℝ) (K L : ℝ) (x : Torus2) (j : Fin 2) {t : ℝ} (ht : 0 ≤ t) :
+    primitiveBandGradientRemainder χ K L x j t = primitiveBandGradientRemainder χ K L 0 0 t := by
+  simp only [primitiveBandGradientRemainder, intervalIntegral.integral_of_le ht]
+  exact setIntegral_congr_fun measurableSet_Ioc fun s hs => by
+    rw [flatHeatGradientVarianceDefect_eq_center_zero hs.1 x j]
+
+/-- The summed mollified contribution of the diagonal covariance defect. -/
+@[expose] noncomputable def bandGradientRemainderMollifiedSum (ρ χ : ℝ → ℝ) (ε : ℝ)
+    (S : Set (ℕ × ℕ)) (x : Torus2) (j : Fin 2) (t : ℝ) : ℝ :=
+  ∑' p, S.indicator (fun p =>
+    rhoEpsBandGradientRemainder ρ χ ε ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) p
+
+/-- The limiting correction for the diagonal defect, as a function of time. -/
+@[expose] noncomputable def bandGradientRemainderCorrection (χ : ℝ → ℝ)
+    (S : Set (ℕ × ℕ)) (t : ℝ) : ℝ :=
+  ∑' p, S.indicator (fun p =>
+    primitiveBandGradientRemainder χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) 0 0 t) p
+
+private theorem aestronglyMeasurable_indicator_tsum_bandPairs
+    {f : ℕ × ℕ → ℝ → ℝ} {S : Set (ℕ × ℕ)} {T : ℝ}
+    (hf : ∀ p, ContinuousOn (f p) (Icc 0 T)) :
+    AEStronglyMeasurable (fun t => ∑' p, S.indicator (fun p => f p t) p)
+      (volume.restrict (Icc 0 T)) := by
+  apply AEMeasurable.aestronglyMeasurable
+  refine AEMeasurable.tsum fun p => ?_
+  by_cases hp : p ∈ S
+  · simpa only [Set.indicator_of_mem hp] using
+      ((hf p).aestronglyMeasurable measurableSet_Icc).aemeasurable
+  · simpa only [Set.indicator_of_notMem hp] using
+      (aemeasurable_const (b := (0 : ℝ)) :
+        AEMeasurable (fun _ : ℝ => (0 : ℝ)) (volume.restrict (Icc 0 T)))
+
+/-- The diagonal periodization error converges in the time norm at rate `ε^{2ν}`,
+with a bounded time-dependent correction independent of center, coordinate and mollifier.
+The result applies to the resonant set of pairs in TeX L11847–11853. -/
+theorem exists_eLpNorm_bandGradientRemainderMollifiedSum_sub_le {ν : ℝ}
+    (hν : 0 < ν) (hν₁ : ν < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ}, ρ ∈ mollifierClass → χ ∈ dyadicCutoffClass →
+      ∀ {ε : ℝ}, 0 < ε → ∀ (S : Set (ℕ × ℕ)) (x : Torus2) (j : Fin 2)
+        {T : ℝ}, 0 ≤ T → T ≤ 1 / 2 → ∀ p : ℝ≥0∞,
+        MemLp (bandGradientRemainderCorrection χ S) ⊤ (volume.restrict (Icc 0 T)) ∧
+        eLpNorm (fun t => bandGradientRemainderMollifiedSum ρ χ ε S x j t -
+          bandGradientRemainderCorrection χ S t) p (volume.restrict (Icc 0 T)) ≤
+            ENNReal.ofReal (C * ε ^ (2 * ν)) := by
+  obtain ⟨C, hC, hSum⟩ := exists_bandGradientRemainder_tsum_sub_le hν hν₁
+  obtain ⟨Cw, _hCw, hb⟩ := exists_abs_flatHeatGradientVarianceDefect_le
+  refine ⟨C, hC, ?_⟩
+  intro ρ χ hρ hχ ε hε S x j T hT hT₁ p
+  let μ : Measure ℝ := volume.restrict (Icc 0 T)
+  have hMass : μ univ ≤ 1 := by
+    dsimp only [μ]
+    rw [Measure.restrict_apply_univ, Real.volume_Icc, sub_zero]
+    exact ENNReal.ofReal_le_one.mpr (hT₁.trans (by norm_num))
+  have hSize (q : ℝ≥0∞) : μ univ ^ q.toReal⁻¹ ≤ 1 := by
+    simpa only [ENNReal.one_rpow] using
+      ENNReal.rpow_le_rpow hMass (inv_nonneg.mpr (ENNReal.toReal_nonneg (a := q)))
+  have hMeasC : AEStronglyMeasurable (bandGradientRemainderCorrection χ S) μ := by
+    unfold bandGradientRemainderCorrection
+    refine aestronglyMeasurable_indicator_tsum_bandPairs fun a => ?_
+    exact continuousOn_weightedDyadicCutoffPrimitive hχ
+      (continuous_dyadicCutoffPrimitive hχ ((2 : ℝ) ^ a.1))
+      (continuousOn_flatHeatGradientVarianceDefect 0 0) (fun r hr hr' => hb r hr hr' 0 0)
+      hT hT₁
+  have hMeasA : AEStronglyMeasurable (bandGradientRemainderMollifiedSum ρ χ ε S x j) μ := by
+    unfold bandGradientRemainderMollifiedSum
+    refine aestronglyMeasurable_indicator_tsum_bandPairs fun a => ?_
+    have hA := (continuous_rhoEpsDyadicCutoffConv hρ hχ ε ((2 : ℝ) ^ a.1)).mul
+      (continuous_rhoEps hρ ε)
+    change ContinuousOn (fun t => ∫ s in (0 : ℝ)..t,
+      rhoEpsDyadicCutoffConv ρ ε χ ((2 : ℝ) ^ a.1) s *
+        (rhoEps ρ ε s * dyadicCutoffN χ ((2 : ℝ) ^ a.2) s) *
+        flatHeatGradientVarianceDefect x j s) (Icc 0 T)
+    simpa only [Pi.mul_apply, mul_assoc] using
+      continuousOn_weightedDyadicCutoffPrimitive hχ (L := (2 : ℝ) ^ a.2) hA
+        (continuousOn_flatHeatGradientVarianceDefect x j) (fun r hr hr' => hb r hr hr' x j)
+        hT hT₁
+  have hBoundC : ∀ᵐ t ∂μ, ‖bandGradientRemainderCorrection χ S t‖ ≤ C := by
+    filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Icc (a := 0) (b := T))]
+      with t ht
+    rw [Real.norm_eq_abs, bandGradientRemainderCorrection]
+    exact (hSum hρ hχ hε S 0 0 ht.1 (ht.2.trans hT₁)).2.2.1
+  have hBoundA : ∀ᵐ t ∂μ, ‖bandGradientRemainderMollifiedSum ρ χ ε S x j t -
+      bandGradientRemainderCorrection χ S t‖ ≤ C * ε ^ (2 * ν) := by
+    filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Icc (a := 0) (b := T))]
+      with t ht
+    rw [Real.norm_eq_abs, bandGradientRemainderMollifiedSum, bandGradientRemainderCorrection]
+    have h := (hSum hρ hχ hε S x j ht.1 (ht.2.trans hT₁)).2.2.2
+    simp_rw [primitiveBandGradientRemainder_eq_center_zero χ _ _ x j ht.1] at h
+    exact h
+  have hNormC : eLpNorm (bandGradientRemainderCorrection χ S) ⊤ μ ≤ ENNReal.ofReal C :=
+    (eLpNorm_le_of_ae_bound hMeasC hBoundC).trans
+      (by simpa only [one_mul] using mul_le_mul_left (hSize ⊤) (ENNReal.ofReal C))
+  refine ⟨memLp_iff.mpr (hNormC.trans_lt ENNReal.ofReal_lt_top), ?_⟩
+  exact (eLpNorm_le_of_ae_bound (hMeasA.sub hMeasC) hBoundA).trans
+    (by simpa only [one_mul] using
+      mul_le_mul_left (hSize p) (ENNReal.ofReal (C * ε ^ (2 * ν))))
 
 end YangMillsGlobal
 
