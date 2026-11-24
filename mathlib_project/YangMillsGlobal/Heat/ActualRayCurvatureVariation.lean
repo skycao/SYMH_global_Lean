@@ -164,12 +164,12 @@ theorem fderiv_connectionAlongRay_lag_apply
 
 /-- The actual ray-curvature coefficient separates into the time derivative
 and the contraction of the spatial curvature with the ray displacement. -/
-theorem actualRayCoefficient_eq_time_add_curvature
+private theorem actualRayCoefficient_eq_time_add_curvature_of_mem_Ioo
     (S : YMHSetting n 𝔤 V) {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
     (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
       (Icc s T ×ˢ univ))
-    (y : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Ioo 0 (T - s))
-    (δ : Fin 2 → ℝ) (j : Fin 2) {r : ℝ} (hr : r ∈ Ioc 0 1) :
+    (y : Fin 2 → ℝ) {lag : ℝ} (δ : Fin 2 → ℝ) (j : Fin 2) {r : ℝ}
+    (ht : s + r * lag ∈ Ioo s T) :
     let t := s + r * lag
     let x := torusProj (y + r • δ)
     let J := fderivWithin ℝ (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
@@ -182,11 +182,6 @@ theorem actualRayCoefficient_eq_time_add_curvature
         + ∑ i, δ i • curvature S (B t) x i j := by
   intro t x J
   let z := y + r • δ
-  have ht : t ∈ Ioo s T := by
-    have hlower := mul_pos hr.1 hlag.1
-    have hupper : r * lag ≤ lag := mul_le_of_le_one_left hlag.1.le hr.2
-    dsimp only [t]
-    exact ⟨by linarith, by linarith [hlag.2]⟩
   let L := fderiv ℝ (B t ∘ torusProj) z
   have hJ (a : ℝ) (w : Fin 2 → ℝ) :
       J (a, w) = a • deriv (fun r' => B r' x) t + L w :=
@@ -218,6 +213,57 @@ theorem actualRayCoefficient_eq_time_add_curvature
   simp only [smul_neg]
   abel
 
+/-- The actual ray-curvature coefficient separates into the time derivative
+and the contraction of the spatial curvature with the ray displacement. -/
+theorem actualRayCoefficient_eq_time_add_curvature
+    (S : YMHSetting n 𝔤 V) {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ))
+    (y : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Ioo 0 (T - s))
+    (δ : Fin 2 → ℝ) (j : Fin 2) {r : ℝ} (hr : r ∈ Ioc 0 1) :
+    let t := s + r * lag
+    let x := torusProj (y + r • δ)
+    let J := fderivWithin ℝ (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ) (t, y + r • δ)
+    (∑ i : Fin 2, (Pi.single j (1 : ℝ) : Fin 2 → ℝ) i • J (lag, δ) i)
+      - (∑ i : Fin 2, δ i • J (0, Pi.single j 1) i)
+      - S.bracket (∑ i : Fin 2, (Pi.single j (1:ℝ) : Fin 2 → ℝ) i • B t x i)
+          (∑ i : Fin 2, δ i • B t x i)
+      = lag • deriv (fun r' => B r' x) t j
+        + ∑ i, δ i • curvature S (B t) x i j := by
+  apply actualRayCoefficient_eq_time_add_curvature_of_mem_Ioo S hB y δ j
+  have hlower := mul_pos hr.1 hlag.1
+  have hupper : r * lag ≤ lag := mul_le_of_le_one_left hlag.1.le hr.2
+  exact ⟨by linarith, by linarith [hlag.2]⟩
+
+/-- The conjugated ray-curvature integral in terms of spatial curvature and
+the ordinary time derivative on the open ray, including a terminal lag. -/
+theorem actualRayCurvatureIntegral_eq_integral_time_add_curvature_lagWalls
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ))
+    (y : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Ioc 0 (T - s)) (j : Fin 2) (δ : Fin 2 → ℝ) :
+    let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+    let P := transportAlongRay act hSkew hB.continuousOn y lag δ
+    actualRayCurvatureIntegral act S.bracket.toContinuousBilinearMap hSkew hB.continuousOn y lag j δ =
+      ∫ r in (0 : ℝ)..1,
+        let t := s + r * lag
+        let x := torusProj (y + r • δ)
+        r • (P r).adjoint.comp ((act.toContinuousBilinearMap
+          (lag • deriv (fun r' => B r' x) t j + ∑ i, δ i • curvature S (B t) x i j)).comp (P r)) := by
+  dsimp only
+  unfold actualRayCurvatureIntegral actualRayCurvatureIntegrand
+  simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+  refine setIntegral_congr_fun measurableSet_Ioo fun r hr => ?_
+  simp only [connectionAlongRay, LinearMap.toContinuousBilinearMap_apply]
+  have hlow := mul_pos hr.1 hlag.1
+  have hhigh : r * lag < lag := by
+    simpa only [one_mul] using mul_lt_mul_of_pos_right hr.2 hlag.1
+  have ht : s + r * lag ∈ Ioo s T := ⟨by linarith, by linarith [hlag.2]⟩
+  rw [actualRayCoefficient_eq_time_add_curvature_of_mem_Ioo S hB y δ j ht]
+
 /-- The conjugated ray-curvature integral in terms of spatial curvature and
 the ordinary time derivative along the lifted ray. -/
 theorem actualRayCurvatureIntegral_eq_integral_time_add_curvature
@@ -234,13 +280,9 @@ theorem actualRayCurvatureIntegral_eq_integral_time_add_curvature
         let t := s + r * lag
         let x := torusProj (y + r • δ)
         r • (P r).adjoint.comp ((act.toContinuousBilinearMap
-          (lag • deriv (fun r' => B r' x) t j + ∑ i, δ i • curvature S (B t) x i j)).comp (P r)) := by
-  dsimp only
-  unfold actualRayCurvatureIntegral actualRayCurvatureIntegrand
-  simp only [intervalIntegral.integral_of_le zero_le_one]
-  refine setIntegral_congr_fun measurableSet_Ioc fun r hr => ?_
-  simp only [connectionAlongRay, LinearMap.toContinuousBilinearMap_apply]
-  rw [actualRayCoefficient_eq_time_add_curvature S hB y hlag δ j hr]
+          (lag • deriv (fun r' => B r' x) t j + ∑ i, δ i • curvature S (B t) x i j)).comp (P r)) :=
+  actualRayCurvatureIntegral_eq_integral_time_add_curvature_lagWalls
+    S act hSkew hB y (Ioo_subset_Ioc_self hlag) j δ
 
 end CurvatureCoordinates
 
