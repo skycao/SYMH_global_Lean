@@ -1,6 +1,7 @@
 module
 
 public import YangMillsGlobal.YMFlow.TorusCalculus
+public import YangMillsGlobal.Frozen.Section9.CircleHeatKernel
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -23,12 +24,6 @@ namespace YangMillsGlobal
 private theorem circlePeriod_pos : 0 < 2 * Real.pi := mul_pos (by norm_num) Real.pi_pos
 
 local instance : Fact (0 < 2 * Real.pi) := ⟨circlePeriod_pos⟩
-
-@[expose] noncomputable def circleHeatKernel (t : ℝ) :
-    AddCircle (2 * Real.pi) → ℝ :=
-  AddCircle.liftIoc (2 * Real.pi) 0 fun x =>
-    (Real.sqrt (4 * Real.pi * t))⁻¹ *
-      ∑' n : ℤ, Real.exp (-((x + (n : ℝ) * (2 * Real.pi)) ^ 2) / (4 * t))
 
 private theorem summable_exp_neg_abs_int : Summable fun n : ℤ => Real.exp (-|(n : ℝ)|) := by
   rw [summable_int_iff_summable_nat_and_neg]
