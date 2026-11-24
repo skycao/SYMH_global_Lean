@@ -6,8 +6,8 @@ public import YangMillsGlobal.Heat.PositiveTimeKernelRepresentation
 
 public section
 
-open MeasureTheory Set
-open scoped ContDiff NNReal
+open Filter MeasureTheory Set
+open scoped ContDiff NNReal Topology
 
 namespace YangMillsGlobal
 
@@ -232,6 +232,88 @@ private theorem norm_liftedGraphCoefficients_restrict_le {a b m n : ℝ}
     ‖torusC1SlabOfContDiffOn hab hc‖ + ∑ j, ‖torusC1SlabOfContDiffOn hab (hB j)‖ :=
   add_le_add (norm_liftedGraph_restrict_le hab hmn ham hnb hc)
     (Finset.sum_le_sum fun j _ => norm_liftedGraph_restrict_le hab hmn ham hnb (hB j))
+
+/-- On short subslabs of a fixed coefficient slab, the lifted endpoint differs from
+flat heat evolution by a uniformly small operator, with one bound across all small gaps. -/
+theorem exists_shortTime_norm_liftedHeatEndpointCLM_sub_flat_le {a b : ℝ} (hab : a < b)
+    (B : Fin 2 → ℝ → Torus2 → E →L[ℝ] E) (c : ℝ → Torus2 → E →L[ℝ] E)
+    (hB : ∀ j, ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) => B j p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ))
+    (hc : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) => c p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ)) :
+    ∃ δ C : ℝ, 0 < δ ∧ 0 ≤ C ∧
+      ∀ {m n : ℝ} (hmn : m < n) (ham : a ≤ m) (hnb : n ≤ b), n - m ≤ δ →
+        ∀ f : C(Torus2, E),
+          ‖liftedHeatEndpointCLM hmn B c
+              (fun j => (hB j).mono (Set.prod_mono (Icc_subset_Icc ham hnb) Subset.rfl))
+              (hc.mono (Set.prod_mono (Icc_subset_Icc ham hnb) Subset.rfl)) f -
+            flatHeatEvolution (Real.toNNReal (n - m)) f‖ ≤
+            C * ‖f‖ * ((n - m) + 2 * Real.sqrt (n - m)) := by
+  obtain ⟨C₀, hC₀, hDuhamel⟩ := exists_norm_heatSlabMild_restart_le_uniform (E := E)
+  let M := ‖torusC1SlabOfContDiffOn hab hc‖ + ∑ j, ‖torusC1SlabOfContDiffOn hab (hB j)‖
+  let L := C₀ * M
+  have hL : 0 ≤ L := mul_nonneg hC₀ (add_nonneg (norm_nonneg _)
+    (Finset.sum_nonneg fun _ _ => norm_nonneg _))
+  have hCont : Continuous (fun d : ℝ => L * (d + 2 * Real.sqrt d)) := by fun_prop
+  have hSmall : ∀ᶠ d : ℝ in 𝓝 0, L * (d + 2 * Real.sqrt d) < 1 / 2 := by
+    have h0 : L * ((0 : ℝ) + 2 * Real.sqrt 0) < 1 / 2 := by norm_num
+    exact (hCont.continuousAt (x := 0)).tendsto.eventually (Iio_mem_nhds h0)
+  obtain ⟨δ, hδ, hδSmall⟩ := Metric.eventually_nhds_iff.mp hSmall
+  refine ⟨δ / 2, 2 * L, half_pos hδ, mul_nonneg zero_le_two hL, ?_⟩
+  intro m n hmn ham hnb hStep f
+  let hB' j := (hB j).mono (slab_product_subset ham hnb)
+  let hc' := hc.mono (slab_product_subset ham hnb)
+  let P j := torusC1SlabOfContDiffOn hmn (hB' j)
+  let Q := torusC1SlabOfContDiffOn hmn hc'
+  let u := liftedHeatPathCLM hmn B c hB' hc' f
+  let l : Icc m n := ⟨m, le_rfl, hmn.le⟩
+  let r : Icc m n := ⟨n, hmn.le, le_rfl⟩
+  have hu : IsLiftedHeatSlabMild hmn B c hB' hc' f u :=
+    isLiftedHeatSlabMild_liftedHeatPathCLM hmn B c hB' hc' f
+  have hInitial : u l = f := hu.initial
+  have hM : ‖torusC1SlabCoefficientValue Q‖ + ∑ j, ‖torusC1SlabCoefficientValue (P j)‖ ≤ M :=
+    (add_le_add (norm_torusC1SlabCoefficientValue_le Q)
+      (Finset.sum_le_sum fun j _ => norm_torusC1SlabCoefficientValue_le (P j))).trans
+      (norm_liftedGraphCoefficients_restrict_le hab hmn ham hnb hB hc)
+  have hRemainder (t : Icc m n) :
+      ‖u t - flatHeatEvolution (Real.toNNReal ((t : ℝ) - m)) f‖ ≤
+        L * ‖u‖ * (((t : ℝ) - m) + 2 * Real.sqrt ((t : ℝ) - m)) := by
+    have h := hDuhamel hmn.le (fun j => torusC1SlabCoefficientValue (P j))
+      (torusC1SlabCoefficientValue Q) f u hu l t t.property.1
+    rw [hInitial] at h
+    exact h.trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hM hC₀) (norm_nonneg _))
+      (add_nonneg (sub_nonneg.mpr t.property.1)
+        (mul_nonneg zero_le_two (Real.sqrt_nonneg _))))
+  have hPath : ‖u‖ ≤ ‖f‖ + ‖u‖ / 2 := by
+    apply (ContinuousMap.norm_le u (by positivity)).2
+    intro t
+    let d := (t : ℝ) - m
+    have hd : 0 ≤ d := sub_nonneg.mpr t.property.1
+    have hDistance : dist d 0 < δ := by
+      rw [Real.dist_eq, sub_zero, abs_of_nonneg hd]
+      exact ((sub_le_sub_right t.property.2 m).trans hStep).trans_lt (half_lt_self hδ)
+    have hFactor := hδSmall hDistance
+    have hTerm : L * ‖u‖ * (d + 2 * Real.sqrt d) ≤ ‖u‖ / 2 := by
+      calc
+        L * ‖u‖ * (d + 2 * Real.sqrt d) = (L * (d + 2 * Real.sqrt d)) * ‖u‖ :=
+          mul_right_comm _ _ _
+        _ ≤ (1 / 2 : ℝ) * ‖u‖ := mul_le_mul_of_nonneg_right hFactor.le (norm_nonneg _)
+        _ = _ := by ring
+    let fHeat := flatHeatEvolution (Real.toNNReal d) f
+    have hFlat : ‖fHeat‖ ≤ ‖f‖ := ((flatHeatEvolution _).le_opNorm f).trans
+      (mul_le_of_le_one_left (norm_nonneg _) (norm_flatHeatEvolution_le_one _))
+    calc
+      ‖u t‖ = ‖(u t - fHeat) + fHeat‖ := by rw [sub_add_cancel]
+      _ ≤ ‖u t - fHeat‖ + ‖fHeat‖ := norm_add_le _ _
+      _ ≤ ‖u‖ / 2 + ‖f‖ := add_le_add ((hRemainder t).trans hTerm) hFlat
+      _ = _ := add_comm _ _
+  have hNorm : ‖u‖ ≤ 2 * ‖f‖ := by linarith
+  change ‖u r - flatHeatEvolution (Real.toNNReal (n - m)) f‖ ≤ _
+  exact (hRemainder r).trans (by
+    rw [mul_assoc 2 L, mul_left_comm 2 L]
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hNorm hL)
+      (add_nonneg (sub_nonneg.mpr hmn.le) (mul_nonneg zero_le_two (Real.sqrt_nonneg _))))
 
 private theorem exists_short_initial_split {a b d : ℝ} (hab : a < b) (hd : 0 < d) :
     ∃ m, a < m ∧ m < b ∧ m - a ≤ d := by
