@@ -177,16 +177,20 @@ theorem contDiffOn_localizedRayTransportOperator
   intro e
   exact contDiffOn_localizedRayTransportField_torusProj act hSkew hB y e hψ hρ hψρ
 
-/-- The actual curvature kernel in the ray-transport frame satisfies the Cartesian
-conjugated equation on the cutoff plateau (L5590). -/
-theorem deriv_transportConjugated_isCovHeatKernelCurv_column
+/-- Reusable classical-column version of the transport-conjugated equation (L5569–5590).
+For any `Q` that is a classical solution of the real `covLapCurv` heat equation on `Icc a T`
+with `a < t < T` and `s < t`, the ray-transport conjugate `u = Pᵀ Q`, with
+`P r = localizedRayTransportOperator … (r - s)`, satisfies the Cartesian conjugated equation
+at `(t, x)` on the cutoff plateau. No positivity of `s` and no relation `s < a` is needed. -/
+theorem deriv_transportConjugated_of_isClassicalSolOn_column
     (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
-    {B : ℝ → Torus2 → OneFormVal 𝔤} {s t T : ℝ} (hs : 0 < s) (ht : t ∈ Ioo s T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s a t T : ℝ} (ht : t ∈ Ioo s T) (hat : a < t)
     (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
       (Icc s T ×ˢ univ))
-    {K : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
-    (hK : IsCovHeatKernelCurv S act T B K) (y : Fin 2 → ℝ) (e : OneFormVal E)
+    (Q : ℝ → Torus2 → OneFormVal E)
+    (hKcl : IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc a T) Q)
+    (y : Fin 2 → ℝ)
     {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
     {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
     {x : Torus2} (hplateau : ∀ᶠ z in 𝓝 x, ψ (centredCellLift y z - y) = 1) :
@@ -194,21 +198,13 @@ theorem deriv_transportConjugated_isCovHeatKernelCurv_column
     let D := oneFormDiagonalAction act
     let P (r : ℝ) (z : Torus2) := localizedRayTransportOperator D
       (oneFormDiagonalAction_inner_skew act hSkew) hB.continuousOn ψ y (r - s) z
-    let Q (r : ℝ) (z : Torus2) := K s (torusProj y) r z e
     let u (r : ℝ) (z : Torus2) := (P r z).adjoint (Q r z)
     deriv (fun r => u r x) t - flatLap (u t) x =
       -(P t x).adjoint ((deriv (fun r => P r x) t - covLap (leftOperatorAct D) (B t) (P t) x)
         (u t x)) + (2 : ℝ) • (∑ j : Fin 2,
           (P t x).adjoint (covD (leftOperatorAct D) (B t) j (P t) x (torusPartial j (u t) x)))
         + (2 : ℝ) • (P t x).adjoint (curvAct S act (B t) x (Q t x)) := by
-  intro _ D P Q u
-  let a := (s + t) / 2
-  have hsa : s < a := by dsimp [a]; linarith [ht.1]
-  have hat : a < t := by dsimp [a]; linarith [ht.1]
-  have hKcl : IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc a T) Q :=
-    Proofs.isClassicalSolOn_isCovHeatKernelCurv_column S act hSkew hs hsa
-      (hat.trans ht.2) le_rfl (hB.mono (Set.prod_mono (Icc_subset_Icc_left hsa.le) subset_rfl))
-      hK (torusProj y) e
+  intro _ D P u
   have hBs : ContDiff ℝ 1 (B t ∘ torusProj) :=
     (hB.comp_contDiff (contDiff_const.prodMk contDiff_id)
       (fun _ => ⟨Ioo_subset_Icc_self ht, mem_univ _⟩)).of_le (by simp)
@@ -267,6 +263,41 @@ theorem deriv_transportConjugated_isCovHeatKernelCurv_column
       (hInv t ht x hplateau.self_of_nhds).1
   simpa only [map_smul] using sub_flatLap_eq_conj_of_hasDerivAt D hBs hPs hus
     hPt.hasDerivAt hut.hasDerivAt (hQt.congr_of_eventuallyEq hNearT) hLeft
+
+/-- The actual curvature kernel in the ray-transport frame satisfies the Cartesian
+conjugated equation on the cutoff plateau (L5590). -/
+theorem deriv_transportConjugated_isCovHeatKernelCurv_column
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s t T : ℝ} (hs : 0 < s) (ht : t ∈ Ioo s T)
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ))
+    {K : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hK : IsCovHeatKernelCurv S act T B K) (y : Fin 2 → ℝ) (e : OneFormVal E)
+    {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
+    {x : Torus2} (hplateau : ∀ᶠ z in 𝓝 x, ψ (centredCellLift y z - y) = 1) :
+    let _ : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+    let D := oneFormDiagonalAction act
+    let P (r : ℝ) (z : Torus2) := localizedRayTransportOperator D
+      (oneFormDiagonalAction_inner_skew act hSkew) hB.continuousOn ψ y (r - s) z
+    let Q (r : ℝ) (z : Torus2) := K s (torusProj y) r z e
+    let u (r : ℝ) (z : Torus2) := (P r z).adjoint (Q r z)
+    deriv (fun r => u r x) t - flatLap (u t) x =
+      -(P t x).adjoint ((deriv (fun r => P r x) t - covLap (leftOperatorAct D) (B t) (P t) x)
+        (u t x)) + (2 : ℝ) • (∑ j : Fin 2,
+          (P t x).adjoint (covD (leftOperatorAct D) (B t) j (P t) x (torusPartial j (u t) x)))
+        + (2 : ℝ) • (P t x).adjoint (curvAct S act (B t) x (Q t x)) := by
+  intro _ D P Q u
+  let a := (s + t) / 2
+  have hsa : s < a := by dsimp [a]; linarith [ht.1]
+  have hat : a < t := by dsimp [a]; linarith [ht.1]
+  have hKcl : IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc a T) Q :=
+    Proofs.isClassicalSolOn_isCovHeatKernelCurv_column S act hSkew hs hsa
+      (hat.trans ht.2) le_rfl (hB.mono (Set.prod_mono (Icc_subset_Icc_left hsa.le) subset_rfl))
+      hK (torusProj y) e
+  exact deriv_transportConjugated_of_isClassicalSolOn_column S act hSkew ht hat hB Q hKcl y hψ
+    hρ hψρ hplateau
 
 end LocalizedTransport
 
