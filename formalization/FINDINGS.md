@@ -38,3 +38,59 @@ stronger internal bound with the first factor omitted and the second
 replaced by $(\sigma-a)^{1-\kappa}$. Issue #107 will derive the duality step
 from the expectation identity and density and use the internal estimate to
 derive the approved conclusion. [Author confirmation](https://github.com/skycao/SYMH_global_Lean/issues/107#issuecomment-7091880876)
+
+## F-78a — Curvature weights for class-2κ propagation
+
+**OPEN** for implementation. In the pinned source `54eeb35` the footnote at L10669
+states, “A slightly weaker version … in which κ is replaced by 2κ, can also be
+derived from Assumption B.” The two §7 linear-evolution estimates are used
+under that assumption at L9397. The R-037 types use class-`2κ` propagation and
+finite loss factor. Proving the doubled curvature weights from finite loss
+factor is a separate step toward using frozen propagation uniqueness. The
+terminal curvature estimate supplies the zeroth-order control on the final
+half-slab. The gradient estimate and weighted norm transfer remain to prove.
+[Source proposal](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112457141)
+
+## F-78b — Finite loss factor in the linear-evolution estimates
+
+**AUTHOR_RULED** under R-037. The §7 standing flow interface does not supply a
+finiteness result for the loss factor in the two displays at L8692–8699.
+In the extended nonnegative reals a product of infinite loss and a zero
+data norm evaluates to zero. The approved types use finite loss, as follows
+from Assumption B in the application at L9397.
+[Source proposal](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112457141)
+
+## F-8c — Scale floor in the shorter-horizon trichotomy argument
+
+**OPEN** for implementation. The step at L10202–10214 reduces the weighted
+e2 estimate to the endpoint on a shorter time interval. The floor for
+admissible dyadic scales can increase under that restriction, so the
+shortened hypothesis must be proved for each application or the proof must
+stay on the original horizon.
+[Source proposal](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112457141)
+
+## F-R — Absolute convergence in the Schauder estimates
+
+**APPROVED** in R-038. The `𝒩` norm requires absolute integrability of each
+Duhamel integrand. The approved types carry joint L¹ for the forcing where
+the right side does not supply it. In the differentiated clauses of displays
+2 and 8, S7-29 adds joint L¹ of the original input for both kernel forms.
+The conditions suffice for the exchanges of integrals in the proof.
+[Convergence discussion](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7108793557) · [Revision 2](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7115491330)
+
+## F-7d-2 — Joint essential supremum and time-slice supremum
+
+**APPROVED** in R-038. The comparisons between displays 1 and 2 and between
+7 and 8 at β = 0 and r = ∞ use a representative adjustment. The joint
+essential supremum is bounded by the supremum over all indicated time
+slices of the spatial essential supremum.
+[Source discussion](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112451242)
+
+## F-7d-3 — Curvature-free mixed-kernel bounds
+
+**OPEN** for implementation under R-038. L8402–8404 extends the Schauder
+estimates to the Duhamel operator without the curvature term. The mixed
+kernel lemma states the derivative estimates for the curvature kernel.
+The proof of the curvature-free forms needs the corresponding
+`eq:pB-mixed-no-s` and `eq:pB-mixed-with-s` results as internal inputs.
+[Source discussion](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112451242)

@@ -94,6 +94,58 @@ This interpretation applies to the scalar and one-form comparisons and their
 uses in #103. The exact source-facing declaration awaits independent review
 and approval. [Source discussion](https://github.com/skycao/SYMH_global_Lean/issues/102#issuecomment-7107451599)
 
+### R-037 Mixed kernels, linear evolution, and localized estimates
+
+On 2026-11-23, Sky Cao answered “I approve” when asked to approve the seven
+exact theorem types in A-020 and their source interpretations. The approval
+is recorded through Sky's session and branch under `CONTRIBUTING.md` §1.1.
+
+- The two mixed kernel estimates use the Yang–Mills flow on `Ioc 0 T`, a
+  positive source time, and per-word operator norms. Each display combines
+  the unlocalized, dyadically localized, and mollified kernels. The Gaussian
+  rate precedes the derivative orders and profiles. The mollifier constants
+  follow R-032 (12). [Section 7.2 proposal](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112451242)
+- The two linear-evolution estimates resolve the hold in R-034. They use
+  the §7 rough-start flow with `0 < T ≤ 1/128`, finite loss factor, and
+  class-`2κ` covariant heat propagation. The right-hand norm of the second
+  estimate uses class `κ`. The weighted curvature proof needed for
+  class-`2κ` uniqueness is recorded in F-78a.
+- The three §8.4 estimates use Assumption B as printed, expressed by the
+  rough-start flow and the loss bound on the chosen horizon. The trichotomy
+  e2 display includes both curvature and curvature-free Duhamel variants.
+  The e3 display uses the curvature-free variant. Each displayed estimate
+  has its own theorem. [Revised §7 and §8.4 proposal](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112457141)
+
+### R-038 Section 7.2 Schauder estimates
+
+On 2026-11-23, Sky Cao answered “I approve the author decision on 105” in
+response to the exact revision 2 packet under A-021 and its source readings.
+The approval is recorded through Sky's session and branch under
+`CONTRIBUTING.md` §1.1. [Exact packet](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7115491330)
+
+- Each printed display is one theorem with one shared constant for its two
+  Duhamel forms. The constants are independent across the eight theorems.
+  The background is the rough-start flow from `local:eq-B` with
+  `0 < T ≤ 1 / 128`. Each form assumes its corresponding one-form kernel.
+- The regularity and scale ranges stay as printed, including the per-order
+  inequalities. The equivariant bilinear map is fixed before the constant.
+  The L∞ right sides use the joint essential supremum on the time-space
+  cylinder, and the temporal norms use the frozen primitive convention.
+- The stated spatial differentiability and joint L¹ premises ensure absolute
+  convergence as in F-R. Under S7-29 both m = 1 variants in displays 2 and 8
+  require joint L¹ of the original forcing as well as of the chosen
+  covariant derivative. The derivative premise is per coordinate. Joint
+  integrability suffices for the exchange of integrals after spatial
+  integration by parts. A truncated or weighted argument can use a weaker
+  convergence condition in portions of the proof.
+  In the product-rule displays the right-side bounds and weight ranges
+  control the integrability of the complementary term `Q(∇ᵢφ,ψ)`.
+  A vanishing factor gives a zero integrand in the zero-norm case.
+- The β = 0 comparison in F-7d-2 distinguishes a joint essential supremum
+  from a pointwise time supremum of spatial norms. The curvature-free
+  mixed-kernel estimates in F-7d-3 remain internal proof obligations.
+  [Earlier source readings](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112451242)
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |
@@ -117,3 +169,5 @@ and approval. [Source discussion](https://github.com/skycao/SYMH_global_Lean/iss
 | A-017 | 2026-11-22 | Shared weighted spaces, curvature norms, and parameters for #101, #105, #106, and #107. The 47 definition anchors are in `Frozen/Params/` (9), `Frozen/CurvNorm/` (9), and `Frozen/Local/` (29). Implements R-032. | Bjoern Bringmann approved the exact candidate. “Approve `SharedNorms.lean.txt` (revision 3, the text in the block below), sha256 `9e8c959b3f188e185c13a3586330f766df3ba65f4c320f19933db44669643b1f`, for freezing as the 47 definition anchors listed above, with the per-file headers added at freezing”. [#105 comment by `bbringmann`](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7084245436) contains the exact candidate bytes. The manifest binds each definition separately. `Heat/IteratedCovariantKernelGradients.lean` re-exports the two relocated derivative-word definitions. [Freeze audit](audits/2026-11-22-shared-norms-freeze.md) |
 | A-018 | 2026-11-22 | Ten theorem anchors under `Frozen/Section10/` for #107, implementing R-033. | Sky Cao answered “I confirm” when asked to approve freezing [the exact revised draft](https://github.com/skycao/SYMH_global_Lean/issues/107#issuecomment-7089748298), SHA-256 `43ac6c495632c640ac047544b9d5878ea775f79ca50a9ffeb6d6dd68bde49a15`. This entry records that approval through his session on a branch pushed by `skycao` under §1.1. The manifest holds one entry per declaration, retaining the namespaces and theorem text of the approved draft. |
 | A-019 | 2026-11-23 | Three theorem anchors under `Frozen/Section7/` for #105, implementing R-034. | Sky Cao wrote, “I approve of the five exact statement types and proposed source intepretations.” [The exact draft](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7105359486) has Lean block SHA-256 `7c0326b47818f740da42a91256e27f058df44ffce854ae0b2dda380fdbfa95f3`. The retained types and namespaces are exact. Sky then replied “approve” to holding both linear evolution statements pending revised types. This entry records the approval through his session on a branch pushed by `skycao` under §1.1. |
+| A-020 | 2026-11-23 | Seven theorem anchors under `Frozen/Section7/` and `Frozen/Section8/` for #105, implementing R-037. | Sky Cao wrote, “I approve” in response to the seven exact types `qB_mixed_all_derivatives_no_s`, `qB_mixed_all_derivatives_with_s`, `linear_evolution_sol_one`, `linear_evolution_sol_two`, `duhamel_approximation_no_F`, `trichotomy_two`, and `trichotomy_three`, and their source interpretations. The [§7.2 packet](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112451242) has Lean block SHA-256 `f8775579e6e52248bf13004ba401d2bebc338c4f774ed7f491ca31c4a9366526`. The [revised §7 and §8.4 packet](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112457141) has Lean block SHA-256 `4836954e93c39480f3f510b8f3cb5da665ad98df9c3f3ad1564a22cf5256a62f`. This entry records the approval through his session on a branch pushed by `skycao` under §1.1. Declaration types and namespaces are retained exactly. |
+| A-021 | 2026-11-23 | Eight Schauder anchors under `Frozen/Section7/` for #105, implementing R-038. | Sky Cao responded, “I approve the author decision on 105” to the request to freeze all eight exact revision 2 types and adopt the associated source interpretations. The [exact candidate](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7115491330) has Lean block SHA-256 `c76ff140ccccfc84232021c3e28c0db1eaa80dca0d80d388dd1734ff4f4689fc`. The approval is recorded through his session and the branch pushed by `skycao` under §1.1. All eight declaration types and namespaces are retained exactly. [Statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |

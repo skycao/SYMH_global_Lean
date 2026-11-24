@@ -3539,38 +3539,38 @@ REVIEWER: codex:/root/dyadic_publication_review
 ITEM: inv:local:eq-covariant-Schauder-1
 KIND: display
 SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-1@L8383-L8384
-DISPOSITION: EXCLUDED
-REASON: The reached use at L10399 uses the p-only specialization. The q variant is used in the unused trichotomy e1 proof.
+DISPOSITION: NODE local:eq-covariant-Schauder-1#both-kernels
+REASON: The approved declaration with both kernel forms is a Section 7 proof root.
 COVERAGE_STATUS: REVIEWED
-EXTRACTOR: codex:/root/dyadic_spaces
-REVIEWER: codex:/root/dyadic_publication_review
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
 
 ITEM: inv:local:eq-covariant-Schauder-2
 KIND: display
 SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-2@L8385-L8386
-DISPOSITION: NODE local:eq-covariant-Schauder-2
-REASON: The labelled result or displayed definition is transcribed in this record.
+DISPOSITION: NODE local:eq-covariant-Schauder-2, local:eq-covariant-Schauder-2#both-kernels
+REASON: The specialized proof route and the approved declaration with both kernels are indexed here.
 COVERAGE_STATUS: REVIEWED
-EXTRACTOR: codex:/root/dyadic_spaces
-REVIEWER: codex:/root/dyadic_review
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
 
 ITEM: inv:local:eq-covariant-Schauder-3
 KIND: display
 SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-3@L8388-L8390
-DISPOSITION: EXCLUDED
-REASON: The local proof uses the exact weighted or unweighted estimate recorded at the use site. This compilation or derivative variant supplies no further premise.
+DISPOSITION: NODE local:eq-covariant-Schauder-3#both-kernels
+REASON: The approved declaration with both kernel forms is a Section 7 proof root.
 COVERAGE_STATUS: REVIEWED
-EXTRACTOR: codex:/root/dyadic_spaces
-REVIEWER: codex:/root/dyadic_publication_review
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
 
 ITEM: inv:local:eq-covariant-Schauder-4
 KIND: display
 SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-4@L8392-L8394
-DISPOSITION: EXCLUDED
-REASON: The local proof uses the exact weighted or unweighted estimate recorded at the use site. This compilation or derivative variant supplies no further premise.
+DISPOSITION: NODE local:eq-covariant-Schauder-4#both-kernels
+REASON: The approved declaration with both kernel forms is a Section 7 proof root.
 COVERAGE_STATUS: REVIEWED
-EXTRACTOR: codex:/root/dyadic_spaces
-REVIEWER: codex:/root/dyadic_publication_review
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
 
 ITEM: inv:local:rem-Schauder-Duh-without-F
 KIND: claim
@@ -3710,38 +3710,38 @@ REVIEWER: codex:/root/dyadic_publication_review
 ITEM: inv:local:eq-weighted-covariant-Schauder-1
 KIND: display
 SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-1@L8625-L8626
-DISPOSITION: NODE local:eq-weighted-covariant-Schauder-1
-REASON: The labelled result or displayed definition is transcribed in this record.
+DISPOSITION: NODE local:eq-weighted-covariant-Schauder-1, local:eq-weighted-covariant-Schauder-1#both-kernels
+REASON: The specialized proof route and the approved declaration with both kernels are indexed here.
 COVERAGE_STATUS: REVIEWED
-EXTRACTOR: codex:/root/dyadic_spaces
-REVIEWER: codex:/root/dyadic_review
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
 
 ITEM: inv:local:eq-weighted-covariant-Schauder-2
 KIND: display
 SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-2@L8627-L8630
-DISPOSITION: NODE local:eq-weighted-covariant-Schauder-2#per-m
-REASON: The retained cases all use one admissible input order. The per-order estimate supplies the displayed bound at its actual uses.
+DISPOSITION: NODE local:eq-weighted-covariant-Schauder-2#per-m, local:eq-weighted-covariant-Schauder-2#both-kernels
+REASON: The specialized proof route and the approved declaration with both kernels are indexed here.
 COVERAGE_STATUS: REVIEWED
-EXTRACTOR: codex:/root/dyadic_spaces
-REVIEWER: codex:/root/dyadic_review
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
 
 ITEM: inv:local:eq-weighted-covariant-Schauder-3
 KIND: display
 SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-3@L8634-L8636
-DISPOSITION: NODE local:eq-weighted-covariant-Schauder-3
-REASON: The labelled result or displayed definition is transcribed in this record.
+DISPOSITION: NODE local:eq-weighted-covariant-Schauder-3, local:eq-weighted-covariant-Schauder-3#both-kernels
+REASON: The specialized proof route and the approved declaration with both kernels are indexed here.
 COVERAGE_STATUS: REVIEWED
-EXTRACTOR: codex:/root/dyadic_spaces
-REVIEWER: codex:/root/dyadic_review
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
 
 ITEM: inv:local:eq-weighted-covariant-Schauder-4
 KIND: display
 SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-4@L8637-L8641
-DISPOSITION: NODE local:eq-weighted-covariant-Schauder-4
-REASON: The labelled result or displayed definition is transcribed in this record.
+DISPOSITION: NODE local:eq-weighted-covariant-Schauder-4, local:eq-weighted-covariant-Schauder-4#both-kernels
+REASON: The specialized proof route and the approved declaration with both kernels are indexed here.
 COVERAGE_STATUS: REVIEWED
-EXTRACTOR: codex:/root/dyadic_spaces
-REVIEWER: codex:/root/dyadic_review
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
 
 ITEM: inv:local:eq-weighted-Schauder-p1
 KIND: display

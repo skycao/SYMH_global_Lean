@@ -1,13 +1,13 @@
 # Proof dependency database — Yang-Mills_Global.tex (global existence and moment bounds)
 
 GRAPH_VERSION: 4
-ROOTS: lemma:gronwall, prelim:lem-Z-supermartingale-bound, thm:global_soft, thm:global_hard
+ROOTS: lemma:gronwall, prelim:lem-Z-supermartingale-bound, thm:global_soft, thm:global_hard, local:eq-covariant-Schauder-1#both-kernels, local:eq-covariant-Schauder-2#both-kernels, local:eq-covariant-Schauder-3#both-kernels, local:eq-covariant-Schauder-4#both-kernels, local:eq-weighted-covariant-Schauder-1#both-kernels, local:eq-weighted-covariant-Schauder-2#both-kernels, local:eq-weighted-covariant-Schauder-3#both-kernels, local:eq-weighted-covariant-Schauder-4#both-kernels
 CORPUS: Yang-Mills_Global.tex @ git 54eeb35, sha256 ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c
 CONVENTIONS: Pilot roots (§3.5): Lebesgue measure on [0,t]; L^inf = essential supremum (interpretive; source gives no definition); norms [0,inf]-valued; "uniformly over t in [0,T]" = for every t in [0,T] (no constant); functions nonnegative on [0,T]; E[X|G] for X >= 0 is the generalized [0,inf]-valued conditional expectation, no integrability (author ruling R-001); inequalities between conditional expectations hold almost surely; 'supermartingale' = adapted, with E[X_{m+1} given G_m] <= X_m a.s. in the generalized sense, no integrability (R-001); the bounded-Z_0 reduction of the Remark at L3656-3658 is not modelled; 'on {E}' = a.s. on the event E; inf of the empty set = +inf; in Section 3.5, K is a real constant >= 1 (not the dyadic K of the notation section, L2532), alpha and beta are real parameters (not space-time indices, L2536), nu is a stopping time; log is the natural logarithm; global roots: use the nested parameter choices of R-027 (7)–(10); the pathwise cutoff forcing and exact regularized solution class follow R-028, including all admissible background and kernel witnesses; the initial pair and right limit at each restart are in the approved class, with the complete right-continuous filtration and every-path regularity of R-029; the global covariant norms and time scales follow R-030; the hard theorem adds the measurable smooth and rough split and component norm and energy requirements of R-031; in §4, |p_B| and |q_B| denote operator norms on V and V^d respectively (L4038–L4040)
 STANDING_ASSUMPTIONS: -
 EXTERNAL_POLICY: results cited by the source are KIND external with external:<bib-key>#<result>; standard measure-theoretic/probabilistic theorems the source invokes by name or uses implicitly without citation (e.g. conditional Jensen, tower property, monotonicity/additivity of conditional expectation, hitting times are stopping times) are KIND external with external:standard#<fact> and NOTE 'uncited standard fact', stated in the CONVENTIONS form (R-001) with any departure from the textbook form noted; elementary deterministic real-analysis facts stay inside the consuming node or a step node; unproved uncited bridges specific to the paper (including a lemma of the paper stated without proof) are step/application nodes with SOURCE_GAP
-FROZEN_ANCHORS: lemma:gronwall, prelim:lem-Z-supermartingale-bound, thm:global_soft, thm:global_hard, remark:curl_square_expectation_smoothB#energy, le:curl_square_expectation_smoothB, e:uh_estimate_lem, e:uh_derivative_estimate1, e:uh_derivative_estimate2, le:cross_term_expansion, le:phi_cross_term_estimate, le:decay_mechanism_fluctuations, le:curl_square_fluctuations, le:curl_square_fluctuations#centered-curl, local:lem-solution-spaces-hoelder, local:lem-sol-different-regularities-weights, lemma:curvature-pointwise-in-time-bound
-FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:eb0305add753568a274285410a89bf9eac517cd85433bb81a8185142a2199dda
+FROZEN_ANCHORS: lemma:gronwall, prelim:lem-Z-supermartingale-bound, thm:global_soft, thm:global_hard, remark:curl_square_expectation_smoothB#energy, le:curl_square_expectation_smoothB, e:uh_estimate_lem, e:uh_derivative_estimate1, e:uh_derivative_estimate2, le:cross_term_expansion, le:phi_cross_term_estimate, le:decay_mechanism_fluctuations, le:curl_square_fluctuations, le:curl_square_fluctuations#centered-curl, local:lem-solution-spaces-hoelder, local:lem-sol-different-regularities-weights, lemma:curvature-pointwise-in-time-bound, eq:qB-mixed-no-s, eq:qB-mixed-with-s, local:eq-linear-evolution-sol-1, local:eq-linear-evolution-sol-2, local:eq-trichotomy-e2, local:eq-trichotomy-e3, object:lem-duhamel-approximation-no-F, local:eq-covariant-Schauder-1#both-kernels, local:eq-covariant-Schauder-2#both-kernels, local:eq-covariant-Schauder-3#both-kernels, local:eq-covariant-Schauder-4#both-kernels, local:eq-weighted-covariant-Schauder-1#both-kernels, local:eq-weighted-covariant-Schauder-2#both-kernels, local:eq-weighted-covariant-Schauder-3#both-kernels, local:eq-weighted-covariant-Schauder-4#both-kernels
+FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:44b53a5986811fcd3e60c02354189b9bf172df30371f3a240cad20392b07f08a
 WRITER: codex-orchestrator/phase3-integration
 GLOBAL_REVIEWER: claude-opus:e1743a1a-7432-490f-9745-9eabc1173031
 GLOBAL_REVIEW_REF: formalization/audits/2026-11-20-topology-global-phase3.md
@@ -23,18 +23,18 @@ Regenerated by `proof_depgraph.py`; do not hand-edit.
 
 ### Dashboard
 
-* Total nodes: **1242**
-* Frozen anchors: **17**
-* Versioned statement contracts: **1242**
-* Total edges: **3771**
-* Root-closure nodes: **1242**
+* Total nodes: **1250**
+* Frozen anchors: **32**
+* Versioned statement contracts: **1250**
+* Total edges: **3785**
+* Root-closure nodes: **1250**
 * Dependency leaves in root closure: **127**
 * Assumption boundary leaves: **0**
 * External boundary leaves: **62**
 * Alternative routes: **0**
 * Topology review queue: **0**
 * Explicit source gaps: **186**
-* Coverage items: **2133**; excluded: **373**
+* Coverage items: **2133**; excluded: **370**
 
 ### Roots
 
@@ -42,6 +42,14 @@ Regenerated by `proof_depgraph.py`; do not hand-edit.
 * `prelim:lem-Z-supermartingale-bound` [REVIEWED; frozen] — contract `prelim:lem-Z-supermartingale-bound@1`
 * `thm:global_soft` [REVIEWED; frozen] — contract `thm:global_soft@1`
 * `thm:global_hard` [REVIEWED; frozen] — contract `thm:global_hard@1`
+* `local:eq-covariant-Schauder-1#both-kernels` [REVIEWED; frozen] — contract `local:eq-covariant-Schauder-1#both-kernels@1`
+* `local:eq-covariant-Schauder-2#both-kernels` [REVIEWED; frozen] — contract `local:eq-covariant-Schauder-2#both-kernels@1`
+* `local:eq-covariant-Schauder-3#both-kernels` [REVIEWED; frozen] — contract `local:eq-covariant-Schauder-3#both-kernels@1`
+* `local:eq-covariant-Schauder-4#both-kernels` [REVIEWED; frozen] — contract `local:eq-covariant-Schauder-4#both-kernels@1`
+* `local:eq-weighted-covariant-Schauder-1#both-kernels` [REVIEWED; frozen] — contract `local:eq-weighted-covariant-Schauder-1#both-kernels@1`
+* `local:eq-weighted-covariant-Schauder-2#both-kernels` [REVIEWED; frozen] — contract `local:eq-weighted-covariant-Schauder-2#both-kernels@1`
+* `local:eq-weighted-covariant-Schauder-3#both-kernels` [REVIEWED; frozen] — contract `local:eq-weighted-covariant-Schauder-3#both-kernels@1`
+* `local:eq-weighted-covariant-Schauder-4#both-kernels` [REVIEWED; frozen] — contract `local:eq-weighted-covariant-Schauder-4#both-kernels@1`
 
 ### Topology review queue
 
@@ -9869,10 +9877,10 @@ SOURCE_HYPOTHESES: 0<T≤1/128; B is the Yang–Mills flow from local:eq-B, F=F_
 SOURCE_QUANTIFIERS: for every such N,s,t,x,y,k,m and derivative word of the displayed orders
 SOURCE_CONCLUSION: |∇_y^{†,(m)}∇^(k)_{t,x}q_{Y,B}|≲G_T(C₀F)(1+𝓕_{T,k∨m})^(k+m+2) min(s,N⁻²)^(−m/2) N^(k+2) exp(−cN² dist(x,y)^2)
 CONSTANT_SCOPE: the source writes ≲; fixed-order parameters and covariance representation may enter the constant; curvature dependence is displayed
-FROZEN_FILE: -
-FROZEN_DECL: -
-FROZEN_ANCHOR_ID: -
-FROZEN_ABI_SHA256: -
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/QBMixedAllDerivativesNoS.lean
+FROZEN_DECL: YangMillsGlobal.Section7Draft.qB_mixed_all_derivatives_no_s
+FROZEN_ANCHOR_ID: qB_mixed_all_derivatives_no_s_v1
+FROZEN_ABI_SHA256: 28415d921ed4f94ef555dbc5c7482c574e5939f852dd0104fa3c5f8304f57b28
 DEPS: eq:qB-mixed-no-s#finite-domain, lemma:qB-mixed-all-derivatives#initial-source-endpoint
 ROUTES: -
 ROUTE_FOR: -
@@ -9984,10 +9992,10 @@ SOURCE_HYPOTHESES: 0<T≤1/128; B is the Yang–Mills flow from local:eq-B, F=F_
 SOURCE_QUANTIFIERS: for every such N,s,t,x,y,k,m and derivative word of the displayed orders
 SOURCE_CONCLUSION: |∂_s∇_y^{†,(m)}∇^(k)_{t,x}q_{Y,B}|≲G_T(C₀F)(1+𝓕_{T,k∨(m+2)})^(k+m+4) min(s,N⁻²)^(−(m+2)/2) N^(k+2) exp(−cN² dist(x,y)^2)
 CONSTANT_SCOPE: the source writes ≲; fixed-order parameters and covariance representation may enter the constant; curvature dependence is displayed
-FROZEN_FILE: -
-FROZEN_DECL: -
-FROZEN_ANCHOR_ID: -
-FROZEN_ABI_SHA256: -
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/QBMixedAllDerivativesWithS.lean
+FROZEN_DECL: YangMillsGlobal.Section7Draft.qB_mixed_all_derivatives_with_s
+FROZEN_ANCHOR_ID: qB_mixed_all_derivatives_with_s_v1
+FROZEN_ABI_SHA256: 598ecfe0655d51c15068b2cf7881b9800dcda091ffc753c354e454e628c95e30
 DEPS: eq:qB-mixed-with-s#positive-source-time, lemma:qB-mixed-all-derivatives#initial-source-endpoint
 ROUTES: -
 ROUTE_FOR: -
@@ -10943,10 +10951,10 @@ SOURCE_HYPOTHESES: 0<T≤1/128; B is the Yang–Mills flow from local:eq-B, F=F_
 SOURCE_QUANTIFIERS: for every permissible choice of displayed parameters and fields
 SOURCE_CONCLUSION: ||I_N||_{S_N^(α,η)}≲Λ T^(−(α+η)/2−1/r)||Φ_det,0||_{L_x^r}
 CONSTANT_SCOPE: implicit in ≲; fixed analytic parameters and cutoff profiles may enter; flow dependence is factored out as Λ
-FROZEN_FILE: -
-FROZEN_DECL: -
-FROZEN_ANCHOR_ID: -
-FROZEN_ABI_SHA256: -
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/LinearEvolutionSolOne.lean
+FROZEN_DECL: YangMillsGlobal.Section78Draft.linear_evolution_sol_one
+FROZEN_ANCHOR_ID: linear_evolution_sol_one_v1
+FROZEN_ABI_SHA256: 892cd688f8fa4902df0ab6a24db91ca013ebbd781cb96285d0e93f750e719ee8
 DEPS: local:eq-linear-evolution-sol-p1, local:lem-linear-evolution-sol#support-and-kernel
 ROUTES: -
 ROUTE_FOR: -
@@ -10971,10 +10979,10 @@ SOURCE_HYPOTHESES: 0<T≤1/128; B is the Yang–Mills flow from local:eq-B, F=F_
 SOURCE_QUANTIFIERS: for every permissible choice of displayed parameters and fields
 SOURCE_CONCLUSION: ||I_N||_{S_N^(α,η)}≲Λ T^(−(α+η+κ)/2)||Φ_det,0||_{C_(B(0),T)^(−κ)}
 CONSTANT_SCOPE: implicit in ≲; fixed analytic parameters and cutoff profiles may enter; flow dependence is factored out as Λ
-FROZEN_FILE: -
-FROZEN_DECL: -
-FROZEN_ANCHOR_ID: -
-FROZEN_ABI_SHA256: -
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/LinearEvolutionSolTwo.lean
+FROZEN_DECL: YangMillsGlobal.Section78Draft.linear_evolution_sol_two
+FROZEN_ANCHOR_ID: linear_evolution_sol_two_v1
+FROZEN_ABI_SHA256: 68e4d61e79712cec3bb38c974faf18d14318036db62e69e386236e64db5bc145
 DEPS: local:eq-linear-evolution-sol-p1, local:lem-linear-evolution-sol#semigroup-and-rough-data
 ROUTES: -
 ROUTE_FOR: -
@@ -28602,10 +28610,10 @@ SOURCE_HYPOTHESES: Assumption local:assumption-B. Equivariant bilinear 𝒬:𝒴
 SOURCE_QUANTIFIERS: For every admissible datum and the stated dyadic scales and cutoff.
 SOURCE_CONCLUSION: ||t^(−η₁/2)D^F_{𝒴,B,K}𝒬(W_M,D_B G_N)||∞≲T^(1/2−λ)K^(−1−2θ)N^(−κ)||G_N||_{S̃_N^(−κ)}||W_M||_{S_M^(1−reg₁,η₁)}. The same bound holds for D without the potential.
 CONSTANT_SCOPE: Uniform in indicated dyadic indices, T and cutoffs through displayed bounds, for fixed exponents and represented maps.
-FROZEN_FILE: -
-FROZEN_DECL: -
-FROZEN_ANCHOR_ID: -
-FROZEN_ABI_SHA256: -
+FROZEN_FILE: YangMillsGlobal/Frozen/Section8/TrichotomyTwo.lean
+FROZEN_DECL: YangMillsGlobal.Section78Draft.trichotomy_two
+FROZEN_ANCHOR_ID: trichotomy_two_v1
+FROZEN_ABI_SHA256: 97b287ea612ee4da728b8d19c45ce7774a276b54acbb3e3f02a2d4ca7ac419fc
 DEPS: local:eq-trichotomy-q1, prelim:eq-parameters, local:eq-weighted-covariant-Schauder-1#curvature-free-m0, local:eq-weighted-covariant-Schauder-2#curvature-free-per-m, local:eq-ll-theta
 ROUTES: -
 ROUTE_FOR: -
@@ -28633,10 +28641,10 @@ SOURCE_HYPOTHESES: Assumption local:assumption-B. ℒ:𝒴→𝒴 is equivariant
 SOURCE_QUANTIFIERS: For every indicated dyadic K,N and cutoff ε on the fixed local horizon, independently of M and W.
 SOURCE_CONCLUSION: ||D_B D_{𝒴,B,K}ℒ(G_N)||∞≲K^(−1−2θ)N^(−κ)||G_N||_{S̃_N^(−κ)}. The derivative is outside the curvature-free Duhamel operator.
 CONSTANT_SCOPE: Uniform in indicated dyadic indices, T and cutoffs through displayed bounds, for fixed exponents and represented maps.
-FROZEN_FILE: -
-FROZEN_DECL: -
-FROZEN_ANCHOR_ID: -
-FROZEN_ABI_SHA256: -
+FROZEN_FILE: YangMillsGlobal/Frozen/Section8/TrichotomyThree.lean
+FROZEN_DECL: YangMillsGlobal.Section78Draft.trichotomy_three
+FROZEN_ANCHOR_ID: trichotomy_three_v1
+FROZEN_ABI_SHA256: dd8c8cde75d88386231f2a6f2d21697de37836a12b379ace7a2cf2323366dd50
 DEPS: local:eq-trichotomy-r1, prelim:eq-parameters, local:eq-ll-theta, local:eq-N-lo
 ROUTES: -
 ROUTE_FOR: -
@@ -28813,10 +28821,10 @@ SOURCE_HYPOTHESES: Assumption local:assumption-B; K≥N_lo, −2<η≤0, φ:[0,T
 SOURCE_QUANTIFIERS: For every admissible datum and the stated dyadic scales and cutoff.
 SOURCE_CONCLUSION: ||t^(−η/2)(D^F_{𝒴,B,K}−D_{𝒴,B,K})φ||∞≲T^(−(1−w)/2−δloss)K^(−3+w)||t^(−η/2)φ||∞.
 CONSTANT_SCOPE: Uniform in indicated dyadic indices, T and cutoffs through displayed bounds, for fixed exponents and represented maps.
-FROZEN_FILE: -
-FROZEN_DECL: -
-FROZEN_ANCHOR_ID: -
-FROZEN_ABI_SHA256: -
+FROZEN_FILE: YangMillsGlobal/Frozen/Section8/DuhamelApproximationNoF.lean
+FROZEN_DECL: YangMillsGlobal.Section78Draft.duhamel_approximation_no_F
+FROZEN_ANCHOR_ID: duhamel_approximation_no_F_v1
+FROZEN_ABI_SHA256: c2e3c460668b91388492b17893f7899da9c622da1d879cb1e9e405b1a3395ddd
 DEPS: prop:qB-ptwise-bds, remark:Fpert-less-time-weight, local:eq-lossfactor, local:eq-assumption-B-bound
 ROUTES: -
 ROUTE_FOR: -
@@ -36456,6 +36464,228 @@ LEAN_STATUS: EXTERNAL
 LEAN_REF: -
 LEAN_NOTE: -
 NOTE: Mathlib generalized conditional expectation.
+
+NODE: local:eq-covariant-Schauder-1#both-kernels
+KIND: display
+TITLE: Unweighted Schauder bound for bounded input
+STATEMENT_SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-1@L8383-L8384
+PROOF_SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-1@L8535-L8556
+CONTRACT_ID: local:eq-covariant-Schauder-1#both-kernels
+CONTRACT_VERSION: 1
+SOURCE_HYPOTHESES: The §7 Yang–Mills background from local:eq-B, 0 < T ≤ 1/128, dyadic N ≥ N_lo, and the adjoined kernel appropriate to each operator. α is real. The right side is the joint essential supremum of φ. The m = 1 clause takes one covariant derivative of a C¹ spatial input with integrable derivative on the joint cylinder. R-038 records the convergence and derivative conditions.
+SOURCE_QUANTIFIERS: For every admissible background, cutoff, dyadic scale, field and indicated scalar parameters. Where a derivative occurs, the bound is per coordinate.
+SOURCE_CONCLUSION: Both Duhamel forms from L8402–8404 satisfy the display. For m = 0, 1, N^(-α-m) ‖∇^m φ‖_𝒩 ≤ C Λ_T(F) ‖φ‖_L∞(t,x).
+CONSTANT_SCOPE: Each display chooses its own constant, common to both Duhamel forms. It may depend on the fixed setting, C₀, ϰ, the cutoff, and the scalar parameters chosen before it. It is uniform in the dyadic scale, fields, kernels and background beyond the displayed loss factor.
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/CovariantSchauderOne.lean
+FROZEN_DECL: YangMillsGlobal.Section7Draft.covariant_schauder_one
+FROZEN_ANCHOR_ID: covariant_schauder_one_v1
+FROZEN_ABI_SHA256: b65168ea2ce466d578767c0f00c37a3697d15c58fe038327abb9102411a81c2a
+DEPS: local:eq-variant-CS-1, local:lem-covariant-Schauder#curvature-free
+ROUTES: -
+ROUTE_FOR: -
+EDGE: local:eq-variant-CS-1 | Yang-Mills_Global.tex#local:eq-covariant-Schauder-1@L8535-L8556 | specializes the curvature estimate to r = ∞ and both input orders, using the joint essential-supremum comparison in F-7d-2
+EDGE: local:lem-covariant-Schauder#curvature-free | Yang-Mills_Global.tex#local:rem-Schauder-Duh-without-F@L8402-L8404 | supplies the curvature-free form
+TOPOLOGY_STATUS: REVIEWED
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
+LEAN_STATUS: NOT_STARTED
+LEAN_REF: -
+LEAN_NOTE: -
+NOTE: This is a separate Section 7 proof root. Existing main-theorem uses retain their original specialization nodes.
+
+NODE: local:eq-covariant-Schauder-2#both-kernels
+KIND: display
+TITLE: Unweighted Schauder bound at temporal regularity β
+STATEMENT_SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-2@L8385-L8386
+PROOF_SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-2@L8535-L8611
+CONTRACT_ID: local:eq-covariant-Schauder-2#both-kernels
+CONTRACT_VERSION: 1
+SOURCE_HYPOTHESES: The §7 Yang–Mills background from local:eq-B, 0 < T ≤ 1/128, dyadic N ≥ N_lo, and the adjoined kernel appropriate to each operator. -2 < β ≤ 0 and 1 ≤ r ≤ ∞. Take m < 2 + β. The m = 0 input is jointly L¹. The m = 1 input is spatially C¹, with both itself and its chosen covariant derivative jointly L¹. R-038 records the convergence and derivative conditions.
+SOURCE_QUANTIFIERS: For every admissible background, cutoff, dyadic scale, field and indicated scalar parameters. Where a derivative occurs, the bound is per coordinate.
+SOURCE_CONCLUSION: Both Duhamel forms from L8402–8404 satisfy the display. For each admissible m, N^(-α-m) ‖∇^m φ‖_𝒩 ≤ C Λ_T(F) N^(-β+2/r) ‖φ‖_C_t^(β/2)L_x^r.
+CONSTANT_SCOPE: Each display chooses its own constant, common to both Duhamel forms. It may depend on the fixed setting, C₀, ϰ, the cutoff, and the scalar parameters chosen before it. It is uniform in the dyadic scale, fields, kernels and background beyond the displayed loss factor.
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/CovariantSchauderTwo.lean
+FROZEN_DECL: YangMillsGlobal.Section7Draft.covariant_schauder_two
+FROZEN_ANCHOR_ID: covariant_schauder_two_v1
+FROZEN_ABI_SHA256: 0584479aa16839fcbb3281e1993fdcc1188b2272e9dcd66cbf36d3ee48fa84fe
+DEPS: local:eq-covariant-Schauder-2, local:lem-covariant-Schauder#curvature-free
+ROUTES: -
+ROUTE_FOR: -
+EDGE: local:eq-covariant-Schauder-2 | Yang-Mills_Global.tex#local:eq-covariant-Schauder-2@L8535-L8611 | supplies the curvature form including the negative-time integration by parts
+EDGE: local:lem-covariant-Schauder#curvature-free | Yang-Mills_Global.tex#local:rem-Schauder-Duh-without-F@L8402-L8404 | supplies the curvature-free form including the rough time step
+TOPOLOGY_STATUS: REVIEWED
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
+LEAN_STATUS: NOT_STARTED
+LEAN_REF: -
+LEAN_NOTE: -
+NOTE: This is a separate Section 7 proof root. Existing main-theorem uses retain their original specialization nodes.
+
+NODE: local:eq-covariant-Schauder-3#both-kernels
+KIND: display
+TITLE: Unweighted Schauder bound for a differentiated product
+STATEMENT_SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-3@L8388-L8390
+PROOF_SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-3@L8519-L8525
+CONTRACT_ID: local:eq-covariant-Schauder-3#both-kernels
+CONTRACT_VERSION: 1
+SOURCE_HYPOTHESES: The §7 Yang–Mills background from local:eq-B, 0 < T ≤ 1/128, dyadic N ≥ N_lo, and the adjoined kernel appropriate to each operator. Q is equivariant bilinear on the unified noise space. Fix a coordinate of the covariant derivative of ψ. R-038 records the convergence and derivative conditions.
+SOURCE_QUANTIFIERS: For every admissible background, cutoff, dyadic scale, field and indicated scalar parameters. Where a derivative occurs, the bound is per coordinate.
+SOURCE_CONCLUSION: Both Duhamel forms from L8402–8404 satisfy the display. N^(-α) ‖Q(φ,∇ᵢψ)‖_𝒩 ≤ C Λ_T(F) ‖φ‖_L∞(t,x) ‖∇ᵢψ‖_L∞(t,x).
+CONSTANT_SCOPE: Each display chooses its own constant, common to both Duhamel forms. It may depend on the fixed setting, C₀, ϰ, the cutoff, and the scalar parameters chosen before it, as well as Q. It is uniform in the dyadic scale, fields, kernels and background beyond the displayed loss factor.
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/CovariantSchauderThree.lean
+FROZEN_DECL: YangMillsGlobal.Section7Draft.covariant_schauder_three
+FROZEN_ANCHOR_ID: covariant_schauder_three_v1
+FROZEN_ABI_SHA256: d6de3185f065f6b417a0f65586df36123b83a4b7ce180ebdbc8d1d5575bd6bb4
+DEPS: local:eq-covariant-Schauder-1#both-kernels
+ROUTES: -
+ROUTE_FOR: -
+EDGE: local:eq-covariant-Schauder-1#both-kernels | Yang-Mills_Global.tex#local:eq-covariant-Schauder-3@L8519-L8525 | applies the m = 0 Schauder bound to the bilinear forcing for both kernels
+TOPOLOGY_STATUS: REVIEWED
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
+LEAN_STATUS: NOT_STARTED
+LEAN_REF: -
+LEAN_NOTE: -
+NOTE: This is a separate Section 7 proof root. Existing main-theorem uses retain their original specialization nodes.
+
+NODE: local:eq-covariant-Schauder-4#both-kernels
+KIND: display
+TITLE: Unweighted Schauder bound resolved by the product rule
+STATEMENT_SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-4@L8392-L8394
+PROOF_SOURCE: Yang-Mills_Global.tex#local:eq-covariant-Schauder-4@L8526-L8534
+CONTRACT_ID: local:eq-covariant-Schauder-4#both-kernels
+CONTRACT_VERSION: 1
+SOURCE_HYPOTHESES: The §7 Yang–Mills background from local:eq-B, 0 < T ≤ 1/128, dyadic N ≥ N_lo, and the adjoined kernel appropriate to each operator. Q is equivariant bilinear. Both fields are spatially C¹ and Q(φ,∇ᵢψ) is jointly L¹. R-038 records the convergence and derivative conditions.
+SOURCE_QUANTIFIERS: For every admissible background, cutoff, dyadic scale, field and indicated scalar parameters. Where a derivative occurs, the bound is per coordinate.
+SOURCE_CONCLUSION: Both Duhamel forms from L8402–8404 satisfy the display. N^(-α) ‖Q(φ,∇ᵢψ)‖_𝒩 ≤ C Λ_T(F) (N ‖φ‖_∞ + ‖∇ᵢφ‖_∞) ‖ψ‖_∞.
+CONSTANT_SCOPE: Each display chooses its own constant, common to both Duhamel forms. It may depend on the fixed setting, C₀, ϰ, the cutoff, and the scalar parameters chosen before it, as well as Q. It is uniform in the dyadic scale, fields, kernels and background beyond the displayed loss factor.
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/CovariantSchauderFour.lean
+FROZEN_DECL: YangMillsGlobal.Section7Draft.covariant_schauder_four
+FROZEN_ANCHOR_ID: covariant_schauder_four_v1
+FROZEN_ABI_SHA256: 8a36b46cc9760d1138598be88860882ec5648400b702dc0498e68e20cc1c3bcd
+DEPS: prelim:lem-equivariant-product-rule, local:eq-covariant-Schauder-1#both-kernels
+ROUTES: -
+ROUTE_FOR: -
+EDGE: prelim:lem-equivariant-product-rule | Yang-Mills_Global.tex#local:eq-covariant-Schauder-4@L8526-L8530 | moves the chosen derivative using equivariance
+EDGE: local:eq-covariant-Schauder-1#both-kernels | Yang-Mills_Global.tex#local:eq-covariant-Schauder-4@L8529-L8534 | uses m = 1 on the product and m = 0 on the differentiated first factor
+TOPOLOGY_STATUS: REVIEWED
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
+LEAN_STATUS: NOT_STARTED
+LEAN_REF: -
+LEAN_NOTE: -
+NOTE: This is a separate Section 7 proof root. Existing main-theorem uses retain their original specialization nodes.
+
+NODE: local:eq-weighted-covariant-Schauder-1#both-kernels
+KIND: display
+TITLE: Weighted Schauder bound for bounded weighted input
+STATEMENT_SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-1@L8625-L8626
+PROOF_SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-1@L8649-L8650
+CONTRACT_ID: local:eq-weighted-covariant-Schauder-1#both-kernels
+CONTRACT_VERSION: 1
+SOURCE_HYPOTHESES: The §7 Yang–Mills background from local:eq-B, 0 < T ≤ 1/128, dyadic N ≥ N_lo, and the adjoined kernel appropriate to each operator. The weights η and ν lie in (-2,0] and m < 2 + η. The m = 1 clause takes a spatially C¹ input with jointly L¹ covariant derivative. R-038 records the convergence and derivative conditions.
+SOURCE_QUANTIFIERS: For every admissible background, cutoff, dyadic scale, field and indicated scalar parameters. Where a derivative occurs, the bound is per coordinate.
+SOURCE_CONCLUSION: Both Duhamel forms from L8402–8404 satisfy the display. N^(-α-m) ‖∇^m φ‖_𝒩^(α,ν) ≤ C Λ_T(F) max(N^(ν-η), N_lo^(ν-η)) ‖t^(-η/2)φ‖_L∞(t,x).
+CONSTANT_SCOPE: Each display chooses its own constant, common to both Duhamel forms. It may depend on the fixed setting, C₀, ϰ, the cutoff, and the scalar parameters chosen before it. It is uniform in the dyadic scale, fields, kernels and background beyond the displayed loss factor.
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/WeightedCovariantSchauderOne.lean
+FROZEN_DECL: YangMillsGlobal.Section7Draft.weighted_covariant_schauder_one
+FROZEN_ANCHOR_ID: weighted_covariant_schauder_one_v1
+FROZEN_ABI_SHA256: e0d79fecacb1815f7c3499fe5bab1ec0fccc2b84ba74421920859e0db685fd21
+DEPS: local:eq-weighted-covariant-Schauder-1, local:eq-weighted-covariant-Schauder-2#curvature-free-per-m
+ROUTES: -
+ROUTE_FOR: -
+EDGE: local:eq-weighted-covariant-Schauder-1 | Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-1@L8649-L8650 | supplies the curvature form
+EDGE: local:eq-weighted-covariant-Schauder-2#curvature-free-per-m | Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-1@L8649-L8650 | specializes to β = 0 and r = ∞ for the curvature-free form, with the essential-supremum representative and integrability from the weighted L∞ bound
+TOPOLOGY_STATUS: REVIEWED
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
+LEAN_STATUS: NOT_STARTED
+LEAN_REF: -
+LEAN_NOTE: -
+NOTE: This is a separate Section 7 proof root. Existing main-theorem uses retain their original specialization nodes.
+
+NODE: local:eq-weighted-covariant-Schauder-2#both-kernels
+KIND: display
+TITLE: Weighted Schauder bound at temporal regularity β
+STATEMENT_SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-2@L8627-L8630
+PROOF_SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-2@L8652-L8686
+CONTRACT_ID: local:eq-weighted-covariant-Schauder-2#both-kernels
+CONTRACT_VERSION: 1
+SOURCE_HYPOTHESES: The §7 Yang–Mills background from local:eq-B, 0 < T ≤ 1/128, dyadic N ≥ N_lo, and the adjoined kernel appropriate to each operator. -2 < β, η, ν ≤ 0, 1 ≤ r ≤ ∞ and m < 2 + β + η. Both orders require φ jointly L¹. The m = 1 clause also takes a spatially C¹ input with its chosen covariant derivative jointly L¹. R-038 records the convergence and derivative conditions.
+SOURCE_QUANTIFIERS: For every admissible background, cutoff, dyadic scale, field and indicated scalar parameters. Where a derivative occurs, the bound is per coordinate.
+SOURCE_CONCLUSION: Both Duhamel forms from L8402–8404 satisfy the display. N^(-α-m) ‖∇^m φ‖_𝒩^(α,ν) ≤ C Λ_T(F) max(N^(ν-η), N_lo^(ν-η)) N^(-β+2/r) ‖t^(-η/2)φ‖_C_t^(β/2)L_x^r.
+CONSTANT_SCOPE: Each display chooses its own constant, common to both Duhamel forms. It may depend on the fixed setting, C₀, ϰ, the cutoff, and the scalar parameters chosen before it. It is uniform in the dyadic scale, fields, kernels and background beyond the displayed loss factor.
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/WeightedCovariantSchauderTwo.lean
+FROZEN_DECL: YangMillsGlobal.Section7Draft.weighted_covariant_schauder_two
+FROZEN_ANCHOR_ID: weighted_covariant_schauder_two_v1
+FROZEN_ABI_SHA256: 7a2b5fa26a8d0e227841dade564469dca8d51e05655a78ed1d31bd54eb5c5546
+DEPS: local:eq-weighted-covariant-Schauder-2#per-m, local:eq-weighted-covariant-Schauder-2#curvature-free-per-m
+ROUTES: -
+ROUTE_FOR: -
+EDGE: local:eq-weighted-covariant-Schauder-2#per-m | Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-2@L8652-L8686 | uses the per-order curvature estimate and its partition
+EDGE: local:eq-weighted-covariant-Schauder-2#curvature-free-per-m | Yang-Mills_Global.tex#local:rem-Schauder-Duh-without-F@L8402-L8404 | uses the curvature-free per-order estimate and its rough-carrier partition
+TOPOLOGY_STATUS: REVIEWED
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
+LEAN_STATUS: NOT_STARTED
+LEAN_REF: -
+LEAN_NOTE: -
+NOTE: This is a separate Section 7 proof root. Existing main-theorem uses retain their original specialization nodes.
+
+NODE: local:eq-weighted-covariant-Schauder-3#both-kernels
+KIND: display
+TITLE: Weighted Schauder bound for a differentiated product
+STATEMENT_SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-3@L8634-L8636
+PROOF_SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-3@L8649-L8650
+CONTRACT_ID: local:eq-weighted-covariant-Schauder-3#both-kernels
+CONTRACT_VERSION: 1
+SOURCE_HYPOTHESES: The §7 Yang–Mills background from local:eq-B, 0 < T ≤ 1/128, dyadic N ≥ N_lo, and the adjoined kernel appropriate to each operator. Q is equivariant bilinear. The displayed weights lie in (-2,0] and the sum η₁₂ is above -2. R-038 records the convergence and derivative conditions.
+SOURCE_QUANTIFIERS: For every admissible background, cutoff, dyadic scale, field and indicated scalar parameters. Where a derivative occurs, the bound is per coordinate.
+SOURCE_CONCLUSION: Both Duhamel forms from L8402–8404 satisfy the display. N^(-α) ‖Q(φ,∇ᵢψ)‖_𝒩^(α,ν) ≤ C Λ_T(F) max(N^(ν-η₁₂), N_lo^(ν-η₁₂)) ‖t^(-η₁/2)φ‖_∞ ‖t^(-η₂/2)∇ᵢψ‖_∞.
+CONSTANT_SCOPE: Each display chooses its own constant, common to both Duhamel forms. It may depend on the fixed setting, C₀, ϰ, the cutoff, and the scalar parameters chosen before it, as well as Q. It is uniform in the dyadic scale, fields, kernels and background beyond the displayed loss factor.
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/WeightedCovariantSchauderThree.lean
+FROZEN_DECL: YangMillsGlobal.Section7Draft.weighted_covariant_schauder_three
+FROZEN_ANCHOR_ID: weighted_covariant_schauder_three_v1
+FROZEN_ABI_SHA256: 996522c7c01d628684c102fc898138f7f158add2c48b6e2c44be0e180982391a
+DEPS: local:eq-weighted-covariant-Schauder-1#both-kernels
+ROUTES: -
+ROUTE_FOR: -
+EDGE: local:eq-weighted-covariant-Schauder-1#both-kernels | Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-3@L8649-L8650 | applies the m = 0 weighted estimate at η₁₂ to the forcing for both kernels
+TOPOLOGY_STATUS: REVIEWED
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
+LEAN_STATUS: NOT_STARTED
+LEAN_REF: -
+LEAN_NOTE: -
+NOTE: This is a separate Section 7 proof root. Existing main-theorem uses retain their original specialization nodes.
+
+NODE: local:eq-weighted-covariant-Schauder-4#both-kernels
+KIND: display
+TITLE: Weighted Schauder bound resolved by the product rule
+STATEMENT_SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-4@L8637-L8641
+PROOF_SOURCE: Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-4@L8649-L8650
+CONTRACT_ID: local:eq-weighted-covariant-Schauder-4#both-kernels
+CONTRACT_VERSION: 1
+SOURCE_HYPOTHESES: The §7 Yang–Mills background from local:eq-B, 0 < T ≤ 1/128, dyadic N ≥ N_lo, and the adjoined kernel appropriate to each operator. Q is equivariant bilinear, the fields are spatially C¹ and Q(φ,∇ᵢψ) is jointly L¹. The weights η₁, η₂, η̃₁, η̃₂ and ν lie in (-2,0]. The two sums of weights obey η₁₂ > -2 and η̃₁₂ > -1. R-038 records the convergence and derivative conditions.
+SOURCE_QUANTIFIERS: For every admissible background, cutoff, dyadic scale, field and indicated scalar parameters. Where a derivative occurs, the bound is per coordinate.
+SOURCE_CONCLUSION: Both Duhamel forms from L8402–8404 satisfy the display. The displayed weighted bound has an m = 0 term with ∇ᵢφ and weight sum η₁₂, and an m = 1 term with Nφ and weight sum η̃₁₂.
+CONSTANT_SCOPE: Each display chooses its own constant, common to both Duhamel forms. It may depend on the fixed setting, C₀, ϰ, the cutoff, and the scalar parameters chosen before it, as well as Q. It is uniform in the dyadic scale, fields, kernels and background beyond the displayed loss factor.
+FROZEN_FILE: YangMillsGlobal/Frozen/Section7/WeightedCovariantSchauderFour.lean
+FROZEN_DECL: YangMillsGlobal.Section7Draft.weighted_covariant_schauder_four
+FROZEN_ANCHOR_ID: weighted_covariant_schauder_four_v1
+FROZEN_ABI_SHA256: 45d70ede6f97ddfa2254f2c2ee05f251af3a670b5471dbf8f8e6934c974bc228
+DEPS: prelim:lem-equivariant-product-rule, local:eq-weighted-covariant-Schauder-1#both-kernels
+ROUTES: -
+ROUTE_FOR: -
+EDGE: prelim:lem-equivariant-product-rule | Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-4@L8649-L8650 | uses the same equivariant product rule as the unweighted argument
+EDGE: local:eq-weighted-covariant-Schauder-1#both-kernels | Yang-Mills_Global.tex#local:eq-weighted-covariant-Schauder-4@L8649-L8650 | uses the m = 0 and m = 1 weighted estimates at the respective weight sums
+TOPOLOGY_STATUS: REVIEWED
+EXTRACTOR: codex-orchestrator/section7-schauder
+REVIEWER: claude-opus:d1e208b6-5baa-4099-bd90-a8d743086f08
+LEAN_STATUS: NOT_STARTED
+LEAN_REF: -
+LEAN_NOTE: -
+NOTE: This is a separate Section 7 proof root. Existing main-theorem uses retain their original specialization nodes.
 
 NODE: ext:optional-stopping-nonneg-supermartingale
 KIND: external

@@ -37,6 +37,17 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.Section10Draft.curl_square_fluctuations` (`curl_square_fluctuations_v1`) | `le:curl_square_fluctuations` | DRAFT_SORRY (2026-11-22) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-22-sec10-exact-frozen-statement-audit.md) |
 | `YangMillsGlobal.Section10Draft.centered_curl_square_fluctuations` (`centered_curl_square_fluctuations_v1`) | `le:curl_square_fluctuations#centered-curl` | DRAFT_SORRY (2026-11-22) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-22-sec10-exact-frozen-statement-audit.md) |
 
+| `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
+| `YangMillsGlobal.Section7Draft.covariant_schauder_two` (`covariant_schauder_two_v1`) | `local:eq-covariant-Schauder-2`, L8385–8386 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
+| `YangMillsGlobal.Section7Draft.covariant_schauder_three` (`covariant_schauder_three_v1`) | `local:eq-covariant-Schauder-3`, L8388–8390 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
+| `YangMillsGlobal.Section7Draft.covariant_schauder_four` (`covariant_schauder_four_v1`) | `local:eq-covariant-Schauder-4`, L8392–8394 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
+| `YangMillsGlobal.Section7Draft.weighted_covariant_schauder_one` (`weighted_covariant_schauder_one_v1`) | `local:eq-weighted-covariant-Schauder-1`, L8625–8626 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
+| `YangMillsGlobal.Section7Draft.weighted_covariant_schauder_two` (`weighted_covariant_schauder_two_v1`) | `local:eq-weighted-covariant-Schauder-2`, L8627–8630 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
+| `YangMillsGlobal.Section7Draft.weighted_covariant_schauder_three` (`weighted_covariant_schauder_three_v1`) | `local:eq-weighted-covariant-Schauder-3`, L8634–8636 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
+| `YangMillsGlobal.Section7Draft.weighted_covariant_schauder_four` (`weighted_covariant_schauder_four_v1`) | `local:eq-weighted-covariant-Schauder-4`, L8637–8641 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
+
+| `YangMillsGlobal.Section7Draft.curvature_pointwise_in_time_bound` (`curvature_pointwise_in_time_bound_v1`) | `lemma:curvature-pointwise-in-time-bound`, L8414–8432 | SEALED (A-019) | **PROVED** on landing (independent audit and full kernel replay) | [seal audit](audits/2026-11-23-seal-section7-curvature-pointwise.md) |
+
 Frozen definitions (whole-file `SEALED` definition anchors; no proof obligation; approval A-003,
 pre-approval audit `audits/2026-11-11-preapproval-layer1.md`):
 
@@ -201,6 +212,16 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-23 — Local estimate statements in §§7–8
+
+A-020 and R-037 record the seven exact #105 theorem types for the two mixed
+kernel displays, the two revised linear-evolution displays, trichotomy e2
+and e3, and the curvature-free Duhamel comparison. Each is
+**FROZEN_UNPROVED** with a quarantined provider. The proof work includes
+the finite-loss curvature weights (F-78a) and the shorter-horizon dyadic
+scale step (F-8c).
+[Exact statement audit](audits/2026-11-23-sec78-exact-frozen-statement-audit.md)
 
 ### 2026-11-23 — Restart, covariance, and Mehler inputs
 

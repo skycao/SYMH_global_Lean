@@ -424,31 +424,9 @@ private theorem exists_norm_lagLocalizedHiggs_le
     (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
     (ε N : ℝ) :
     ∃ M : ℝ≥0, ∀ t ∈ Icc (0 : ℝ) T, ∀ s ∈ Ioc (0 : ℝ) t, ∀ x y,
-      ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y‖ ≤ (M : ℝ) := by
-  obtain ⟨C, hC, hSup⟩ := exists_norm_torusHeatKernel_le_small
-  refine ⟨⟨C * (16 * N ^ 2), by positivity⟩, fun t ht s hs x y => ?_⟩
-  by_cases hband : N ^ 2 * (t - s) ∈ Icc (1 / 16 : ℝ) 16
-  · have hlag : 0 < t - s := by
-      by_contra! h
-      exact (not_le_of_gt (by norm_num : 0 < (1 / 16 : ℝ)))
-        (hband.1.trans (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg N) h))
-    have hlag₁ : t - s ≤ 1 := (sub_le_self _ hs.1.le).trans (ht.2.trans hT)
-    have hInv : (t - s)⁻¹ ≤ 16 * N ^ 2 := by
-      rw [← one_div]
-      exact (div_le_iff₀ hlag).2 (by nlinarith [hband.1])
-    calc
-      _ ≤ ‖K s y t x‖ := norm_lagLocalizedCovariantHeatKernel_le K hρ hχ ε N t s hs.2 x y
-      _ ≤ torusHeatKernel (t - s) (x - y) :=
-        Proofs.norm_isCovHeatKernel_le_torusHeatKernel_of_skew _ S.inner_rhoStar_left
-          hK hs.1 (sub_pos.1 hlag) ht.2
-          (fun _ hr => contDiff_higgsBackground_slice hI ⟨hs.1.trans hr.1, hr.2.le.trans ht.2⟩)
-          y x
-      _ ≤ C * (16 * N ^ 2) :=
-        (le_abs_self _).trans ((hSup _ hlag hlag₁ _).trans
-          (mul_le_mul_of_nonneg_left hInv hC))
-  · rw [lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem K hSupp ρ ε N t x s y hband,
-      norm_zero]
-    exact NNReal.coe_nonneg _
+      ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y‖ ≤ (M : ℝ) :=
+  exists_norm_lagLocalizedCovariantHeatKernel_le _ S.inner_rhoStar_left hT hK
+    (fun _ hs => contDiff_higgsBackground_slice hI hs) hρ hχ hSupp ε N
 
 /-- The operator kernel of a localized Higgs band has a uniform squared row bound. -/
 theorem IsInitialClassFlow.exists_lintegral_sq_lagLocalizedHiggs_le
