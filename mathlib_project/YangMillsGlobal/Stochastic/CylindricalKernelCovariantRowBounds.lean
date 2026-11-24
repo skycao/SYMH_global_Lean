@@ -160,6 +160,22 @@ private theorem contDiffOn_regularizedCovariantHeatKernel_joint
     hw.contDiffOn.smul hcont
   simpa only [regularizedCovariantHeatKernel, kernelLag_apply] using h
 
+/-- The actual regularized kernel is jointly smooth in source and terminal
+time and lifted source space, including the closed terminal face. -/
+theorem contDiffOn_regularizedCovariantHeatKernel_sourceTerminal
+    {L : ℝ → (Torus2 → Y) → Torus2 → Y} {T : ℝ}
+    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsFundamentalSolOn L T K)
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (ε : ℝ) (x : Fin 2 → ℝ) :
+    ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun z : (ℝ × ℝ) × (Fin 2 → ℝ) =>
+        regularizedCovariantHeatKernel K ρ ε z.1.2 (torusProj x) z.1.1 (torusProj z.2))
+      {z | 0 < z.1.1 ∧ z.1.1 < z.1.2 ∧ z.1.2 ≤ T} := by
+  let g (z : (ℝ × ℝ) × SpaceLift) : KernelLift := (z.1.1, z.2, z.1.2, x)
+  have hg : ContDiff ℝ (⊤ : ℕ∞) g :=
+    contDiff_fst.fst.prodMk (contDiff_snd.prodMk (contDiff_fst.snd.prodMk contDiff_const))
+  exact (contDiffOn_regularizedCovariantHeatKernel_joint hK hρ ε).comp hg.contDiffOn
+    (fun _ hz => mem_kernelDomain.2 hz)
+
 /-- For a fixed terminal point, the regularized kernel is smooth in the
 source variables on the whole open positive-time window. The terminal
 time may be the closed endpoint of the fundamental solution domain. -/

@@ -90,7 +90,8 @@ private theorem exists_continuous_unitBox_varyingWindows
     rw [eLpNorm_congr_ae he]
     exact hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_rowBound _ _ hp (hRow x y)
 
-private noncomputable def restartZeroExtendedRegularizedKernel
+/-- The actual regulated restart kernel, extended by zero past its terminal time. -/
+@[expose] noncomputable def restartZeroExtendedRegularizedKernel
     (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
     (ρ : ℝ → ℝ) (ε b : ℝ) (x : Torus2)
     (s : ℝ) (y : Torus2) : Y →L[ℝ] Y :=
