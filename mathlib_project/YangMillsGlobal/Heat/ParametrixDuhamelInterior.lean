@@ -293,6 +293,39 @@ theorem tendsto_integral_inner_adjoint_kernel_localizedRayParametrix_source
     change inner ℝ (Q r z) (U r z) = inner ℝ (P r z) (U r z)
     rw [hQeq r (Ioo_subset_Icc_self hr) z])
 
+/-- The terminal trace of the actual localized parametrix pairing, also when
+the terminal time is the right endpoint of the background flow's slab. -/
+theorem tendsto_integral_inner_adjoint_kernel_localizedRayParametrix_terminal
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {s t T : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ))
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    (y : Fin 2 → ℝ) (e : E) {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+    (hχs : ContDiff ℝ (⊤ : ℕ∞) χ) (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+    (x : Torus2) (w : E) :
+    let U := localizedRayParametrix act hSkew hB.continuousOn ψ χ y e
+    Tendsto (fun r => ∫ z, inner ℝ ((p r z t x).adjoint w) (U r z))
+      (𝓝[<] t) (𝓝 (inner ℝ w (U t x))) := by
+  intro U
+  let a := (s + t) / 2
+  have hsa : s < a := by dsimp only [a]; linarith
+  have hat : a < t := by dsimp only [a]; linarith
+  have hBa : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2)) (Icc a t ×ˢ univ) :=
+    hB.mono (prod_mono (Icc_subset_Icc hsa.le ht) Subset.rfl)
+  have hUa := (continuousOn_localizedRayParametrix_torusProj_Icc act hSkew hB y e
+    hψ.continuous hρ hψρ hχs hχ hsa).mono (prod_mono (Icc_subset_Icc_right ht) Subset.rfl)
+  have hUi (r : ℝ) (hr : r ∈ Ioo a t) : ContDiff ℝ (⊤ : ℕ∞) (U r ∘ torusProj) :=
+    contDiff_torusLift_slice (f := U)
+      (contDiffOn_localizedRayParametrix_torusProj act hSkew hB y e hψ hρ hψρ hχs hχ)
+      ⟨hsa.trans hr.1, hr.2.trans_le ht⟩
+  exact Proofs.tendsto_integral_inner_adjoint_kernel_terminal_of_continuousOn act hSkew
+    (hs.trans_lt hsa) hat ht hBa hp hUa hUi x w
+
 end YangMillsGlobal
 
 end

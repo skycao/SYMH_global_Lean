@@ -84,6 +84,51 @@ private theorem continuousOn_torus_slab_of_lift {W : Type*} [TopologicalSpace W]
   exact (hπ.restrictPreimage (I ×ˢ univ)).continuous_comp_iff.mp
     (continuousOn_iff_continuous_domRestrict.mp hf)
 
+/-- The lift of the actual localized parametrix is jointly continuous on every
+closed slab `[a, T]` with `s < a`, including the final time `T`. -/
+theorem continuousOn_localizedRayParametrix_torusProj_Icc
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) (e : E)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : Continuous ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+    (hχs : ContDiff ℝ (⊤ : ℕ∞) χ) (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+    {a : ℝ} (hsa : s < a) :
+    ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
+      localizedRayParametrix act hSkew hB.continuousOn ψ χ y e q.1 (torusProj q.2))
+      (Icc a T ×ˢ univ) := by
+  intro q hq
+  have hsT : s < T := hsa.trans_le (hq.1.1.trans hq.1.2)
+  let shift (z : ℝ × (Fin 2 → ℝ)) := (z.1 - s, z.2)
+  have hshift : Continuous shift := (continuous_fst.sub continuous_const).prodMk continuous_snd
+  have hshiftMaps : MapsTo shift (Icc a T ×ˢ univ) (Icc 0 (T - s) ×ˢ univ) := fun z hz =>
+    ⟨⟨sub_nonneg.mpr (hsa.le.trans hz.1.1), sub_le_sub_right hz.1.2 _⟩, mem_univ _⟩
+  have hU' := (continuousOn_localizedRayTransportField_torusProj_lagWalls act hSkew hB y hsT e
+    hψ hρ hψρ).comp hshift.continuousOn hshiftMaps
+  let shiftHeat (z : ℝ × (Fin 2 → ℝ)) := (z.1 - s, z.2 - y)
+  have hshiftHeat : Continuous shiftHeat :=
+    (continuous_fst.sub continuous_const).prodMk (continuous_snd.sub continuous_const)
+  have hshiftHeatMaps : MapsTo shiftHeat (Icc a T ×ˢ univ) (Ioi 0 ×ˢ univ) :=
+    fun _ hz => ⟨sub_pos.mpr (hsa.trans_le hz.1.1), mem_univ _⟩
+  have hHeat := contDiffOn_torusHeatKernel_lift.continuousOn.comp hshiftHeat.continuousOn
+    hshiftHeatMaps
+  have hCut : ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) =>
+      χ (centredCellLift y (torusProj z.2) - y)) (Icc a T ×ˢ univ) :=
+    ((contDiff_centredCellLiftCutoff_torusProj y hχs hχ).continuous.comp
+      continuous_snd).continuousOn
+  have hProj (z : Fin 2 → ℝ) : torusProj (z - y) = torusProj z - torusProj y := by
+    funext j
+    simp [torusProj]
+  refine ((hHeat.mul hCut).smul hU').congr ?_ q hq
+  intro z _
+  change localizedRayParametrix act hSkew hB.continuousOn ψ χ y e z.1 (torusProj z.2) =
+    (torusHeatKernel (z.1 - s) (torusProj (z.2 - y)) *
+      χ (centredCellLift y (torusProj z.2) - y)) •
+      localizedRayTransportField act hSkew hB.continuousOn ψ y (z.1 - s) e (torusProj z.2)
+  rw [localizedRayParametrix, hProj]
+
 /-- Joint continuity of the covariant Laplacian of a lifted twice differentiable
 field on an open slab. -/
 theorem continuousOn_covLap_torus_of_contDiffOn_lift
