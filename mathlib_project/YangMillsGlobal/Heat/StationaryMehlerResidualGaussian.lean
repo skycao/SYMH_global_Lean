@@ -31,7 +31,9 @@ open scoped ContDiff Topology
 
 namespace YangMillsGlobal
 
-private theorem exists_uniform_norm_cutoff_partials_and_lap
+/-- The cutoff and its first, Laplacian, and angular derivatives are bounded
+on its compact support. -/
+theorem exists_uniform_norm_cutoff_partials_and_lap
     {χ : (Fin 2 → ℝ) → ℝ} (hχ : ContDiff ℝ 2 χ) (hK : HasCompactSupport χ) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ z ∈ tsupport χ,
       ‖χ z‖ ≤ M ∧ (∀ j, ‖planePartial j χ z‖ ≤ M) ∧
