@@ -180,6 +180,13 @@ Re-verifying means:
 Do not merge a PR that fails any of these, or whose report is missing. A PR opened by the
 orchestrator that records `CHECK-ALL OK` for its final commit may be merged directly.
 
+**Handoff document updates.** The full Lean landing gate, including kernel replay, is optional
+when the entire diff from current `main` to the combined tree changes only
+`formalization/HANDOFF.md` and/or `formalization/ORCHESTRATOR-HANDOFF.md`. The landing owner
+records the submitted head, base, and combined tree, reviews the handoff text, and checks
+`git diff --check` for that pair. This review satisfies items 3–4 above. The regular file-scope,
+author-record, and exact-revision checks continue to apply.
+
 Immediately before merging, confirm the submitted head and current `main` still match the
 tested pair. After merging, verify the resulting tree. If only `main` moved during
 verification, the landing queue prepares and checks the new combined revision. If a
@@ -206,7 +213,8 @@ follows:
 3. **Rebase and regenerate.** Bring the branch up to date with `main`. Regenerate this stream's
    shared entries on top of it (manifest entries and their `definition_closure` hashes, the root
    imports, the `DEPGRAPH.md` manifest hash); never resolve these by hand-merging hashes.
-4. **Re-run the gate** on the combined state: `scripts/check_all.sh` must print `CHECK-ALL OK`, and
+4. **Verify the combined state.** Apply the handoff document review above when it applies.
+   For all other PRs, `scripts/check_all.sh` must print `CHECK-ALL OK`.
    `formalization/tools/lint_graph.sh --reviewed --check` must pass. Record the result in the PR.
 5. **Merge, delete the branch, release the lock** (comment "Landing lock released" on #11).
 
