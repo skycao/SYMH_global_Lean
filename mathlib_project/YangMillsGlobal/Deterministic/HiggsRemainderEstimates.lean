@@ -8,6 +8,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.OpenPos
 import YangMillsGlobal.Deterministic.ConnectionCorrection
 import YangMillsGlobal.Deterministic.HiggsEvolution
+import YangMillsGlobal.Deterministic.SystemFlatTrace
+import YangMillsGlobal.Deterministic.SystemNormTransfer
 import YangMillsGlobal.Gauge.FourierDensity
 import YangMillsGlobal.Heat.CovariantRoughPropagation
 import YangMillsGlobal.Heat.CurvatureMidpointRestart
@@ -15,6 +17,7 @@ import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Heat.RoughCoefficientBounds
 import YangMillsGlobal.SYMHEps.CoefficientGrowth
 import YangMillsGlobal.YMFlow.Curvature2d
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
@@ -875,6 +878,424 @@ theorem exists_higgsCurrent_replace_large_le (S : YMHSetting n 𝔤 V)
   simp only [weightedDerivativeMixedNorm, covariantDerivativeWords, List.map_cons, List.map_nil,
     List.sum_cons, List.sum_nil, add_zero, weightedWordMixedNorm, covariantDerivativeWord]
   exact (hMixed p a hpa).trans (add_le_add le_rfl herror)
+
+private theorem higgsRemainder_finite_first_jets
+    (act : 𝔤 →ₗ[ℝ] V →ₗ[ℝ] V) {T κ : ℝ} (hT : 0 < T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {u : ℝ → Torus2 → V}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ))
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ))
+    (hfin : deterministicContinuityNorm act B T κ u < ⊤) :
+    ∀ t ∈ Ioc 0 T, ∀ x,
+      ‖u t x‖ ≤ (deterministicContinuityNorm act B T κ u).toReal * t ^ (-(κ / 2)) ∧
+      ∀ j : Fin 2, ‖covD act (B t) j (u t) x‖ ≤
+        (deterministicContinuityNorm act B T κ u).toReal * t ^ (-((1 + κ) / 2)) := by
+  let jet (j : Fin 3) (s : ℝ) (y : Torus2) := ENNReal.ofReal
+    (s ^ ((((j : ℕ) : ℝ) + κ) / 2) * deterministicForceJetSize act (B s) (u s) y j)
+  have hNorm := (deterministicContinuityNorm_compare_pointwise_jets (a := κ) act hT hB hu).1
+  intro t ht x
+  have hj (j : Fin 3) : t ^ ((((j : ℕ) : ℝ) + κ) / 2) *
+      deterministicForceJetSize act (B t) (u t) x j ≤
+        (deterministicContinuityNorm act B T κ u).toReal :=
+    (ENNReal.ofReal_le_iff_le_toReal hfin.ne).mp
+      ((le_iSup_of_le j (le_iSup_of_le t (le_iSup_of_le ht (le_iSup (jet j t) x)))).trans hNorm)
+  constructor
+  · apply unweight_le ht.1
+    simpa [deterministicForceJetSize, covariantDerivativeWords, covariantDerivativeWord]
+      using hj 0
+  · intro j
+    apply unweight_le ht.1
+    have hsum : ‖covD act (B t) j (u t) x‖ ≤
+        ‖covD act (B t) 0 (u t) x‖ + ‖covD act (B t) 1 (u t) x‖ := by
+      fin_cases j
+      · exact le_add_of_nonneg_right (norm_nonneg _)
+      · exact le_add_of_nonneg_left (norm_nonneg _)
+    refine (mul_le_mul_of_nonneg_left hsum (Real.rpow_nonneg ht.1.le _)).trans ?_
+    simpa [deterministicForceJetSize, covariantDerivativeWords, covariantDerivativeWord]
+      using hj 1
+
+private theorem remainder_covLap_eq_flat_add (S : YMHSetting n 𝔤 V)
+    {A : Torus2 → OneFormVal 𝔤} {u : Torus2 → V}
+    (hA : ContDiff ℝ 1 (A ∘ torusProj)) (hu : ContDiff ℝ 2 (u ∘ torusProj)) (x : Torus2) :
+    covLap (higgsAct S) A u x =
+      (∑ j : Fin 2, torusPartial j (torusPartial j u) x) +
+        ((∑ j : Fin 2, covLapFirstOrder S.ρStar.toContinuousLinearMap A j x
+          (covD (higgsAct S) A j u x)) -
+          covLapDivergencePotential S.ρStar.toContinuousLinearMap A x (u x)) := by
+  let act := S.ρStar.toContinuousLinearMap
+  have hl := covLap_eq_sum_torusPartial_add act hA hu x
+  change covLap (higgsAct S) A u x = _ at hl
+  change _ = _ + ((∑ j : Fin 2, covLapFirstOrder act A j x (covD (higgsAct S) A j u x)) -
+    covLapDivergencePotential act A x (u x))
+  have hCovD (j : Fin 2) : covD (higgsAct S) A j u x =
+      torusPartial j u x + act (A x j) (u x) := rfl
+  rw [hl, covLapDivergencePotential_eq act hA x]
+  simp only [hCovD, covLapFirstOrder, covLapZerothOrder, add_apply, sub_apply,
+    ContinuousLinearMap.comp_apply, map_add, divFlat, Fin.sum_univ_two, two_smul]
+  abel
+
+private theorem remainder_mul_time_bounds {s u v A B a b β : ℝ}
+    (hs : 0 < s) (hs₁ : s ≤ 1) (hβ : a + b ≤ β) (hv : 0 ≤ v) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hu : u ≤ A * s ^ (-a)) (hv' : v ≤ B * s ^ (-b)) :
+    u * v ≤ A * B * s ^ (-β) := by
+  calc
+    _ ≤ (A * s ^ (-a)) * (B * s ^ (-b)) :=
+      mul_le_mul hu hv' hv (mul_nonneg hA (Real.rpow_nonneg hs.le _))
+    _ = A * B * s ^ (-(a + b)) := by rw [neg_add, Real.rpow_add hs]; ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow_of_exponent_ge hs hs₁ (neg_le_neg hβ)) (mul_nonneg hA hB)
+
+private theorem remainder_mixed_top_le {T c : ℝ} {f : ℝ → Torus2 → V}
+    (hf : Continuous (fun q : Ioc 0 T × Torus2 => f q.1 q.2))
+    (hc : ∀ s ∈ Ioc 0 T, ∀ x, ‖f s x‖ ≤ c) :
+    eLpNorm (fun s => eLpNorm (f s) ⊤ volume) ⊤ (volume.restrict (Ioc 0 T)) ≤
+      ENNReal.ofReal c := by
+  have hspace (s : ℝ) (hs : s ∈ Ioc 0 T) : eLpNorm (f s) ⊤ volume = ⨆ x, ‖f s x‖ₑ := by
+    have hcont : Continuous (f s) := hf.comp
+      ((continuous_const (y := (⟨s, hs⟩ : Ioc 0 T))).prodMk continuous_id)
+    rw [eLpNorm_exponent_top hcont.aestronglyMeasurable]
+    exact le_antisymm (eLpNormEssSup_le_of_ae_enorm_bound (ae_of_all _ (le_iSup _)))
+      (iSup_le fun x => by
+        let d := eLpNormEssSup (f s) volume
+        have hEq : (fun y => min ‖f s y‖ₑ d) =ᵐ[volume] (fun y => ‖f s y‖ₑ) :=
+          (ae_le_eLpNormEssSup (f := f s)).mono fun _ hy => min_eq_left hy
+        exact min_eq_left_iff.mp (congrFun ((Continuous.ae_eq_iff_eq volume
+          (hcont.enorm.min continuous_const) hcont.enorm).mp hEq) x))
+  have hmeas : AEStronglyMeasurable (fun s => eLpNorm (f s) ⊤ volume)
+      (volume.restrict (Ioc 0 T)) := by
+    apply AEMeasurable.aestronglyMeasurable
+    apply aemeasurable_restrict_of_measurable_subtype measurableSet_Ioc
+    change Measurable (fun s : Ioc 0 T => eLpNorm (f s) ⊤ volume)
+    simp only [hspace _ (Subtype.property _)]
+    have hx (x : Torus2) : Continuous (fun s : Ioc 0 T => ‖f s x‖ₑ) :=
+      (hf.comp (continuous_id.prodMk continuous_const)).enorm
+    exact (lowerSemicontinuous_iSup fun x => (hx x).lowerSemicontinuous).measurable
+  rw [eLpNorm_exponent_top hmeas]
+  refine eLpNormEssSup_le_of_ae_enorm_bound ((ae_restrict_mem measurableSet_Ioc).mono ?_)
+  intro s hs
+  rw [enorm_eq_self, hspace s hs]
+  exact iSup_le fun x => by rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (hc s hs x)
+
+private noncomputable def higgsRemainderFlatForce (S : YMHSetting n 𝔤 V)
+    (B C : ℝ → Torus2 → OneFormVal 𝔤) (H h w : ℝ → Torus2 → V) (s : ℝ) (x : Torus2) : V :=
+  let act := S.ρStar.toContinuousLinearMap
+  ((∑ j : Fin 2, covLapFirstOrder act (B s) j x (covD (higgsAct S) (B s) j (w s) x)) -
+    covLapDivergencePotential act (B s) x (w s x)) +
+      (deterministicHiggsPerturbation S (B s) (C s) (H s - h s) x -
+        (higgsCube (H s x) - higgsCube (h s x)))
+
+private theorem continuousOn_higgsRemainderFlatForce (S : YMHSetting n 𝔤 V)
+    {T : ℝ} {B C : ℝ → Torus2 → OneFormVal 𝔤} {H h w : ℝ → Torus2 → V}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Ioc 0 T ×ˢ univ))
+    (hC : ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) => C z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ))
+    (hH : ContDiffOn ℝ 1 (fun z : ℝ × (Fin 2 → ℝ) => H z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ))
+    (hh : ContDiffOn ℝ 1 (fun z : ℝ × (Fin 2 → ℝ) => h z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ))
+    (hw : ContDiffOn ℝ 1 (fun z : ℝ × (Fin 2 → ℝ) => w z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ)) :
+    ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) =>
+      higgsRemainderFlatForce S B C H h w z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ) := by
+  let act := S.ρStar.toContinuousLinearMap
+  have hd (j : Fin 2) := contDiffOn_covLapFirstOrder_lift act hB j
+  have hp : ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) =>
+      covLapDivergencePotential act (B z.1) (torusProj z.2)) (Ioc 0 T ×ˢ univ) := by
+    intro z hz
+    have ha := half_lt_self hz.1.1
+    have hsub : Icc (z.1 / 2) T ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioc 0 T ×ˢ univ :=
+      prod_mono (fun _ ht => ⟨(half_pos hz.1.1).trans_le ht.1, ht.2⟩) Subset.rfl
+    have hnear : Icc (z.1 / 2) T ×ˢ (univ : Set (Fin 2 → ℝ)) ∈ 𝓝[Ioc 0 T ×ˢ univ] z := by
+      filter_upwards [nhdsWithin_le_nhds (continuous_fst.continuousAt.preimage_mem_nhds
+        (Ici_mem_nhds ha)), self_mem_nhdsWithin] with y hy hy'
+      exact ⟨⟨hy, hy'.1.2⟩, hy'.2⟩
+    have hZ := contDiffOn_covLapZerothOrder_lift act (ha.trans_le hz.1.2) (m := 0)
+      ((hB.of_le (by simp : (0 : ℕ∞ω) + 1 ≤ (⊤ : ℕ∞))).mono hsub)
+    have hD (j : Fin 2) := contDiffOn_torusPartial_lift (f := fun s => covLapFirstOrder act (B s) j)
+      (ha.trans_le hz.1.2) (m := 0) (((hd j).of_le (by simp)).mono hsub) j
+    have hP := hZ.continuousOn.sub (continuousOn_finsetSum Finset.univ
+      fun j _ => (hD j).continuousOn)
+    exact (hP z ⟨⟨ha.le, hz.1.2⟩, hz.2⟩).mono_of_mem_nhdsWithin hnear
+  have hAct (j : Fin 2) : ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) =>
+      act (C z.1 (torusProj z.2) j)) (Ioc 0 T ×ˢ univ) :=
+    (act.comp (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j)).continuous.comp_continuousOn hC
+  have hWh (j : Fin 2) := continuousOn_covD_positive_lift (higgsAct S) hB.continuousOn hw j
+  have hRh (j : Fin 2) :=
+    continuousOn_covD_positive_lift (higgsAct S) (u := H - h) hB.continuousOn (hH.sub hh) j
+  refine ((continuousOn_finsetSum _ fun j _ => (hd j).continuousOn.clm_apply (hWh j)).sub
+    (hp.clm_apply hw.continuousOn)).add ?_
+  refine ((continuousOn_finsetSum _ fun j _ => ((hAct j).clm_apply (hRh j)).const_smul (2 : ℝ)).add
+    (continuousOn_finsetSum _ fun j _ =>
+      (hAct j).clm_apply ((hAct j).clm_apply (hH.continuousOn.sub hh.continuousOn)))).sub ?_
+  exact ((hH.continuousOn.norm.pow 2).smul hH.continuousOn).sub
+    ((hh.continuousOn.norm.pow 2).smul hh.continuousOn)
+
+private theorem exists_higgsRemainderFlatForce_bound (S : YMHSetting n 𝔤 V)
+    {κ T M N : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T) (hT₁ : T ≤ 1)
+    (hM : 0 ≤ M) (hN : 0 ≤ N)
+    {B₀ : TestDual (OneFormVal 𝔤)} {B C : ℝ → Torus2 → OneFormVal 𝔤}
+    {H h w : ℝ → Torus2 → V} (hB : IsDeterministicBackground S κ T B₀ B)
+    (hC : ∀ s ∈ Ioc 0 T, ∀ x, ‖C s x‖ ≤ N)
+    (hValue : ∀ u ∈ ({H, h, w, H - h} : Set (ℝ → Torus2 → V)),
+      ∀ s ∈ Ioc 0 T, ∀ x, ‖u s x‖ ≤ M * s ^ (-(κ / 2)))
+    (hJet : ∀ u ∈ ({w, H - h} : Set (ℝ → Torus2 → V)),
+      ∀ s ∈ Ioc 0 T, ∀ x (j : Fin 2),
+        ‖covD (higgsAct S) (B s) j (u s) x‖ ≤ M * s ^ (-((1 + κ) / 2))) :
+    ∃ P : ℝ, 0 ≤ P ∧ ∀ s ∈ Ioc 0 T, ∀ x,
+      ‖higgsRemainderFlatForce S B C H h w s x‖ ≤ P * s ^ (-(1 / 2 + κ)) := by
+  let act := S.ρStar.toContinuousLinearMap
+  obtain ⟨D, hD, hCoeff⟩ := exists_weighted_covLapDivergenceCoefficients act hκ hT
+    hB.1.2.1 (background_divergence_bound S hB)
+  let Q := ‖act‖ * N
+  have hQ : 0 ≤ Q := by dsimp [Q]; positivity
+  refine ⟨2 * (D * M) + D * M + (2 * (2 * (Q * M)) + 2 * (Q * (Q * M))) +
+    2 * (M * (M * M)), by positivity, fun s hs x => ?_⟩
+  have hs₁ := hs.2.trans hT₁
+  let σ := s ^ (-(1 / 2 + κ))
+  have hSum {f : Fin 2 → V} {A : ℝ} (hf : ∀ j, ‖f j‖ ≤ A) : ‖∑ j, f j‖ ≤ 2 * A := by
+    rw [Fin.sum_univ_two, two_mul]
+    exact (norm_add_le _ _).trans (add_le_add (hf 0) (hf 1))
+  have hAction (j : Fin 2) : ‖S.ρStar (C s x j)‖ ≤ Q * s ^ (-(0 : ℝ)) := by
+    rw [neg_zero, Real.rpow_zero, mul_one]
+    exact (act.le_opNorm _).trans (mul_le_mul_of_nonneg_left
+      ((PiLp.norm_apply_le (C s x) j).trans (hC s hs x)) (norm_nonneg _))
+  have hRw : ‖w s x‖ ≤ M * s ^ (-(κ / 2)) := hValue w (by simp) s hs x
+  have hR : ‖(H s - h s) x‖ ≤ M * s ^ (-(κ / 2)) := hValue (H - h) (by simp) s hs x
+  have hDw (j : Fin 2) := hJet w (by simp) s hs x j
+  have hDR (j : Fin 2) : ‖covD (higgsAct S) (B s) j (H s - h s) x‖ ≤
+      M * s ^ (-((1 + κ) / 2)) := hJet (H - h) (by simp) s hs x j
+  have hDrift (j : Fin 2) : ‖covLapFirstOrder act (B s) j x
+      (covD (higgsAct S) (B s) j (w s) x)‖ ≤ (D * M) * σ :=
+    (ContinuousLinearMap.le_opNorm _ _).trans (remainder_mul_time_bounds hs.1 hs₁
+      (by linarith) (norm_nonneg _) hD hM (unweight_le hs.1 ((hCoeff s hs x).1 j)) (hDw j))
+  have hZero : ‖covLapDivergencePotential act (B s) x (w s x)‖ ≤ (D * M) * σ :=
+    (ContinuousLinearMap.le_opNorm _ _).trans (remainder_mul_time_bounds hs.1 hs₁
+      (by linarith) (norm_nonneg _) hD hM (unweight_le hs.1 (hCoeff s hs x).2) hRw)
+  have hFirst (j : Fin 2) : ‖(2 : ℝ) • S.ρStar (C s x j)
+      (covD (higgsAct S) (B s) j (H s - h s) x)‖ ≤ (2 * (Q * M)) * σ := by
+    rw [norm_smul, Real.norm_of_nonneg zero_le_two, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ((ContinuousLinearMap.le_opNorm _ _).trans ?_) zero_le_two
+    exact remainder_mul_time_bounds hs.1 hs₁ (by linarith) (norm_nonneg _) hQ hM
+      (hAction j) (hDR j)
+  have hSecond (j : Fin 2) : ‖S.ρStar (C s x j) (S.ρStar (C s x j) ((H s - h s) x))‖ ≤
+      (Q * (Q * M)) * σ := by
+    have hInner : ‖S.ρStar (C s x j) ((H s - h s) x)‖ ≤ (Q * M) * s ^ (-(κ / 2)) :=
+      (ContinuousLinearMap.le_opNorm _ _).trans (remainder_mul_time_bounds hs.1 hs₁
+        (by linarith) (norm_nonneg _) hQ hM (hAction j) hR)
+    exact (ContinuousLinearMap.le_opNorm _ _).trans (remainder_mul_time_bounds hs.1 hs₁
+      (by linarith) (norm_nonneg _) hQ (mul_nonneg hQ hM) (hAction j) hInner)
+  have hCube {v : V} (hv : ‖v‖ ≤ M * s ^ (-(κ / 2))) : ‖higgsCube v‖ ≤ (M * (M * M)) * σ := by
+    have hSq : ‖v‖ * ‖v‖ ≤ (M * M) * s ^ (-κ) :=
+      remainder_mul_time_bounds hs.1 hs₁ (by linarith) (norm_nonneg _) hM hM hv hv
+    rw [higgsCube, norm_smul, Real.norm_of_nonneg (sq_nonneg _), pow_two, mul_comm (‖v‖ * ‖v‖)]
+    exact remainder_mul_time_bounds hs.1 hs₁ (by linarith)
+      (mul_nonneg (norm_nonneg _) (norm_nonneg _)) hM (mul_nonneg hM hM) hv hSq
+  unfold higgsRemainderFlatForce deterministicHiggsPerturbation
+  have hBterm := (norm_sub_le _ _).trans (add_le_add (hSum hDrift) hZero)
+  have hCterm := (norm_add_le _ _).trans (add_le_add (hSum hFirst) (hSum hSecond))
+  have hCubes := (norm_sub_le _ _).trans
+    (add_le_add (hCube (hValue H (by simp) s hs x)) (hCube (hValue h (by simp) s hs x)))
+  refine ((norm_add_le _ _).trans (add_le_add hBterm
+    ((norm_sub_le _ _).trans (add_le_add hCterm hCubes)))).trans_eq ?_
+  change _ = _ * σ
+  ring
+
+private theorem higgsRemainderNorm_le_of_flatJet (S : YMHSetting n 𝔤 V)
+    {κ T A E : ℝ} (hκ : κ < 1 / 2) (hT₁ : T ≤ 1) (hA : 0 < A) (hE : 0 ≤ E)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {w : ℝ → Torus2 → V}
+    (hB : ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ))
+    (hw : ContDiffOn ℝ 1 (fun z : ℝ × (Fin 2 → ℝ) => w z.1 (torusProj z.2)) (Ioc 0 T ×ˢ univ))
+    (hCoeff : ∀ s ∈ Ioc 0 T, ∀ x (j : Fin 2),
+      ‖S.ρStar (B s x j)‖ ≤ E * s ^ (-(κ / 2)))
+    (hFlat : ∀ s ∈ Ioc 0 T, ∀ x,
+      ‖w s x‖ + Real.sqrt s * (∑ j : Fin 2, ‖torusPartial j (w s) x‖) ≤ A * s ^ (1 / 2 - κ)) :
+    ∀ t ∈ Ioc 0 T, higgsRemainderNorm S t B w ≤
+      ENNReal.ofReal ((3 + 2 * E) * A * t ^ (1 / 2 - κ)) := by
+  intro t ht
+  let Vbound := A * t ^ (1 / 2 - κ)
+  have hVbound : 0 ≤ Vbound := mul_nonneg hA.le (Real.rpow_nonneg ht.1.le _)
+  have hsub : Ioc (0 : ℝ) t ⊆ Ioc 0 T := fun _ hs => ⟨hs.1, hs.2.trans ht.2⟩
+  have hVal (s : ℝ) (hs : s ∈ Ioc 0 t) (x : Torus2) : ‖w s x‖ ≤ Vbound := by
+    have hsum : 0 ≤ ∑ j : Fin 2, ‖torusPartial j (w s) x‖ :=
+      Finset.sum_nonneg fun _ _ => norm_nonneg _
+    refine (le_add_of_nonneg_right (mul_nonneg (Real.sqrt_nonneg s) hsum)).trans
+      ((hFlat s (hsub hs) x).trans ?_)
+    exact mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow hs.1.le hs.2 (by linarith)) hA.le
+  have hGrad (j : Fin 2) (s : ℝ) (hs : s ∈ Ioc 0 t) (x : Torus2) :
+      ‖s ^ (1 / 2 : ℝ) • covD (higgsAct S) (B s) j (w s) x‖ ≤ (1 + E) * Vbound := by
+    have hs₁ := (hsub hs).2.trans hT₁
+    have hsq : s ^ (1 / 2 : ℝ) * (E * s ^ (-(κ / 2))) ≤ E := by
+      calc
+        _ = E * s ^ (1 / 2 - κ / 2) := by rw [sub_eq_add_neg, Real.rpow_add hs.1]; ring
+        _ ≤ E * 1 := mul_le_mul_of_nonneg_left (Real.rpow_le_one hs.1.le hs₁ (by linarith)) hE
+        _ = E := mul_one E
+    have hP : s ^ (1 / 2 : ℝ) * ‖torusPartial j (w s) x‖ ≤ Vbound := by
+      rw [← Real.sqrt_eq_rpow]
+      refine (mul_le_mul_of_nonneg_left (Finset.single_le_sum (fun i _ => norm_nonneg
+        (torusPartial i (w s) x)) (Finset.mem_univ j)) (Real.sqrt_nonneg _)).trans ?_
+      refine (le_add_of_nonneg_left (norm_nonneg _)).trans ((hFlat s (hsub hs) x).trans ?_)
+      exact mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow hs.1.le hs.2 (by linarith)) hA.le
+    have hR : ‖S.ρStar (B s x j) (w s x)‖ ≤ (E * s ^ (-(κ / 2))) * Vbound :=
+      (ContinuousLinearMap.le_opNorm _ _).trans
+        (mul_le_mul (hCoeff s (hsub hs) x j) (hVal s hs x) (norm_nonneg _)
+          (mul_nonneg hE (Real.rpow_nonneg hs.1.le _)))
+    rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg hs.1.le _)]
+    change s ^ (1 / 2 : ℝ) * ‖torusPartial j (w s) x + S.ρStar (B s x j) (w s x)‖ ≤ _
+    refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (Real.rpow_nonneg hs.1.le _)).trans ?_
+    rw [mul_add, add_mul, one_mul]
+    apply add_le_add hP
+    exact (mul_le_mul_of_nonneg_left hR (Real.rpow_nonneg hs.1.le _)).trans
+      (by rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right hsq hVbound)
+  have hValue := remainder_mixed_top_le
+    (continuous_torusLift_slab (hw.continuousOn.mono (prod_mono hsub Subset.rfl))) hVal
+  have hJet (j : Fin 2) := remainder_mixed_top_le (f := fun s x =>
+      s ^ (1 / 2 : ℝ) • covD (higgsAct S) (B s) j (w s) x)
+    (((continuous_subtype_val.comp continuous_fst).rpow_const (fun q => Or.inl q.1.2.1.ne')).smul
+      (continuous_torusLift_slab (f := fun s => covD (higgsAct S) (B s) j (w s))
+        (continuousOn_covD_positive_lift (higgsAct S)
+        (hB.mono (prod_mono hsub Subset.rfl)) (hw.mono (prod_mono hsub Subset.rfl)) j))) (hGrad j)
+  simp only [higgsRemainderNorm, weightedDerivativeMixedNorm, weightedWordMixedNorm,
+    covariantDerivativeWords, covariantDerivativeWord, List.flatMap_cons, List.flatMap_nil,
+    List.append_nil, List.map_cons, List.map_nil, List.sum_cons,
+    List.sum_nil, add_zero, one_smul]
+  refine (add_le_add hValue (add_le_add (hJet 0) (hJet 1))).trans_eq ?_
+  have hJbound : 0 ≤ (1 + E) * Vbound := mul_nonneg (by positivity) hVbound
+  rw [← ENNReal.ofReal_add hJbound hJbound,
+    ← ENNReal.ofReal_add hVbound (add_nonneg hJbound hJbound)]
+  congr 1
+  dsimp [Vbound]
+  ring
+
+/-- Internal (L7054–7063, L7106). Finite critical jets and the weak zero trace yield
+unweighted first-jet decay for the actual remainder before the scalar bootstrap. -/
+theorem exists_higgsRemainderNorm_decay_of_finite_jets (S : YMHSetting n 𝔤 V)
+    {κ r T : ℝ} {B₀ : TestDual (OneFormVal 𝔤)} {B C : ℝ → Torus2 → OneFormVal 𝔤}
+    {H L h : ℝ → Torus2 → V} {H₀ Hrough₀ : TestDual V} {h₀ : Torus2 → V}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hr : 1 ≤ r) (hT₁ : T ≤ 1)
+    (hB : IsDeterministicBackground S κ T B₀ B) (hSol : IsDeterministicSystemSol S T B C H H₀)
+    (hSplit : IsHiggsDataSplit r H₀ h₀ Hrough₀)
+    (hL : IsCovHeatPropagation (higgsAct S) κ T B Hrough₀ L)
+    (hh : IsLargeHiggs S r T B C h₀ h)
+    (hM : deterministicContinuityNorm (oneFormAct S.bracket) B T 0 C < ⊤)
+    (hfin : ∀ u ∈ ({H, L, h} : Set (ℝ → Torus2 → V)),
+      deterministicContinuityNorm (higgsAct S) B T κ u < ⊤) :
+    ∃ D : ℝ, 0 < D ∧ ∀ t ∈ Ioc 0 T,
+      higgsRemainderNorm S t B (higgsRemainder H L h) ≤
+        ENNReal.ofReal (D * t ^ (1 / 2 - κ)) := by
+  let w := higgsRemainder H L h
+  let act := higgsAct S
+  let R := H - h
+  have hR : L + w = R := by
+    dsimp [w, R, higgsRemainder, regularHiggs]
+    abel
+  have hwEq : w = R - L := by
+    dsimp [w, R, higgsRemainder, regularHiggs]
+    abel
+  have hT := hSol.1
+  have hBs := hB.1.2.1.1
+  have hCs := hSol.2.1.1
+  have hHs := hSol.2.2.1.1
+  have hLs := hL.1.1
+  have hhs := hh.1.1
+  obtain ⟨hw, hTrace⟩ := higgsRemainder_isClassical_with_weakZeroTrace S hκ hκ' hr hB hSol
+    hSplit hL hh
+  let F := higgsRemainderFlatForce S B C H h w
+  have hClass : IsClassicalSolOn (fun t u x =>
+      (∑ j : Fin 2, torusPartial j (torusPartial j u) x) + F t x) (Ioc 0 T) w := by
+    refine ⟨hw.1, fun t ht x => ?_⟩
+    have ht' := interior_subset ht
+    have hBt := contDiff_torus_slice_of_contDiffOn_lift (m := 1) (hBs.of_le (by simp)) ht'
+    have hwt := contDiff_torus_slice_of_contDiffOn_lift (m := 2) (hw.1.of_le (by simp)) ht'
+    have hEq := hw.2 t ht x
+    change HasDerivAt (fun s => w s x) (covLap act (B t) (w t) x +
+      higgsRemainderForce S (B t) (C t) (H t) (L t) (h t) (w t) x) t at hEq
+    rw [remainder_covLap_eq_flat_add S hBt hwt x, higgsRemainderForce,
+      show L t + w t = H t - h t from congrFun hR t, add_assoc] at hEq
+    exact hEq
+  let M (u : ℝ → Torus2 → V) := (deterministicContinuityNorm act B T κ u).toReal
+  let J := M H + M h + M L
+  have hJ : 0 ≤ J := by dsimp [J, M]; positivity
+  have hJets (s : ℝ) (hs : s ∈ Ioc 0 T) (x : Torus2) :
+      (∀ u ∈ ({H, h, w, R} : Set (ℝ → Torus2 → V)), ‖u s x‖ ≤ J * s ^ (-(κ / 2))) ∧
+      (∀ u ∈ ({w, R} : Set (ℝ → Torus2 → V)), ∀ j : Fin 2,
+        ‖covD act (B s) j (u s) x‖ ≤ J * s ^ (-((1 + κ) / 2))) := by
+    have hHj := higgsRemainder_finite_first_jets act hT hBs hHs (hfin H (by simp)) s hs x
+    have hhj := higgsRemainder_finite_first_jets act hT hBs hhs (hfin h (by simp)) s hs x
+    have hLj := higgsRemainder_finite_first_jets act hT hBs hLs (hfin L (by simp)) s hs x
+    have hHt := contDiff_torus_slice_of_contDiffOn_lift (m := 1) (hHs.of_le (by simp)) hs
+    have hht := contDiff_torus_slice_of_contDiffOn_lift (m := 1) (hhs.of_le (by simp)) hs
+    have hLt := contDiff_torus_slice_of_contDiffOn_lift (m := 1) (hLs.of_le (by simp)) hs
+    have hRv : ‖R s x‖ ≤ (M H + M h) * s ^ (-(κ / 2)) := by
+      rw [add_mul]
+      exact (norm_sub_le _ _).trans (add_le_add hHj.1 hhj.1)
+    have hRj (j : Fin 2) : ‖covD act (B s) j (R s) x‖ ≤
+        (M H + M h) * s ^ (-((1 + κ) / 2)) := by
+      rw [show R s = H s - h s from rfl, covD_sub_of_contDiff act _ hHt hht, Pi.sub_apply, add_mul]
+      exact (norm_sub_le _ _).trans (add_le_add (hHj.2 j) (hhj.2 j))
+    have hwv : ‖w s x‖ ≤ J * s ^ (-(κ / 2)) := by
+      rw [hwEq, Pi.sub_apply, Pi.sub_apply, show J = M H + M h + M L from rfl, add_mul]
+      exact (norm_sub_le _ _).trans (add_le_add hRv hLj.1)
+    have hwj (j : Fin 2) : ‖covD act (B s) j (w s) x‖ ≤ J * s ^ (-((1 + κ) / 2)) := by
+      rw [show w s = R s - L s from congrFun hwEq s,
+        covD_sub_of_contDiff act _ (u := R s) (hHt.sub hht) hLt, Pi.sub_apply,
+        show J = M H + M h + M L from rfl, add_mul]
+      exact (norm_sub_le _ _).trans (add_le_add (hRj j) (hLj.2 j))
+    have hMono {p u : ℝ} (hle : p ≤ J) (hu : u ≤ p * s ^ (-(κ / 2))) :
+        u ≤ J * s ^ (-(κ / 2)) :=
+      hu.trans (mul_le_mul_of_nonneg_right hle (Real.rpow_nonneg hs.1.le _))
+    constructor
+    · intro u hu
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu
+      rcases hu with rfl | rfl | rfl | rfl
+      · exact hMono ((le_add_of_nonneg_right ENNReal.toReal_nonneg).trans
+          (le_add_of_nonneg_right ENNReal.toReal_nonneg)) hHj.1
+      · exact hMono ((le_add_of_nonneg_left ENNReal.toReal_nonneg).trans
+          (le_add_of_nonneg_right ENNReal.toReal_nonneg)) hhj.1
+      · exact hwv
+      · exact hMono (le_add_of_nonneg_right ENNReal.toReal_nonneg) hRv
+    · intro u hu j
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu
+      rcases hu with rfl | rfl
+      · exact hwj j
+      · exact (hRj j).trans (mul_le_mul_of_nonneg_right
+          (le_add_of_nonneg_right ENNReal.toReal_nonneg) (Real.rpow_nonneg hs.1.le _))
+  have hCval (s : ℝ) (hs : s ∈ Ioc 0 T) (x : Torus2) :
+      ‖C s x‖ ≤ (deterministicContinuityNorm (oneFormAct S.bracket) B T 0 C).toReal := by
+    apply (ENNReal.ofReal_le_iff_le_toReal hM.ne).mp
+    simpa only [zero_div, Real.rpow_zero, one_mul] using
+      enorm_le_continuity_value (oneFormAct S.bracket) (B := B) (a := 0) hT
+        (continuous_torusLift_slab hCs.continuousOn) hs x
+  obtain ⟨P, hP, hForce⟩ := exists_higgsRemainderFlatForce_bound S hκ hκ' hT hT₁
+    hJ ENNReal.toReal_nonneg hB hCval
+    (fun u hu s hs x => (hJets s hs x).1 u hu)
+    (fun u hu s hs x j => (hJets s hs x).2 u hu j)
+  obtain ⟨K, hK, hFlat⟩ := exists_flatZeroTrace_value_firstJet_le (E := V)
+    (a := κ / 2) (β := 1 / 2 + κ) (by linarith) (by linarith) (by linarith) (by linarith)
+  have hFc := continuousOn_higgsRemainderFlatForce S hBs hCs.continuousOn
+    (hHs.of_le (by simp)) (hhs.of_le (by simp)) (hw.1.of_le (by simp))
+  have hDecay := hFlat hT hT₁ hClass hFc hTrace hJ hP
+    (fun s hs x => (hJets s hs x).1 w (by simp)) hForce
+  obtain ⟨D, hD, hD'⟩ := exists_weighted_norm_ymFlow hκ hT hB.1.2.1
+    (background_divergence_bound S hB)
+  let ρ := S.ρStar.toContinuousLinearMap
+  let E := ‖ρ‖ * D
+  have hE : 0 ≤ E := by dsimp [E]; positivity
+  let A := K * P + 1
+  have hA : 0 < A := by dsimp [A]; positivity
+  refine ⟨(3 + 2 * E) * A, by positivity,
+    higgsRemainderNorm_le_of_flatJet S hκ' hT₁ hA hE hBs.continuousOn
+      (hw.1.of_le (by simp)) ?_ ?_⟩
+  · intro s hs x j
+    calc
+      _ ≤ ‖ρ‖ * ‖B s x j‖ := ρ.le_opNorm _
+      _ ≤ ‖ρ‖ * (D * s ^ (-(κ / 2))) := mul_le_mul_of_nonneg_left
+        ((PiLp.norm_apply_le (B s x) j).trans (unweight_le hs.1 (hD' s hs x))) (norm_nonneg ρ)
+      _ = _ := by dsimp [E]; ring
+  · intro s hs x
+    have h := (hDecay s hs x).2
+    rw [show 1 - (1 / 2 + κ) = 1 / 2 - κ by ring] at h
+    exact h.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
+      (Real.rpow_nonneg hs.1.le _))
 
 end YangMillsGlobal.Proofs
 

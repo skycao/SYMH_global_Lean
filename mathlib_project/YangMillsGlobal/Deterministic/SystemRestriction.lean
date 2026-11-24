@@ -144,6 +144,27 @@ theorem deterministicSystem_estimate_rhs_lt_top {S : YMHSetting n 𝔤 V} {C₀ 
           ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.pow_lt_top hR')⟩
     · exact ENNReal.add_lt_top.mpr ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hA', hR'⟩
 
+omit [FiniteDimensional ℝ 𝔤] in
+/-- NEW (gap G2, prefix API for the bootstrap, L6837–6844 and L6923–6965). A propagation on the
+full horizon restricts to every shorter horizon. -/
+theorem isCovHeatPropagation_mono_horizon
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E} {κ t T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {v₀ : TestDual E} {v : ℝ → Torus2 → E} (ht : 0 < t) (htT : t ≤ T)
+    (hv : IsCovHeatPropagation act κ T B v₀ v) :
+    IsCovHeatPropagation act κ t B v₀ v := by
+  let _ := ht
+  exact isPropagationFrom_of_horizon_le htT hv
+
+/-- NEW (gap G2). The rough Hölder norm on a prefix is bounded by the full-horizon norm. -/
+theorem covHolderNorm_mono_horizon
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {κ α t T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {v₀ : TestDual E} (ht : 0 < t) (htT : t ≤ T) :
+    covHolderNorm act κ α t B v₀ ≤ covHolderNorm act κ α T B v₀ := by
+  let _ := ht
+  exact covHolderNorm_le_of_horizon_le act htT B v₀
+
 end YangMillsGlobal.Proofs
 
 end
