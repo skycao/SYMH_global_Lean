@@ -52,7 +52,7 @@ private theorem integrableOn_sq_jumpTimeWeight {p s m : ℝ} (hp : 0 < p) (hms :
   push_cast
   ring
 
-/-- Internal (L1, L12429–12434 and L12522–12527). The continuous-forcing
+/-- Internal (L12429–12434 and L12522–12527). The continuous-forcing
 post-jump estimate on a possibly singular pre-jump flow. Follow
 `exists_integral_norm_rpow_duhamel_jumpKernel_le`, using
 `norm_jumpKernel_le_of_Ioc` and `intervalIntegral.integral_mono_interval` with
@@ -245,7 +245,7 @@ theorem exists_integral_norm_rpow_duhamel_jumpKernel_le_of_Ioc (p : ℝ) (hp : 2
         (fun r => ∫ y, ‖h r y‖ ^ 2) a)
   simpa only [U, hDuhamel, hEnergy, D, G, L, M, P, m] using hpFinal
 
-/-- Internal (L2a, L12488–12491 and L12522–12527). For a.e. input time the
+/-- Internal (L12488–12491 and L12522–12527). For a.e. input time the
 spatial forcing belongs to L² by the Tonelli argument of
 `ae_memLp_two_section_of_memLp_prod`, hence to
 L¹ on the finite torus. Each positive-gap spatial kernel is continuous and
@@ -350,7 +350,7 @@ private theorem lintegral_norm_duhamel_le
               z.2, hheat, one_mul]
     _ = _ := lintegral_const_mul'' _ hh.enorm
 
-/-- Internal (L2b, L12488–12491 and L12522–12527). Gaussian domination gives an
+/-- Internal (L12488–12491 and L12522–12527). Gaussian domination gives an
 integrable majorant in the joint variables for L² input. Use heat mass one,
 `MeasureTheory.lintegral_prod`, `integrable_prod_iff`, and the a.e. spatial
 sections to conclude time integrability for a.e. output point. The kernel
@@ -420,7 +420,7 @@ private theorem l2c_duhamel_measurable_and_eLpNorm_one_le
       (lintegral_prod _ hJoint.enorm).symm
     _ ≤ _ := lintegral_norm_duhamel_le hbs hG hdom hf hJoint
 
-/-- Internal (L2c, L12522–12527). Transfer the real continuous-test estimate
+/-- Internal (L12522–12527). Transfer the real continuous-test estimate
 to arbitrary L² forcing. Use `MemLp.exists_boundedContinuous_eLpNorm_sub_le`
 on the finite slab product, linearity on the a.e. integrability set, and
 Gaussian domination with mass one for L¹ convergence of the outputs. Pass
@@ -589,7 +589,7 @@ theorem eLpNorm_duhamel_kernel_le_of_continuous_bound
     (ENNReal.ofReal ((b - a) ^ (-(1 / p))))
 
 omit [FiniteDimensional ℝ 𝔤] in
-/-- Internal (L2d, L12522–12527). Tonelli on the restricted product identifies
+/-- Internal (L12522–12527). Tonelli on the restricted product identifies
 the frozen iterated mass with the squared joint L² norm. -/
 theorem memLp_and_eLpNorm_two_eq_one_of_iterated_lintegral
     {a σ : ℝ} {h : ℝ → Torus2 → OneFormVal 𝔤}
@@ -671,10 +671,11 @@ private theorem intervalIntegral_add_left_zero {E : Type*}
   simpa only [add_zero, add_sub_cancel] using
     (intervalIntegral.integral_comp_add_left (a := 0) (b := b - a) f a)
 
-/-- Internal (L2, L12429–12434 and L12522–12527). Assemble the continuous
+/-- Internal (L12429–12434 and L12522–12527). Assemble the continuous
 estimates and the L² extension on each terminal slice. Before the jump,
 restrict the translated kernel to horizon `s - a`. After the jump, use
-`exists_jumpKernel_data` and the propagation formula with L1. The common
+`exists_jumpKernel_data` and the propagation formula with
+`exists_integral_norm_rpow_duhamel_jumpKernel_le_of_Ioc`. The common
 Gronwall bound comes from `ofReal_exp_jump_le_gronwallFactor`. -/
 theorem exists_eLpNorm_duhamel_jump_le_of_memLp (S : YMHSetting n 𝔤 V) (p : ℝ) (hp : 2 ≤ p) :
     ∃ C : ℝ, 0 < C ∧ ∀ {a σ t κ : ℝ}
