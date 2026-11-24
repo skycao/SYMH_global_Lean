@@ -7,9 +7,11 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Measure.Prod
+import YangMillsGlobal.Heat.CurvatureGradientLocalization
 import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeL1Smoothing
+import YangMillsGlobal.YMFlow.Bracket
 
 /-!
 # Lag localization and terminal-time integration
@@ -876,6 +878,83 @@ theorem exists_norm_lagLocalizedCurvature_le
   · rw [show J s y = 0 from
       lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem q hSupp ρ ε N t x s y hband, norm_zero]
     exact M.coe_nonneg
+
+/-- The actual curvature kernel is differentiable in terminal time on `0 < s < t < T`,
+as an operator-valued map. -/
+theorem differentiableAt_terminal_isCovHeatKernelCurv
+    {S : YMHSetting n 𝔤 E} {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {s t : ℝ} (hs : 0 < s) (hst : s < t)
+    (ht : t < T) (x y : Torus2) :
+    DifferentiableAt ℝ (fun r => q s y r x) t := by
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  obtain ⟨η, rfl⟩ := torusProj_surjective y
+  let g (r : ℝ) : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) := (s, η, r, ξ)
+  have hg : ContDiff ℝ (⊤ : ℕ∞) g :=
+    contDiff_const.prodMk (contDiff_const.prodMk (contDiff_id.prodMk contDiff_const))
+  have h := hq.1.comp (s := Ioo s T) hg.contDiffOn (fun r hr => ⟨hs, hr.1, hr.2.le⟩)
+  exact (h.differentiableOn (by simp)).differentiableAt (Ioo_mem_nhds hst ht)
+
+/-- The terminal-time derivative of the actual curvature kernel, applied to a vector,
+is the curvature operator `Δ^F_B` applied to that column of the kernel. -/
+theorem deriv_apply_terminal_isCovHeatKernelCurv_eq_covLapCurv
+    {S : YMHSetting n 𝔤 E} {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {s t : ℝ} (hs : 0 < s) (hst : s < t)
+    (ht : t < T) (x y : Torus2) (v : OneFormVal 𝔤) :
+    deriv (fun r => q s y r x) t v =
+      covLapCurv S S.bracket (B t) (fun z => q s y t z v) x := by
+  let a := (s + t) / 2
+  let b := (t + T) / 2
+  have hsa : s < a := by dsimp only [a]; linarith
+  have hat : a < t := by dsimp only [a]; linarith
+  have htb : t < b := by dsimp only [b]; linarith
+  have hbT : b ≤ T := by dsimp only [b]; linarith
+  have hBa : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc a T ×ˢ univ) :=
+    hB.1.mono (fun _ hp => ⟨⟨(hs.trans hsa).trans_le hp.1.1, hp.1.2⟩, hp.2⟩)
+  have hu := Proofs.isClassicalSolOn_isCovHeatKernelCurv_column S S.bracket
+    S.inner_bracket_left hs hsa (hat.trans htb) hbT hBa hq y v
+  have h₁ := hu.2 t (by rw [interior_Icc]; exact ⟨hat, htb⟩) x
+  have h₂ := (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) v).hasFDerivAt.comp_hasDerivAt t
+    (differentiableAt_terminal_isCovHeatKernelCurv hq hs hst ht x y).hasDerivAt
+  exact h₂.unique h₁
+
+/-- The terminal-time derivative of the lag-localized curvature kernel on
+`0 < s < t < T` follows by the cutoff product rule with lag `u = t - s`. -/
+theorem hasDerivAt_terminal_lagLocalizedCurvature
+    {S : YMHSetting n 𝔤 E} {T : ℝ}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (ε N : ℝ) {s t : ℝ} (hs : 0 < s) (hst : s < t) (ht : t < T) (x y : Torus2) :
+    HasDerivAt (fun r => lagLocalizedCovariantHeatKernel q ρ χ ε N r x s y)
+      ((rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s))) • deriv (fun r => q s y r x) t +
+        (deriv (rhoEps ρ ε) (t - s) * χ (N ^ 2 * (t - s)) +
+          rhoEps ρ ε (t - s) * (deriv χ (N ^ 2 * (t - s)) * N ^ 2)) • q s y t x) t :=
+  hasDerivAt_terminal_lagLocalizedCovariantHeatKernel q hρ hχ ε N x y
+    (differentiableAt_terminal_isCovHeatKernelCurv hq hs hst ht x y).hasDerivAt
+
+/-- The vector action of the actual terminal derivative, with the kernel derivative
+discharged as `Δ^F_B` of the kernel column. -/
+theorem hasDerivAt_terminal_lagLocalizedCurvature_apply
+    {S : YMHSetting n 𝔤 E} {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (ε N : ℝ) {s t : ℝ} (hs : 0 < s) (hst : s < t) (ht : t < T) (x y : Torus2)
+    (v : OneFormVal 𝔤) :
+    HasDerivAt (fun r => lagLocalizedCovariantHeatKernel q ρ χ ε N r x s y v)
+      ((rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s))) •
+          covLapCurv S S.bracket (B t) (fun z => q s y t z v) x +
+        (deriv (rhoEps ρ ε) (t - s) * χ (N ^ 2 * (t - s)) +
+          rhoEps ρ ε (t - s) * (deriv χ (N ^ 2 * (t - s)) * N ^ 2)) • q s y t x v) t := by
+  have h := hasDerivAt_terminal_lagLocalizedCovariantHeatKernel_apply q hρ hχ ε N x y
+    (differentiableAt_terminal_isCovHeatKernelCurv hq hs hst ht x y).hasDerivAt v
+  rw [deriv_apply_terminal_isCovHeatKernelCurv_eq_covLapCurv hB hq hs hst ht x y v] at h
+  exact h
 
 /-- The actual localized curvature rows admit a continuous closed
 (L^2) family across the entire terminal interval, including zero. -/
