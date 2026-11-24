@@ -60,7 +60,9 @@ equation for `C = A − B` (`local:eq-C`, L7706–7736, with the needed parts of
 `prelim:lem-linearization`, L2783–2836), the bilinear equivariant product rule (L2708–2731) with
 its Laplacian and heat forms (L8764–8775), and a finite form of `local:lem-rewriting-high-high`
 (L8038–8052), together with helpers used in §8: slice C¹ regularity (L8541–8546), linear
-intertwiners (L10169–10200), and the slice Leibniz rule (L10231–10236).
+intertwiners (L10169–10200), the slice Leibniz rule (L10231–10236), and recovery of the
+regularized velocities from `local:eq-C` for the local convergence argument
+(L7705–7714, L10688–10697).
 -/
 
 public section
@@ -568,6 +570,35 @@ theorem hasDerivAt_sub_background_of_isSYMHEpsSol (S : YMHSetting n 𝔤 V) {κ 
   · rw [← symhEpsRhsHiggs_add_connection S CΦ (ζε t)
       (hBt.of_le (by norm_num)) (hCt.of_le (by norm_num)) hΦt, hSum]
     exact hΦd
+
+/-- Internal, TeX L7705–7714 and L10688–10697. Convert the two coordinate
+velocities into the regularized pair of velocities on the same interior time.
+Use `hasDerivAt_add_symhEpsRhsConn_iff` and `symhEpsRhsHiggs_add_connection`. -/
+theorem hasDerivAt_symhEpsRhs_of_coordinate_velocities (S : YMHSetting n 𝔤 V)
+    (CA : 𝔤 →ₗ[ℝ] 𝔤) (CΦ : V →ₗ[ℝ] V) {I : Set ℝ}
+    {B C : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S I B)
+    {t : ℝ} (ht : t ∈ interior I) (hC : ContDiff ℝ 2 (C t ∘ torusProj))
+    (Φ : ℝ → Torus2 → V) (hΦ : ContDiff ℝ 2 (Φ t ∘ torusProj))
+    (ξε : Torus2 → OneFormVal 𝔤) (ζε : Torus2 → V) (x : Torus2)
+    (hconn : HasDerivAt (fun s => C s x)
+      (covLapCurv S S.bracket (B t) (C t) x + backgroundDeturckForce S (B t) (C t) x
+        + WithLp.toLp 2 (fun k => bil S (Φ t x ⊗ₜ[ℝ]
+            covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B t) k (Φ t) x))
+        + WithLp.toLp 2 (fun k => bil S (Φ t x ⊗ₜ[ℝ] S.ρStar (C t x k) (Φ t x)))
+        + WithLp.toLp 2 (fun k => CA (C t x k)) + ξε x) t)
+    (hhiggs : HasDerivAt (fun s => Φ s x)
+      (covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B t) (Φ t) x
+        + (∑ j : Fin 2, (2 : ℝ) • S.ρStar (C t x j)
+            (covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B t) j (Φ t) x))
+        + (∑ j : Fin 2, S.ρStar (C t x j) (S.ρStar (C t x j) (Φ t x)))
+        - ‖Φ t x‖ ^ 2 • Φ t x + CΦ (Φ t x) + ζε x) t) :
+    HasDerivAt (fun s => B s x + C s x) (symhEpsRhsConn S CA (B t + C t) (B t) (Φ t) ξε x) t ∧
+    HasDerivAt (fun s => Φ s x) (symhEpsRhsHiggs S CΦ (B t + C t) (B t) (Φ t) ζε x) t := by
+  refine ⟨(hasDerivAt_add_symhEpsRhsConn_iff S CA hB ht hC (Φ t) ξε x).mpr hconn, ?_⟩
+  have hBt : ContDiff ℝ 1 (B t ∘ torusProj) :=
+    contDiff_torus_slice (f := B) (hB.1.of_le (by simp)) (interior_subset ht)
+  rw [symhEpsRhsHiggs_add_connection S CΦ ζε hBt (hC.of_le (by norm_num)) hΦ]
+  exact hhiggs
 
 end EquationForC
 

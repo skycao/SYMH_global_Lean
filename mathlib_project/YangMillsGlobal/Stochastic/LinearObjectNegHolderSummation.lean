@@ -1,0 +1,300 @@
+module
+
+public import YangMillsGlobal.Frozen.Analysis.TendstoNegHolderUniformlyOn
+public import YangMillsGlobal.Gauge.NegHolderCompleteness
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+
+import YangMillsGlobal.Gauge.GaugeActionApproximation
+import YangMillsGlobal.Gauge.FourierDensity
+import Mathlib.Analysis.SpecificLimits.Basic
+
+/-!
+# Almost sure ordinary negative Hölder limits of dyadic linear bands
+
+Internal summation step of `lemma:linear-object-convergence-soft#sum`
+(`Yang-Mills_Global.tex` L11557–L11564). The band at frequency index `j` and cutoff
+index `k` vanishes for `k + 2 ≤ j` and stabilizes for `j + 3 ≤ k`. Five consecutive
+cutoffs then dominate every cutoff. A first-moment bound on the time-uniform
+negative Hölder norm with a summable rate gives an almost surely summable
+dominating series. The cutoff sums converge in `C⁰_t 𝒞^{-κ}_x` by ordinary
+negative Hölder completeness. The per-band moment bound remains a hypothesis
+of this conditional helper.
+-/
+
+public section
+
+open Filter MeasureTheory Set
+open scoped ENNReal NNReal Topology
+
+namespace YangMillsGlobal
+
+section Deterministic
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+private noncomputable def supNegHolderOn (κ : ℝ) (I : Set ℝ) (f : ℝ → TestDual E) : ℝ≥0∞ :=
+  ⨆ t ∈ I, negHolderNorm (-κ) (f t)
+
+private theorem negHolderNorm_le_supNegHolderOn {κ : ℝ} {I : Set ℝ} (f : ℝ → TestDual E)
+    {t : ℝ} (ht : t ∈ I) : negHolderNorm (-κ) (f t) ≤ supNegHolderOn κ I f :=
+  le_iSup₂ (f := fun s (_ : s ∈ I) => negHolderNorm (-κ) (f s)) t ht
+
+private theorem supNegHolderOn_le {κ : ℝ} {I : Set ℝ} {f : ℝ → TestDual E} {c : ℝ≥0∞}
+    (h : ∀ t ∈ I, negHolderNorm (-κ) (f t) ≤ c) : supNegHolderOn κ I f ≤ c :=
+  iSup₂_le h
+
+omit [CompleteSpace E] in
+private theorem isDistribution_of_negHolderNorm_ne_top' {α : ℝ} {u : TestDual E}
+    (hu : negHolderNorm α u ≠ ⊤) : IsDistribution u := by
+  by_contra h
+  exact hu (by simp [negHolderNorm, h])
+
+private theorem negHolderNorm_finsetSum_le {α : ℝ} (hα : α < 0) {ι : Type*}
+    (s : Finset ι) (B : ι → TestDual E) (hB : ∀ i ∈ s, IsDistribution (B i)) :
+    IsDistribution (∑ i ∈ s, B i) ∧
+      negHolderNorm α (∑ i ∈ s, B i) ≤ ∑ i ∈ s, negHolderNorm α (B i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    exact ⟨⟨0, 0, fun φ => by simp⟩, by
+      simp only [Finset.sum_empty, (negHolderNorm_eq_zero_iff (E := E) hα).2 rfl, le_refl]⟩
+  | @insert a s ha ih =>
+    obtain ⟨hd, hle⟩ := ih (fun i hi => hB i (Finset.mem_insert_of_mem hi))
+    have hda := hB a (Finset.mem_insert_self a s)
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact ⟨hda.add hd,
+      (negHolderNorm_add_le_of_isDistribution hα hda hd).trans (add_le_add le_rfl hle)⟩
+
+private theorem sum_range_le_tsum_shift (h : ℕ → ℝ≥0∞) {m : ℕ} (hz : ∀ j < m, h j = 0)
+    (n : ℕ) : ∑ j ∈ Finset.range n, h j ≤ ∑' i, h (m + i) := by
+  rcases le_total m n with hmn | hnm
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmn
+    rw [Finset.sum_range_add, Finset.sum_eq_zero (fun j hj => hz j (Finset.mem_range.1 hj)),
+      zero_add]
+    exact sum_le_tsum (Finset.range d)
+  · rw [Finset.sum_eq_zero (fun j hj => hz j ((Finset.mem_range.1 hj).trans_le hnm))]
+    exact zero_le
+
+omit [CompleteSpace E] in
+private theorem exists_imp_of_imp_exists {α : Type*} [Nonempty α] {p : Prop} {q : α → Prop}
+    (h : p → ∃ a, q a) : ∃ a, p → q a := by
+  by_cases hp : p
+  · obtain ⟨a, ha⟩ := h hp
+    exact ⟨a, fun _ => ha⟩
+  · exact ⟨Classical.arbitrary α, fun h' => absurd h' hp⟩
+
+/-- Deterministic core: zero/plateau band structure and a summable bound on the
+time-uniform negative norms give a uniform negative Hölder limit of the cutoff sums. -/
+private theorem exists_negHolder_uniform_limit_of_band_bounds
+    {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2) {I : Set ℝ}
+    (A : ℕ → ℕ → ℝ → TestDual E) (e : ℕ → ℝ≥0∞)
+    (hz : ∀ k j, k + 2 ≤ j → ∀ t ∈ I, A k j t = 0)
+    (hp : ∀ k j, j + 3 ≤ k → ∀ t ∈ I, A k j t = A (j + 3) j t)
+    (hb : ∀ k j, supNegHolderOn κ I (A k j) ≤ e j) (hfin : ∑' j, e j ≠ ⊤) :
+    ∃ v : ℝ → TestDual E,
+      (∀ t ∈ I, IsDistribution (v t) ∧ negHolderNorm (-κ) (v t) ≠ ⊤) ∧
+      TendstoNegHolderUniformlyOn (-κ) I
+        (fun k t => ∑ j ∈ Finset.range (k + 2), A k j t) v atTop := by
+  have hα : -κ < 0 := neg_lt_zero.2 hκ
+  let S (k : ℕ) (t : ℝ) : TestDual E := ∑ j ∈ Finset.range (k + 2), A k j t
+  let R (m : ℕ) : ℝ≥0∞ := ∑' i, e (m + i)
+  have hA (k j : ℕ) {t : ℝ} (ht : t ∈ I) : negHolderNorm (-κ) (A k j t) ≤ e j :=
+    (negHolderNorm_le_supNegHolderOn (A k j) ht).trans (hb k j)
+  have hAfin (k j : ℕ) {t : ℝ} (ht : t ∈ I) : negHolderNorm (-κ) (A k j t) ≠ ⊤ :=
+    ne_top_of_le_ne_top (ne_top_of_le_ne_top hfin (le_tsum e j)) (hA k j ht)
+  have hAd (k j : ℕ) {t : ℝ} (ht : t ∈ I) : IsDistribution (A k j t) :=
+    isDistribution_of_negHolderNorm_ne_top' (hAfin k j ht)
+  have hSd (k : ℕ) {t : ℝ} (ht : t ∈ I) :=
+    negHolderNorm_finsetSum_le hα (Finset.range (k + 2)) (fun j => A k j t)
+      (fun j _ => hAd k j ht)
+  have hSfin (k : ℕ) {t : ℝ} (ht : t ∈ I) : negHolderNorm (-κ) (S k t) ≠ ⊤ :=
+    ne_top_of_le_ne_top hfin ((hSd k ht).2.trans
+      ((Finset.sum_le_sum fun j _ => hA k j ht).trans (sum_le_tsum (Finset.range (k + 2)))))
+  -- Cauchy tail: only bands with index at least `k - 2` differ.
+  have hTail (k l : ℕ) (hkl : k ≤ l) {t : ℝ} (ht : t ∈ I) :
+      negHolderNorm (-κ) (S l t - S k t) ≤ 2 * R (k - 2) := by
+    let D (j : ℕ) : TestDual E := A l j t - A k j t
+    have hSk : S k t = ∑ j ∈ Finset.range (l + 2), A k j t :=
+      Finset.sum_subset (Finset.range_mono (by omega : k + 2 ≤ l + 2))
+        (fun j _ hj => hz k j (by rw [Finset.mem_range] at hj; omega) t ht)
+    have hSD : S l t - S k t = ∑ j ∈ Finset.range (l + 2), D j := by
+      rw [hSk, ← Finset.sum_sub_distrib]
+    have hDd (j : ℕ) : IsDistribution (D j) := (hAd l j ht).sub (hAd k j ht)
+    have hD0 (j : ℕ) (hj : j < k - 2) : negHolderNorm (-κ) (D j) = 0 := by
+      have h₁ := hp l j (by omega) t ht
+      have h₂ := hp k j (by omega) t ht
+      have hD : D j = 0 := by
+        change A l j t - A k j t = 0
+        rw [h₁, h₂, sub_self]
+      rw [hD]
+      exact (negHolderNorm_eq_zero_iff hα).2 rfl
+    have hDle (j : ℕ) : negHolderNorm (-κ) (D j) ≤ 2 * e j := by
+      change negHolderNorm (-κ) (A l j t - A k j t) ≤ 2 * e j
+      rw [sub_eq_add_neg]
+      refine (negHolderNorm_add_le_of_isDistribution hα (hAd l j ht) (hAd k j ht).neg).trans ?_
+      rw [negHolderNorm_neg, two_mul]
+      exact add_le_add (hA l j ht) (hA k j ht)
+    rw [hSD]
+    calc
+      _ ≤ ∑ j ∈ Finset.range (l + 2), negHolderNorm (-κ) (D j) :=
+        (negHolderNorm_finsetSum_le hα _ D (fun j _ => hDd j)).2
+      _ ≤ ∑' i, negHolderNorm (-κ) (D (k - 2 + i)) :=
+        sum_range_le_tsum_shift (fun j => negHolderNorm (-κ) (D j)) hD0 (l + 2)
+      _ ≤ ∑' i, 2 * e (k - 2 + i) := tsum_le_tsum fun i => hDle (k - 2 + i)
+      _ = 2 * R (k - 2) := ENNReal.tsum_mul_left
+  have hR : Tendsto (fun k => 2 * R (k - 2)) atTop (𝓝 0) := by
+    have h₀ : Tendsto R atTop (𝓝 0) := by
+      simpa only [R, add_comm] using ENNReal.tendsto_sum_nat_add e hfin
+    have h₁ : Tendsto (fun k => 2 * R k) atTop (𝓝 0) := by
+      simpa only [mul_zero] using ENNReal.Tendsto.const_mul h₀ (Or.inr ENNReal.ofNat_ne_top)
+    refine (tendsto_add_atTop_iff_nat 2).1 ?_
+    simpa only [Nat.add_sub_cancel] using h₁
+  have hEv (ε : ℝ) (hε : 0 < ε) : ∃ N : ℕ, ∀ k ≥ N, 2 * R (k - 2) ≤ ENNReal.ofReal ε :=
+    eventually_atTop.1 (hR.eventually (Iic_mem_nhds (ENNReal.ofReal_pos.2 hε)))
+  have hCauchy {t : ℝ} (ht : t ∈ I) (ε : ℝ) (hε : 0 < ε) :
+      ∃ N : ℕ, ∀ n ≥ N, ∀ m ≥ N, negHolderNorm (-κ) (S n t - S m t) ≤ ENNReal.ofReal ε := by
+    obtain ⟨N, hN⟩ := hEv ε hε
+    refine ⟨N, fun n hn m hm => ?_⟩
+    rcases le_total m n with hmn | hnm
+    · exact (hTail m n hmn ht).trans (hN m hm)
+    · rw [← neg_sub, negHolderNorm_neg]
+      exact (hTail n m hnm ht).trans (hN n hn)
+  have hLim (t : ℝ) : ∃ v : TestDual E, t ∈ I →
+      IsDistribution v ∧ negHolderNorm (-κ) v ≠ ⊤ ∧
+        Tendsto (fun n => negHolderNorm (-κ) (S n t - v)) atTop (𝓝 0) :=
+    exists_imp_of_imp_exists fun ht =>
+      exists_negHolderNorm_limit_of_cauchy hκ hκ₂ (fun n => S n t)
+        (fun n => hSfin n ht) (hCauchy ht)
+  choose v hv using hLim
+  have hUnif (k : ℕ) {t : ℝ} (ht : t ∈ I) :
+      negHolderNorm (-κ) (S k t - v t) ≤ 2 * R (k - 2) := by
+    obtain ⟨hvd, _, hvlim⟩ := hv t ht
+    have hSdk := (hSd k ht).1
+    have hlim : Tendsto (fun n => 2 * R (k - 2) + negHolderNorm (-κ) (S n t - v t)) atTop
+        (𝓝 (2 * R (k - 2))) := by
+      simpa only [add_zero] using (tendsto_const_nhds (x := 2 * R (k - 2))).add hvlim
+    refine ge_of_tendsto hlim ?_
+    filter_upwards [eventually_ge_atTop k] with n hn
+    have hSdn := (hSd n ht).1
+    calc
+      _ = negHolderNorm (-κ) ((S k t - S n t) + (S n t - v t)) := by rw [sub_add_sub_cancel]
+      _ ≤ negHolderNorm (-κ) (S k t - S n t) + negHolderNorm (-κ) (S n t - v t) :=
+        negHolderNorm_add_le_of_isDistribution hα (hSdk.sub hSdn) (hSdn.sub hvd)
+      _ ≤ 2 * R (k - 2) + negHolderNorm (-κ) (S n t - v t) := by
+        refine add_le_add ?_ le_rfl
+        rw [← neg_sub, negHolderNorm_neg]
+        exact hTail k n hn ht
+  refine ⟨v, fun t ht => ⟨(hv t ht).1, (hv t ht).2.1⟩, ?_⟩
+  change Tendsto (fun k => ⨆ t ∈ I, negHolderNorm (-κ) (S k t - v t)) atTop (𝓝 0)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hR (fun _ => zero_le)
+    (fun k => iSup₂_le fun t ht => hUnif k ht)
+
+end Deterministic
+
+/-- Internal summation step for `lemma:linear-object-convergence-soft#sum`.
+Bands `A k j` (cutoff index `k`, lag band `j`) that vanish for
+`k + 2 ≤ j`, stabilize for `j + 3 ≤ k`, and have first moments of their time-uniform
+ordinary negative Hölder norm bounded by a summable sequence uniformly in the cutoff,
+have cutoff sums converging almost surely uniformly on `I` in the negative Hölder norm. -/
+theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le
+    {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2) {I : Set ℝ}
+    (A : ℕ → ℕ → Ω → ℝ → TestDual E) (c : ℕ → ℝ≥0∞) (hc : ∑' j, c j ≠ ⊤)
+    (hMeas : ∀ k j, AEMeasurable (fun ω => ⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t)) P)
+    (hL1 : ∀ k j, (∫⁻ ω, ⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t) ∂P) ≤ c j)
+    (hZero : ∀ k j, k + 2 ≤ j → ∀ᵐ ω ∂P, ∀ t ∈ I, A k j ω t = 0)
+    (hPlateau : ∀ k j, j + 3 ≤ k → ∀ᵐ ω ∂P, ∀ t ∈ I, A k j ω t = A (j + 3) j ω t) :
+    ∃ u : Ω → ℝ → TestDual E, ∀ᵐ ω ∂P,
+      (∀ t ∈ I, IsDistribution (u ω t) ∧ negHolderNorm (-κ) (u ω t) ≠ ⊤) ∧
+      TendstoNegHolderUniformlyOn (-κ) I
+        (fun k t => ∑ j ∈ Finset.range (k + 2), A k j ω t) (u ω) atTop := by
+  let ν (k j : ℕ) (ω : Ω) : ℝ≥0∞ := supNegHolderOn κ I (A k j ω)
+  let e (j : ℕ) (ω : Ω) : ℝ≥0∞ := ∑ i ∈ Finset.range 5, ν (j - 1 + i) j ω
+  have hνm (k j : ℕ) : AEMeasurable (ν k j) P := hMeas k j
+  have hem (j : ℕ) : AEMeasurable (e j) P :=
+    Finset.aemeasurable_fun_sum _ (fun i _ => hνm (j - 1 + i) j)
+  have heInt (j : ℕ) : (∫⁻ ω, e j ω ∂P) ≤ 5 * c j := by
+    show (∫⁻ ω, ∑ i ∈ Finset.range 5, ν (j - 1 + i) j ω ∂P) ≤ 5 * c j
+    rw [lintegral_finsetSum' _ (fun i _ => hνm (j - 1 + i) j)]
+    calc
+      _ ≤ ∑ _i ∈ Finset.range 5, c j := Finset.sum_le_sum fun i _ => hL1 (j - 1 + i) j
+      _ = 5 * c j := by simp [Finset.sum_const, nsmul_eq_mul]
+  have hsum : (∫⁻ ω, ∑' j, e j ω ∂P) ≠ ⊤ := by
+    rw [lintegral_tsum hem]
+    refine ne_top_of_le_ne_top ?_ (tsum_le_tsum heInt)
+    rw [ENNReal.tsum_mul_left]
+    exact ENNReal.mul_ne_top ENNReal.ofNat_ne_top hc
+  have hFinite : ∀ᵐ ω ∂P, ∑' j, e j ω ≠ ⊤ :=
+    (ae_lt_top' (AEMeasurable.tsum hem) hsum).mono fun _ h => h.ne
+  have hZ : ∀ᵐ ω ∂P, ∀ k j, k + 2 ≤ j → ∀ t ∈ I, A k j ω t = 0 := by
+    refine ae_all_iff.2 fun k => ae_all_iff.2 fun j => ?_
+    by_cases h : k + 2 ≤ j
+    · exact (hZero k j h).mono fun _ hz _ => hz
+    · exact ae_of_all _ fun _ hn => (h hn).elim
+  have hP : ∀ᵐ ω ∂P, ∀ k j, j + 3 ≤ k → ∀ t ∈ I, A k j ω t = A (j + 3) j ω t := by
+    refine ae_all_iff.2 fun k => ae_all_iff.2 fun j => ?_
+    by_cases h : j + 3 ≤ k
+    · exact (hPlateau k j h).mono fun _ hp _ => hp
+    · exact ae_of_all _ fun _ hk => (h hk).elim
+  have hBound : ∀ᵐ ω ∂P, ∀ k j, ν k j ω ≤ e j ω := by
+    filter_upwards [hZ, hP] with ω hz hp
+    intro k j
+    have hmem : ∀ i, i < 5 → ν (j - 1 + i) j ω ≤ e j ω := fun i hi =>
+      Finset.single_le_sum (f := fun i => ν (j - 1 + i) j ω) (fun _ _ => zero_le)
+        (Finset.mem_range.2 hi)
+    by_cases h : k + 2 ≤ j
+    · have h0 : ν k j ω = 0 := by
+        refine le_antisymm (supNegHolderOn_le fun t ht => le_of_eq ?_) zero_le
+        rw [hz k j h t ht]
+        exact (negHolderNorm_eq_zero_iff (neg_lt_zero.2 hκ)).2 rfl
+      rw [h0]
+      exact zero_le
+    rcases le_total k (j + 3) with hk | hk
+    · have hi := hmem (k - (j - 1)) (by omega)
+      rwa [show j - 1 + (k - (j - 1)) = k by omega] at hi
+    · have hle : ν k j ω ≤ ν (j + 3) j ω :=
+        supNegHolderOn_le fun t ht => by
+          rw [hp k j hk t ht]
+          exact negHolderNorm_le_supNegHolderOn (A (j + 3) j ω) ht
+      have hi := hmem ((j + 3) - (j - 1)) (by omega)
+      rw [show j - 1 + ((j + 3) - (j - 1)) = j + 3 by omega] at hi
+      exact hle.trans hi
+  have hGood (ω : Ω) : ((∀ k j, k + 2 ≤ j → ∀ t ∈ I, A k j ω t = 0) ∧
+      (∀ k j, j + 3 ≤ k → ∀ t ∈ I, A k j ω t = A (j + 3) j ω t) ∧
+      (∀ k j, ν k j ω ≤ e j ω) ∧ ∑' j, e j ω ≠ ⊤) →
+      ∃ v : ℝ → TestDual E,
+        (∀ t ∈ I, IsDistribution (v t) ∧ negHolderNorm (-κ) (v t) ≠ ⊤) ∧
+        TendstoNegHolderUniformlyOn (-κ) I
+          (fun k t => ∑ j ∈ Finset.range (k + 2), A k j ω t) v atTop :=
+    fun h => exists_negHolder_uniform_limit_of_band_bounds hκ hκ₂
+      (fun k j => A k j ω) (fun j => e j ω) h.1 h.2.1 h.2.2.1 h.2.2.2
+  choose u hu using fun ω => exists_imp_of_imp_exists (hGood ω)
+  refine ⟨u, ?_⟩
+  filter_upwards [hZ, hP, hBound, hFinite] with ω hz hp hb hfin
+  exact hu ω ⟨hz, hp, hb, hfin⟩
+
+/-- Uniform negative Hölder convergence when the band moment bounds decay geometrically. -/
+theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le_geometric
+    {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2) {I : Set ℝ}
+    (A : ℕ → ℕ → Ω → ℝ → TestDual E) {M r : ℝ} (hM : 0 ≤ M) (hr0 : 0 ≤ r) (hr : r < 1)
+    (hMeas : ∀ k j, AEMeasurable (fun ω => ⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t)) P)
+    (hL1 : ∀ k j, (∫⁻ ω, ⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t) ∂P) ≤
+      ENNReal.ofReal (M * r ^ j))
+    (hZero : ∀ k j, k + 2 ≤ j → ∀ᵐ ω ∂P, ∀ t ∈ I, A k j ω t = 0)
+    (hPlateau : ∀ k j, j + 3 ≤ k → ∀ᵐ ω ∂P, ∀ t ∈ I, A k j ω t = A (j + 3) j ω t) :
+    ∃ u : Ω → ℝ → TestDual E, ∀ᵐ ω ∂P,
+      (∀ t ∈ I, IsDistribution (u ω t) ∧ negHolderNorm (-κ) (u ω t) ≠ ⊤) ∧
+      TendstoNegHolderUniformlyOn (-κ) I
+        (fun k t => ∑ j ∈ Finset.range (k + 2), A k j ω t) (u ω) atTop := by
+  refine ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le hκ hκ₂ A
+    (fun j => ENNReal.ofReal (M * r ^ j)) ?_ hMeas hL1 hZero hPlateau
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun j => mul_nonneg hM (pow_nonneg hr0 j))
+    ((summable_geometric_of_lt_one hr0 hr).mul_left M)]
+  exact ENNReal.ofReal_ne_top
+
+end YangMillsGlobal
+
+end

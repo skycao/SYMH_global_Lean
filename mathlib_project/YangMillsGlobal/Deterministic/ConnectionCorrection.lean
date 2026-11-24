@@ -11,6 +11,7 @@ public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Frozen.Setting.TorusProj
 public import YangMillsGlobal.Heat.CurvatureKernelBounds
+public import YangMillsGlobal.Heat.TerminalForcedEnergy
 public import YangMillsGlobal.YMFlow.RoughBackground
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -34,8 +35,9 @@ import YangMillsGlobal.YMFlow.Bracket
 
 Internal helpers for #103 on the current `𝔅(H ⊗ ∇_{B+S} H)` in
 `Yang-Mills_Global.tex` L7119–7122; the zeroth-order `L²` control of `S` (L6967–6978); the
-continuity argument of the bootstrap (L6934–6965); and the closing step and cubic expansion of
-`le:remhiggsdet_bound` (L7080–7113).
+continuity argument of the bootstrap (L6934–6965); the closing step and cubic expansion of
+`le:remhiggsdet_bound` (L7080–7113); and the terminal forcing bounds by monomials
+(L6864–6874, L6906–6915, L7060–7099) and for the Higgs remainder (L7064–7099).
 -/
 
 public section
@@ -1224,5 +1226,275 @@ theorem exists_deterministicHiggsCurrent_sub_timeNorms_le (S : YMHSetting n 𝔤
       dsimp only [k]
       nlinarith only [mul_nonneg (mul_nonneg (by linarith : 0 ≤ k₁ + k₂) hX) hD,
         mul_nonneg (by linarith : 0 ≤ 1 + k₁) hY]
+
+end YangMillsGlobal
+
+namespace YangMillsGlobal
+
+open Filter MeasureTheory Proofs Set
+open scoped ContDiff ENNReal Interval
+
+variable {n : ℕ} {𝔤 E V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
+private theorem exists_terminalForcingNorm_le_monomial_sum_of_orders {ι : Type*}
+    (m : Finset ι) (β : ι → ℝ) (hβ : ∀ i ∈ m, β i < 1) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {a b : ℝ},
+      0 ≤ a → a < b →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {G : ℝ → Torus2 → E},
+      ∀ (A : ι → ℝ), (∀ i ∈ m, 0 ≤ A i) → ∀ k : ℕ, k ≤ 2 →
+      (∀ j : ℕ, (j = 0 ∨ j < k) → ∀ w ∈ covariantDerivativeWords j, ∀ t ∈ Ioo a b, ∀ x,
+        ‖covariantDerivativeWord act (B t) (G t) w x‖ ≤
+          ∑ i ∈ m, A i * t ^ (-(β i + (j : ℝ) / 2))) →
+        terminalForcingNorm act B G a b k ≤
+          ENNReal.ofReal (K * ∑ i ∈ m, A i * b ^ (1 - β i)) := by
+  obtain ⟨K, hK, hMajorant⟩ := exists_deterministicForceN2_le_monomial_sum m β hβ
+  refine ⟨7 * K, mul_pos (by norm_num) hK, ?_⟩
+  intro act a b ha hab B G A hA k hk hG
+  let F (j : Fin 2) (t : ℝ) := ∑ i ∈ m, A i * t ^ (-(β i + ((j : ℕ) : ℝ) / 2))
+  let W (j : Fin 2) (t : ℝ) := t ^ ((((j : ℕ) : ℝ) + 1) / 2) * F j t
+  let R := K * ∑ i ∈ m, A i * b ^ (1 - β i)
+  have hb := ha.trans_lt hab
+  have hF (j : Fin 2) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ F j t :=
+    Finset.sum_nonneg fun i hi => mul_nonneg (hA i hi) (Real.rpow_nonneg ht _)
+  have hW (j : Fin 2) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ W j t :=
+    mul_nonneg (Real.rpow_nonneg ht _) (hF j ht)
+  have hFc (j : Fin 2) : ContinuousOn (F j) (Ioc 0 b) :=
+    continuousOn_finsetSum _ fun i _ => continuousOn_const.mul
+      (continuousOn_id.rpow_const fun _ ht => Or.inl ht.1.ne')
+  obtain ⟨hL1, hWeighted, _⟩ := hMajorant hb A F hA hFc fun j _ ht => ⟨hF j ht.1.le, le_rfl⟩
+  have hIntegral {d : ℝ} (hd : a < d) {f : ℝ → ℝ≥0∞} {p : ℝ → ℝ}
+      (hp : IntervalIntegrable p volume 0 d) (hp₀ : ∀ t ∈ Ioo 0 d, 0 ≤ p t)
+      (hfp : ∀ t ∈ Ioo a d, f t ≤ ENNReal.ofReal (p t)) :
+      (∫⁻ t in Ioo a d, f t) ≤ ENNReal.ofReal (∫ t in 0..d, p t) := by
+    have hi := (intervalIntegrable_iff_integrableOn_Ioo_of_le (ha.trans hd.le)).mp hp
+    rw [intervalIntegral.integral_of_le (ha.trans hd.le), ← restrict_Ioo_eq_restrict_Ioc,
+      ofReal_integral_eq_lintegral_ofReal hi (ae_restrict_of_forall_mem measurableSet_Ioo hp₀)]
+    exact (setLIntegral_mono' measurableSet_Ioo hfp).trans
+      (lintegral_mono_set (Ioo_subset_Ioo_left ha))
+  let g (w : List (Fin 2)) (t : ℝ) :=
+    ⨆ x : Torus2, ENNReal.ofReal ‖covariantDerivativeWord act (B t) (G t) w x‖
+  let f (j : ℕ) (w : List (Fin 2)) (t : ℝ) :=
+    ENNReal.ofReal ((t - a) ^ (((j : ℝ) + 1) / 2)) * g w t
+  have hg (j : Fin 2) (hj : (j : ℕ) = 0 ∨ (j : ℕ) < k)
+      {w : List (Fin 2)} (hw : w ∈ covariantDerivativeWords j)
+      {t : ℝ} (ht : t ∈ Ioo a b) : g w t ≤ ENNReal.ofReal (F j t) :=
+    iSup_le fun x => ENNReal.ofReal_le_ofReal (hG j hj w hw t ht x)
+  have hf (j : Fin 2) (hj : (j : ℕ) < k) {w : List (Fin 2)}
+      (hw : w ∈ covariantDerivativeWords j)
+      {t : ℝ} (ht : t ∈ Ioo a b) : f j w t ≤ ENNReal.ofReal (W j t) := by
+    have hlag := Real.rpow_le_rpow (sub_nonneg.mpr ht.1.le) (sub_le_self t ha)
+      (show 0 ≤ (((j : ℕ) : ℝ) + 1) / 2 by positivity)
+    dsimp only [W]
+    rw [ENNReal.ofReal_mul (Real.rpow_nonneg (ha.trans ht.1.le) _)]
+    exact mul_le_mul' (ENNReal.ofReal_le_ofReal hlag) (hg j (Or.inr hj) hw ht)
+  have hFirst : (∫⁻ t in Ioo a b, g [] t) ≤ ENNReal.ofReal R :=
+    (hIntegral hab hL1.1 (fun _ ht => hF 0 ht.1.le) fun _ ht =>
+      hg 0 (Or.inl rfl) (by simp [covariantDerivativeWords]) ht).trans
+      (ENNReal.ofReal_le_ofReal hL1.2)
+  have hSquare (j : Fin 2) (hj : (j : ℕ) < k) {w} (hw : w ∈ covariantDerivativeWords j) :
+      (∫⁻ t in Ioo a b, (f j w t) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) ≤ ENNReal.ofReal R := by
+    have hInt := hIntegral hab (f := fun t => (f j w t) ^ (2 : ℝ)) (p := fun t => W j t ^ 2)
+      (hWeighted j).1 (fun _ _ => sq_nonneg _) fun t ht => by
+        rw [← Real.rpow_two,
+          ← ENNReal.ofReal_rpow_of_nonneg (hW j (ha.trans ht.1.le)) (by norm_num)]
+        exact ENNReal.rpow_le_rpow (hf j hj hw ht) (by norm_num)
+    have hInt₀ : 0 ≤ ∫ t in 0..b, W j t ^ 2 :=
+      intervalIntegral.integral_nonneg hb.le fun _ _ => sq_nonneg _
+    calc
+      _ ≤ ENNReal.ofReal (Real.sqrt (∫ t in 0..b, W j t ^ 2)) := by
+        rw [Real.sqrt_eq_rpow, ← ENNReal.ofReal_rpow_of_nonneg hInt₀ (by norm_num)]
+        exact ENNReal.rpow_le_rpow hInt (by norm_num)
+      _ ≤ _ := ENNReal.ofReal_le_ofReal (hWeighted j).2.1
+  have hPrefix (j : Fin 2) (hj : (j : ℕ) < k) {w} (hw : w ∈ covariantDerivativeWords j) :
+      (⨆ d : Ioc a b, ∫⁻ t in Ioo a (d : ℝ),
+        ENNReal.ofReal (((d : ℝ) - t) ^ (-(1 / 2 : ℝ))) * f j w t) ≤ ENNReal.ofReal R := by
+    refine iSup_le fun d => ?_
+    obtain ⟨hi, hle⟩ := (hWeighted j).2.2 d ⟨ha.trans d.2.1.le, d.2.2⟩
+    refine (hIntegral d.2.1 (p := fun t => ((d : ℝ) - t) ^ (-(1 / 2 : ℝ)) * W j t) hi (fun t ht =>
+      mul_nonneg (Real.rpow_nonneg (sub_nonneg.mpr ht.2.le) _) (hW j ht.1.le)) ?_).trans
+      (ENNReal.ofReal_le_ofReal hle)
+    intro t ht
+    rw [ENNReal.ofReal_mul (Real.rpow_nonneg (sub_nonneg.mpr ht.2.le) _)]
+    exact mul_le_mul_of_nonneg_left (hf j hj hw ⟨ht.1, ht.2.trans_le d.2.2⟩) zero_le
+  let term (j : ℕ) (w : List (Fin 2)) :=
+    (∫⁻ t in Ioo a b, (f j w t) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) +
+      (⨆ d : Ioc a b, ∫⁻ t in Ioo a (d : ℝ),
+        ENNReal.ofReal (((d : ℝ) - t) ^ (-(1 / 2 : ℝ))) * f j w t)
+  change (∫⁻ t in Ioo a b, g [] t) + ∑ j ∈ Finset.range k,
+    ((covariantDerivativeWords j).map (term j)).sum ≤ _
+  have hSum := Finset.sum_le_sum (s := Finset.range k) fun j hj =>
+    List.sum_le_sum (f := term j) (g := fun _ => ENNReal.ofReal R + ENNReal.ofReal R) fun w hw =>
+      have hjk := Finset.mem_range.mp hj
+      let j₂ : Fin 2 := ⟨j, hjk.trans_le hk⟩
+      add_le_add (hSquare j₂ hjk hw) (hPrefix j₂ hjk hw)
+  refine (add_le_add hFirst hSum).trans ((add_le_add_right
+    (Finset.sum_le_sum_of_subset (Finset.range_mono hk)) _).trans ?_)
+  rw [Finset.sum_range_succ, Finset.sum_range_succ]
+  simp only [Finset.range_zero, Finset.sum_empty, zero_add, covariantDerivativeWords,
+    List.flatMap_cons, List.flatMap_nil, List.append_nil, List.map_cons, List.map_nil,
+    List.sum_cons, List.sum_nil, add_zero]
+  rw [mul_assoc, show 7 * R = (7 : ℕ) • R by norm_num [nsmul_eq_mul], ENNReal.ofReal_nsmul]
+  apply le_of_eq
+  norm_num [nsmul_eq_mul]; ring
+
+-- The reviewed statement retains both finite-dimensional instances.
+set_option linter.unusedSectionVars false in
+/-- Internal, TeX L6864–6874, L6906–6915 and L7060–7099. Use the monomial
+integration bounds, with the lag weight dominated by the unshifted weight. -/
+theorem exists_terminalForcingNorm_le_monomial_sum {ι : Type*}
+    (m : Finset ι) (β : ι → ℝ) (hβ : ∀ i ∈ m, β i < 1) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {a b : ℝ},
+      0 ≤ a → a < b →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {G : ℝ → Torus2 → E},
+      ∀ (A : ι → ℝ), (∀ i ∈ m, 0 ≤ A i) →
+      (∀ j : ℕ, j ≤ 1 → ∀ w ∈ covariantDerivativeWords j, ∀ t ∈ Ioo a b, ∀ x,
+        ‖covariantDerivativeWord act (B t) (G t) w x‖ ≤
+          ∑ i ∈ m, A i * t ^ (-(β i + (j : ℝ) / 2))) →
+      ∀ k : ℕ, k ≤ 2 →
+        terminalForcingNorm act B G a b k ≤
+          ENNReal.ofReal (K * ∑ i ∈ m, A i * b ^ (1 - β i)) := by
+  obtain ⟨K, hK, hBound⟩ :=
+    exists_terminalForcingNorm_le_monomial_sum_of_orders (𝔤 := 𝔤) (E := E) m β hβ
+  refine ⟨K, hK, ?_⟩
+  intro act a b ha hab B G A hA hG k hk
+  exact hBound act ha hab A hA k hk fun j hj => hG j (by omega)
+
+/-- Internal, TeX L7064–7099. Bound the transport and cubic difference term by term,
+then use the same monomial integration for the three order-one forcing terms. -/
+theorem exists_higgsRemainderTerminalForcing_le (S : YMHSetting n 𝔤 V) {κ r : ℝ}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hr : 1 ≤ r) (hκr : 1 / r ≤ κ / 2) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {T M P R W : ℝ}, 0 < T →
+      0 ≤ M → 0 ≤ P → 0 ≤ R → 0 ≤ W →
+      ∀ {B C : ℝ → Torus2 → OneFormVal 𝔤} {h L w : ℝ → Torus2 → V},
+      let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+      (∀ t ∈ Ioo 0 T, ∀ x : Torus2, ∀ i : Fin 2,
+        ‖C t x‖ ≤ M ∧ ‖h t x‖ ≤ P * t ^ (-(1 / r)) ∧
+        ‖L t x‖ ≤ R * t ^ (-(κ / 2)) ∧
+        ‖covD act (B t) i (L t) x‖ ≤ R * t ^ (-((1 + κ) / 2)) ∧
+        ‖w t x‖ ≤ W ∧ ‖covD act (B t) i (w t) x‖ ≤ W * t ^ (-(1 / 2 : ℝ))) →
+      (∀ t ∈ Ioo 0 T, ∀ f ∈ ({h, L, w} : Set (ℝ → Torus2 → V)),
+        ContDiff ℝ 1 (f t ∘ torusProj)) →
+      let U := P * T ^ (-(1 / r))
+      let Z := R * T ^ (-(κ / 2))
+      terminalForcingNorm act B
+        (fun t x => deterministicHiggsForce S (B t) (C t) (h t + L t + w t) x -
+          deterministicHiggsForce S (B t) (C t) (h t) x) 0 T 1 ≤
+        ENNReal.ofReal (K * ((Real.sqrt T * M + T * M ^ 2) * (Z + W) +
+          T * ((U ^ 2 * Z + U * Z ^ 2 + Z ^ 3) +
+            (U ^ 2 + Z ^ 2) * W + (U + Z) * W ^ 2 + W ^ 3))) := by
+  let p := 1 / r
+  let q := κ / 2
+  let β : Fin 12 → ℝ :=
+    ![1 / 2 + q, 1 / 2, q, 0, p + p + q, p + q + q, q + q + q, p + p, q + q, p, q, 0]
+  have hβ : ∀ i ∈ Finset.univ, β i < 1 := by
+    intro i _
+    fin_cases i <;> norm_num [β, p, q, one_div] at hκr ⊢ <;> linarith
+  obtain ⟨K, hK, hBound⟩ :=
+    exists_terminalForcingNorm_le_monomial_sum_of_orders (𝔤 := 𝔤) (E := V) Finset.univ β hβ
+  let c := symhRhoConst S
+  have hc : 0 ≤ c := symhRhoConst_nonneg S
+  let d := 6 * r + 4 * c + 2 * c ^ 2
+  refine ⟨K * d, mul_pos hK (by dsimp only [d]; linarith only [hr, hc, sq_nonneg c]), ?_⟩
+  intro T M P R W hT hM hP hR hW B C h L w act hEnv hSmooth U Z
+  let F (t : ℝ) (x : Torus2) := deterministicHiggsForce S (B t) (C t) (h t + L t + w t) x -
+    deterministicHiggsForce S (B t) (C t) (h t) x
+  let u (t : ℝ) := P * t ^ (-p)
+  let z (t : ℝ) := R * t ^ (-q)
+  let cub (a b v : ℝ) := (a ^ 2 * b + a * b ^ 2 + b ^ 3) +
+    (a ^ 2 + b ^ 2) * v + (a + b) * v ^ 2 + v ^ 3
+  let Q (t : ℝ) := (t ^ (-(1 / 2 : ℝ)) * M + M ^ 2) * (z t + W) + cub (u t) (z t) W
+  let A : Fin 12 → ℝ := fun i => d * (![M * R, M * W, M ^ 2 * R, M ^ 2 * W,
+    P ^ 2 * R, P * R ^ 2, R ^ 3, P ^ 2 * W, R ^ 2 * W, P * W ^ 2, R * W ^ 2, W ^ 3] i)
+  have hA : ∀ i ∈ Finset.univ, 0 ≤ A i := by
+    intro i _
+    fin_cases i <;> simp only [A, d, Matrix.cons_val_zero', Matrix.cons_val_succ'] <;> positivity
+  have hSum (t : ℝ) (ht : 0 < t) : ∑ i, A i * t ^ (-β i) = d * Q t := by
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, A, β, Matrix.cons_val_zero,
+      Matrix.cons_val_succ, neg_add, neg_zero, Real.rpow_add ht, Real.rpow_zero, Q, cub, u, z]
+    ring
+  refine (hBound act le_rfl hT (B := B) (G := F) A hA 1 (by decide) ?_).trans_eq ?_
+  · intro j hj v hv t ht x
+    obtain rfl : j = 0 := by omega
+    obtain rfl : v = [] := by simpa [covariantDerivativeWords] using hv
+    have ht₀ : 0 < t := ht.1
+    change ‖F t x‖ ≤ _
+    simp only [Nat.cast_zero, zero_div, add_zero, hSum t ht.1]
+    obtain ⟨hC, hH, hL, _, hw, _⟩ := hEnv t ht x (0 : Fin 2)
+    have hDiff (f : ℝ → Torus2 → V) (hf : f ∈ ({h, L, w} : Set _)) :
+        Differentiable ℝ (f t ∘ torusProj) := (hSmooth t ht f hf).differentiable one_ne_zero
+    have dh := hDiff h (by simp)
+    have dL := hDiff L (by simp)
+    have dw := hDiff w (by simp)
+    let Y (i : Fin 2) := S.ρStar (C t x i)
+    let D (i : Fin 2) := covD act (B t) i (L t) x + covD act (B t) i (w t) x
+    let X := h t x + L t x + w t x
+    have hCov (i : Fin 2) : covD act (B t) i (h t + L t + w t) x =
+        covD act (B t) i (h t) x + D i := by
+      change covD act (B t) i (fun y => (h t + L t) y + w t y) x = _
+      rw [covD_add_of_differentiable act _ (u := h t + L t) (dh.add dL) dw,
+        show covD act (B t) i (h t + L t) x = _ from
+          covD_add_of_differentiable act _ dh dL i x]
+      exact add_assoc _ _ _
+    have hEq : F t x = (∑ i : Fin 2, (2 : ℝ) • Y i (D i)) +
+        (∑ i : Fin 2, Y i (Y i (L t x + w t x))) - (‖X‖ ^ 2 • X - ‖h t x‖ ^ 2 • h t x) := by
+      simp only [F, deterministicHiggsForce, Fin.sum_univ_two]
+      rw [hCov 0, hCov 1]
+      simp only [Pi.add_apply, Y, X, map_add, smul_add]
+      abel
+    have hAct (i : Fin 2) (v : V) : ‖Y i v‖ ≤ c * M * ‖v‖ :=
+      (norm_symhRhoStar_le S _ v).trans (by gcongr; exact (PiLp.norm_apply_le _ i).trans hC)
+    have hD (i : Fin 2) : ‖D i‖ ≤ t ^ (-(1 / 2 : ℝ)) * (z t + W) := by
+      have he : -((1 + κ) / 2) = -(1 / 2 : ℝ) + -q := by dsimp [q]; ring
+      obtain ⟨_, _, _, hGradL, _, hGradW⟩ := hEnv t ht x i
+      refine (norm_add_le _ _).trans ?_
+      rw [he, Real.rpow_add ht₀] at hGradL
+      rw [mul_add]
+      convert add_le_add hGradL hGradW using 1; dsimp [z]; ring
+    have hLin (i : Fin 2) : ‖(2 : ℝ) • Y i (D i)‖ ≤
+        2 * (c * M * (t ^ (-(1 / 2 : ℝ)) * (z t + W))) := by
+      rw [norm_smul, Real.norm_of_nonneg (by norm_num : 0 ≤ (2 : ℝ))]
+      exact mul_le_mul_of_nonneg_left ((hAct i _).trans
+        (mul_le_mul_of_nonneg_left (hD i) (by positivity))) (by norm_num)
+    have hQuad (i : Fin 2) : ‖Y i (Y i (L t x + w t x))‖ ≤ c * M * (c * M * (z t + W)) :=
+      (hAct i _).trans (by
+        gcongr
+        exact (hAct i _).trans (by gcongr; exact (norm_add_le _ _).trans (add_le_add hL hw)))
+    have hCube : ‖‖X‖ ^ 2 • X - ‖h t x‖ ^ 2 • h t x‖ ≤ 6 * cub (u t) (z t) W := by
+      have hTri := norm_le_norm_add_norm_sub' (‖X‖ ^ 2 • X - ‖h t x‖ ^ 2 • h t x)
+        (‖w t x‖ ^ 2 • w t x)
+      rw [add_comm, norm_smul, Real.norm_of_nonneg (sq_nonneg ‖w t x‖)] at hTri
+      refine (hTri.trans (add_le_add
+        (norm_cubic_sub_cubic_sub_cubic_le (h t x) (L t x) (w t x)) le_rfl)).trans ?_
+      dsimp only [cub]
+      calc
+        _ ≤ 6 * ((u t ^ 2 * z t + u t * z t ^ 2 + z t ^ 3) +
+            (u t ^ 2 + z t ^ 2) * W + (u t + z t) * W ^ 2) + W ^ 2 * W := by gcongr
+        _ ≤ _ := by linarith only [pow_nonneg hW 3]
+    rw [hEq]
+    refine ((norm_sub_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)).trans ?_
+    have h₁ := (norm_sum_le Finset.univ _).trans (Finset.sum_le_sum fun i _ => hLin i)
+    have h₂ := (norm_sum_le Finset.univ _).trans (Finset.sum_le_sum fun i _ => hQuad i)
+    simp only [Fin.sum_univ_two] at h₁ h₂ ⊢
+    calc
+      _ ≤ 4 * c * (M * (t ^ (-(1 / 2 : ℝ)) * (z t + W))) +
+          2 * c ^ 2 * (M ^ 2 * (z t + W)) + 6 * cub (u t) (z t) W :=
+        by nlinarith only [h₁, h₂, hCube]
+      _ ≤ d * (M * (t ^ (-(1 / 2 : ℝ)) * (z t + W))) +
+          d * (M ^ 2 * (z t + W)) + d * cub (u t) (z t) W := by
+        gcongr <;> dsimp only [d] <;> nlinarith only [hr, hc, sq_nonneg c]
+      _ = _ := by dsimp only [Q]; ring
+  · have hSqrt : T * T ^ (-(1 / 2 : ℝ)) = Real.sqrt T := by
+      nth_rw 1 [← Real.rpow_one T]
+      rw [← Real.rpow_add hT, Real.sqrt_eq_rpow]
+      norm_num
+    simp only [sub_eq_add_neg, Real.rpow_add hT, Real.rpow_one, mul_left_comm (A _),
+      ← Finset.mul_sum, hSum T hT]
+    congr 1
+    dsimp only [Q, cub, u, z, U, Z]
+    linear_combination K * d * M * (R * T ^ (-q) + W) * hSqrt
 
 end YangMillsGlobal
