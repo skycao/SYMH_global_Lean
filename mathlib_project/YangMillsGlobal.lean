@@ -205,6 +205,16 @@ public import YangMillsGlobal.Frozen.Section7.HighLowEstimate
 public import YangMillsGlobal.Frozen.Section7.WeightedDyadicDuhamelCovDCommutator
 public import YangMillsGlobal.Frozen.Section7.WeightedDyadicDuhamelBilinearCommutator
 public import YangMillsGlobal.Frozen.Section8.DuhamelApproximationNoF
+public import YangMillsGlobal.Frozen.Section8.EnhancedAnsatz
+public import YangMillsGlobal.Frozen.Section8.EnhancedAnsatzLinear
+public import YangMillsGlobal.Frozen.Section8.EnhancedData
+public import YangMillsGlobal.Frozen.Section8.EnhancedDataDistance
+public import YangMillsGlobal.Frozen.Section8.EnhancedDataSize
+public import YangMillsGlobal.Frozen.Section8.EnhancedDerivative
+public import YangMillsGlobal.Frozen.Section8.EquivariantTensorProjections
+public import YangMillsGlobal.Frozen.Section8.MakeEnhancedData
+public import YangMillsGlobal.Frozen.Section8.NoiseCovarianceTensor
+public import YangMillsGlobal.Frozen.Section8.TensorNlSeminorm
 public import YangMillsGlobal.Frozen.Section8.TrichotomyTwo
 public import YangMillsGlobal.Frozen.Section8.TrichotomyThree
 public import YangMillsGlobal.Frozen.Section9.CircleHeatKernel

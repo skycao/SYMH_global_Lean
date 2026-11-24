@@ -225,6 +225,28 @@ L6726–6739), recorded on #103 and #469 (`CONTRIBUTING.md` §1.1).
   norms, `⊤ * 0 = 0` in the smallness) never change the meaning of the two statements: the
   statements evaluate them only on the smooth positive slab, and `M_T = ⊤` forces zero data.
 
+### R-042 Section 8 enhanced data and X-structure
+
+Decisions of Bjoern Bringmann on 2026-11-24 for `local:def-enhanced-data-set` (TeX L9252–9349),
+`local:prop-paracontrolled` (L10078–10092) and `local:lem-X-structure` (L10313–10425), recorded
+on #105 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7143174522)).
+He accepted the eight recommendations of the independent statement review:
+1. The linear cap is `J = m + 1`, with `ε = 2^{−m}`, `m : ℕ`, as in the source (`ε ∈ 2^{−ℕ₀}`).
+   By L7861 the actual blocks vanish for `N ≥ 2^{m+2}`, so the cap is the identity for them
+   (a proof obligation, not a hypothesis).
+2. The constructor `makeEnhancedData` and `paracontrolled_estimate` take generic five-block input.
+3. The distance is the size of the field-wise difference of the complete renormalized entries.
+4. R-035 (2) extends to `(Y⊗Y)⊗Y` with the iterated inner-product norm.
+5. The three quadratic objects use component-action solution norms (L8260).
+6. Two X-structure theorems, as in R-037: the frequency-localized one for generic blocks, and
+   the summed one for a capped linear sequence, with `C` uniform in `J` and `W = ∑' W_M`.
+7. The basis `b` of the equivariant tensor projections is an explicit argument fixed first, and
+   `ρ ∈ mollifierClass` stays a standing premise.
+8. The A-020 horizon convention is kept.
+
+The statements depend only on frozen definitions. Sky's #106 consumer check found no interface
+change needed ([check](https://github.com/skycao/SYMH_global_Lean/issues/106#issuecomment-7143397663)).
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |
@@ -256,3 +278,4 @@ L6726–6739), recorded on #103 and #469 (`CONTRIBUTING.md` §1.1).
 | A-025 | 2026-11-24 | Two theorem anchors under `Frozen/Section7/` for #105: `weighted_dyadicDuhamel_covD_commutator_le_v1` (SEALED) and `weighted_dyadicDuhamel_bilinear_commutator_le_v1` (frozen `DRAFT_SORRY` in #516, SEALED after its proof in the following landing), namespace `YangMillsGlobal.Section7Draft`, implementing R-040. | Bjoern Bringmann wrote, “I approve them as an author, together with the interpretive choices below,” in [his #105 comment](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7134273136), whose Lean block has SHA-256 `37fd1fe6fe23b13f4cc0e93d0af4b7a62260c646790994c41d10a84d6c662106` (same convention). Each frozen theorem is byte-identical to the block from `theorem` to `:=`. [Seal audit](audits/2026-11-24-seal-section7-products-commutators.md) · [Integral seal audit](audits/2026-11-24-seal-section7-integral-commutator.md) |
 | A-026 | 2026-11-24 | Two theorem anchors under `Frozen/Section5/` for #103, implementing R-041: `exists_deterministicSystemSol_with_estimates_v1` and `deterministicSystemSol_eqOn_of_continuityNorm_lt_top_v1` (namespace `YangMillsGlobal`), both `DRAFT_SORRY` with empty quarantined providers. | Bjoern Bringmann wrote “I approve” for the exact candidate in [his #103 comment](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7141682383) (git-ignored `formalization/candidates/Section5Existence.lean.txt`, SHA-256 `dbd779e84d64bb69fb1ddc1887a693580e0644d7e5309de6f0c420f07d964ce7`). Two independent statement reviews passed it with notes and no fixes. Each frozen theorem is byte-identical to the candidate from `theorem` to `:=`. As in the other frozen theorem anchors, the candidate's theorem docstrings are replaced by module docstrings. The frozen files import only the frozen definitions of A-027 and other frozen modules, in place of the candidate's `Deterministic.System` import. |
 | A-027 | 2026-11-24 | Eighteen definition anchors under `Frozen/Section5/` for #103, implementing R-041: `higgsAct`, `higgsCube`, `backgroundCovDivergence`, `backgroundDeturckForce`, `deterministicHiggsCurrent`, `HasWeakInitialTrace`, `HasUniformZeroInitialTrace`, `IsDeterministicBackground`, `IsHiggsDataSplit`, `weightedWordMixedNorm`, `deterministicHiggsOperator`, `deterministicConnectionForce`, `IsDeterministicSystemSol`, `weightedDerivativeMixedNorm`, `deterministicContinuityNorm`, `connectionEnergyNorm`, `higgsCurrentForceNorm`, `deterministicSmallness` (namespace `YangMillsGlobal`). | Bjoern Bringmann wrote “Yes, I approve”, confirmed as covering this packet, in [the #103 trace](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7143173941) (git-ignored `formalization/candidates/Section5Definitions.lean.txt`, SHA-256 `524eab9a98d9000c46aa058b6ae8d9d2db186bf4fb5c30f8a7f2fdfe1a921b3d`). The definitions move from `Deterministic/System.lean`, `Deterministic/ConnectionCorrection.lean` and `YMFlow/RoughBackground.lean`, which re-export them (A-017 precedent). The bodies are byte-identical; only the docstrings of `deterministicHiggsCurrent` and `deterministicConnectionForce` were reworded. An independent review found all 18 faithful and `rfl`-equal to the originals. |
+| A-028 | 2026-11-24 | Thirteen anchors under `Frozen/Section8/` for #105, implementing R-042 (namespace `YangMillsGlobal`): ten SEALED definitions `EnhancedAnsatz`, `EnhancedDerivative`, `EnhancedData`, `EnhancedAnsatz.linear`, `noiseCovarianceTensor`, `makeEnhancedData`, `equivariantTensorProjections`, `tensorNlSeminorm`, `enhancedDataSize`, `enhancedDataDistance`, and three `DRAFT_SORRY` theorems `paracontrolled_structure_localized_v1`, `paracontrolled_structure_v1`, `paracontrolled_estimate_v1` with empty quarantined providers. | Bjoern Bringmann wrote “I approve the exact Section8EnhancedXStructure text”, recorded in [his #105 comment](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7143781641) (git-ignored `formalization/candidates/Section8EnhancedXStructure.lean.txt`, SHA-256 `e405f573eeba659f8bdc5704ea250e4903804e15da701b6258afaf4f047158f2`, the version of the #106 consumer check). Each declaration is byte-identical to the candidate. The definitions keep their docstrings. As in the other frozen theorem anchors, the theorem docstrings are replaced by module docstrings. Every file repeats the candidate's `open` lines, `variable` block and local notations, and imports the candidate's frozen and Mathlib modules plus the §8 definitions it uses. |
