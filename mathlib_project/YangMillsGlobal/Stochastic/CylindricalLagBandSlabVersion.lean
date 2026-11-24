@@ -68,6 +68,33 @@ theorem IsInitialClassFlow.exists_sampleContinuous_slab_lagLocalizedCurvature
   rw [← hKernel (p.1 : ℝ) p.2]
   exact hUL p
 
+/-- Pointwise path-integral limits identify the physical band version with
+every representative of the exact cylindrical rows. -/
+theorem IsInitialClassFlow.ae_lagLocalizedCurvature_version_eq_of_rows
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1) {b : ℝ≥0} (hb : 0 < b) (hbT : (b : ℝ) ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1) (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    {ε N : ℝ} (hN : 0 < N) (hW : IsCylindricalWiener 𝓕 P W)
+    {U X : Torus2 × Ω → OneFormVal 𝔤}
+    (hLim : ∀ x : Torus2, ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
+      (lagLocalizedCovariantHeatKernel q ρ χ ε N b x) r b)
+      (𝓝[>] (0 : ℝ)) (𝓝 (U (x, ω))))
+    {F : Torus2 → Fin (Module.finrank ℝ (OneFormVal 𝔤)) → cylindricalIntervalClosure (OneFormVal 𝔤)}
+    (hF : ∀ x j, (F x j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (lagLocalizedCovariantHeatKernel q ρ χ ε N b x) j 0 b)
+    (hX : ∀ x, (fun ω => X (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x)) :
+    ∀ x : Torus2, (fun ω => U (x, ω)) =ᵐ[P] fun ω => X (x, ω) := by
+  obtain ⟨_, _, hPoint⟩ := hI.exists_eLpNorm_lagLocalizedCurvature_le hW hκ hT hq
+  intro x
+  obtain ⟨F', hF', hF'Lim, _⟩ := hPoint hρ hχsmooth hχ hSupp ε N hN b ⟨b.coe_nonneg, hbT⟩ x
+  have hEq : F' = F x := funext fun j => Subtype.ext (Lp.ext ((hF' j).trans (hF x j).symm))
+  filter_upwards [hLim x, hF'Lim (NNReal.coe_pos.mpr hb), hX x] with ω hUω hFω hXω
+  exact (tendsto_nhds_unique hUω hFω).trans (by rw [hEq, ← hXω])
+
 /-- A spatial test of the physical band version is the corresponding tested
 Wiener row at the same deterministic terminal time. This transfers the row
 moment estimates to every continuous band version constructed on the slab. -/
@@ -95,12 +122,8 @@ theorem IsInitialClassFlow.exists_test_row_of_lagLocalizedCurvature_version
   obtain ⟨F, X, hX, hXRow, hF, hTest⟩ :=
     hI.exists_tested_lagBandCurvatureFamily_sameWiener hκ hT hbT hq hρ hχsmooth hχ hSupp ε hN hW
   obtain ⟨G, _, hIntegral, hG, hMom⟩ := hTest φ
-  obtain ⟨_, _, hPoint⟩ := hI.exists_eLpNorm_lagLocalizedCurvature_le hW hκ hT hq
-  have hSections (x : Torus2) : (fun ω => U (x, ω)) =ᵐ[P] fun ω => X (x, ω) := by
-    obtain ⟨F', hF', hF'Lim, _⟩ := hPoint hρ hχsmooth hχ hSupp ε N hN b ⟨b.coe_nonneg, hbT⟩ x
-    have hEq : F' = F x := funext fun j => Subtype.ext (Lp.ext ((hF' j).trans (hF x j).symm))
-    filter_upwards [hLim x, hF'Lim (NNReal.coe_pos.mpr hb), hXRow x] with ω hUω hFω hXω
-    exact (tendsto_nhds_unique hUω hFω).trans (by rw [hEq, ← hXω])
+  have hSections := hI.ae_lagLocalizedCurvature_version_eq_of_rows hκ hT hb hbT hq hρ
+    hχsmooth hχ hSupp hN hW hLim hF hXRow
   have hSpatial : ∀ᵐ ω ∂P, ∀ᵐ x ∂(volume : Measure Torus2), U (x, ω) = X (x, ω) :=
     (Measure.ae_ae_comm (p := fun x ω => U (x, ω) = X (x, ω))
       (measurableSet_eq_fun hU hX)).1 (ae_of_all _ hSections)
