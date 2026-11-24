@@ -408,7 +408,8 @@ theorem integral_inner_adjoint_kernel_localizedRayParametrix_residual_eq_sub_of_
   · exact tendsto_integral_inner_adjoint_kernel_localizedRayParametrix_terminal
       act hSkew hs.le hst ht hB hp y e hψ hρ hψρ hχs hχ x w
 
-private theorem intervalIntegrable_and_integral_eq_prod_of_lag {s t : ℝ}
+/-- Transfer an integrable time-lag row to the original time interval and rewrite its integral. -/
+theorem intervalIntegrable_and_integral_eq_prod_of_lag {s t : ℝ}
     (hst : s ≤ t) {G : ℝ → Torus2 → ℝ}
     (hG : Integrable (fun q : ℝ × Torus2 => G (s + q.1) q.2)
       (((volume : Measure ℝ).restrict (Ioo 0 (t - s))).prod (volume : Measure Torus2))) :
