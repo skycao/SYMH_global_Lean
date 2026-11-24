@@ -1,10 +1,14 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import YangMillsGlobal.Frozen.Renorm.CRho
 public import YangMillsGlobal.Frozen.Renorm.MollifierClass
 public import YangMillsGlobal.Frozen.Renorm.RhoEps
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -17,7 +21,7 @@ import YangMillsGlobal.Stochastic.CylindricalKernelCovariantRowBounds
 public section
 
 open Filter MeasureTheory Set
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace YangMillsGlobal
 
@@ -261,6 +265,219 @@ theorem integrableOn_and_abs_integral_Ioi_rhoEps_primitive_mul_deriv_div_le
             (ae_of_all _ fun r hr => hgB r (lt_trans ht hr)))
       _ ≤ ∫ r, B r := setIntegral_le_integral hBint (ae_of_all _ hBnn)
       _ = K := hBint_val
+
+/-- The time-integrated power of the scalar cutoff envelope on positive times. -/
+private theorem integrableOn_and_integral_Ioi_min_one_div_rpow {q a : ℝ} (hq : 1 < q)
+    (ha : 0 < a) :
+    IntegrableOn (fun t : ℝ => (min 1 (a / t)) ^ q) (Ioi 0) volume ∧
+      (∫ t in Ioi (0 : ℝ), (min 1 (a / t)) ^ q) = a * (1 + (q - 1)⁻¹) := by
+  have hlt : -q < -1 := by linarith
+  have h1 : EqOn (fun t : ℝ => (min 1 (a / t)) ^ q) (fun _ => (1 : ℝ)) (Ioc 0 a) := by
+    intro t ht
+    have h : 1 ≤ a / t := (one_le_div ht.1).2 ht.2
+    simp only [min_eq_left h, Real.one_rpow]
+  have h2 : EqOn (fun t : ℝ => (min 1 (a / t)) ^ q) (fun t => a ^ q * t ^ (-q)) (Ioi a) := by
+    intro t ht
+    have ht0 : 0 < t := ha.trans ht
+    have h : a / t ≤ 1 := (div_le_one₀ ht0).2 ht.le
+    change (min 1 (a / t)) ^ q = a ^ q * t ^ (-q)
+    rw [min_eq_right h, Real.div_rpow ha.le ht0.le, Real.rpow_neg ht0.le, div_eq_mul_inv]
+  have hI1 : IntegrableOn (fun t : ℝ => (min 1 (a / t)) ^ q) (Ioc 0 a) volume :=
+    (integrableOn_const (by simp [Real.volume_Ioc])).congr_fun h1.symm measurableSet_Ioc
+  have hI2' : IntegrableOn (fun t : ℝ => a ^ q * t ^ (-q)) (Ioi a) volume :=
+    (integrableOn_Ioi_rpow_of_lt hlt ha).const_mul (a ^ q)
+  have hI2 : IntegrableOn (fun t : ℝ => (min 1 (a / t)) ^ q) (Ioi a) volume :=
+    hI2'.congr_fun h2.symm measurableSet_Ioi
+  have hU : Ioc (0 : ℝ) a ∪ Ioi a = Ioi 0 := Ioc_union_Ioi_eq_Ioi ha.le
+  have hdisj : Disjoint (Ioc (0 : ℝ) a) (Ioi a) :=
+    Set.disjoint_left.2 fun _ hx hy => (not_le.2 hy) hx.2
+  refine ⟨by rw [← hU]; exact hI1.union hI2, ?_⟩
+  rw [← hU, setIntegral_union hdisj measurableSet_Ioi hI1 hI2,
+    setIntegral_congr_fun measurableSet_Ioc h1, setIntegral_congr_fun measurableSet_Ioi h2,
+    integral_const_mul, integral_Ioi_rpow_of_lt hlt ha, setIntegral_const,
+    Real.volume_real_Ioc_of_le ha.le, smul_eq_mul, mul_one, sub_zero]
+  have hp : a ^ q * a ^ (-q + 1) = a := by
+    rw [← Real.rpow_add ha, show q + (-q + 1) = 1 by ring, Real.rpow_one]
+  have hterm : -a ^ (-q + 1) / (-q + 1) = a ^ (-q + 1) / (q - 1) := by
+    rw [show -q + 1 = -(q - 1) by ring]
+    exact neg_div_neg_eq _ _
+  rw [hterm, ← mul_div_assoc, hp, div_eq_mul_inv]
+  ring
+
+/-- Restricting to a finite slab preserves the positive-time envelope bound. -/
+private theorem eLpNorm_min_one_div_restrict_Icc_le {q a T : ℝ} (hq : 1 < q) (ha : 0 < a) :
+    eLpNorm (fun t : ℝ => min 1 (a / t)) (ENNReal.ofReal q)
+        (volume.restrict (Icc 0 T)) ≤
+      ENNReal.ofReal ((a * (1 + (q - 1)⁻¹)) ^ (1 / q)) := by
+  let f (t : ℝ) := min 1 (a / t)
+  let ν := (volume : Measure ℝ).restrict (Ioi 0)
+  let B := a * (1 + (q - 1)⁻¹)
+  have hq0 : 0 < q := zero_lt_one.trans hq
+  have hB : 0 ≤ B := by
+    have hq1 : 0 < q - 1 := sub_pos.2 hq
+    dsimp only [B]
+    positivity
+  have hM : Measurable f := measurable_const.min (measurable_const.div measurable_id)
+  have hRestrict : (volume : Measure ℝ).restrict (Icc 0 T) ≤ ν := by
+    rw [← restrict_Ioc_eq_restrict_Icc]
+    exact Measure.restrict_mono (show Ioc (0 : ℝ) T ⊆ Ioi 0 from fun _ ht => ht.1) le_rfl
+  have hf0 : 0 ≤ᵐ[ν] f := by
+    have hPos : ∀ᵐ t ∂ν, t ∈ Ioi (0 : ℝ) := ae_restrict_mem measurableSet_Ioi
+    filter_upwards [hPos] with t ht
+    exact le_min zero_le_one (div_nonneg ha.le ht.le)
+  obtain ⟨hInt, hValue⟩ := integrableOn_and_integral_Ioi_min_one_div_rpow hq ha
+  have hPower : (∫⁻ t, ‖f t‖ₑ ^ q ∂ν) ≤ ENNReal.ofReal B := by
+    calc
+      _ = ∫⁻ t, ENNReal.ofReal (f t ^ q) ∂ν := by
+        apply lintegral_congr_ae
+        filter_upwards [hf0] with t ht
+        rw [Real.enorm_eq_ofReal_abs, abs_of_nonneg ht, ENNReal.ofReal_rpow_of_nonneg ht hq0.le]
+      _ = ENNReal.ofReal (∫ t, f t ^ q ∂ν) :=
+        (ofReal_integral_eq_lintegral_ofReal hInt (hf0.mono fun _ ht => Real.rpow_nonneg ht _)).symm
+      _ ≤ _ := le_of_eq (congrArg ENNReal.ofReal hValue)
+  change eLpNorm f (ENNReal.ofReal q) _ ≤ ENNReal.ofReal (B ^ (1 / q))
+  refine (eLpNorm_mono_measure f hRestrict).trans ?_
+  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (ENNReal.ofReal_pos.2 hq0).ne'
+    ENNReal.ofReal_ne_top hM.aestronglyMeasurable, ENNReal.toReal_ofReal hq0.le,
+    ← ENNReal.ofReal_rpow_of_nonneg hB (by positivity : 0 ≤ 1 / q)]
+  exact ENNReal.rpow_le_rpow hPower (by positivity)
+
+private theorem rhoEps_primitive_eq_zero_of_mem_Icc_lag {ρ : ℝ → ℝ}
+    (hρ : ρ ∈ mollifierClass) {ε r : ℝ} (hε : 0 < ε) (hr : r ∈ Icc 0 (ε ^ 2)) :
+    (∫ v in (0 : ℝ)..r, rhoEps ρ ε v) = 0 := by
+  have h : ∫ v in (0 : ℝ)..r, rhoEps ρ ε v = ∫ v in (0 : ℝ)..r, (0 : ℝ) :=
+    intervalIntegral.integral_congr (fun v hv => by
+      rw [uIcc_of_le hr.1] at hv
+      exact rhoEps_eq_zero_of_mem_Icc_lag hρ hε ⟨hv.1, hv.2.trans hr.2⟩)
+  simpa using h
+
+private noncomputable def rhoEpsPrimitiveError (ρ : ℝ → ℝ) (ε t : ℝ) : ℝ :=
+  (∫ r in (0 : ℝ)..t, (∫ v in (0 : ℝ)..r, rhoEps ρ ε v) * rhoEps ρ ε r / r ^ 2) -
+    (∫ r in (0 : ℝ)..t, rhoEps ρ ε r ^ 2 / r) -
+    8 * Real.pi * (cRho ρ ε - (8 * Real.pi)⁻¹)
+
+private theorem abs_rhoEpsPrimitiveError_le {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε t : ℝ}
+    (hε : 0 < ε) (ht : 0 < t) :
+    |rhoEpsPrimitiveError ρ ε t| ≤ (1 + (Nat.factorial 1000 : ℝ)) * min 1 (2 * ε ^ 2 / t) := by
+  let K : ℝ := Nat.factorial 1000
+  have hK : 0 ≤ K := by dsimp [K]; positivity
+  let I (r : ℝ) := ∫ v in (0 : ℝ)..r, rhoEps ρ ε v
+  let g (r : ℝ) := I r * deriv (rhoEps ρ ε) r / r
+  have hε2 : 0 < ε ^ 2 := pow_pos hε 2
+  have hlow : IntegrableOn g (Ioc 0 (ε ^ 2)) volume :=
+    integrableOn_zero.congr_fun (fun r hr => by
+      simp only [g, I, rhoEps_primitive_eq_zero_of_mem_Icc_lag hρ hε ⟨hr.1.le, hr.2⟩,
+        zero_mul, zero_div]) measurableSet_Ioc
+  have hI0 : IntegrableOn g (Ioi 0) volume := by
+    rw [← Ioc_union_Ioi_eq_Ioi hε2.le]
+    exact hlow.union
+      (integrableOn_and_abs_integral_Ioi_rhoEps_primitive_mul_deriv_div_le hρ hε hε2).1
+  have hsplit : (∫ r in Ioi (0 : ℝ), g r) =
+      (∫ r in (0 : ℝ)..t, g r) + ∫ r in Ioi t, g r := by
+    rw [intervalIntegral.integral_of_le ht.le]
+    conv_lhs => rw [← Ioc_union_Ioi_eq_Ioi ht.le]
+    exact setIntegral_union (Set.disjoint_left.2 fun _ hx hy => (not_le.2 hy) hx.2)
+      measurableSet_Ioi (hI0.mono_set (fun _ hr => hr.1))
+      (hI0.mono_set (Ioi_subset_Ioi ht.le))
+  have hc : cRho ρ ε = (∫ r in Ioi (0 : ℝ), g r) / (8 * Real.pi) := by
+    rw [← integral_div]
+    unfold cRho
+    apply integral_congr_ae
+    exact Eventually.of_forall fun r => by dsimp [g, I]; ring
+  have h8 : 8 * Real.pi * (cRho ρ ε - (8 * Real.pi)⁻¹) = (∫ r in Ioi (0 : ℝ), g r) - 1 := by
+    rw [hc]
+    field_simp [Real.pi_ne_zero]
+  have hend := abs_integral_rhoEps_mul_rhoEps_div_sub_one_le hρ hε ht
+  have hIBP := integral_rhoEps_primitive_mul_rhoEps_inv_sq_sub hρ hε ht
+  change (∫ r in (0 : ℝ)..t, I r * rhoEps ρ ε r / r ^ 2) -
+    (∫ r in (0 : ℝ)..t, rhoEps ρ ε r ^ 2 / r) =
+      -(I t * rhoEps ρ ε t / t) + ∫ r in (0 : ℝ)..t, g r at hIBP
+  have herror : rhoEpsPrimitiveError ρ ε t =
+      -(I t * rhoEps ρ ε t / t - 1) - ∫ r in Ioi t, g r := by
+    unfold rhoEpsPrimitiveError
+    change (∫ r in (0 : ℝ)..t, I r * rhoEps ρ ε r / r ^ 2) -
+      (∫ r in (0 : ℝ)..t, rhoEps ρ ε r ^ 2 / r) -
+        8 * Real.pi * (cRho ρ ε - (8 * Real.pi)⁻¹) = _
+    rw [hIBP, h8, hsplit]
+    ring
+  have htail : |∫ r in Ioi t, g r| ≤ K * min 1 (2 * ε ^ 2 / t) := by
+    refine (integrableOn_and_abs_integral_Ioi_rhoEps_primitive_mul_deriv_div_le hρ hε ht).2.trans ?_
+    apply mul_le_mul_of_nonneg_left _ hK
+    by_cases h : t ≤ 2 * ε ^ 2
+    · rw [indicator_of_mem (show t ∈ Iic (2 * ε ^ 2) from h)]
+      rw [min_eq_left ((one_le_div ht).2 h)]
+    · rw [indicator_of_notMem (show t ∉ Iic (2 * ε ^ 2) from h)]
+      exact le_min zero_le_one (by positivity)
+  rw [herror, sub_eq_add_neg]
+  calc
+    _ ≤ |I t * rhoEps ρ ε t / t - 1| + |∫ r in Ioi t, g r| := by
+      simpa only [abs_neg] using abs_add_le (-(I t * rhoEps ρ ε t / t - 1)) (-(∫ r in Ioi t, g r))
+    _ ≤ min 1 (2 * ε ^ 2 / t) + K * min 1 (2 * ε ^ 2 / t) := add_le_add hend htail
+    _ = _ := by change _ = (1 + K) * _; ring
+
+private theorem continuousOn_rhoEpsPrimitiveError {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {ε T : ℝ} (hε : 0 < ε) (hT : 0 ≤ T) : ContinuousOn (rhoEpsPrimitiveError ρ ε) (Icc 0 T) := by
+  let I (r : ℝ) := ∫ v in (0 : ℝ)..r, rhoEps ρ ε v
+  have hc : Continuous (rhoEps ρ ε) := (contDiff_rhoEps_of_mem hρ ε).continuous
+  have hI : Continuous I := continuous_iff_continuousAt.2 fun r =>
+    (hc.integral_hasStrictDerivAt 0 r).hasDerivAt.continuousAt
+  have hne : ∀ r ∈ Ioi (0 : ℝ), r ≠ 0 := fun _ hr => (Set.mem_Ioi.1 hr).ne'
+  have hA : ContinuousOn (fun r => I r * rhoEps ρ ε r / r ^ 2) (Icc 0 T) :=
+    continuousOn_Icc_zero_of_vanish (pow_pos hε 2)
+      ((hI.mul hc).continuousOn.div ((continuous_id.pow 2).continuousOn)
+        (fun r hr => pow_ne_zero 2 (hne r hr)))
+      (fun r hr => by simp [I, rhoEps_primitive_eq_zero_of_mem_Icc_lag hρ hε hr])
+  have hB : ContinuousOn (fun r => rhoEps ρ ε r ^ 2 / r) (Icc 0 T) :=
+    continuousOn_Icc_zero_of_vanish (pow_pos hε 2)
+      ((hc.pow 2).continuousOn.div continuousOn_id hne)
+      (fun r hr => by simp [rhoEps_eq_zero_of_mem_Icc_lag hρ hε hr])
+  have hAc := intervalIntegral.continuousOn_primitive_interval'
+    (hA.intervalIntegrable_of_Icc (μ := volume) hT) left_mem_uIcc
+  have hBc := intervalIntegral.continuousOn_primitive_interval'
+    (hB.intervalIntegrable_of_Icc (μ := volume) hT) left_mem_uIcc
+  rw [uIcc_of_le hT] at hAc hBc
+  exact (hAc.sub hBc).sub continuousOn_const
+
+/-- The deterministic mollifier integral in (p1), with the source choice
+`C₁ = -(8π)⁻¹`, has the uniform error rate `ε ^ (2 / q)` (TeX L11852–11886). -/
+theorem eLpNorm_rhoEps_primitive_error_le_rpow {q : ℝ} (hq : 1 < q) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ : ℝ → ℝ}, ρ ∈ mollifierClass → ∀ {ε T : ℝ},
+      0 < ε → 0 ≤ T →
+      eLpNorm (fun t : ℝ =>
+        (∫ r in (0 : ℝ)..t, (∫ v in (0 : ℝ)..r, rhoEps ρ ε v) * rhoEps ρ ε r / r ^ 2) -
+          (∫ r in (0 : ℝ)..t, rhoEps ρ ε r ^ 2 / r) -
+          8 * Real.pi * (cRho ρ ε - (8 * Real.pi)⁻¹)) (ENNReal.ofReal q)
+          (volume.restrict (Icc 0 T)) ≤ ENNReal.ofReal (C * ε ^ (2 / q)) := by
+  let K : ℝ := 1 + (Nat.factorial 1000 : ℝ)
+  let A : ℝ := 1 + (q - 1)⁻¹
+  have hK : 0 < K := by dsimp [K]; positivity
+  have hA : 0 < A := add_pos_of_pos_of_nonneg zero_lt_one (inv_nonneg.2 (sub_nonneg.2 hq.le))
+  refine ⟨K * (2 * A) ^ (1 / q), mul_pos hK (Real.rpow_pos_of_pos (by positivity) _), ?_⟩
+  intro ρ hρ ε T hε hT
+  change eLpNorm (rhoEpsPrimitiveError ρ ε) (ENNReal.ofReal q) (volume.restrict (Icc 0 T)) ≤ _
+  have hmeasure : volume.restrict (Ioc (0 : ℝ) T) = volume.restrict (Icc 0 T) :=
+    restrict_Ioc_eq_restrict_Icc
+  have hPos : ∀ᵐ t ∂(volume.restrict (Icc (0 : ℝ) T)), t ∈ Ioc 0 T := by
+    rw [← hmeasure]
+    exact ae_restrict_mem measurableSet_Ioc
+  have hM := (continuousOn_rhoEpsPrimitiveError hρ hε hT).aestronglyMeasurable
+    (μ := volume) measurableSet_Icc
+  have hε2 : 0 < 2 * ε ^ 2 := by positivity
+  have hbound : ∀ᵐ t ∂(volume.restrict (Icc (0 : ℝ) T)),
+      ‖rhoEpsPrimitiveError ρ ε t‖ ≤ K * min 1 (2 * ε ^ 2 / t) := by
+    filter_upwards [hPos] with t ht
+    exact abs_rhoEpsPrimitiveError_le hρ hε ht.1
+  refine (eLpNorm_mono_ae_real hM hbound).trans ?_
+  change eLpNorm (K • fun t : ℝ => min 1 (2 * ε ^ 2 / t)) _ _ ≤ _
+  rw [eLpNorm_const_smul, Real.enorm_eq_ofReal_abs, abs_of_pos hK]
+  refine (mul_le_mul_right (eLpNorm_min_one_div_restrict_Icc_le (T := T) hq hε2)
+    (ENNReal.ofReal K)).trans ?_
+  have hpow : (2 * ε ^ 2 * A) ^ (1 / q) = (2 * A) ^ (1 / q) * ε ^ (2 / q) := by
+    rw [show 2 * ε ^ 2 * A = (2 * A) * ε ^ 2 by ring,
+      Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul hε.le]
+    norm_num [div_eq_mul_inv]
+  change ENNReal.ofReal K * ENNReal.ofReal ((2 * ε ^ 2 * A) ^ (1 / q)) ≤ _
+  rw [hpow, ← ENNReal.ofReal_mul hK.le, ← mul_assoc]
 
 end YangMillsGlobal
 
