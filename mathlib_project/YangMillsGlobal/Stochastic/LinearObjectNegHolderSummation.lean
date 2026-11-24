@@ -1,6 +1,8 @@
 module
 
 public import YangMillsGlobal.Frozen.Analysis.TendstoNegHolderUniformlyOn
+public import YangMillsGlobal.Frozen.Analysis.TrigCos
+public import YangMillsGlobal.Frozen.Analysis.TrigSin
 public import YangMillsGlobal.Gauge.NegHolderCompleteness
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
@@ -16,9 +18,9 @@ Internal summation step of `lemma:linear-object-convergence-soft#sum`
 index `k` vanishes for `k + 2 ≤ j` and stabilizes for `j + 3 ≤ k`. Five consecutive
 cutoffs then dominate every cutoff. A first-moment bound on the time-uniform
 negative Hölder norm with a summable rate gives an almost surely summable
-dominating series. The cutoff sums converge in `C⁰_t 𝒞^{-κ}_x` by ordinary
-negative Hölder completeness. The per-band moment bound remains a hypothesis
-of this conditional helper.
+dominating series. The cutoff sums converge uniformly in time in the ordinary
+negative Hölder norm by completeness. Separately, convergence on the
+countable torus modes identifies the limit with a given tested distribution.
 -/
 
 public section
@@ -294,6 +296,48 @@ theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le_geometric
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun j => mul_nonneg hM (pow_nonneg hr0 j))
     ((summable_geometric_of_lt_one hr0 hr).mul_left M)]
   exact ENNReal.ofReal_ne_top
+
+/-- At a fixed time in the uniform convergence interval, convergence on the
+countable torus modes identifies the negative Hölder limit with the tested
+distribution. Little Hölder regularity then passes from the approximants. -/
+theorem mem_negHolderSpace_of_uniformLimit_of_trig_tests
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2)
+    {I : Set ℝ} {F : ℕ → ℝ → TestDual E} {u : ℝ → TestDual E} {t : ℝ} (ht : t ∈ I)
+    (hF : ∀ n, F n t ∈ negHolderSpace (-κ)) (hu : IsDistribution (u t))
+    (hUniform : TendstoNegHolderUniformlyOn (-κ) I F u atTop)
+    {ψ : TestDual E} (hψ : IsDistribution ψ)
+    (hCos : ∀ k, Tendsto (fun n => F n t (trigCos k)) atTop (𝓝 (ψ (trigCos k))))
+    (hSin : ∀ k, Tendsto (fun n => F n t (trigSin k)) atTop (𝓝 (ψ (trigSin k)))) :
+    u t = ψ ∧ ψ ∈ negHolderSpace (-κ) := by
+  let d (n : ℕ) := negHolderNorm (-κ) (F n t - u t)
+  have hPoint : Tendsto d atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hUniform
+      (fun _ => zero_le) fun n => negHolderNorm_le_supNegHolderOn (F n - u) ht
+  have hFinite : ∀ᶠ n in atTop, d n ≠ ⊤ :=
+    ((ENNReal.tendsto_nhds_zero.mp hPoint) 1 one_pos).mono fun n hn =>
+      ne_top_of_le_ne_top ENNReal.one_ne_top hn
+  have hReal : Tendsto (fun n => (d n).toReal) atTop (𝓝 0) := by
+    simpa only [Function.comp_def, ENNReal.toReal_zero] using
+      (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp hPoint
+  have hApply (φ : testFunctions) : Tendsto (fun n => F n t φ) atTop (𝓝 (u t φ)) := by
+    apply tendsto_iff_norm_sub_tendsto_zero.mpr
+    have hUpper := (hReal.const_mul negNormOrderConst).mul_const (cNorm 6 φ)
+    rw [mul_zero, zero_mul] at hUpper
+    refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ hUpper
+    filter_upwards [hFinite] with n hn
+    simpa only [d, LinearMap.sub_apply] using
+      norm_apply_le_negHolderNorm_mul_cNorm hκ hκ₂ hn φ
+  have hEq : u t = ψ := by
+    apply sub_eq_zero.mp
+    apply (hu.sub hψ).eq_zero_of_forall_trig_apply_zero
+    · intro k
+      exact sub_eq_zero.mpr (tendsto_nhds_unique (hApply (trigCos k)) (hCos k))
+    · intro k
+      exact sub_eq_zero.mpr (tendsto_nhds_unique (hApply (trigSin k)) (hSin k))
+  refine ⟨hEq, ?_⟩
+  rw [← hEq]
+  exact mem_negHolderSpace_of_tendsto_negHolderNorm (neg_lt_zero.mpr hκ) hF hu hPoint
 
 end YangMillsGlobal
 
