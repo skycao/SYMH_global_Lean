@@ -3,6 +3,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
+public import YangMillsGlobal.Frozen.Local.SpaceTimeDerivativeWord
+public import YangMillsGlobal.Frozen.CurvNorm.CurvNorm
+public import YangMillsGlobal.Frozen.CurvNorm.GronwallFactor
+public import YangMillsGlobal.Frozen.Setting.Curvature
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -424,5 +428,201 @@ theorem hasDerivAt_isCovHeatKernel_adjoint_source
       (hTest R hR)
   have hy := congrFun ((hcSelf.ae_eq_iff_eq (volume : Measure Torus2) continuous_zero).mp hae) y
   exact (hVder y).congr_deriv (eq_neg_of_add_eq_zero_left (inner_self_eq_zero.mp hy))
+
+section MixedKernelRows
+
+variable {n : ℕ} {𝔤 V E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- TeX L1453–1465. Write kernel arguments in source-first order. -/
+abbrev OperatorKernel (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :=
+  ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E
+
+/-- TeX L4724–4729. Terminal coefficients act by composition on the left. -/
+noncomputable abbrev kernelTerminalAction (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) :
+    𝔤 →ₗ[ℝ] (E →L[ℝ] E) →ₗ[ℝ] (E →L[ℝ] E) :=
+  ((ContinuousLinearMap.coeLM ℝ).comp
+    (ContinuousLinearMap.compL ℝ E E E).toLinearMap).comp
+    ((LinearMap.toContinuousLinearMap).toLinearMap.comp act)
+
+/-- TeX L4714–4729. Use the negative of the printed dagger on each source letter. -/
+noncomputable abbrev kernelSourceAction (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) :
+    𝔤 →ₗ[ℝ] (E →L[ℝ] E) →ₗ[ℝ] (E →L[ℝ] E) :=
+  ((ContinuousLinearMap.coeLM ℝ).comp
+    (ContinuousLinearMap.compL ℝ E E E).flip.toLinearMap).comp
+    ((LinearMap.toContinuousLinearMap).toLinearMap.comp (act.comp (-LinearMap.id)))
+
+/-- TeX L4750–4751 and L4871–4879. Take the lift on the positive-gap domain. -/
+abbrev IsPositiveGapSmooth (K : OperatorKernel E) (T : ℝ) :=
+  ContDiffOn ℝ (⊤ : ℕ∞)
+    (fun p : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>
+      K p.1 (torusProj p.2.1) p.2.2.1 (torusProj p.2.2.2))
+    {p | 0 < p.1 ∧ p.1 < p.2.2.1 ∧ p.2.2.1 ≤ T}
+
+/-- TeX L8434–8456. Apply the source word after the terminal word. -/
+noncomputable abbrev mixedKernelRow (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (K : OperatorKernel E) (T : ℝ)
+    (w : List (Option (Fin 2))) (v : List (Fin 2)) (d : ℕ)
+    (s : ℝ) (y : Torus2) (t : ℝ) (x : Torus2) :=
+  spaceTimeDerivativeWord (kernelSourceAction act) B T
+    (fun a b => spaceTimeDerivativeWord (kernelTerminalAction act) B T (K a b) w t x)
+    (List.replicate d none ++ v.map some) s y
+
+/-- TeX L4736–4741 and L4906–4928. State a one-sided Gaussian with the interval Gronwall. -/
+noncomputable abbrev mixedLagGaussianBound (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (T C₀ C c s t : ℝ) (k m : ℕ) (y x : Torus2) :=
+  ENNReal.ofReal C * gronwallFactor C₀ (fun r => curvature S (B r)) s t *
+    (1 + curvNorm S B (fun r => curvature S (B r)) 0 T (max k m)) ^ (k + m) *
+    ENNReal.ofReal ((min s (t - s)) ^ (-(m : ℝ) / 2) *
+      (t - s) ^ (-((k : ℝ) + 2) / 2) * Real.exp (-(c * dist x y ^ 2 / (t - s))))
+
+private theorem adjointRow_smoothLetter (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {A : Torus2 → OneFormVal 𝔤} {M : Torus2 → E →L[ℝ] E}
+    (hA : ContDiff ℝ (⊤ : ℕ∞) (A ∘ torusProj))
+    (hM : ContDiff ℝ (⊤ : ℕ∞) (M ∘ torusProj)) (j : Fin 2) :
+    ContDiff ℝ (⊤ : ℕ∞) (covD (kernelSourceAction act) A j M ∘ torusProj) := by
+  let direction : Fin 2 → ℝ := Pi.single j 1
+  let L := ContinuousLinearMap.apply ℝ (E →L[ℝ] E) direction
+  have hPartial : ContDiff ℝ (⊤ : ℕ∞) (torusPartial j M ∘ torusProj) := by
+    have hEq : torusPartial j M ∘ torusProj = L ∘ fderiv ℝ (M ∘ torusProj) :=
+      funext fun z => torusPartial_torusProj (hM.differentiable (by simp) z) j
+    rw [hEq]
+    exact L.contDiff.comp (hM.fderiv_right (m := (⊤ : ℕ∞)) (by simp))
+  let C : 𝔤 →L[ℝ] E →L[ℝ] E :=
+    ((LinearMap.toContinuousLinearMap).toLinearMap.comp (act.comp (-LinearMap.id)))
+      |>.toContinuousLinearMap
+  have hAj := (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).contDiff.comp hA
+  have hCoeff := ((ContinuousLinearMap.compL ℝ E E E).flip.contDiff.comp
+    (C.contDiff.comp hAj)).clm_apply hM
+  exact hPartial.add hCoeff
+
+omit [FiniteDimensional ℝ 𝔤] in
+private theorem adjointRow_letter (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (A : Torus2 → OneFormVal 𝔤) {M : Torus2 → E →L[ℝ] E}
+    (hM : ContDiff ℝ 1 (M ∘ torusProj)) (j : Fin 2) (y : Torus2) (u : E) :
+    (covD (kernelSourceAction act) A j M y).adjoint u =
+      covD act A j (fun z => (M z).adjoint u) y := by
+  let Ad : (E →L[ℝ] E) →L[ℝ] E →L[ℝ] E :=
+    (ContinuousLinearMap.adjoint (𝕜 := ℝ)).toLinearIsometry.toContinuousLinearMap
+  let L := (ContinuousLinearMap.apply ℝ E u).comp Ad
+  have hPartial : torusPartial j (fun z => (M z).adjoint u) y =
+      (torusPartial j M y).adjoint u := by
+    obtain ⟨ξ, rfl⟩ := torusProj_surjective y
+    have hd := hM.differentiable (by simp) ξ
+    have h := L.hasFDerivAt.comp ξ hd.hasFDerivAt
+    change HasFDerivAt ((fun z => (M z).adjoint u) ∘ torusProj) _ ξ at h
+    rw [torusPartial_torusProj h.differentiableAt, torusPartial_torusProj hd, h.fderiv]
+    rfl
+  let C : E →L[ℝ] E := (act (A y j)).toContinuousLinearMap
+  have hC : C.adjoint = -C := by
+    ext q
+    apply ext_inner_right ℝ
+    intro p
+    rw [ContinuousLinearMap.adjoint_inner_left, neg_apply, inner_neg_left]
+    change inner ℝ q (act (A y j) p) = -inner ℝ (act (A y j) q) p
+    rw [hskew, neg_neg]
+  have hAction : kernelSourceAction act (A y j) (M y) = (M y).comp (-C) := by
+    change (M y).comp ((act (-(A y j))).toContinuousLinearMap) = _
+    simp only [map_neg, C]
+  rw [covD, covD, hAction, map_add, ContinuousLinearMap.adjoint_comp, map_neg, hC,
+    neg_neg, add_apply, ContinuousLinearMap.comp_apply, hPartial]
+  rfl
+
+/-- TeX L4714–4719 and L4773–4788. Use skewness and commute the continuous adjoint through each
+spatial derivative before taking the operator norm. -/
+theorem adjoint_mixedKernelRow_sourceWord (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {K : OperatorKernel E} {B : ℝ → Torus2 → OneFormVal 𝔤} {T s t : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Ioc 0 T ×ˢ univ))
+    (hK : IsPositiveGapSmooth K T) (hs : 0 < s) (hst : s < t) (ht : t ≤ T)
+    (v : List (Fin 2)) (y x : Torus2) (u : E) :
+    (mixedKernelRow act B K T [] v 0 s y t x).adjoint u =
+      covariantDerivativeWord act (B s) (fun z => (K s z t x).adjoint u) v y := by
+  have hBs : ContDiff ℝ (⊤ : ℕ∞) (B s ∘ torusProj) :=
+    contDiff_torusLift_slice hB ⟨hs, hst.le.trans ht⟩
+  have hKs : ContDiff ℝ (⊤ : ℕ∞) ((fun z => K s z t x) ∘ torusProj) := by
+    obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+    let lift (z : Fin 2 → ℝ) : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) := (s, z, t, ξ)
+    have hlift : ContDiff ℝ (⊤ : ℕ∞) lift :=
+      contDiff_const.prodMk (contDiff_id.prodMk contDiff_const)
+    have hSlice := ContDiffOn.comp_contDiff hK hlift (fun _ => ⟨hs, hst, ht⟩)
+    exact hSlice
+  let row (w : List (Fin 2)) :=
+    spaceTimeDerivativeWord (kernelSourceAction act) B T (fun a b => K a b t x)
+      (w.map some) s
+  have row_cons (j : Fin 2) (w : List (Fin 2)) :
+      row (j :: w) = covD (kernelSourceAction act) (B s) j (row w) := rfl
+  change (row v y).adjoint u = _
+  suffices h :
+      (fun z => (row v z).adjoint u) =
+      covariantDerivativeWord act (B s) (fun z => (K s z t x).adjoint u) v from congrFun h y
+  have smooth (w : List (Fin 2)) :
+      ContDiff ℝ (⊤ : ℕ∞) (row w ∘ torusProj) := by
+    induction w with
+    | nil => exact hKs
+    | cons j w ih =>
+      rw [row_cons]
+      exact adjointRow_smoothLetter act hBs ih j
+  induction v with
+  | nil => rfl
+  | cons j w ih =>
+    funext z
+    rw [row_cons, covariantDerivativeWord]
+    rw [adjointRow_letter act hskew (B s) ((smooth w).of_le (by simp)) j z u, ih]
+
+/-- Internal (L4714–4719, L4773–4788): on a closed slab where the connection and the kernel
+column are smooth, every source-word row is smooth, and its adjoint applied to a vector is the
+covariant derivative word of the adjoint column. -/
+theorem adjoint_sourceWordRow_eq_covariantDerivativeWord (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {a b T : ℝ} (hab : a < b) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {k : ℝ → Torus2 → E →L[ℝ] E}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ))
+    (hk : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => k p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ)) (w : E) (v : List (Fin 2)) :
+    let R := spaceTimeDerivativeWord (kernelSourceAction act) B T k (v.map some)
+    ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => R p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ) ∧ ∀ q ∈ Icc a b, ∀ z,
+        (R q z).adjoint w =
+          covariantDerivativeWord act (B q) (fun y => (k q y).adjoint w) v z := by
+  let P := (ContinuousLinearMap.apply ℝ E w).comp
+    (ContinuousLinearMap.adjoint.toLinearIsometry.toContinuousLinearMap)
+  have hP (X : 𝔤) (M : E →L[ℝ] E) : P (kernelSourceAction act X M) = act X (P M) := by
+    apply ext_inner_left ℝ
+    intro z
+    change inner ℝ z ((M.comp (LinearMap.toContinuousLinearMap (act (-X)))).adjoint w) = _
+    rw [ContinuousLinearMap.adjoint_inner_right]
+    change inner ℝ (M (act (-X) z)) w = inner ℝ z (act X (M.adjoint w))
+    rw [← ContinuousLinearMap.adjoint_inner_right, map_neg, LinearMap.neg_apply, inner_neg_left,
+      hskew, neg_neg]
+  induction v with
+  | nil => exact ⟨hk, fun _ _ _ => rfl⟩
+  | cons i v ih =>
+    let R := spaceTimeDerivativeWord (kernelSourceAction act) B T k (v.map some)
+    have hBi := (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i).contDiff.comp_contDiffOn hB
+    let act' := (kernelSourceAction act).toContinuousBilinearMap
+    have hprod := (act'.contDiff.comp_contDiffOn hBi).clm_apply ih.1
+    refine ⟨(contDiffOn_torusPartial_lift (f := R) hab (m := (⊤ : ℕ∞))
+      (by simpa using ih.1) i).add hprod, fun q hq z => ?_⟩
+    let D := R q
+    have hd := (contDiff_torusLift_slice (f := R) ih.1 hq).differentiable (by simp)
+    obtain ⟨ξ, rfl⟩ := torusProj_surjective z
+    have h := P.hasFDerivAt.comp ξ (hd ξ).hasFDerivAt
+    change HasFDerivAt ((fun z => P (D z)) ∘ torusProj) _ ξ at h
+    have hi : (fun z => P (D z)) =
+        covariantDerivativeWord act (B q) (fun y => (k q y).adjoint w) v := funext (ih.2 q hq)
+    change P (covD (kernelSourceAction act) (B q) i D (torusProj ξ)) =
+      covD act (B q) i _ (torusProj ξ)
+    rw [← hi]
+    simp only [covD, map_add, hP]
+    rw [torusPartial_torusProj (hd ξ), torusPartial_torusProj h.differentiableAt, h.fderiv]
+    rfl
+
+end MixedKernelRows
 
 end YangMillsGlobal.Proofs

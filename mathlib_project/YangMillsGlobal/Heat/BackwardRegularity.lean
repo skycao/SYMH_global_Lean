@@ -1,10 +1,13 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import YangMillsGlobal.Heat.BackwardKernelEquation
 public import YangMillsGlobal.Heat.CovariantRegularity
 
+import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -13,11 +16,12 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.Order.ProjIcc
-import YangMillsGlobal.Heat.BackwardKernelEquation
 import YangMillsGlobal.Heat.CovariantGradientLocalization
+import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Heat.TransportParametrix
 import YangMillsGlobal.Prelim.CovariantCommutators
 import YangMillsGlobal.Prelim.GeometricIdentities
 import YangMillsGlobal.YMFlow.Curvature2d
@@ -1131,6 +1135,363 @@ theorem integral_inner_isCovHeatKernel_covD_eq_neg_source
       filter_upwards [] with y
       rw [ContinuousLinearMap.adjoint_inner_left]
     _ = _ := by rw [h, neg_neg]
+
+section ScalarBackwardWords
+
+variable {n : ℕ} {𝔤 V E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+private abbrev backwardWord_Term := ℝ × List (Fin 2) × List (Fin 2)
+
+private def backwardWord_split (i : Fin 2) (p : backwardWord_Term) :
+    List backwardWord_Term :=
+  [(p.1, i :: p.2.1, p.2.2), (p.1, p.2.1, i :: p.2.2)]
+
+/-- The two new terms at each letter are the curvature and divergence contractions. -/
+private def backwardWord_terms : List (Fin 2) → List backwardWord_Term
+  | [] => []
+  | i :: w =>
+    let j : Fin 2 := if i = 0 then 1 else 0
+    let c : ℝ := if i = 0 then -2 else 2
+    (c, [], j :: w) :: (c, [j], w) :: (backwardWord_terms w).flatMap (backwardWord_split i)
+
+private theorem backwardWord_term_properties {w : List (Fin 2)} {p : backwardWord_Term}
+    (hp : p ∈ backwardWord_terms w) :
+    ‖p.1‖ = 2 ∧ p.2.1.length + p.2.2.length = w.length := by
+  induction w generalizing p with
+  | nil => simp [backwardWord_terms] at hp
+  | cons i w ih =>
+    simp only [backwardWord_terms, List.mem_cons, List.mem_flatMap] at hp
+    rcases hp with rfl | rfl | ⟨q, hq, hp⟩
+    · split <;> simp
+    · split <;> simp [Nat.add_comm]
+    · obtain ⟨hn, hl⟩ := ih hq
+      simp only [backwardWord_split, List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl <;> exact ⟨hn, by simp only [List.length_cons]; omega⟩
+
+private theorem backwardWord_count (w : List (Fin 2)) :
+    (backwardWord_terms w).length ≤ 4 ^ w.length := by
+  have h (i : Fin 2) (L : List backwardWord_Term) :
+      (L.flatMap (backwardWord_split i)).length = 2 * L.length := by
+    simp [List.length_flatMap, backwardWord_split, List.map_const', Nat.mul_comm]
+  induction w with
+  | nil => decide
+  | cons i w ih =>
+    simp only [backwardWord_terms, List.length_cons, h, pow_succ]
+    have : 1 ≤ (4 : ℕ) ^ w.length := Nat.one_le_pow _ _ (by decide)
+    omega
+
+private theorem backwardWord_contDiffOn_word (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {a b : ℝ}
+    (hab : a < b) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ))
+    {u : ℝ → Torus2 → E}
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => u p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ)) (w : List (Fin 2)) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) =>
+      covariantDerivativeWord act (B p.1) (u p.1) w (torusProj p.2)) (Icc a b ×ˢ univ) := by
+  induction w with
+  | nil => exact hu
+  | cons j w ih =>
+    exact contDiffOn_covD_torusLift act hab (m := (⊤ : ℕ∞))
+      (u := fun r => covariantDerivativeWord act (B r) (u r) w) hB (by simpa using ih) j
+
+private theorem backwardWord_mem_words {w : List (Fin 2)} {k : ℕ} :
+    w ∈ covariantDerivativeWords k ↔ w.length = k := by
+  induction k generalizing w with
+  | zero => cases w <;> simp [covariantDerivativeWords]
+  | succ k ih =>
+    cases w with
+    | nil => simp [covariantDerivativeWords, List.mem_flatMap]
+    | cons i w => fin_cases i <;> simp [covariantDerivativeWords, List.mem_flatMap, ih]
+
+private theorem backwardWord_slice (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {A : Torus2 → OneFormVal 𝔤} {u : Torus2 → E}
+    (hA : ContDiff ℝ (⊤ : ℕ∞) (A ∘ torusProj))
+    (hu : ContDiff ℝ (⊤ : ℕ∞) (u ∘ torusProj)) (w : List (Fin 2)) :
+    ContDiff ℝ (⊤ : ℕ∞) (covariantDerivativeWord act A u w ∘ torusProj) := by
+  induction w with
+  | nil => exact hu
+  | cons i w ih => exact contDiff_covD_comp_torusProj act hA ih i
+
+private noncomputable def backwardWord_eval (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (A : Torus2 → OneFormVal 𝔤) (u : Torus2 → E)
+    (p : backwardWord_Term) (y : Torus2) : E :=
+  p.1 • act (covariantDerivativeWord S.bracket A (fun z => curvature S A z 0 1) p.2.1 y)
+    (covariantDerivativeWord act A u p.2.2 y)
+
+private theorem backwardWord_sum_rule (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    {A : Torus2 → OneFormVal 𝔤} {u : Torus2 → E}
+    (hA : ContDiff ℝ (⊤ : ℕ∞) (A ∘ torusProj))
+    (hF : ContDiff ℝ (⊤ : ℕ∞) ((fun z => curvature S A z 0 1) ∘ torusProj))
+    (hu : ContDiff ℝ (⊤ : ℕ∞) (u ∘ torusProj)) (L : List backwardWord_Term) :
+    let f := backwardWord_eval S act A u
+    let G (y : Torus2) := (L.map (fun p => f p y)).sum
+    ContDiff ℝ (⊤ : ℕ∞) (G ∘ torusProj) ∧ ∀ i y,
+      covD act A i G y = ((L.flatMap (backwardWord_split i)).map (fun p => f p y)).sum := by
+  let f := backwardWord_eval S act A u
+  change _ ∧ ∀ i y, covD act A i (fun z => (L.map (fun p => f p z)).sum) y = _
+  induction L with
+  | nil => exact ⟨contDiff_const, fun _ _ => by simp [covD, torusPartial]⟩
+  | cons p L ih =>
+    let F := covariantDerivativeWord S.bracket A (fun z => curvature S A z 0 1) p.2.1
+    let W := covariantDerivativeWord act A u p.2.2
+    have hF' := backwardWord_slice S.bracket hA hF p.2.1
+    have hW := backwardWord_slice act hA hu p.2.2
+    have hP : ContDiff ℝ (⊤ : ℕ∞) ((fun z => act (F z) (W z)) ∘ torusProj) :=
+      (act.toContinuousBilinearMap.contDiff.comp hF').clm_apply hW
+    have hp : ContDiff ℝ (⊤ : ℕ∞) (f p ∘ torusProj) := hP.const_smul p.1
+    refine ⟨hp.add ih.1, fun i y => ?_⟩
+    simp only [List.map_cons, List.sum_cons, List.flatMap_cons, List.map_append, List.sum_append]
+    rw [covD_add_of_differentiable act A (hp.differentiable (by simp))
+      (ih.1.differentiable (by simp)), ih.2]
+    congr 1
+    change covD act A i (fun z => p.1 • act (F z) (W z)) y = _
+    rw [covD_smul_of_contDiff act A (f := fun _ => p.1) contDiff_const (hP.of_le (by simp)),
+      covD_act_apply S act hLie A (hF'.differentiable (by simp)) (hW.differentiable (by simp))]
+    simp [torusPartial, smul_add, backwardWord_split, backwardWord_eval,
+      covariantDerivativeWord, F, W, add_comm]
+
+private theorem backwardWord_exact (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    {a r T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (ha : 0 < a) (har : a < r) (hrT : r ≤ T) (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {u : ℝ → Torus2 → E}
+    (hu : IsClassicalSolOn (fun s f y => -covLap act (B s) f y) (Icc a r) u)
+    {s : ℝ} (hs : s ∈ Ioo a r) (w : List (Fin 2)) (y : Torus2) :
+    let U (q : ℝ) := covariantDerivativeWord act (B q) (u q)
+    HasDerivAt (fun q => U q w y) (-covLap act (B s) (U s w) y +
+      ((backwardWord_terms w).map (fun p => backwardWord_eval S act (B s) (u s) p y)).sum)
+      s := by
+  let U (q : ℝ) := covariantDerivativeWord act (B q) (u q)
+  let ev := backwardWord_eval S act (B s) (u s)
+  let G (w : List (Fin 2)) (z : Torus2) := ((backwardWord_terms w).map (fun p => ev p z)).sum
+  change HasDerivAt (fun q => U q w y) (-covLap act (B s) (U s w) y + G w y) s
+  have hs' : s ∈ interior (Icc a r) := by rwa [interior_Icc]
+  have hsB : s ∈ interior (Ioc (0 : ℝ) T) := by
+    rw [interior_Ioc]
+    exact ⟨ha.trans hs.1, hs.2.trans_le hrT⟩
+  have hBs := hB.1.mono (prod_mono_left (show Icc a r ⊆ Ioc 0 T from
+    fun _ h => ⟨ha.trans_le h.1, h.2.trans hrT⟩))
+  have hsI := Ioo_subset_Icc_self hs
+  have hA := contDiff_torusLift_slice hBs hsI
+  have hF := contDiff_torusLift_slice (f := fun q z => curvature S (B q) z 0 1)
+    (contDiffOn_curvature_torusLift S har (m := (⊤ : ℕ∞)) (by simpa using hBs) 0 1) hsI
+  have hAs (j : Fin 2) : ContDiff ℝ 2 ((fun z => B s z j) ∘ torusProj) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).contDiff.comp (hA.of_le (by simp))
+  revert y
+  induction w with
+  | nil => intro y; simpa [U, G, backwardWord_terms, covariantDerivativeWord] using hu.2 s hs' y
+  | cons i w ih =>
+    intro y
+    have hW := backwardWord_contDiffOn_word act har hBs hu.1 w
+    have hWs := contDiff_torusLift_slice (f := fun q => U q w) hW hsI
+    have hL := contDiff_covLap_comp_torusProj act (m := 1)
+      (hA.of_le (by simp)) (hWs.of_le (by simp))
+    have hG := backwardWord_sum_rule S act hLie hA hF
+      (contDiff_torusLift_slice hu.1 hsI) (backwardWord_terms w)
+    have h := hasDerivAt_covD_time act hs' (hW.of_le (by simp)) ih i y (hB.2 s hsB y)
+    have hcomm := covLap_covD_sub_covD_covLap S act hLie (B s) hAs (U s w)
+      (hWs.of_le (by simp)) i y
+    apply h.congr_deriv
+    have hLn : Differentiable ℝ ((fun z => -covLap act (B s) (U s w) z) ∘ torusProj) :=
+      (hL.differentiable (by simp)).neg
+    rw [covD_add_of_differentiable act _ hLn (hG.1.differentiable (by simp))]
+    have hneg : covD act (B s) i (fun z => -covLap act (B s) (U s w) z) y =
+        -covD act (B s) i (covLap act (B s) (U s w)) y := by
+      simp [covD, torusPartial, deriv.fun_neg, neg_add_rev, add_comm]
+    rw [hneg, hG.2 i y]
+    change _ = -covLap act (B s) (covD act (B s) i (U s w)) y + G (i :: w) y
+    rw [sub_eq_iff_eq_add] at hcomm
+    rw [hcomm]
+    have hi : ∀ j : Fin 2, j = 0 ∨ j = 1 := Fin.forall_fin_two.2 ⟨Or.inl rfl, Or.inr rfl⟩
+    rcases hi i with rfl | rfl <;>
+      simp [G, backwardWord_terms, ev, backwardWord_eval, U, covariantDerivativeWord,
+        PiLp.neg_apply, covDivCurvature_apply_zero, covDivCurvature_apply_one, Fin.sum_univ_two,
+        curvature_self, curvature_swap S (B s) y 0 1, two_smul] <;> abel
+
+private theorem backwardWord_le_sum (f : List (Fin 2) → ℝ) (hf : ∀ w, 0 ≤ f w)
+    (w : List (Fin 2)) :
+    f w ≤ ((covariantDerivativeWords w.length).map f).sum :=
+  List.single_le_sum (fun z hz => by obtain ⟨v, _, rfl⟩ := List.mem_map.mp hz; exact hf v)
+    _ (List.mem_map_of_mem (backwardWord_mem_words.mpr rfl))
+
+/-- TeX L3027–3034 and L8500–8512. The scalar backward word retains the divergence
+contraction, with no zero-order kernel potential. -/
+theorem hasDerivAt_covariantDerivativeWord_backward (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u)) (m : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {a r T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      0 < a → a < r → r ≤ T → IsYMFlowOn S (Ioc 0 T) B →
+      ∀ {u : ℝ → Torus2 → E},
+        IsClassicalSolOn (fun s f y => -covLap act (B s) f y) (Icc a r) u →
+        ∀ {s : ℝ}, s ∈ Ioo a r → ∀ (v : List (Fin 2)), v.length = m → ∀ y : Torus2,
+          let U := fun (s : ℝ) (v : List (Fin 2)) =>
+            covariantDerivativeWord act (B s) (u s) v
+          let F := fun j => ((covariantDerivativeWords j).map fun w =>
+            ‖covariantDerivativeWord S.bracket (B s)
+              (fun y => curvature S (B s) y 0 1) w y‖).sum
+          let W := fun j => ((covariantDerivativeWords j).map fun w => ‖U s w y‖).sum
+          ∃ A : E,
+            HasDerivAt (fun s => U s v y) (-covLap act (B s) (U s v) y + A) s ∧
+            ‖A‖ ≤ C * ∑ j ∈ Finset.range (m + 1), F j * W (m - j) := by
+  let K := 2 * ‖act.toContinuousBilinearMap‖
+  refine ⟨1 + 4 ^ m * K, by positivity, ?_⟩
+  intro a r T B ha har hrT hB u hu s hs v hv y U F W
+  let L := backwardWord_terms v
+  let f (p : backwardWord_Term) := backwardWord_eval S act (B s) (u s) p y
+  let M := ∑ j ∈ Finset.range (m + 1), F j * W (m - j)
+  have hnon (j : ℕ) : 0 ≤ F j * W (m - j) :=
+    mul_nonneg (List.sum_nonneg (by simp)) (List.sum_nonneg (by simp))
+  have hM : 0 ≤ M := Finset.sum_nonneg fun j _ => hnon j
+  refine ⟨(L.map f).sum, backwardWord_exact S act hLie ha har hrT hB hu hs v y, ?_⟩
+  have hterm (p : backwardWord_Term) (hp : p ∈ L) : ‖f p‖ ≤ K * M := by
+    obtain ⟨hc, hl⟩ := backwardWord_term_properties hp
+    let j := p.2.1.length
+    have hj : j + p.2.2.length = m := hl.trans hv
+    have hf := backwardWord_le_sum
+      (fun q => ‖covariantDerivativeWord S.bracket (B s)
+        (fun z => curvature S (B s) z 0 1) q y‖) (fun _ => norm_nonneg _) p.2.1
+    have hw := backwardWord_le_sum (fun q => ‖U s q y‖) (fun _ => norm_nonneg _) p.2.2
+    have hsingle : F j * W p.2.2.length ≤ M := by
+      rw [show p.2.2.length = m - j by omega]
+      exact Finset.single_le_sum (fun i _ => hnon i) (Finset.mem_range.mpr (by omega))
+    simp only [f, backwardWord_eval, norm_smul, hc]
+    refine (mul_le_mul_of_nonneg_left (act.toContinuousBilinearMap.le_opNorm₂ _ _) (by norm_num))
+      |>.trans ?_
+    have he := mul_le_mul_of_nonneg_left
+      ((mul_le_mul hf hw (norm_nonneg _) (List.sum_nonneg (by simp))).trans hsingle)
+      (show 0 ≤ K by positivity)
+    simpa only [K, mul_assoc, LinearMap.toContinuousBilinearMap_apply] using he
+  have hcount : (L.length : ℝ) ≤ 4 ^ m := by exact_mod_cast hv ▸ backwardWord_count v
+  calc
+    _ ≤ (L.map fun p => ‖f p‖).sum := by
+      simpa [Function.comp_def] using norm_multiset_sum_le (↑(L.map f) : Multiset E)
+    _ ≤ (L.map fun _ => K * M).sum := List.sum_le_sum hterm
+    _ = (L.length : ℝ) * (K * M) := by simp [List.map_const', nsmul_eq_mul]
+    _ ≤ 4 ^ m * (K * M) := mul_le_mul_of_nonneg_right hcount (by positivity)
+    _ ≤ (1 + 4 ^ m * K) * M := by
+      simpa only [add_mul, one_mul, mul_assoc] using
+        (le_add_of_nonneg_left hM : 4 ^ m * K * M ≤ M + 4 ^ m * K * M)
+
+/-- TeX L8402–8404 and L8498–8513. Apply the scalar adjoint equation to one outer source time
+letter and bound the Laplacian by spatial words of order two higher. -/
+theorem norm_mixedKernelRow_sourceTime_le (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) (m : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {T s t : ℝ}
+      {K : OperatorKernel E},
+      IsYMFlowOn S (Ioc 0 T) B → IsCovHeatKernel act T B K →
+      0 < s → s < t → t ≤ T → ∀ (v : List (Fin 2)), v.length = m → ∀ y x : Torus2,
+        let F := fun j => ((covariantDerivativeWords j).map fun w =>
+          ‖covariantDerivativeWord S.bracket (B s) (fun y => curvature S (B s) y 0 1) w y‖).sum
+        let W := fun j => ((covariantDerivativeWords j).map fun w =>
+          ‖mixedKernelRow act B K T [] w 0 s y t x‖).sum
+        ‖mixedKernelRow act B K T [] v 1 s y t x‖ ≤ C *
+          (W (m + 2) + ∑ j ∈ Finset.range (m + 1), F j * W (m - j)) := by
+  obtain ⟨C, hC, hword⟩ := hasDerivAt_covariantDerivativeWord_backward S act hLie m
+  refine ⟨2 + C, by positivity, ?_⟩
+  intro B T s t K hB hK hs hst ht v hv y x F W
+  let a := s / 2
+  let b := (s + t) / 2
+  have ha : 0 < a := half_pos hs
+  have has : a < s := half_lt_self hs
+  have hsb : s < b := by dsimp [b]; linarith
+  have hbt : b < t := by dsimp [b]; linarith
+  have hbT := hbt.le.trans ht
+  have hBs := hB.1.mono (prod_mono_left (show Icc a T ⊆ Ioc 0 T from
+    fun _ h => ⟨ha.trans_le h.1, h.2⟩))
+  obtain ⟨ξ, hξ⟩ := torusProj_surjective x
+  let k (q : ℝ) (z : Torus2) := K q z t x
+  let Q (p : ℝ × (Fin 2 → ℝ)) := (p.1, p.2, t, ξ)
+  have hQ : ContDiff ℝ (⊤ : ℕ∞) Q :=
+    contDiff_fst.prodMk (contDiff_snd.prodMk (contDiff_const.prodMk contDiff_const))
+  have hk : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => k p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ) := by
+    simpa only [Function.comp_def, Q, k, hξ] using
+      hK.1.comp hQ.contDiffOn
+        (fun p (hp : p ∈ Icc a b ×ˢ (univ : Set (Fin 2 → ℝ))) =>
+          ⟨ha.trans_le hp.1.1, hp.1.2.trans_lt hbt, ht⟩)
+  let R (v : List (Fin 2)) := spaceTimeDerivativeWord (kernelSourceAction act) B T k (v.map some)
+  let D := mixedKernelRow act B K T [] v 1 s y t x
+  have hD : D = derivWithin (fun q => R v q y) (Ioc 0 T) s := rfl
+  let M := ∑ j ∈ Finset.range (m + 1), F j * W (m - j)
+  have hF (j : ℕ) : 0 ≤ F j := List.sum_nonneg (by simp)
+  have hW (j : ℕ) : 0 ≤ W j := List.sum_nonneg (by simp)
+  have hM : 0 ≤ M := Finset.sum_nonneg fun j _ => mul_nonneg (hF _) (hW _)
+  change ‖D‖ ≤ (2 + C) * (W (m + 2) + M)
+  rw [← ContinuousLinearMap.adjoint.toLinearIsometry.norm_map D]
+  refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (by positivity)
+    (add_nonneg (hW _) hM)) fun w => ?_
+  let P := (ContinuousLinearMap.apply ℝ E w).comp
+    (ContinuousLinearMap.adjoint.toLinearIsometry.toContinuousLinearMap)
+  let u (q : ℝ) (z : Torus2) := P (k q z)
+  let U (q : ℝ) := covariantDerivativeWord act (B q) (u q)
+  have hsub : Icc a b ⊆ Icc a T := Icc_subset_Icc_right hbT
+  have hRow := adjoint_sourceWordRow_eq_covariantDerivativeWord (T := T) act hskew
+    (has.trans hsb) (hBs.mono (prod_mono_left hsub)) hk w
+  have hu : IsClassicalSolOn (fun q f z => -covLap act (B q) f z) (Icc a b) u := by
+    refine ⟨P.contDiff.comp_contDiffOn hk, fun q hq z => ?_⟩
+    have hq' := interior_subset hq
+    exact hasDerivAt_isCovHeatKernel_adjoint_source act hskew
+      (hBs.mono (prod_mono_left (Icc_subset_Icc_left hq'.1))) hK
+      (ha.trans_le hq'.1) (hq'.2.trans_lt hbt) ht z x w
+  obtain ⟨A, hd, hA⟩ := hword ha (has.trans hsb) hbT hB hu ⟨has, hsb⟩ v hv y
+  have hnear : Icc a b ∈ 𝓝 s :=
+    mem_of_superset (Ioo_mem_nhds has hsb) Ioo_subset_Icc_self
+  have hRs := (hRow v).1
+  obtain ⟨η, rfl⟩ := torusProj_surjective y
+  have hSlice : DifferentiableAt ℝ (fun q => R v q (torusProj η)) s :=
+    (hRs.comp (contDiff_id.prodMk contDiff_const).contDiffOn
+      (fun q hq => ⟨hq, mem_univ η⟩)).differentiableOn (by simp) s ⟨has.le, hsb.le⟩
+      |>.differentiableAt hnear
+  have hDeriv : HasDerivAt (fun q => R v q (torusProj η)) D s := by
+    rw [hD, hSlice.hasDerivAt.hasDerivWithinAt.derivWithin
+      (uniqueDiffOn_Ioc 0 T s ⟨hs, hst.le.trans ht⟩)]
+    exact hSlice.hasDerivAt
+  have he : HasDerivAt (fun q => U q v (torusProj η)) (P D) s :=
+    (P.hasFDerivAt.comp_hasDerivAt s hDeriv).congr_of_eventuallyEq
+      (eventuallyEq_of_mem hnear fun q hq => ((hRow v).2 q hq (torusProj η)).symm)
+  have hval := he.unique hd
+  have hbnd (p : List (Fin 2)) : ‖U s p (torusProj η)‖ ≤
+      ‖mixedKernelRow act B K T [] p 0 s (torusProj η) t x‖ * ‖w‖ := by
+    have hi : (R p s (torusProj η)).adjoint w = U s p (torusProj η) :=
+      (hRow p).2 s ⟨has.le, hsb.le⟩ (torusProj η)
+    rw [← hi]
+    change ‖(R p s (torusProj η)).adjoint w‖ ≤ ‖R p s (torusProj η)‖ * ‖w‖
+    exact ((R p s (torusProj η)).adjoint.le_opNorm w).trans_eq (by simp)
+  have hwords (j : ℕ) : ((covariantDerivativeWords j).map fun p => ‖U s p (torusProj η)‖).sum
+      ≤ W j * ‖w‖ := by
+    dsimp only [W]
+    rw [← List.sum_map_mul_right]
+    exact List.sum_le_sum fun p _ => hbnd p
+  have hforce : ‖A‖ ≤ C * M * ‖w‖ := by
+    rw [mul_assoc]
+    refine hA.trans (mul_le_mul_of_nonneg_left ?_ hC.le)
+    rw [show M * ‖w‖ = _ from Finset.sum_mul ..]
+    exact Finset.sum_le_sum fun j _ => (mul_le_mul_of_nonneg_left (hwords _) (hF j)).trans_eq
+      (mul_assoc _ _ _).symm
+  have hlap (i : Fin 2) : ‖U s (i :: i :: v) (torusProj η)‖ ≤ W (m + 2) * ‖w‖ := by
+    have hp := backwardWord_le_sum (fun p => ‖mixedKernelRow act B K T [] p 0 s
+      (torusProj η) t x‖) (fun _ => norm_nonneg _) (i :: i :: v)
+    have hlen : (i :: i :: v).length = m + 2 := by simp [hv]
+    rw [hlen] at hp
+    exact (hbnd _).trans (mul_le_mul_of_nonneg_right hp (norm_nonneg _))
+  change ‖P D‖ ≤ _
+  rw [hval]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_neg, covLap, Fin.sum_univ_two]
+  exact (add_le_add ((norm_add_le _ _).trans (add_le_add (hlap 0) (hlap 1))) hforce).trans
+    (by nlinarith [mul_nonneg (mul_nonneg hC.le (hW (m + 2))) (norm_nonneg w),
+      mul_nonneg hM (norm_nonneg w)])
+
+end ScalarBackwardWords
 
 end Proofs
 end YangMillsGlobal

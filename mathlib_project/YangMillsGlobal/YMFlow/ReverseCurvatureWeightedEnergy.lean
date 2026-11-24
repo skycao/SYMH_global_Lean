@@ -1,8 +1,15 @@
 module
 
+public import YangMillsGlobal.Frozen.Heat.CovLap
+public import YangMillsGlobal.Frozen.Heat.IsClassicalSolOn
+public import YangMillsGlobal.Frozen.Setting.CovD
+public import YangMillsGlobal.YMFlow.Defs
 public import YangMillsGlobal.Heat.CurvatureBackwardRegularity
 public import YangMillsGlobal.YMFlow.RoughBackgroundCovariantGradientEnergy
 
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.MeasureTheory.Integral.Bochner.Set
+import YangMillsGlobal.Heat.Monotonicity
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -734,5 +741,116 @@ theorem integral_terminalWeighted_reverse_covariantGradientOneForm_energy_le
   linarith
 
 end YangMillsGlobal
+
+namespace YangMillsGlobal.Proofs
+
+open Filter MeasureTheory Set
+open scoped ContDiff ENNReal Interval Topology
+
+variable {n : ℕ} {𝔤 V E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- TeX L4173–4182 and L4828–4854. Integrate the polynomial double-time weight against the
+existing unweighted weighted-energy balance. -/
+theorem doubleTimeWeighted_energy_identity
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {a b T₁ : ℝ} (hab : a < b) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {u G : ℝ → Torus2 → E}
+    {R : ℝ → Torus2 → E →L[ℝ] E}
+    (hB : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ))
+    (hR : Continuous (fun p : Icc a b × Torus2 => R p.1 p.2))
+    (hG : Continuous (fun p : Icc a b × Torus2 => G p.1 p.2))
+    (hu : IsClassicalSolOn
+      (fun r f y => covLap act (B r) f y + R r y (f y) + G r y) (Icc a b) u)
+    {K : ℝ → Torus2 → ℝ}
+    (hK : ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ))
+    (hKb : ∀ r ∈ Ioo a b, ∀ y, HasDerivAt (fun p => K p y) (-flatLap (K r) y) r)
+    (j : ℕ) {t : ℝ} (ht : t ∈ Icc a b) :
+    let W := fun r => ((r - a) * (T₁ - r)) ^ j
+    let En := fun r => ∫ y : Torus2, K r y * ‖u r y‖ ^ 2
+    let Diss := fun r => ∫ y : Torus2, K r y * ∑ i : Fin 2, ‖covD act (B r) i (u r) y‖ ^ 2
+    let Work := fun r => ∫ y : Torus2, K r y * inner ℝ (u r y) (R r y (u r y) + G r y)
+    W t * En t + 2 * (∫ r in a..t, W r * Diss r) =
+      W a * En a + (∫ r in a..t, deriv W r * En r) + 2 * (∫ r in a..t, W r * Work r) := by
+  dsimp only
+  let W (r : ℝ) := ((r - a) * (T₁ - r)) ^ j
+  let F (r : ℝ) (y : Torus2) := R r y (u r y) + G r y
+  let Kt (r : ℝ) (y : Torus2) := -flatLap (K r) y
+  let ut (r : ℝ) (y : Torus2) := covLap act (B r) (u r) y + F r y
+  have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.2
+  have hoo : Ioo a t ⊆ Ioo a b := Ioo_subset_Ioo_right ht.2
+  let restrict : Icc a t × Torus2 → Icc a b × Torus2 :=
+    fun q => (⟨q.1, hsub q.1.property⟩, q.2)
+  have hrestrict : Continuous restrict :=
+    (continuous_subtype_val.comp continuous_fst |>.subtype_mk
+      (fun q => hsub q.1.property)).prodMk continuous_snd
+
+  -- The spatial derivatives are continuous on the full slab, including its time faces.
+  have hu₂ : ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => u p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ) := hu.1.of_le (by simp)
+  have hD₁ (i : Fin 2) := contDiffOn_covD_torusLift act hab (u := u) hB
+    (by simpa only [one_add_one_eq_two] using hu₂) i
+  have hDc (i : Fin 2) : Continuous (fun q : Icc a b × Torus2 =>
+      covD act (B q.1) i (u q.1) q.2) :=
+    continuous_torusLift_slab (f := fun r => covD act (B r) i (u r)) (hD₁ i).continuousOn
+  have hDDc (i : Fin 2) : Continuous (fun q : Icc a b × Torus2 =>
+      covD act (B q.1) i (covD act (B q.1) i (u q.1)) q.2) :=
+    continuous_torusLift_slab
+      (f := fun r => covD act (B r) i (covD act (B r) i (u r)))
+      (contDiffOn_covD_torusLift act hab (m := 0) (u := fun r => covD act (B r) i (u r))
+        (hB.of_le (by simp)) (by simpa only [zero_add] using hD₁ i) i).continuousOn
+  have hKpartial (i : Fin 2) : Continuous (fun q : Icc a b × Torus2 =>
+      torusPartial i (torusPartial i (K q.1)) q.2) := by
+    have hK₁ := contDiffOn_torusPartial_lift (f := K) hab (m := 1)
+      (by simpa only [one_add_one_eq_two] using hK) i
+    exact continuous_torusLift_slab
+      (f := fun r => torusPartial i (torusPartial i (K r)))
+      (contDiffOn_torusPartial_lift (f := fun r => torusPartial i (K r)) hab (m := 0)
+        (by simpa only [zero_add] using hK₁) i).continuousOn
+
+  have huc : Continuous (fun q : Icc a b × Torus2 => u q.1 q.2) :=
+    continuous_torusLift_slab (f := u) hu₂.continuousOn
+  have hKc : Continuous (fun q : Icc a b × Torus2 => K q.1 q.2) :=
+    continuous_torusLift_slab (f := K) hK.continuousOn
+  have hFc : Continuous (fun q : Icc a b × Torus2 => F q.1 q.2) :=
+    (hR.clm_apply huc).add hG
+  have hutc : Continuous (fun q : Icc a b × Torus2 => ut q.1 q.2) :=
+    (continuous_finsetSum Finset.univ fun i _ => hDDc i).add hFc
+  have hKtc : Continuous (fun q : Icc a b × Torus2 => Kt q.1 q.2) :=
+    (continuous_finsetSum Finset.univ fun i _ => hKpartial i).neg
+  have hKd (r : ℝ) (hr : r ∈ Ioo a t) (y : Torus2) :
+      HasDerivAt (fun s => K s y) (Kt r y) r := hKb r (hoo hr) y
+  have hud (r : ℝ) (hr : r ∈ Ioo a t) (y : Torus2) :
+      HasDerivAt (fun s => u s y) (ut r y) r := by
+    simpa only [ut, F, add_assoc] using hu.2 r (by rw [interior_Icc]; exact hoo hr) y
+
+  have hW : ContDiff ℝ 1 W :=
+    ((contDiff_id.sub contDiff_const).mul (contDiff_const.sub contDiff_id)).pow j
+  have hEn : ContinuousOn (fun r => ∫ y : Torus2, K r y * ‖u r y‖ ^ 2) (Icc a t) := by
+    have hdensity : Continuous (fun q : Icc a t × Torus2 => K q.1 q.2 * ‖u q.1 q.2‖ ^ 2) :=
+      (hKc.comp hrestrict).mul ((huc.comp hrestrict).norm.pow 2)
+    rw [continuousOn_iff_continuous_domRestrict]
+    change Continuous (fun r : Icc a t => ∫ y : Torus2, K r y * ‖u r y‖ ^ 2)
+    simpa only [setIntegral_univ] using continuous_parametric_integral_of_continuous
+      (μ := (volume : Measure Torus2)) (s := univ)
+      (f := fun (r : Icc a t) y => K r y * ‖u r y‖ ^ 2) hdensity isCompact_univ
+  have hWEn : IntervalIntegrable (fun r => deriv W r * ∫ y : Torus2, K r y * ‖u r y‖ ^ 2)
+      volume a t :=
+    (hW.continuous_deriv_one.continuousOn.mul hEn).intervalIntegrable_of_Icc ht.1
+  exact integral_timeWeighted_norm_sq_covHeat_identity act hskew ht.1
+    (hKc.comp hrestrict) (hKtc.comp hrestrict) (huc.comp hrestrict) (hutc.comp hrestrict)
+    (hFc.comp hrestrict) (fun i => (hDc i).comp hrestrict) hKd hud
+    (fun _ hr => contDiff_torusLift_slice hB (Ioo_subset_Icc_self (hoo hr)))
+    (fun _ hr => contDiff_torusLift_slice hu₂ (Ioo_subset_Icc_self (hoo hr)))
+    (fun _ hr => contDiff_torusLift_slice hK (Ioo_subset_Icc_self (hoo hr)))
+    (fun _ _ _ => rfl) (fun _ _ _ => rfl) hW.continuous.continuousOn
+    (fun r _ => (hW.differentiable one_ne_zero r).hasDerivAt) hWEn
+
+end YangMillsGlobal.Proofs
 
 end

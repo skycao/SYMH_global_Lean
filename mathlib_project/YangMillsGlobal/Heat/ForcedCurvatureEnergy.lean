@@ -1045,4 +1045,157 @@ theorem sqrt_weighted_covLapCurv_forced_sup_add_sqrt_dissipation_le_of_isYMFlowO
   exact sqrt_weighted_covLapCurv_forced_sup_add_sqrt_dissipation_le S act hskew hab hB₁ hG hu
     hK hKb hKn ht
 
+section MixedWorkEnergy
+
+/-- TeX L4197–4210 and L6980–6985. Integrate the weighted energy inequality and
+use Cauchy–Schwarz on the mixed term. Absorb the square root of the maximal
+energy by Young. The dissipation at the right endpoint uses the same bound. -/
+theorem sqrt_energy_sup_add_dissipation_of_mixed_work_internal
+    {a b : ℝ} (hab : a < b) {e d q f h : ℝ → ℝ}
+    (he : ContinuousOn e (Icc a b)) (hd : ContinuousOn d (Icc a b))
+    (hq : ContinuousOn q (Icc a b)) (hf : ContinuousOn f (Icc a b))
+    (hh : ContinuousOn h (Icc a b))
+    (hen : ∀ r ∈ Icc a b, 0 ≤ e r) (hdn : ∀ r ∈ Icc a b, 0 ≤ d r)
+    (hqn : ∀ r ∈ Icc a b, 0 ≤ q r) (hfn : ∀ r ∈ Icc a b, 0 ≤ f r)
+    (hhn : ∀ r ∈ Icc a b, 0 ≤ h r)
+    (hbal : ∀ r ∈ Ioo a b, ∃ e' : ℝ, HasDerivAt e e' r ∧
+      e' + d r ≤ q r + 2 * f r * Real.sqrt (e r) * Real.sqrt (q r) + h r) :
+    ∀ t ∈ Icc a b,
+      Real.sqrt (e t) + Real.sqrt (∫ r in a..b, d r) ≤
+        8 * (Real.sqrt (e a) +
+          (1 + Real.sqrt (∫ r in a..b, f r ^ 2)) * Real.sqrt (∫ r in a..b, q r) +
+          Real.sqrt (∫ r in a..b, h r)) := by
+  have ha : a ∈ Icc a b := left_mem_Icc.mpr hab.le
+  have hb : b ∈ Icc a b := right_mem_Icc.mpr hab.le
+  obtain ⟨m, hm, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨a, ha⟩ he
+  let M := Real.sqrt (e m)
+  let g (r : ℝ) := f r * Real.sqrt (q r)
+  let R (r : ℝ) := q r + (2 * M) * g r + h r
+  have hgc : ContinuousOn g (Icc a b) :=
+    hf.mul (Real.continuous_sqrt.comp_continuousOn hq)
+  have hRc : ContinuousOn R (Icc a b) := (hq.add (hgc.const_mul _)).add hh
+  have hRn (r : ℝ) (hr : r ∈ Icc a b) : 0 ≤ R r :=
+    add_nonneg (add_nonneg (hqn r hr) (mul_nonneg (by dsimp [M]; positivity)
+      (mul_nonneg (hfn r hr) (Real.sqrt_nonneg _)))) (hhn r hr)
+  have hM (r : ℝ) (hr : r ∈ Icc a b) : Real.sqrt (e r) ≤ M :=
+    Real.sqrt_le_sqrt (hmax hr)
+  have hbound (t : ℝ) (ht : t ∈ Icc a b) :
+      e t + (∫ r in a..t, d r) ≤ e a + ∫ r in a..b, R r := by
+    let W (t : ℝ) := e t + (∫ r in a..t, d r) - ∫ r in a..t, R r
+    have hWc : ContinuousOn W (Icc a b) :=
+      (he.add (forced_primitive_continuousOn hab.le hd)).sub
+        (forced_primitive_continuousOn hab.le hRc)
+    have hWd (r : ℝ) (hr : r ∈ Ioo a b) :
+        ∃ p : ℝ, HasDerivAt W p r ∧ p ≤ 0 := by
+      obtain ⟨p, hp, hpd⟩ := hbal r hr
+      have hr' := Ioo_subset_Icc_self hr
+      refine ⟨p + d r - R r,
+        (hp.add (forced_hasDerivAt_slabPrimitive hab.le hd hr)).sub
+          (forced_hasDerivAt_slabPrimitive hab.le hRc hr), sub_nonpos.mpr ?_⟩
+      refine hpd.trans (add_le_add (add_le_add le_rfl ?_) le_rfl)
+      calc
+        2 * f r * Real.sqrt (e r) * Real.sqrt (q r) =
+            (2 * g r) * Real.sqrt (e r) := by dsimp [g]; ring
+        _ ≤ (2 * g r) * M := mul_le_mul_of_nonneg_left (hM r hr')
+          (mul_nonneg zero_le_two (mul_nonneg (hfn r hr') (Real.sqrt_nonneg _)))
+        _ = (2 * M) * g r := by ring
+    have hAnti : AntitoneOn W (Icc a b) := by
+      apply antitoneOn_of_deriv_nonpos (convex_Icc a b) hWc
+      · intro r hr
+        rw [interior_Icc] at hr
+        exact (hWd r hr).choose_spec.1.differentiableAt.differentiableWithinAt
+      · intro r hr
+        rw [interior_Icc] at hr
+        obtain ⟨p, hp, hp₀⟩ := hWd r hr
+        rwa [hp.deriv]
+    have hle := hAnti ha ht ht.1
+    have hRle := forced_intervalIntegral_mono_upper hab.le ht hRc hRn
+    simp only [W, intervalIntegral.integral_same, add_zero, sub_zero] at hle
+    linarith
+  have hgCS : (∫ r in a..b, g r) ≤ Real.sqrt (∫ r in a..b, f r ^ 2) *
+      Real.sqrt (∫ r in a..b, q r) := by
+    have hmem (p : ℝ → ℝ) (hp : ContinuousOn p (Icc a b)) :
+        MemLp p (ENNReal.ofReal 2) (volume.restrict (Ioc a b)) := by
+      rw [show ENNReal.ofReal (2 : ℝ) = 2 by norm_num]
+      have hi := hp.intervalIntegrable_of_Icc (μ := volume) hab.le
+      have hi₂ := (hp.pow 2).intervalIntegrable_of_Icc (μ := volume) hab.le
+      exact (memLp_two_iff_integrable_sq hi.1.aestronglyMeasurable).mpr hi₂.1
+    have hCS := integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
+      ((ae_restrict_iff' measurableSet_Ioc).mpr
+        (Eventually.of_forall fun r hr => hfn r (Ioc_subset_Icc_self hr)))
+      (Eventually.of_forall fun r => Real.sqrt_nonneg (q r))
+      (hmem f hf) (hmem (fun r => Real.sqrt (q r))
+        (Real.continuous_sqrt.comp_continuousOn hq))
+    simp only [Real.rpow_two, ← Real.sqrt_eq_rpow] at hCS
+    rw [show (∫ r in Ioc a b, Real.sqrt (q r) ^ 2) = ∫ r in Ioc a b, q r by
+      exact setIntegral_congr_fun measurableSet_Ioc
+        (fun r hr => Real.sq_sqrt (hqn r (Ioc_subset_Icc_self hr)))] at hCS
+    simpa only [intervalIntegral.integral_of_le hab.le, g] using hCS
+  let F := Real.sqrt (∫ r in a..b, f r ^ 2)
+  let Q := Real.sqrt (∫ r in a..b, q r)
+  let H := Real.sqrt (∫ r in a..b, h r)
+  let X := Real.sqrt (e a) + (1 + F) * Q + H
+  have hX : 0 ≤ X := by dsimp [X, F, Q, H]; positivity
+  have hX₁ : F * Q ≤ X := by
+    dsimp [X, F, Q, H]
+    linarith [Real.sqrt_nonneg (e a), Real.sqrt_nonneg (∫ r in a..b, q r),
+      Real.sqrt_nonneg (∫ r in a..b, h r)]
+  have hX₂ : e a + (∫ r in a..b, q r) + (∫ r in a..b, h r) ≤ X ^ 2 := by
+    have hs : Real.sqrt (e a) + Q + H ≤ X := by
+      dsimp only [X]
+      nlinarith only [mul_nonneg (Real.sqrt_nonneg (∫ r in a..b, f r ^ 2))
+        (Real.sqrt_nonneg (∫ r in a..b, q r)), show 0 ≤ F * Q by
+          dsimp [F, Q]; positivity]
+    have hp : (Real.sqrt (e a) + Q + H) ^ 2 ≤ X ^ 2 :=
+      pow_le_pow_left₀ (by dsimp [Q, H]; positivity) hs 2
+    have hsum : e a + (∫ r in a..b, q r) + (∫ r in a..b, h r) ≤
+        (Real.sqrt (e a) + Q + H) ^ 2 := by
+      dsimp only [Q, H]
+      nlinarith only [Real.sq_sqrt (hen a ha),
+        Real.sq_sqrt (intervalIntegral.integral_nonneg (μ := volume) hab.le hqn),
+        Real.sq_sqrt (intervalIntegral.integral_nonneg (μ := volume) hab.le hhn),
+        mul_nonneg (Real.sqrt_nonneg (e a)) (Real.sqrt_nonneg (∫ r in a..b, q r)),
+        mul_nonneg (Real.sqrt_nonneg (e a)) (Real.sqrt_nonneg (∫ r in a..b, h r)),
+        mul_nonneg (Real.sqrt_nonneg (∫ r in a..b, q r))
+          (Real.sqrt_nonneg (∫ r in a..b, h r))]
+    exact hsum.trans hp
+  have hR : e a + (∫ r in a..b, R r) ≤ X ^ 2 + 2 * M * X := by
+    have hg := mul_le_mul_of_nonneg_left (hgCS.trans hX₁) (show 0 ≤ 2 * M by
+      dsimp [M]; positivity)
+    have hi : (∫ r in a..b, R r) = (∫ r in a..b, q r) +
+        (2 * M) * (∫ r in a..b, g r) + ∫ r in a..b, h r := calc
+      _ = (∫ r in a..b, q r + (2 * M) * g r) + ∫ r in a..b, h r :=
+        intervalIntegral.integral_add
+          ((hq.add (hgc.const_mul (2 * M))).intervalIntegrable_of_Icc hab.le)
+          (hh.intervalIntegrable_of_Icc hab.le)
+      _ = _ := by
+        congr 1
+        calc
+          _ = (∫ r in a..b, q r) + ∫ r in a..b, (2 * M) * g r :=
+            intervalIntegral.integral_add (hq.intervalIntegrable_of_Icc hab.le)
+              ((hgc.const_mul (2 * M)).intervalIntegrable_of_Icc hab.le)
+          _ = _ := by rw [intervalIntegral.integral_const_mul]
+    linarith only [hg, hX₂, hi]
+  have hM₀ : 0 ≤ M := Real.sqrt_nonneg _
+  have hMle : M ≤ 3 * X := by
+    have h := (hbound m hm).trans hR
+    have hdi : 0 ≤ ∫ r in a..m, d r := intervalIntegral.integral_nonneg hm.1
+      (fun r hr => hdn r ⟨hr.1, hr.2.trans hm.2⟩)
+    have hsq : M ^ 2 = e m := Real.sq_sqrt (hen m hm)
+    by_contra! hlt
+    have hp : 0 < (M + X) * (M - 3 * X) :=
+      mul_pos (by linarith only [hX, hlt]) (sub_pos.mpr hlt)
+    nlinarith only [h, hdi, hsq, hp, mul_nonneg hX hX]
+  have hD : Real.sqrt (∫ r in a..b, d r) ≤ 3 * X := by
+    have h := (hbound b hb).trans hR
+    have hmx := mul_le_mul_of_nonneg_right hMle hX
+    rw [← Real.sqrt_sq (show 0 ≤ 3 * X by positivity)]
+    apply Real.sqrt_le_sqrt
+    nlinarith only [h, hen b hb, hmx, mul_nonneg hX hX]
+  intro t ht
+  change Real.sqrt (e t) + Real.sqrt (∫ r in a..b, d r) ≤ 8 * X
+  linarith only [(hM t ht).trans hMle, hD, hX]
+
+end MixedWorkEnergy
+
 end YangMillsGlobal.Proofs

@@ -12,23 +12,30 @@ public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+import Mathlib.Topology.Order.ProjIcc
 import YangMillsGlobal.Heat.BackwardKernelEquation
 import YangMillsGlobal.Heat.FormalAdjoint
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Prelim.GeometricIdentities
+import YangMillsGlobal.YMFlow.FlatHeat.Duhamel
 import YangMillsGlobal.YMFlow.FlatHeat.Fourier
 import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
+import YangMillsGlobal.YMFlow.FlatHeat.TorusTranslation
 
 /-! # Spatial row estimates for covariant heat kernels -/
 
@@ -507,5 +514,365 @@ theorem integral_covD_sq_isCovHeatKernel_adjoint_le
   simpa only [one_mul, integral_torusHeatKernel_sub_sq (sub_pos.mpr hrt)] using
     integral_weighted_covD_sq_isCovHeatKernel_adjoint_le act hskew hB hp hs hsr hrt ht
       (K := fun _ _ => 1) contDiffOn_const hK (fun _ _ _ => zero_le_one) x w
+
+section TerminalHeatRow
+
+open scoped ENNReal Interval NNReal
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- TeX L4263–4279. Split the moving density into its terminal slice and a uniform
+error. Use heat mass one and the right approximate identity. -/
+theorem tendsto_flatHeatRow_sqNorm_moving_slice_internal
+    {a b : ℝ} (hab : a < b) {u : ℝ → Torus2 → E}
+    (hu : Continuous (fun p : Icc a b × Torus2 => u p.1 p.2)) (x : Torus2) :
+    Tendsto (fun r : ℝ => ∫ y, torusHeatKernel (b - r) (x - y) * ‖u r y‖ ^ 2)
+      (𝓝[<] b) (𝓝 (‖u b x‖ ^ 2)) := by
+  let f : C(Icc a b × Torus2, ℝ) := ⟨fun p => ‖u p.1 p.2‖ ^ 2, hu.norm.pow 2⟩
+  let data (r : ℝ) : C(Torus2, ℝ) := f.curry (projIcc a b hab.le r)
+  let lag (r : ℝ) : ℝ≥0 := Real.toNNReal (b - r)
+  have hdata : Continuous data := f.curry.continuous.comp continuous_projIcc
+  have hlag : Continuous lag := continuous_real_toNNReal.comp (continuous_const.sub continuous_id)
+  have hfixed : Tendsto (fun r => flatHeatEvolution (lag r) (data b) x)
+      (𝓝[<] b) (𝓝 (data b x)) := by
+    have hc : Continuous (fun r => flatHeatEvolution (lag r) (data b) x) :=
+      (continuous_eval_const x).comp ((continuous_flatHeatEvolution (data b)).comp hlag)
+    simpa only [lag, sub_self, Real.toNNReal_zero, flatHeatEvolution_zero,
+      ContinuousLinearMap.id_apply] using
+      (hc.continuousAt.continuousWithinAt : ContinuousWithinAt _ (Iio b) b).tendsto
+  have hsmall : Tendsto (fun r => ‖data r - data b‖) (𝓝[<] b) (𝓝 0) := by
+    have hc : Continuous (fun r => ‖data r - data b‖) :=
+      (hdata.sub continuous_const).norm
+    simpa only [sub_self, norm_zero] using
+      (hc.continuousAt.continuousWithinAt : ContinuousWithinAt _ (Iio b) b).tendsto
+  have herr : Tendsto (fun r => flatHeatEvolution (lag r) (data r - data b) x)
+      (𝓝[<] b) (𝓝 0) := by
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    refine squeeze_zero (fun r => norm_nonneg _) (fun r => ?_) hsmall
+    let d := data r - data b
+    have hlo := pointwise_flatHeat_mono (lag r)
+      (f := ContinuousMap.const Torus2 (-‖d‖)) (g := d)
+      (fun y => (abs_le.mp (d.norm_coe_le_norm y)).1) x
+    have hhi := pointwise_flatHeat_mono (lag r)
+      (f := d) (g := ContinuousMap.const Torus2 ‖d‖)
+      (fun y => (abs_le.mp (d.norm_coe_le_norm y)).2) x
+    rw [flatHeatEvolution_const, ContinuousMap.const_apply] at hlo hhi
+    exact abs_le.mpr ⟨hlo, hhi⟩
+  have htotal : Tendsto (fun r => flatHeatEvolution (lag r) (data r) x)
+      (𝓝[<] b) (𝓝 (data b x)) := by
+    have h := hfixed.add herr
+    rw [add_zero] at h
+    refine h.congr fun r => ?_
+    rw [map_sub, ContinuousMap.sub_apply, add_sub_cancel]
+  have hterminal : data b x = ‖u b x‖ ^ 2 := by
+    simp [data, f, projIcc_right]
+  rw [← hterminal]
+  refine htotal.congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT hab] with r hr
+  have hrpos := sub_pos.mpr hr.2
+  have hlag_coe : (lag r : ℝ) = b - r := Real.coe_toNNReal _ hrpos.le
+  have hlag_pos : (0 : ℝ) < lag r := hlag_coe ▸ hrpos
+  rw [flatHeatEvolution_apply_pos_kernel_sub hlag_pos, hlag_coe]
+  simp only [data, projIcc_of_mem hab.le (Ioo_subset_Icc_self hr), ContinuousMap.curry_apply,
+    f, ContinuousMap.coe_mk, smul_eq_mul]
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- TeX L4263–4279. A strict violation of the essential-supremum bound would
+persist on an interval of positive measure just before the terminal time. -/
+theorem ofReal_norm_le_eLpNorm_flatHeatRow_sqNorm_internal
+    {a b : ℝ} (hab : a < b) {u : ℝ → Torus2 → E}
+    (hu : Continuous (fun p : Icc a b × Torus2 => u p.1 p.2)) (x : Torus2) :
+    ENNReal.ofReal ‖u b x‖ ≤ eLpNorm
+      (fun r => Real.sqrt (∫ y, torusHeatKernel (b - r) (x - y) * ‖u r y‖ ^ 2))
+      ⊤ (volume.restrict (Ioo a b)) := by
+  let g (r : ℝ) := Real.sqrt (∫ y, torusHeatKernel (b - r) (x - y) * ‖u r y‖ ^ 2)
+  let μ : Measure ℝ := volume.restrict (Ioo a b)
+  let M := eLpNorm g ⊤ μ
+  change ENNReal.ofReal ‖u b x‖ ≤ M
+  have hsqrt : Tendsto g (𝓝[<] b) (𝓝 ‖u b x‖) := by
+    rw [← Real.sqrt_sq (norm_nonneg (u b x))]
+    exact (Real.continuous_sqrt.tendsto (‖u b x‖ ^ 2)).comp
+      (tendsto_flatHeatRow_sqNorm_moving_slice_internal hab hu x)
+  have hlimit : Tendsto (fun r => ‖g r‖ₑ) (𝓝[<] b) (𝓝 (ENNReal.ofReal ‖u b x‖)) := by
+    have henorm (r : ℝ) : ‖g r‖ₑ = ENNReal.ofReal (g r) :=
+      Real.enorm_of_nonneg (Real.sqrt_nonneg _)
+    simp_rw [henorm]
+    exact (ENNReal.continuous_ofReal.tendsto ‖u b x‖).comp hsqrt
+  by_contra! hlt
+  obtain ⟨c, hcb, hc⟩ := mem_nhdsLT_iff_exists_Ioo_subset.mp
+    (hlimit (Ioi_mem_nhds hlt))
+  have hae : ∀ᵐ r ∂μ, ‖g r‖ₑ ≤ M :=
+    (ae_le_eLpNormEssSup (f := g) (μ := μ)).mono fun _ h =>
+      h.trans eLpNormEssSup_le_eLpNorm_top
+  have hsub : Ioo (max a c) b ⊆ Ioo a b := Ioo_subset_Ioo_left (le_max_left _ _)
+  have hzero : μ (Ioo (max a c) b) = 0 :=
+    measure_mono_null (fun r hr => not_le.mpr (hc (Ioo_subset_Ioo_left (le_max_right a c) hr)))
+      (ae_iff.mp hae)
+  change volume.restrict (Ioo a b) (Ioo (max a c) b) = 0 at hzero
+  rw [Measure.restrict_apply measurableSet_Ioo, inter_eq_left.mpr hsub, Real.volume_Ioo,
+    ENNReal.ofReal_eq_zero] at hzero
+  exact (not_le_of_gt (sub_pos.mpr (max_lt hab hcb))) hzero
+
+private theorem differentiableAt_terminalHeat_circle_time {r : ℝ} (hr : 0 < r)
+    (z : AddCircle (2 * Real.pi)) : DifferentiableAt ℝ (fun s => circleHeatKernel s z) r := by
+  induction z using QuotientAddGroup.induction_on with
+  | H w =>
+    have h : ContDiffOn ℝ (⊤ : ℕ∞)
+        (fun s => circleHeatKernel s (w : AddCircle (2 * Real.pi))) (Ioi 0) :=
+      contDiffOn_circleHeatKernel_lift.comp (contDiff_id.prodMk contDiff_const).contDiffOn
+        (fun s hs => ⟨hs, mem_univ w⟩)
+    exact (h.differentiableOn (by simp) r hr).differentiableAt (Ioi_mem_nhds hr)
+
+private theorem terminalHeat_circle_sections_continuous {r : ℝ} (hr : 0 < r) :
+    Continuous (circleHeatKernel r) ∧
+      Continuous (fun z => deriv (fun s => circleHeatKernel s z) r) := by
+  have h : ContDiff ℝ (⊤ : ℕ∞)
+      (fun w : ℝ => circleHeatKernel r (w : AddCircle (2 * Real.pi))) :=
+    contDiffOn_circleHeatKernel_lift.comp_contDiff (contDiff_const.prodMk contDiff_id)
+      (fun w => ⟨hr, mem_univ w⟩)
+  refine ⟨QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp h.continuous, ?_⟩
+  apply QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp
+  change Continuous (fun w : ℝ =>
+    deriv (fun s => circleHeatKernel s (w : AddCircle (2 * Real.pi))) r)
+  simp_rw [fun w => deriv_circleHeatKernel r w hr]
+  exact h.continuous_iteratedDeriv 2 (by simp)
+
+private theorem integral_terminalHeat_circle_product
+    (f g : AddCircle (2 * Real.pi) → ℝ) :
+    (∫ y : Torus2, f (y 0) * g (y 1)) = (∫ z, f z) * ∫ z, g z := by
+  let e := MeasurableEquiv.piFinTwo (fun _ => AddCircle (2 * Real.pi))
+  have he : MeasurePreserving e (volume : Measure Torus2) (volume.prod volume) :=
+    volume_preserving_piFinTwo (fun _ => AddCircle (2 * Real.pi))
+  exact (he.integral_comp' (fun z => f z.1 * g z.2)).trans (integral_prod_mul f g)
+
+private theorem flatLap_terminalHeatKernel_row {r : ℝ} (hr : 0 < r) (x y : Torus2) :
+    flatLap (fun z => torusHeatKernel r (x - z)) y =
+      flatLap (torusHeatKernel r) (y - x) := by
+  have hrow : (fun z => torusHeatKernel r (x - z)) =
+      (fun z => torusHeatKernel r (z + -x)) := by
+    funext z
+    rw [← sub_eq_add_neg, ← neg_sub, torusHeatKernel_neg hr]
+  rw [hrow, flatLap, flatLap]
+  apply Finset.sum_congr rfl
+  intro j _
+  have hpartial : torusPartial j (fun z => torusHeatKernel r (z + -x)) =
+      fun z => torusPartial j (torusHeatKernel r) (z + -x) :=
+    funext fun z => torusPartial_translate (torusHeatKernel r) (-x) z j
+  rw [hpartial]
+  simpa only [sub_eq_add_neg] using
+    torusPartial_translate (torusPartial j (torusHeatKernel r)) (-x) y j
+
+/-- TeX L4210–4218 and L6124–6128. Apply the two order-two period-cell
+derivative bounds to the product kernel and pass to the translated Haar row.
+The resulting L¹ estimate is uniform in the centre of the row. -/
+theorem exists_integral_abs_flatLap_torusHeatKernel_le_inv_internal :
+    ∃ C : ℝ, 0 < C ∧ ∀ (r : ℝ), 0 < r → ∀ x : Torus2,
+      Integrable (fun y : Torus2 => flatLap (fun z => torusHeatKernel r (x - z)) y) ∧
+      (∫ y, |flatLap (fun z => torusHeatKernel r (x - z)) y|) ≤ C / r := by
+  obtain ⟨A, hA, hbound⟩ := exists_integral_norm_iteratedDeriv_circleHeatKernel_le 2
+  refine ⟨2 * A + 1, by positivity, fun r hr x => ?_⟩
+  let K := circleHeatKernel r
+  let D (z : AddCircle (2 * Real.pi)) := deriv (fun s => circleHeatKernel s z) r
+  obtain ⟨hK, hD⟩ : Continuous K ∧ Continuous D := terminalHeat_circle_sections_continuous hr
+  have hKnonneg (z : AddCircle (2 * Real.pi)) : 0 ≤ K z := (circleHeatKernel_pos r hr z).le
+  have hfactor (y : Torus2) : flatLap (torusHeatKernel r) y =
+      D (y 0) * K (y 1) + K (y 0) * D (y 1) := by
+    rw [flatLap, ← deriv_torusHeatKernel_eq_sum_torusPartial hr]
+    simp only [torusHeatKernel, Fin.prod_univ_two, D, K]
+    exact deriv_fun_mul (differentiableAt_terminalHeat_circle_time hr (y 0))
+      (differentiableAt_terminalHeat_circle_time hr (y 1))
+  have hproj (j : Fin 2) : Continuous (fun y : Torus2 => y j) := continuous_apply j
+  have hcont : Continuous (flatLap (torusHeatKernel r)) := by
+    rw [funext hfactor]
+    exact ((hD.comp (hproj 0)).mul (hK.comp (hproj 1))).add
+      ((hK.comp (hproj 0)).mul (hD.comp (hproj 1)))
+  simp_rw [flatLap_terminalHeatKernel_row hr x]
+  refine ⟨(hcont.comp (continuous_id.sub continuous_const)).integrable_of_hasCompactSupport
+    (.of_compactSpace _), ?_⟩
+  rw [integral_sub_right_eq_self (fun y => |flatLap (torusHeatKernel r) y|) x]
+  have hterm₀ : Integrable (fun y : Torus2 => |D (y 0)| * K (y 1)) := by
+    have hc := (hD.abs.comp (hproj 0)).mul (hK.comp (hproj 1))
+    exact hc.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hterm₁ : Integrable (fun y : Torus2 => K (y 0) * |D (y 1)|) := by
+    have hc := (hK.comp (hproj 0)).mul (hD.abs.comp (hproj 1))
+    exact hc.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hcell : (∫ z, |D z|) ≤ A / r := by
+    rw [← AddCircle.intervalIntegral_preimage (2 * Real.pi) 0 (fun z => |D z|), zero_add]
+    simp_rw [D, fun w => deriv_circleHeatKernel r w hr, ← Real.norm_eq_abs]
+    simpa only [Nat.cast_ofNat, show -(2 : ℝ) / 2 = -1 by norm_num, Real.rpow_neg_one,
+      div_eq_mul_inv] using hbound r hr
+  calc
+    _ ≤ ∫ y : Torus2, |D (y 0)| * K (y 1) + K (y 0) * |D (y 1)| := by
+      refine integral_mono (hcont.abs.integrable_of_hasCompactSupport (.of_compactSpace _))
+        (hterm₀.add hterm₁) (fun y => ?_)
+      rw [hfactor]
+      simpa only [abs_mul, abs_of_nonneg (hKnonneg (y 0)), abs_of_nonneg (hKnonneg (y 1))] using
+        abs_add_le (D (y 0) * K (y 1)) (K (y 0) * D (y 1))
+    _ = 2 * ∫ z, |D z| := by
+      have hmass : (∫ z, K z) = 1 := integral_circleHeatKernel r hr
+      rw [integral_add hterm₀ hterm₁, integral_terminalHeat_circle_product (fun z => |D z|) K,
+        integral_terminalHeat_circle_product K (fun z => |D z|), hmass, mul_one, one_mul]
+      exact (two_mul _).symm
+    _ ≤ (2 * A + 1) / r := by
+      rw [add_div, mul_div_assoc]
+      exact (mul_le_mul_of_nonneg_left hcell (by norm_num)).trans
+        (le_add_of_nonneg_right (div_nonneg zero_le_one hr.le))
+
+end TerminalHeatRow
+
+section MidpointGaussian
+
+private theorem circle_norm_coe_eq_abs_on_centered_cell {u : ℝ}
+    (hu : u ∈ Ioc (-Real.pi) (-Real.pi + 2 * Real.pi)) :
+    ‖(u : AddCircle (2 * Real.pi))‖ = |u| := by
+  apply (AddCircle.norm_coe_eq_abs_iff (2 * Real.pi) (by positivity)).2
+  rw [abs_of_pos (by positivity : 0 < 2 * Real.pi)]
+  exact abs_le.mpr ⟨by linarith [hu.1], by linarith [hu.2]⟩
+
+-- Shortest lifts control both the difference of the endpoints and the doubled midpoint.
+private theorem circle_midpoint_dist_sq_le (x y z : AddCircle (2 * Real.pi)) :
+    dist x y ^ 2 + dist (x + y) ((2 : ℤ) • z) ^ 2 ≤
+      2 * (dist x z ^ 2 + dist z y ^ 2) := by
+  let a := AddCircle.equivIoc (2 * Real.pi) (-Real.pi) (x - z)
+  let b := AddCircle.equivIoc (2 * Real.pi) (-Real.pi) (y - z)
+  have ha : ((a : ℝ) : AddCircle (2 * Real.pi)) = x - z := AddCircle.coe_equivIoc
+  have hb : ((b : ℝ) : AddCircle (2 * Real.pi)) = y - z := AddCircle.coe_equivIoc
+  have hxa : dist x z ^ 2 = (a : ℝ) ^ 2 := by
+    rw [dist_eq_norm, ← ha, circle_norm_coe_eq_abs_on_centered_cell a.property, sq_abs]
+  have hyb : dist z y ^ 2 = (b : ℝ) ^ 2 := by
+    rw [dist_comm z y, dist_eq_norm, ← hb, circle_norm_coe_eq_abs_on_centered_cell b.property,
+      sq_abs]
+  have hdiff : (((a : ℝ) - b : ℝ) : AddCircle (2 * Real.pi)) = x - y := by
+    rw [QuotientAddGroup.mk_sub, ha, hb]
+    abel
+  have hsum : (((a : ℝ) + b : ℝ) : AddCircle (2 * Real.pi)) = x + y - (2 : ℤ) • z := by
+    rw [QuotientAddGroup.mk_add, ha, hb, two_zsmul]
+    abel
+  have hproj (u : ℝ) : ‖(u : AddCircle (2 * Real.pi))‖ ^ 2 ≤ u ^ 2 := by
+    have h := pow_le_pow_left₀ (norm_nonneg (u : AddCircle (2 * Real.pi)))
+      (show ‖(u : AddCircle (2 * Real.pi))‖ ≤ ‖u‖ from QuotientAddGroup.norm_mk_le_norm) 2
+    simpa only [Real.norm_eq_abs, sq_abs] using h
+  calc
+    _ ≤ ((a : ℝ) - b) ^ 2 + ((a : ℝ) + b) ^ 2 := by
+      rw [dist_eq_norm, dist_eq_norm, ← hdiff, ← hsum]
+      exact add_le_add (hproj _) (hproj _)
+    _ = _ := by rw [hxa, hyb]; ring
+
+private theorem integral_circle_gaussian_norm_sq_le {a : ℝ} (ha : 0 < a) :
+    (∫ z : AddCircle (2 * Real.pi), Real.exp (-a * ‖z‖ ^ 2)) ≤
+      Real.sqrt (Real.pi / a) := by
+  rw [← AddCircle.integral_preimage (2 * Real.pi) (-Real.pi)]
+  calc
+    _ = ∫ u in Ioc (-Real.pi) (-Real.pi + 2 * Real.pi), Real.exp (-a * u ^ 2) := by
+      apply setIntegral_congr_fun measurableSet_Ioc
+      intro u hu
+      change Real.exp (-a * ‖(u : AddCircle (2 * Real.pi))‖ ^ 2) = Real.exp (-a * u ^ 2)
+      rw [circle_norm_coe_eq_abs_on_centered_cell hu, sq_abs]
+    _ ≤ ∫ u : ℝ, Real.exp (-a * u ^ 2) :=
+      setIntegral_le_integral (integrable_exp_neg_mul_sq ha)
+        (ae_of_all _ fun _ => Real.exp_nonneg _)
+    _ = _ := integral_gaussian a
+
+private theorem integral_circle_midpoint_gaussian_le {a : ℝ} (ha : 0 < a)
+    (x y : AddCircle (2 * Real.pi)) :
+    (∫ z : AddCircle (2 * Real.pi), Real.exp (-a * (dist x z ^ 2 + dist z y ^ 2))) ≤
+      Real.sqrt (Real.pi / (a / 2)) * Real.exp (-(a / 2) * dist x y ^ 2) := by
+  let f (w : AddCircle (2 * Real.pi)) := Real.exp (-(a / 2) * ‖w‖ ^ 2)
+  let weight := Real.exp (-(a / 2) * dist x y ^ 2)
+  have hcont : Continuous (fun z : AddCircle (2 * Real.pi) =>
+      Real.exp (-a * (dist x z ^ 2 + dist z y ^ 2))) := by fun_prop
+  have htranslate : Continuous (fun z => f (x + y - z)) := by dsimp only [f]; fun_prop
+  have hmajorant : Continuous (fun z : AddCircle (2 * Real.pi) =>
+      weight * f (x + y - (2 : ℤ) • z)) :=
+    continuous_const.mul (htranslate.comp (by fun_prop))
+  have hdouble : MeasurePreserving (fun z : AddCircle (2 * Real.pi) => (2 : ℤ) • z)
+      volume volume := Measure.measurePreserving_zsmul volume (by norm_num)
+  calc
+    _ ≤ ∫ z, weight * f (x + y - (2 : ℤ) • z) := by
+      refine integral_mono (hcont.integrable_of_hasCompactSupport (.of_compactSpace _))
+        (hmajorant.integrable_of_hasCompactSupport (.of_compactSpace _)) (fun z => ?_)
+      dsimp only [weight, f]
+      rw [← Real.exp_add, ← dist_eq_norm]
+      apply Real.exp_le_exp.mpr
+      have h := mul_le_mul_of_nonneg_left (circle_midpoint_dist_sq_le x y z)
+        (show 0 ≤ a / 2 by positivity)
+      linarith only [h]
+    _ = weight * ∫ z, f z := by
+      have hchange := integral_map_of_stronglyMeasurable (μ := volume) hdouble.measurable
+        htranslate.stronglyMeasurable
+      rw [hdouble.map_eq] at hchange
+      rw [integral_const_mul, ← hchange, integral_sub_left_eq_self f volume (x + y)]
+    _ ≤ _ := by
+      rw [mul_comm _ weight]
+      exact mul_le_mul_of_nonneg_left (integral_circle_gaussian_norm_sq_le (by positivity))
+        (Real.exp_nonneg _)
+
+/-- TeX L4736–4741 and L4896–4900. Integrate the product of the two midpoint Gaussian profiles.
+The sup metric of the torus costs a factor two in the rate: bound the square of the larger
+coordinate distance below by half the sum of squares, and integrate each circle coordinate. -/
+theorem integral_gaussian_mul_gaussian_half_le {c : ℝ} (hc : 0 < c) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {τ : ℝ}, 0 < τ → τ ≤ 1 → ∀ x y : Torus2,
+      (∫ z : Torus2, Real.exp (-(c * dist x z ^ 2 / (τ / 2))) *
+        Real.exp (-(c * dist z y ^ 2 / (τ / 2)))) ≤
+        C * τ * Real.exp (-(c / 2 * dist x y ^ 2 / τ)) := by
+  refine ⟨Real.pi / (c / 2), by positivity, ?_⟩
+  intro τ hτ _hτ_le x y
+  let a := c / τ
+  have ha : 0 < a := div_pos hc hτ
+  let g (j : Fin 2) (z : AddCircle (2 * Real.pi)) :=
+    Real.exp (-a * (dist (x j) z ^ 2 + dist z (y j) ^ 2))
+  have hg (j : Fin 2) : Continuous (g j) := by dsimp only [g]; fun_prop
+  have hg_nonneg (j : Fin 2) : 0 ≤ ∫ z, g j z := integral_nonneg fun _ => Real.exp_nonneg _
+  have hcont : Continuous (fun z : Torus2 => Real.exp (-(c * dist x z ^ 2 / (τ / 2))) *
+      Real.exp (-(c * dist z y ^ 2 / (τ / 2)))) := by fun_prop
+  have hsup (u v : Torus2) :
+      dist (u 0) (v 0) ^ 2 + dist (u 1) (v 1) ^ 2 ≤ 2 * dist u v ^ 2 := by
+    have h (j : Fin 2) := pow_le_pow_left₀ dist_nonneg (dist_le_pi_dist u v j) 2
+    linarith only [h 0, h 1]
+  have hdist : dist x y ^ 2 ≤ dist (x 0) (y 0) ^ 2 + dist (x 1) (y 1) ^ 2 := by
+    let D := dist (x 0) (y 0) ^ 2 + dist (x 1) (y 1) ^ 2
+    have hD : 0 ≤ D := by dsimp only [D]; positivity
+    have hxy : dist x y ≤ Real.sqrt D := (dist_pi_le_iff (Real.sqrt_nonneg _)).2
+      (Fin.forall_fin_two.mpr
+        ⟨Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _)),
+          Real.le_sqrt_of_sq_le (le_add_of_nonneg_left (sq_nonneg _))⟩)
+    simpa only [Real.sq_sqrt hD] using pow_le_pow_left₀ dist_nonneg hxy 2
+  calc
+    _ ≤ ∫ z : Torus2, g 0 (z 0) * g 1 (z 1) := by
+      have hprod : Continuous (fun z : Torus2 => g 0 (z 0) * g 1 (z 1)) :=
+        ((hg 0).comp (continuous_apply (0 : Fin 2))).mul
+        ((hg 1).comp (continuous_apply (1 : Fin 2)))
+      refine integral_mono (hcont.integrable_of_hasCompactSupport (.of_compactSpace _))
+        (hprod.integrable_of_hasCompactSupport (.of_compactSpace _)) (fun z => ?_)
+      dsimp only [g]
+      rw [← Real.exp_add, ← Real.exp_add]
+      apply Real.exp_le_exp.mpr
+      have hlag (d : ℝ) : -(c * d ^ 2 / (τ / 2)) = -a * (2 * d ^ 2) := by
+        dsimp only [a]
+        ring
+      rw [hlag, hlag]
+      have h := mul_le_mul_of_nonneg_left (add_le_add (hsup x z) (hsup z y)) ha.le
+      linarith only [h]
+    _ = (∫ z, g 0 z) * ∫ z, g 1 z := integral_terminalHeat_circle_product (g 0) (g 1)
+    _ ≤ (Real.sqrt (Real.pi / (a / 2)) * Real.exp (-(a / 2) * dist (x 0) (y 0) ^ 2)) *
+        (Real.sqrt (Real.pi / (a / 2)) * Real.exp (-(a / 2) * dist (x 1) (y 1) ^ 2)) :=
+      mul_le_mul (integral_circle_midpoint_gaussian_le ha (x 0) (y 0))
+        (integral_circle_midpoint_gaussian_le ha (x 1) (y 1)) (hg_nonneg 1) (by positivity)
+    _ = Real.pi / (a / 2) *
+        Real.exp (-(a / 2) * (dist (x 0) (y 0) ^ 2 + dist (x 1) (y 1) ^ 2)) := by
+      rw [mul_mul_mul_comm, ← pow_two, Real.sq_sqrt (by positivity), ← Real.exp_add]
+      congr 2
+      ring
+    _ ≤ _ := by
+      have hscale : Real.pi / (a / 2) = Real.pi / (c / 2) * τ := by
+        dsimp only [a]
+        field_simp
+      rw [← hscale]
+      apply mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr _) (by positivity)
+      rw [show -(c / 2 * dist x y ^ 2 / τ) = -(a / 2) * dist x y ^ 2 by
+        dsimp only [a]
+        ring]
+      exact mul_le_mul_of_nonpos_left hdist (neg_nonpos.mpr (by positivity))
+
+end MidpointGaussian
 
 end YangMillsGlobal.Proofs
