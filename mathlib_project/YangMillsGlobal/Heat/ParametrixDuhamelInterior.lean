@@ -13,13 +13,14 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 import YangMillsGlobal.Heat.BackwardKernelEquation
 import YangMillsGlobal.Heat.KernelCurvatureDifference
+import YangMillsGlobal.Heat.ParametrixInitialTrace
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 
 /-! # The actual parametrix Duhamel pairing on interior time slabs -/
 
 public section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set
 open scoped InnerProductSpace Topology
 
 namespace YangMillsGlobal
@@ -234,6 +235,96 @@ theorem integral_inner_adjoint_kernel_localizedRayParametrix_residual_eq_sub
       (∫ z, inner ℝ (P b z) (U b z)) - (∫ z, inner ℝ (P a z) (U a z)) :=
   integral_inner_adjoint_kernel_residual_eq_sub act hSkew hs hsa hab hbt ht hB hp
     (contDiffOn_localizedRayParametrix_torusProj act hSkew hB y e hψ hρ hψρ hχs hχ) x w
+
+/-- At a strictly positive source time, the varying adjoint row tests the weak
+source trace of the parametrix and recovers the covariant kernel at its pole. -/
+theorem tendsto_integral_inner_adjoint_kernel_localizedRayParametrix_source
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {s t T : ℝ} (hs : 0 < s) (hst : s < t) (ht : t ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ))
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    (y : Fin 2 → ℝ) (e : E) {c ρ : ℝ} (hc : 0 < c)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+    (hχs : ContDiff ℝ (⊤ : ℕ∞) χ) (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+    (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1)
+    (hNear : ∀ δ, ‖δ‖ < c → χ δ = 1) (hχ₁ : ∀ δ, |χ δ| ≤ 1)
+    (x : Torus2) (w : E) :
+    Tendsto (fun r => ∫ z, inner ℝ ((p r z t x).adjoint w)
+      (localizedRayParametrix act hSkew hB.continuousOn ψ χ y e r z))
+      (𝓝[>] s) (𝓝 (inner ℝ w (p s (torusProj y) t x e))) := by
+  let U := localizedRayParametrix act hSkew hB.continuousOn ψ χ y e
+  let P (r : ℝ) (z : Torus2) := (p r z t x).adjoint w
+  let b := (s + t) / 2
+  have hsb : s < b := by dsimp only [b]; linarith
+  have hbt : b < t := by dsimp only [b]; linarith
+  have hSubset : Icc s b ×ˢ univ ⊆ Ioo 0 t ×ˢ (univ : Set (Fin 2 → ℝ)) :=
+    fun _ hq => ⟨⟨hs.trans_le hq.1.1, hq.1.2.trans_lt hbt⟩, hq.2⟩
+  have hP : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun q : ℝ × (Fin 2 → ℝ) => P q.1 (torusProj q.2)) (Icc s b ×ˢ univ) :=
+    (contDiffOn_adjoint_kernel_sourceRow le_rfl ht hp x w).mono hSubset
+  have hPcont := continuous_torusLift_slab (f := P) hP.continuousOn
+  obtain ⟨Q, hQ, hQeq⟩ := Proofs.exists_continuousMap_difference_extension hsb.le hPcont
+  let f (lag : ℝ) := Q (s + lag)
+  have hf : ContinuousAt f 0 := (hQ.comp (continuous_const.add continuous_id)).continuousAt
+  have hTrace := tendsto_integral_inner_localizedRayParametrix_source_of_continuous_test
+    act hSkew (hst.trans_le ht) hB y e hc hψ hρ hψρ hχs hχ hψχ hNear hχ₁ hf
+  have hShift : Tendsto (fun r : ℝ => r - s) (𝓝[>] s) (𝓝[>] (0 : ℝ)) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+    · have h : Tendsto (fun r : ℝ => r - s) (𝓝 s) (𝓝 (s - s)) :=
+        (continuous_id.sub continuous_const).continuousAt
+      simpa only [sub_self] using h.mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with r hr
+      exact sub_pos.2 hr
+  have hLimit : inner ℝ (f 0 (torusProj y)) e = inner ℝ w (p s (torusProj y) t x e) := by
+    dsimp only [f]
+    rw [add_zero, hQeq s ⟨le_rfl, hsb.le⟩]
+    exact ContinuousLinearMap.adjoint_inner_left _ _ _
+  rw [← hLimit]
+  apply (hTrace.comp hShift).congr'
+  filter_upwards [Ioo_mem_nhdsGT hsb] with r hr
+  change (∫ z, inner ℝ (Q (s + (r - s)) z) (U (s + (r - s)) z)) =
+    ∫ z, inner ℝ (P r z) (U r z)
+  rw [show s + (r - s) = r by ring]
+  exact integral_congr_ae (Eventually.of_forall fun z => by
+    change inner ℝ (Q r z) (U r z) = inner ℝ (P r z) (U r z)
+    rw [hQeq r (Ioo_subset_Icc_self hr) z])
+
+/-- The terminal trace of the actual localized parametrix pairing, also when
+the terminal time is the right endpoint of the background flow's slab. -/
+theorem tendsto_integral_inner_adjoint_kernel_localizedRayParametrix_terminal
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {s t T : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ))
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    (y : Fin 2 → ℝ) (e : E) {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+    (hχs : ContDiff ℝ (⊤ : ℕ∞) χ) (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+    (x : Torus2) (w : E) :
+    let U := localizedRayParametrix act hSkew hB.continuousOn ψ χ y e
+    Tendsto (fun r => ∫ z, inner ℝ ((p r z t x).adjoint w) (U r z))
+      (𝓝[<] t) (𝓝 (inner ℝ w (U t x))) := by
+  intro U
+  let a := (s + t) / 2
+  have hsa : s < a := by dsimp only [a]; linarith
+  have hat : a < t := by dsimp only [a]; linarith
+  have hBa : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2)) (Icc a t ×ˢ univ) :=
+    hB.mono (prod_mono (Icc_subset_Icc hsa.le ht) Subset.rfl)
+  have hUa := (continuousOn_localizedRayParametrix_torusProj_Icc act hSkew hB y e
+    hψ.continuous hρ hψρ hχs hχ hsa).mono (prod_mono (Icc_subset_Icc_right ht) Subset.rfl)
+  have hUi (r : ℝ) (hr : r ∈ Ioo a t) : ContDiff ℝ (⊤ : ℕ∞) (U r ∘ torusProj) :=
+    contDiff_torusLift_slice (f := U)
+      (contDiffOn_localizedRayParametrix_torusProj act hSkew hB y e hψ hρ hψρ hχs hχ)
+      ⟨hsa.trans hr.1, hr.2.trans_le ht⟩
+  exact Proofs.tendsto_integral_inner_adjoint_kernel_terminal_of_continuousOn act hSkew
+    (hs.trans_lt hsa) hat ht hBa hp hUa hUi x w
 
 end YangMillsGlobal
 
