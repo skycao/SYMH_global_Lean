@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionHiggs
 import YangMillsGlobal.Gauge.HolderMultiplierExtension
 import YangMillsGlobal.Gauge.MatrixRepresentation
@@ -168,6 +169,64 @@ theorem existsUnique_isGaugeActionHiggs_of_multiplier (S : YMHSetting n 𝔤 V)
     ∃! Ψ : TestDual V, IsGaugeActionHiggs S κ g Φ Ψ := by
   obtain ⟨v, hAction, hv⟩ := exists_isGaugeActionHiggs_and_mem_negHolderSpace S hg hΦ
   exact ⟨v, hAction, fun _ h => isGaugeActionHiggs_unique_of_distributions S hv.1 hAction h⟩
+
+private theorem negHolderNorm_sub_self_of_neg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {α : ℝ} (hα : α < 0) (u : TestDual E) :
+    negHolderNorm α (u - u) = 0 := by
+  have h0 : IsRepresentedBy (0 : TestDual E) (0 : C(Torus2, E)) := fun φ => by simp
+  have h := h0.negHolderNorm_le hα 0
+  rw [sub_self]
+  exact le_antisymm (by simpa only [norm_zero, ENNReal.ofReal_zero] using h) zero_le
+
+/-- Smooth data: the frozen action of a Hölder gauge on the functional of a smooth `f` is
+realized pointwise by `x ↦ ρ(g x) (f x)`. -/
+theorem isGaugeActionHiggs_of_smooth_representation (S : YMHSetting n 𝔤 V)
+    {κ : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S (1 - κ) g)
+    {f : Torus2 → V} (hf : ContDiff ℝ (⊤ : ℕ∞) (f ∘ torusProj))
+    {u v : TestDual V} (hu : IsRepresentedBy u f)
+    (hv : IsRepresentedBy v fun x => S.ρ (g x) (f x)) :
+    IsGaugeActionHiggs S κ g u v := by
+  let : CompleteSpace V := FiniteDimensional.complete ℝ V
+  have hκ : 0 < κ := by linarith [hg.2.1]
+  have hκβ : κ < 1 - κ := by linarith [hg.1]
+  have hβ : 0 < 1 - κ := hκ.trans hκβ
+  obtain ⟨L, hHolder⟩ := S.exists_holderWith_representationOperator hg
+  have hM : Continuous (fun x => S.representationOperator (g x)) :=
+    hHolder.continuous (Real.toNNReal_pos.mpr hβ)
+  let fc : C(Torus2, V) :=
+    ⟨f, torusProj_isOpenQuotientMap.continuous_comp_iff.mp hf.continuous⟩
+  let w : C(Torus2, V) :=
+    mulContinuousField (fun x => S.representationOperator (g x)) hM fc
+  have huEq : u = continuousFieldDual fc :=
+    hu.testDual_eq (isRepresentedBy_continuousFieldDual fc)
+  have hvEq : v = continuousFieldDual w :=
+    (show IsRepresentedBy v w from hv).testDual_eq (isRepresentedBy_continuousFieldDual w)
+  rw [huEq, hvEq]
+  have hκ' : -κ < 0 := neg_lt_zero.mpr hκ
+  refine isGaugeActionHiggs_of_fixed_multiplier_limit S hg
+    (IsRepresentedBy.mem_negHolderSpace hκ' fc (isRepresentedBy_continuousFieldDual fc))
+    (isDistribution_continuousFieldDual w) hM (fun _ => fc)
+    (fun _ => continuousFieldDual fc) (fun _ => isRepresentedBy_continuousFieldDual fc) ?_ ?_
+  · exact tendsto_const_nhds.congr fun k =>
+      (negHolderNorm_sub_self_of_neg hκ' (continuousFieldDual fc)).symm
+  · exact tendsto_const_nhds.congr fun k =>
+      (negHolderNorm_sub_self_of_neg hκ' (continuousFieldDual w)).symm
+
+open MeasureTheory in
+/-- The pointwise action of a Hölder gauge preserves the spatial `L^p` norm of
+a continuous Higgs field. Both representatives are strongly measurable. -/
+theorem eLpNorm_rho_apply_comp_of_isHolderGauge (S : YMHSetting n 𝔤 V)
+    {β : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S β g) (f : C(Torus2, V))
+    (p : ℝ≥0∞) (μ : Measure Torus2) :
+    eLpNorm (fun x => S.ρ (g x) (f x)) p μ = eLpNorm f p μ := by
+  have hβ : 0 < β := (by norm_num : 0 < (1 / 2 : ℝ)).trans hg.1
+  obtain ⟨L, hHolder⟩ := S.exists_holderWith_representationOperator hg
+  have hM : Continuous (fun x => S.representationOperator (g x)) :=
+    hHolder.continuous (Real.toNNReal_pos.mpr hβ)
+  let w : C(Torus2, V) := mulContinuousField (fun x => S.representationOperator (g x)) hM f
+  change eLpNorm w p μ = eLpNorm f p μ
+  exact eLpNorm_congr_norm_ae w.continuous.aestronglyMeasurable f.continuous.aestronglyMeasurable
+    (.of_forall fun x => (S.ρ (g x)).norm_map (f x))
 
 end YangMillsGlobal
 

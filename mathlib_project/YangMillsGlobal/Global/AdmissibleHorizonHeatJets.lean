@@ -1103,13 +1103,12 @@ theorem IsSmoothYMFlowFrom.exists_gronwallPertLoss_toReal_le_rpow_neg_of_le_rest
     (hHL.trans (ENNReal.toReal_mono (AdmissibleRestart.min_timeScale_ne_top S ε₀ δ r γ₀ A Φ)
       (min_le_left _ _)))
 
-/-- Choose the rough-flow parameter uniformly on the admissible horizon and discharge the
-order-two jet bound and small product required by
-`YMHSetting.exists_rough_yangMills_on_admissible_horizon` (TeX L13400–13411). -/
-theorem exists_restartHorizon_smallness_of_admissible
+/-- Choose a uniform coefficient for the rough-flow parameter `K = C * T ^ (-(2 * a))`.
+The power bound is also used in the curvature-norm transfer (TeX L13400–13421). -/
+theorem exists_restartHorizon_smallness_with_power_bound
     (S : YMHSetting n 𝔤 V) {κ a c₀ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2)
     (ha : 0 < a) (he : 0 < (1 - κ) / 2 - 3 * a) (hc₀ : 0 < c₀) :
-    ∃ ε₁ : ℝ, 0 < ε₁ ∧ ∀ {ε₀ δ r γ₀ L T : ℝ}
+    ∃ C ε₁ : ℝ, 1 ≤ C ∧ 0 < ε₁ ∧ ∀ {ε₀ δ r γ₀ L T : ℝ}
       {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤}
       {u₀ : TestDual (OneFormVal 𝔤)},
       IsSmoothYMFlowFrom S A B → u₀ ∈ negHolderSpace (-κ) →
@@ -1117,11 +1116,11 @@ theorem exists_restartHorizon_smallness_of_admissible
       T ≤ (min (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A))
         (ENNReal.ofReal L⁻¹)).toReal →
       globalCovHolderNormCurv S S.bracket κ (-κ) ε₀ δ r γ₀ A u₀ ≤ ENNReal.ofReal (L ^ a) →
+      let K := C * T ^ (-(2 * a))
       T ≤ 1 ∧ IsYMFlowOn S (Icc 0 T) B ∧
-      ∃ K : ℝ, 1 ≤ K ∧
-        covariantHeatJetOrderTwoNormCurv S κ (-κ) T B u₀ ≤ ENNReal.ofReal K ∧
-        (gronwallPertLoss S (108 * ‖S.bracket.toContinuousBilinearMap‖) T B 2).toReal *
-          T ^ ((1 - κ) / 2) * K ≤ c₀ := by
+      1 ≤ K ∧ covariantHeatJetOrderTwoNormCurv S κ (-κ) T B u₀ ≤ ENNReal.ofReal K ∧
+      (gronwallPertLoss S (108 * ‖S.bracket.toContinuousBilinearMap‖) T B 2).toReal *
+        T ^ ((1 - κ) / 2) * K ≤ c₀ := by
   obtain ⟨Cj, hCj, hJet⟩ :=
     exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_mul_globalCovHolderNormCurv_of_restartHorizon
       (n := n) (𝔤 := 𝔤) (V := V)
@@ -1138,8 +1137,8 @@ theorem exists_restartHorizon_smallness_of_admissible
   have hC : 0 < C := zero_lt_one.trans_le hC1
   have hε₂ : 0 < (c₀ / C) ^ ((1 - κ) / 2 - 3 * a)⁻¹ :=
     Real.rpow_pos_of_pos (div_pos hc₀ hC) _
-  refine ⟨min ε₁ (min (1 / 2) ((c₀ / C) ^ ((1 - κ) / 2 - 3 * a)⁻¹)),
-    lt_min hε₁ (lt_min one_half_pos hε₂), ?_⟩
+  refine ⟨C, min ε₁ (min (1 / 2) ((c₀ / C) ^ ((1 - κ) / 2 - 3 * a)⁻¹)),
+    hC1, lt_min hε₁ (lt_min one_half_pos hε₂), ?_⟩
   intro ε₀ δ r γ₀ L T A Φ B u₀ hB hu₀ hε₀ hε hL hT hTH hAdm
   have hεG : ε₀ ≤ ε₁ := hε.trans (min_le_left _ _)
   have hεhalf : ε₀ ≤ 1 / 2 := hε.trans ((min_le_right _ _).trans (min_le_left _ _))
@@ -1161,13 +1160,104 @@ theorem exists_restartHorizon_smallness_of_admissible
   have hJ := hJet S hκ hκ' (hεhalf.trans (by norm_num)) hT hTH hB hu₀ le_rfl
   have hReal := AdmissibleRestart.le_mul_rpow_neg_two_mul (T := T) (L := L) (α := a)
     hT hTL ha.le hC'0.le hM0 hM hρ le_rfl
-  refine ⟨hT1, hWin, C * T ^ (-(2 * a)),
+  refine ⟨hT1, hWin,
     hC1.trans (le_mul_of_one_le_right hC.le
       (AdmissibleRestart.one_le_rpow_neg_two_mul hT hT1 ha.le)),
     hJ.trans (ENNReal.ofReal_le_ofReal (hReal.trans
       (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg hT.le _)))),
     AdmissibleRestart.mul_rpow_mul_le_of_le hT hC hc₀ he hM (hTε.trans hεc)⟩
 
+/-- Choose the rough-flow parameter uniformly on the admissible horizon and discharge the
+order-two jet bound and small product required by
+`YMHSetting.exists_rough_yangMills_on_admissible_horizon` (TeX L13400–13411). -/
+theorem exists_restartHorizon_smallness_of_admissible
+    (S : YMHSetting n 𝔤 V) {κ a c₀ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2)
+    (ha : 0 < a) (he : 0 < (1 - κ) / 2 - 3 * a) (hc₀ : 0 < c₀) :
+    ∃ ε₁ : ℝ, 0 < ε₁ ∧ ∀ {ε₀ δ r γ₀ L T : ℝ}
+      {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤}
+      {u₀ : TestDual (OneFormVal 𝔤)},
+      IsSmoothYMFlowFrom S A B → u₀ ∈ negHolderSpace (-κ) →
+      0 < ε₀ → ε₀ ≤ ε₁ → 1 ≤ L → 0 < T →
+      T ≤ (min (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A))
+        (ENNReal.ofReal L⁻¹)).toReal →
+      globalCovHolderNormCurv S S.bracket κ (-κ) ε₀ δ r γ₀ A u₀ ≤ ENNReal.ofReal (L ^ a) →
+      T ≤ 1 ∧ IsYMFlowOn S (Icc 0 T) B ∧
+      ∃ K : ℝ, 1 ≤ K ∧
+        covariantHeatJetOrderTwoNormCurv S κ (-κ) T B u₀ ≤ ENNReal.ofReal K ∧
+        (gronwallPertLoss S (108 * ‖S.bracket.toContinuousBilinearMap‖) T B 2).toReal *
+          T ^ ((1 - κ) / 2) * K ≤ c₀ := by
+  obtain ⟨C, ε₁, _hC, hε₁, hSmall⟩ :=
+    exists_restartHorizon_smallness_with_power_bound S hκ hκ' ha he hc₀
+  refine ⟨ε₁, hε₁, ?_⟩
+  intro ε₀ δ r γ₀ L T A Φ B u₀ hB hu₀ hε₀ hε hL hT hTH hAdm
+  obtain ⟨hT₁, hSlab, hK, hJet, hProd⟩ := hSmall hB hu₀ hε₀ hε hL hT hTH hAdm
+  exact ⟨hT₁, hSlab, C * T ^ (-(2 * a)), hK, hJet, hProd⟩
+
+/-- The smooth weighted curvature term in the restart loss, estimated separately
+for use when transferring the bound to a rough flow (TeX L13335–13355). -/
+theorem IsSmoothYMFlowFrom.exists_weightedCurvatureNorm_le_of_le_min_timeScale
+    (S : YMHSetting n 𝔤 V) {w : ℝ} (hw : 0 < w) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ε₀ δ r γ₀ : ℝ}
+      {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsSmoothYMFlowFrom S A B → 0 < ε₀ → ε₀ ≤ 1 / 2 →
+      ∀ {H : ℝ}, 0 < H →
+        H ≤ (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A)).toReal →
+        let u := 6 * Real.sqrt ε₀ * |Real.log H|
+        ENNReal.ofReal (H ^ ((1 - w) / 2)) *
+          curvNorm S B
+            (fun t x i j => (t ^ (-(1 - w) / 2)) • curvature S (B t) x i j) 0 H 1 ≤
+          ENNReal.ofReal (C * (1 + u) * u) := by
+  obtain ⟨C, hC, hWeighted⟩ := exists_rpow_mul_curvNorm_weighted_curvature_one_le S
+  let C₂ := (1 + (Real.sqrt w)⁻¹) * C
+  have hC₂ : 0 < C₂ := by dsimp only [C₂]; positivity
+  refine ⟨C₂, hC₂, ?_⟩
+  intro ε₀ δ r γ₀ A Φ B hB hε₀ hεhalf H hH hHT
+  have hH₁ : H ≤ 1 := by
+    have hScales : min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A) ≤ 1 :=
+      (min_le_right _ _).trans (timeScale2_le_one_of_isSmoothYMFlowFrom S ε₀ hB)
+    simpa only [ENNReal.toReal_one] using hHT.trans (ENNReal.toReal_mono ENNReal.one_ne_top hScales)
+  have hWindow : IsYMFlowOn S (Icc 0 H) B :=
+    ⟨hB.1.1.mono (prod_mono Icc_subset_Ici_self Subset.rfl),
+      fun s hs => hB.1.2 s (interior_mono Icc_subset_Ici_self hs)⟩
+  have hPositive : IsYMFlowOn S (Ioc 0 H) B :=
+    ⟨hWindow.1.mono (prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun s hs => hWindow.2 s (interior_mono Ioc_subset_Icc_self hs)⟩
+  let G := fun t => curvature S (B t)
+  let X := curvNorm S B G 0 H 0
+  let u := 6 * Real.sqrt ε₀ * |Real.log H|
+  have hu : 0 ≤ u := by dsimp only [u]; positivity
+  have hx : X ≤ ENNReal.ofReal u :=
+    hB.curvNorm_curvature_zero_le_of_le_min_timeScale S δ r γ₀ hε₀ hεhalf hH hHT
+  let f (t : ℝ) := ⨆ x : Torus2, ‖G t x 0 1‖
+  have hf (t : ℝ) : 0 ≤ f t := Real.iSup_nonneg fun _ => norm_nonneg _
+  have hRoot : ENNReal.ofReal (Real.sqrt H) *
+        (∫⁻ t in Ioc 0 H, ENNReal.ofReal (f t) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) ≤
+      ENNReal.ofReal u := by
+    have hIntegrable : IntervalIntegrable (fun t => f t ^ 2) volume 0 H :=
+      IsYMFlowOn.intervalIntegrable_sq_iSup_norm_curvature S hH hWindow
+    have hConv := ofReal_sqrt_integral_eq_lintegral_rpow_half hIntegrable.1
+      (ae_of_all _ fun t => sq_nonneg (f t))
+    simp_rw [ENNReal.rpow_two, ← ENNReal.ofReal_pow (hf _)]
+    rw [← hConv, ← intervalIntegral.integral_of_le hH.le,
+      ← ENNReal.ofReal_mul (Real.sqrt_nonneg H), ← Real.sqrt_mul hH.le]
+    apply ENNReal.ofReal_le_ofReal
+    have h := hB.sqrt_mul_integral_sq_iSup_norm_curvature_le_of_le_min_timeScale
+      S δ r γ₀ hε₀ hεhalf hH hHT
+    exact h.trans (by
+      dsimp only [u]
+      gcongr
+      norm_num)
+  have hWt : ENNReal.ofReal (H ^ ((1 - w) / 2)) *
+          curvNorm S B (fun t x i j => (t ^ (-(1 - w) / 2)) • G t x i j) 0 H 1 ≤
+      ENNReal.ofReal (C₂ * (1 + u) * u) := by
+    rw [ENNReal.ofReal_mul (by positivity : 0 ≤ C₂ * (1 + u)), ENNReal.ofReal_mul hC₂.le,
+      ENNReal.ofReal_add zero_le_one hu, ENNReal.ofReal_one]
+    refine (hWeighted hw hH hH₁ hPositive).trans ?_
+    change ENNReal.ofReal C₂ * (1 + X) * ENNReal.ofReal (Real.sqrt H) *
+          (∫⁻ t in Ioc 0 H, ENNReal.ofReal (f t) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) ≤ _
+    rw [mul_assoc (ENNReal.ofReal C₂ * (1 + X))]
+    exact mul_le_mul' (mul_le_mul_right (add_le_add_right hx 1) _) hRoot
+  exact hWt
 
 /-- A fixed polynomial in the logarithmic curvature bound can be absorbed with the
 Gronwall exponential into an arbitrarily small negative power of the horizon. -/
@@ -1262,76 +1352,33 @@ private theorem exists_weighted_loss_arithmetic_le_rpow_neg {C₀ C₁ C₂ α :
       rw [Real.rpow_def_of_pos hH, mul_comm (Real.log H)]
       exact Real.exp_le_exp.mpr hKlog
 
-/-- The frozen loss factor for a smooth background is bounded by any prescribed inverse
-horizon power after shrinking the restart parameter (TeX L13335–13358). -/
-theorem IsSmoothYMFlowFrom.exists_lossFactor_le_rpow_neg
-    (S : YMHSetting n 𝔤 V) {C₀ ϰ α : ℝ} (hC₀ : 0 ≤ C₀) (hϰ : 0 < ϰ) (hα : 0 < α) :
-    ∃ ε₁ : ℝ, 0 < ε₁ ∧ ∀ {ε₀ δ r γ₀ : ℝ}
-      {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤},
-      IsSmoothYMFlowFrom S A B → 0 < ε₀ → ε₀ ≤ ε₁ → ε₀ ≤ 1 / 2 →
-      ∀ {H : ℝ}, 0 < H →
-        H ≤ (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A)).toReal →
+/-- The logarithmic order-zero and weighted order-one curvature estimates imply
+the prescribed inverse power of the horizon for the frozen loss factor. The
+factorial bound only needs smoothness at positive times. -/
+theorem exists_lossFactor_le_rpow_neg_of_curvature_bounds_internal
+    (S : YMHSetting n 𝔤 V) {C₀ ϰ α C₂ : ℝ} (hC₀ : 0 ≤ C₀) (hC₂ : 0 ≤ C₂)
+    (hα : 0 < α) :
+    ∃ ε₁ : ℝ, 0 < ε₁ ∧ ∀ {ε H : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      ε ≤ ε₁ → 0 < H → H ≤ 1 → IsYMFlowOn S (Ioc 0 H) B →
+      let u := 6 * Real.sqrt ε * |Real.log H|
+      let w := roughDataWeightOf ϰ
+      curvNorm S B (fun t => curvature S (B t)) 0 H 0 ≤ ENNReal.ofReal u →
+      ENNReal.ofReal (H ^ ((1 - w) / 2)) *
+        curvNorm S B (fun t x i j => t ^ (-(1 - w) / 2) • curvature S (B t) x i j) 0 H 1 ≤
+        ENNReal.ofReal (C₂ * (1 + u) * u) →
         lossFactor S C₀ ϰ H B ≤ ENNReal.ofReal (H ^ (-α)) := by
   obtain ⟨C₁, hC₁, hHigher⟩ := exists_curvNorm_curvature_le_factorial S 100
-  obtain ⟨C, hC, hWeighted⟩ := exists_rpow_mul_curvNorm_weighted_curvature_one_le S
-  let w := roughDataWeightOf ϰ
-  have hw : 0 < w := by dsimp only [w, roughDataWeightOf, kappaOf]; positivity
-  let C₂ := (1 + (Real.sqrt w)⁻¹) * C
-  have hC₂ : 0 ≤ C₂ := by dsimp only [C₂]; positivity
   let m := (100 + 1 : ℕ).factorial
   obtain ⟨ε₁, hε₁, hArithmetic⟩ := exists_weighted_loss_arithmetic_le_rpow_neg
     hC₀ hC₁.le hC₂ hα (Nat.factorial_pos (100 + 1))
   refine ⟨ε₁, hε₁, ?_⟩
-  intro ε₀ δ r γ₀ A Φ B hB hε₀ hε hεhalf H hH hHT
-  have hH₁ : H ≤ 1 := by
-    have hScales : min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A) ≤ 1 :=
-      (min_le_right _ _).trans (timeScale2_le_one_of_isSmoothYMFlowFrom S ε₀ hB)
-    simpa only [ENNReal.toReal_one] using hHT.trans (ENNReal.toReal_mono ENNReal.one_ne_top hScales)
-  have hWindow : IsYMFlowOn S (Icc 0 H) B :=
-    ⟨hB.1.1.mono (prod_mono Icc_subset_Ici_self Subset.rfl),
-      fun s hs => hB.1.2 s (interior_mono Icc_subset_Ici_self hs)⟩
-  have hPositive : IsYMFlowOn S (Ioc 0 H) B :=
-    ⟨hWindow.1.mono (prod_mono Ioc_subset_Icc_self Subset.rfl),
-      fun s hs => hWindow.2 s (interior_mono Ioc_subset_Icc_self hs)⟩
+  intro ε H B hε hH hH₁ hPositive u _w hx hWt
   let G := fun t => curvature S (B t)
-  let X := curvNorm S B G 0 H 0
-  let u := 6 * Real.sqrt ε₀ * |Real.log H|
-  have hu : 0 ≤ u := by dsimp only [u]; positivity
-  have hx : X ≤ ENNReal.ofReal u :=
-    hB.curvNorm_curvature_zero_le_of_le_min_timeScale S δ r γ₀ hε₀ hεhalf hH hHT
+  have hu : 0 ≤ u := by positivity
   have hAll : curvNorm S B G 0 H 100 ≤ ENNReal.ofReal (C₁ * (u + u ^ m)) := by
     rw [ENNReal.ofReal_mul hC₁.le, ENNReal.ofReal_add hu (pow_nonneg hu _), ENNReal.ofReal_pow hu]
     refine (hHigher hH hH₁ hPositive).trans ?_
     exact mul_le_mul_right (add_le_add hx (pow_le_pow_left' hx m)) _
-  let f (t : ℝ) := ⨆ x : Torus2, ‖G t x 0 1‖
-  have hf (t : ℝ) : 0 ≤ f t := Real.iSup_nonneg fun _ => norm_nonneg _
-  have hRoot : ENNReal.ofReal (Real.sqrt H) *
-        (∫⁻ t in Ioc 0 H, ENNReal.ofReal (f t) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) ≤
-      ENNReal.ofReal u := by
-    have hIntegrable : IntervalIntegrable (fun t => f t ^ 2) volume 0 H :=
-      IsYMFlowOn.intervalIntegrable_sq_iSup_norm_curvature S hH hWindow
-    have hConv := ofReal_sqrt_integral_eq_lintegral_rpow_half hIntegrable.1
-      (ae_of_all _ fun t => sq_nonneg (f t))
-    simp_rw [ENNReal.rpow_two, ← ENNReal.ofReal_pow (hf _)]
-    rw [← hConv, ← intervalIntegral.integral_of_le hH.le,
-      ← ENNReal.ofReal_mul (Real.sqrt_nonneg H), ← Real.sqrt_mul hH.le]
-    apply ENNReal.ofReal_le_ofReal
-    have h := hB.sqrt_mul_integral_sq_iSup_norm_curvature_le_of_le_min_timeScale
-      S δ r γ₀ hε₀ hεhalf hH hHT
-    exact h.trans (by
-      dsimp only [u]
-      gcongr
-      norm_num)
-  have hWt : ENNReal.ofReal (H ^ ((1 - w) / 2)) *
-          curvNorm S B (fun t x i j => (t ^ (-(1 - w) / 2)) • G t x i j) 0 H 1 ≤
-      ENNReal.ofReal (C₂ * (1 + u) * u) := by
-    rw [ENNReal.ofReal_mul (by positivity : 0 ≤ C₂ * (1 + u)), ENNReal.ofReal_mul hC₂,
-      ENNReal.ofReal_add zero_le_one hu, ENNReal.ofReal_one]
-    refine (hWeighted hw hH hH₁ hPositive).trans ?_
-    change ENNReal.ofReal C₂ * (1 + X) * ENNReal.ofReal (Real.sqrt H) *
-          (∫⁻ t in Ioc 0 H, ENNReal.ofReal (f t) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) ≤ _
-    rw [mul_assoc (ENNReal.ofReal C₂ * (1 + X))]
-    exact mul_le_mul' (mul_le_mul_right (add_le_add_right hx 1) _) hRoot
   have hL1 : twoFormL1LinfNorm G 0 H ≤ ENNReal.ofReal u :=
     (twoFormL1LinfNorm_le_curvNorm S B G 0 H 0).trans hx
   have hGr : gronwallFactor C₀ G 0 H ≤ ENNReal.ofReal (Real.exp (C₀ * u)) := by
@@ -1349,6 +1396,36 @@ theorem IsSmoothYMFlowFrom.exists_lossFactor_le_rpow_neg
     ← ENNReal.ofReal_pow (add_nonneg (add_nonneg zero_le_one hPoly₁) hPoly₂),
     ← ENNReal.ofReal_mul (Real.exp_pos _).le]
   exact ENNReal.ofReal_le_ofReal (hArithmetic hε hH hH₁)
+
+/-- The frozen loss factor for a smooth background is bounded by any prescribed inverse
+horizon power after shrinking the restart parameter (TeX L13335–13358). -/
+theorem IsSmoothYMFlowFrom.exists_lossFactor_le_rpow_neg
+    (S : YMHSetting n 𝔤 V) {C₀ ϰ α : ℝ} (hC₀ : 0 ≤ C₀) (hϰ : 0 < ϰ) (hα : 0 < α) :
+    ∃ ε₁ : ℝ, 0 < ε₁ ∧ ∀ {ε₀ δ r γ₀ : ℝ}
+      {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsSmoothYMFlowFrom S A B → 0 < ε₀ → ε₀ ≤ ε₁ → ε₀ ≤ 1 / 2 →
+      ∀ {H : ℝ}, 0 < H →
+        H ≤ (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A)).toReal →
+        lossFactor S C₀ ϰ H B ≤ ENNReal.ofReal (H ^ (-α)) := by
+  let w := roughDataWeightOf ϰ
+  have hw : 0 < w := by dsimp only [w, roughDataWeightOf, kappaOf]; positivity
+  obtain ⟨C₂, hC₂, hWeighted⟩ :=
+    IsSmoothYMFlowFrom.exists_weightedCurvatureNorm_le_of_le_min_timeScale S hw
+  obtain ⟨ε₁, hε₁, hLoss⟩ := exists_lossFactor_le_rpow_neg_of_curvature_bounds_internal
+    S (ϰ := ϰ) hC₀ hC₂.le hα
+  refine ⟨ε₁, hε₁, ?_⟩
+  intro ε₀ δ r γ₀ A Φ B hB hε₀ hε hεhalf H hH hHT
+  have hScales : min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A) ≤ 1 :=
+    (min_le_right _ _).trans (timeScale2_le_one_of_isSmoothYMFlowFrom S ε₀ hB)
+  have hH₁ : H ≤ 1 := by
+    simpa only [ENNReal.toReal_one] using hHT.trans (ENNReal.toReal_mono ENNReal.one_ne_top hScales)
+  have hSubset : Ioc (0 : ℝ) H ⊆ Ici 0 := Ioc_subset_Icc_self.trans Icc_subset_Ici_self
+  have hPositive : IsYMFlowOn S (Ioc 0 H) B :=
+    ⟨hB.1.1.mono (prod_mono hSubset Subset.rfl),
+      fun s hs => hB.1.2 s (interior_mono hSubset hs)⟩
+  exact hLoss hε hH hH₁ hPositive
+    (hB.curvNorm_curvature_zero_le_of_le_min_timeScale S δ r γ₀ hε₀ hεhalf hH hHT)
+    (hWeighted hB hε₀ hεhalf hH hHT)
 
 /-- The same weighted loss bound below the admissible restart horizon (TeX L13385–13387). -/
 theorem IsSmoothYMFlowFrom.exists_lossFactor_le_rpow_neg_of_le_restartHorizon
