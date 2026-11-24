@@ -290,6 +290,109 @@ theorem exists_norm_localizedRayTransport_timeZeroTrace_column_and_partial_le_ga
   rw [planePartialV_congr_eventuallyEq hNear j]
   exact hPartial j
 
+private theorem mul_exp_neg_sq_div_le_gaussian {t : ℝ} (ht : 0 < t) (d : ℝ) :
+    d * Real.exp (-(d ^ 2 / (4 * t))) ≤
+      2 * Real.sqrt t * Real.exp (-(d ^ 2 / (8 * t))) := by
+  let u := d / (2 * Real.sqrt t)
+  have hrt : 0 < Real.sqrt t := Real.sqrt_pos.2 ht
+  have hu : u ^ 2 / 2 = d ^ 2 / (8 * t) := by
+    dsimp only [u]
+    rw [div_pow, mul_pow, Real.sq_sqrt ht.le]
+    field_simp [ht.ne']
+    ring
+  have hu' : u ≤ Real.exp (d ^ 2 / (8 * t)) := by
+    calc
+      u ≤ u ^ 2 / 2 + 1 := by nlinarith [sq_nonneg (u - 1)]
+      _ = d ^ 2 / (8 * t) + 1 := by rw [hu]
+      _ ≤ _ := Real.add_one_le_exp _
+  have hd := (div_le_iff₀ (mul_pos two_pos hrt)).mp hu'
+  calc
+    _ ≤ (Real.exp (d ^ 2 / (8 * t)) * (2 * Real.sqrt t)) *
+        Real.exp (-(d ^ 2 / (4 * t))) :=
+      mul_le_mul_of_nonneg_right hd (Real.exp_nonneg _)
+    _ = (2 * Real.sqrt t) * Real.exp (d ^ 2 / (8 * t) + -(d ^ 2 / (4 * t))) := by
+      rw [Real.exp_add]
+      ring
+    _ = _ := by
+      congr 2
+      ring
+
+/-- The stationary Mehler column and its first plane partials have orders
+`t⁻¹` and `t ^ (-(3/2))` against a common Gaussian on the short-time slab. -/
+theorem exists_norm_stationaryMehlerF_column_and_partial_le_gaussian
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {X : E →ₗ[ℝ] E} (hX : ∀ u v : E, inner ℝ (X u) v = -inner ℝ u (X v)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 < t → t ≤ 1 → ∀ (x : Fin 2 → ℝ) (e : OneFormVal E),
+      let G := Real.exp (-(‖x‖ ^ 2 / (8 * t)))
+      ‖stationaryMehlerF X hX t x e‖ ≤ C * (t ^ (-1 : ℝ) * G) * ‖e‖ ∧
+        ∀ j, ‖planePartialV j (fun z => stationaryMehlerF X hX t z e) x‖ ≤
+          C * (t ^ (-(3 / 2) : ℝ) * G) * ‖e‖ := by
+  let K := ‖X.toContinuousLinearMap‖
+  let A := Real.exp (2 * K) / (4 * Real.pi)
+  let C := (1 + K) * A
+  have hK : 0 ≤ K := norm_nonneg _
+  have hA : 0 ≤ A := by dsimp only [A]; positivity
+  have hC : 0 ≤ C := mul_nonneg (add_nonneg zero_le_one hK) hA
+  have hAC : A ≤ C := by
+    dsimp only [C]
+    exact le_mul_of_one_le_left hA (le_add_of_nonneg_right hK)
+  refine ⟨C, hC, ?_⟩
+  intro t ht ht₁ x e G
+  let B := Real.exp (-(‖x‖ ^ 2 / (4 * t)))
+  have hExp : Real.exp (2 * K * t) ≤ Real.exp (2 * K) :=
+    Real.exp_le_exp.mpr (mul_le_of_le_one_right (mul_nonneg zero_le_two hK) ht₁)
+  have hHeat : mehlerKernel 0 t x ≤ 1 / (4 * Real.pi * t) * B := by
+    rw [mehlerKernel_zero]
+    apply mul_le_mul_of_nonneg_left _ (by positivity)
+    apply Real.exp_le_exp.mpr
+    apply neg_le_neg
+    calc
+      ‖x‖ ^ 2 / (4 * t) = (1 / (4 * t)) * ‖x‖ ^ 2 := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (Proofs.norm_sq_le_planeSq x) (by positivity)
+  have hAmp : Real.exp (2 * K * t) * mehlerKernel 0 t x ≤ A / t * B := by
+    calc
+      _ ≤ Real.exp (2 * K) * (1 / (4 * Real.pi * t) * B) :=
+        mul_le_mul hExp hHeat (mehlerKernel_pos 0 ht x).le (Real.exp_nonneg _)
+      _ = _ := by dsimp only [A]; ring
+  have hBG : B ≤ G := by
+    apply Real.exp_le_exp.mpr
+    apply neg_le_neg
+    exact div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by linarith)
+  refine ⟨?_, fun j => ?_⟩
+  · refine (norm_stationaryMehlerF_apply_le hX ht x e hK
+      (fun u => X.toContinuousLinearMap.le_opNorm u)).trans ?_
+    calc
+      _ ≤ (C / t * G) * ‖e‖ :=
+        mul_le_mul_of_nonneg_right
+          (hAmp.trans (mul_le_mul (div_le_div_of_nonneg_right hAC ht.le) hBG
+            (Real.exp_nonneg _) (div_nonneg hC ht.le))) (norm_nonneg e)
+      _ = _ := by rw [Real.rpow_neg_one]; ring
+  have hCoef : (1 + K * t) / (2 * t) ≤ (1 + K) / (2 * t) :=
+    div_le_div_of_nonneg_right (add_le_add (le_refl _) (mul_le_of_le_one_right hK ht₁))
+      (by positivity)
+  have hj : |x j| ≤ ‖x‖ := by simpa only [Real.norm_eq_abs] using norm_le_pi_norm x j
+  have hFrac : Real.sqrt t / (t * t) = t ^ (-(3 / 2) : ℝ) := by
+    calc
+      _ = t ^ (1 / 2 : ℝ) * t ^ (-2 : ℝ) := by
+        rw [Real.sqrt_eq_rpow, Real.rpow_neg ht.le, Real.rpow_two]
+        ring
+      _ = _ := by rw [← Real.rpow_add ht]; norm_num
+  calc
+    _ ≤ (1 + K * t) / (2 * t) * |x j| * (Real.exp (2 * K * t) * mehlerKernel 0 t x) * ‖e‖ :=
+      norm_planePartialV_stationaryMehlerF_le hX ht x j e hK
+        (fun u => X.toContinuousLinearMap.le_opNorm u)
+    _ ≤ ((1 + K) / (2 * t) * ‖x‖) * (A / t * B) * ‖e‖ :=
+      mul_le_mul_of_nonneg_right
+        (mul_le_mul (mul_le_mul hCoef hj (abs_nonneg _) (by positivity)) hAmp
+          (mul_nonneg (Real.exp_nonneg _) (mehlerKernel_pos 0 ht x).le)
+          (mul_nonneg (by positivity) (norm_nonneg _))) (norm_nonneg e)
+    _ = ((1 + K) / (2 * t) * (A / t)) * (‖x‖ * B) * ‖e‖ := by ring
+    _ ≤ ((1 + K) / (2 * t) * (A / t)) * (2 * Real.sqrt t * G) * ‖e‖ :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+        (mul_exp_neg_sq_div_le_gaussian ht ‖x‖) (by positivity)) (norm_nonneg e)
+    _ = C * (Real.sqrt t / (t * t) * G) * ‖e‖ := by dsimp only [C]; ring
+    _ = _ := by rw [hFrac]
+
 end YangMillsGlobal
 
 end
