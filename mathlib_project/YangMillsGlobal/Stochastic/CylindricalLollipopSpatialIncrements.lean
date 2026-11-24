@@ -8,6 +8,7 @@ import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Heat.TransportInverse
 import YangMillsGlobal.Stochastic.CylindricalKernelGaussianBounds
 import YangMillsGlobal.Stochastic.FluctuationGradientBounds
 import YangMillsGlobal.Stochastic.RefinedFluctuations
@@ -332,6 +333,51 @@ theorem eventually_exists_eLpNorm_lollipop_spatialIncrement_le (S : YMHSetting n
     (transportedRows L G) hp).trans ?_
   exact ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt
     (mul_le_mul_of_nonneg_left hRows (by positivity)))
+
+/-- The gauge-invariant scalar norm of the actual lollipop field inherits
+the same spatial moment estimate as the increment after parallel transport. -/
+theorem eventually_exists_eLpNorm_sub_lollipop_norm_spatial_le (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ C : ℝ, 0 < C ∧
+      ∀ {U : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 U) B →
+      ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+        IsCovHeatKernelCurv S S.bracket U B q →
+      let M := gronwallPertLoss S C₀ U B 2
+      M ≠ ⊤ → ∀ {t a : ℝ}, 0 ≤ t → t < a → a ≤ U → a ≤ 2 →
+        ∀ x δ : Fin 2 → ℝ,
+        let d := Module.finrank ℝ (OneFormVal 𝔤)
+        ∀ (F G : Fin d → cylindricalIntervalClosure (OneFormVal 𝔤)),
+        (∀ j, (F j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalKernelRowOn (fun u y => q u y a (torusProj (x + δ))) j 0 t) →
+        (∀ j, (G j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalKernelRowOn (fun u y => q u y a (torusProj x)) j 0 t) →
+        ∀ (hW : IsCylindricalWiener 𝓕 P W) {p : ℝ}, 2 ≤ p →
+          eLpNorm (fun ω => ‖hW.cylindricalVectorIntegral F ω‖ - ‖hW.cylindricalVectorIntegral G ω‖)
+              (ENNReal.ofReal p) P ≤
+            ENNReal.ofReal (Real.sqrt ((p + 2) * ((d : ℝ) *
+              (C * M.toReal * (δ 0 ^ 2 + δ 1 ^ 2) * (a - t)⁻¹)))) := by
+  filter_upwards [eventually_exists_eLpNorm_lollipop_spatialIncrement_le
+    (P := P) (𝓕 := 𝓕) (W := W) S] with C₀ h
+  obtain ⟨hC₀, C, hC, hSpatial⟩ := h
+  refine ⟨hC₀, C, hC, ?_⟩
+  intro U B hB q hq M hM t a ht hta ha ha₂ x δ d F G hF hG hW p hp
+  let X := hW.cylindricalVectorIntegral F
+  let Y := hW.cylindricalVectorIntegral G
+  let hSlice : ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc a a ×ˢ univ) := hB.1.continuousOn.mono (prod_mono
+        (fun _ hz => ⟨(ht.trans_lt hta).trans_le hz.1, hz.2.trans ha⟩) Subset.rfl)
+  let L := transportAlongRay (oneFormAct S.bracket)
+    (Proofs.oneFormAct_skew S.bracket S.inner_bracket_left) hSlice x 0 δ 1
+  have hIso (v : OneFormVal 𝔤) : ‖L v‖ = ‖v‖ :=
+    norm_transportAlongRay_apply (oneFormAct S.bracket)
+      (Proofs.oneFormAct_skew S.bracket S.inner_bracket_left) hSlice x δ
+      (show (0 : ℝ) ∈ Icc 0 (a - a) by simp) (show (1 : ℝ) ∈ Icc 0 1 by simp) v
+  have hMbl : AEStronglyMeasurable (fun ω => ‖X ω‖ - ‖Y ω‖) P :=
+    ((hW.stronglyMeasurable_cylindricalVectorIntegral F).norm.sub
+      (hW.stronglyMeasurable_cylindricalVectorIntegral G).norm).aestronglyMeasurable
+  refine (eLpNorm_mono (g := fun ω => X ω - L (Y ω)) hMbl (fun ω => ?_)).trans ?_
+  · rw [Real.norm_eq_abs, ← hIso (Y ω)]
+    exact abs_norm_sub_norm_le _ _
+  · exact hSpatial hB hq hM ht hta ha ha₂ x δ F G hF hG hW hp
 
 end YangMillsGlobal
 
