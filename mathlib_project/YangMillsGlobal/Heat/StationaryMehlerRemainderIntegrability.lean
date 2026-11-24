@@ -160,7 +160,9 @@ theorem deriv_localizedMehlerTimeZeroRemainder_sub_stationaryPhasedOpV
   rw [hDeriv]
   abel
 
-private theorem exists_uniform_timeDerivative_and_curvature_bounds
+/-- The smooth closed slab gives uniform bounds on interior time derivatives
+of the connection and on all spatial curvature components. -/
+theorem exists_uniform_timeDerivative_and_curvature_bounds
     (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : IsYMFlowOn S (Icc 0 T) B) :
     ∃ A F : ℝ, 0 ≤ A ∧ 0 ≤ F ∧
