@@ -291,6 +291,64 @@ private theorem mixedKernelRow_terminal_eq (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ]
     rw [funext ih]
     rfl
 
+/-- A single terminal time letter on a kernel row, applied to a vector, is the within-derivative
+of the scalar column on the positive slab `(a, T]`, including the right endpoint. -/
+theorem mixedKernelRow_terminalTime_apply_derivWithin (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {K : OperatorKernel E} {T s a t : ℝ}
+    (ha : 0 < a) (ht : t ∈ Ioc a T)
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Ioc a T ×ˢ univ))
+    (y : Torus2)
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × (Fin 2 → ℝ) => K s y p.1 (torusProj p.2)) (Ioc a T ×ˢ univ))
+    (x : Torus2) (u : E) :
+    mixedKernelRow act B K T [none] [] 0 s y t x u =
+      derivWithin (fun r => K s y r x u) (Ioc 0 T) t := by
+  change spaceTimeDerivativeWord (kernelTerminalAction act) B T (K s y) [none] t x u = _
+  rw [(terminalTime_apply act ha hB hK [none]).2 t ht x u]
+  rfl
+
+/-- For `a < t < T` the terminal time letter is the ordinary time derivative of the column. -/
+theorem mixedKernelRow_terminalTime_apply_deriv (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {K : OperatorKernel E} {T s a t : ℝ}
+    (ha : 0 < a) (hat : a < t) (htT : t < T)
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Ioc a T ×ˢ univ))
+    (y : Torus2)
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × (Fin 2 → ℝ) => K s y p.1 (torusProj p.2)) (Ioc a T ×ˢ univ))
+    (x : Torus2) (u : E) :
+    mixedKernelRow act B K T [none] [] 0 s y t x u = deriv (fun r => K s y r x u) t := by
+  rw [mixedKernelRow_terminalTime_apply_derivWithin act ha ⟨hat, htT.le⟩ hB y hK x u]
+  exact derivWithin_of_mem_nhds (Ioc_mem_nhds (ha.trans hat) htT)
+
+/-- For the curvature heat kernel and `s < a < t < b ≤ T`, a terminal time letter on the kernel
+row applied to `u` is the actual curvature-column derivative `covLapCurv` of the column. -/
+theorem mixedKernelRow_terminalTime_apply_covLapCurv (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {s a b t T : ℝ} (hs : 0 < s) (hsa : s < a) (hat : a < t) (htb : t < b) (hb : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc a T ×ˢ univ))
+    {K : OperatorKernel (OneFormVal E)} (hK : IsCovHeatKernelCurv S act T B K)
+    (y x : Torus2) (u : OneFormVal E) :
+    mixedKernelRow (oneFormAct act) B K T [none] [] 0 s y t x u =
+      covLapCurv S act (B t) (fun z => K s y t z u) x := by
+  have ha := hs.trans hsa
+  have hP : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × (Fin 2 → ℝ) => K s y p.1 (torusProj p.2)) (Ioc a T ×ˢ univ) := by
+    obtain ⟨η, rfl⟩ := torusProj_surjective y
+    exact hK.1.comp (contDiff_const.prodMk (contDiff_const.prodMk
+      (contDiff_fst.prodMk contDiff_snd))).contDiffOn
+      (fun _ hr => ⟨hs, hsa.trans hr.1.1, hr.1.2⟩)
+  have hv := isClassicalSolOn_isCovHeatKernelCurv_column S act hskew hs hsa (hat.trans htb) hb
+    hB hK y u
+  have hd := hv.2 t (by rw [interior_Icc]; exact ⟨hat, htb⟩) x
+  rw [mixedKernelRow_terminalTime_apply_deriv (oneFormAct act) ha hat (htb.trans_le hb)
+    (hB.mono (prod_mono_left Ioc_subset_Icc_self)) y hP x u]
+  exact hd.deriv
+
 /-- TeX L3072–3098 and L8462–8498. Eliminate terminal time letters with the curvature
 potential and a curvature-scaled spatial rate, including the left derivative at the terminal face.
 -/

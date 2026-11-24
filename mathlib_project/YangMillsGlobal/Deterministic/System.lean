@@ -12,6 +12,20 @@ public import YangMillsGlobal.Frozen.Initial.CovHolderNorm
 public import YangMillsGlobal.Frozen.Initial.IsYMFlowFrom
 public import YangMillsGlobal.Frozen.Local.OneFormAct
 public import YangMillsGlobal.Frozen.Renorm.Bil
+public import YangMillsGlobal.Frozen.Section5.ConnectionEnergyNorm
+public import YangMillsGlobal.Frozen.Section5.DeterministicContinuityNorm
+public import YangMillsGlobal.Frozen.Section5.DeterministicHiggsOperator
+public import YangMillsGlobal.Frozen.Section5.DeterministicSmallness
+public import YangMillsGlobal.Frozen.Section5.HasUniformZeroInitialTrace
+public import YangMillsGlobal.Frozen.Section5.HasWeakInitialTrace
+public import YangMillsGlobal.Frozen.Section5.HiggsAct
+public import YangMillsGlobal.Frozen.Section5.HiggsCube
+public import YangMillsGlobal.Frozen.Section5.HiggsCurrentForceNorm
+public import YangMillsGlobal.Frozen.Section5.IsDeterministicBackground
+public import YangMillsGlobal.Frozen.Section5.IsDeterministicSystemSol
+public import YangMillsGlobal.Frozen.Section5.IsHiggsDataSplit
+public import YangMillsGlobal.Frozen.Section5.WeightedDerivativeMixedNorm
+public import YangMillsGlobal.Frozen.Section5.WeightedWordMixedNorm
 public import YangMillsGlobal.YMFlow.RoughBackground
 
 import YangMillsGlobal.Heat.HigherCovariantCommutation
@@ -36,17 +50,6 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- The action ρ_* of a connection component on Higgs values (L1050–1056, L6708–6720).
-It is reducible, so lemmas stated with the unfolded action, such as those for
-`deterministicHiggsCurrent`, apply by rewriting. -/
-abbrev higgsAct (S : YMHSetting n 𝔤 V) : 𝔤 →ₗ[ℝ] V →ₗ[ℝ] V :=
-  (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
-
-/-- The cubic damping term |u|² u. The minus sign is supplied by each equation
-(L6710, L6748). -/
-noncomputable def higgsCube (u : V) : V := ‖u‖ ^ 2 • u
-
-
 /-- The first- and zeroth-order terms 2 ρ_*(C_j) ∇_{B,j} u + ρ_*(C_j) ρ_*(C_j) u from the
 expansion of the Higgs Laplacian at B + C (L6718–6720). In the flat torus metric the
 contraction of an upper and a lower index uses the same direction twice. -/
@@ -61,28 +64,9 @@ theorem deterministicHiggsForce_eq_perturbation_sub_cube (S : YMHSetting n 𝔤 
       deterministicHiggsPerturbation S B C H x - higgsCube (H x) :=
   rfl
 
-/-- The shifted Higgs operator Δ_{B+C} u − ρ_*(∇_B^j C_j) u (L6710, L6716, L6748, L6751).
-The sign is minus because `backgroundCovDivergence` is ∑_j ∇_{B,j} C_j. -/
-noncomputable def deterministicHiggsOperator (S : YMHSetting n 𝔤 V)
-    (B C : Torus2 → OneFormVal 𝔤) (u : Torus2 → V) (x : Torus2) : V :=
-  covLap (higgsAct S) (B + C) u x - S.ρStar (backgroundCovDivergence S B C x) (u x)
-
 section Traces
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-
-/-- Weak right trace at time zero, tested against test functions, for the total Higgs field,
-whose initial datum may be rough (L6711, L6742). -/
-def HasWeakInitialTrace (T : ℝ) (u : ℝ → Torus2 → E) (u₀ : TestDual E) : Prop :=
-  ∀ φ : testFunctions,
-    Tendsto (fun t => ∫ x, (φ : Torus2 → ℝ) x • u t x)
-      (𝓝[Ioc 0 T] (0 : ℝ)) (𝓝 (u₀ φ))
-
-/-- Uniform right trace zero for the connection correction (L6709, L7741). Only positive
-times enter, so the value of `u` at time zero is not used. -/
-def HasUniformZeroInitialTrace (T : ℝ) (u : ℝ → Torus2 → E) : Prop :=
-  Tendsto (fun t => ⨆ x : Torus2, ‖u t x‖ₑ) (𝓝[Ioc 0 T] (0 : ℝ)) (𝓝 0)
 
 /-- Lʳ right trace for the initial datum of the large Higgs component or of the regular
 linear Higgs part (L6748–6749, L6815–6816, L7033–7040). -/
@@ -92,30 +76,6 @@ def HasLpInitialTrace (r T : ℝ) (u : ℝ → Torus2 → E) (u₀ : Torus2 → 
       (𝓝[Ioc 0 T] (0 : ℝ)) (𝓝 0)
 
 end Traces
-
-/-- The background of §5 (L6155–6165, L6704): a Yang–Mills flow on (0, T] with the
-initial trace of `IsYMFlowFrom`, and finite M₀ and M₁. In two dimensions F_B is determined
-by its (0, 1) component, which carries the weights t^((1+κ)/2) and t^(1+κ/2). -/
-def IsDeterministicBackground (S : YMHSetting n 𝔤 V) (κ T : ℝ)
-    (B₀ : TestDual (OneFormVal 𝔤)) (B : ℝ → Torus2 → OneFormVal 𝔤) : Prop :=
-  IsYMFlowFrom S κ T B₀ B ∧
-    (⨆ t ∈ Ioc 0 T, ⨆ x : Torus2,
-      ENNReal.ofReal (t ^ ((1 + κ) / 2)) * ‖curvature S (B t) x 0 1‖ₑ) < ⊤ ∧
-    (∑ i : Fin 2, ⨆ t ∈ Ioc 0 T, ⨆ x : Torus2,
-      ENNReal.ofReal (t ^ (1 + κ / 2)) *
-        ‖covD S.bracket (B t) i (fun y => curvature S (B t) y 0 1) x‖ₑ) < ⊤
-
-/-- The §5 system in the printed shifted-connection form (L6706–6711): `C` solves the
-background DeTurck equation with zero initial trace, and `H` solves the shifted Higgs
-equation with initial datum `H₀`, both classically on (0, T]. -/
-def IsDeterministicSystemSol (S : YMHSetting n 𝔤 V) (T : ℝ)
-    (B C : ℝ → Torus2 → OneFormVal 𝔤) (H : ℝ → Torus2 → V) (H₀ : TestDual V) : Prop :=
-  0 < T ∧
-    IsClassicalSolOn (fun t ψ x => covLapCurv S S.bracket (B t) ψ x +
-      deterministicConnectionForce S (B t) ψ (H t) x) (Ioc 0 T) C ∧
-    IsClassicalSolOn (fun t φ x => deterministicHiggsOperator S (B t) (C t) φ x - higgsCube (φ x))
-      (Ioc 0 T) H ∧
-    HasUniformZeroInitialTrace T C ∧ HasWeakInitialTrace T H H₀
 
 /-- The same system in the background form used for mild solutions and in §8
 (L6890–6896, L7736–7743). -/
@@ -127,13 +87,6 @@ def IsExpandedDeterministicSystemSol (S : YMHSetting n 𝔤 V) (T : ℝ)
     IsClassicalSolOn (fun t φ x => covLap (higgsAct S) (B t) φ x +
       deterministicHiggsForce S (B t) (C t) φ x) (Ioc 0 T) H ∧
     HasUniformZeroInitialTrace T C ∧ HasWeakInitialTrace T H H₀
-
-/-- A split of the total Higgs initial datum H₀ = h₀⁺ + h₀⁻ into a regular Lʳ function h₀⁺,
-embedded by integration, and a rough distribution h₀⁻ (L6711, L6729, L6742). -/
-def IsHiggsDataSplit (r : ℝ) (H₀ : TestDual V) (h₀ : Torus2 → V) (Hrough₀ : TestDual V) :
-    Prop :=
-  MemLp h₀ (ENNReal.ofReal r) volume ∧ IsRepresentedBy (H₀ - Hrough₀) h₀ ∧
-    IsDistribution Hrough₀
 
 
 /-- The regular Higgs part H − L, where L is the rough linear part (L6713–6716,
@@ -293,52 +246,12 @@ section Norms
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- Weighted mixed norm ‖weight · ∇^w u‖_{Lᵖ_t L^q_x} of one ordered spatial derivative word
-on (0, T] (L2540–2545, L6733–6736). The time face t = 0 is null. -/
-noncomputable def weightedWordMixedNorm (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
-    (B : ℝ → Torus2 → OneFormVal 𝔤) (T : ℝ) (p q : ℝ≥0∞)
-    (weight : ℝ → ℝ) (u : ℝ → Torus2 → E) (w : List (Fin 2)) : ℝ≥0∞ :=
-  eLpNorm (fun t =>
-    (eLpNorm (fun x => weight t • covariantDerivativeWord act (B t) (u t) w x)
-      q volume)) p (volume.restrict (Ioc 0 T))
-
-/-- The sum over the ordered derivative words of degree j (L2540–2545). -/
-noncomputable def weightedDerivativeMixedNorm (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
-    (B : ℝ → Torus2 → OneFormVal 𝔤) (T : ℝ) (p q : ℝ≥0∞)
-    (weight : ℝ → ℝ) (u : ℝ → Torus2 → E) (j : ℕ) : ℝ≥0∞ :=
-  ((covariantDerivativeWords j).map (weightedWordMixedNorm act B T p q weight u)).sum
-
-/-- N_ψ(T; a) = max_{0≤j≤2} ‖t^((j+a)/2) ∇_B^(j) ψ‖_{L^∞_{t,x}} (L6828–6835). Take a = 0
-and `oneFormAct S.bracket` for the connection correction, and a = κ and `higgsAct S` for
-H, H_reg and H_rlin. -/
-noncomputable def deterministicContinuityNorm (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
-    (B : ℝ → Torus2 → OneFormVal 𝔤) (T a : ℝ) (u : ℝ → Torus2 → E) : ℝ≥0∞ :=
-  ⨆ j : Fin 3,
-    weightedDerivativeMixedNorm act B T ⊤ ⊤
-      (fun t => t ^ (((j : ℕ) + a) / 2)) u j
-
 /-- The unweighted sup of the remainder plus the t^(1/2)-weighted sup of its gradient
 (L6786–6788, L7060–7062). -/
 noncomputable def higgsRemainderNorm (S : YMHSetting n 𝔤 V) (T : ℝ)
     (B : ℝ → Torus2 → OneFormVal 𝔤) (w : ℝ → Torus2 → V) : ℝ≥0∞ :=
   weightedDerivativeMixedNorm (higgsAct S) B T ⊤ ⊤ (fun _ => 1) w 0 +
     weightedDerivativeMixedNorm (higgsAct S) B T ⊤ ⊤ (fun t => t ^ (1 / 2 : ℝ)) w 1
-
-/-- max_{0≤j≤1} ‖t^(j/2) ∇_B^(j) C‖_{L^∞_t L²_x}, the left side of the connection energy
-estimate (L6735–6738). -/
-noncomputable def connectionEnergyNorm (S : YMHSetting n 𝔤 V) (T : ℝ)
-    (B C : ℝ → Torus2 → OneFormVal 𝔤) : ℝ≥0∞ :=
-  ⨆ j : Fin 2,
-    weightedDerivativeMixedNorm (oneFormAct S.bracket) B T ⊤ 2
-      (fun t => t ^ (((j : ℕ) : ℝ) / 2)) C j
-
-/-- ‖𝐁(H ⊗ ∇_{B+C} H)‖_{L¹_t L²_x} + ‖t^(1/2) 𝐁(H ⊗ ∇_{B+C} H)‖_{L²_{t,x}}, the forcing
-norms of the Higgs current in the connection energy estimate (L6735–6736, L7374–7377). -/
-noncomputable def higgsCurrentForceNorm (S : YMHSetting n 𝔤 V) (T : ℝ)
-    (B C : ℝ → Torus2 → OneFormVal 𝔤) (H : ℝ → Torus2 → V) : ℝ≥0∞ :=
-  let J := fun t => deterministicHiggsCurrent S (B t + C t) (H t)
-  weightedDerivativeMixedNorm (oneFormAct S.bracket) B T 1 2 (fun _ => 1) J 0 +
-    weightedDerivativeMixedNorm (oneFormAct S.bracket) B T 2 2 (fun t => t ^ (1 / 2 : ℝ)) J 0
 
 /-- The forcing norm N₂(G) of L6864–6867 and L6906–6908, with the sum over ordered words of
 L2540–2545 inside the L² term and inside the Volterra term at each order. The Volterra
@@ -353,15 +266,6 @@ noncomputable def mixedForceNormN2 (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
           (fun t => w t * (u - t) ^ (-(1 / 2 : ℝ))) G j
 
 end Norms
-
-/-- The smallness expression c(T) = M_T(B, 10) (T^(1/2−1/r) ‖h₀⁺‖_{Lʳ} +
-T^((1−κ)/2) ‖h₀⁻‖_{C^{−κ}_{B(0),T}}) of L6728–6729 and L6782–6788, with the frozen
-background-relative Hölder norm and M_T. -/
-noncomputable def deterministicSmallness (S : YMHSetting n 𝔤 V) (C₀ κ r T : ℝ)
-    (B : ℝ → Torus2 → OneFormVal 𝔤) (h₀ : Torus2 → V) (Hrough₀ : TestDual V) : ℝ≥0∞ :=
-  gronwallPertLoss S C₀ T B 10 *
-    (ENNReal.ofReal (T ^ (1 / 2 - 1 / r)) * eLpNorm h₀ (ENNReal.ofReal r) volume +
-      ENNReal.ofReal (T ^ ((1 - κ) / 2)) * covHolderNorm (higgsAct S) κ (-κ) T B Hrough₀)
 
 end YangMillsGlobal
 

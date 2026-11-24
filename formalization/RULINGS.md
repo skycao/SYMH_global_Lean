@@ -43,6 +43,12 @@ up to R-016 and A-004 marked "Author:" are Sky Cao's.
 | R-019 | APPROVED 2026-11-16 (Sky Cao); with authorization ("Yes, please do 1, 2, and 3"), [trace comment posted as `skycao` on PR #14](https://github.com/skycao/SYMH_global_Lean/pull/14#issuecomment-6924893169) | verification policy: kernel replay in the landing gate (`scripts/kernel_replay.sh`, run by `scripts/check_all.sh`; `AGENTS.md` landing gate) | (a′) Every kernel replay (every landing) runs, after the frozen-anchor guard and a check that the build is current, exactly ONE `leanchecker --fresh` replay: of the root module's import closure as Lean loads it (`scripts/root_closure.py`), re-checking Lean core, Mathlib and every root-closure project module from an empty environment. Every project module outside the root closure (DRAFT_SORRY anchors, their providers, helpers of unproved results) gets the per-module replay. `--full` remains as an alias. Guard rules (`scripts/check_frozen_anchors.py`): (1) every SEALED anchor, theorem or definition, lies in the root closure; (2) a DRAFT_SORRY anchor imports only its provider (by a plain `import`), root-closure project modules, and external modules the root closure imports directly; also: one import per line in every project file, and the root module holds only `module`, imports and comments. Freeze recipe: add a draft statement's external imports to the root module; seal recipe: add the sealed anchor to the root before running the gate. Option (b) (skip the fresh replay while a recorded hash of the dependency files is unchanged) was approved first and then withdrawn before landing: measurement showed the per-module replays it falls back to cost ~5 s per module (each reloads the whole Mathlib environment; several modules in one `leanchecker` process segfault), so they are slower than the single fresh replay (~4 min) and grow with the project. Option (c) not adopted. Release checklist (to be written): also check that the Mathlib build files come from the genuine pinned revision (kernel-valid tampering is invisible to any replay). Sky Cao: "Ok, can you please go ahead and impelment it" for (a′)+(b) with the guard rules, then, after the measurements and comparison, "Ok, can you go ahead and implement (a') without 9b)". Independent audit of the first implementation: FAIL with fixable findings, all addressed (`audits/2026-11-16-replay-policy.md`). |
 | R-034 | APPROVED 2026-11-23 (Sky Cao), recorded through his session and branch under §1.1. | Section 7 statements for #105. | Sky Cao wrote, “I approve of the five exact statement types and proposed source intepretations.” The three retained statements use S7-1 through S7-6 and S7-13 in [the exact §7 draft](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7105359486). Sky then approved holding the two linear evolution statements after [the §8 scope finding](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7106899691). |
 
+### R-019 handoff document exception
+
+Sky Cao approved this amendment on 2026-11-24. [Author comment on #513](https://github.com/skycao/SYMH_global_Lean/pull/513#issuecomment-7137555297)
+
+> For PRs whose combined diff changes only formalization/HANDOFF.md and/or formalization/ORCHESTRATOR-HANDOFF.md, the full Lean landing gate and kernel replay are optional. The landing owner must still check the exact head against current main and review the documentation diff. Apply this exception to #513 immediately.
+
 ### R-032 item 6 refinement
 
 On 2026-11-23, Bjoern Bringmann wrote, “The §7.3 paraproduct norms are read **blockwise**.” For each output dyadic scale, take `solBlockNorm` of the pointwise `tsum` of the pairwise Duhamel blocks and then take the supremum over scales. Preserve the per-pair integrability guard through `nlBlockNorm … (Q_p) ≠ ⊤` or an equivalent carrier. Prove summability of the Duhamel blocks when the right side of the estimate is finite. [Author decision on #105](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7093316239)
@@ -146,6 +152,102 @@ The approval is recorded through Sky's session and branch under
   mixed-kernel estimates in F-7d-3 remain internal proof obligations.
   [Earlier source readings](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112451242)
 
+### R-039 Section 7.3 product and paraproduct estimates
+
+On 2026-11-24, Bjoern Bringmann wrote, “As an author, I approve them together with the nine
+interpretive choices below,” for the seven exact §7.3 types under A-024 (TeX L8842–9180). The
+approval is his own comment on #105 (`CONTRIBUTING.md` §1.1).
+[Author decision](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7133720144)
+
+- **Guard as a conclusion.** Under `R ≠ ⊤`, each theorem concludes the per-pair guard
+  `nlBlockNorm … (F v) ≠ ⊤` and pointwise absolute summability of the pair Duhamel blocks on
+  `(0, T] × 𝕋²` for every admissible output scale. This is the equivalent carrier of the R-032
+  item 6 refinement.
+- **Y-valued formulation.** `Q : Y →ₗ Y →ₗ Y` with `IsYEquivariant`, and inputs
+  `U, W : ℕ → ℝ → 𝕋² → Y`. The component-valued source maps are recovered through the
+  equivariant coordinate projections and injection. As for A-021, the statements generalize the
+  source and are proved by the same argument.
+- **One spatial direction.** `∀ i : Fin 2` with `covD (yAct S) (B t) i`; contractions follow by
+  the triangle inequality.
+- **Support constant.** One `c > 0`, fixed before `C`, serves both inputs; vanishing is required on
+  `Icc 0 T` for admissible blocks only.
+- **Kernel.** The curvature kernel `yKernel q p` (L8344). A curvature-free form can be added later
+  as a second conjunct with the same constant.
+- **Display split.** The low–high and high–high lemmas are split into one theorem per printed
+  display (e1, e2), with all parameter conditions before `∃ C`.
+- **Sectors and parameters.** Non-strict `M ≤ N^{1−θ}` with real powers; the resonant sector is
+  the double negation; `θ = thetaOf ϰ`, `r = rOf ϰ`, quantified as `∀ᶠ ϰ`.
+- **Negative product.** One constant covers the full product and the three paraproducts.
+- **Constants.** `∃ C, 0 < C`; `T^{a} T^{−1/r−ε}` is split into two `ENNReal.ofReal` factors.
+
+### R-040 Section 7 Duhamel commutators
+
+On 2026-11-24, Bjoern Bringmann wrote, “I approve them as an author, together with the
+interpretive choices below,” for the two exact commutator types under A-025
+(`kernel:lem-commutator-integral`, TeX L8736–8742; `kernel:lem-commutator-derivative`,
+L8793–8798). The approval is his own comment on #105 (`CONTRIBUTING.md` §1.1).
+[Author decision](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7134273136)
+
+- **Integral commutator.** The statement is on `Y` with the group-level `IsYEquivariant S Q`
+  (R-032 (13)). `Q` comes after `C₀` and before `χ`, and both sides use the curvature-free kernel
+  `yKernel p' p`. A generic three-space form with an explicit `0 ≤ C₀` stays an internal core. The
+  action on `Y` is skew, so the proof obtains `‖G(s)‖ ≤ K s^{η/2}` from an internal energy bound.
+  There is no joint-L¹ premise on `Q(G, H)` and no `sup ‖G‖ < ⊤`. The carriers `sup ‖H‖ < ⊤`
+  (necessary) and `ContinuousOn H` are kept, as is `lossFactor < ⊤`. The background is
+  `IsYMFlowOn S (Ioc 0 T) B` and the regularity carrier is `IsParabolicC10On` (R-032 (17)).
+- **Derivative commutator.** It keeps the necessary guard `sup ‖∇ᵢG‖ < ⊤` and drops the redundant
+  premises `sup ‖G‖ < ⊤` and `lossFactor < ⊤`. It quantifies over all `ϰ` with
+  `0 ≤ roughDataWeightOf ϰ ≤ 1`.
+- **Both.** Weighted suprema are written `ENNReal.ofReal (t ^ (-η / 2)) * ‖…‖ₑ`, as in the frozen
+  §8 anchors, and run over `Ioc 0 T`.
+
+### R-041 Section 5 existence, uniqueness and definitions
+
+Decisions of Bjoern Bringmann on 2026-11-24 for `prop:Sdet-higgsdet-estimates` (TeX
+L6726–6739), recorded on #103 and #469 (`CONTRIBUTING.md` §1.1).
+
+- **Weak trace is internal** ([PR #469](https://github.com/skycao/SYMH_global_Lean/pull/469#issuecomment-7133892670)).
+  `HasWeakInitialTrace` is an internal PDE predicate, not the full §5 solution class. The
+  existence statement therefore also concludes that `H(t) → H₀` in `𝒞^{−κ}` as `t ↓ 0`, as R-021 (2)
+  reads `u(0) = u₀`. The weighted initial bound comes from the `j = 0` case of L6734.
+- **Uniqueness, option (a)** ([#103](https://github.com/skycao/SYMH_global_Lean/issues/103)). The
+  existence statement has a companion theorem: uniqueness among solutions with finite
+  continuity norms N_S(T) and N_h(T; κ) (L6828–6835). L6706, L7210, L7324 and L7415 treat the pair
+  as *the* solution and apply the proposition on `[0,t]`, but the source proves no uniqueness.
+- **Assume only what the source assumes.** The existence statement keeps the printed background,
+  data split and smallness condition. The short-time construction and continuation that the
+  source leaves to the reader (L6921, L6742), and the uniqueness, are proof obligations
+  (`FINDINGS.md` F-§5), never hypotheses.
+- **Definitions.** The 18 definitions that the two statements use are frozen unchanged under
+  `Frozen/Section5/` (A-027). They include the background and solution predicates, the
+  traces, the forces, the mixed continuity norms and the smallness quantity. Their conventions
+  (totalized derivatives off the smooth locus, Bochner zero on non-integrable inputs, `ℝ≥0∞`
+  norms, `⊤ * 0 = 0` in the smallness) never change the meaning of the two statements: the
+  statements evaluate them only on the smooth positive slab, and `M_T = ⊤` forces zero data.
+
+### R-042 Section 8 enhanced data and X-structure
+
+Decisions of Bjoern Bringmann on 2026-11-24 for `local:def-enhanced-data-set` (TeX L9252–9349),
+`local:prop-paracontrolled` (L10078–10092) and `local:lem-X-structure` (L10313–10425), recorded
+on #105 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7143174522)).
+He accepted the eight recommendations of the independent statement review:
+1. The linear cap is `J = m + 1`, with `ε = 2^{−m}`, `m : ℕ`, as in the source (`ε ∈ 2^{−ℕ₀}`).
+   L7861 gives `N ≲ ε⁻¹` for the actual blocks; the exact threshold `N ≥ 2^{m+2}` comes from the
+   cutoff support (`rhoEps_mul_chi_sq_eq_zero_of_sixteen_le_sq`), so the cap is the identity for
+   them (a proof obligation, not a hypothesis).
+2. The constructor `makeEnhancedData` and `paracontrolled_estimate` take generic five-block input.
+3. The distance is the size of the field-wise difference of the complete renormalized entries.
+4. R-035 (2) extends to `(Y⊗Y)⊗Y` with the iterated inner-product norm.
+5. The three quadratic objects use component-action solution norms (L8260).
+6. Two X-structure theorems, as in R-037: the frequency-localized one for generic blocks, and
+   the summed one for a capped linear sequence, with `C` uniform in `J` and `W = ∑' W_M`.
+7. The basis `b` of the equivariant tensor projections is an explicit argument fixed first, and
+   `ρ ∈ mollifierClass` stays a standing premise.
+8. The A-020 horizon convention is kept.
+
+The statements depend only on frozen definitions. Sky's #106 consumer check found no interface
+change needed ([check](https://github.com/skycao/SYMH_global_Lean/issues/106#issuecomment-7143397663)).
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |
@@ -173,3 +275,8 @@ The approval is recorded through Sky's session and branch under
 | A-021 | 2026-11-23 | Eight Schauder anchors under `Frozen/Section7/` for #105, implementing R-038. | Sky Cao responded, “I approve the author decision on 105” to the request to freeze all eight exact revision 2 types and adopt the associated source interpretations. The [exact candidate](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7115491330) has Lean block SHA-256 `c76ff140ccccfc84232021c3e28c0db1eaa80dca0d80d388dd1734ff4f4689fc`. The approval is recorded through his session and the branch pushed by `skycao` under §1.1. All eight declaration types and namespaces are retained exactly. [Statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
 | A-022 | 2026-11-24 | The flat heat-kernel definitions `circleHeatKernel_v1` and `torusHeatKernel_v1` and the theorem `explicit_integrals_v1` under `Frozen/Section9/` for #106. | Sky Cao replied “I approve” to the [exact three-declaration package](https://github.com/skycao/SYMH_global_Lean/issues/106#issuecomment-7128094011), Lean block SHA-256 `fa83544cca80fe52ebb5e88fdd46f0edc47fd0e67d28a75f0e3cde34d1bc7a8e`. The estimate uses every `θ ∈ (0,1)` and dyadic mollification scales `ε`. The definitions retain the existing values at nonpositive elapsed times. The positive-time lattice identity is in [PR #481](https://github.com/skycao/SYMH_global_Lean/pull/481). This branch records approval through Sky’s session under §1.1. |
 | A-023 | 2026-11-24 | The theorem `admissible_timescale_v1` under `Frozen/Section11/` for #100. | Sky Cao replied “I approve” after the [exact theorem type](https://github.com/skycao/SYMH_global_Lean/issues/100#issuecomment-7127136196) was identified as the one pending approval. The approved Lean block SHA-256 is `3cf14452042137c4080a7b1a4bd8654874ac289926ad71c5fe308558f282353a`. The type retains the shared flow and gauge witnesses, the nested right-neighbourhood choices, and one `ε₀` before the step cap. This branch records approval through Sky’s session under §1.1. |
+| A-024 | 2026-11-24 | Seven theorem anchors under `Frozen/Section7/` for #105: `product_estimate_v1`, `product_estimate_negative_regularity_v1`, `low_high_estimate_one_v1`, `low_high_estimate_two_v1`, `high_high_estimate_one_v1`, `high_high_estimate_two_v1`, `high_low_estimate_v1` (namespace `YangMillsGlobal.Section7Draft`), implementing R-039. All SEALED in the freezing landing. | Bjoern Bringmann wrote, “As an author, I approve them together with the nine interpretive choices below,” in [his #105 comment](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7133720144), whose Lean block has SHA-256 `5982c6cf2f3f7babb786d15a14641850bb99162d9792e54d65059dfe9fcb326e` (lines between the fences, each newline-terminated). The block begins inside the `variable` command and shows the `Y` notation; the binder line `variable {n : ℕ} {𝔤 V : Type*}` and the `d` notation `fun j : ℕ => (2 : ℝ) ^ j` are those of the reviewed draft and of `LocalTheory/ProductEstimates.lean`. Each frozen theorem is byte-identical to the block from `theorem` to `:=`. The proofs landed in #509; each anchor has a thin provider under `Proofs/Section7/`. [Seal audit](audits/2026-11-24-seal-section7-products-commutators.md) |
+| A-025 | 2026-11-24 | Two theorem anchors under `Frozen/Section7/` for #105: `weighted_dyadicDuhamel_covD_commutator_le_v1` (SEALED) and `weighted_dyadicDuhamel_bilinear_commutator_le_v1` (frozen `DRAFT_SORRY` in #516, SEALED after its proof in the following landing), namespace `YangMillsGlobal.Section7Draft`, implementing R-040. | Bjoern Bringmann wrote, “I approve them as an author, together with the interpretive choices below,” in [his #105 comment](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7134273136), whose Lean block has SHA-256 `37fd1fe6fe23b13f4cc0e93d0af4b7a62260c646790994c41d10a84d6c662106` (same convention). Each frozen theorem is byte-identical to the block from `theorem` to `:=`. [Seal audit](audits/2026-11-24-seal-section7-products-commutators.md) · [Integral seal audit](audits/2026-11-24-seal-section7-integral-commutator.md) |
+| A-026 | 2026-11-24 | Two theorem anchors under `Frozen/Section5/` for #103, implementing R-041: `exists_deterministicSystemSol_with_estimates_v1` and `deterministicSystemSol_eqOn_of_continuityNorm_lt_top_v1` (namespace `YangMillsGlobal`), both `DRAFT_SORRY` with empty quarantined providers. | Bjoern Bringmann wrote “I approve” for the exact candidate in [his #103 comment](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7141682383) (git-ignored `formalization/candidates/Section5Existence.lean.txt`, SHA-256 `dbd779e84d64bb69fb1ddc1887a693580e0644d7e5309de6f0c420f07d964ce7`). Two independent statement reviews passed it with notes and no fixes. Each frozen theorem is byte-identical to the candidate from `theorem` to `:=`. As in the other frozen theorem anchors, the candidate's theorem docstrings are replaced by module docstrings. The frozen files import only the frozen definitions of A-027 and other frozen modules, in place of the candidate's `Deterministic.System` import. |
+| A-027 | 2026-11-24 | Eighteen definition anchors under `Frozen/Section5/` for #103, implementing R-041: `higgsAct`, `higgsCube`, `backgroundCovDivergence`, `backgroundDeturckForce`, `deterministicHiggsCurrent`, `HasWeakInitialTrace`, `HasUniformZeroInitialTrace`, `IsDeterministicBackground`, `IsHiggsDataSplit`, `weightedWordMixedNorm`, `deterministicHiggsOperator`, `deterministicConnectionForce`, `IsDeterministicSystemSol`, `weightedDerivativeMixedNorm`, `deterministicContinuityNorm`, `connectionEnergyNorm`, `higgsCurrentForceNorm`, `deterministicSmallness` (namespace `YangMillsGlobal`). | Bjoern Bringmann wrote “Yes, I approve”, confirmed as covering this packet, in [the #103 trace](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7143173941) (git-ignored `formalization/candidates/Section5Definitions.lean.txt`, SHA-256 `524eab9a98d9000c46aa058b6ae8d9d2db186bf4fb5c30f8a7f2fdfe1a921b3d`). The definitions move from `Deterministic/System.lean`, `Deterministic/ConnectionCorrection.lean` and `YMFlow/RoughBackground.lean`, which re-export them (A-017 precedent). The bodies are byte-identical; only the docstrings of `deterministicHiggsCurrent` and `deterministicConnectionForce` were reworded. An independent review found all 18 faithful and `rfl`-equal to the originals. |
+| A-028 | 2026-11-24 | Thirteen anchors under `Frozen/Section8/` for #105, implementing R-042 (namespace `YangMillsGlobal`): ten SEALED definitions `EnhancedAnsatz`, `EnhancedDerivative`, `EnhancedData`, `EnhancedAnsatz.linear`, `noiseCovarianceTensor`, `makeEnhancedData`, `equivariantTensorProjections`, `tensorNlSeminorm`, `enhancedDataSize`, `enhancedDataDistance`, and three `DRAFT_SORRY` theorems `paracontrolled_structure_localized_v1`, `paracontrolled_structure_v1`, `paracontrolled_estimate_v1` with empty quarantined providers. | Bjoern Bringmann wrote “I approve the exact Section8EnhancedXStructure text”, recorded in [his #105 comment](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7143781641) (git-ignored `formalization/candidates/Section8EnhancedXStructure.lean.txt`, SHA-256 `e405f573eeba659f8bdc5704ea250e4903804e15da701b6258afaf4f047158f2`, the version of the #106 consumer check). Each declaration is byte-identical to the candidate. The definitions keep their docstrings. As in the other frozen theorem anchors, the theorem docstrings are replaced by module docstrings. Every file repeats the candidate's `open` lines, `variable` block and local notations, and imports the candidate's frozen and Mathlib modules plus the §8 definitions it uses. |

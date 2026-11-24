@@ -37,7 +37,7 @@ and any change in its interpretation, with a trace recorded under §1.1.
 
 1. Review the PR's exact submitted head, file scope, source correspondence, focused
    module builds, importing type comparisons and `#print axioms`. Bring an author
-   decision to the author. The landing owner runs the full combined check.
+   decision to the author. The landing owner runs the checks in `CONTRIBUTING.md` §4.
 2. Batch disjoint or ordered changes when one gate serves all of them. Preserve the
    reviewed component commits and check their changed blobs in the combined tree.
    Keep an already-ready prerequisite moving if waiting for a batch delays its users.
@@ -46,6 +46,8 @@ and any change in its interpretation, with a trace recorded under §1.1.
    `mathlib_project/scripts/check_all.sh` as the repository requires. A branch with
    several Git merge bases can show stale files in its PR diff. Incorporate the
    current base on an authorized branch, then recheck its scope and blobs.
+   Apply the handoff document review in §4 when the entire diff changes only
+   `formalization/HANDOFF.md` and/or `formalization/ORCHESTRATOR-HANDOFF.md`.
 4. If authorized to merge, confirm the reviewed head and current base still match
    the checked pair immediately before merging. Recheck if either advances. Verify
    the actual merge parents and tree against the check. Follow the shared-file

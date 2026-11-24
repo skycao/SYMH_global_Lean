@@ -10,6 +10,7 @@ public import YangMillsGlobal.Frozen.Local.IsParabolicC10On
 public import YangMillsGlobal.Frozen.Local.LossFactor
 public import YangMillsGlobal.Frozen.Local.LowDyadicScale
 public import YangMillsGlobal.Frozen.Params.RoughDataWeightOf
+public import YangMillsGlobal.Heat.CovariantRegularity
 
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Partial
@@ -194,7 +195,9 @@ private theorem aestronglyMeasurable_covD_of_integral_fields
   exact hPartial.add
     ((act (A (torusProj ξ) i)).toContinuousLinearMap.continuous.comp_aestronglyMeasurable (hF _))
 
-private theorem covD_heat_time_integral
+/-- Internal (TeX L8800–8812, L8834–8841). Commute `covD` with the heat time integral under
+integrable majorants for the heat action and its covariant derivative. -/
+theorem covD_heat_time_integral
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {a r T : ℝ} (ha : 0 ≤ a) (hr : r ≤ T)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : Continuous (B r))
     {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
@@ -313,7 +316,8 @@ private theorem continuousOn_torus_of_lift {f : ℝ → Torus2 → E} {I : Set �
     (((continuous_fst.comp continuous_subtype_val).subtype_mk (fun q => q.property.1)).prodMk
       (continuous_snd.comp continuous_subtype_val))
 
-private theorem cutoff_norm_mem_Icc {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (u : ℝ) :
+/-- Internal (TeX L7887–7892). The dyadic cutoff takes values in `[0, 1]` on every real input. -/
+theorem cutoff_norm_mem_Icc {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (u : ℝ) :
     χ u ∈ Icc (0 : ℝ) 1 := by
   by_cases hu : 0 ≤ u
   · exact hχ.2.1 u hu
@@ -323,7 +327,9 @@ private theorem cutoff_norm_mem_Icc {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutof
       linarith
     simp [hz]
 
-private theorem weighted_cutoff_gradient_integral {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+/-- Internal (TeX L8834–8841). Integrate the inverse square-root heat lag over the cutoff window
+and interpolate the horizon and dyadic bounds. -/
+theorem weighted_cutoff_gradient_integral {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
     {M w r : ℝ} (hM : 0 < M) (hr : 0 < r) (hw : 0 ≤ w) (hw₁ : w ≤ 1) (t : ℝ) :
     IntegrableOn (fun s => (r - s) ^ (-(1 / 2 : ℝ)) * χ (M ^ 2 * (t - s))) (Ioo 0 r) ∧
       (∫ s in Ioo 0 r, (r - s) ^ (-(1 / 2 : ℝ)) * χ (M ^ 2 * (t - s))) ≤
@@ -423,7 +429,9 @@ private theorem integral_curvature_weight_le
     _ ≤ _ := mul_le_mul_of_nonneg_right (by simpa [max_eq_left hN₀] using hSqrt)
       (Real.sqrt_nonneg _)
 
-private theorem integrableOn_heat_action
+/-- Internal (TeX L8754–8758, L8800–8805). The heat action is integrable in time and contracts
+the spatial norm under an integrable time majorant. -/
+theorem integrableOn_heat_action
     (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
     {a t T : ℝ} (ha : 0 ≤ a) (ht : t ≤ T)
@@ -453,7 +461,9 @@ private theorem integrableOn_heat_action
   have hAE := ae_restrict_of_forall_mem (μ := (volume : Measure ℝ)) measurableSet_Ioo hpt
   exact ⟨Integrable.mono' hm hMeas hAE, norm_integral_le_of_norm_le hm hAE⟩
 
-private theorem cutoff_heat_integral_gradient
+/-- Internal (TeX L8834–8841). Differentiate the cutoff heat integral and bound its covariant
+derivative by the weighted cutoff window estimate. -/
+theorem cutoff_heat_integral_gradient
     (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
     {a t r T M w K U : ℝ} (ha : 0 ≤ a) (har : a < r) (hr : r ≤ T) (hM : 0 < M)
@@ -979,15 +989,18 @@ private theorem norm_commutator_on_positive_slab
   rw [covD_smul_of_contDiff act _ contDiff_const (contDiff_torusC1Value (Jk k s)),
     show torusPartial i (fun _ => c s) y = 0 by simp [torusPartial], zero_smul, zero_add]
 
-private theorem dyadicDuhamel_eq_iterated_integral
+/-- Internal (TeX L8745–8749, L8799–8805). Rewrite the dyadic block as an iterated integral
+using the positive lag of the cutoff and an integrable time majorant. -/
+theorem dyadicDuhamel_eq_iterated_integral_of_integrable_majorant
     (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
-    {t T M U : ℝ} (ht : t ≤ T) (hM : 0 < M) (hU : 0 ≤ U)
+    {t T M : ℝ} (ht : t ≤ T) (hM : 0 < M) {g : ℝ → ℝ}
+    (hg : IntegrableOn g (Ioc 0 T)) (hg₀ : ∀ s ∈ Ioc 0 T, 0 ≤ g s)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
     {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
     {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) {G : ℝ → Torus2 → E}
     (hG : ContinuousOn (fun z : ℝ × Torus2 => G z.1 z.2) (Ioo 0 t ×ˢ univ))
-    (hGU : ∀ s ∈ Ioo 0 t, ∀ x, ‖G s x‖ ≤ U) (x : Torus2) :
+    (hGg : ∀ s ∈ Ioo 0 t, ∀ x, ‖G s x‖ ≤ g s) (x : Torus2) :
     dyadicDuhamel p χ M G t x =
       ∫ s in Ioo 0 t, ∫ y, p s y t x (χ (M ^ 2 * (t - s)) • G s y) := by
   let c (s : ℝ) := χ (M ^ 2 * (t - s))
@@ -1008,16 +1021,18 @@ private theorem dyadicDuhamel_eq_iterated_integral
   obtain ⟨A, hA⟩ := (isCompact_Icc.prod isCompact_univ).exists_bound_of_continuousOn hk
   have hfc := (continuousOn_heat_source ht hp x).clm_apply
     ((hc.comp continuous_fst).continuousOn.smul hG)
+  have hsub : Ioo 0 t ⊆ Ioc 0 T := fun _ hs => ⟨hs.1, hs.2.le.trans ht⟩
+  have hgt : Integrable g μ := hg.mono_set hsub
+  have hmajorant : Integrable (fun z : ℝ × Torus2 => max 0 A * g z.1) (μ.prod volume) :=
+    (hgt.const_mul (max 0 A)).comp_fst volume
   have hfi : Integrable f (μ.prod (volume : Measure Torus2)) := by
     rw [show μ = volume.restrict (Ioo 0 t) from rfl, Measure.restrict_prod_eq_prod_univ]
-    refine Integrable.mono' (g := fun _ => max 0 A * U)
-      (integrableOn_const ?_)
+      at hmajorant ⊢
+    refine Integrable.mono' hmajorant
       (hfc.aestronglyMeasurable (measurableSet_Ioo.prod MeasurableSet.univ)) ?_
-    · rw [Measure.prod_prod]
-      exact ENNReal.mul_ne_top measure_Ioo_lt_top.ne (measure_lt_top _ _).ne
     · refine ae_restrict_of_forall_mem (measurableSet_Ioo.prod MeasurableSet.univ) fun z hz => ?_
       by_cases hcz : c z.1 = 0
-      · simp [f, hcz, mul_nonneg (le_max_left _ _) hU]
+      · simp [f, hcz, mul_nonneg (le_max_left _ _) (hg₀ z.1 (hsub hz.1))]
       have hd : t - z.1 ∈ Icc δ t := by
         have h := (hχ.2.2.1 hcz).1
         refine ⟨(div_le_iff₀ (by positivity : 0 < 16 * M ^ 2)).2 ?_, by linarith [hz.1.1]⟩
@@ -1032,12 +1047,28 @@ private theorem dyadicDuhamel_eq_iterated_integral
         (le_max_left _ _))
       rw [norm_smul, Real.norm_of_nonneg (cutoff_norm_mem_Icc hχ _).1]
       exact (mul_le_of_le_one_left (norm_nonneg _) (cutoff_norm_mem_Icc hχ _).2).trans
-        (hGU z.1 hz.1 z.2)
+        (hGg z.1 hz.1 z.2)
   unfold dyadicDuhamel
   simp only [dyadicKernel, dyadicCutoffN, smul_apply, ← map_smul]
   change (∫ z in Ioo 0 t ×ˢ univ, f z) = _
   rw [Measure.volume_eq_prod, ← Measure.restrict_prod_eq_prod_univ]
   exact integral_prod f hfi
+
+/-- Internal (TeX L8745–8749, L8799–8805). Rewrite the dyadic block as an iterated integral
+for bounded forcing. -/
+theorem dyadicDuhamel_eq_iterated_integral
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {t T M U : ℝ} (ht : t ≤ T) (hM : 0 < M) (hU : 0 ≤ U)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) {G : ℝ → Torus2 → E}
+    (hG : ContinuousOn (fun z : ℝ × Torus2 => G z.1 z.2) (Ioo 0 t ×ˢ univ))
+    (hGU : ∀ s ∈ Ioo 0 t, ∀ x, ‖G s x‖ ≤ U) (x : Torus2) :
+    dyadicDuhamel p χ M G t x =
+      ∫ s in Ioo 0 t, ∫ y, p s y t x (χ (M ^ 2 * (t - s)) • G s y) := by
+  exact dyadicDuhamel_eq_iterated_integral_of_integrable_majorant S act hSkew ht hM
+    (g := fun _ => U) (integrableOn_const measure_Ioc_lt_top.ne) (fun _ _ => hU) hB hp hχ hG hGU x
 
 /-- Internal (`kernel:lem-commutator-derivative`, L8793–8841): the scalar form of the derivative
 commutator of a dyadic Duhamel block on the positive slab, with `w = roughDataWeightOf ϰ`:
