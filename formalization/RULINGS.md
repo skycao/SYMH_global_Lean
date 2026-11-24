@@ -232,8 +232,9 @@ Decisions of Bjoern Bringmann on 2026-11-24 for `local:def-enhanced-data-set` (T
 on #105 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7143174522)).
 He accepted the eight recommendations of the independent statement review:
 1. The linear cap is `J = m + 1`, with `ε = 2^{−m}`, `m : ℕ`, as in the source (`ε ∈ 2^{−ℕ₀}`).
-   By L7861 the actual blocks vanish for `N ≥ 2^{m+2}`, so the cap is the identity for them
-   (a proof obligation, not a hypothesis).
+   L7861 gives `N ≲ ε⁻¹` for the actual blocks; the exact threshold `N ≥ 2^{m+2}` comes from the
+   cutoff support (`rhoEps_mul_chi_sq_eq_zero_of_sixteen_le_sq`), so the cap is the identity for
+   them (a proof obligation, not a hypothesis).
 2. The constructor `makeEnhancedData` and `paracontrolled_estimate` take generic five-block input.
 3. The distance is the size of the field-wise difference of the complete renormalized entries.
 4. R-035 (2) extends to `(Y⊗Y)⊗Y` with the iterated inner-product norm.
