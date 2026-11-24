@@ -3,16 +3,20 @@ module
 public import YangMillsGlobal.Deterministic.ConnectionCorrection
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWord
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWords
+public import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
 public import YangMillsGlobal.Frozen.Local.OneFormAct
 
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import YangMillsGlobal.Deterministic.HiggsEvolution
+import YangMillsGlobal.Heat.CovariantKernelExistence
 import YangMillsGlobal.Heat.CurvatureKernelBounds
 import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.CurvatureNormTransfers
+import YangMillsGlobal.Heat.CurvedTerminalForcedWordEstimates
 import YangMillsGlobal.Heat.HigherCovariantCommutation
+import YangMillsGlobal.Heat.HigherCurvatureKernelComparison
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.LocalTheory.CovariantAnsatz
@@ -22,6 +26,8 @@ import YangMillsGlobal.SYMHEps.CoefficientGrowth
 import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.CovariantIntegral
 import YangMillsGlobal.YMFlow.FlowCalculus
+import YangMillsGlobal.YMFlow.RoughBackgroundCovariantForcedHessian
+import YangMillsGlobal.YMFlow.RoughBackgroundCovariantGradientEnergy
 import YangMillsGlobal.YMFlow.RoughBackgroundRemainderRunningHessian
 import YangMillsGlobal.YMFlow.TorusCalculus
 
@@ -31,12 +37,15 @@ Pointwise bounds for the two force polynomials and their differences on a fixed 
 from `Yang-Mills_Global.tex` L6856–6872 and L6890–6914.
 This file also proves the conditional zeroth-order energy bound for the connection correction
 and integration by parts for the covariant divergence (`Yang-Mills_Global.tex` L6967–6985).
+It gives terminal forcing bounds, the weighted connection energy bound, and the divergence
+form of the Higgs force (L6864–6874, L6906–6915, L6979–6991 and L7140–7146).
 -/
 
 @[expose] public section
 
 open MeasureTheory Set
 open scoped TensorProduct
+open scoped ENNReal
 
 namespace YangMillsGlobal
 
@@ -911,5 +920,580 @@ theorem integral_inner_deterministicCovariantDivergence_eq_neg (S : YMHSetting n
     integral_inner_covD_eq_neg S hB (hcomponent hu j) (hcomponent (hQ i) j) i, neg_neg]
 
 end ConnectionEnergy
+
+section TerminalBounds
+
+open Filter Proofs
+open scoped ContDiff Interval Topology
+
+/-- Internal, TeX L7140–7146. Expand the shifted scalar Laplacian and use the
+equivariant product rule on the term with one derivative on the Higgs field. -/
+theorem deterministicHiggsForce_eq_covariantDivergence_form (S : YMHSetting n 𝔤 V)
+    {B C : Torus2 → OneFormVal 𝔤} {h : Torus2 → V}
+    (hC : ContDiff ℝ 1 (C ∘ torusProj)) (hh : ContDiff ℝ 1 (h ∘ torusProj))
+    (x : Torus2) :
+    let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+    deterministicHiggsForce S B C h x =
+      (∑ j : Fin 2, (2 : ℝ) • covD act B j (fun y => S.ρStar (C y j) (h y)) x) -
+        (2 : ℝ) • S.ρStar (backgroundCovDivergence S B C x) (h x) +
+        (∑ j : Fin 2, S.ρStar (C x j) (S.ρStar (C x j) (h x))) -
+        ‖h x‖ ^ 2 • h x := by
+  intro act
+  let ρ := act.toContinuousBilinearMap
+  have hρ (X u : 𝔤) (v : V) :
+      act X (ρ u v) = ρ (S.bracket X u) v + ρ u (act X v) := by
+    change S.ρStar X (S.ρStar u v) = S.ρStar (S.bracket X u) v + S.ρStar u (S.ρStar X v)
+    rw [show S.ρStar (S.bracket X u) v =
+      S.ρStar X (S.ρStar u v) - S.ρStar u (S.ρStar X v) from S.ρStar_act X u v]
+    abel
+  have hprod (j : Fin 2) :
+      covD act B j (fun y => S.ρStar (C y j) (h y)) x =
+        S.ρStar (covD S.bracket B j (fun y => C y j) x) (h x) +
+          S.ρStar (C x j) (covD act B j h x) := by
+    have hj := (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).contDiff.comp hC
+    exact covD_bilin_apply S.bracket act act ρ hρ B
+      (hj.differentiable one_ne_zero) (hh.differentiable one_ne_zero) j x
+  simp only [deterministicHiggsForce, hprod, backgroundCovDivergence, Fin.sum_univ_two,
+    map_add, add_apply, smul_add]
+  abel
+
+/-- Internal, TeX L6864–6874 and L6906–6915. Apply the landed connection and Higgs
+jet bounds to the time profiles and integrate the resulting monomials. -/
+theorem exists_deterministicTerminalForces_le (S : YMHSetting n 𝔤 V) {κ : ℝ}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {a b M P : ℝ}, 0 ≤ a → a < b → 0 ≤ M → 0 ≤ P →
+      ∀ {B C : ℝ → Torus2 → OneFormVal 𝔤} {H : ℝ → Torus2 → V},
+      (∀ t ∈ Ioo a b, ContDiff ℝ 1 (B t ∘ torusProj) ∧
+        ContDiff ℝ 2 (C t ∘ torusProj) ∧ ContDiff ℝ 2 (H t ∘ torusProj)) →
+      let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+      (∀ j : ℕ, j ≤ 2 → ∀ t ∈ Ioo a b, ∀ x,
+        deterministicForceJetSize (oneFormAct S.bracket) (B t) (C t) x j ≤
+            M * t ^ (-(j : ℝ) / 2) ∧
+          deterministicForceJetSize act (B t) (H t) x j ≤
+            P * t ^ (-((j : ℝ) + κ) / 2)) →
+      terminalForcingNorm (oneFormAct S.bracket) B
+        (fun t => deterministicConnectionForce S (B t) (C t) (H t)) a b 2 ≤
+          ENNReal.ofReal (K * (b ^ (1 / 2 : ℝ) * M ^ 2 + b * M ^ 3 +
+            b ^ (1 / 2 - κ) * P ^ 2 + b ^ (1 - κ) * M * P ^ 2)) ∧
+        terminalForcingNorm act B
+          (fun t => deterministicHiggsForce S (B t) (C t) (H t)) a b 2 ≤
+          ENNReal.ofReal (K * (b ^ ((1 - κ) / 2) * M * P +
+            b ^ (1 - κ / 2) * M ^ 2 * P + b ^ (1 - 3 * κ / 2) * P ^ 3)) := by
+  let q := κ / 2
+  let βG : Fin 4 → ℝ := ![1 / 2, 0, 1 / 2 + q + q, q + q]
+  let βH : Fin 3 → ℝ := ![1 / 2 + q, q, q + q + q]
+  have hβG : ∀ i ∈ Finset.univ, βG i < 1 := by
+    intro i _
+    fin_cases i <;> norm_num [βG, q] <;> linarith
+  have hβH : ∀ i ∈ Finset.univ, βH i < 1 := by
+    intro i _
+    fin_cases i <;> norm_num [βH, q] <;> linarith
+  obtain ⟨KG, hKG, hG⟩ := exists_terminalForcingNorm_le_monomial_sum
+    (𝔤 := 𝔤) (E := OneFormVal 𝔤) Finset.univ βG hβG
+  obtain ⟨KH, hKH, hH⟩ := exists_terminalForcingNorm_le_monomial_sum
+    (𝔤 := 𝔤) (E := V) Finset.univ βH hβH
+  obtain ⟨L, hL, hJet⟩ := exists_deterministicForces_jetSize_le S
+  let K := max KG KH * (2 * L)
+  refine ⟨K, mul_pos (hKG.trans_le (le_max_left _ _)) (by positivity), ?_⟩
+  intro a b M P ha hab hM hP B C H hs act hEnv
+  let G (t : ℝ) := deterministicConnectionForce S (B t) (C t) (H t)
+  let F (t : ℝ) := deterministicHiggsForce S (B t) (C t) (H t)
+  let AG : Fin 4 → ℝ := ![M ^ 2, M ^ 3, P ^ 2, M * P ^ 2]
+  let AH : Fin 3 → ℝ := ![M * P, M ^ 2 * P, P ^ 3]
+  have hAG : ∀ i ∈ Finset.univ, 0 ≤ (2 * L) * AG i := by
+    intro i _
+    fin_cases i <;> simp only [AG, Matrix.cons_val_zero', Matrix.cons_val_succ'] <;> positivity
+  have hAH : ∀ i ∈ Finset.univ, 0 ≤ (2 * L) * AH i := by
+    intro i _
+    fin_cases i <;> simp only [AH, Matrix.cons_val_zero', Matrix.cons_val_succ'] <;> positivity
+  have hTime (t : ℝ) (ht : t ∈ Ioo a b) (x : Torus2) :
+      ∀ j ≤ 1,
+        deterministicForceJetSize (oneFormAct S.bracket) (B t) (G t) x j ≤
+          ∑ i, (2 * L) * AG i * t ^ (-(βG i + (j : ℝ) / 2)) ∧
+        deterministicForceJetSize act (B t) (F t) x j ≤
+          ∑ i, (2 * L) * AH i * t ^ (-(βH i + (j : ℝ) / 2)) := by
+    have ht₀ := ha.trans_lt ht.1
+    let d := t ^ (-(1 / 2 : ℝ))
+    let z := t ^ (-q)
+    let U j := deterministicForceJetSize (oneFormAct S.bracket) (B t) (C t) x j
+    let Z j := deterministicForceJetSize act (B t) (H t) x j
+    have hU (j : ℕ) : 0 ≤ U j := forceJetSize_nonneg _ _ _ _ _
+    have hZ (j : ℕ) : 0 ≤ Z j := forceJetSize_nonneg _ _ _ _ _
+    have hPow (j : ℕ) : t ^ (-(j : ℝ) / 2) = d ^ j := by
+      rw [← Real.rpow_mul_natCast ht₀.le]
+      congr 1
+      ring
+    have hUZ (j : ℕ) (hj : j ≤ 2) : U j ≤ M * d ^ j ∧ Z j ≤ P * (d ^ j * z) := by
+      have h := hEnv j hj t ht x
+      change U j ≤ _ ∧ Z j ≤ _ at h
+      rw [show -((j : ℝ) + κ) / 2 = -(j : ℝ) / 2 + -q by dsimp [q]; ring,
+        Real.rpow_add ht₀, hPow j] at h
+      exact h
+    obtain ⟨hU₀, hZ₀⟩ := hUZ 0 (by decide)
+    obtain ⟨hU₁, hZ₁⟩ := hUZ 1 (by decide)
+    obtain ⟨hU₂, hZ₂⟩ := hUZ 2 (by decide)
+    simp only [pow_zero, pow_one, mul_one, one_mul] at hU₀ hZ₀ hU₁ hZ₁
+    obtain ⟨hBt, hCt, hHt⟩ := hs t ht
+    have h := hJet hBt hCt hHt x
+    dsimp only at h
+    have hd : 0 ≤ d := Real.rpow_nonneg ht₀.le _
+    have hz : 0 ≤ z := Real.rpow_nonneg ht₀.le _
+    have hSums (j : ℕ) (hj : j ≤ 1) :
+        ∑ i, (2 * L) * AG i * t ^ (-(βG i + (j : ℝ) / 2)) =
+          2 * L * (M ^ 2 * d + M ^ 3 + P ^ 2 * d * z ^ 2 + M * P ^ 2 * z ^ 2) * d ^ j ∧
+        ∑ i, (2 * L) * AH i * t ^ (-(βH i + (j : ℝ) / 2)) =
+          2 * L * (M * P * d * z + M ^ 2 * P * z + P ^ 3 * z ^ 3) * d ^ j := by
+      interval_cases j <;> constructor <;>
+        simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, βG, AG, βH, AH, Matrix.cons_val_zero,
+          Matrix.cons_val_succ, Nat.cast_zero, zero_div, add_zero, neg_add,
+          Real.rpow_add ht₀, neg_zero, Real.rpow_zero, pow_zero, pow_one] <;>
+        dsimp only [d, z] <;> ring_nf
+    intro j hj
+    rw [(hSums j hj).1, (hSums j hj).2]
+    interval_cases j
+    · refine ⟨h.1.trans ?_, h.2.2.1.trans ?_⟩
+      · calc
+          _ ≤ L * (M * (M * d) + M ^ 3 + (P * z) * (P * (d * z)) + M * (P * z) ^ 2) := by
+            gcongr <;> first | apply hU | apply hZ
+          _ = L * (M ^ 2 * d + M ^ 3 + P ^ 2 * d * z ^ 2 + M * P ^ 2 * z ^ 2) := by ring
+          _ ≤ _ := by simp only [pow_zero, mul_one]; gcongr; linarith
+      · calc
+          _ ≤ L * (M * (P * (d * z)) + M ^ 2 * (P * z) + (P * z) ^ 3) := by
+            gcongr <;> first | apply hU | apply hZ
+          _ = L * (M * P * d * z + M ^ 2 * P * z + P ^ 3 * z ^ 3) := by ring
+          _ ≤ _ := by simp only [pow_zero, mul_one]; gcongr; linarith
+    · refine ⟨h.2.1.trans ?_, h.2.2.2.trans ?_⟩
+      · calc
+          _ ≤ L * ((M * d) ^ 2 + M * (M * d ^ 2) + M ^ 2 * (M * d) +
+              (P * (d * z)) ^ 2 + (P * z) * (P * (d ^ 2 * z)) +
+                (M * d) * (P * z) ^ 2 + M * (P * z) * (P * (d * z))) := by
+            gcongr <;> first | apply hU | apply hZ
+          _ ≤ _ := by
+            simp only [pow_one]
+            have h₁ : 0 ≤ L * M ^ 3 * d := by positivity
+            ring_nf at h₁ ⊢
+            linarith only [h₁]
+      · calc
+          _ ≤ L * ((M * d) * (P * (d * z)) + M * (P * (d ^ 2 * z)) +
+              M * (M * d) * (P * z) + M ^ 2 * (P * (d * z)) +
+                (P * z) ^ 2 * (P * (d * z))) := by
+            gcongr <;> first | apply hU | apply hZ
+          _ ≤ _ := by
+            simp only [pow_one]
+            have h₁ : 0 ≤ L * P ^ 3 * z ^ 3 * d := by positivity
+            ring_nf at h₁ ⊢
+            linarith only [h₁]
+  have hG' := hG (oneFormAct S.bracket) ha hab (B := B) (G := G) _ hAG
+    (fun j hj w hw t ht x =>
+      (norm_word_le_forceJetSize _ _ _ _ hw).trans (hTime t ht x j hj).1) 2 (by decide)
+  have hH' := hH act ha hab (B := B) (G := F) _ hAH
+    (fun j hj w hw t ht x =>
+      (norm_word_le_forceJetSize _ _ _ _ hw).trans (hTime t ht x j hj).2) 2 (by decide)
+  refine ⟨hG'.trans (ENNReal.ofReal_le_ofReal ?_), hH'.trans (ENNReal.ofReal_le_ofReal ?_)⟩
+  · have hb := ha.trans_lt hab
+    simp only [βG, AG, Fin.sum_univ_succ, Fin.sum_univ_zero,
+      Matrix.cons_val_zero, Matrix.cons_val_succ, sub_zero, Real.rpow_one,
+      show 1 - (1 / 2 + q + q) = 1 / 2 - κ by dsimp [q]; ring,
+      show 1 - (q + q) = 1 - κ by dsimp [q]; ring,
+      show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]
+    calc
+      _ = (KG * (2 * L)) * (b ^ (1 / 2 : ℝ) * M ^ 2 + b * M ^ 3 +
+          b ^ (1 / 2 - κ) * P ^ 2 + b ^ (1 - κ) * M * P ^ 2) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)) (by positivity)
+  · have hb := ha.trans_lt hab
+    simp only [βH, AH, Fin.sum_univ_succ, Fin.sum_univ_zero,
+      Matrix.cons_val_zero, Matrix.cons_val_succ,
+      show 1 - (1 / 2 + q) = (1 - κ) / 2 by dsimp [q]; ring,
+      show 1 - (q + q + q) = 1 - 3 * κ / 2 by dsimp [q]; ring, q]
+    calc
+      _ = (KH * (2 * L)) * (b ^ ((1 - κ) / 2) * M * P +
+          b ^ (1 - κ / 2) * M ^ 2 * P + b ^ (1 - 3 * κ / 2) * P ^ 3) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)) (by positivity)
+
+private theorem connectionJets_selfForce_contDiffOn (S : YMHSetting n 𝔤 V)
+    {T : ℝ} {B C : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    (hC : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => C p.1 (torusProj p.2))
+      (Ioc 0 T ×ˢ univ)) :
+    ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) =>
+      backgroundDeturckForce S (B p.1) (C p.1) (torusProj p.2)) (Ioc 0 T ×ˢ univ) := by
+  apply contDiffOn_of_locally_contDiffOn
+  intro p hp
+  let a := p.1 / 2
+  have ha := half_lt_self hp.1.1
+  have hsub : Icc a T ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioc 0 T ×ˢ univ :=
+    prod_mono (fun _ hs => ⟨(half_pos hp.1.1).trans_le hs.1, hs.2⟩) Subset.rfl
+  refine ⟨Ioi a ×ˢ univ, isOpen_Ioi.prod isOpen_univ, ⟨ha, mem_univ _⟩, ?_⟩
+  refine ContDiffOn.mono (s := Icc a T ×ˢ univ) ?_
+    (fun _ hs => ⟨⟨hs.2.1.le, hs.1.1.2⟩, hs.1.2⟩)
+  apply contDiffOn_piLp'
+  intro i
+  have hU (j : Fin 2) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j).contDiff.comp_contDiffOn (hC.mono hsub)
+  have hC₁ (j : Fin 2) : ContDiffOn ℝ 1 (fun p => C p.1 (torusProj p.2) j) (Icc a T ×ˢ univ) :=
+    (hU j).of_le (by simp)
+  have hD (j k : Fin 2) : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) =>
+      covD S.bracket (B p.1) j (fun x => C p.1 x k) (torusProj p.2)) (Icc a T ×ˢ univ) :=
+    contDiffOn_covD_torusLift S.bracket (ha.trans_le hp.1.2) (m := 1) (u := fun t x => C t x k)
+      ((hB.1.mono hsub).of_le (by simp)) ((hU k).of_le (by simp)) j
+  have hbr {f g : ℝ × (Fin 2 → ℝ) → 𝔤}
+      (hf : ContDiffOn ℝ 1 f (Icc a T ×ˢ univ)) (hg : ContDiffOn ℝ 1 g (Icc a T ×ˢ univ)) :
+      ContDiffOn ℝ 1 (fun p => S.bracket (f p) (g p)) (Icc a T ×ˢ univ) :=
+    (S.bracket.toContinuousBilinearMap.contDiff.comp_contDiffOn hf).clm_apply hg
+  exact ContDiffOn.sum (s := Finset.univ) fun j _ =>
+    (((hbr (hC₁ j) (hD j i)).const_smul (2 : ℝ)).sub (hbr (hC₁ j) (hD i j))).add
+      (hbr (hC₁ j) (hbr (hC₁ j) (hC₁ i)))
+
+private theorem connectionJets_eLpNorm_two {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {f : α → E} (hf : AEStronglyMeasurable f μ) :
+    eLpNorm f 2 μ = (∫⁻ x, ENNReal.ofReal (‖f x‖ ^ 2) ∂μ) ^ (1 / 2 : ℝ) := by
+  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by simp) hf]
+  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two, ofReal_norm,
+    ENNReal.ofReal_pow (norm_nonneg _)]
+
+/-- Internal, TeX L6979–6991. Combine zeroth-order energy with the landed rough-start
+gradient estimate and bound the weighted potential and self-force separately. -/
+theorem eventually_exists_deterministicConnection_weightedL2_le_of_small
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, ∃ K : ℝ, 0 < K ∧ ∀ {T : ℝ}, 0 < T →
+      ∀ {B C J : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Ioc 0 T) B →
+      curvNorm S B (fun s => curvature S (B s)) 0 T 0 < ⊤ →
+      IsClassicalSolOn (fun s f x =>
+        covLapCurv S S.bracket (B s) f x + (backgroundDeturckForce S (B s) (C s) x + J s x))
+        (Ioc 0 T) C →
+      ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => J q.1 (torusProj q.2))
+        (Ioc 0 T ×ˢ univ) →
+      ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => C q.1 (torusProj q.2)) (Icc 0 T ×ˢ univ) →
+      C 0 = 0 →
+      ∀ {M : ℝ}, 0 ≤ M →
+      (∀ s ∈ Ioc 0 T, ∀ x, ‖C s x‖ ≤ M ∧
+        ∀ i j : Fin 2, Real.sqrt s * ‖covD S.bracket (B s) i (fun y => C s y j) x‖ ≤ M) →
+      let F := fun s => curvature S (B s)
+      let Gr := gronwallFactor C₀ F 0 T
+      ENNReal.ofReal (K * (Real.sqrt T * M + T * M ^ 2)) * Gr ≤ 1 / 2 →
+      let A := eLpNorm (fun s => eLpNorm (J s) 2 volume) 1 (volume.restrict (Ioc 0 T))
+      let D := eLpNorm (fun s => eLpNorm (fun x => Real.sqrt s • J s x) 2 volume)
+        2 (volume.restrict (Ioc 0 T))
+      A < ⊤ → D < ⊤ →
+      ∀ t ∈ Ioc 0 T,
+        eLpNorm (C t) 2 volume +
+          eLpNorm (fun x => Real.sqrt t • covariantGradientOneForm S.bracket (B t) (C t) x)
+            2 volume ≤ ENNReal.ofReal K * Gr * (1 + curvNorm S B F 0 T 0) * (A + D) := by
+  let L := ‖S.bracket.toContinuousBilinearMap‖
+  have hL : 0 ≤ L := ContinuousLinearMap.opNorm_nonneg _
+  obtain ⟨KE, hKE, hEnergy⟩ := exists_deterministicConnectionEnergy_le_of_small S
+  obtain ⟨KG, hKG, hGradient⟩ :=
+    exists_rough_start_weighted_gradient_energy_internal S S.bracket
+      S.bracket_act S.inner_bracket_left
+  let c := 1 + 8 * L + 2 * L ^ 2
+  have hc : 0 ≤ c := by dsimp [c]; positivity
+  let R := 4 * KE
+  let K := max (max 1 KE) ((1 + KG * (1 + c)) * R + KG)
+  have hK₁ : 1 ≤ K := (le_max_left _ _).trans (le_max_left _ _)
+  filter_upwards [eventually_ge_atTop (2 * L)] with C₀ hC₀
+  refine ⟨K, zero_lt_one.trans_le hK₁, ?_⟩
+  intro T hT B C J hB hF hsol hJ hC hzero M hM hsize F Gr hsmall A D hA _hD t ht
+  let Q := curvNorm S B F 0 T 0
+  let q := Real.sqrt T * M + T * M ^ 2
+  have hq : 0 ≤ q := by positivity
+  let Gr₀ := gronwallFactor (2 * L) F 0 T
+  have hF₁ := ((twoFormL1LinfNorm_le_curvNorm S B F 0 T 0).trans_lt hF).ne
+  have hGr₀ : Gr₀ ≠ ⊤ := by
+    change gronwallFactor (2 * L) F 0 T ≠ ⊤
+    rw [gronwallFactor, ennrealExpMul_of_ne_top _ hF₁]
+    exact ENNReal.ofReal_ne_top
+  have hGr := gronwallFactor_mono_const hC₀ F 0 T
+  have hGr₁ : 1 ≤ Gr := one_le_gronwallFactor ((by positivity : 0 ≤ 2 * L).trans hC₀) F 0 T
+  have hsmall₀ : KE * Gr₀.toReal * q ≤ 1 / 2 := by
+    have h : ENNReal.ofReal (KE * q) * Gr₀ ≤ ENNReal.ofReal (K * q) * Gr :=
+      mul_le_mul' (ENNReal.ofReal_le_ofReal
+        (mul_le_mul_of_nonneg_right ((le_max_right 1 KE).trans (le_max_left _ _)) hq)) hGr
+    rw [← ENNReal.ofReal_toReal hGr₀, ← ENNReal.ofReal_mul (mul_nonneg hKE.le hq),
+      mul_right_comm KE q] at h
+    exact (ENNReal.ofReal_le_ofReal_iff (by norm_num : (0 : ℝ) ≤ 1 / 2)).mp
+      (h.trans (by simpa using hsmall))
+  have hq₁ : q ≤ 1 := by
+    apply (ENNReal.ofReal_le_ofReal_iff zero_le_one).mp
+    rw [ENNReal.ofReal_one]
+    exact (ENNReal.ofReal_le_ofReal (le_mul_of_one_le_left hq hK₁)).trans
+      ((le_mul_of_one_le_right' hGr₁).trans (hsmall.trans (by norm_num)))
+  let μ := (volume : Measure ℝ).restrict (Ioc 0 T)
+  have hAE {P : ℝ → Prop} (h : ∀ s ∈ Ioc 0 T, P s) : ∀ᵐ s ∂μ, P s :=
+    ae_restrict_of_forall_mem measurableSet_Ioc h
+  have hSlice {f : ℝ → Torus2 → OneFormVal 𝔤}
+      (hf : Continuous (fun p : Ioc 0 T × Torus2 => f p.1 p.2)) {s : ℝ} (hs : s ∈ Ioc 0 T) :
+      Continuous (f s) := hf.comp (continuous_const (y := (⟨s, hs⟩ : Ioc 0 T)) |>.prodMk
+        continuous_id)
+  have hNorm {f : Torus2 → OneFormVal 𝔤} (hf : Continuous f) :
+      eLpNorm f 2 volume = ENNReal.ofReal (Real.sqrt (∫ x, ‖f x‖ ^ 2)) := by
+    rw [← energyJ2_lpNorm_two hf, ofReal_lpNorm
+      (hf.memLp_of_hasCompactSupport (.of_compactSpace _))]
+  have hJc := continuous_torus_slab_of_continuousOn_lift hJ.continuousOn
+  let N (s : ℝ) := Real.sqrt (∫ x, ‖J s x‖ ^ 2)
+  have hNc : ContinuousOn N (Ioc 0 T) :=
+    Real.continuous_sqrt.comp_continuousOn (continuousOn_torus_integral (hJc.norm.pow 2))
+  have hNm : AEStronglyMeasurable N μ := hNc.aestronglyMeasurable measurableSet_Ioc
+  have hAeq : A = ∫⁻ s, ENNReal.ofReal (N s) ∂μ := by
+    change eLpNorm _ 1 μ = _
+    rw [eLpNorm_congr_ae (hAE fun s hs => hNorm (hSlice hJc hs)),
+      eLpNorm_one_eq_lintegral_enorm (ENNReal.continuous_ofReal.comp_aestronglyMeasurable hNm),
+      show (fun s => ‖ENNReal.ofReal (N s)‖ₑ) = (fun s => ENNReal.ofReal (N s)) from rfl]
+  have hNi : IntervalIntegrable N volume 0 T := by
+    apply (intervalIntegrable_iff_integrableOn_Ioc_of_le hT.le).mpr
+    refine ⟨hNm, ?_⟩
+    rw [hasFiniteIntegral_iff_norm]
+    simp_rw [show ∀ s, ‖N s‖ = N s from fun s => Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    exact hAeq ▸ hA
+  have hAreal : ENNReal.ofReal (∫ s in 0..T, N s) = A := by
+    rw [intervalIntegral.integral_of_le hT.le,
+      ofReal_integral_eq_lintegral_ofReal hNi.1 (Filter.Eventually.of_forall
+        fun _ => Real.sqrt_nonneg _), hAeq]
+  let U (s : ℝ) := Real.sqrt (∫ x, ‖C s x‖ ^ 2)
+  let X := ⨆ s : Icc (0 : ℝ) T, U s
+  let W (s : ℝ) := covariantGradientOneForm S.bracket (B s) (C s)
+  let E (s : ℝ) := ∫ x, ‖W s x‖ ^ 2
+  have hWsq (s : ℝ) (x : Torus2) : ‖W s x‖ ^ 2 = ∑ i : Fin 2, ∑ j : Fin 2,
+      ‖covD S.bracket (B s) i (fun y => C s y j) x‖ ^ 2 := by
+    simp_rw [W, PiLp.norm_sq_eq_of_L2]
+    rw [Finset.sum_comm]
+    rfl
+  have hEn := hEnergy hT hB hF₁ hJ.continuousOn hsol hC (fun x => congrFun hzero x)
+    hNi hM hsize hsmall₀
+  have hEi : IntervalIntegrable E volume 0 T := by simpa only [E, hWsq] using hEn.1
+  have hEbound : X + Real.sqrt (∫ s in 0..T, E s) ≤ R * Gr₀.toReal * ∫ s in 0..T, N s := by
+    simpa only [X, U, E, hWsq, R, Gr₀, N, L] using hEn.2
+  have hUc : ContinuousOn U (Icc 0 T) := Real.continuous_sqrt.comp_continuousOn
+    (continuousOn_torus_integral ((continuous_torus_slab_of_continuousOn_lift hC).norm.pow 2))
+  have hXb : BddAbove (range fun s : Icc (0 : ℝ) T => U s) := by
+    rw [← image_univ]
+    exact isCompact_univ.bddAbove_image
+      (continuousOn_iff_continuous_domRestrict.mp hUc).continuousOn
+  have hX₀ : 0 ≤ X := Real.iSup_nonneg fun _ => Real.sqrt_nonneg _
+  have hBound {r : ℝ} (hr : r ≤ X + Real.sqrt (∫ s in 0..T, E s)) :
+      ENNReal.ofReal r ≤ ENNReal.ofReal R * Gr * A := by
+    have h := ENNReal.ofReal_le_ofReal (hr.trans hEbound)
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_toReal hGr₀, hAreal] at h
+    exact h.trans (by gcongr)
+  have hXbound := hBound (le_add_of_nonneg_right (Real.sqrt_nonneg _))
+  have hCs := continuous_torus_slab_of_continuousOn_lift hsol.1.continuousOn
+  have hU (s : ℝ) (hs : s ∈ Ioc 0 T) : eLpNorm (C s) 2 volume ≤ ENNReal.ofReal X :=
+    (hNorm (hSlice hCs hs)).trans_le (ENNReal.ofReal_le_ofReal
+      (le_ciSup hXb ⟨s, hs.1.le, hs.2⟩))
+  let F₀ (s : ℝ) (x : Torus2) := F s x 0 1
+  have hCurv (s : ℝ) (hs : s ∈ Ioc 0 T) :
+      Continuous (fun p : Icc (s / 2) T × Torus2 => F₀ p.1 p.2) := by
+    have hsub : Icc (s / 2) T ⊆ Ioc 0 T := fun _ hr => ⟨(half_pos hs.1).trans_le hr.1, hr.2⟩
+    exact continuous_torusLift_slab (f := F₀) ((contDiffOn_curvature_torusLift S
+      ((half_lt_self hs.1).trans_le hs.2) (m := 0)
+      ((hB.1.mono (prod_mono hsub Subset.rfl)).of_le (by simp)) 0 1).continuousOn)
+  let P (s : ℝ) := ⨆ x, ‖F₀ s x‖
+  have hPc : ContinuousOn P (Ioc 0 T) := by
+    apply continuousOn_of_locally_continuousOn
+    intro s hs
+    refine ⟨Ioi (s / 2), isOpen_Ioi, half_lt_self hs.1, ?_⟩
+    exact (continuousOn_iSup_norm_of_torusSlab (hCurv s hs)).mono (fun _ hr => ⟨hr.2.le, hr.1.2⟩)
+  have hW (s : ℝ) (hs : s ∈ Ioc 0 T) : Continuous (W s) := by
+    apply (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i =>
+      (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j => ?_))
+    have hC₁ : ContDiff ℝ 1 (C s ∘ torusProj) :=
+      (contDiff_torusLift_slice hsol.1 hs).of_le (by simp)
+    exact continuous_covD_bracket S ((contDiff_torusLift_slice hB.1 hs).of_le (by simp))
+      ((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i).contDiff.comp hC₁) j
+  have hEeq (s : ℝ) (hs : s ∈ Ioc 0 T) :
+      ENNReal.ofReal (E s) = ∫⁻ x, ENNReal.ofReal (‖W s x‖ ^ 2) :=
+    ofReal_integral_eq_lintegral_ofReal
+      (((hW s hs).norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))
+      (Filter.Eventually.of_forall fun _ => sq_nonneg _)
+  have hEr : (∫⁻ s in Ioc 0 T, ∫⁻ x, ENNReal.ofReal (‖W s x‖ ^ 2)) ^ (1 / 2 : ℝ) ≤
+      ENNReal.ofReal R * Gr * A := by
+    have hn : 0 ≤ ∫ s in 0..T, E s := intervalIntegral.integral_nonneg_of_forall hT.le
+      (fun _ => integral_nonneg fun _ => sq_nonneg _)
+    rw [← setLIntegral_congr_fun measurableSet_Ioc hEeq,
+      ← ofReal_integral_eq_lintegral_ofReal hEi.1 (Filter.Eventually.of_forall
+        fun _ => integral_nonneg fun _ => sq_nonneg _), ← intervalIntegral.integral_of_le hT.le,
+      ENNReal.ofReal_rpow_of_nonneg hn (show (0 : ℝ) ≤ 1 / 2 by norm_num), ← Real.sqrt_eq_rpow]
+    exact hBound (le_add_of_nonneg_left hX₀)
+  let G (s : ℝ) := backgroundDeturckForce S (B s) (C s) + J s
+  let Z (s : ℝ) (x : Torus2) := curvatureHeatPotential S S.bracket (B s) x (C s x) + G s x
+  have hGc := (connectionJets_selfForce_contDiffOn S hB hsol.1).add hJ
+  let p (s : ℝ) := ENNReal.ofReal (Real.sqrt s * P s)
+  let j (s : ℝ) := eLpNorm (fun x => Real.sqrt s • J s x) 2 volume
+  let d : ℝ → ℝ≥0∞ := fun _ => ENNReal.ofReal ((Real.sqrt T)⁻¹)
+  let f (s : ℝ) := (ENNReal.ofReal c * ENNReal.ofReal X) * (d + p) s
+  have hpm : AEStronglyMeasurable p μ := (ENNReal.continuous_ofReal.comp_continuousOn
+    (Real.continuous_sqrt.continuousOn.mul hPc)).aestronglyMeasurable measurableSet_Ioc
+  have hjm : AEStronglyMeasurable j μ := by
+    apply ((ENNReal.continuous_ofReal.comp_continuousOn
+      (Real.continuous_sqrt.continuousOn.mul hNc)).aestronglyMeasurable measurableSet_Ioc).congr
+    apply hAE
+    intro s hs
+    change ENNReal.ofReal (Real.sqrt s * N s) = eLpNorm (Real.sqrt s • J s) 2 volume
+    rw [eLpNorm_const_smul, hNorm (hSlice hJc hs), Real.enorm_of_nonneg (Real.sqrt_nonneg _),
+      ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
+  have hpLp : eLpNorm p 2 μ ≤ Q := by
+    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by simp) hpm]
+    simp only [ENNReal.toReal_ofNat, enorm_eq_self]
+    refine (ENNReal.rpow_le_rpow
+      ((lintegral_mono_set Ioc_subset_Icc_self).trans (setLIntegral_mono' measurableSet_Icc
+        (g := fun s => weightedTwoFormSup S B F [] (1 / 2) 0 s ^ (2 : ℝ)) ?_))
+      (by norm_num)).trans ?_
+    · intro s hs
+      dsimp only [p]
+      rw [ENNReal.ofReal_mul (Real.sqrt_nonneg _), Real.sqrt_eq_rpow]
+      exact ENNReal.rpow_le_rpow (mul_le_mul' (by simp)
+        (ofReal_iSup_norm_curvature01_le_iSup_twoFormNorm S (B s))) (by norm_num)
+    · simp only [Q, curvNorm, Finset.sum_range_one, covariantDerivativeWords, List.map_cons,
+        List.map_nil, List.sum_cons, List.sum_nil, add_zero, Nat.cast_zero, zero_add]
+      exact le_self_add
+  have hForce (s : ℝ) (hs : s ∈ Ioc 0 T) :
+      (ENNReal.ofReal s * ∫⁻ x, ENNReal.ofReal (‖Z s x‖ ^ 2)) ^ (1 / 2 : ℝ) ≤
+        (f + j) s := by
+    let a := c * ((Real.sqrt T)⁻¹ + Real.sqrt s * P s)
+    have hP₀ : 0 ≤ P s := Real.iSup_nonneg fun _ => norm_nonneg _
+    have ha : 0 ≤ a := by positivity
+    let u (x : Torus2) := ‖C s x‖
+    let v (x : Torus2) := ‖Real.sqrt s • J s x‖
+    have hCu := (hSlice hCs hs).aestronglyMeasurable (μ := volume)
+    have hJv := ((hSlice hJc hs).const_smul (Real.sqrt s)).aestronglyMeasurable (μ := volume)
+    have hpoint (x : Torus2) : Real.sqrt s * ‖Z s x‖ ≤ (a • u + v) x := by
+      have hFc : Continuous (F₀ s) := (hCurv s hs).comp
+        (continuous_const (y := (⟨s, (half_lt_self hs.1).le, hs.2⟩ : Icc (s / 2) T))
+          |>.prodMk continuous_id)
+      have hBdd : BddAbove (range fun y => ‖F₀ s y‖) := by
+        rw [← image_univ]
+        exact isCompact_univ.bddAbove_image hFc.norm.continuousOn
+      have hDet := norm_backgroundDeturckForce_le S (D := M / Real.sqrt s)
+        (fun i j y => (le_div_iff₀ (Real.sqrt_pos.2 hs.1)).mpr (by
+          simpa only [mul_comm] using (hsize s hs y).2 j i)) (fun y => (hsize s hs y).1) x
+      have hpot := ((curvatureHeatPotential S S.bracket (B s) x).le_opNorm (C s x)).trans
+        (mul_le_mul_of_nonneg_right ((norm_curvatureHeatPotential_bracket_le S (B s) x).trans
+          (mul_le_mul_of_nonneg_left (le_ciSup hBdd x) (by positivity))) (norm_nonneg _))
+      have hb : L * (6 * M + 2 * L * M ^ 2 * Real.sqrt s) ≤ c / Real.sqrt T := by
+        apply (le_div_iff₀ (Real.sqrt_pos.2 hT)).mpr
+        have hsT := Real.sqrt_le_sqrt hs.2
+        calc
+          _ ≤ L * (6 * M + 2 * L * M ^ 2 * Real.sqrt T) * Real.sqrt T := by gcongr
+          _ = 6 * L * (Real.sqrt T * M) + 2 * L ^ 2 * (T * M ^ 2) := by
+            conv_rhs => arg 2; arg 2; arg 1; rw [← Real.sq_sqrt hT.le]
+            ring
+          _ ≤ c * q := by
+            dsimp only [q]
+            rw [mul_add]
+            gcongr <;> dsimp [c] <;> nlinarith
+          _ ≤ c := mul_le_of_le_one_right hc hq₁
+      have hs₀ : Real.sqrt s ≠ 0 := (Real.sqrt_pos.2 hs.1).ne'
+      have hdet := mul_le_mul_of_nonneg_left hDet (Real.sqrt_nonneg s)
+      rw [show Real.sqrt s * (L * (6 * (M / Real.sqrt s) + 2 * L * M ^ 2) * ‖C s x‖) =
+        (L * (6 * M + 2 * L * M ^ 2 * Real.sqrt s)) * ‖C s x‖ by field_simp] at hdet
+      simp only [Z, G, v, u, Pi.add_apply, Pi.smul_apply, smul_eq_mul, norm_smul,
+        Real.norm_of_nonneg (Real.sqrt_nonneg s)]
+      rw [← add_assoc]
+      refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (Real.sqrt_nonneg s)).trans ?_
+      rw [mul_add]
+      refine add_le_add ((mul_le_mul_of_nonneg_left (norm_add_le _ _)
+        (Real.sqrt_nonneg s)).trans ?_) le_rfl
+      rw [mul_add]
+      have hLc : 2 * L ≤ c := by dsimp [c]; nlinarith
+      rw [show a * ‖C s x‖ = Real.sqrt s * (c * P s * ‖C s x‖) +
+        c / Real.sqrt T * ‖C s x‖ by dsimp [a]; rw [div_eq_mul_inv]; ring]
+      exact add_le_add (mul_le_mul_of_nonneg_left (hpot.trans (by gcongr)) (Real.sqrt_nonneg s))
+        (hdet.trans (mul_le_mul_of_nonneg_right hb (norm_nonneg _)))
+    have hmaj : ENNReal.ofReal s * (∫⁻ x, ENNReal.ofReal (‖Z s x‖ ^ 2)) ≤
+        ∫⁻ x, ENNReal.ofReal (‖(a • u + v) x‖ ^ 2) := by
+      rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+      apply lintegral_mono
+      intro x
+      change ENNReal.ofReal s * ENNReal.ofReal (‖Z s x‖ ^ 2) ≤ _
+      have hsq : s * ‖Z s x‖ ^ 2 = (Real.sqrt s * ‖Z s x‖) ^ 2 := by
+        rw [mul_pow, Real.sq_sqrt hs.1.le]
+      rw [← ENNReal.ofReal_mul hs.1.le, hsq]
+      exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (by positivity)
+        ((hpoint x).trans (le_abs_self _)) 2)
+    calc
+      _ ≤ eLpNorm (a • u + v) 2 volume := by
+        rw [connectionJets_eLpNorm_two
+          (show AEStronglyMeasurable (a • u + v) volume from (hCu.norm.const_smul a).add hJv.norm)]
+        exact ENNReal.rpow_le_rpow hmaj (by norm_num)
+      _ ≤ ENNReal.ofReal a * ENNReal.ofReal X + j s := by
+        refine (eLpNorm_add_le (by norm_num)).trans (add_le_add ?_ (eLpNorm_norm _ hJv).le)
+        change eLpNorm (a • fun x => ‖C s x‖) 2 volume ≤ _
+        rw [eLpNorm_const_smul, Real.enorm_of_nonneg ha, eLpNorm_norm _ hCu]
+        exact mul_le_mul_right (hU s hs) _
+      _ = _ := by
+        simp only [a, f, d, p, Pi.add_apply, ENNReal.ofReal_mul hc,
+          ENNReal.ofReal_add (inv_nonneg.mpr (Real.sqrt_nonneg _))
+            (mul_nonneg (Real.sqrt_nonneg _) hP₀)]
+        ring
+  have hGforce : (∫⁻ s in Ioc 0 T, ENNReal.ofReal s * ∫⁻ x, ENNReal.ofReal (‖Z s x‖ ^ 2)) ^
+      (1 / 2 : ℝ) ≤ ENNReal.ofReal c * ENNReal.ofReal X * (1 + Q) + D := by
+    have hdm : AEStronglyMeasurable d μ := aestronglyMeasurable_const
+    have hfm : AEStronglyMeasurable f μ :=
+      (aemeasurable_const.mul (hdm.add hpm).aemeasurable).aestronglyMeasurable
+    have hPow (z : ℝ≥0∞) : (z ^ (1 / 2 : ℝ)) ^ (2 : ℝ) = z := by
+      rw [← ENNReal.rpow_mul, show (1 / 2 : ℝ) * 2 = 1 by norm_num, ENNReal.rpow_one]
+    have hm : (∫⁻ s in Ioc 0 T, ENNReal.ofReal s * ∫⁻ x, ENNReal.ofReal (‖Z s x‖ ^ 2)) ≤
+        ∫⁻ s, ((f + j) s) ^ (2 : ℝ) ∂μ := lintegral_mono_ae (hAE fun s hs =>
+      (hPow _).ge.trans (ENNReal.rpow_le_rpow (hForce s hs) (by norm_num)))
+    refine (ENNReal.rpow_le_rpow hm (show (0 : ℝ) ≤ 1 / 2 by norm_num)).trans ?_
+    have hEq : eLpNorm (f + j) 2 μ = (∫⁻ s, ((f + j) s) ^ (2 : ℝ) ∂μ) ^ (1 / 2 : ℝ) := by
+      rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by simp) (hfm.add hjm)]
+      simp only [ENNReal.toReal_ofNat, enorm_eq_self]
+    rw [← hEq]
+    refine (eLpNorm_add_le (by norm_num)).trans (add_le_add ?_ le_rfl)
+    rw [show eLpNorm f 2 μ = _ from eLpNorm_const_mul_ennreal (hdm.add hpm)]
+    refine mul_le_mul_right ((eLpNorm_add_le (by norm_num)).trans (add_le_add ?_ hpLp)) _
+    rw [show eLpNorm d 2 μ = 1 by
+      rw [eLpNorm_const' _ (by norm_num) (by simp)]
+      simp only [enorm_eq_self, ENNReal.toReal_ofNat, μ, Measure.restrict_apply_univ,
+        Real.volume_Ioc, sub_zero,
+        ENNReal.ofReal_rpow_of_nonneg hT.le (show (0 : ℝ) ≤ 1 / 2 by norm_num),
+        ← Real.sqrt_eq_rpow, ← ENNReal.ofReal_mul (inv_nonneg.mpr (Real.sqrt_nonneg _)),
+        inv_mul_cancel₀ (Real.sqrt_pos.2 hT).ne', ENNReal.ofReal_one]
+      ]
+  have hGrad := hGradient hT hB hsol hGc t ht
+  have hWt : eLpNorm (fun x => Real.sqrt t • W t x) 2 volume =
+      (ENNReal.ofReal t * ∫⁻ x, ENNReal.ofReal (‖W t x‖ ^ 2)) ^ (1 / 2 : ℝ) := by
+    rw [show (fun x => Real.sqrt t • W t x) = Real.sqrt t • W t from rfl,
+      eLpNorm_const_smul, connectionJets_eLpNorm_two (hW t ht).aestronglyMeasurable,
+      ENNReal.mul_rpow_of_nonneg _ _ (show (0 : ℝ) ≤ 1 / 2 by norm_num),
+      Real.enorm_of_nonneg (Real.sqrt_nonneg _), Real.sqrt_eq_rpow,
+      ENNReal.ofReal_rpow_of_nonneg ht.1.le (show (0 : ℝ) ≤ 1 / 2 by norm_num)]
+  rw [hWt]
+  let Y := Gr * (1 + Q) * (A + D)
+  have hD' : D ≤ Y := by
+    simpa only [one_mul] using mul_le_mul' (mul_le_mul' hGr₁ (le_self_add : 1 ≤ 1 + Q))
+      (le_add_self : D ≤ A + D)
+  have hE' : (1 + Q) * (ENNReal.ofReal R * Gr * A) ≤ ENNReal.ofReal R * Y := by
+    calc
+      _ = ENNReal.ofReal R * (Gr * (1 + Q) * A) := by ring
+      _ ≤ _ := mul_le_mul_right (mul_le_mul_right le_self_add _) _
+  have h0 : ENNReal.ofReal X ≤ ENNReal.ofReal R * Y :=
+    hXbound.trans ((le_mul_of_one_le_left' (le_self_add : 1 ≤ 1 + Q)).trans hE')
+  have h1 : ENNReal.ofReal c * ENNReal.ofReal X * (1 + Q) + D ≤
+      ENNReal.ofReal c * (ENNReal.ofReal R * Y) + Y := by
+    refine add_le_add ?_ hD'
+    rw [mul_assoc, mul_comm (ENNReal.ofReal X)]
+    exact mul_le_mul_right ((mul_le_mul_right hXbound _).trans hE') _
+  calc
+    _ ≤ ENNReal.ofReal R * Y + ENNReal.ofReal KG *
+        (ENNReal.ofReal R * Y + (ENNReal.ofReal c * (ENNReal.ofReal R * Y) + Y)) :=
+      add_le_add ((hU t ht).trans h0) ((le_add_of_nonneg_right zero_le).trans
+        (hGrad.trans (mul_le_mul_right (add_le_add ((mul_le_mul_right hEr _).trans hE')
+          (hGforce.trans h1)) _)))
+    _ = ENNReal.ofReal ((1 + KG * (1 + c)) * R + KG) * Y := by
+      have h₁ : 0 ≤ 1 + c := by positivity
+      have h₂ : 0 ≤ 1 + KG * (1 + c) := by positivity
+      rw [ENNReal.ofReal_add (mul_nonneg h₂ (by positivity)) hKG.le,
+        ENNReal.ofReal_mul h₂, ENNReal.ofReal_add zero_le_one (mul_nonneg hKG.le h₁),
+        ENNReal.ofReal_mul hKG.le, ENNReal.ofReal_add zero_le_one hc, ENNReal.ofReal_one]
+      ring
+    _ ≤ ENNReal.ofReal K * Gr * (1 + Q) * (A + D) := by
+      exact (mul_le_mul_left (ENNReal.ofReal_le_ofReal (le_max_right _ _)) Y).trans_eq (by
+        dsimp only [Y]; ring)
+
+end TerminalBounds
 
 end YangMillsGlobal

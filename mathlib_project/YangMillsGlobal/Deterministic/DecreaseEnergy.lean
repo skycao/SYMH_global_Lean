@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import YangMillsGlobal.Deterministic.ConnectionCorrection
 public import YangMillsGlobal.Frozen.CurvNorm.CurvNorm
 public import YangMillsGlobal.Frozen.Gauge.IsSmoothGauge
 public import YangMillsGlobal.Frozen.Setting.CovD
@@ -24,9 +25,11 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import YangMillsGlobal.Deterministic.HiggsEvolution
 import YangMillsGlobal.Heat.BackwardRegularity
+import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.InvNorm.GaugeInvariance
 import YangMillsGlobal.Prelim.GeometricIdentities
+import YangMillsGlobal.SYMHEps.CoefficientGrowth
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.SmoothData.TimeScaleEstimates
 import YangMillsGlobal.YMFlow.CovariantIntegral
@@ -40,7 +43,8 @@ import YangMillsGlobal.YMFlow.TorusCalculus
 Internal helpers for `e:F_BS_expansion` in `Yang-Mills_Global.tex` L7352–7355.
 The pointwise split is `curvature_add_connection` at `(0, 1)`. Also the gauge split, curl and
 bracket pairings and the Young step of `le:F_BS_expansion` (L7336–7411), and the quartic and
-Minkowski expansions used by `mid2` and `mid3` (L7436, L7490–7503).
+Minkowski expansions used by `mid2` and `mid3` (L7436, L7490–7503). The Higgs current time norms
+are controlled by dissipation (L7534–7542).
 -/
 
 public section
@@ -1349,6 +1353,145 @@ theorem integral_higgsCubicPairing_gauge_eq (S : YMHSetting n 𝔤 V)
   exact Filter.Eventually.of_forall fun x => by
     dsimp only
     rw [(S.ρ (g x)).norm_map, (S.ρ (g x)).inner_map_map]
+
+open Set in
+open scoped ENNReal in
+private theorem decreaseEnergy_timeNorms_sq_le {T : ℝ} {E W : ℝ → ℝ≥0∞}
+    (hE : AEStronglyMeasurable E (volume.restrict (Ioc 0 T)))
+    (hW : AEStronglyMeasurable W (volume.restrict (Ioc 0 T)))
+    (hWeight : ∀ t ∈ Ioc 0 T, W t ^ 2 ≤ ENNReal.ofReal T * E t ^ 2) :
+    eLpNorm E 1 (volume.restrict (Ioc 0 T)) ^ 2 + eLpNorm W 2 (volume.restrict (Ioc 0 T)) ^ 2 ≤
+      (2 * ENNReal.ofReal T) * ∫⁻ t in Ioc 0 T, E t ^ 2 := by
+  let μ := volume.restrict (Ioc 0 T)
+  let L := ∫⁻ t, E t ^ 2 ∂μ
+  have hL2 {f : ℝ → ℝ≥0∞} (hf : AEStronglyMeasurable f μ) :
+      eLpNorm f 2 μ ^ 2 = (∫⁻ t, f t ^ 2 ∂μ) := by
+    simpa only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two, enorm_eq_self] using
+      eLpNorm_nnreal_pow_eq_lintegral (p := 2) (by norm_num) hf
+  have hMass : (volume.restrict (Ioc 0 T)) univ = ENNReal.ofReal T := by
+    rw [Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero]
+  have hCS := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (p := 1) (q := 2) (by norm_num) hE
+  have hHalf : (1 : ℝ) / (1 : ℝ≥0∞).toReal - 1 / (2 : ℝ≥0∞).toReal = 1 / 2 := by norm_num
+  rw [hMass, hHalf] at hCS
+  have hu : eLpNorm E 1 μ ^ 2 ≤ ENNReal.ofReal T * L := by
+    calc
+      _ ≤ (eLpNorm E 2 μ * ENNReal.ofReal T ^ (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left' hCS 2
+      _ = _ := by
+        rw [mul_pow, hL2 hE, ← ENNReal.rpow_mul_natCast]
+        norm_num [L, mul_comm]
+  have hv : eLpNorm W 2 μ ^ 2 ≤ ENNReal.ofReal T * L := by
+    dsimp only [L]
+    rw [hL2 hW, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    exact setLIntegral_mono' measurableSet_Ioc hWeight
+  rw [two_mul, add_mul]
+  exact add_le_add hu hv
+
+open Set in
+open scoped TensorProduct in
+/-- Internal, TeX L7534–7542. Use Cauchy–Schwarz in time and the upper bound on
+the time weight to reduce both current norms to its unweighted dissipation. -/
+theorem higgsCurrent_timeNorms_sq_le_dissipation (S : YMHSetting n 𝔤 V) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {T : ℝ}, 0 < T →
+      ∀ {A : ℝ → Torus2 → OneFormVal 𝔤} {h : ℝ → Torus2 → V},
+      ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2))
+        (Ioc 0 T ×ˢ univ) →
+      ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => h q.1 (torusProj q.2))
+        (Ioc 0 T ×ˢ univ) →
+      let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+      let J := fun t => deterministicHiggsCurrent S (A t) (h t)
+      let μ := volume.restrict (Ioc 0 T)
+      let u := eLpNorm (fun t => eLpNorm (J t) 2 volume) 1 μ
+      let v := eLpNorm (fun t => eLpNorm (fun x => Real.sqrt t • J t x) 2 volume) 2 μ
+      let d := ∫⁻ t in Ioc 0 T, ∫⁻ x : Torus2,
+        ENNReal.ofReal (‖h t x‖ ^ 2 * ∑ i : Fin 2, ‖covD act (A t) i (h t) x‖ ^ 2)
+      u ^ 2 + v ^ 2 ≤ ENNReal.ofReal (K * T) * d := by
+  let C := 1 + symhBilConst S
+  have hC : 0 < C := by dsimp [C]; linarith [symhBilConst_nonneg S]
+  refine ⟨2 * C ^ 2, by positivity, ?_⟩
+  intro T _hT A h hA hh act J μ u v d
+  let E (t : ℝ) := eLpNorm (J t) 2 volume
+  let W (t : ℝ) := eLpNorm (fun x => Real.sqrt t • J t x) 2 volume
+  let D (t : ℝ) (x : Torus2) := ‖h t x‖ ^ 2 * ∑ i : Fin 2, ‖covD act (A t) i (h t) x‖ ^ 2
+  have hPoint (t : ℝ) (x : Torus2) : ‖J t x‖ ^ 2 ≤ C ^ 2 * D t x := by
+    dsimp only [D]
+    rw [PiLp.norm_sq_eq_of_L2, ← mul_assoc, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    change ‖bil S (h t x ⊗ₜ[ℝ] covD act (A t) i (h t) x)‖ ^ 2 ≤ _
+    rw [← mul_pow, ← mul_pow]
+    apply pow_le_pow_left₀ (norm_nonneg _)
+    have hBC : symhBilConst S ≤ C := le_add_of_nonneg_left zero_le_one
+    exact (norm_symhBil_tmul_le S _ _).trans
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hBC (norm_nonneg _)) (norm_nonneg _))
+  have hDeriv (i : Fin 2) :
+      ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) =>
+        covD act (A q.1) i (h q.1) (torusProj q.2)) (Ioc 0 T ×ˢ univ) := by
+    apply continuousOn_of_locally_continuousOn
+    rintro ⟨t, y⟩ ht
+    have ht' : t ∈ Ioc 0 T := ht.1
+    have hl : 0 < t / 2 := by linarith [ht'.1]
+    have hlT : t / 2 < T := by linarith [ht'.1, ht'.2]
+    have hs : Icc (t / 2) T ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioc 0 T ×ˢ univ :=
+      prod_mono (fun _ hr => ⟨hl.trans_le hr.1, hr.2⟩) Subset.rfl
+    refine ⟨Prod.fst ⁻¹' Ioi (t / 2), isOpen_Ioi.preimage continuous_fst,
+      show t / 2 < t by linarith [ht'.1], ?_⟩
+    have hc := Proofs.contDiffOn_covD_torusLift act hlT (m := 0) (B := A) (u := h)
+      (contDiffOn_zero.mpr (hA.continuousOn.mono hs)) (by simpa using hh.mono hs) i
+    exact hc.continuousOn.mono fun q hq =>
+      ⟨⟨(show t / 2 < q.1 from hq.2).le, hq.1.1.2⟩, mem_univ _⟩
+  have hJ : Continuous (fun q : Ioc 0 T × Torus2 => J q.1 q.2) := by
+    let β := ((TensorProduct.mk ℝ V V).compr₂ (bil S)).toContinuousBilinearMap
+    have hh' := continuous_torusLift_slab (f := h) hh.continuousOn
+    refine (PiLp.continuous_toLp 2 (fun _ : Fin 2 => 𝔤)).comp (continuous_pi fun i => ?_)
+    exact (β.continuous.comp hh').clm_apply
+      (continuous_torusLift_slab (f := fun t => covD act (A t) i (h t)) (hDeriv i))
+  have hSlice (t : ℝ) (ht : t ∈ Ioc 0 T) : Continuous (J t) :=
+    hJ.along_snd (x := (⟨t, ht⟩ : Ioc 0 T))
+  have hEnergy (t : ℝ) (ht : t ∈ Ioc 0 T) :
+      E t = (∫⁻ x : Torus2, ENNReal.ofReal (‖J t x‖ ^ 2)) ^ (1 / 2 : ℝ) := by
+    change eLpNorm (J t) 2 volume = _
+    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by simp)
+      (hSlice t ht).aestronglyMeasurable]
+    simp [ENNReal.toReal_ofNat, ENNReal.ofReal_pow, ofReal_norm]
+  have hE : AEStronglyMeasurable E μ := by
+    have hc := continuousOn_torus_integral (f := fun t x => ‖J t x‖ ^ 2) (hJ.norm.pow 2)
+    have hm := (ENNReal.continuous_rpow_const (y := 1 / 2)).comp_continuousOn
+      (ENNReal.continuous_ofReal.comp_continuousOn hc)
+    apply (hm.aemeasurable measurableSet_Ioc).aestronglyMeasurable.congr
+    refine (ae_restrict_iff' measurableSet_Ioc).mpr (Filter.Eventually.of_forall fun t ht => ?_)
+    dsimp only [Function.comp_apply]
+    rw [hEnergy t ht, ofReal_integral_eq_lintegral_ofReal (f := fun x => ‖J t x‖ ^ 2)
+      (integrable_torus_of_continuous ((hSlice t ht).norm.pow 2))
+      (Filter.Eventually.of_forall fun x => sq_nonneg ‖J t x‖)]
+  have hW (t : ℝ) : W t = ENNReal.ofReal (Real.sqrt t) * E t := by
+    simpa only [Pi.smul_def, Real.enorm_eq_ofReal (Real.sqrt_nonneg t)] using
+      eLpNorm_const_smul (Real.sqrt t) (J t) 2 volume
+  have hWm : AEStronglyMeasurable W μ := by
+    rw [show W = _ from funext hW]
+    exact ((ENNReal.continuous_ofReal.comp Real.continuous_sqrt).measurable.aemeasurable.mul
+      hE.aemeasurable).aestronglyMeasurable
+  have hWeight (t : ℝ) (ht : t ∈ Ioc 0 T) : W t ^ 2 ≤ ENNReal.ofReal T * E t ^ 2 := by
+    rw [hW, mul_pow, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt ht.1.le]
+    exact mul_le_mul_left (ENNReal.ofReal_le_ofReal ht.2) _
+  let L := ∫⁻ t, E t ^ 2 ∂μ
+  have hLD : L ≤ ENNReal.ofReal (C ^ 2) * d := by
+    change (∫⁻ t in Ioc 0 T, E t ^ 2) ≤
+      ENNReal.ofReal (C ^ 2) * ∫⁻ t in Ioc 0 T, ∫⁻ x, ENNReal.ofReal (D t x)
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine setLIntegral_mono' measurableSet_Ioc fun t ht => ?_
+    rw [hEnergy t ht, ← ENNReal.rpow_mul_natCast]
+    norm_num only [Nat.cast_ofNat, div_mul_cancel₀ (1 : ℝ) (by norm_num : (2 : ℝ) ≠ 0),
+      ENNReal.rpow_one]
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine lintegral_mono fun x => ?_
+    rw [← ENNReal.ofReal_mul (sq_nonneg C)]
+    exact ENNReal.ofReal_le_ofReal (hPoint t x)
+  calc
+    _ ≤ (2 * ENNReal.ofReal T) * L := decreaseEnergy_timeNorms_sq_le hE hWm hWeight
+    _ ≤ (2 * ENNReal.ofReal T) * (ENNReal.ofReal (C ^ 2) * d) := mul_le_mul_right hLD _
+    _ = _ := by
+      rw [ENNReal.ofReal_mul (by positivity : 0 ≤ 2 * C ^ 2),
+        ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2), ENNReal.ofReal_ofNat]
+      ac_rfl
 
 end YangMillsGlobal
 

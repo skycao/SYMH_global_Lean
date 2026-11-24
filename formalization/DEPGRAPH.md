@@ -6,8 +6,8 @@ CORPUS: Yang-Mills_Global.tex @ git 54eeb35, sha256 ab21a814b667c66785da8e514a00
 CONVENTIONS: Pilot roots (§3.5): Lebesgue measure on [0,t]; L^inf = essential supremum (interpretive; source gives no definition); norms [0,inf]-valued; "uniformly over t in [0,T]" = for every t in [0,T] (no constant); functions nonnegative on [0,T]; E[X|G] for X >= 0 is the generalized [0,inf]-valued conditional expectation, no integrability (author ruling R-001); inequalities between conditional expectations hold almost surely; 'supermartingale' = adapted, with E[X_{m+1} given G_m] <= X_m a.s. in the generalized sense, no integrability (R-001); the bounded-Z_0 reduction of the Remark at L3656-3658 is not modelled; 'on {E}' = a.s. on the event E; inf of the empty set = +inf; in Section 3.5, K is a real constant >= 1 (not the dyadic K of the notation section, L2532), alpha and beta are real parameters (not space-time indices, L2536), nu is a stopping time; log is the natural logarithm; global roots: use the nested parameter choices of R-027 (7)–(10); the pathwise cutoff forcing and exact regularized solution class follow R-028, including all admissible background and kernel witnesses; the initial pair and right limit at each restart are in the approved class, with the complete right-continuous filtration and every-path regularity of R-029; the global covariant norms and time scales follow R-030; the hard theorem adds the measurable smooth and rough split and component norm and energy requirements of R-031; in §4, |p_B| and |q_B| denote operator norms on V and V^d respectively (L4038–L4040)
 STANDING_ASSUMPTIONS: -
 EXTERNAL_POLICY: results cited by the source are KIND external with external:<bib-key>#<result>; standard measure-theoretic/probabilistic theorems the source invokes by name or uses implicitly without citation (e.g. conditional Jensen, tower property, monotonicity/additivity of conditional expectation, hitting times are stopping times) are KIND external with external:standard#<fact> and NOTE 'uncited standard fact', stated in the CONVENTIONS form (R-001) with any departure from the textbook form noted; elementary deterministic real-analysis facts stay inside the consuming node or a step node; unproved uncited bridges specific to the paper (including a lemma of the paper stated without proof) are step/application nodes with SOURCE_GAP
-FROZEN_ANCHORS: lemma:gronwall, prelim:lem-Z-supermartingale-bound, thm:global_soft, thm:global_hard, remark:curl_square_expectation_smoothB#energy, le:curl_square_expectation_smoothB, e:uh_estimate_lem, e:uh_derivative_estimate1, e:uh_derivative_estimate2, le:cross_term_expansion, le:phi_cross_term_estimate, le:decay_mechanism_fluctuations, le:curl_square_fluctuations, le:curl_square_fluctuations#centered-curl, local:lem-solution-spaces-hoelder, local:lem-sol-different-regularities-weights, lemma:curvature-pointwise-in-time-bound, eq:qB-mixed-no-s, eq:qB-mixed-with-s, local:eq-linear-evolution-sol-1, local:eq-linear-evolution-sol-2, local:eq-trichotomy-e2, local:eq-trichotomy-e3, object:lem-duhamel-approximation-no-F, local:eq-covariant-Schauder-1#both-kernels, local:eq-covariant-Schauder-2#both-kernels, local:eq-covariant-Schauder-3#both-kernels, local:eq-covariant-Schauder-4#both-kernels, local:eq-weighted-covariant-Schauder-1#both-kernels, local:eq-weighted-covariant-Schauder-2#both-kernels, local:eq-weighted-covariant-Schauder-3#both-kernels, local:eq-weighted-covariant-Schauder-4#both-kernels
-FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:cae463156a9ad1425a4d49d5eca1d9a4a04900533828c64dfbdc72d310e0e521
+FROZEN_ANCHORS: lemma:gronwall, prelim:lem-Z-supermartingale-bound, thm:global_soft, thm:global_hard, remark:curl_square_expectation_smoothB#energy, le:curl_square_expectation_smoothB, e:uh_estimate_lem, e:uh_derivative_estimate1, e:uh_derivative_estimate2, le:cross_term_expansion, le:phi_cross_term_estimate, le:decay_mechanism_fluctuations, le:curl_square_fluctuations, le:curl_square_fluctuations#centered-curl, local:lem-solution-spaces-hoelder, local:lem-sol-different-regularities-weights, lemma:curvature-pointwise-in-time-bound, eq:qB-mixed-no-s, eq:qB-mixed-with-s, local:eq-linear-evolution-sol-1, local:eq-linear-evolution-sol-2, local:eq-trichotomy-e2, local:eq-trichotomy-e3, object:lem-duhamel-approximation-no-F, local:eq-covariant-Schauder-1#both-kernels, local:eq-covariant-Schauder-2#both-kernels, local:eq-covariant-Schauder-3#both-kernels, local:eq-covariant-Schauder-4#both-kernels, local:eq-weighted-covariant-Schauder-1#both-kernels, local:eq-weighted-covariant-Schauder-2#both-kernels, local:eq-weighted-covariant-Schauder-3#both-kernels, local:eq-weighted-covariant-Schauder-4#both-kernels, pr:admissible_timescale, object:lem-explicit-integrals
+FROZEN_MANIFEST: mathlib_project/frozen-anchors.json | sha256:e9581b1afb80761877e35a63d0d8990f8fdc0090705f712ec8c336d223b58951
 WRITER: codex-orchestrator/phase3-integration
 GLOBAL_REVIEWER: claude-opus:e1743a1a-7432-490f-9745-9eabc1173031
 GLOBAL_REVIEW_REF: formalization/audits/2026-11-20-topology-global-phase3.md
@@ -24,7 +24,7 @@ Regenerated by `proof_depgraph.py`; do not hand-edit.
 ### Dashboard
 
 * Total nodes: **1250**
-* Frozen anchors: **32**
+* Frozen anchors: **34**
 * Versioned statement contracts: **1250**
 * Total edges: **3785**
 * Root-closure nodes: **1250**
@@ -14021,10 +14021,10 @@ SOURCE_HYPOTHESES: The four fields give an L-admissible split, and T^(L) is its 
 SOURCE_QUANTIFIERS: Choose ε₀ independent of the step cap, then for every such input choose the background B and gauge g on that horizon.
 SOURCE_CONCLUSION: B is a positive-time smooth YM flow, g is continuous into G_{1−κ} up to zero and smooth at positive times, and g⁻¹ action on B tends to A₀ in negative Hölder. The local background and split-Higgs conditions and smallness hold with the g(0)-transformed Higgs parts. The aligned data belong to I_{T^(L)}.
 CONSTANT_SCOPE: ε₀ is fixed before arbitrarily small step cap and input splits.
-FROZEN_FILE: -
-FROZEN_DECL: -
-FROZEN_ANCHOR_ID: -
-FROZEN_ABI_SHA256: -
+FROZEN_FILE: YangMillsGlobal/Frozen/Section11/AdmissibleTimescale.lean
+FROZEN_DECL: YangMillsGlobal.admissible_timescale
+FROZEN_ANCHOR_ID: admissible_timescale_v1
+FROZEN_ABI_SHA256: 184204e65a7d5a80db6bd8522712721d0090164042342f078869e36e6a9b2c70
 DEPS: pr:admissible_timescale#small-product, pr:admissible_timescale_general, le:tau_smallness, e:Fnorm_bound_roughB_general, defn:tau, le:B-YMHFsmooth-heat-comparison, eq:Sdet-higgsdet-main-prop-smallness-assumption
 ROUTES: -
 ROUTE_FOR: -
@@ -32559,10 +32559,10 @@ SOURCE_HYPOTHESES: 0<T≤1/128; Cρ as in main:eq-sigma-eps-Crho; N_lo as in loc
 SOURCE_QUANTIFIERS: There exists C₀∈L_t^∞([0,∞)), not depending on ρ, such that for all ε∈2^(−ℕ₀), k,ℓ∈[2], 1<q<∞ and 0<ν<min(1/q,θ) the estimate holds.
 SOURCE_CONCLUSION: sup_{ρ∈𝒫} ‖ Σ_{K,L≥N_lo, K∼_θL} ∬ds dy∬dr dz (∂^kp_K)(r,z;t,x) p_ε(s,y;r,z) (∂^ℓp_{ε,L})(s,y;t,x) − ¼δ^{kℓ}(σ²_{ρ,ε}+Cρ+C₀(t)+log(t)/(8π)) ‖_{L_t^qL_x^∞([0,T])} ≲ ε^(2ν).
 CONSTANT_SCOPE: C₀ is chosen before ε, ρ, k, ℓ, q, ν (it depends on t and on T only through N_lo); the implicit constant depends on q, ν, θ and the class constant C_𝒫, uniformly in ρ∈𝒫 and ε.
-FROZEN_FILE: -
-FROZEN_DECL: -
-FROZEN_ANCHOR_ID: -
-FROZEN_ABI_SHA256: -
+FROZEN_FILE: YangMillsGlobal/Frozen/Section9/ExplicitIntegrals.lean
+FROZEN_DECL: YangMillsGlobal.explicit_integrals
+FROZEN_ANCHOR_ID: explicit_integrals_v1
+FROZEN_ABI_SHA256: e5def6b55c3874b724158bbffe98a028e534eae2808e7646f7aedc0bca2c60b6
 DEPS: object:lem-explicit-integrals#flat-semigroup, object:lem-explicit-integrals#flat-coefficient, object:lem-explicit-integrals#periodization-rate, object:eq-explicit-integrals-p1, object:eq-explicit-integrals-p2, object:eq-explicit-integrals-r1, main:eq-sigma-eps-Crho, main:eq-mcP
 ROUTES: -
 ROUTE_FOR: -
