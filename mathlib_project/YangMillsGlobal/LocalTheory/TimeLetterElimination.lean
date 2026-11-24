@@ -478,9 +478,7 @@ and `curvatureContraction`; it is closed under `covD` (product rule, `covD_bilin
 `isClassicalSolOn_curvature01`, for `F₀₁`; `covLap = Σ_j ∇_j ∇_j`). Each node carries a parabolic
 weight (`∂_t` adds 2, `∇` adds 1, an `F` leaf of length `j` has weight `j + 2`); the bound is by
 structural induction (`Proofs.norm_scalarHeatWordForcing_le` pattern). At `t = T` the
-`derivWithin (Ioc 0 T)` is the left derivative (continuity of both sides). Suggested split:
-GB3a expression language, evaluation and weighted bound (~300 lines); GB3b closure under `covD`
-and `∂_t` (~400 lines); GB3c `spaceTimeDerivativeWord = eval` and this bound (~200 lines).
+`derivWithin (Ioc 0 T)` is the left derivative (continuity of both sides).
 Also needed in this form (with `v` a kernel column) for `lemma:qB-mixed-all-derivatives`
 (L8469–8475); the `𝔮_B` variant adds a zeroth-order curvature term (`covLapCurv`).
 
@@ -580,10 +578,9 @@ variable {n : ℕ} {𝔤 V E : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- B4. Pointwise version of the wave-5 scalar time-letter estimate.
-Proof note: PASS. Strict generalisation of `exists_sum_norm_spaceTimeDerivativeWord_le_of_scaled`
-(`TimeLetterElimination.lean:496`), whose proof uses `hF`/`hV` only at `x` (`hleaf`); the old
-theorem should become a corollary. Consumer qB-mixed is BLOCKED on #101. -/
+/-- Internal: the pointwise version of `exists_sum_norm_spaceTimeDerivativeWord_le_of_scaled`,
+with the bounds `hF` and `hV` required only at the point `x`. It strictly generalises that
+theorem, whose proof uses them only at `x`. -/
 theorem exists_sum_norm_spaceTimeDerivativeWord_le_of_scaled_at (S : YMHSetting n 𝔤 V)
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hact : ∀ X Y z, act (S.bracket X Y) z = act X (act Y z) - act Y (act X z)) (m : ℕ) :
@@ -955,12 +952,14 @@ variable {n : ℕ} {𝔤 V E : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- B10. Pointwise time-letter estimate with the one-form curvature potential.
-Proof note: PASS WITH NOTES. True: `covLapCurv = covLapOneForm + 2 curvAct` (frozen), each `∂_t`
-becomes `Δ_B + 2F` (weight 2 for an undifferentiated `F`), `F₁₀ = -F₀₁`, `F_ii = 0`; at most
-`m/2` curvature leaves so `K^ℓ ≤ (1+K)^m`. Needs a new `TimeExpr` node (curvAct leaf) and the
-identity `covLapOneForm act = componentwise covLap` vs `covariantDerivativeWord (oneFormAct act)`;
-~200-300 lines, file 573 -> ~900. Same file owner as B4, after B4. Consumer BLOCKED on #101. -/
+/-- Internal: the pointwise time-letter estimate for the one-form operator with the curvature
+potential, `covLapCurv`.
+
+The frozen identity `covLapCurv = covLapOneForm + 2 curvAct` turns each `∂_t` into `Δ_B + 2F`,
+where an undifferentiated `F` has weight 2. With `F₁₀ = -F₀₁` and `F_ii = 0`, at most `m/2`
+curvature leaves occur, so `K^ℓ ≤ (1+K)^m`. The proof adds a private expression node for the
+`curvAct` leaf. It also uses the identity between `covLapOneForm act`, taken componentwise as
+`covLap`, and `covariantDerivativeWord (oneFormAct act)`. -/
 theorem exists_sum_norm_spaceTimeDerivativeWord_covLapCurv_le_of_scaled_at (S : YMHSetting n 𝔤 V)
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hact : ∀ X Y z, act (S.bracket X Y) z = act X (act Y z) - act Y (act X z)) (m : ℕ) :

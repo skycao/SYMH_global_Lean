@@ -437,11 +437,13 @@ end DuhamelSupport
 
 section ShortHorizon
 
-/-- B6. Select a horizon comparable to the evaluation time with the original scales admissible.
-Proof note: PASS. True with `T = min T (max 1 (1/(32c)) * t)`: if `T = T` use the given floors;
-else `T ≥ t ≥ 1/(16K²)` and `T ≥ t/(32c) ≥ 1/(32M²)`, so `(32T)^(-1/2) ≤ 2^j, 2^l ≤ 2^k`
-(`csSup_le`, set nonempty as `T ≤ 1/128`). `hMN` follows in e2 from `2^l ≤ (2^k)^(1-θ)`.
-Useful only after the e2 endpoint (BLOCKED on weighted Schauder). -/
+/-- Internal: a horizon `T'` comparable to the evaluation time `t` on which the original
+dyadic scales stay admissible.
+
+The proof takes `T' = min T (max 1 (1/(32c)) * t)`. If `T' = T`, the given floors apply.
+Otherwise `T' ≥ t ≥ 1/(16K²)` and `T' ≥ t/(32c) ≥ 1/(32M²)`, so `(32T')^(-1/2) ≤ 2^j, 2^l ≤ 2^k`
+(`csSup_le`; the set is nonempty since `T ≤ 1/128`). In the second trichotomy estimate,
+`hMN` follows from `2^l ≤ (2^k)^(1-θ)`. -/
 theorem exists_horizon_for_trichotomy_floor {T t c : ℝ} {j l k : ℕ}
     (ht : t ∈ Ioc (0 : ℝ) T) (hT : T ≤ 1 / 128) (hc : 0 < c)
     (hK : lowDyadicScale T ≤ (2 : ℝ) ^ j)
@@ -493,10 +495,12 @@ theorem exists_horizon_for_trichotomy_floor {T t c : ℝ} {j l k : ℕ}
   rw [min_eq_right hUT]
   exact ⟨hj, hl, hl.trans hMN⟩
 
-/-- B6. The other initial vanishing case follows from the input support.
-Proof note: PASS. `dyadicDuhamel_congr_Ioo` (`HorizonRestriction.lean:322`) with `Ψ` := 0 and
-`map_zero`; `s < t ≤ a`, `s ≤ T`. Input shape matches `Frozen/Section8/TrichotomyTwo.lean`
-(`Q (W s y) (covD … (g s) y)`, support `t < c/(2^l)^2 → W t = 0`). ~10 lines. -/
+/-- Internal: a dyadic Duhamel block of a bilinear input vanishes before the support time of
+its first factor.
+
+The proof applies `dyadicDuhamel_congr_Ioo` with zero source and `map_zero`, using `s < t ≤ a`
+and `s ≤ T`. The input has the shape of the frozen second trichotomy estimate:
+`Q (W s y) (covD … (g s) y)` with `t < c/(2^l)^2 → W t = 0`. -/
 theorem dyadicDuhamel_bilinear_eq_zero_of_input_support
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (K : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E) (χ : ℝ → ℝ) (N : ℝ)
@@ -516,10 +520,10 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- B6. Preserve the rough initial datum on a shorter positive horizon.
-Proof note: PASS. Unfold `IsYMFlowFrom`; restrict with the two-line proofs of
-`isYMFlowOn_mono_chart`/`isContNegHolderOn_mono_chart` (`YMFlow/Gauge/ChartUniqueness.lean:40,53`)
-or import that module. No duplicate on any ref. -/
+/-- Internal: a flow from a rough initial datum stays one on a shorter positive horizon.
+
+The proof unfolds `IsYMFlowFrom` and restricts as in `isYMFlowOn_mono_chart` and
+`isContNegHolderOn_mono_chart`. -/
 theorem isYMFlowFrom_mono_horizon (S : YMHSetting n 𝔤 V) {κ T T' : ℝ}
     {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hT' : 0 < T') (hT'T : T' ≤ T) (hB : IsYMFlowFrom S κ T A₀ B) :

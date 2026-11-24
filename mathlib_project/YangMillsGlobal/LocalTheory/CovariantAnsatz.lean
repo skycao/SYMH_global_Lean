@@ -796,12 +796,12 @@ private theorem yRepRelated_target_eq (S : YMHSetting n 𝔤 V) {γ : S.G}
   WithLp.ofLp_injective 2 (Prod.ext (PiLp.ext fun j => S.ι_injective ((hv.1 j).trans (hw.1 j).symm))
     (hv.2.trans hw.2.symm))
 
-/-- B7. Infinitesimal version of the input hypothesis of trichotomy e3.
-Proof note: PASS. True: for `γ_s = S.gaugeExpElement (s • X)` build `u_s` with
-`IsYRepRelated S γ_s u u_s` (`gaugeExpAdjoint`, `ρ_exp`); `hL` and `ι_injective` give
-`L u_s = ρ_Y(γ_s) (L u)`; differentiate at `s = 0` (`ι_bracket`, `ρ_exp`). Hypothesis is verbatim
-the `L` hypothesis of `Frozen/Section8/TrichotomyThree.lean`. Unblocked; CovariantAnsatz 700 lines.
--/
+/-- Internal: the infinitesimal form of the equivariance hypothesis on `L` in the frozen third
+trichotomy estimate. The hypothesis `hL` is that hypothesis verbatim.
+
+The proof builds, for `γ_s = S.gaugeExpElement (s • X)`, a `u_s` with `IsYRepRelated S γ_s u u_s`
+(`gaugeExpAdjoint`, `ρ_exp`). Then `hL` and `ι_injective` give `L u_s = ρ_Y(γ_s) (L u)`, and
+the claim follows by differentiating at `s = 0` (`ι_bracket`, `ρ_exp`). -/
 theorem yAct_commute_linear_of_rep (S : YMHSetting n 𝔤 V)
     (L : NoiseSpace 𝔤 V →ₗ[ℝ] NoiseSpace 𝔤 V)
     (hL : ∀ (γ : S.G) (u u' : NoiseSpace 𝔤 V), IsYRepRelated S γ u u' →
@@ -816,9 +816,11 @@ theorem yAct_commute_linear_of_rep (S : YMHSetting n 𝔤 V)
   rw [hEq] at hLf
   exact hg.unique hLf
 
-/-- B7. Infinitesimal version of the input hypothesis of trichotomy e2.
-Proof note: PASS. Same derivation for the bilinear `Q`; the conclusion is exactly the `hQ` premise
-of `covD_bilin_apply` (`CovariantAnsatz.lean:561`, after `LinearMap.toContinuousLinearMap`). -/
+/-- Internal: the infinitesimal form of the equivariance hypothesis on `Q` in the frozen second
+trichotomy estimate.
+
+The derivation is the one for `yAct_commute_linear_of_rep`, applied to the bilinear `Q`. The
+conclusion is the `hQ` premise of `covD_bilin_apply` (after `LinearMap.toContinuousLinearMap`). -/
 theorem yAct_bilin_of_equivariant (S : YMHSetting n 𝔤 V)
     (Q : NoiseSpace 𝔤 V →ₗ[ℝ] NoiseSpace 𝔤 V →ₗ[ℝ] NoiseSpace 𝔤 V)
     (hQ : IsYEquivariant S Q) (X : 𝔤) (u v : NoiseSpace 𝔤 V) :

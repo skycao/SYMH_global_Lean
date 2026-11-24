@@ -81,7 +81,7 @@ private theorem isContNegHolderOn_of_exponent_le {E : Type*} [NormedAddCommGroup
     (fun _ => zero_le) (fun s => negHolderNorm_le_of_exponent_le hα hα' (u s - u t))
 
 omit [FiniteDimensional ℝ 𝔤] in
-/-- Internal (H1; L6236–6243, `notation:linear-propagation`): the propagation class is monotone,
+/-- Internal (L6236–6243, `notation:linear-propagation`): the propagation class is monotone,
 `IsCovHeatPropagation act κ T B u₀ v → IsCovHeatPropagation act κ' T B u₀ v` for `0 < κ ≤ κ'`.
 Route: `negHolderNorm α' u ≤ negHolderNorm α u` for `α' ≤ α < 0` (`t^{−α'/2} ≤ t^{−α/2}` on
 `t ∈ (0, 1]`), hence `negHolderSpace` and `IsContNegHolderOn` are monotone; and
@@ -104,9 +104,10 @@ theorem isCovHeatPropagation_mono_class {E : Type*} [NormedAddCommGroup E] [Norm
         (mul_nonneg (Real.rpow_nonneg ht.1.le _) (norm_nonneg _))
     _ ≤ _ := mul_le_mul_of_nonneg_left (hC t ht x) (Real.rpow_nonneg (ht.1.le.trans ht.2) _)
 
-/-- Internal (H3; L1652–1653): a flow in `C⁰_t 𝒞^{−κ}` is in `C⁰_t 𝒞^{−κ'}` for `0 < κ ≤ κ'`
+/-- Internal (L1652–1653): a flow in `C⁰_t 𝒞^{−κ}` is in `C⁰_t 𝒞^{−κ'}` for `0 < κ ≤ κ'`
 (the `hBcont` hypothesis of the frozen `existsUnique_isCovHeatPropagation` at class `κ'`).
-Route: the monotonicity of `IsContNegHolderOn` in the exponent (as in H1). -/
+Route: the monotonicity of `IsContNegHolderOn` in the exponent, as in
+`isCovHeatPropagation_mono_class`. -/
 theorem exists_isContNegHolderOn_of_isYMFlowFrom (S : YMHSetting n 𝔤 V) {κ κ' T : ℝ}
     {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤} (hκ : 0 < κ)
     (hκκ' : κ ≤ κ') (hB : IsYMFlowFrom S κ T A₀ B) :
@@ -119,7 +120,8 @@ open MeasureTheory
 open scoped NNReal
 
 /-- Internal (L1652–1658, L6243): uniqueness in the larger class follows from
-`curvature_weights_of_lossFactor_lt_top`, H3 and the initial trace in `IsPropagationFrom`,
+`curvature_weights_of_lossFactor_lt_top`, `exists_isContNegHolderOn_of_isYMFlowFrom` and the
+initial trace in `IsPropagationFrom`,
 using `existsUnique_isCovHeatPropagation` at class `roughDataWeightOf ϰ`. -/
 theorem eqOn_roughDataWeight_propagations (S : YMHSetting n 𝔤 V) {C₀ ϰ T : ℝ}
     {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤}
@@ -214,7 +216,8 @@ theorem exists_ofReal_norm_le_rpow_mul_eLpNorm (S : YMHSetting n 𝔤 V) :
     rw [htop, ENNReal.mul_top hcoeff]
     exact le_top
 
-/-- Internal (L8726–8732): lift each class-`κ` propagation to class `2κ` by H1 and apply
+/-- Internal (L8726–8732): lift each class-`κ` propagation to class `2κ` by
+`isCovHeatPropagation_mono_class` and apply
 `eqOn_roughDataWeight_propagations`. Bound the weighted slice by the first component of
 `covHolderNormOf` before taking the infimum. The indexed inequality includes empty fibers. -/
 theorem ofReal_norm_le_rpow_mul_covHolderNorm (S : YMHSetting n 𝔤 V) {C₀ ϰ T : ℝ}
@@ -582,7 +585,8 @@ needed. `norm_spaceTimeDerivativeWord_smul_le` holds at every `t ∈ Ioc 0 T` (r
 `T` included). `iteratedDeriv j (dyadicCutoffN χ N) t = 0` whenever `N² t ∉ [1/16, 16]`. This
 follows from `iteratedDeriv_comp_const_mul` and the vanishing of `χ^{(j)}` off `Icc (1/16) 16`,
 by closure of the support of `χ^{(j)}`. So each word term is `0` off the slab. On the slab
-`[N⁻²/16, min T (16N⁻²)]` combine the GB4a bound,
+`[N⁻²/16, min T (16N⁻²)]` combine the bound of
+`exists_sum_norm_spaceTimeDerivativeWord_le_dyadic_slab`,
 `exists_abs_iteratedDeriv_dyadicCutoffN_le`, `t^{-η/2} ≤ 16^{-η/2} N^η` (`-η/2 ≥ 0`) and
 `N^{α-m} N^m = N^α`. `M := (⨆ x, ofReal ‖v s x‖).toReal`, finite by continuity of `v s` on the
 compact torus (`hv.1` + `continuous_of_continuous_comp_torusProj`), and

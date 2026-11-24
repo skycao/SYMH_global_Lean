@@ -1143,11 +1143,11 @@ variable {𝔤 E : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 omit [FiniteDimensional ℝ 𝔤] in
-/-- B5. Projection of the negative-regularity term for a single word.
-Proof note: PASS. True: the word is one summand of the `(a, m)` term of `modSolBlockNorm`
-(`Frozen/Local/ModSolBlockNorm.lean:42-48`); `List.single_le_sum`, `le_iSup₂`/`le_iSup`,
-`le_add_left`, and `ofReal (M^(a-α+m)) * ofReal (M^(-a+α-m)) = 1` for `0 < M`. Not a duplicate.
-SolutionNorms.lean 1140 lines: fits. Consumers e2/e3 are blocked on §7.2 Schauder. -/
+/-- Internal: the negative-regularity term of a single word is bounded by `modSolBlockNorm`.
+
+The word is one summand of the `(a, m)` term of `modSolBlockNorm`. The proof uses
+`List.single_le_sum`, `le_iSup`, `le_add_left` and
+`ofReal (M^(a-α+m)) * ofReal (M^(-a+α-m)) = 1` for `0 < M`. -/
 theorem timeRegWord_le_modSolBlockNorm
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : ℝ → Torus2 → OneFormVal 𝔤)
     {ϰ T α a M : ℝ} (hM : 0 < M) (ha : a ∈ Icc (-1 : ℝ) α)
@@ -1175,11 +1175,13 @@ theorem timeRegWord_le_modSolBlockNorm
     mul_le_mul_right hWeighted (ENNReal.ofReal (M ^ (a - α + (m : ℕ))))
 
 omit [FiniteDimensional ℝ 𝔤] in
-/-- B5. Recover the dyadic factor when lowering the modified regularity.
-Proof note: PASS. True: same `IsParabolicC10On` guard on both sides (⊤ case: `ENNReal.mul_top`,
-factor positive by `hM`); split `M^(α-m) = M^(α-β) M^(β-m)`, `ENNReal.mul_iSup`, and
-`Icc (-1) α ⊆ Icc (-1) β`; `mul_add`. `hM` is needed (M = 0 makes the factor 0). Analogue of
-`solBlockNorm_mono_alpha` (`SolutionNorms.lean:428`) with an explicit gain; not a duplicate. -/
+/-- Internal: lowering the modified regularity from `β` to `α` gains the dyadic factor
+`M^(α-β)`. This is the analogue of `solBlockNorm_mono_alpha` with an explicit gain.
+
+Both sides have the same `IsParabolicC10On` guard; in the `⊤` case use `ENNReal.mul_top`, the
+factor being positive by `hM`. Otherwise split `M^(α-m) = M^(α-β) M^(β-m)` and use
+`ENNReal.mul_iSup`, `Icc (-1) α ⊆ Icc (-1) β` and `mul_add`. The hypothesis `hM` is needed:
+for `M = 0` the factor is `0`. -/
 theorem modSolBlockNorm_le_rpow_mul_modSolBlockNorm_of_le
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : ℝ → Torus2 → OneFormVal 𝔤)
     {ϰ T α β M : ℝ} (hM : 0 < M) (hαβ : α ≤ β) (φ : ℝ → Torus2 → E) :

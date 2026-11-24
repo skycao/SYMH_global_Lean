@@ -367,13 +367,14 @@ theorem exists_abs_iteratedDeriv_dyadicCutoffN_le {χ : ℝ → ℝ} (hχ : χ �
     abs_of_nonneg (by positivity), mul_comm]
   exact mul_le_mul_of_nonneg_right (hbound' _) (by positivity)
 
-/-- B3. Time derivatives of the regulator on the lag window.
-Proof note: PASS. True: `iteratedDeriv_comp_const_mul` gives `ε^(-2d) ρ^(d)(ε^(-2) τ)`; for `d ≥ 1`
-ρ^(d) vanishes on `[0,1] ∪ [2,∞)` (local constancy + continuity at the endpoints), so a
-nonzero value forces `ε^(-2) < 2/τ ≤ 128 N²`; class bound for `d ≤ 20`, compact support of
-`ρ₀^(d)` on `[0,∞)` otherwise; `d = 0` by the range clause. Guard `d ≤ 20 ∨ ρ = ρ₀` matches the
-anchor guard `k ≤ 10 ∧ m ≤ 10 ∨ ρ = ρ₀` (≤ 6 time letters). Only consumer: qB-mixed (BLOCKED #101).
--/
+/-- Internal: time derivatives of the regulator on the lag window.
+
+`iteratedDeriv_comp_const_mul` gives `ε^(-2d) ρ^(d)(ε^(-2) τ)`. For `d ≥ 1`, `ρ^(d)` vanishes on
+`[0,1] ∪ [2,∞)` (local constancy and continuity at the endpoints), so a nonzero value forces
+`ε^(-2) < 2/τ ≤ 128 N²`. The constant comes from the class bound for `d ≤ 20`, and from the
+compact support of `ρ₀^(d)` on `[0,∞)` otherwise. The case `d = 0` is the range clause. The
+guard `d ≤ 20 ∨ ρ = ρ₀` matches the anchor guard `k ≤ 10 ∧ m ≤ 10 ∨ ρ = ρ₀`, which allows at
+most 6 time letters. The intended consumer is `lemma:qB-mixed-all-derivatives`. -/
 theorem exists_iteratedDeriv_rhoEps_le_on_lag_window (d : ℕ)
     (ρ₀ : ℝ → ℝ) (hρ₀ : ρ₀ ∈ mollifierClass) :
     ∃ C : ℝ, 0 < C ∧ ∀ ρ ∈ mollifierClass, (d ≤ 20 ∨ ρ = ρ₀) →
