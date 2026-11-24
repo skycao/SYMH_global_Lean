@@ -213,6 +213,18 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — Admissible time scale and explicit flat covariance integrals
+
+A-022 registers the periodized circle and flat torus kernel definitions and
+`explicit_integrals` from TeX L11808–11818. The existing flat heat modules
+re-export the same definitions. The proof uses the fourfold covariance
+reduction and the flat estimate for the dyadic mollifier scales.
+
+A-023 registers `admissible_timescale` from TeX L13392–13396. Its provider
+combines the prescribed rough background and aligned gauge, the Higgs size
+bounds, and the deterministic smallness and initial-class conclusions on the
+same horizon. Both theorem providers are registered for the combined replay.
+
 ### 2026-11-24 — Section 8.4 trichotomy estimates
 
 [PR #482](https://github.com/skycao/SYMH_global_Lean/pull/482) supplies both

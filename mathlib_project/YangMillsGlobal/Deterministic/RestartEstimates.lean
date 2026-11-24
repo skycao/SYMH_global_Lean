@@ -10,6 +10,7 @@ public import YangMillsGlobal.Frozen.Initial.CovHolderNorm
 public import YangMillsGlobal.Frozen.Setting.TorusProj
 public import YangMillsGlobal.Heat.CovariantGradientLocalization
 public import YangMillsGlobal.Heat.HigherCovariantKernelGradients
+public import YangMillsGlobal.Heat.TerminalForcedEnergy
 public import YangMillsGlobal.YMFlow.Defs
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -38,6 +39,9 @@ import YangMillsGlobal.Heat.PositiveTimeL1Smoothing
 import YangMillsGlobal.Heat.RoughStartScalarDomination
 import YangMillsGlobal.Heat.RoughStartScalarRestart
 import YangMillsGlobal.Heat.RoughStartSpatialSmoothing
+import YangMillsGlobal.Heat.SourceDerivativeDuhamelLpBound
+import YangMillsGlobal.Heat.TerminalForcedWordEstimates
+import YangMillsGlobal.LocalTheory.CurvaturePointwise
 import YangMillsGlobal.Prelim.CovariantCommutators
 import YangMillsGlobal.YMFlow.FlatHeat.Duhamel
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
@@ -51,6 +55,8 @@ Internal helpers for #103 using the large Higgs equation and Bochner identity in
 second-order covariant smoothing of scalar covariant heat solutions behind
 `eq:rlinhiggsdet-estimate` (L6837–6841).
 The second-order terminal curvature control is bounded by the shared curvature norm.
+The module also gives zero-data terminal word bounds (L6894–6915, L7059–7063),
+subadditivity of the linear Higgs norm (L6841–6844), and the L⁴ transport bound (L7150–7156).
 -/
 
 public section
@@ -1050,5 +1056,169 @@ theorem exists_deterministicLinearHiggsNorm_regular_le (S : YMHSetting n 𝔤 V)
     ENNReal.ofReal_ofNat, ENNReal.ofReal_mul (show 0 ≤ 2 * A * P by positivity)]
   simp only [mul_assoc]
   rw [mul_left_comm ((1 + F) ^ 2) (ENNReal.ofReal (2 * (A * P)))]
+
+open Proofs (terminalForcingNorm) in
+/-- Internal, TeX L6894–6915 and L7059–7063. Take the terminal component of the
+scalar forced word estimate and enlarge the curvature and forcing bounds in order. -/
+theorem exists_scalar_zeroData_terminal_words_le (S : YMHSetting n 𝔤 V) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {a b : ℝ}, 0 ≤ a → a < b →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {u G : ℝ → Torus2 → V},
+      IsYMFlowOn S (Icc a b) B →
+      ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => G q.1 (torusProj q.2))
+        (Icc a b ×ˢ univ) →
+      let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+      IsClassicalSolOn (fun t f x => covLap act (B t) f x + G t x) (Icc a b) u →
+      u a = 0 →
+      ∀ m : ℕ, m ∈ ({1, 2} : Finset ℕ) → ∀ k : ℕ, k ≤ m → ∀ x : Torus2,
+        ENNReal.ofReal ((b - a) ^ ((k : ℝ) / 2) *
+          ((covariantDerivativeWords k).map fun w =>
+            ‖covariantDerivativeWord act (B b) (u b) w x‖).sum) ≤
+          ENNReal.ofReal K *
+            (1 + curvNorm S B (fun t => curvature S (B t)) a b (m - 1)) ^ m *
+            terminalForcingNorm act B G a b m := by
+  let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+  choose C hC hWords using fun j : Fin 3 =>
+    Proofs.exists_terminal_flatHeatRow_forced_covariantWord_le S act S.ρStar_act
+      S.inner_rhoStar_left j (by omega)
+  let D := ∑ j : Fin 3, C j
+  have hCD (j : Fin 3) : C j ≤ D := Finset.single_le_sum
+    (fun i _ => (hC i).le) (Finset.mem_univ j)
+  have hD : 0 < D := (hC 0).trans_le (hCD 0)
+  refine ⟨2 * D, by positivity, ?_⟩
+  intro a b ha hab B u G hB hG act' hu hzero m hm k hkm x
+  have hm₂ : m ≤ 2 := by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    omega
+  let j : Fin 3 := ⟨k, by omega⟩
+  let F (l : ℕ) := curvNorm S B (fun t => curvature S (B t)) a b l
+  have hF : F (k - 1) ≤ F (m - 1) :=
+    curvNorm_mono_k S B _ a b (by omega)
+  have hGain : 1 + F (k - 1) ^ k ≤ 2 * (1 + F (m - 1)) ^ m := by
+    rw [two_mul]
+    exact add_le_add (one_le_pow₀ le_self_add) ((pow_le_pow_left' (hF.trans le_add_self) k).trans
+      (pow_le_pow_right' le_self_add hkm))
+  refine ((hWords j ha hab hB hG hu hzero x).2).trans ?_
+  have hForce : terminalForcingNorm act B G a b k ≤ terminalForcingNorm act B G a b m :=
+    Proofs.terminalForcingNorm_mono_right_internal act B G le_rfl hkm
+  refine (mul_le_mul' (mul_le_mul' (ENNReal.ofReal_le_ofReal (hCD j)) hGain) hForce).trans_eq ?_
+  rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2), ENNReal.ofReal_ofNat,
+    mul_comm (2 : ℝ≥0∞) (ENNReal.ofReal D), ← mul_assoc (ENNReal.ofReal D) (2 : ℝ≥0∞)]
+
+/-- Internal, TeX L6841–6844. Apply additivity of smooth covariant words and the
+triangle inequality in each of the three orders of the linear Higgs norm. -/
+theorem deterministicLinearHiggsNorm_add_le (S : YMHSetting n 𝔤 V) {T κ : ℝ}
+    (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤} {u v : ℝ → Torus2 → V}
+    (hB : IsYMFlowOn S (Ioc 0 T) B)
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Ioc 0 T ×ˢ univ))
+    (hv : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => v q.1 (torusProj q.2))
+      (Ioc 0 T ×ˢ univ)) :
+    deterministicLinearHiggsNorm S B T κ (u + v) ≤
+      deterministicLinearHiggsNorm S B T κ u + deterministicLinearHiggsNorm S B T κ v := by
+  let _ := hT
+  let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+  have hAdd (t : ℝ) (ht : t ∈ Ioc 0 T) (w : List (Fin 2)) :
+      covariantDerivativeWord act (B t) ((u + v) t) w =
+        covariantDerivativeWord act (B t) (u t) w + covariantDerivativeWord act (B t) (v t) w := by
+    have hBt := contDiff_torusLift_slice hB.1 ht
+    have hSmooth {f : Torus2 → V} (hf : ContDiff ℝ (⊤ : ℕ∞) (f ∘ torusProj))
+        (l : List (Fin 2)) :
+        ContDiff ℝ (⊤ : ℕ∞) (covariantDerivativeWord act (B t) f l ∘ torusProj) := by
+      induction l with
+      | nil => exact hf
+      | cons i l ih =>
+        exact contDiff_covD_comp_torusProj act hBt (by simpa using ih) i
+    induction w with
+    | nil => rfl
+    | cons i w ih =>
+      rw [covariantDerivativeWord, ih]
+      exact funext (Proofs.covD_add_of_differentiable act (B t)
+        ((hSmooth (contDiff_torusLift_slice hu ht) w).differentiable (by simp))
+        ((hSmooth (contDiff_torusLift_slice hv ht) w).differentiable (by simp)) i)
+  let W (f : ℝ → Torus2 → V) (j : Fin 3) (w : List (Fin 2)) :=
+    ⨆ t ∈ Ioc (0 : ℝ) T, ENNReal.ofReal (t ^ ((((j : ℕ) : ℝ) + κ) / 2)) *
+      (⨆ x : Torus2, ‖covariantDerivativeWord act (B t) (f t) w x‖ₑ)
+  have hTerm (f : ℝ → Torus2 → V) (j : Fin 3) (w : List (Fin 2))
+      (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) :
+      ENNReal.ofReal (t ^ ((((j : ℕ) : ℝ) + κ) / 2)) *
+        ‖covariantDerivativeWord act (B t) (f t) w x‖ₑ ≤ W f j w :=
+    (mul_le_mul_of_nonneg_left
+      (le_iSup (fun y => ‖covariantDerivativeWord act (B t) (f t) w y‖ₑ) x) zero_le).trans
+      (le_iSup_of_le t (le_iSup_of_le ht le_rfl))
+  have hW (j : Fin 3) (w : List (Fin 2)) : W (u + v) j w ≤ W u j w + W v j w := by
+    refine iSup_le fun t => iSup_le fun ht => ?_
+    rw [ENNReal.mul_iSup]
+    refine iSup_le fun x => ?_
+    rw [hAdd t ht w, Pi.add_apply]
+    refine (mul_le_mul_of_nonneg_left (enorm_add_le _ _) zero_le).trans ?_
+    rw [mul_add]
+    exact add_le_add (hTerm u j w t ht x) (hTerm v j w t ht x)
+  change (⨆ j : Fin 3, ((covariantDerivativeWords (j : ℕ)).map (W (u + v) j)).sum) ≤
+    (⨆ j : Fin 3, ((covariantDerivativeWords (j : ℕ)).map (W u j)).sum) +
+      (⨆ j : Fin 3, ((covariantDerivativeWords (j : ℕ)).map (W v j)).sum)
+  refine iSup_le fun j =>
+    (List.sum_le_sum (g := fun w => W u j w + W v j w) fun w _ => hW j w).trans ?_
+  rw [List.sum_map_add]
+  exact add_le_add (le_iSup (fun k : Fin 3 => ((covariantDerivativeWords k).map (W u k)).sum) j)
+    (le_iSup (fun k : Fin 3 => ((covariantDerivativeWords k).map (W v k)).sum) j)
+
+open scoped Interval in
+/-- Internal, TeX L7150–7156. Integrate the source derivative with the L⁴ cutoff
+bound at zero time weight, and use its strong L⁴ limit. -/
+theorem exists_eLpNorm_four_regularHiggs_transport_le (S : YMHSetting n 𝔤 V) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {t T : ℝ}, 0 < t → t ≤ T → t ≤ 1 →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 T) B →
+      let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+      ∀ {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V}, IsCovHeatKernel act T B p →
+      ∀ (i : Fin 2) {v : ℝ → Torus2 → V} {L : ℝ}, 0 ≤ L →
+      ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => v q.1 (torusProj q.2))
+        (Ioc 0 t ×ˢ univ) →
+      (∀ s ∈ Ioo 0 t, eLpNorm (v s) 4 volume ≤ ENNReal.ofReal L) →
+      let F := curvNorm S B (fun s => curvature S (B s)) 0 T 1
+      F < ⊤ →
+      ∃ Φ : Lp V 4 (volume : Measure Torus2),
+        (⇑Φ =ᵐ[volume] fun x => ∫ s in (0 : ℝ)..t, ∫ y, p s y t x (covD act (B s) i (v s) y)) ∧
+        ENNReal.ofReal ‖Φ‖ ≤ ENNReal.ofReal (K * L * Real.sqrt t) * (1 + F) ∧
+        Tendsto (fun a => eLpNorm (fun x =>
+          (∫ s in a..t, ∫ y, p s y t x (covD act (B s) i (v s) y)) - Φ x) 4 volume)
+          (𝓝[>] 0) (𝓝 0) := by
+  let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+  obtain ⟨C₀, hC₀, hControl⟩ := schauderSourceGradientControl_le_curvNorm S act
+  obtain ⟨C, hC, hIntegral⟩ := Proofs.exists_lp_limit_sourceDerivativeDuhamel_eq_integral
+    (n := n) (𝔤 := 𝔤) (E := V) (V := V) (α := 0) (κ := 0) (by norm_num)
+  refine ⟨C * C₀, mul_pos hC hC₀, ?_⟩
+  intro t T ht₀ ht ht₁ B hB act' p hp i v L hL hv hvLp F hF
+  have hFcast : ENNReal.ofReal (1 + F.toReal) = 1 + F := by
+    rw [ENNReal.ofReal_add zero_le_one ENNReal.toReal_nonneg, ENNReal.ofReal_one,
+      ENNReal.ofReal_toReal hF.ne]
+  let A := C₀ * (1 + F.toReal)
+  have hA : 0 ≤ A := mul_nonneg hC₀.le (add_nonneg zero_le_one ENNReal.toReal_nonneg)
+  have hAcast : ENNReal.ofReal A = ENNReal.ofReal C₀ * (1 + F) := by
+    dsimp only [A]
+    rw [ENNReal.ofReal_mul hC₀.le, hFcast]
+  let M := A ^ 2 - 1
+  have hLoss (s : ℝ) (hs : s ∈ Ioo 0 t) :
+      sourceCovariantGradientControlSq S act B s t ≤ M := by
+    have h := hControl hB hs.1 hs.2 ht
+    change _ ≤ ENNReal.ofReal C₀ * (1 + F) at h
+    rw [← hAcast] at h
+    have hSq := (Real.sqrt_le_iff.mp ((ENNReal.ofReal_le_ofReal_iff hA).mp h)).2
+    dsimp only [M]
+    linarith
+  have hRoot : Real.sqrt (1 + M) = A := by
+    rw [show 1 + M = A ^ 2 by dsimp only [M]; ring, Real.sqrt_sq hA]
+  have hvLp' (s : ℝ) (hs : s ∈ Ioo 0 t) :
+      eLpNorm (v s) 4 volume ≤ ENNReal.ofReal (L * s ^ (-((0 + 0) / 2 : ℝ))) := by
+    simpa only [add_zero, zero_div, neg_zero, Real.rpow_zero, mul_one] using hvLp s hs
+  obtain ⟨Φ, _, hAE, hNorm, hLim⟩ :=
+    hIntegral S act S.ρStar_act S.inner_rhoStar_left hB hp ht₀ ht ht₁ i hL hv hvLp' hLoss
+  refine ⟨Φ, hAE, ?_, hLim⟩
+  simp only [zero_div, Real.rpow_zero, ENNReal.ofReal_one, one_mul, sub_zero,
+    ← Real.sqrt_eq_rpow, hRoot] at hNorm
+  refine hNorm.trans_eq ?_
+  rw [← hFcast, ← ENNReal.ofReal_mul (show 0 ≤ C * C₀ * L * Real.sqrt t by positivity)]
+  congr 1
+  dsimp only [A]
+  ring
 
 end YangMillsGlobal
