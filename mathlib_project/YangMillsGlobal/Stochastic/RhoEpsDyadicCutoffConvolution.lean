@@ -93,17 +93,20 @@ private theorem abs_intervalIntegral_le_of_unit_of_vanish_le {f : ℝ → ℝ} {
 
 /-! ### Cutoff facts -/
 
-private theorem continuous_rhoEps_of_mem {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (ε : ℝ) :
+/-- Rescaling a mollifier from the source class preserves continuity. -/
+theorem continuous_rhoEps_of_mem {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (ε : ℝ) :
     Continuous (rhoEps ρ ε) := by
   show Continuous fun t => ρ (ε ^ (-2 : ℤ) * t)
   exact hρ.1.continuous.comp (continuous_const.mul continuous_id)
 
-private theorem continuous_dyadicCutoffN {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (K : ℝ) :
+/-- A scaled dyadic cutoff is continuous at every lag. -/
+theorem continuous_dyadicCutoffN {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (K : ℝ) :
     Continuous (dyadicCutoffN χ K) := by
   show Continuous fun u => χ (K ^ 2 * u)
   exact hχ.1.continuous.comp (continuous_const.mul continuous_id)
 
-private theorem dyadicCutoffN_mem_Icc {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (K u : ℝ) :
+/-- The scaled cutoff takes values in `[0,1]`, including outside its support. -/
+theorem dyadicCutoffN_mem_Icc {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (K u : ℝ) :
     dyadicCutoffN χ K u ∈ Icc (0 : ℝ) 1 := by
   show χ (K ^ 2 * u) ∈ Icc (0 : ℝ) 1
   by_cases hu : χ (K ^ 2 * u) = 0
@@ -569,7 +572,8 @@ private theorem exists_sum_separatedBandMajorant_le {θ : ℝ} (hθ : 0 < θ) (h
         mul_le_mul_of_nonneg_left (hOuter hε J) (by positivity)
     _ = _ := by ring
 
-private theorem intervalIntegrable_mul_dyadicCutoffN_inv_sq {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+/-- The lag cutoff removes the inverse-square singularity from a continuous multiplier. -/
+theorem intervalIntegrable_mul_dyadicCutoffN_inv_sq {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
     {A : ℝ → ℝ} (hA : Continuous A) {L : ℝ} (hL : 0 < L) (a b : ℝ) :
     IntervalIntegrable (fun s => A s * dyadicCutoffN χ L s * (s ^ 2)⁻¹) volume a b := by
   have hpos : ∀ s, 0 < max s (16 * L ^ 2)⁻¹ := fun s =>
@@ -604,7 +608,8 @@ private theorem primitiveBandPairIntegral_eq_zero_of_lt {χ : ℝ → ℝ} (hχ 
     hK hLK (fun r hr hrK => dyadicCutoffPrimitive_eq_zero_of_lt hχ hK hr hrK) hs.1
   linear_combination (s ^ 2)⁻¹ * h
 
-private theorem abs_rhoEpsBandPairIntegral_le {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+/-- An individual mollified pair integral is bounded by a constant times `K⁻² L²`. -/
+theorem abs_rhoEpsBandPairIntegral_le {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
     (hχ : χ ∈ dyadicCutoffClass) {ε K L t : ℝ} (hK : 0 < K) (hL : 0 < L) (ht : 0 ≤ t) :
     |rhoEpsBandPairIntegral ρ χ ε K L t| ≤ 16 * (K ^ 2)⁻¹ * (4096 * L ^ 2) := by
   unfold rhoEpsBandPairIntegral
