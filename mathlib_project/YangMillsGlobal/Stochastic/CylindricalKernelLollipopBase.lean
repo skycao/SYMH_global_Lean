@@ -6,10 +6,15 @@ public import YangMillsGlobal.Stochastic.LinearObjectNegHolderSummation
 public import YangMillsGlobal.Heat.CurvaturePropagationKernelPairing
 public import YangMillsGlobal.Heat.RoughPropagation
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+public import YangMillsGlobal.Stochastic.CylindricalTimeLocalization
 
 import Mathlib.Analysis.SpecificLimits.Basic
+import YangMillsGlobal.Heat.CovariantLpContraction
 import YangMillsGlobal.Heat.CurvatureNormTransfer
+import YangMillsGlobal.Heat.CurvatureNormTransfers
 import YangMillsGlobal.Heat.KernelComposition
+import YangMillsGlobal.Stochastic.CylindricalCutoffComparison
+import YangMillsGlobal.Stochastic.RefinedFluctuations
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.Stochastic.CylindricalKernelInitialRegulator
 import YangMillsGlobal.Stochastic.CylindricalPathIntegral
@@ -395,6 +400,201 @@ theorem IsCylindricalWiener.ae_isCovHeatPropagationCurv_lollipop_base_eq
     hvω hb hbT hSource).trans hpair
 
 end LagZeroPairing
+
+section LinearBandRows
+
+private theorem integrable_of_continuous_torus2 {f : Torus2 → ℝ} (hf : Continuous f) :
+    Integrable f :=
+  hf.integrable_of_hasCompactSupport (.of_compactSpace _)
+
+/-- The lag band of `χ(N² ·)`: `supp χ ⊆ [1/16,16]` forces `N⁻²/16 ≤ u ≤ 16 N⁻²`. -/
+private theorem lagBand_bounds_of_ne_zero {χ : ℝ → ℝ}
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16) {N u : ℝ} (hN : 0 < N)
+    (h : χ (N ^ 2 * u) ≠ 0) :
+    (N ^ 2)⁻¹ / 16 ≤ u ∧ u ≤ 16 * (N ^ 2)⁻¹ := by
+  have hu := hSupp h
+  have hN2 : 0 < N ^ 2 := pow_pos hN 2
+  have hinv : 0 ≤ (N ^ 2)⁻¹ := inv_nonneg.2 hN2.le
+  have key : u = N ^ 2 * u * (N ^ 2)⁻¹ := by
+    rw [mul_comm (N ^ 2) u, mul_inv_cancel_right₀ hN2.ne']
+  constructor
+  · calc (N ^ 2)⁻¹ / 16 = 1 / 16 * (N ^ 2)⁻¹ := by ring
+      _ ≤ N ^ 2 * u * (N ^ 2)⁻¹ := mul_le_mul_of_nonneg_right hu.1 hinv
+      _ = u := key.symm
+  · calc u = N ^ 2 * u * (N ^ 2)⁻¹ := key
+      _ ≤ 16 * (N ^ 2)⁻¹ := mul_le_mul_of_nonneg_right hu.2 hinv
+
+/-- Slice bounds supported in a time interval `[lo, hi]` integrate to the interval length. -/
+private theorem lintegral_enorm_sq_le_of_slices {Y : Type*} [NormedAddCommGroup Y]
+    (R : ℝ × Torus2 → Y) {lo hi : ℝ} {c : ℝ≥0∞}
+    (h : ∀ s, (∫⁻ y, ‖R (s, y)‖ₑ ^ (2 : ℕ)) ≤ (Icc lo hi).indicator (fun _ => c) s) :
+    (∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal (hi - lo) * c := by
+  rw [Measure.volume_eq_prod]
+  refine (lintegral_prod_le (fun z : ℝ × Torus2 => ‖R z‖ₑ ^ (2 : ℕ))).trans ?_
+  refine (lintegral_mono h).trans ?_
+  rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc, mul_comm]
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Internal (`L²` slice). For `0 < s < b ≤ T` the spatially tested lag-localized slice has
+squared `L²` mass `≤ w(b−s)² · exp(4‖[·,·]‖ ∫_s^b sup|F₀₁|) · ‖φ‖₂²`, by
+`integral_sum_sq_integral_inner_isCovHeatKernelCurv_le`. -/
+private theorem lintegral_enorm_sq_testedLagBandSlice_le_L2 (S : YMHSetting n 𝔤 V)
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {b s : ℝ} (hs : 0 < s) (hsb : s < b)
+    (hbT : b ≤ T) (ρ χ : ℝ → ℝ) (ε N : ℝ) (φ : C(Torus2, OneFormVal 𝔤)) :
+    (∫⁻ y, ‖∫ x : Torus2,
+        (lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y).adjoint (φ x)‖ₑ ^ (2 : ℕ)) ≤
+      ENNReal.ofReal ((rhoEps ρ ε (b - s) * χ (N ^ 2 * (b - s))) ^ 2 *
+        (Real.exp (4 * ‖S.bracket.toContinuousBilinearMap‖ *
+          ∫ r in s..b, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) * ∫ x, ‖φ x‖ ^ 2)) := by
+  let e := stdOrthonormalBasis ℝ (OneFormVal 𝔤)
+  let w : ℝ := rhoEps ρ ε (b - s) * χ (N ^ 2 * (b - s))
+  have hφ : MemLp (⇑φ) 2 (volume : Measure Torus2) :=
+    (memLp_two_iff_integrable_sq_norm φ.continuous.aestronglyMeasurable).2
+      (integrable_of_continuous_torus2 (φ.continuous.norm.pow 2))
+  obtain ⟨hInt, hle⟩ := integral_sum_sq_integral_inner_isCovHeatKernelCurv_le S hB hq hs hsb
+    hbT hφ e
+  have hid (y : Torus2) :
+      ‖∫ x : Torus2, (lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y).adjoint (φ x)‖ ^ 2 =
+        w ^ 2 * ∑ i, (∫ x, inner ℝ (φ x) (q s y b x (e i))) ^ 2 := by
+    have hqc : Continuous fun x => q s y b x :=
+      (Proofs.continuous_fundamentalSol_spatial_pair_lp
+        (show IsFundamentalSolOn _ _ q from hq) hs hsb hbT).comp
+        (continuous_const.prodMk continuous_id)
+    have hLc : Continuous fun x => lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y := by
+      simp only [lagLocalizedCovariantHeatKernel]
+      exact (continuous_const (y := rhoEps ρ ε (b - s) * χ (N ^ 2 * (b - s)))).smul hqc
+    have hUi : Integrable fun x =>
+        (lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y).adjoint (φ x) :=
+      ((ContinuousLinearMap.adjoint.isometry.continuous.comp hLc).clm_apply
+        φ.continuous).integrable_of_hasCompactSupport (.of_compactSpace _)
+    have hinner (i : Fin (Module.finrank ℝ (OneFormVal 𝔤))) :
+        inner ℝ (e i) (∫ x : Torus2,
+            (lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y).adjoint (φ x)) =
+          w * ∫ x, inner ℝ (φ x) (q s y b x (e i)) := by
+      rw [← integral_inner hUi, ← integral_const_mul]
+      refine integral_congr_ae (ae_of_all _ fun x => ?_)
+      change inner ℝ (e i) ((lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y).adjoint (φ x)) =
+        w * inner ℝ (φ x) (q s y b x (e i))
+      rw [ContinuousLinearMap.adjoint_inner_right]
+      simp only [lagLocalizedCovariantHeatKernel, ContinuousLinearMap.smul_apply,
+        real_inner_smul_left]
+      rw [real_inner_comm]
+    rw [← e.sum_sq_inner_right, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by rw [hinner i, mul_pow]
+  calc (∫⁻ y, ‖∫ x : Torus2,
+        (lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y).adjoint (φ x)‖ₑ ^ (2 : ℕ))
+      = ∫⁻ y, ENNReal.ofReal
+          (w ^ 2 * ∑ i, (∫ x, inner ℝ (φ x) (q s y b x (e i))) ^ 2) :=
+        lintegral_congr fun y => by
+          rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), hid y]
+    _ = ENNReal.ofReal (∫ y, w ^ 2 * ∑ i, (∫ x, inner ℝ (φ x) (q s y b x (e i))) ^ 2) :=
+        (ofReal_integral_eq_lintegral_ofReal (hInt.const_mul _)
+          (ae_of_all _ fun y => by positivity)).symm
+    _ ≤ _ := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        rw [integral_const_mul]
+        exact mul_le_mul_of_nonneg_left hle (sq_nonneg _)
+
+/-- Internal (TeX L11564–11572, `L²` half of `‖P_K X_N(t,x)‖_{L²(Ω)} ≲ min(1, K/N)`).
+For the actual regulated curvature kernel localized at lag scale `N`, the time-space row
+tested against `φ` has squared `L²` norm `≤ G² · 16 N⁻² · ‖φ‖₂²`, where
+`G = lollipopRowGronwallFactor S B b`. -/
+theorem lintegral_enorm_sq_testedLagBandRow_curv_bracket_le_L2
+    (S : YMHSetting n 𝔤 V) {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Ioc 0 T) B)
+    (hH : twoFormL1LinfNorm (fun r => curvature S (B r)) 0 T ≠ ⊤)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {b : ℝ≥0} (hbT : (b : ℝ) ≤ T)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16) (ε : ℝ) {N : ℝ} (hN : 0 < N)
+    (φ : C(Torus2, OneFormVal 𝔤)) :
+    (∫⁻ z, ‖cylindricalTimeWindow b (fun z => ∫ x : Torus2,
+        (lagLocalizedCovariantHeatKernel q ρ χ ε N b x z.1 z.2).adjoint (φ x)) z‖ₑ ^ (2 : ℕ)) ≤
+      ENNReal.ofReal (lollipopRowGronwallFactor S B b ^ 2 * (16 * (N ^ 2)⁻¹) *
+        ∫ x, ‖φ x‖ ^ 2) := by
+  set M : ℝ := lollipopRowGronwallFactor S B b with hM
+  have hInt : IntervalIntegrable (fun r => ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖)
+      volume 0 b :=
+    intervalIntegrable_iSup_curvature01_of_twoFormL1LinfNorm_ne_top S b.coe_nonneg hbT
+      (hB.mono fun u hu => ⟨hu.1, hu.2.trans hbT⟩) (fun _ _ => rfl) hH
+  have hN2 : 0 < N ^ 2 := pow_pos hN 2
+  have hΦ0 : 0 ≤ ∫ x, ‖φ x‖ ^ 2 := integral_nonneg fun _ => sq_nonneg _
+  have hD0 : 0 ≤ M ^ 2 * ∫ x, ‖φ x‖ ^ 2 := mul_nonneg (sq_nonneg _) hΦ0
+  have hsmall : 0 ≤ (N ^ 2)⁻¹ / 16 := by positivity
+  set R : ℝ × Torus2 → OneFormVal 𝔤 := cylindricalTimeWindow b (fun z => ∫ x : Torus2,
+    (lagLocalizedCovariantHeatKernel q ρ χ ε N b x z.1 z.2).adjoint (φ x)) with hR
+  have hslice : ∀ s, (∫⁻ y, ‖R (s, y)‖ₑ ^ (2 : ℕ)) ≤
+      (Icc ((b : ℝ) - 16 * (N ^ 2)⁻¹) (b - (N ^ 2)⁻¹ / 16)).indicator
+        (fun _ => ENNReal.ofReal (M ^ 2 * ∫ x, ‖φ x‖ ^ 2)) s := by
+    intro s
+    by_cases hband : s ∈ Ioc (0 : ℝ) b ∧ χ (N ^ 2 * (b - s)) ≠ 0
+    · obtain ⟨⟨hs, -⟩, hχs⟩ := hband
+      obtain ⟨hlo, hhi⟩ := lagBand_bounds_of_ne_zero hSupp hN hχs
+      have hpos : 0 < (N ^ 2)⁻¹ / 16 := by positivity
+      have hsb : s < b := by linarith
+      rw [indicator_of_mem (show s ∈ Icc ((b : ℝ) - 16 * (N ^ 2)⁻¹) (b - (N ^ 2)⁻¹ / 16) from
+        ⟨by linarith, by linarith⟩)]
+      have hEq : (∫⁻ y, ‖R (s, y)‖ₑ ^ (2 : ℕ)) = ∫⁻ y, ‖∫ x : Torus2,
+          (lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y).adjoint (φ x)‖ₑ ^ (2 : ℕ) :=
+        lintegral_congr fun y => by
+          rw [hR, cylindricalTimeWindow, indicator_of_mem (show (s, y) ∈
+            (Prod.fst ⁻¹' Ioc (0 : ℝ) b : Set (ℝ × Torus2)) from ⟨hs, hsb.le⟩)]
+      rw [hEq]
+      refine (lintegral_enorm_sq_testedLagBandSlice_le_L2 S hB hq hs hsb hbT ρ χ ε N φ).trans
+        (ENNReal.ofReal_le_ofReal ?_)
+      have hr : 0 < (b : ℝ) - s := sub_pos.mpr hsb
+      have hρs := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := ε) hr.le
+      have hχs' := hχ (N ^ 2 * (b - s)) (mul_nonneg hN2.le hr.le)
+      have hw2 : (rhoEps ρ ε (b - s) * χ (N ^ 2 * (b - s))) ^ 2 ≤ 1 :=
+        pow_le_one₀ (mul_nonneg hρs.1 hχs'.1) (mul_le_one₀ hρs.2 hχs'.1 hχs'.2)
+      have hIs : (∫ r in s..(b : ℝ), ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) ≤
+          ∫ r in (0 : ℝ)..b, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖ :=
+        intervalIntegral.integral_mono_interval hs.le hsb.le le_rfl
+          (ae_restrict_of_forall_mem measurableSet_Ioc
+            fun u _ => Real.iSup_nonneg fun z => norm_nonneg _) hInt
+      have hK := mul_le_mul_of_nonneg_left hIs (norm_nonneg S.bracket.toContinuousBilinearMap)
+      have hexp : Real.exp (4 * ‖S.bracket.toContinuousBilinearMap‖ *
+          ∫ r in s..(b : ℝ), ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) ≤ M ^ 2 := by
+        rw [hM, lollipopRowGronwallFactor, sq, ← Real.exp_add]
+        exact Real.exp_le_exp.mpr (by linarith)
+      calc (rhoEps ρ ε (b - s) * χ (N ^ 2 * (b - s))) ^ 2 *
+            (Real.exp (4 * ‖S.bracket.toContinuousBilinearMap‖ *
+              ∫ r in s..(b : ℝ), ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) *
+              ∫ x, ‖φ x‖ ^ 2)
+          ≤ 1 * (M ^ 2 * ∫ x, ‖φ x‖ ^ 2) :=
+            mul_le_mul hw2 (mul_le_mul_of_nonneg_right hexp hΦ0)
+              (mul_nonneg (Real.exp_nonneg _) hΦ0) zero_le_one
+        _ = M ^ 2 * ∫ x, ‖φ x‖ ^ 2 := one_mul _
+    · have hzero : ∀ y, R (s, y) = 0 := by
+        intro y
+        rw [hR, cylindricalTimeWindow]
+        by_cases hs : s ∈ Ioc (0 : ℝ) b
+        · have hχs : χ (N ^ 2 * (b - s)) = 0 := by
+            by_contra h
+            exact hband ⟨hs, h⟩
+          rw [indicator_of_mem (show (s, y) ∈ (Prod.fst ⁻¹' Ioc (0 : ℝ) b :
+            Set (ℝ × Torus2)) from hs)]
+          simp only [lagLocalizedCovariantHeatKernel, hχs, mul_zero, zero_smul, map_zero,
+            ContinuousLinearMap.zero_apply, integral_zero]
+        · exact indicator_of_notMem (show (s, y) ∉ (Prod.fst ⁻¹' Ioc (0 : ℝ) b :
+            Set (ℝ × Torus2)) from hs) _
+      simp only [hzero, enorm_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), lintegral_zero]
+      exact zero_le
+  refine (lintegral_enorm_sq_le_of_slices R hslice).trans ?_
+  rw [← ENNReal.ofReal_mul (by linarith)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hlen : ((b : ℝ) - (N ^ 2)⁻¹ / 16) - (b - 16 * (N ^ 2)⁻¹) ≤ 16 * (N ^ 2)⁻¹ := by
+    linarith
+  calc ((b : ℝ) - (N ^ 2)⁻¹ / 16 - (b - 16 * (N ^ 2)⁻¹)) * (M ^ 2 * ∫ x, ‖φ x‖ ^ 2)
+      ≤ 16 * (N ^ 2)⁻¹ * (M ^ 2 * ∫ x, ‖φ x‖ ^ 2) := mul_le_mul_of_nonneg_right hlen hD0
+    _ = _ := by ring
+
+end LinearBandRows
 
 end YangMillsGlobal
 
