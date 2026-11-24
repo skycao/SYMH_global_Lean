@@ -7,9 +7,13 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Prod
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Module
 import Mathlib.Tactic.NormNum
 import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.KernelUniqueness
@@ -19,7 +23,10 @@ import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.FlowCalculus
 import YangMillsGlobal.YMFlow.TorusCalculus
 
-/-! # Curvature variation of partial ray transport -/
+/-! # Curvature variation of partial ray transport
+
+Includes first-variation and curvature commutator identities from TeX L4954–5012.
+-/
 
 public section
 
@@ -203,7 +210,8 @@ private theorem actualRayCoefficient_eq_time_add_curvature_of_mem_Ioo
       fin_cases i <;> simp [Fin.sum_univ_two, Pi.single_apply]
     calc
       _ = L (∑ i : Fin 2, δ i • (Pi.single i (1 : ℝ) : Fin 2 → ℝ)) k := congrArg (fun w => L w k) hd
-      _ = _ := by simp only [Fin.sum_univ_two, map_add, map_smul, PiLp.add_apply, PiLp.smul_apply, hpart]
+      _ = _ := by
+        simp only [Fin.sum_univ_two, map_add, map_smul, PiLp.add_apply, PiLp.smul_apply, hpart]
   have hs (q : Fin 2 → 𝔤) : (∑ i : Fin 2, (Pi.single j (1 : ℝ) : Fin 2 → ℝ) i • q i) = q j := by
     fin_cases j <;> simp [Fin.sum_univ_two, Pi.single_apply]
   rw [hs, hs, hJ]
@@ -247,12 +255,14 @@ theorem actualRayCurvatureIntegral_eq_integral_time_add_curvature_lagWalls
     (y : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Ioc 0 (T - s)) (j : Fin 2) (δ : Fin 2 → ℝ) :
     let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
     let P := transportAlongRay act hSkew hB.continuousOn y lag δ
-    actualRayCurvatureIntegral act S.bracket.toContinuousBilinearMap hSkew hB.continuousOn y lag j δ =
+    actualRayCurvatureIntegral act S.bracket.toContinuousBilinearMap hSkew
+        hB.continuousOn y lag j δ =
       ∫ r in (0 : ℝ)..1,
         let t := s + r * lag
         let x := torusProj (y + r • δ)
         r • (P r).adjoint.comp ((act.toContinuousBilinearMap
-          (lag • deriv (fun r' => B r' x) t j + ∑ i, δ i • curvature S (B t) x i j)).comp (P r)) := by
+          (lag • deriv (fun r' => B r' x) t j + ∑ i, δ i • curvature S (B t) x i j)).comp
+            (P r)) := by
   dsimp only
   unfold actualRayCurvatureIntegral actualRayCurvatureIntegrand
   simp only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
@@ -275,7 +285,8 @@ theorem actualRayCurvatureIntegral_eq_integral_time_add_curvature
     (y : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Ioo 0 (T - s)) (j : Fin 2) (δ : Fin 2 → ℝ) :
     let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
     let P := transportAlongRay act hSkew hB.continuousOn y lag δ
-    actualRayCurvatureIntegral act S.bracket.toContinuousBilinearMap hSkew hB.continuousOn y lag j δ =
+    actualRayCurvatureIntegral act S.bracket.toContinuousBilinearMap hSkew
+        hB.continuousOn y lag j δ =
       ∫ r in (0 : ℝ)..1,
         let t := s + r * lag
         let x := torusProj (y + r • δ)
@@ -375,5 +386,327 @@ theorem sum_covD_rayCurvatureCoefficient_of_isYMFlowOn
   simp only [hd x, PiLp.neg_apply, smul_neg, ← neg_add, neg_neg]
 
 end CurvatureTrace
+
+section CurvatureCommutators
+
+variable {n : ℕ} {𝔤 V E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+private noncomputable def rayCurvatureContractCLM (a : Fin 2 → ℝ) : OneFormVal 𝔤 →L[ℝ] 𝔤 :=
+  ∑ j : Fin 2, a j • PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j
+
+omit [FiniteDimensional ℝ 𝔤] in
+private theorem rayCurvatureContractCLM_apply (a : Fin 2 → ℝ) (b : OneFormVal 𝔤) :
+    rayCurvatureContractCLM a b = ∑ j : Fin 2, a j • b j := by
+  simp [rayCurvatureContractCLM]
+
+private theorem rayCurvature_point_mem_slab {s T : ℝ} (y : Fin 2 → ℝ)
+    {p : ℝ × (Fin 2 → ℝ)} (hp : p.1 ∈ Icc 0 (T - s)) {r : ℝ} (hr : r ∈ Icc 0 1) :
+    (s + r * p.1, y + r • p.2) ∈ Icc s T ×ˢ (univ : Set (Fin 2 → ℝ)) := by
+  have hlow := mul_nonneg hr.1 hp.1
+  have hhigh := (mul_le_of_le_one_left hp.1 hr.2).trans hp.2
+  exact ⟨⟨le_add_of_nonneg_right hlow, by linarith⟩, mem_univ _⟩
+
+/-- Internal first-variation form of TeX L4958–4959 in curvature notation (T, first part). -/
+theorem adjoint_comp_covariantVariation_transportAlongRay_eq_integral_curvature
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hLie : ∀ X Y, act.toContinuousBilinearMap (S.bracket X Y) =
+      (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
+        (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ} (hsT : s < T)
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ)
+    {p : ℝ × (Fin 2 → ℝ)} (hp : p.1 ∈ Icc 0 (T - s)) (v : ℝ × (Fin 2 → ℝ)) :
+    let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+    let X (r : ℝ) := (s + r * p.1, y + r • p.2)
+    let slab := Icc s T ×ˢ (univ : Set (Fin 2 → ℝ))
+    let lags := Icc 0 (T - s) ×ˢ (univ : Set (Fin 2 → ℝ))
+    let A (a z : ℝ × (Fin 2 → ℝ)) := ∑ j : Fin 2, a.2 j • B z.1 (torusProj z.2) j
+    let F (a b z : ℝ × (Fin 2 → ℝ)) :=
+      fderivWithin ℝ (A b) slab z a - fderivWithin ℝ (A a) slab z b +
+        S.bracket (A a z) (A b z)
+    let ρ := act.toContinuousBilinearMap
+    let P (q : ℝ × (Fin 2 → ℝ)) := transportAlongRay act hskew hB.continuousOn y q.1 q.2
+    (P p 1).adjoint.comp
+        (fderivWithin ℝ (fun q => P q 1) lags p v + (ρ (A v (X 1))).comp (P p 1)) =
+      ∫ r in (0 : ℝ)..1, r • (P p r).adjoint.comp ((ρ (F p v (X r))).comp (P p r)) := by
+  intro _ X slab lags A F ρ P
+  have hSlab : UniqueDiffOn ℝ slab := (uniqueDiffOn_Icc hsT).prod uniqueDiffOn_univ
+  have hContract (a b : ℝ × (Fin 2 → ℝ)) {z : ℝ × (Fin 2 → ℝ)} (hz : z ∈ slab) :
+      fderivWithin ℝ (A b) slab z a =
+        ∑ j : Fin 2, b.2 j • (fderivWithin ℝ
+          (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2)) slab z a) j := by
+    let L := rayCurvatureContractCLM (𝔤 := 𝔤) b.2
+    have hd := (hB.differentiableOn (by simp) z hz).hasFDerivWithinAt
+    have h := L.hasFDerivAt.comp_hasFDerivWithinAt z hd
+    have hA : A b = L ∘ (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2)) := by
+      funext z
+      exact (rayCurvatureContractCLM_apply b.2 _).symm
+    rw [hA, h.fderivWithin (hSlab z hz), ContinuousLinearMap.comp_apply]
+    exact rayCurvatureContractCLM_apply b.2 _
+  have hmain := adjoint_comp_covariantVariation_transportAlongRay_lagWalls
+    act S.bracket.toContinuousBilinearMap hskew hLie hB y hsT hp v
+  refine hmain.trans ?_
+  apply intervalIntegral.integral_congr
+  intro r hr
+  rw [uIcc_of_le zero_le_one] at hr
+  have hz : X r ∈ slab := rayCurvature_point_mem_slab y hp hr
+  have hF : F p v (X r) =
+      (∑ j : Fin 2, v.2 j • (fderivWithin ℝ
+        (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2)) slab (X r) p) j) -
+      (∑ j : Fin 2, p.2 j • (fderivWithin ℝ
+        (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2)) slab (X r) v) j) -
+      S.bracket (A v (X r)) (A p (X r)) := by
+    change fderivWithin ℝ (A v) slab (X r) p - fderivWithin ℝ (A p) slab (X r) v + _ = _
+    rw [hContract p v hz, hContract v p hz, S.bracket_swap (A p (X r)) (A v (X r))]
+    rw [sub_neg_eq_add]
+  exact congrArg (fun k => r • (P p r).adjoint.comp ((ρ k).comp (P p r))) hF.symm
+
+/-- Candidate for TeX L4992–5006, with the chain rule at L5008–5012.
+Use `transportAlongRay_spec` and `adjoint_comp_rayConjugate_sub_eq_integral`,
+then integrate first variation once more. In the stationary case use both
+`covDivCurvature_apply_zero` and `covDivCurvature_apply_one`. -/
+theorem adjoint_comp_transportAlongRay_curvature_identities
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hLie : ∀ X Y, act.toContinuousBilinearMap (S.bracket X Y) =
+      (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
+        (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ} (hsT : s < T)
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ)
+    {p : ℝ × (Fin 2 → ℝ)} (hp : p.1 ∈ Icc 0 (T - s))
+    (hshort : Real.sqrt (∑ j : Fin 2, (p.2 j) ^ 2) ≤ 1 / 10) :
+    let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+    let X (r : ℝ) := (s + r * p.1, y + r • p.2)
+    let slab := Icc s T ×ˢ (univ : Set (Fin 2 → ℝ))
+    let lags := Icc 0 (T - s) ×ˢ (univ : Set (Fin 2 → ℝ))
+    let A (a z : ℝ × (Fin 2 → ℝ)) := ∑ j : Fin 2, a.2 j • B z.1 (torusProj z.2) j
+    let F (a b z : ℝ × (Fin 2 → ℝ)) :=
+      fderivWithin ℝ (A b) slab z a - fderivWithin ℝ (A a) slab z b +
+        S.bracket (A a z) (A b z)
+    let DF (d a b z : ℝ × (Fin 2 → ℝ)) :=
+      fderivWithin ℝ (F a b) slab z d + S.bracket (A d z) (F a b z)
+    let ρ := act.toContinuousBilinearMap
+    let P (q : ℝ × (Fin 2 → ℝ)) := transportAlongRay act hskew hB.continuousOn y q.1 q.2
+    let J (a b : ℝ × (Fin 2 → ℝ)) (r : ℝ) :=
+      (P p r).adjoint.comp ((ρ (DF p a b (X r))).comp (P p r))
+    (∀ r ∈ Icc (0 : ℝ) 1, ∀ w v,
+      (P p r).adjoint.comp ((ρ (F w v (X r))).comp (P p r)) - ρ (F w v (X 0)) =
+        ∫ τ in (0 : ℝ)..r, J w v τ) ∧
+    (∀ v : ℝ × (Fin 2 → ℝ),
+      (P p 1).adjoint.comp
+          (fderivWithin ℝ (fun q => P q 1) lags p v + (ρ (A v (X 1))).comp (P p 1)) -
+          (1 / 2 : ℝ) • ρ (F p v (X 0)) =
+        ∫ r in (0 : ℝ)..1, r • (∫ τ in (0 : ℝ)..r, J p v τ)) ∧
+    ((∀ t ∈ Icc s T, B t = B s) → (∀ x, covDivCurvature S (B s) x = 0) →
+      ∀ r ∈ Icc (0 : ℝ) 1, ∀ w v,
+        (P p r).adjoint.comp ((ρ (F w v (X r))).comp (P p r)) = ρ (F w v (X 0))) := by
+  have _ := hshort
+  intro _ X slab lags A F DF ρ P J
+  let bracket := S.bracket.toContinuousBilinearMap
+  let G (w v : ℝ × (Fin 2 → ℝ)) (r : ℝ) :=
+    (P p r).adjoint.comp ((ρ (F w v (X r))).comp (P p r))
+  have hSlab : UniqueDiffOn ℝ slab := (uniqueDiffOn_Icc hsT).prod uniqueDiffOn_univ
+  have hMaps : MapsTo X (Icc 0 1) slab := fun _ hr => rayCurvature_point_mem_slab y hp hr
+  have hXt (r : ℝ) : HasDerivAt X p r := by
+    have ht := ((hasDerivAt_id r).mul_const p.1).const_add s
+    have hx := ((hasDerivAt_id r).smul_const p.2).const_add y
+    simpa only [id, one_mul, one_smul, Prod.mk.eta] using ht.prodMk hx
+  have hX : Continuous X := continuous_iff_continuousAt.mpr fun r => (hXt r).continuousAt
+  have hA (a : ℝ × (Fin 2 → ℝ)) : ContDiffOn ℝ (⊤ : ℕ∞) (A a) slab := by
+    have h := (rayCurvatureContractCLM a.2).contDiff.comp_contDiffOn hB
+    simpa only [Function.comp_def, rayCurvatureContractCLM_apply] using h
+  have hF (w v : ℝ × (Fin 2 → ℝ)) : ContDiffOn ℝ 2 (F w v) slab := by
+    have hD (a b : ℝ × (Fin 2 → ℝ)) :
+        ContDiffOn ℝ 2 (fun z => fderivWithin ℝ (A a) slab z b) slab :=
+      ((hA a).fderivWithin hSlab (m := 2) (by simp)).clm_apply contDiffOn_const
+    have hBr : ContDiffOn ℝ 2 (fun z => bracket (A w z) (A v z)) slab :=
+      (bracket.contDiff.comp_contDiffOn ((hA w).of_le (by simp))).clm_apply
+        ((hA v).of_le (by simp))
+    exact ((hD v w).sub (hD w v)).add hBr
+  have hDF (w v : ℝ × (Fin 2 → ℝ)) : ContinuousOn (DF p w v) slab := by
+    have hD := ((hF w v).fderivWithin hSlab (m := 0) (by norm_num)).continuousOn
+    have hBr : ContinuousOn (fun z => bracket (A p z) (F w v z)) slab :=
+      (bracket.continuous.comp_continuousOn (hA p).continuousOn).clm_apply (hF w v).continuousOn
+    exact (hD.clm_apply continuousOn_const).add hBr
+  have hPspec := transportAlongRay_spec act hskew hB.continuousOn y p.2 hp
+  have hP0 : P p 0 = ContinuousLinearMap.id ℝ E := hPspec.1
+  have hP : ContinuousOn (P p) (Icc 0 1) :=
+    fun r hr => (hPspec.2.1 r hr).continuousWithinAt
+  let adj : (E →L[ℝ] E) →L[ℝ] E →L[ℝ] E :=
+    ContinuousLinearMap.adjoint.toLinearIsometry.toContinuousLinearMap
+  have hAdj : ContinuousOn (fun r => (P p r).adjoint) (Icc 0 1) :=
+    adj.continuous.comp_continuousOn hP
+  have hG (w v : ℝ × (Fin 2 → ℝ)) : ContinuousOn (G w v) (Icc 0 1) :=
+    hAdj.clm_comp ((ρ.continuous.comp_continuousOn
+      ((hF w v).continuousOn.comp hX.continuousOn hMaps)).clm_comp hP)
+  have hJ (w v : ℝ × (Fin 2 → ℝ)) : ContinuousOn (J w v) (Icc 0 1) :=
+    hAdj.clm_comp ((ρ.continuous.comp_continuousOn
+      ((hDF w v).comp hX.continuousOn hMaps)).clm_comp hP)
+  have hGt (w v : ℝ × (Fin 2 → ℝ)) (r : ℝ) (hr : r ∈ Ioo 0 1) :
+      HasDerivAt (G w v) (J w v r) r := by
+    have hd := (hF w v).differentiableOn (by norm_num) _ (hMaps (Ioo_subset_Icc_self hr))
+    -- The chain rule stays within the slab even if the whole ray lies on its initial face.
+    have hKt : HasDerivAt (F w v ∘ X) (fderivWithin ℝ (F w v) slab (X r) p) r :=
+      (hd.hasFDerivWithinAt.comp_hasDerivWithinAt r (hXt r).hasDerivWithinAt hMaps).hasDerivAt
+        (Icc_mem_nhds hr.1 hr.2)
+    have hPt : HasDerivAt (P p) (-((ρ (A p (X r))).comp (P p r))) r := by
+      have h := (hPspec.2.1 r (Ioo_subset_Icc_self hr)).hasDerivAt (Icc_mem_nhds hr.1 hr.2)
+      rw [ContinuousLinearMap.neg_comp] at h
+      exact h
+    have hSkew : (ρ (A p (X r))).adjoint = -(ρ (A p (X r))) := by
+      ext u
+      apply ext_inner_right ℝ
+      intro v
+      have hu : inner ℝ (ρ (A p (X r)) u) v = -inner ℝ u (ρ (A p (X r)) v) :=
+        hskew (A p (X r)) u v
+      rw [ContinuousLinearMap.adjoint_inner_left, neg_apply, inner_neg_left, hu, neg_neg]
+    refine (hasDerivAt_adjoint_comp_mul_of_skew
+      (A := fun t => ρ (A p (X t))) (P := P p) (F := fun t => ρ (F w v (X t)))
+      hSkew hPt (ρ.hasFDerivAt.comp_hasDerivAt r hKt)).congr_deriv ?_
+    have hLie' (a b : 𝔤) : ρ (S.bracket a b) = (ρ a).comp (ρ b) - (ρ b).comp (ρ a) :=
+      hLie a b
+    simp only [J, DF, map_add, hLie', add_sub_assoc]
+  -- Apply the conjugation FTC on each prefix, using the derivative on the open unit ray.
+  have hPrefix (r : ℝ) (hr : r ∈ Icc 0 1) (w v : ℝ × (Fin 2 → ℝ)) :
+      G w v r - ρ (F w v (X 0)) = ∫ τ in (0 : ℝ)..r, J w v τ := by
+    have hSub : Icc 0 r ⊆ Icc 0 1 := Icc_subset_Icc_right hr.2
+    have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hr.1 ((hG w v).mono hSub)
+      (fun t ht => hGt w v t ⟨ht.1, ht.2.trans_le hr.2⟩)
+      (((hJ w v).mono hSub).intervalIntegrable_of_Icc hr.1)
+    simpa only [G, hP0, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_comp,
+      ContinuousLinearMap.comp_id] using hFTC.symm
+  refine ⟨hPrefix, ?_, ?_⟩
+  · intro v
+    let c := ρ (F p v (X 0))
+    let H (r : ℝ) := ∫ τ in (0 : ℝ)..r, J p v τ
+    have hH : ContinuousOn H (Icc 0 1) := by
+      simpa only [uIcc_of_le zero_le_one] using intervalIntegral.continuousOn_primitive_interval'
+        ((hJ p v).intervalIntegrable_of_Icc zero_le_one) (left_mem_uIcc : (0 : ℝ) ∈ uIcc 0 1)
+    have hI₀ : IntervalIntegrable (fun r : ℝ => r • c) volume 0 1 :=
+      (continuousOn_id.smul continuousOn_const).intervalIntegrable_of_Icc zero_le_one
+    have hI₁ : IntervalIntegrable (fun r => r • H r) volume 0 1 :=
+      (continuousOn_id.smul hH).intervalIntegrable_of_Icc zero_le_one
+    have hSum : (∫ r in (0 : ℝ)..1, r • G p v r) =
+        ∫ r in (0 : ℝ)..1, (r • c + r • H r) := by
+      apply intervalIntegral.integral_congr
+      intro r hr
+      rw [uIcc_of_le zero_le_one] at hr
+      change r • G p v r = r • c + r • H r
+      rw [← smul_add, add_comm]
+      exact congrArg (r • ·) (sub_eq_iff_eq_add.mp (hPrefix r hr p v))
+    have hVar : (P p 1).adjoint.comp
+        (fderivWithin ℝ (fun q => P q 1) lags p v + (ρ (A v (X 1))).comp (P p 1)) =
+          ∫ r in (0 : ℝ)..1, r • G p v r :=
+      adjoint_comp_covariantVariation_transportAlongRay_eq_integral_curvature
+        S act hskew hLie hsT hB y hp v
+    have hHalf : (∫ r in (0 : ℝ)..1, r • c) = (1 / 2 : ℝ) • c := by
+      rw [intervalIntegral.integral_smul_const, integral_id]
+      norm_num
+    change (P p 1).adjoint.comp
+        (fderivWithin ℝ (fun q => P q 1) lags p v + (ρ (A v (X 1))).comp (P p 1)) -
+        (1 / 2 : ℝ) • c = ∫ r in (0 : ℝ)..1, r • H r
+    rw [hVar, hSum, intervalIntegral.integral_add hI₀ hI₁, hHalf, add_sub_cancel_left]
+  · intro hStationary hYM r hr w v
+    let B₀ := B s
+    let K (x : Torus2) := curvature S B₀ x 0 1
+    let π := ContinuousLinearMap.snd ℝ ℝ (Fin 2 → ℝ)
+    let det (a b : ℝ × (Fin 2 → ℝ)) := a.2 0 * b.2 1 - a.2 1 * b.2 0
+    have hB₀ : ContDiff ℝ (⊤ : ℕ∞) (B₀ ∘ torusProj) :=
+      contDiff_torusLift_slice hB ⟨le_rfl, hsT.le⟩
+    have hK : ContDiff ℝ 1 (K ∘ torusProj) :=
+      contDiff_curvature S (m := 1) (hB₀.of_le (by simp)) 0 1
+    have hSpatial {f : Torus2 → 𝔤} (hf : Differentiable ℝ (f ∘ torusProj))
+        {z : ℝ × (Fin 2 → ℝ)} (hz : z ∈ slab) (a : ℝ × (Fin 2 → ℝ)) :
+        fderivWithin ℝ ((f ∘ torusProj) ∘ π) slab z a =
+          ∑ j : Fin 2, a.2 j • torusPartial j f (torusProj z.2) := by
+      have h := ((hf z.2).hasFDerivAt.comp z π.hasFDerivAt).hasFDerivWithinAt (s := slab)
+      change fderivWithin ℝ ((f ∘ torusProj) ∘ Prod.snd) slab z a = _
+      rw [h.fderivWithin (hSlab z hz), ContinuousLinearMap.comp_apply]
+      change fderiv ℝ (f ∘ torusProj) z.2 a.2 = _
+      have hBasis : a.2 = ∑ j : Fin 2, a.2 j • (Pi.single j (1 : ℝ) : Fin 2 → ℝ) := by
+        funext j
+        fin_cases j <;> simp [Pi.single_apply]
+      conv_lhs => rw [hBasis]
+      simp only [map_sum, map_smul, ← torusPartial_torusProj (hf z.2)]
+    have hPartial {W : Type _} [NormedAddCommGroup W] [NormedSpace ℝ W]
+        (L : W →L[ℝ] 𝔤) {f : Torus2 → W} {z : Fin 2 → ℝ}
+        (hf : DifferentiableAt ℝ (f ∘ torusProj) z) (j : Fin 2) :
+        torusPartial j (fun x => L (f x)) (torusProj z) =
+          L (torusPartial j f (torusProj z)) := by
+      have hd := L.hasFDerivAt.comp z hf.hasFDerivAt
+      change HasFDerivAt ((fun x => L (f x)) ∘ torusProj) _ z at hd
+      rw [torusPartial_torusProj hd.differentiableAt, torusPartial_torusProj hf, hd.fderiv]
+      rfl
+    have hA₀ (a : ℝ × (Fin 2 → ℝ)) {z : ℝ × (Fin 2 → ℝ)} (hz : z ∈ slab) :
+        A a z = ∑ j : Fin 2, a.2 j • B₀ (torusProj z.2) j := by
+      change (∑ j : Fin 2, a.2 j • B z.1 (torusProj z.2) j) = _
+      rw [hStationary z.1 hz.1]
+    have hAderiv (a b : ℝ × (Fin 2 → ℝ)) {z : ℝ × (Fin 2 → ℝ)} (hz : z ∈ slab) :
+        fderivWithin ℝ (A b) slab z a =
+          ∑ i : Fin 2, a.2 i • ∑ j : Fin 2,
+            b.2 j • torusPartial i (fun x => B₀ x j) (torusProj z.2) := by
+      let L := rayCurvatureContractCLM (𝔤 := 𝔤) b.2
+      have hEq : EqOn (A b) (((fun x => L (B₀ x)) ∘ torusProj) ∘ π) slab :=
+        fun z hz => (hA₀ b hz).trans (rayCurvatureContractCLM_apply b.2 _).symm
+      have hBL : ContDiff ℝ 1 ((fun x => L (B₀ x)) ∘ torusProj) :=
+        L.contDiff.comp (hB₀.of_le (by simp))
+      rw [fderivWithin_congr' hEq hz, hSpatial (hBL.differentiable (by simp)) hz]
+      refine Finset.sum_congr rfl fun i _ => congrArg (a.2 i • ·) ?_
+      have hd := hB₀.differentiable (by simp) z.2
+      rw [hPartial L hd i, rayCurvatureContractCLM_apply]
+      refine Finset.sum_congr rfl fun j _ => congrArg (b.2 j • ·) ?_
+      exact (hPartial (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j) hd i).symm
+    have hF₀ : EqOn (F w v) (((fun x => det w v • K x) ∘ torusProj) ∘ π) slab := by
+      intro z hz
+      change fderivWithin ℝ (A v) slab z w - fderivWithin ℝ (A w) slab z v +
+        S.bracket (A w z) (A v z) = det w v • K (torusProj z.2)
+      rw [hAderiv w v hz, hAderiv v w hz, hA₀ w hz, hA₀ v hz]
+      simp only [det, K, curvature, Fin.sum_univ_two, map_add, map_smul, LinearMap.add_apply,
+        LinearMap.smul_apply, S.bracket_self, S.bracket_swap (B₀ (torusProj z.2) 0)
+          (B₀ (torusProj z.2) 1)]
+      module
+    have hCov (j : Fin 2) (x : Torus2) : covD S.bracket B₀ j K x = 0 := by
+      have h0 := congrArg (fun b : OneFormVal 𝔤 => b 0) (hYM x)
+      have h1 := congrArg (fun b : OneFormVal 𝔤 => b 1) (hYM x)
+      fin_cases j
+      · exact neg_eq_zero.mp ((covDivCurvature_apply_one S B₀ x).symm.trans h1)
+      · exact (covDivCurvature_apply_zero S B₀ x).symm.trans h0
+    have hZero {z : ℝ × (Fin 2 → ℝ)} (hz : z ∈ slab) : DF p w v z = 0 := by
+      have hKscaled : ContDiff ℝ 1 ((fun x => det w v • K x) ∘ torusProj) :=
+        hK.const_smul _
+      change fderivWithin ℝ (F w v) slab z p + S.bracket (A p z) (F w v z) = 0
+      rw [fderivWithin_congr' hF₀ hz, hSpatial (hKscaled.differentiable (by simp)) hz,
+        hF₀ hz, hA₀ p hz]
+      change (∑ j : Fin 2, p.2 j • torusPartial j (fun x => det w v • K x) (torusProj z.2)) +
+        S.bracket (∑ j : Fin 2, p.2 j • B₀ (torusProj z.2) j)
+          (det w v • K (torusProj z.2)) = 0
+      have hScale (j : Fin 2) :
+          torusPartial j (fun x => det w v • K x) (torusProj z.2) =
+            det w v • torusPartial j K (torusProj z.2) :=
+        hPartial (det w v • ContinuousLinearMap.id ℝ 𝔤) (hK.differentiable (by simp) z.2) j
+      calc
+        _ = det w v • ∑ j : Fin 2, p.2 j • covD S.bracket B₀ j K (torusProj z.2) := by
+          simp only [hScale, Fin.sum_univ_two, covD, map_add, map_smul, LinearMap.add_apply,
+            LinearMap.smul_apply]
+          module
+        _ = 0 := by simp only [hCov, smul_zero, Finset.sum_const_zero]
+    have hInt : (∫ τ in (0 : ℝ)..r, J w v τ) = 0 := by
+      calc
+        _ = ∫ _ in (0 : ℝ)..r, (0 : E →L[ℝ] E) := by
+          apply intervalIntegral.integral_congr
+          intro t ht
+          rw [uIcc_of_le hr.1] at ht
+          have ht' : t ∈ Icc (0 : ℝ) 1 := ⟨ht.1, ht.2.trans hr.2⟩
+          simp only [J, hZero (hMaps ht'), map_zero, ContinuousLinearMap.zero_comp,
+            ContinuousLinearMap.comp_zero]
+        _ = 0 := intervalIntegral.integral_zero
+    exact sub_eq_zero.mp ((hPrefix r hr w v).trans hInt)
+
+end CurvatureCommutators
 
 end YangMillsGlobal
