@@ -1359,6 +1359,80 @@ theorem schauderAeZero_spatialInput (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
   change covD act (B z.1) i (f z.1) z.2 = 0
   simp [hz, covD, torusPartial]
 
+section Trichotomy
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+local notation "Y" => NoiseSpace 𝔤 V
+
+/-- Internal, TeX L10162–10167, L10196–10200 and L10224–10228. Select a word in the
+block supremum. Outside the parabolic class the right side is top. -/
+theorem weightedWordSup_le_scaled_solBlockNorm
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : ℝ → Torus2 → OneFormVal 𝔤)
+    {T α η M : ℝ} (hM : 0 < M) (f : ℝ → Torus2 → E)
+    (w : List (Option (Fin 2))) (hw : parabolicOrder w ≤ 10) :
+    weightedWordSup act B T η f w ≤ ENNReal.ofReal (M ^ (-α + (parabolicOrder w : ℝ))) *
+      solBlockNorm act B T α η M f := by
+  -- Retain the reviewed finite-dimensionality instance in the declaration.
+  have _reviewedInstance : FiniteDimensional ℝ 𝔤 := inferInstance
+  let m : Fin 11 := ⟨parabolicOrder w, Nat.lt_succ_of_le hw⟩
+  have hmem : w ∈ spaceTimeWords m := (mem_spaceTimeWords_iff m w).2 rfl
+  have hword := weightedWordSup_le_solBlockNorm (act := act) (B := B) (T := T) α η M f m hmem
+  have hcancel : ENNReal.ofReal (M ^ (-α + (parabolicOrder w : ℝ))) *
+      ENNReal.ofReal (M ^ (α - (m : ℕ))) = 1 := by
+    rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hM.le _), ← Real.rpow_add hM]
+    change ENNReal.ofReal (M ^ ((-α + (parabolicOrder w : ℝ)) +
+      (α - (parabolicOrder w : ℝ)))) = 1
+    rw [add_comm (-α), ← sub_eq_add_neg, ← neg_sub α, neg_add_cancel,
+      Real.rpow_zero, ENNReal.ofReal_one]
+  simpa only [← mul_assoc, hcancel, one_mul] using
+    mul_le_mul_right hword (ENNReal.ofReal (M ^ (-α + (parabolicOrder w : ℝ))))
+
+/-- Internal, TeX L10162–10167 and L10224–10228. Pass from the guarded nonlinear norm
+to the Duhamel output and retain only the desired word. -/
+theorem weightedWordSup_dyadicDuhamel_le_scaled_nlBlockNorm
+    (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
+    (P : OperatorKernel Y) (χ : ℝ → ℝ) {T α η K : ℝ}
+    (hK : 0 < K) (f : ℝ → Torus2 → Y) (w : List (Option (Fin 2)))
+    (hw : parabolicOrder w ≤ 10) :
+    weightedWordSup (yAct S) B T η (dyadicDuhamel P χ K f) w ≤
+      ENNReal.ofReal (K ^ (-(α + 2) + (parabolicOrder w : ℝ))) *
+        nlBlockNorm (yAct S) B P χ T α η K f := by
+  by_cases htop : nlBlockNorm (yAct S) B P χ T α η K f = ⊤
+  · rw [htop, ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr (Real.rpow_pos_of_pos hK _))]
+    exact le_top
+  · rw [nlBlockNorm_eq_of_integrableOn P χ α η K (integrableOn_of_nlBlockNorm_ne_top htop)]
+    exact weightedWordSup_le_scaled_solBlockNorm (yAct S) B hK (dyadicDuhamel P χ K f) w hw
+
+/-- Internal, TeX L10162–10167 and L10226–10236. A positive-scale zero block norm
+forces the value and first covariant derivative to vanish on the positive cylinder. -/
+theorem eq_zero_on_Ioc_of_solBlockNorm_eq_zero
+    (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤) {T α η M : ℝ}
+    (hM : 0 < M) (f : ℝ → Torus2 → Y) (hf : solBlockNorm (yAct S) B T α η M f = 0) :
+    ∀ t ∈ Ioc (0 : ℝ) T, f t = 0 ∧ ∀ i : Fin 2, covD (yAct S) (B t) i (f t) = 0 := by
+  intro t ht
+  have hweight : ENNReal.ofReal (t ^ (-η / 2)) ≠ 0 :=
+    ENNReal.ofReal_ne_zero_iff.mpr (Real.rpow_pos_of_pos ht.1 _)
+  have hword (w : List (Option (Fin 2))) (hw : parabolicOrder w ≤ 10) (x : Torus2) :
+      spaceTimeDerivativeWord (yAct S) B T f w t x = 0 := by
+    have hbound :=
+      weightedWordSup_le_scaled_solBlockNorm (yAct S) B (T := T) (α := α) (η := η) hM f w hw
+    rw [hf, mul_zero] at hbound
+    have hpoint : ENNReal.ofReal (t ^ (-η / 2)) *
+        ‖spaceTimeDerivativeWord (yAct S) B T f w t x‖ₑ ≤
+          weightedWordSup (yAct S) B T η f w :=
+      le_iSup_of_le t (le_iSup_of_le ht (le_iSup_of_le x le_rfl))
+    have hzero := nonpos_iff_eq_zero.mp (hpoint.trans hbound)
+    exact enorm_eq_zero.mp ((mul_eq_zero.mp hzero).resolve_left hweight)
+  refine ⟨funext (hword [] (by decide)), fun i => funext (hword [some i] ?_)⟩
+  change 1 ≤ 10
+  decide
+
+end Trichotomy
+
 end Proofs
 
 end YangMillsGlobal

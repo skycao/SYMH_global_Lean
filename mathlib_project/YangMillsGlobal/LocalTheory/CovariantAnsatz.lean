@@ -26,6 +26,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import YangMillsGlobal.Stochastic.CylindricalCutoffComparison
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Partial
 import Mathlib.Analysis.Calculus.Deriv.Add
 import YangMillsGlobal.Prelim.CovariantCommutators
 import YangMillsGlobal.Prelim.GeometricIdentities
@@ -58,7 +59,8 @@ dyadic scale (L7853–7902), the θ-sectors (L7938–7943), the counterterm book
 equation for `C = A − B` (`local:eq-C`, L7706–7736, with the needed parts of
 `prelim:lem-linearization`, L2783–2836), the bilinear equivariant product rule (L2708–2731) with
 its Laplacian and heat forms (L8764–8775), and a finite form of `local:lem-rewriting-high-high`
-(L8038–8052).
+(L8038–8052), together with helpers used in §8: slice C¹ regularity (L8541–8546), linear
+intertwiners (L10169–10200), and the slice Leibniz rule (L10231–10236).
 -/
 
 public section
@@ -1120,6 +1122,257 @@ theorem section7_dyadic_rows_preserveL1_of_finite_loss (S : YMHSetting n 𝔤 V)
   exact ((row z).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hRowBound hz.1 _) (norm_nonneg _))
 
 end DyadicRows
+
+section SliceAndLinear
+
+open scoped Topology
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+local notation "Y" => NoiseSpace 𝔤 V
+
+private theorem covariantAnsatz_torusProj_add_single (y : Fin 2 → ℝ) (i : Fin 2) (s : ℝ) :
+    torusProj (y + s • Pi.single i 1) =
+      torusProj y + Pi.single i (s : AddCircle (2 * Real.pi)) := by
+  ext j
+  by_cases hj : j = i
+  · subst j
+    simp [torusProj]
+  · simp [torusProj, hj]
+
+/-- Internal, TeX L8541–8546 and L10231–10253. Recover continuous ordinary coordinate
+partials from the genuine covariant first word and the continuous connection. -/
+theorem schauderSliceC1_of_parabolic
+    (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤) {T : ℝ}
+    (hB : IsYMFlowOn S (Ioc 0 T) B) (f : ℝ → Torus2 → Y)
+    (hf : IsParabolicC10On (yAct S) B T f) :
+    schauderSliceC1 T f := by
+  intro t ht
+  have hs : Continuous torusProj := continuous_pi fun i =>
+    (AddCircle.continuous_mk' (2 * Real.pi)).comp (continuous_apply i)
+  have hslice : ∀ u : ℝ → Torus2 → Y,
+      ContinuousOn (Function.uncurry u) (Ioc 0 T ×ˢ univ) → Continuous (u t) := by
+    intro u hu
+    exact hu.comp_continuous (continuous_const.prodMk continuous_id)
+      (fun x => ⟨ht, mem_univ x⟩)
+  have hBslice : Continuous (fun y : Fin 2 → ℝ => B t (torusProj y)) :=
+    hB.1.continuousOn.comp_continuous (continuous_const.prodMk continuous_id)
+      (fun y => ⟨ht, mem_univ y⟩)
+  have hf₀ : Continuous (f t) := hslice f (hf [] (by decide)).1
+  have hpartial (i : Fin 2) :
+      Continuous (fun y : Fin 2 → ℝ => torusPartial i (f t) (torusProj y)) := by
+    have hcov : Continuous (covD (yAct S) (B t) i (f t)) :=
+      hslice _ (hf [some i] (by simp [parabolicOrder])).1
+    have hBi : Continuous (fun y : Fin 2 → ℝ => B t (torusProj y) i) :=
+      (PiLp.continuous_apply 2 _ i).comp hBslice
+    have hact : Continuous (fun y : Fin 2 → ℝ => yAct S (B t (torusProj y) i)
+        (f t (torusProj y))) :=
+      ((yAct S).toContinuousBilinearMap.continuous.comp hBi).clm_apply (hf₀.comp hs)
+    have heq (y : Fin 2 → ℝ) : torusPartial i (f t) (torusProj y) =
+        covD (yAct S) (B t) i (f t) (torusProj y) -
+          yAct S (B t (torusProj y) i) (f t (torusProj y)) := by
+      rw [covD, add_sub_cancel_right]
+    rw [show (fun y => torusPartial i (f t) (torusProj y)) = _ from funext heq]
+    exact (hcov.comp hs).sub hact
+  let e := ContinuousLinearEquiv.finTwoArrow ℝ ℝ
+  let F (a b : ℝ) := f t (torusProj (e.symm (a, b)))
+  let D (i : Fin 2) (p : ℝ × ℝ) : ℝ →L[ℝ] Y :=
+    ContinuousLinearMap.toSpanSingleton ℝ (torusPartial i (f t) (torusProj (e.symm p)))
+  have hD (i : Fin 2) : Continuous (D i) :=
+    ((ContinuousLinearMap.smulRightL ℝ ℝ Y) (ContinuousLinearMap.id ℝ ℝ)).continuous.comp
+      ((hpartial i).comp e.symm.continuous)
+  have hline (p : ℝ × ℝ) (i : Fin 2) :
+      HasDerivAt (fun s : ℝ => f t (torusProj (e.symm p + s • Pi.single i 1)))
+        (torusPartial i (f t) (torusProj (e.symm p))) 0 := by
+    simp only [covariantAnsatz_torusProj_add_single, torusPartial]
+    exact ((hf [] (by decide)).2.2 (by decide) t ht (torusProj (e.symm p)) i).hasDerivAt
+  have hfirst (p : ℝ × ℝ) : HasFDerivAt (fun a => F a p.2) (D 0 p) p.1 := by
+    have heq (a : ℝ) : e.symm (a, p.2) = e.symm p + (a - p.1) • Pi.single 0 1 := by
+      ext j
+      fin_cases j <;> simp [e]
+    have hd := (hline p 0).scomp_of_eq p.1 ((hasDerivAt_id p.1).sub_const p.1) (sub_self p.1).symm
+    have hF : (fun a => F a p.2) =
+        fun a => f t (torusProj (e.symm p + (a - p.1) • Pi.single 0 1)) :=
+      funext fun a => congrArg (f t ∘ torusProj) (heq a)
+    rw [hF]
+    rw [one_smul] at hd
+    exact hd.hasFDerivAt
+  have hsecond (p : ℝ × ℝ) : HasFDerivAt (F p.1) (D 1 p) p.2 := by
+    have heq (b : ℝ) : e.symm (p.1, b) = e.symm p + (b - p.2) • Pi.single 1 1 := by
+      ext j
+      fin_cases j <;> simp [e]
+    have hd := (hline p 1).scomp_of_eq p.2 ((hasDerivAt_id p.2).sub_const p.2) (sub_self p.2).symm
+    have hF : F p.1 = fun b => f t (torusProj (e.symm p + (b - p.2) • Pi.single 1 1)) :=
+      funext fun b => congrArg (f t ∘ torusProj) (heq b)
+    rw [hF]
+    rw [one_smul] at hd
+    exact hd.hasFDerivAt
+  have hder (p : ℝ × ℝ) :
+      HasFDerivAt (Function.uncurry F) ((D 0 p).coprod (D 1 p)) p :=
+    (hasStrictFDerivAt_uncurry_coprod (f₁ := Function.curry (D 0))
+      (f₂ := Function.curry (D 1)) (Eventually.of_forall hfirst) (Eventually.of_forall hsecond)
+      (hD 0).continuousAt (hD 1).continuousAt).hasFDerivAt
+  have hF : ContDiff ℝ 1 (Function.uncurry F) := by
+    rw [contDiff_one_iff_fderiv]
+    refine ⟨fun p => (hder p).differentiableAt, ?_⟩
+    simp only [show fderiv ℝ (Function.uncurry F) = fun p => (D 0 p).coprod (D 1 p)
+      from funext fun p => (hder p).fderiv, ← ContinuousLinearMap.comp_fst_add_comp_snd]
+    exact ((hD 0).clm_comp continuous_const).add ((hD 1).clm_comp continuous_const)
+  have hLift := hF.comp e.contDiff
+  change ContDiff ℝ 1 (fun ξ => f t (torusProj (e.symm (e ξ)))) at hLift
+  simpa only [e.symm_apply_apply] using hLift
+
+private theorem isParabolicC10On_linear_comp
+    (S : YMHSetting n 𝔤 V) (L : Y →ₗ[ℝ] Y)
+    (hL : ∀ (γ : S.G) (u u' : Y), IsYRepRelated S γ u u' →
+      IsYRepRelated S γ (L u) (L u'))
+    {T : ℝ} (B : ℝ → Torus2 → OneFormVal 𝔤) (g : ℝ → Torus2 → Y)
+    (hg : IsParabolicC10On (yAct S) B T g) :
+    IsParabolicC10On (yAct S) B T (fun t x => L (g t x)) ∧
+      ∀ w : List (Option (Fin 2)), parabolicOrder w ≤ 10 →
+        ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+          spaceTimeDerivativeWord (yAct S) B T (fun s y => L (g s y)) w t x =
+            L (spaceTimeDerivativeWord (yAct S) B T g w t x) := by
+  let A := L.toContinuousLinearMap
+  let W := spaceTimeDerivativeWord (yAct S) B T g
+  let W' := spaceTimeDerivativeWord (yAct S) B T (fun s y => L (g s y))
+  have hword (w : List (Option (Fin 2))) (hw : parabolicOrder w ≤ 10) :
+      ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2, W' w t x = L (W w t x) := by
+    induction w with
+    | nil => intros; rfl
+    | cons a w ih =>
+      intro t ht x
+      cases a with
+      | none =>
+        have h8 : parabolicOrder w ≤ 8 := by
+          simp only [parabolicOrder, List.map_cons, List.sum_cons, Option.elim_none] at hw ⊢
+          omega
+        have h10 : parabolicOrder w ≤ 10 := h8.trans (by decide)
+        have heq : EqOn (fun s => W' w s x) (fun s => A (W w s x)) (Ioc 0 T) :=
+          fun s hs => ih h10 s hs x
+        have hd := (hg w h10).2.1 h8 t ht x
+        have hu := uniqueDiffOn_Ioc 0 T t ht
+        change derivWithin (fun s => W' w s x) (Ioc 0 T) t =
+          A (derivWithin (fun s => W w s x) (Ioc 0 T) t)
+        rw [derivWithin_congr heq (heq ht)]
+        exact (A.hasFDerivAt.comp_hasDerivWithinAt t hd.hasDerivWithinAt).derivWithin hu
+      | some i =>
+        have h9 : parabolicOrder w ≤ 9 := by
+          simp only [parabolicOrder, List.map_cons, List.sum_cons, Option.elim_some] at hw ⊢
+          omega
+        have h10 : parabolicOrder w ≤ 10 := h9.trans (by decide)
+        have heq : W' w t = fun y => L (W w t y) := funext (ih h10 t ht)
+        have hd := (hg w h10).2.2 h9 t ht x i
+        have hp := (A.hasFDerivAt.comp_hasDerivAt 0 hd.hasDerivAt).deriv
+        change covD (yAct S) (B t) i (W' w t) x = L (covD (yAct S) (B t) i (W w t) x)
+        rw [heq, covD, covD, torusPartial, torusPartial, map_add,
+          yAct_commute_linear_of_rep S L hL]
+        exact congrArg (fun u => u + L (yAct S (B t x i) (W w t x))) hp
+  refine ⟨?_, hword⟩
+  intro w hw
+  obtain ⟨hc, ht', hx⟩ := hg w hw
+  refine ⟨(A.continuous.comp_continuousOn hc).congr
+    (fun p hp => hword w hw p.1 hp.1 p.2), ?_, ?_⟩
+  · intro h8 t ht x
+    exact (A.differentiableAt.comp_differentiableWithinAt t (ht' h8 t ht x)).congr
+      (fun s hs => hword w hw s hs x) (hword w hw t ht x)
+  · intro h9 t ht x i
+    change DifferentiableAt ℝ (fun s : ℝ => W' w t
+      (x + Pi.single i (s : AddCircle (2 * Real.pi)))) 0
+    rw [show W' w t = fun y => A (W w t y) from funext (hword w hw t ht)]
+    exact A.differentiableAt.comp 0 (hx h9 t ht x i)
+
+private theorem timeRegLrENorm_clm_comp_le
+    (A : Y →L[ℝ] Y) {C T a : ℝ} (hC : 0 < C) (hA : ∀ u : Y, ‖A u‖ ≤ C * ‖u‖)
+    {r : ℝ≥0∞} {g : ℝ → Torus2 → Y} (ha : a < 0) (hg : timeRegLrENorm T a r g < ⊤) :
+    timeRegLrENorm T a r (fun t x => A (g t x)) ≤
+      ENNReal.ofReal C * timeRegLrENorm T a r g := by
+  classical
+  have hgGuard : AEStronglyMeasurable (Function.uncurry g)
+      ((volume.restrict (Ioc 0 T)).prod volume) ∧
+      ∀ᵐ x ∂(volume : Measure Torus2), IntegrableOn (fun s => g s x) (Ioc 0 T) := by
+    by_contra h
+    simp only [timeRegLrENorm, ite_eq_left ha, ite_eq_right h, lt_self_iff_false] at hg
+  have hAGuard : AEStronglyMeasurable (Function.uncurry (fun t x => A (g t x)))
+      ((volume.restrict (Ioc 0 T)).prod volume) ∧
+      ∀ᵐ x ∂(volume : Measure Torus2), IntegrableOn (fun s => A (g s x)) (Ioc 0 T) :=
+    ⟨A.continuous.comp_aestronglyMeasurable hgGuard.1,
+      hgGuard.2.mono fun _ hx => A.integrable_comp hx⟩
+  simp only [timeRegLrENorm, ite_eq_left ha, ite_eq_left hgGuard, ite_eq_left hAGuard]
+  let G (t : ℝ) (x : Torus2) := ∫ s in (0 : ℝ)..t, g s x
+  let H (t : ℝ) (x : Torus2) := ∫ s in (0 : ℝ)..t, A (g s x)
+  have heq (t : ℝ) (ht : t ∈ Icc (0 : ℝ) T) : H t =ᵐ[volume] fun x => A (G t x) := by
+    filter_upwards [hgGuard.2] with x hx
+    exact A.intervalIntegral_comp_comm
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le ht.1).mpr
+        (hx.mono_set (Ioc_subset_Ioc_right ht.2)))
+  have hLp (F : Torus2 → Y) :
+      eLpNorm (fun x => A (F x)) r volume ≤ ENNReal.ofReal C * eLpNorm F r volume := by
+    by_cases hF : AEStronglyMeasurable F volume
+    · exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (A.continuous.comp_aestronglyMeasurable hF)
+        (Eventually.of_forall fun x => hA (F x)) r
+    · rw [eLpNorm_of_not_aestronglyMeasurable hF, ENNReal.mul_top (by simp [hC])]
+      exact le_top
+  change timeHolderLrENorm T (1 + a) r H ≤ ENNReal.ofReal C * timeHolderLrENorm T (1 + a) r G
+  simp only [timeHolderLrENorm, mul_add, ENNReal.mul_iSup]
+  refine add_le_add (iSup₂_le fun t ht => ?_) (iSup₂_le fun s hs => iSup₂_le fun t ht => ?_)
+  · rw [eLpNorm_congr_ae (heq t ht)]
+    exact le_iSup₂_of_le t ht (hLp (G t))
+  · have ht' : t ∈ Icc (0 : ℝ) T := ⟨hs.1.trans ht.1.le, ht.2⟩
+    have hdiff : H t - H s =ᵐ[volume] fun x => A ((G t - G s) x) := by
+      filter_upwards [heq t ht', heq s hs] with x htx hsx
+      simp only [Pi.sub_apply, map_sub, htx, hsx]
+    rw [eLpNorm_congr_ae hdiff]
+    refine le_iSup₂_of_le s hs (le_iSup₂_of_le t ht ?_)
+    simpa only [div_eq_mul_inv, mul_assoc] using
+      mul_le_mul_left (hLp (G t - G s)) (ENNReal.ofReal ((t - s) ^ (1 + a)))⁻¹
+
+/-- Internal, TeX L10169–10174 and L10197–10200. Push an intertwiner through genuine
+space-time words, then through the primitive and its spatial L^r norm. -/
+theorem parabolic_and_timeReg_linear_of_rep
+    (S : YMHSetting n 𝔤 V) (L : Y →ₗ[ℝ] Y)
+    (hL : ∀ (γ : S.G) (u u' : Y), IsYRepRelated S γ u u' →
+      IsYRepRelated S γ (L u) (L u')) :
+    ∃ C : ℝ, 0 < C ∧ (∀ u : Y, ‖L u‖ ≤ C * ‖u‖) ∧
+      ∀ {T : ℝ} (B : ℝ → Torus2 → OneFormVal 𝔤) (g : ℝ → Torus2 → Y),
+        (IsParabolicC10On (yAct S) B T g →
+          IsParabolicC10On (yAct S) B T (fun t x => L (g t x)) ∧
+          ∀ w : List (Option (Fin 2)), parabolicOrder w ≤ 10 →
+            ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+              spaceTimeDerivativeWord (yAct S) B T (fun s y => L (g s y)) w t x =
+                L (spaceTimeDerivativeWord (yAct S) B T g w t x)) ∧
+        ∀ {a : ℝ} {r : ℝ≥0∞}, -1 ≤ a → a < 0 → 1 ≤ r →
+          timeRegLrENorm T a r g < ⊤ →
+          timeRegLrENorm T a r (fun t x => L (g t x)) ≤
+            ENNReal.ofReal C * timeRegLrENorm T a r g := by
+  let A := L.toContinuousLinearMap
+  let C := 1 + ‖A‖
+  have hC : 0 < C := by dsimp [C]; positivity
+  have hBound (u : Y) : ‖L u‖ ≤ C * ‖u‖ :=
+    (A.le_opNorm u).trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left zero_le_one)
+      (norm_nonneg u))
+  refine ⟨C, hC, hBound, fun {T} B g => ⟨isParabolicC10On_linear_comp S L hL B g, ?_⟩⟩
+  intro a r _ ha _ hg
+  exact timeRegLrENorm_clm_comp_le A hC hBound ha hg
+
+/-- Internal, TeX L10231–10236. The covariant Leibniz rule on every positive time slice. -/
+theorem covD_bilinear_eq_add_of_sliceC1
+    (S : YMHSetting n 𝔤 V) (Q : Y →ₗ[ℝ] Y →ₗ[ℝ] Y) (hQ : IsYEquivariant S Q) {T : ℝ}
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (W g : ℝ → Torus2 → Y)
+    (hW : schauderSliceC1 T W) (hg : schauderSliceC1 T g) (i : Fin 2) :
+    ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+      covD (yAct S) (B t) i (fun y => Q (W t y) (g t y)) x =
+        Q (W t x) (covD (yAct S) (B t) i (g t) x) + Q (covD (yAct S) (B t) i (W t) x) (g t x) := by
+  intro t ht x
+  have hDiffW : Differentiable ℝ (W t ∘ torusProj) := (hW t ht).differentiable (by simp)
+  have hDiffg : Differentiable ℝ (g t ∘ torusProj) := (hg t ht).differentiable (by simp)
+  simpa only [LinearMap.toContinuousBilinearMap_apply, add_comm] using
+    covD_bilin_apply (yAct S) (yAct S) (yAct S) Q.toContinuousBilinearMap
+      (fun X u v => yAct_bilin_of_equivariant S Q hQ X u v) (B t) hDiffW hDiffg i x
+
+end SliceAndLinear
 
 end Proofs
 
