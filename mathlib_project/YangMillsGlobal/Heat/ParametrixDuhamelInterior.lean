@@ -107,7 +107,8 @@ private theorem integral_inner_residual_of_pairing_derivative
     (hRc.intervalIntegrable_of_Icc hab.le)
 
 omit [FiniteDimensional ℝ 𝔤] in
-private theorem contDiffOn_adjoint_kernel_sourceRow
+/-- The adjoint kernel row is smooth in the source time and lifted source point. -/
+theorem contDiffOn_adjoint_kernel_sourceRow
     {act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E} {s t T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
     {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}
     (hs : 0 ≤ s) (ht : t ≤ T) (hp : IsCovHeatKernel act T B p) (x : Torus2) (w : E) :
@@ -407,7 +408,8 @@ theorem integral_inner_adjoint_kernel_localizedRayParametrix_residual_eq_sub_of_
   · exact tendsto_integral_inner_adjoint_kernel_localizedRayParametrix_terminal
       act hSkew hs.le hst ht hB hp y e hψ hρ hψρ hχs hχ x w
 
-private theorem intervalIntegrable_and_integral_eq_prod_of_lag {s t : ℝ}
+/-- Transfer an integrable time-lag row to the original time interval and rewrite its integral. -/
+theorem intervalIntegrable_and_integral_eq_prod_of_lag {s t : ℝ}
     (hst : s ≤ t) {G : ℝ → Torus2 → ℝ}
     (hG : Integrable (fun q : ℝ × Torus2 => G (s + q.1) q.2)
       (((volume : Measure ℝ).restrict (Ioo 0 (t - s))).prod (volume : Measure Torus2))) :
@@ -644,15 +646,15 @@ private theorem actualParametrixResidualBound_le_weights (k : ℕ)
   calc _ ≤ _ := add_le_add (add_le_add h₁ h₂) h₃
     _ = _ := by ring
 
-/-- Zeroth-order Gaussian approximation of the actual scalar kernel by the
-localized ray parametrix, with nonnegative time majorants for the background
-time derivative and curvature (TeX L5224–5268). -/
-theorem exists_norm_covHeatKernel_apply_sub_localizedRayParametrix_le {n : ℕ} {V : Type*}
+/-- The actual localized residual has three spatial envelopes on a positive slab.
+The coefficients use the time derivative and curvature norms on the whole slab
+(TeX L5224–5268). -/
+theorem exists_norm_localizedRayParametrix_residual_le_weights {n : ℕ} {V : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
     (k : ℕ) {c : ℝ} (hc : 0 < c) {χ : (Fin 2 → ℝ) → ℝ}
     (hχs : ContDiff ℝ (⊤ : ℕ∞) χ) (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
     (hNear : ∀ δ, ‖δ‖ < c → χ δ = 1) (hχ₁ : ∀ δ, |χ δ| ≤ 1) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V)
+    ∃ M : ℝ, 0 < M ∧ ∀ (S : YMHSetting n 𝔤 V)
       (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
       (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
       (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
@@ -660,7 +662,6 @@ theorem exists_norm_covHeatKernel_apply_sub_localizedRayParametrix_le {n : ℕ} 
           (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
       {s t T : ℝ} (hs : 0 < s) (hst : s < t) (ht : t ≤ T) (hlag : t - s ≤ 1)
       {B : ℝ → Torus2 → OneFormVal 𝔤} (hYM : IsYMFlowOn S (Icc s T) B)
-      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
       (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
       {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
       (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1)
@@ -668,33 +669,33 @@ theorem exists_norm_covHeatKernel_apply_sub_localizedRayParametrix_le {n : ℕ} 
       (ha : IntervalIntegrable a volume s t) (hf : IntervalIntegrable f volume s t)
       (hf₂ : IntervalIntegrable (fun r => f r ^ 2) volume s t)
       (hTime : ∀ r ∈ Ioo s t, ∀ x j, ‖deriv (fun u => B u x) r j‖ ≤ a r)
-      (hCurv : ∀ r ∈ Ioo s t, ∀ x i j, ‖curvature S (B r) x i j‖ ≤ f r)
-      (x : Torus2),
+      (hCurv : ∀ r ∈ Ioo s t, ∀ x i j, ‖curvature S (B r) x i j‖ ≤ f r),
       let U := localizedRayParametrix act hSkew hYM.1.continuousOn ψ χ y e
+      let R (r : ℝ) (z : Torus2) := deriv (fun u => U u z) r - covLap act (B r) (U r) z
       let τ := t - s
       let A := ∫ r in s..t, a r
       let F := Real.sqrt (∫ r in s..t, f r ^ 2)
-      ‖p s (torusProj y) t x e - U t x‖ ≤
-        C * (1 + ‖act.toContinuousBilinearMap‖) ^ 2 * ‖e‖ *
-          Real.exp (-‖x - torusProj y‖ ^ 2 / (64 * τ)) *
-          ((A + F) ^ 2 + A * Real.sqrt τ / τ + τ ^ 10 * (A + F) + τ ^ (k + 1) * (1 + A + F)) := by
+      let N := (1 + ‖act.toContinuousBilinearMap‖) ^ 2
+      ∀ r ∈ Ioo 0 τ, ∀ z : Torus2, ‖R (s + r) z‖ ≤
+        (M * N * (1 + A + F) * (r ^ k * Real.exp (-‖z - torusProj y‖ ^ 2 / (16 * r))) +
+          M * N * ((A + F) ^ 2 + τ ^ 10 * (A + F)) * (torusHeatKernel r (z - torusProj y) *
+            (1 + ‖z - torusProj y‖ / Real.sqrt r) ^ 2) +
+          M * N * A * (torusHeatKernel r (z - torusProj y) * (‖z - torusProj y‖ / r))) * ‖e‖ := by
   obtain ⟨C₀, P, hC₀, hP, hResidual⟩ :=
     exists_hasDerivAt_actualLocalizedTransport_residual_norm_le (n := n) (𝔤 := 𝔤)
       (V := V) (E := E) (k + 1) hc
   obtain ⟨D, hD, hCutoff⟩ := exists_centredCellLiftCutoff_derivatives_le hχs hχ
-  obtain ⟨C₁, hC₁, hIntegrate⟩ := exists_integrable_and_integral_norm_le_of_parametrix_weights k
   let M := max 24 (max (2 * P) (2 * C₀ * D * (1 + 2 * Real.pi)))
   have hM₂₄ : 24 ≤ M := le_max_left _ _
   have hM₂ : 2 ≤ M := (by norm_num : (2 : ℝ) ≤ 24).trans hM₂₄
   have hMP : 2 * P ≤ M := (le_max_left _ _).trans (le_max_right _ _)
   have hMC : 2 * C₀ * D * (1 + 2 * Real.pi) ≤ M := (le_max_right _ _).trans (le_max_right _ _)
   have hM : 0 < M := lt_of_lt_of_le (by norm_num) hM₂₄
-  refine ⟨C₁ * M, mul_pos hC₁ hM, ?_⟩
-  intro S act hSkew hBracket s t T hs hst ht hlag B hYM p hp y e ψ hψ ρ hρ hψρ
-    hψχ a f ha₀ hf₀ ha hf hf₂ hTime hCurv x U τ A F
+  refine ⟨M, hM, ?_⟩
+  intro S act hSkew hBracket s t T _ hst ht hlag B hYM y e ψ hψ ρ hρ hψρ
+    hψχ a f ha₀ hf₀ ha hf hf₂ hTime hCurv U R τ A F N
   have hτ : 0 < τ := sub_pos.2 hst
   let K := ‖act.toContinuousBilinearMap‖
-  let N := (1 + K) ^ 2
   have hK : 0 ≤ K := norm_nonneg _
   have hA : 0 ≤ A := intervalIntegral.integral_nonneg hst.le ha₀
   have hF : 0 ≤ F := Real.sqrt_nonneg _
@@ -731,18 +732,6 @@ theorem exists_norm_covHeatKernel_apply_sub_localizedRayParametrix_le {n : ℕ} 
         mul_le_mul_of_nonneg_left hCutAux (by positivity)
       _ = (2 * C₀ * D * (1 + 2 * Real.pi)) * N * (1 + A + F) := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hMC hN) (by positivity)
-  let R (r : ℝ) (z : Torus2) := deriv (fun u => U u z) r - covLap act (B r) (U r) z
-  let μ := ((volume : Measure ℝ).restrict (Ioo 0 τ)).prod (volume : Measure Torus2)
-  let J := Ioo (0 : ℝ) τ ×ˢ (univ : Set Torus2)
-  have hRestrict : Ioo s t ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioo s T ×ˢ univ :=
-    prod_mono (Ioo_subset_Ioo_right ht) Subset.rfl
-  have hLiftB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
-      (Ioo s t ×ˢ univ) :=
-    hYM.1.mono (prod_mono (Ioo_subset_Icc_self.trans (Icc_subset_Icc_right ht)) Subset.rfl)
-  have hR : ContinuousOn (fun q : ℝ × Torus2 => R q.1 q.2) (Ioo s t ×ˢ univ) :=
-    continuousOn_time_derivative_sub_covLap_of_contDiffOn_lift act
-      (hLiftB.of_le (by simp)) ((contDiffOn_localizedRayParametrix_torusProj act hSkew hYM.1
-        y e hψ hρ hψρ hχs hχ).mono hRestrict |>.of_le (by simp))
   have hAux (r : ℝ) (hr : r ∈ Ioo 0 τ) : s + r ∈ Ioo s t := by
     constructor <;> dsimp only [τ] at hr <;> linarith [hr.1, hr.2]
   have hPoint (r : ℝ) (hr : r ∈ Ioo 0 τ) (z : Torus2) :
@@ -786,13 +775,82 @@ theorem exists_norm_covHeatKernel_apply_sub_localizedRayParametrix_le {n : ℕ} 
       rw [abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hj
       linarith
     have hRDeriv : HasDerivAt (fun u => U u z) dR (s + r) := hdR
-    dsimp only [R]
+    change ‖deriv (fun u => U u z) (s + r) - covLap act (B (s + r)) (U (s + r)) z‖ ≤ _
     rw [hRDeriv.deriv]
     exact hRes.trans (actualParametrixResidualBound_le_weights k hr.1 hr.2.le hlag
       hC₀.le hP hK hAᵣ hAᵣA (Real.sqrt_nonneg _) hFᵣF
       (Finset.sum_nonneg fun i _ => abs_nonneg (δ i)) hDisp hdπ
       (Finset.sum_nonneg fun _ _ => abs_nonneg _) (hCutoff y z) (hχ₁ δ)
       (torusHeatKernel_pos hr.1 _).le (norm_nonneg e))
+  intro r hr z
+  have hHeat := (torusHeatKernel_pos hr.1 (z - torusProj y)).le
+  refine (hPoint r hr z).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  exact add_le_add
+    (add_le_add (mul_le_mul_of_nonneg_right hCut
+      (mul_nonneg (pow_nonneg hr.1.le _) (Real.exp_pos _).le))
+      (mul_le_mul_of_nonneg_right hQuad (by positivity)))
+    (mul_le_mul_of_nonneg_right hLin (mul_nonneg hHeat (div_nonneg (norm_nonneg _) hr.1.le)))
+
+/-- Zeroth-order Gaussian approximation of the actual scalar kernel by the
+localized ray parametrix, with nonnegative time majorants for the background
+time derivative and curvature (TeX L5224–5268). -/
+theorem exists_norm_covHeatKernel_apply_sub_localizedRayParametrix_le {n : ℕ} {V : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    (k : ℕ) {c : ℝ} (hc : 0 < c) {χ : (Fin 2 → ℝ) → ℝ}
+    (hχs : ContDiff ℝ (⊤ : ℕ∞) χ) (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+    (hNear : ∀ δ, ‖δ‖ < c → χ δ = 1) (hχ₁ : ∀ δ, |χ δ| ≤ 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V)
+      (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+      (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+      (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
+        (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
+          (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
+      {s t T : ℝ} (hs : 0 < s) (hst : s < t) (ht : t ≤ T) (hlag : t - s ≤ 1)
+      {B : ℝ → Torus2 → OneFormVal 𝔤} (hYM : IsYMFlowOn S (Icc s T) B)
+      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+      (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+      {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+      (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1)
+      {a f : ℝ → ℝ} (ha₀ : ∀ r ∈ Icc s t, 0 ≤ a r) (hf₀ : ∀ r ∈ Icc s t, 0 ≤ f r)
+      (ha : IntervalIntegrable a volume s t) (hf : IntervalIntegrable f volume s t)
+      (hf₂ : IntervalIntegrable (fun r => f r ^ 2) volume s t)
+      (hTime : ∀ r ∈ Ioo s t, ∀ x j, ‖deriv (fun u => B u x) r j‖ ≤ a r)
+      (hCurv : ∀ r ∈ Ioo s t, ∀ x i j, ‖curvature S (B r) x i j‖ ≤ f r)
+      (x : Torus2),
+      let U := localizedRayParametrix act hSkew hYM.1.continuousOn ψ χ y e
+      let τ := t - s
+      let A := ∫ r in s..t, a r
+      let F := Real.sqrt (∫ r in s..t, f r ^ 2)
+      ‖p s (torusProj y) t x e - U t x‖ ≤
+        C * (1 + ‖act.toContinuousBilinearMap‖) ^ 2 * ‖e‖ *
+          Real.exp (-‖x - torusProj y‖ ^ 2 / (64 * τ)) *
+          ((A + F) ^ 2 + A * Real.sqrt τ / τ + τ ^ 10 * (A + F) + τ ^ (k + 1) * (1 + A + F)) := by
+  obtain ⟨M, hM, hResidual⟩ := exists_norm_localizedRayParametrix_residual_le_weights
+    (n := n) (𝔤 := 𝔤) (V := V) (E := E) k hc hχs hχ hNear hχ₁
+  obtain ⟨C₁, hC₁, hIntegrate⟩ := exists_integrable_and_integral_norm_le_of_parametrix_weights k
+  refine ⟨C₁ * M, mul_pos hC₁ hM, ?_⟩
+  intro S act hSkew hBracket s t T hs hst ht hlag B hYM p hp y e ψ hψ ρ hρ hψρ
+    hψχ a f ha₀ hf₀ ha hf hf₂ hTime hCurv x U τ A F
+  have hτ : 0 < τ := sub_pos.2 hst
+  let N := (1 + ‖act.toContinuousBilinearMap‖) ^ 2
+  have hA : 0 ≤ A := intervalIntegral.integral_nonneg hst.le ha₀
+  have hF : 0 ≤ F := Real.sqrt_nonneg _
+  have hPoint := hResidual S act hSkew hBracket hs hst ht hlag hYM y e hψ hρ hψρ
+    hψχ ha₀ hf₀ ha hf hf₂ hTime hCurv
+  let R (r : ℝ) (z : Torus2) := deriv (fun u => U u z) r - covLap act (B r) (U r) z
+  let μ := ((volume : Measure ℝ).restrict (Ioo 0 τ)).prod (volume : Measure Torus2)
+  let J := Ioo (0 : ℝ) τ ×ˢ (univ : Set Torus2)
+  have hRestrict : Ioo s t ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioo s T ×ˢ univ :=
+    prod_mono (Ioo_subset_Ioo_right ht) Subset.rfl
+  have hLiftB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Ioo s t ×ˢ univ) :=
+    hYM.1.mono (prod_mono (Ioo_subset_Icc_self.trans (Icc_subset_Icc_right ht)) Subset.rfl)
+  have hR : ContinuousOn (fun q : ℝ × Torus2 => R q.1 q.2) (Ioo s t ×ˢ univ) :=
+    continuousOn_time_derivative_sub_covLap_of_contDiffOn_lift act
+      (hLiftB.of_le (by simp)) ((contDiffOn_localizedRayParametrix_torusProj act hSkew hYM.1
+        y e hψ hρ hψρ hχs hχ).mono hRestrict |>.of_le (by simp))
+  have hAux (r : ℝ) (hr : r ∈ Ioo 0 τ) : s + r ∈ Ioo s t := by
+    constructor <;> dsimp only [τ] at hr <;> linarith [hr.1, hr.2]
   let bound : ℝ := C₁ * M * N * ‖e‖ * Real.exp (-‖x - torusProj y‖ ^ 2 / (64 * τ)) *
     ((A + F) ^ 2 + A * Real.sqrt τ / τ + τ ^ 10 * (A + F) + τ ^ (k + 1) * (1 + A + F))
   have hPair (w : E) : ‖inner ℝ w (U t x - p s (torusProj y) t x e)‖ ≤ ‖w‖ * bound := by
@@ -839,20 +897,12 @@ theorem exists_norm_covHeatKernel_apply_sub_localizedRayParametrix_le {n : ℕ} 
           _ = ‖p (s + q.1) q.2 t x‖ * ‖w‖ := by
             rw [LinearIsometryEquiv.norm_map]
           _ ≤ _ := mul_le_mul_of_nonneg_right hDmag (norm_nonneg w)
-      have hZ : 0 ≤ Z := mul_nonneg (norm_nonneg w) (norm_nonneg e)
       calc
         ‖G q‖ ≤ ‖Prow (s + q.1) q.2‖ * ‖R (s + q.1) q.2‖ := norm_inner_le_norm _ _
-        _ ≤ H * ‖w‖ * ((Ccut * S + Cquad * Q + Clin * L) * ‖e‖) :=
+        _ ≤ H * ‖w‖ * ((M * N * (1 + A + F) * S +
+            M * N * ((A + F) ^ 2 + τ ^ 10 * (A + F)) * Q + M * N * A * L) * ‖e‖) :=
           mul_le_mul hRow (hPoint q.1 hr q.2) (norm_nonneg _) (by positivity)
-        _ = Cquad * Z * (H * Q) + Clin * Z * (H * L) + Ccut * Z * (H * S) := by
-          dsimp only [Z]
-          ring
-        _ ≤ Qcoef * (H * Q) + Lcoef * (H * L) + Scoef * (H * S) :=
-          add_le_add (add_le_add
-            (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hQuad hZ) (by positivity))
-            (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hLin hZ) (by positivity)))
-            (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hCut hZ) (by positivity))
-        _ = _ := by dsimp only [Q, L, S, d]; ring
+        _ = _ := by dsimp only [Q, L, S, d, Z, Qcoef, Lcoef, Scoef]; ring
     obtain ⟨hInt, hBound⟩ := hIntegrate hτ hlag x (torusProj y) hG
       (a := Qcoef) (b := Lcoef) (c := Scoef)
       (by dsimp only [Qcoef, Z]; positivity) (by dsimp only [Lcoef, Z]; positivity)

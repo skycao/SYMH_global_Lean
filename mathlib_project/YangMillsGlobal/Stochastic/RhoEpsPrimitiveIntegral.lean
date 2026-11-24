@@ -8,6 +8,7 @@ public import YangMillsGlobal.Frozen.Renorm.RhoEps
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Tactic.FieldSimp
@@ -478,6 +479,186 @@ theorem eLpNorm_rhoEps_primitive_error_le_rpow {q : ℝ} (hq : 1 < q) :
     norm_num [div_eq_mul_inv]
   change ENNReal.ofReal K * ENNReal.ofReal ((2 * ε ^ 2 * A) ^ (1 / q)) ≤ _
   rw [hpow, ← ENNReal.ofReal_mul hK.le, ← mul_assoc]
+
+/-- On `(0, 1]` the logarithmic remainder is the integral of `(ρ_ε² - 1) / r` over `[t, 1]`. -/
+private theorem rhoEps_log_tail_error_eq_integral {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {ε t : ℝ} (ht : 0 < t) (ht1 : t ≤ 1) :
+    (∫ r in t..1, rhoEps ρ ε r ^ 2 / r) + Real.log t =
+      ∫ r in t..1, (rhoEps ρ ε r ^ 2 - 1) / r := by
+  have hc : Continuous (rhoEps ρ ε) := (contDiff_rhoEps_of_mem hρ ε).continuous
+  have hne : ∀ r ∈ uIcc t 1, r ≠ 0 := fun r hr => by
+    rw [uIcc_of_le ht1] at hr
+    exact (ht.trans_le hr.1).ne'
+  have hhi : IntervalIntegrable (fun r => (rhoEps ρ ε r ^ 2 - 1) / r) volume t 1 := by
+    refine ContinuousOn.intervalIntegrable ?_
+    exact ((hc.pow 2).sub continuous_const).continuousOn.div continuousOn_id hne
+  have hinv : IntervalIntegrable (fun r : ℝ => r⁻¹) volume t 1 :=
+    ContinuousOn.intervalIntegrable
+      (continuousOn_inv₀.mono fun r hr => Set.mem_compl_singleton_iff.2 (hne r hr))
+  have hsplit : (∫ r in t..1, rhoEps ρ ε r ^ 2 / r) =
+      ∫ r in t..1, ((rhoEps ρ ε r ^ 2 - 1) / r + r⁻¹) :=
+    intervalIntegral.integral_congr fun r _ => by ring
+  rw [hsplit, intervalIntegral.integral_add hhi hinv, integral_inv_of_pos ht one_pos, one_div,
+    Real.log_inv]
+  ring
+
+/-- Past the cutoff transition `2ε²` the logarithmic remainder vanishes. -/
+private theorem rhoEps_log_tail_error_eq_zero {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {ε t : ℝ} (hε : 0 < ε) (ht : 2 * ε ^ 2 < t) (ht1 : t ≤ 1) :
+    (∫ r in t..1, rhoEps ρ ε r ^ 2 / r) + Real.log t = 0 := by
+  have ht0 : 0 < t := lt_of_le_of_lt (by positivity) ht
+  rw [rhoEps_log_tail_error_eq_integral hρ ht0 ht1]
+  have h : ∫ r in t..1, (rhoEps ρ ε r ^ 2 - 1) / r = ∫ r in t..1, (0 : ℝ) :=
+    intervalIntegral.integral_congr fun r hr => by
+      rw [uIcc_of_le ht1] at hr
+      simp [rhoEps_eq_one_of_two_sq_le_lag hρ hε (ht.le.trans hr.1)]
+  simpa using h
+
+/-- Before the cutoff transition the logarithmic remainder is at most `log (2ε² / t)`. -/
+private theorem abs_rhoEps_log_tail_error_le_log {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    {ε t : ℝ} (hε : 0 < ε) (ht : 0 < t) (hta : t ≤ 2 * ε ^ 2) (ht1 : t ≤ 1) :
+    |(∫ r in t..1, rhoEps ρ ε r ^ 2 / r) + Real.log t| ≤ Real.log (2 * ε ^ 2 / t) := by
+  have hc : Continuous (rhoEps ρ ε) := (contDiff_rhoEps_of_mem hρ ε).continuous
+  have hint : ∀ u v : ℝ, 0 < u → u ≤ v →
+      IntervalIntegrable (fun r => (rhoEps ρ ε r ^ 2 - 1) / r) volume u v := by
+    intro u v hu huv
+    refine ContinuousOn.intervalIntegrable ?_
+    refine ((hc.pow 2).sub continuous_const).continuousOn.div continuousOn_id fun r hr => ?_
+    rw [uIcc_of_le huv] at hr
+    exact (hu.trans_le hr.1).ne'
+  have hbound : ∀ s : ℝ, t ≤ s →
+      |∫ r in t..s, (rhoEps ρ ε r ^ 2 - 1) / r| ≤ Real.log (s / t) := by
+    intro s hts
+    have hinv : IntervalIntegrable (fun r : ℝ => r⁻¹) volume t s := by
+      refine ContinuousOn.intervalIntegrable (continuousOn_inv₀.mono fun r hr => ?_)
+      rw [uIcc_of_le hts] at hr
+      exact Set.mem_compl_singleton_iff.2 (ht.trans_le hr.1).ne'
+    rw [← Real.norm_eq_abs, ← integral_inv_of_pos ht (ht.trans_le hts)]
+    refine intervalIntegral.norm_integral_le_of_norm_le hts
+      (Eventually.of_forall fun r hr => ?_) hinv
+    show ‖(rhoEps ρ ε r ^ 2 - 1) / r‖ ≤ r⁻¹
+    have hr0 : 0 < r := ht.trans hr.1
+    have hρr := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := ε) hr0.le
+    have hsq : rhoEps ρ ε r ^ 2 ≤ 1 := pow_le_one₀ hρr.1 hρr.2
+    have h1 : |rhoEps ρ ε r ^ 2 - 1| ≤ 1 := by
+      rw [abs_le]; constructor <;> linarith [sq_nonneg (rhoEps ρ ε r)]
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos hr0, ← one_div]
+    exact div_le_div_of_nonneg_right h1 hr0.le
+  rw [rhoEps_log_tail_error_eq_integral hρ ht ht1]
+  rcases le_total (2 * ε ^ 2) 1 with ha1 | ha1
+  · have hzero : ∫ r in (2 * ε ^ 2)..1, (rhoEps ρ ε r ^ 2 - 1) / r = 0 := by
+      have hz : ∫ r in (2 * ε ^ 2)..1, (rhoEps ρ ε r ^ 2 - 1) / r =
+          ∫ r in (2 * ε ^ 2)..1, (0 : ℝ) :=
+        intervalIntegral.integral_congr fun r hr => by
+          rw [uIcc_of_le ha1] at hr
+          simp [rhoEps_eq_one_of_two_sq_le_lag hρ hε hr.1]
+      simpa using hz
+    rw [← intervalIntegral.integral_add_adjacent_intervals
+      (hint t (2 * ε ^ 2) ht hta) (hint (2 * ε ^ 2) 1 (ht.trans_le hta) ha1), hzero, add_zero]
+    exact hbound _ hta
+  · refine (hbound 1 ht1).trans (Real.log_le_log (div_pos one_pos ht) ?_)
+    exact div_le_div_of_nonneg_right ha1 ht.le
+
+/-- The deterministic logarithmic remainder (r1) has the uniform `L^q` rate `ε ^ (2 / q)`
+on `[0, T] ⊆ [0, 1]` (TeX L11854, L11920). -/
+theorem eLpNorm_rhoEps_log_tail_error_le_rpow {q : ℝ} (hq : 1 < q) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ : ℝ → ℝ}, ρ ∈ mollifierClass → ∀ {ε T : ℝ},
+      0 < ε → 0 ≤ T → T ≤ 1 →
+      eLpNorm (fun t : ℝ => (∫ r in t..1, rhoEps ρ ε r ^ 2 / r) + Real.log t)
+          (ENNReal.ofReal q) (volume.restrict (Icc 0 T)) ≤
+        ENNReal.ofReal (C * ε ^ (2 / q)) := by
+  have hq0 : 0 < q := zero_lt_one.trans hq
+  set s : ℝ := 1 / (2 * q) with hs_def
+  have hs : 0 < s := by rw [hs_def]; positivity
+  have hsq : s * q = 1 / 2 := by
+    rw [hs_def, div_mul_eq_mul_div, one_mul, div_eq_iff (mul_pos two_pos hq0).ne']
+    ring
+  have hsq_pos : 0 < s ^ q := Real.rpow_pos_of_pos hs q
+  have h4 : (0 : ℝ) < 4 / s ^ q := div_pos (by norm_num) hsq_pos
+  refine ⟨(4 / s ^ q) ^ (1 / q), Real.rpow_pos_of_pos h4 _, ?_⟩
+  intro ρ hρ ε T hε _hT hT1
+  set a : ℝ := 2 * ε ^ 2 with ha_def
+  have ha : 0 < a := by rw [ha_def]; positivity
+  let E : ℝ → ℝ := fun t => (∫ r in t..1, rhoEps ρ ε r ^ 2 / r) + Real.log t
+  -- The logarithm is continuous off the measure-zero left endpoint.
+  have hc : Continuous (rhoEps ρ ε) := (contDiff_rhoEps_of_mem hρ ε).continuous
+  have hf : ContinuousOn (fun r => rhoEps ρ ε r ^ 2 / r) (Icc 0 1) :=
+    continuousOn_Icc_zero_of_vanish (pow_pos hε 2)
+      ((hc.pow 2).continuousOn.div continuousOn_id fun r hr => (Set.mem_Ioi.1 hr).ne')
+      (fun r hr => by simp [rhoEps_eq_zero_of_mem_Icc_lag hρ hε hr])
+  have hP : ContinuousOn (fun t => ∫ r in t..1, rhoEps ρ ε r ^ 2 / r) (Icc 0 1) := by
+    have hF : IntegrableOn (fun r => rhoEps ρ ε r ^ 2 / r) (uIcc 0 1) volume := by
+      rw [uIcc_of_le zero_le_one]
+      exact hf.integrableOn_compact isCompact_Icc
+    simpa only [uIcc_of_le zero_le_one] using
+      intervalIntegral.continuousOn_primitive_interval_left hF
+  have hmeasure : volume.restrict (Ioc (0 : ℝ) T) = volume.restrict (Icc 0 T) :=
+    restrict_Ioc_eq_restrict_Icc
+  have hM : AEStronglyMeasurable E (volume.restrict (Icc 0 T)) := by
+    rw [← hmeasure]
+    have hsub : Ioc (0 : ℝ) T ⊆ Icc 0 1 := fun _ ht => ⟨ht.1.le, ht.2.trans hT1⟩
+    refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioc
+    exact (hP.mono hsub).add
+      (Real.continuousOn_log.mono fun t ht => Set.mem_compl_singleton_iff.2 ht.1.ne')
+  -- Bound the q-th power by an inverse square root up to the cutoff transition.
+  set c : ℝ := a ^ (1 / 2 : ℝ) / s ^ q with hc_def
+  have hPos : ∀ᵐ t ∂(volume.restrict (Icc (0 : ℝ) T)), t ∈ Ioc 0 T := by
+    rw [← hmeasure]; exact ae_restrict_mem measurableSet_Ioc
+  have hpt : ∀ᵐ t ∂(volume.restrict (Icc (0 : ℝ) T)), ‖E t‖ₑ ^ q ≤
+      (Ioc 0 a).indicator (fun t => ENNReal.ofReal (c * t ^ (-(1 / 2 : ℝ)))) t := by
+    filter_upwards [hPos] with t ht
+    have ht1 : t ≤ 1 := ht.2.trans hT1
+    by_cases hta : t ≤ a
+    · rw [indicator_of_mem (show t ∈ Ioc 0 a from ⟨ht.1, hta⟩),
+        Real.enorm_eq_ofReal_abs, ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) hq0.le]
+      refine ENNReal.ofReal_le_ofReal ?_
+      have hx : 0 ≤ a / t := div_nonneg ha.le ht.1.le
+      have hlog : |E t| ≤ (a / t) ^ s / s :=
+        (abs_rhoEps_log_tail_error_le_log hρ hε ht.1 hta ht1).trans (Real.log_le_rpow_div hx hs)
+      calc |E t| ^ q ≤ ((a / t) ^ s / s) ^ q := Real.rpow_le_rpow (abs_nonneg _) hlog hq0.le
+        _ = c * t ^ (-(1 / 2 : ℝ)) := by
+          rw [Real.div_rpow (Real.rpow_nonneg hx _) hs.le, ← Real.rpow_mul hx, hsq,
+            Real.div_rpow ha.le ht.1.le, Real.rpow_neg ht.1.le, hc_def]
+          ring
+    · rw [indicator_of_notMem (show t ∉ Ioc 0 a from fun h => hta h.2)]
+      have hE : E t = 0 := rhoEps_log_tail_error_eq_zero hρ hε (not_le.mp hta) ht1
+      rw [hE, enorm_zero, ENNReal.zero_rpow_of_pos hq0]
+  -- Integrating the majorant yields the desired power of ε.
+  have hInt : IntegrableOn (fun t : ℝ => c * t ^ (-(1 / 2 : ℝ))) (Ioc 0 a) volume :=
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le ha.le).1
+      (intervalIntegral.intervalIntegrable_rpow' (r := -(1 / 2 : ℝ)) (by norm_num))).const_mul c
+  have hval : (∫ t in Ioc 0 a, c * t ^ (-(1 / 2 : ℝ))) = 4 / s ^ q * ε ^ 2 := by
+    rw [integral_const_mul, ← intervalIntegral.integral_of_le ha.le,
+      integral_rpow (Or.inl (by norm_num : (-1 : ℝ) < -(1 / 2))),
+      show -(1 / 2 : ℝ) + 1 = 1 / 2 by norm_num, Real.zero_rpow (by norm_num : (1 / 2 : ℝ) ≠ 0),
+      sub_zero]
+    have ha2 : a ^ (1 / 2 : ℝ) * a ^ (1 / 2 : ℝ) = a := by
+      rw [← Real.rpow_add ha]; norm_num
+    calc c * (a ^ (1 / 2 : ℝ) / (1 / 2)) = 2 * (a ^ (1 / 2 : ℝ) * a ^ (1 / 2 : ℝ)) / s ^ q := by
+          rw [hc_def]; ring
+      _ = 4 / s ^ q * ε ^ 2 := by rw [ha2, ha_def]; ring
+  have hLint : (∫⁻ t, ‖E t‖ₑ ^ q ∂(volume.restrict (Icc 0 T))) ≤
+      ENNReal.ofReal (4 / s ^ q * ε ^ 2) := by
+    calc (∫⁻ t, ‖E t‖ₑ ^ q ∂(volume.restrict (Icc 0 T)))
+        ≤ ∫⁻ t, (Ioc 0 a).indicator (fun t => ENNReal.ofReal (c * t ^ (-(1 / 2 : ℝ)))) t
+            ∂(volume.restrict (Icc 0 T)) := lintegral_mono_ae hpt
+      _ ≤ ∫⁻ t, (Ioc 0 a).indicator (fun t => ENNReal.ofReal (c * t ^ (-(1 / 2 : ℝ)))) t :=
+          lintegral_mono' Measure.restrict_le_self le_rfl
+      _ = ENNReal.ofReal (∫ t in Ioc 0 a, c * t ^ (-(1 / 2 : ℝ))) := by
+          rw [lintegral_indicator measurableSet_Ioc]
+          exact (ofReal_integral_eq_lintegral_ofReal hInt
+            (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht =>
+              mul_nonneg (div_nonneg (Real.rpow_nonneg ha.le _) hsq_pos.le)
+                (Real.rpow_nonneg ht.1.le _))).symm
+      _ = _ := by rw [hval]
+  have hpow : (4 / s ^ q * ε ^ 2) ^ (1 / q) = (4 / s ^ q) ^ (1 / q) * ε ^ (2 / q) := by
+    rw [Real.mul_rpow h4.le (sq_nonneg ε), ← Real.rpow_natCast, ← Real.rpow_mul hε.le]
+    norm_num [div_eq_mul_inv]
+  change eLpNorm E (ENNReal.ofReal q) (volume.restrict (Icc 0 T)) ≤ _
+  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (ENNReal.ofReal_pos.2 hq0).ne'
+      ENNReal.ofReal_ne_top hM, ENNReal.toReal_ofReal hq0.le, ← hpow,
+    ← ENNReal.ofReal_rpow_of_nonneg (mul_nonneg h4.le (sq_nonneg ε)) (one_div_pos.2 hq0).le]
+  exact ENNReal.rpow_le_rpow hLint (one_div_pos.2 hq0).le
 
 end YangMillsGlobal
 
