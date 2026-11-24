@@ -2,6 +2,7 @@ module
 
 public import YangMillsGlobal.Stochastic.CylindricalTimeLocalization
 
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Order.ProjIcc
@@ -79,10 +80,55 @@ theorem integrable_and_ae_integral_eq_integral_Lp_two_of_joint
     _ = inner ℝ v F := integral_inner hf v
     _ = _ := L2.inner_indicatorConstLp_one hs hμs.ne F
 
+section DerivativeLift
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
+
+/-- An ambient `L²` derivative of a curve in the closed cylindrical integrand
+space again lies in that closed space. -/
+theorem mem_cylindricalIntervalClosure_of_hasDerivAt
+    {f : ℝ → cylindricalIntervalClosure Y}
+    {G : Lp Y 2 (volume : Measure (ℝ × Torus2))} {t : ℝ}
+    (h : HasDerivAt (fun s => (f s : Lp Y 2 (volume : Measure (ℝ × Torus2)))) G t) :
+    G ∈ cylindricalIntervalClosure Y := by
+  have hc : IsClosed ((cylindricalIntervalClosure Y : Submodule ℝ
+      (Lp Y 2 (volume : Measure (ℝ × Torus2)))) : Set (Lp Y 2 (volume : Measure (ℝ × Torus2)))) :=
+    (cylindricalIntervalSteps Y).isClosed_topologicalClosure
+  refine hc.mem_of_tendsto (hasDerivAt_iff_tendsto_slope.1 h) (Eventually.of_forall fun s => ?_)
+  rw [slope_def_module]
+  exact Submodule.smul_mem _ _ (Submodule.sub_mem _ (f s).2 (f t).2)
+
+/-- The ambient derivative lifts to the subtype `cylindricalIntervalClosure Y`. -/
+theorem hasDerivAt_cylindricalIntervalClosure_of_hasDerivAt
+    {f : ℝ → cylindricalIntervalClosure Y}
+    {G : Lp Y 2 (volume : Measure (ℝ × Torus2))} {t : ℝ}
+    (h : HasDerivAt (fun s => (f s : Lp Y 2 (volume : Measure (ℝ × Torus2)))) G t) :
+    HasDerivAt f (⟨G, mem_cylindricalIntervalClosure_of_hasDerivAt h⟩ :
+      cylindricalIntervalClosure Y) t := by
+  rw [hasDerivAt_iff_tendsto_slope]
+  refine tendsto_subtype_rng.2 ?_
+  refine (hasDerivAt_iff_tendsto_slope.1 h).congr fun s => ?_
+  simp [slope_def_module]
+
+end DerivativeLift
+
 variable {Y Ω : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
   [MeasurableSpace Y] [BorelSpace Y] [mΩ : MeasurableSpace Ω]
   {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsProbabilityMeasure P]
   {W : Ω → ℝ → TestDual Y}
+
+omit [MeasurableSpace Y] [BorelSpace Y] in
+/-- Composing with the cylindrical Wiener integration: the ambient `L²(P)`
+derivative of `s ↦ ∫ f s dW` is the integral of the ambient derivative `G`. -/
+theorem IsCylindricalWiener.hasDerivAt_cylindricalIntegration_of_hasDerivAt
+    (hW : IsCylindricalWiener 𝓕 P W) {f : ℝ → cylindricalIntervalClosure Y}
+    {G : Lp Y 2 (volume : Measure (ℝ × Torus2))} {t : ℝ}
+    (h : HasDerivAt (fun s => (f s : Lp Y 2 (volume : Measure (ℝ × Torus2)))) G t) :
+    HasDerivAt (fun s => (hW.cylindricalIntegration (f s) : Lp ℝ 2 P))
+      (hW.cylindricalIntegration ⟨G, mem_cylindricalIntervalClosure_of_hasDerivAt h⟩ :
+        Lp ℝ 2 P) t :=
+  hW.cylindricalIntegration.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t
+    (hasDerivAt_cylindricalIntervalClosure_of_hasDerivAt h)
 
 /-- Continuous rows on the physical terminal interval admit one jointly
 measurable version. For each fixed time interval its samplewise integral
