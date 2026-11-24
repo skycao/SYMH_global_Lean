@@ -12,6 +12,8 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import YangMillsGlobal.Frozen.Local.SpaceTimeDerivativeWord
 import YangMillsGlobal.Heat.CurvatureNormTransfer
+import YangMillsGlobal.Heat.KernelComposition
+import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Heat.KernelSpaceTimeWords
 import YangMillsGlobal.Heat.ParametrixGaussianConvolution
 import YangMillsGlobal.Stochastic.CylindricalKernelChaining
@@ -102,41 +104,125 @@ theorem eventually_exists_norm_deriv_terminal_isCovHeatKernelCurv_le_gaussian
       ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
         IsCovHeatKernelCurv S S.bracket U B q →
       let M := gronwallPertLoss S C₀ U B 2
-      M ≠ ⊤ → ∀ {u t : ℝ}, 0 < u → u < t → t < U → t - u ≤ 1 → ∀ y x : Torus2,
+      M ≠ ⊤ → ∀ {u t : ℝ}, 0 < u → u < t → t < U → t - u ≤ 2 → ∀ y x : Torus2,
         ‖deriv (fun r => q u y r x) t‖ ≤
           (C * M.toReal) * ((t - u)⁻¹ ^ 2 * Real.exp (-(c * dist x y ^ 2 / (t - u)))) := by
   filter_upwards [Proofs.exists_isCovHeatKernelCurv_terminalSpaceTimeWord_gaussian S] with C₀ h
   obtain ⟨hC₀, c, hc, hWord⟩ := h
-  obtain ⟨C, hC, hWord⟩ := hWord 2
-  refine ⟨hC₀, c, C, hc, hC, ?_⟩
+  obtain ⟨C₁, hC₁, hZero⟩ := hWord 0
+  obtain ⟨C₂, hC₂, hTime⟩ := hWord 2
+  obtain ⟨C₃, hC₃, hConv⟩ := Proofs.integral_gaussian_mul_gaussian_half_le (half_pos hc)
+  let D := 4 * C₁ * C₂ * C₃
+  have hD : 0 < D := by dsimp only [D]; positivity
+  refine ⟨hC₀, c / 2, D, half_pos hc, hD, ?_⟩
   intro U B hB q hq M hM u t hu hut htU hlag y x
   have hGen : deriv (fun r => q u y r x) t =
       Proofs.mixedKernelRow (oneFormAct S.bracket) B q U [none] [] 0 u y t x := by
     change deriv (fun r => q u y r x) t = derivWithin (fun r => q u y r x) (Ioc 0 U) t
     rw [derivWithin_of_mem_nhds (Ioc_mem_nhds (hu.trans hut) htU)]
-  have h := hWord hB hq hu hut htU.le hlag [none] rfl y x
-  simp only [Proofs.mixedLagGaussianBound, max_zero, Nat.add_zero, Nat.cast_zero, neg_zero,
-    zero_div, Real.rpow_zero, one_mul] at h
   let d := t - u
   have hd : 0 < d := sub_pos.mpr hut
-  let G := d⁻¹ ^ 2 * Real.exp (-(c * dist x y ^ 2 / d))
-  have hG : 0 ≤ G := by dsimp only [G]; positivity
-  have hProfile : d ^ (-(((2 : ℕ) : ℝ) + 2) / 2) * Real.exp (-(c * dist x y ^ 2 / d)) = G := by
-    dsimp only [G]
-    rw [show (-(((2 : ℕ) : ℝ) + 2) / 2) = -(2 : ℝ) by norm_num,
-      Real.rpow_neg hd.le, Real.rpow_two, inv_pow]
+  let m := (u + t) / 2
+  let b := d / 2
+  have hb : 0 < b := half_pos hd
+  have hb₁ : b ≤ 1 := by dsimp only [b, d]; linarith
+  have hum : u < m := by dsimp only [m]; linarith
+  have hmt : m < t := by dsimp only [m]; linarith
+  have hmu : m - u = b := by dsimp only [m, b, d]; ring
+  have htm : t - m = b := by dsimp only [m, b, d]; ring
   let F := fun r => curvature S (B r)
-  have hLoss : gronwallFactor C₀ F u t * (1 + curvNorm S B F 0 U 2) ^ 2 ≤ M :=
-    mul_le_mul' (gronwallFactor_mono_interval hC₀ F hu.le htU.le) le_rfl
-  change ‖deriv (fun r => q u y r x) t‖ ≤ C * M.toReal * G
-  apply (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (mul_nonneg hC.le ENNReal.toReal_nonneg) hG)).1
-  rw [ofReal_norm, hGen, ENNReal.ofReal_mul (mul_nonneg hC.le ENNReal.toReal_nonneg),
-    ENNReal.ofReal_mul hC.le, ENNReal.ofReal_toReal hM]
-  refine h.trans ?_
-  change ENNReal.ofReal C * gronwallFactor C₀ F u t * (1 + curvNorm S B F 0 U 2) ^ 2 *
-    ENNReal.ofReal (d ^ (-(((2 : ℕ) : ℝ) + 2) / 2) * Real.exp (-(c * dist x y ^ 2 / d))) ≤ _
-  rw [hProfile, mul_assoc (ENNReal.ofReal C)]
-  exact mul_le_mul' (mul_le_mul' le_rfl hLoss) le_rfl
+  let G a e := gronwallFactor C₀ F a e
+  let P := (1 + curvNorm S B F 0 U 2) ^ 2
+  let e (v w : Torus2) := Real.exp (-(c * dist v w ^ 2 / b))
+  let E := Real.exp (-(c / 2 * dist x y ^ 2 / d))
+  let L (z : Torus2) :=
+    Proofs.mixedKernelRow (oneFormAct S.bracket) B q U [none] [] 0 m z t x
+  let R (z : Torus2) := q u y m z
+  let A₁ := ENNReal.ofReal (C₁ * b⁻¹) * G u m
+  let A₂ := ENNReal.ofReal (C₂ * b⁻¹ ^ 2) * G m t * P
+  have hL (z : Torus2) : ‖L z‖ₑ ≤ A₂ * ENNReal.ofReal (e x z) := by
+    have h := hTime hB hq (hu.trans hum) hmt htU.le (htm ▸ hb₁) [none] rfl z x
+    simp only [Proofs.mixedLagGaussianBound, max_zero, Nat.add_zero, Nat.cast_zero, neg_zero,
+      zero_div, Real.rpow_zero, one_mul, htm] at h
+    have hPow : b ^ (-(((2 : ℕ) : ℝ) + 2) / 2) = b⁻¹ ^ 2 := by
+      rw [show (-(((2 : ℕ) : ℝ) + 2) / 2) = -(2 : ℝ) by norm_num,
+        Real.rpow_neg hb.le, Real.rpow_two, inv_pow]
+    rw [hPow, ENNReal.ofReal_mul (sq_nonneg b⁻¹)] at h
+    dsimp only [A₂, P, G, e]
+    rw [ENNReal.ofReal_mul hC₂.le]
+    exact h.trans_eq (by ac_rfl)
+  have hR (z : Torus2) : ‖R z‖ₑ ≤ A₁ * ENNReal.ofReal (e z y) := by
+    have h := hZero hB hq hu hum (hmt.le.trans htU.le) (hmu ▸ hb₁) [] rfl y z
+    simp only [Proofs.mixedLagGaussianBound, max_zero, Nat.cast_zero, neg_zero,
+      zero_div, Real.rpow_zero, one_mul, pow_zero, zero_add, hmu,
+      show -(2 : ℝ) / 2 = -1 by norm_num, Real.rpow_neg_one] at h
+    rw [ENNReal.ofReal_mul (inv_nonneg.mpr hb.le)] at h
+    dsimp only [A₁, G, e]
+    rw [ENNReal.ofReal_mul hC₁.le]
+    exact h.trans_eq (by ac_rfl)
+  have hCompose : deriv (fun r => q u y r x) t = ∫ z : Torus2, (L z).comp (R z) := by
+    rw [hGen]
+    exact (Proofs.mixedKernelRow_eq_integral_midpoint (oneFormAct S.bracket) hB.1 hq.1
+      (fun hs hsr hrt ht x y => Proofs.isCovHeatKernelCurv_bracket_comp S hB hq hs hsr hrt ht y x)
+      hu hum hmt htU.le [none] [] (d := 0) (by decide) y x).2
+  let f (z : Torus2) := e x z * e z y
+  have hf : Continuous f := by dsimp only [f, e]; fun_prop
+  have hf₀ (z : Torus2) : 0 ≤ f z := mul_nonneg (Real.exp_nonneg _) (Real.exp_nonneg _)
+  have hConvBd : (∫ z, f z) ≤ C₃ * b * E := by
+    have h := hConv hb hb₁ x y
+    have hProfile (v : ℝ) : (c / 2) * v ^ 2 / (b / 2) = c * v ^ 2 / b := by
+      field_simp [hb.ne']
+    have hRate : (c / 2 / 2) * dist x y ^ 2 / b = c / 2 * dist x y ^ 2 / d := by
+      dsimp only [b]
+      field_simp [hd.ne']
+    simpa only [f, e, E, hProfile, hRate] using h
+  have hProduct (z : Torus2) : ‖(L z).comp (R z)‖ₑ ≤
+      (A₂ * A₁) * ENNReal.ofReal (f z) := by
+    calc
+      _ ≤ ‖L z‖ₑ * ‖R z‖ₑ := by
+        rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+        exact ENNReal.ofReal_le_ofReal ((L z).opNorm_comp_le (R z))
+      _ ≤ (A₂ * ENNReal.ofReal (e x z)) * (A₁ * ENNReal.ofReal (e z y)) :=
+        mul_le_mul' (hL z) (hR z)
+      _ = _ := by dsimp only [f]; rw [ENNReal.ofReal_mul (Real.exp_nonneg _)]; ac_rfl
+  have hLoss : G m t * P * G u m ≤ M := by
+    rw [show G m t * P * G u m = (G u m * G m t) * P by ac_rfl,
+      gronwallFactor_mul_split C₀ F hum.le hmt.le]
+    exact mul_le_mul' (gronwallFactor_mono_interval hC₀ F hu.le htU.le) le_rfl
+  have hScale : (C₂ * b⁻¹ ^ 2) * (C₁ * b⁻¹) * (C₃ * b * E) = D * (d⁻¹ ^ 2 * E) := by
+    dsimp only [b, D]
+    field_simp [hd.ne']
+    ring
+  have hA₁ : 0 ≤ C₁ * b⁻¹ := mul_nonneg hC₁.le (inv_nonneg.mpr hb.le)
+  have hA₂ : 0 ≤ C₂ * b⁻¹ ^ 2 := mul_nonneg hC₂.le (sq_nonneg _)
+  have hE : 0 ≤ C₃ * b * E := mul_nonneg (mul_nonneg hC₃.le hb.le) (Real.exp_nonneg _)
+  have hFinal : 0 ≤ D * M.toReal * (d⁻¹ ^ 2 * E) :=
+    mul_nonneg (mul_nonneg hD.le ENNReal.toReal_nonneg)
+      (mul_nonneg (sq_nonneg _) (Real.exp_nonneg _))
+  change ‖deriv (fun r => q u y r x) t‖ ≤ D * M.toReal * (d⁻¹ ^ 2 * E)
+  apply (ENNReal.ofReal_le_ofReal_iff hFinal).1
+  rw [ofReal_norm, hCompose]
+  calc
+    _ ≤ ∫⁻ z, ‖(L z).comp (R z)‖ₑ := enorm_integral_le_lintegral_enorm _
+    _ ≤ ∫⁻ z, (A₂ * A₁) * ENNReal.ofReal (f z) := lintegral_mono hProduct
+    _ = (A₂ * A₁) * ENNReal.ofReal (∫ z, f z) := by
+      rw [lintegral_const_mul _ hf.measurable.ennreal_ofReal,
+        ofReal_integral_eq_lintegral_ofReal
+          (hf.integrable_of_hasCompactSupport (.of_compactSpace _)) (ae_of_all _ hf₀)]
+    _ ≤ (A₂ * A₁) * ENNReal.ofReal (C₃ * b * E) :=
+      mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal hConvBd)
+    _ = (G m t * P * G u m) * ENNReal.ofReal (D * (d⁻¹ ^ 2 * E)) := by
+      rw [← hScale, ENNReal.ofReal_mul (mul_nonneg hA₂ hA₁), ENNReal.ofReal_mul hA₂]
+      dsimp only [A₁, A₂]
+      ac_rfl
+    _ ≤ M * ENNReal.ofReal (D * (d⁻¹ ^ 2 * E)) := mul_le_mul' hLoss le_rfl
+    _ = _ := by
+      have hReal : ENNReal.ofReal (D * M.toReal * (d⁻¹ ^ 2 * E)) =
+          ENNReal.ofReal D * M * ENNReal.ofReal (d⁻¹ ^ 2 * E) := by
+        rw [ENNReal.ofReal_mul (mul_nonneg hD.le ENNReal.toReal_nonneg), ENNReal.ofReal_mul hD.le,
+          ENNReal.ofReal_toReal hM]
+      rw [hReal, ENNReal.ofReal_mul hD.le]
+      ac_rfl
 
 /-- The horizontal kernel difference on comparable positive lags. The
 estimate includes a terminal slice at the closed upper time of the slab. -/
@@ -147,7 +233,7 @@ theorem eventually_exists_norm_sub_terminal_isCovHeatKernelCurv_le_gaussian
       ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
         IsCovHeatKernelCurv S S.bracket U B q →
       let M := gronwallPertLoss S C₀ U B 2
-      M ≠ ⊤ → ∀ {u a b : ℝ}, 0 < u → u < a → a ≤ b → b ≤ U → b - u ≤ 1 →
+      M ≠ ⊤ → ∀ {u a b : ℝ}, 0 < u → u < a → a ≤ b → b ≤ U → b - u ≤ 2 →
         b - u ≤ 2 * (a - u) → ∀ y x : Torus2,
         ‖q u y b x - q u y a x‖ ≤ (C * M.toReal) *
           ((a - u)⁻¹ ^ 2 * Real.exp (-(c * dist x y ^ 2 / (a - u)))) * (b - a) := by
@@ -213,7 +299,7 @@ theorem eventually_exists_integral_norm_sq_sub_terminal_isCovHeatKernelCurv_le
       ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
         IsCovHeatKernelCurv S S.bracket U B q →
       let M := gronwallPertLoss S C₀ U B 2
-      M ≠ ⊤ → ∀ {u a b : ℝ}, 0 < u → u < a → a ≤ b → b ≤ U → b - u ≤ 1 →
+      M ≠ ⊤ → ∀ {u a b : ℝ}, 0 < u → u < a → a ≤ b → b ≤ U → b - u ≤ 2 →
         b - u ≤ 2 * (a - u) → ∀ x : Torus2,
         (∫ y, ‖q u y b x - q u y a x‖ ^ 2) ≤ C * M.toReal ^ 2 * (b - a) ^ 2 * (a - u)⁻¹ ^ 3 := by
   filter_upwards [eventually_exists_norm_sub_terminal_isCovHeatKernelCurv_le_gaussian S]
@@ -282,7 +368,7 @@ theorem eventually_exists_norm_sq_cylindricalLollipop_horizontal_le
       ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
         IsCovHeatKernelCurv S S.bracket U B q →
       let M := gronwallPertLoss S C₀ U B 2
-      M ≠ ⊤ → ∀ {t a b : ℝ}, 0 ≤ t → t < a → a ≤ b → b ≤ U → b ≤ 1 →
+      M ≠ ⊤ → ∀ {t a b : ℝ}, 0 ≤ t → t < a → a ≤ b → b ≤ U → b ≤ 2 →
         b - t ≤ 2 * (a - t) → ∀ (x : Torus2) (j : Fin (Module.finrank ℝ (OneFormVal 𝔤))),
         ∀ (F G : cylindricalIntervalClosure (OneFormVal 𝔤)),
         (F : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
@@ -294,7 +380,7 @@ theorem eventually_exists_norm_sq_cylindricalLollipop_horizontal_le
     with C₀ h
   obtain ⟨hC₀, C, hC, hSlice⟩ := h
   refine ⟨hC₀, C / 2, half_pos hC, ?_⟩
-  intro U B hB q hq M hM t a b ht hta hab hbU hb₁ hComp x j F G hF hG
+  intro U B hB q hq M hM t a b ht hta hab hbU hb₂ hComp x j F G hF hG
   let K (u : ℝ) (y : Torus2) := q u y b x - q u y a x
   let D := C * M.toReal ^ 2 * (b - a) ^ 2
   have hD : 0 ≤ D := by dsimp only [D]; positivity
@@ -324,7 +410,7 @@ theorem eventually_exists_norm_sq_cylindricalLollipop_horizontal_le
         (fun u hu => (sub_pos.mpr (hu.2.trans_lt hta)).ne')
     exact (((hc.pow 3).const_mul D).integrableOn_compact isCompact_Icc).mono_set Ioc_subset_Icc_self
   have hTime (u : ℝ) (hu : u ∈ Ioc (0 : ℝ) t) : (∫ y, ‖K u y‖ ^ 2) ≤ D * (a - u)⁻¹ ^ 3 := by
-    have hLag : b - u ≤ 1 := (sub_le_self b hu.1.le).trans hb₁
+    have hLag : b - u ≤ 2 := (sub_le_self b hu.1.le).trans hb₂
     have hSimilar : b - u ≤ 2 * (a - u) := by linarith [hu.2]
     exact hSlice hB hq hM hu.1 (hu.2.trans_lt hta) hab hbU hLag hSimilar x
   calc
@@ -347,7 +433,7 @@ theorem eventually_exists_eLpNorm_sub_cylindricalLollipop_horizontal_le
       ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
         IsCovHeatKernelCurv S S.bracket U B q →
       let M := gronwallPertLoss S C₀ U B 2
-      M ≠ ⊤ → ∀ {t a b : ℝ}, 0 ≤ t → t < a → a ≤ b → b ≤ U → b ≤ 1 →
+      M ≠ ⊤ → ∀ {t a b : ℝ}, 0 ≤ t → t < a → a ≤ b → b ≤ U → b ≤ 2 →
         b - t ≤ 2 * (a - t) → ∀ (x : Torus2) (hW : IsCylindricalWiener 𝓕 P W),
         ∀ (F G : Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
           cylindricalIntervalClosure (OneFormVal 𝔤)),
@@ -363,14 +449,14 @@ theorem eventually_exists_eLpNorm_sub_cylindricalLollipop_horizontal_le
   filter_upwards [eventually_exists_norm_sq_cylindricalLollipop_horizontal_le S] with C₀ h
   obtain ⟨hC₀, C, hC, hRows⟩ := h
   refine ⟨hC₀, C, hC, ?_⟩
-  intro U B hB q hq M hM t a b ht hta hab hbU hb₁ hComp x hW F G hF hG p hp
+  intro U B hB q hq M hM t a b ht hta hab hbU hb₂ hComp x hW F G hF hG p hp
   let δ := (b - a) / (a - t)
   let d := Module.finrank ℝ (OneFormVal 𝔤)
   have hδ : 0 ≤ δ := div_nonneg (sub_nonneg.mpr hab) (sub_pos.mpr hta).le
   have hSq : (∑ j, ‖F j - G j‖ ^ 2) ≤ (d : ℝ) * C * (M.toReal * δ) ^ 2 := by
     calc
       _ ≤ ∑ _j : Fin d, C * M.toReal ^ 2 * δ ^ 2 := Finset.sum_le_sum fun j _ =>
-        hRows hB hq hM ht hta hab hbU hb₁ hComp x j (F j) (G j) (hF j) (hG j)
+        hRows hB hq hM ht hta hab hbU hb₂ hComp x j (F j) (G j) (hF j) (hG j)
       _ = _ := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         ring
