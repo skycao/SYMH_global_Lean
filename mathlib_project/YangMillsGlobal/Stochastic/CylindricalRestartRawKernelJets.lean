@@ -19,6 +19,7 @@ open scoped Pointwise Topology
 namespace YangMillsGlobal
 
 private abbrev SpaceLift := Fin 2 → ℝ
+private abbrev RestartKernelLift := ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ)
 
 section SpatialJets
 
@@ -245,6 +246,77 @@ theorem contDiffOn_restartZeroExtendedRegularizedKernel
     exact (hB p hlag).mono_of_mem_nhdsWithin
       (mem_nhdsWithin_of_mem_nhds (hBopen.mem_nhds hlag))
 
+/-- The zero-extended kernel is jointly smooth in positive source time,
+closed terminal time, terminal space, and lifted input space. -/
+theorem contDiffOn_restartZeroExtendedRegularizedKernel_spatial
+    {L : ℝ → (Torus2 → Y) → Torus2 → Y} (hK : IsFundamentalSolOn L T K)
+    (hρ : ρ ∈ mollifierClass) (hε : 0 < ε) :
+    ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × (ℝ × (Fin 2 → ℝ))) × (Fin 2 → ℝ) =>
+        restartZeroExtendedRegularizedKernel K ρ ε p.1.2.1 (torusProj p.1.2.2)
+          p.1.1 (torusProj p.2))
+      ((Ioi (0 : ℝ) ×ˢ (Iic T ×ˢ (univ : Set (Fin 2 → ℝ)))) ×ˢ univ) := by
+  let D := (Ioi (0 : ℝ) ×ˢ (Iic T ×ˢ (univ : Set SpaceLift))) ×ˢ
+    (univ : Set SpaceLift)
+  let A := {p : (ℝ × (ℝ × SpaceLift)) × SpaceLift | p.1.1 < p.1.2.1}
+  let B := {p : (ℝ × (ℝ × SpaceLift)) × SpaceLift |
+    p.1.2.1 - p.1.1 < ε ^ 2}
+  let G (p : (ℝ × (ℝ × SpaceLift)) × SpaceLift) :=
+    restartZeroExtendedRegularizedKernel K ρ ε p.1.2.1 (torusProj p.1.2.2)
+      p.1.1 (torusProj p.2)
+  have hRho : ContDiff ℝ (⊤ : ℕ∞) (deriv (rhoEps ρ ε)) := by
+    have h : ContDiff ℝ (⊤ : ℕ∞) (rhoEps ρ ε) :=
+      hρ.1.comp (contDiff_const.mul contDiff_id)
+    exact (contDiff_infty_iff_deriv.1 h).2
+  let lag (p : RestartKernelLift) := p.2.2.1 - p.1
+  have hlag : ContDiff ℝ (⊤ : ℕ∞) lag := by fun_prop
+  have hscale : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : RestartKernelLift => deriv (rhoEps ρ ε) (lag p)) :=
+    hRho.comp hlag
+  have hbase : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : RestartKernelLift =>
+        regularizedCovariantHeatKernel K ρ ε p.2.2.1 (torusProj p.2.2.2)
+          p.1 (torusProj p.2.1))
+      {p : RestartKernelLift | 0 < p.1 ∧ p.1 < p.2.2.1 ∧ p.2.2.1 ≤ T} := by
+    change ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : RestartKernelLift =>
+        deriv (rhoEps ρ ε) (p.2.2.1 - p.1) •
+          K p.1 (torusProj p.2.1) p.2.2.1 (torusProj p.2.2.2)) _
+    exact hscale.contDiffOn.smul hK.1
+  let kernelLift (p : (ℝ × (ℝ × SpaceLift)) × SpaceLift) : RestartKernelLift :=
+    (p.1.1, p.2, p.1.2.1, p.1.2.2)
+  have hkernelLift : ContDiff ℝ (⊤ : ℕ∞) kernelLift := by fun_prop
+  have hreg : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × (ℝ × SpaceLift)) × SpaceLift =>
+        regularizedCovariantHeatKernel K ρ ε p.1.2.1 (torusProj p.1.2.2)
+          p.1.1 (torusProj p.2))
+      {p | 0 < p.1.1 ∧ p.1.1 < p.1.2.1 ∧ p.1.2.1 ≤ T} :=
+    hbase.comp hkernelLift.contDiffOn fun p hp => ⟨hp.1, hp.2.1, hp.2.2⟩
+  have hAopen : IsOpen A := isOpen_lt continuous_fst.fst continuous_fst.snd.fst
+  have hBopen : IsOpen B :=
+    isOpen_lt (continuous_fst.snd.fst.sub continuous_fst.fst) continuous_const
+  have hsub : D ∩ A ⊆
+      {p : (ℝ × (ℝ × SpaceLift)) × SpaceLift |
+        0 < p.1.1 ∧ p.1.1 < p.1.2.1 ∧ p.1.2.1 ≤ T} :=
+    fun _ hp => ⟨hp.1.1.1, hp.2, hp.1.1.2.1⟩
+  have hA : ContDiffOn ℝ (⊤ : ℕ∞) G (D ∩ A) := by
+    refine (hreg.mono hsub).congr ?_
+    intro p hp
+    exact ite_eq_left hp.2
+  have hB : ContDiffOn ℝ (⊤ : ℕ∞) G B :=
+    (contDiffOn_const (c := (0 : Y →L[ℝ] Y))).congr fun p hp =>
+      restartZeroExtendedRegularizedKernel_eq_zero_of_lag_lt hρ hε hp
+        (torusProj p.1.2.2) (torusProj p.2)
+  intro p hp
+  by_cases hsb : p ∈ A
+  · exact (hA p ⟨hp, hsb⟩).mono_of_mem_nhdsWithin
+      (inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (hAopen.mem_nhds hsb)))
+  · have hlag : p ∈ B := by
+      change p.1.2.1 - p.1.1 < ε ^ 2
+      exact (sub_nonpos.2 (le_of_not_gt hsb)).trans_lt (sq_pos_of_pos hε)
+    exact (hB p hlag).mono_of_mem_nhdsWithin
+      (mem_nhdsWithin_of_mem_nhds (hBopen.mem_nhds hlag))
+
 private theorem contDiffOn_torusTimeDeriv_sourceTerminal {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ × ℝ → Torus2 → E}
     (hf : ContDiffOn ℝ (⊤ : ℕ∞)
@@ -270,6 +342,34 @@ private theorem contDiffOn_torusTimeDeriv_sourceTerminal {E : Type*}
   exact (((hf.differentiableOn (by simp) p hp).hasFDerivWithinAt).comp_hasDerivAt p.1.1
     hline hmaps).deriv
 
+private theorem contDiffOn_torusTimeDeriv_sourceParam {P E : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {S : Set P}
+    {f : ℝ × P → Torus2 → E} (hS : UniqueDiffOn ℝ S)
+    (hf : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × P) × SpaceLift => f p.1 (torusProj p.2))
+      ((Ioi (0 : ℝ) ×ˢ S) ×ˢ univ)) :
+    ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × P) × SpaceLift =>
+        torusTimeDeriv (fun s => f (s, p.1.2)) p.1.1 (torusProj p.2))
+      ((Ioi (0 : ℝ) ×ˢ S) ×ˢ univ) := by
+  let D := (Ioi (0 : ℝ) ×ˢ S) ×ˢ (univ : Set SpaceLift)
+  let F (p : (ℝ × P) × SpaceLift) := f p.1 (torusProj p.2)
+  let v : (ℝ × P) × SpaceLift := ((1, 0), 0)
+  have hD : UniqueDiffOn ℝ D := (isOpen_Ioi.uniqueDiffOn.prod hS).prod uniqueDiffOn_univ
+  have hd : ContDiffOn ℝ (⊤ : ℕ∞) (fderivWithin ℝ F D) D :=
+    hf.fderivWithin hD (by simp)
+  refine ((ContinuousLinearMap.apply ℝ E v).contDiff.comp_contDiffOn hd).congr ?_
+  intro p hp
+  have hline : HasDerivAt (fun s : ℝ => ((s, p.1.2), p.2)) v p.1.1 :=
+    ((hasDerivAt_id p.1.1).prodMk (hasDerivAt_const p.1.1 p.1.2)).prodMk
+      (hasDerivAt_const p.1.1 p.2)
+  have hn : ∀ᶠ s in 𝓝 p.1.1, s ∈ Ioi (0 : ℝ) := Ioi_mem_nhds hp.1.1
+  have hmaps : ∀ᶠ s in 𝓝 p.1.1, ((s, p.1.2), p.2) ∈ D :=
+    hn.mono fun _ hs => ⟨⟨hs, hp.1.2⟩, mem_univ _⟩
+  exact (((hf.differentiableOn (by simp) p hp).hasFDerivWithinAt).comp_hasDerivAt p.1.1
+    hline hmaps).deriv
+
 /-- The source-time derivative used by integration by parts is jointly
 smooth on the same domain, including at the moving terminal face. -/
 theorem contDiffOn_torusTimeDeriv_restartZeroExtendedRegularizedKernel
@@ -281,6 +381,24 @@ theorem contDiffOn_torusTimeDeriv_restartZeroExtendedRegularizedKernel
   contDiffOn_torusTimeDeriv_sourceTerminal
     (f := fun sb => restartZeroExtendedRegularizedKernel K ρ ε sb.2 x sb.1)
     (contDiffOn_restartZeroExtendedRegularizedKernel hK hρ hε x)
+
+/-- The source-time derivative remains jointly smooth when the terminal
+spatial point is a parameter. -/
+theorem contDiffOn_torusTimeDeriv_restartZeroExtendedRegularizedKernel_spatial
+    {L : ℝ → (Torus2 → Y) → Torus2 → Y} (hK : IsFundamentalSolOn L T K)
+    (hρ : ρ ∈ mollifierClass) (hε : 0 < ε) :
+    ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × (ℝ × (Fin 2 → ℝ))) × (Fin 2 → ℝ) =>
+        torusTimeDeriv
+          (restartZeroExtendedRegularizedKernel K ρ ε p.1.2.1 (torusProj p.1.2.2))
+          p.1.1 (torusProj p.2))
+      ((Ioi (0 : ℝ) ×ˢ (Iic T ×ˢ (univ : Set (Fin 2 → ℝ)))) ×ˢ univ) := by
+  exact contDiffOn_torusTimeDeriv_sourceParam
+    (S := Iic T ×ˢ (univ : Set SpaceLift))
+    ((uniqueDiffOn_Iic T).prod uniqueDiffOn_univ)
+    (f := fun st =>
+      restartZeroExtendedRegularizedKernel K ρ ε st.2.1 (torusProj st.2.2) st.1)
+    (contDiffOn_restartZeroExtendedRegularizedKernel_spatial hK hρ hε)
 
 /-- Spatial jets of the two restart integrands are jointly continuous on
 closed slabs bounded away from the source initial face. -/

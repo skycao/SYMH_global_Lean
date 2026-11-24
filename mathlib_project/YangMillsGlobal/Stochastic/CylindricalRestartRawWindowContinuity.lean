@@ -60,17 +60,18 @@ private theorem coe_restartTestSlice {P₀ : Type*} {f : P₀ → Torus2 → ℝ
     (h : f p ∈ testFunctions) : (restartTestSlice f p : Torus2 → ℝ) = f p := by
   simp only [restartTestSlice, dite_eq_left h]
 
-private theorem continuousOn_apply_varyingTest_param
+private theorem continuousOn_apply_varyingTest_param {H : Type*}
+    [NormedAddCommGroup H] [NormedSpace ℝ H]
     (hW : IsCylindricalWiener 𝓕 P W) (ω : Ω)
-    (φ : ℝ × ℝ → testFunctions) {D S : Set (ℝ × ℝ)}
+    (φ : H → testFunctions) {D S : Set H}
     (hD : UniqueDiffOn ℝ D) (hS : IsCompact S) (hSD : S ⊆ D)
     {r t : ℝ≥0}
     (hφ : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × (Fin 2 → ℝ) =>
+      (fun p : H × (Fin 2 → ℝ) =>
         (φ p.1 : Torus2 → ℝ) (torusProj p.2)) (D ×ˢ univ)) :
-    ContinuousOn (fun p : ℝ × (ℝ × ℝ) => W ω p.1 (φ p.2))
+    ContinuousOn (fun p : ℝ × H => W ω p.1 (φ p.2))
       (Icc (r : ℝ) (t : ℝ) ×ˢ S) := by
-  refine continuousOn_prod_of_uniform_second_param (F := fun p : ℝ × (ℝ × ℝ) =>
+  refine continuousOn_prod_of_uniform_second_param (F := fun p : ℝ × H =>
     W ω p.1 (φ p.2)) ?_ ?_
   · intro u
     refine ((hW.continuous ω (φ u)).comp continuous_real_toNNReal).continuousOn.congr ?_
@@ -85,7 +86,7 @@ private theorem continuousOn_apply_varyingTest_param
       have he : η * (B + 1) = ε := div_mul_cancel₀ _ (by positivity)
       nlinarith only [he, hη]
     have hφ' : ContDiffOn ℝ (⊤ : ℕ∞)
-        (fun p : (ℝ × ℝ) × (Fin 2 → ℝ) =>
+        (fun p : H × (Fin 2 → ℝ) =>
           (fun u => (φ u : Torus2 → ℝ)) p.1 (torusProj p.2)) (D ×ˢ univ) := by
       simpa using hφ
     obtain ⟨δ, hδ, ht⟩ := exists_cNorm_sub_le_of_contDiffOn_compact
@@ -100,30 +101,30 @@ private theorem continuousOn_apply_varyingTest_param
       _ < ε := hηB
 
 /-- Pairing a jointly smooth operator kernel with a fixed Wiener path is
-continuous when the evaluation time and both kernel parameters vary. The
-parameter set may be a compact subset of a closed, uniquely differentiable
-domain, so terminal faces are included. -/
-theorem IsCylindricalWiener.continuousOn_pairKernel_varying_param
+continuous when evaluation time and parameters in an arbitrary normed space
+vary over a compact subset of a uniquely differentiable domain. -/
+theorem IsCylindricalWiener.continuousOn_pairKernel_varying_general_param
+    {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     (hW : IsCylindricalWiener 𝓕 P W) (ω : Ω)
-    (K : ℝ × ℝ → Torus2 → Y →L[ℝ] Y) {D : Set (ℝ × ℝ)}
-    (hD : UniqueDiffOn ℝ D) {r t : ℝ≥0} {S : Set (ℝ × ℝ)}
+    (K : H → Torus2 → Y →L[ℝ] Y) {D : Set H}
+    (hD : UniqueDiffOn ℝ D) {r t : ℝ≥0} {S : Set H}
     (hS : IsCompact S) (hSD : S ⊆ D)
     (hK : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × (Fin 2 → ℝ) => K p.1 (torusProj p.2)) (D ×ˢ univ)) :
-    ContinuousOn (fun p : ℝ × (ℝ × ℝ) => pairKernel (W ω p.1) (K p.2))
+      (fun p : H × (Fin 2 → ℝ) => K p.1 (torusProj p.2)) (D ×ˢ univ)) :
+    ContinuousOn (fun p : ℝ × H => pairKernel (W ω p.1) (K p.2))
       (Icc (r : ℝ) (t : ℝ) ×ˢ S) := by
   let b := stdOrthonormalBasis ℝ Y
-  let m (i j : Fin (Module.finrank ℝ Y)) (u : ℝ × ℝ) (y : Torus2) :=
+  let m (i j : Fin (Module.finrank ℝ Y)) (u : H) (y : Torus2) :=
     inner ℝ (b j) (K u y (b i))
   have hm (i j : Fin (Module.finrank ℝ Y)) :
       ContDiffOn ℝ (⊤ : ℕ∞)
-        (fun p : (ℝ × ℝ) × (Fin 2 → ℝ) => m i j p.1 (torusProj p.2))
+        (fun p : H × (Fin 2 → ℝ) => m i j p.1 (torusProj p.2))
         (D ×ˢ (univ : Set (Fin 2 → ℝ))) :=
     (innerSL ℝ (b j)).contDiff.comp_contDiffOn
       ((ContinuousLinearMap.apply ℝ Y (b i)).contDiff.comp_contDiffOn hK)
   have hφ (i j : Fin (Module.finrank ℝ Y)) :
       ContDiffOn ℝ (⊤ : ℕ∞)
-        (fun p : (ℝ × ℝ) × (Fin 2 → ℝ) =>
+        (fun p : H × (Fin 2 → ℝ) =>
           (restartTestSlice (m i j) p.1 : Torus2 → ℝ) (torusProj p.2))
         (D ×ˢ (univ : Set (Fin 2 → ℝ))) := by
     apply (hm i j).congr
@@ -132,7 +133,7 @@ theorem IsCylindricalWiener.continuousOn_pairKernel_varying_param
       (contDiff_torusSlice_of_contDiffOn (hm i j) hp.1)) _
   have hcont (i j : Fin (Module.finrank ℝ Y)) :
       ContinuousOn
-        (fun p : ℝ × (ℝ × ℝ) =>
+        (fun p : ℝ × H =>
           inner ℝ (W ω p.1 (restartTestSlice (m i j) p.2)) (b i) • b j)
         (Icc (r : ℝ) (t : ℝ) ×ˢ S) :=
     ((continuousOn_apply_varyingTest_param hW ω (restartTestSlice (m i j))
@@ -154,7 +155,20 @@ theorem IsCylindricalWiener.continuousOn_pairKernel_varying_param
       (contDiff_torusSlice_of_contDiffOn (hm i j) (hSD hp.2)))
   rw [htest]
 
-private theorem pairKernel_zero (u : TestDual Y) :
+/-- Fixed two-parameter form of the pathwise pairing continuity theorem. -/
+theorem IsCylindricalWiener.continuousOn_pairKernel_varying_param
+    (hW : IsCylindricalWiener 𝓕 P W) (ω : Ω)
+    (K : ℝ × ℝ → Torus2 → Y →L[ℝ] Y) {D : Set (ℝ × ℝ)}
+    (hD : UniqueDiffOn ℝ D) {r t : ℝ≥0} {S : Set (ℝ × ℝ)}
+    (hS : IsCompact S) (hSD : S ⊆ D)
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × (Fin 2 → ℝ) => K p.1 (torusProj p.2)) (D ×ˢ univ)) :
+    ContinuousOn (fun p : ℝ × (ℝ × ℝ) => pairKernel (W ω p.1) (K p.2))
+      (Icc (r : ℝ) (t : ℝ) ×ˢ S) :=
+  hW.continuousOn_pairKernel_varying_general_param ω K hD hS hSD hK
+
+/-- Pairing a path distribution with the zero operator kernel gives zero. -/
+theorem pairKernel_zero (u : TestDual Y) :
     pairKernel u (fun _ => (0 : Y →L[ℝ] Y)) = 0 := by
   have hK : ContDiff ℝ (⊤ : ℕ∞)
       ((fun _ : Torus2 => (0 : Y →L[ℝ] Y)) ∘ torusProj) := contDiff_const
