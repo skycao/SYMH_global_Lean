@@ -213,6 +213,23 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §5 budget, linear norms, energy lift, large Higgs and remainder (internal)
+
+Internal steps for #103, no anchor change.
+- `Deterministic/SystemEstimates.lean`: the finite background losses, the rough and regular
+  linear-norm comparisons (L6837–6844, L6898–6901) and their additivity, continuity of the
+  scaled running norms, and the conditional energy lift (L6735–6736, L6967–6991).
+- `LargeHiggsTraceEstimates.lean`: the large-Higgs bounds and norm drops from the strong Lʳ trace
+  (L6994–7045).
+- `HiggsRemainderEstimates.lean`: the remainder equation with its weak zero trace (L7054–7057)
+  and the current replacement (L7115–7135). The current replacement is a CONDITIONAL internal
+  lemma whose hypotheses are estimates of the §5 proposition, not the source result.
+
+Normalization remark from the E2 audit: `Torus2` has volume 4π², so the TeX step
+‖h₀‖ᵣ^{−2} ≤ ‖h₀‖ₚ^{−2} (normalized measure) carries a factor (4π²)^{1/p−1/r}. The Lean statement
+absorbs it into its budget Λ.
+[Proof audits](audits/2026-11-24-proof-audits-wave27.md)
+
 ### 2026-11-24 — §5 system estimates and §8 X-structure pieces (internal)
 
 Internal steps for #103 and #105, no anchor change.
