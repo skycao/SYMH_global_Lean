@@ -18,6 +18,7 @@ import Mathlib.Tactic.Ring
 import YangMillsGlobal.Frozen.Analysis.IsContNegHolderOn
 import YangMillsGlobal.Frozen.Heat.IsPropagationFrom
 import YangMillsGlobal.Global.Admissibility
+import YangMillsGlobal.Heat.CurvatureMidpointRestart
 import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.PointwiseKernelBounds
@@ -1014,6 +1015,79 @@ theorem IsSmoothYMFlowFrom.curvNorm_curvature_zero_le_of_le_restartHorizon
     curvNorm S B (fun t => curvature S (B t)) 0 H 0 ≤
       ENNReal.ofReal (6 * Real.sqrt ε₀ * |Real.log H|) :=
   hB.curvNorm_curvature_zero_le_of_le_min_timeScale S δ r γ₀ hε₀ hεhalf hH
+    (hHL.trans (ENNReal.toReal_mono (AdmissibleRestart.min_timeScale_ne_top S ε₀ δ r γ₀ A Φ)
+      (min_le_left _ _)))
+
+/-- For the smooth flow, a sufficiently small restart parameter absorbs the
+order-two curvature loss into the inverse horizon power (TeX L13329–13335 and L13400–13402). -/
+theorem IsSmoothYMFlowFrom.exists_gronwallPertLoss_toReal_le_rpow_neg
+    (S : YMHSetting n 𝔤 V) {C₀ α : ℝ} (hC₀ : 0 ≤ C₀) (hα : 0 < α) :
+    ∃ ε₁ : ℝ, 0 < ε₁ ∧ ∀ {ε₀ δ r γ₀ : ℝ}
+      {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsSmoothYMFlowFrom S A B → 0 < ε₀ → ε₀ ≤ ε₁ → ε₀ ≤ 1 / 2 →
+      ∀ {H : ℝ}, 0 < H →
+        H ≤ (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A)).toReal →
+        (gronwallPertLoss S C₀ H B 2).toReal ≤ H ^ (-α) := by
+  obtain ⟨C₂, hC₂, hHigher⟩ := exists_curvNorm_curvature_le_factorial S 2
+  obtain ⟨ε₁, hε₁, hArithmetic⟩ := exists_gronwall_arithmetic_le_rpow_neg
+    C₀ 6 C₂ α hC₀ (by norm_num) hC₂.le hα
+  refine ⟨ε₁, hε₁, ?_⟩
+  intro ε₀ δ r γ₀ A Φ B hB hε₀ hε hεhalf H hH hHT
+  have hH₁ : H ≤ 1 := by
+    have hScales : min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A) ≤ 1 :=
+      (min_le_right _ _).trans (timeScale2_le_one_of_isSmoothYMFlowFrom S ε₀ hB)
+    simpa only [ENNReal.toReal_one] using hHT.trans (ENNReal.toReal_mono ENNReal.one_ne_top hScales)
+  have hWindow : IsYMFlowOn S (Icc 0 H) B :=
+    ⟨hB.1.1.mono (prod_mono Icc_subset_Ici_self Subset.rfl),
+      fun s hs => hB.1.2 s (interior_mono Icc_subset_Ici_self hs)⟩
+  have hPositive : IsYMFlowOn S (Ioc 0 H) B :=
+    ⟨hWindow.1.mono (prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun s hs => hWindow.2 s (interior_mono Ioc_subset_Icc_self hs)⟩
+  let G := fun t => curvature S (B t)
+  let X := curvNorm S B G 0 H 0
+  let Y := curvNorm S B G 0 H 2
+  let x := X.toReal
+  let y := Y.toReal
+  have hY : Y ≠ ⊤ := curvNorm_ne_top_of_isYMFlowOn S hH hWindow
+  have hX : X ≠ ⊤ := ne_top_of_le_ne_top hY
+    (curvNorm_mono_k S B G 0 H (by norm_num : (0 : ℕ) ≤ 2))
+  have hx : x ≤ 6 * Real.sqrt ε₀ * |Real.log H| := by
+    have h := hB.curvNorm_curvature_zero_le_of_le_min_timeScale S δ r γ₀ hε₀ hεhalf hH hHT
+    have hn : 0 ≤ (6 : ℝ) * Real.sqrt ε₀ * |Real.log H| := by positivity
+    simpa only [x, X, G, ENNReal.toReal_ofReal hn] using
+      ENNReal.toReal_mono ENNReal.ofReal_ne_top h
+  have hy : y ≤ C₂ * (x + x ^ 6) := by
+    have h := hHigher hH hH₁ hPositive
+    change Y ≤ ENNReal.ofReal C₂ * (X + X ^ 6) at h
+    have hPow : X ^ (6 : ℕ) ≠ ⊤ := ENNReal.pow_ne_top hX
+    have hFin : ENNReal.ofReal C₂ * (X + X ^ 6) ≠ ⊤ :=
+      ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.add_ne_top.mpr ⟨hX, hPow⟩)
+    simpa only [x, y, ENNReal.toReal_mul, ENNReal.toReal_add hX hPow,
+      ENNReal.toReal_pow, ENNReal.toReal_ofReal hC₂.le] using ENNReal.toReal_mono hFin h
+  have hL1 : twoFormL1LinfNorm G 0 H ≤ X := twoFormL1LinfNorm_le_curvNorm S B G 0 H 0
+  have hGr : (gronwallFactor C₀ G 0 H).toReal ≤ Real.exp (C₀ * x) := by
+    rw [toReal_gronwallFactor C₀ (ne_top_of_le_ne_top hX hL1)]
+    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (ENNReal.toReal_mono hX hL1) hC₀)
+  change (gronwallFactor C₀ G 0 H * (1 + Y) ^ 2).toReal ≤ _
+  rw [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_add ENNReal.one_ne_top hY,
+    ENNReal.toReal_one]
+  exact (mul_le_mul_of_nonneg_right hGr (sq_nonneg (1 + y))).trans
+    (hArithmetic ε₀ H x y hε₀.le hε hH hH₁ ENNReal.toReal_nonneg ENNReal.toReal_nonneg hx hy)
+
+/-- The same smooth-flow Gronwall bound below the admissible restart horizon. -/
+theorem IsSmoothYMFlowFrom.exists_gronwallPertLoss_toReal_le_rpow_neg_of_le_restartHorizon
+    (S : YMHSetting n 𝔤 V) {C₀ α : ℝ} (hC₀ : 0 ≤ C₀) (hα : 0 < α) :
+    ∃ ε₁ : ℝ, 0 < ε₁ ∧ ∀ {ε₀ δ r γ₀ L : ℝ}
+      {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsSmoothYMFlowFrom S A B → 0 < ε₀ → ε₀ ≤ ε₁ → ε₀ ≤ 1 / 2 →
+      ∀ {H : ℝ}, 0 < H →
+        H ≤ (min (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A))
+          (ENNReal.ofReal L⁻¹)).toReal →
+        (gronwallPertLoss S C₀ H B 2).toReal ≤ H ^ (-α) := by
+  obtain ⟨ε₁, hε₁, hLoss⟩ := IsSmoothYMFlowFrom.exists_gronwallPertLoss_toReal_le_rpow_neg S hC₀ hα
+  refine ⟨ε₁, hε₁, ?_⟩
+  intro ε₀ δ r γ₀ L A Φ B hB hε₀ hε hεhalf H hH hHL
+  exact hLoss hB hε₀ hε hεhalf hH
     (hHL.trans (ENNReal.toReal_mono (AdmissibleRestart.min_timeScale_ne_top S ε₀ δ r γ₀ A Φ)
       (min_le_left _ _)))
 
