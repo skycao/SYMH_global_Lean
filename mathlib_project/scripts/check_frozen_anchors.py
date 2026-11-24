@@ -19,8 +19,28 @@ FQ = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+$")
 MARKERS = ("FROZEN_ANCHOR_PREFIX_BEGIN", "FROZEN_ANCHOR_PROOF_BEGIN",
            "FROZEN_ANCHOR_PROOF_END", "FROZEN_ANCHOR_SUFFIX_BEGIN",
            "FROZEN_ANCHOR_SUFFIX_END")
-# A complete Lean character literal: one character, a one-character escape, `\xHH` or `\u{…}`.
-CHAR_LITERAL = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|.)|[^\\'\n])'")
+# A complete Lean character literal: one character, a one-character escape, `\xHH` or `\uHHHH`
+# (the escapes of the pinned Lean lexer, `quotedCharCoreFn`).
+CHAR_LITERAL = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^\\'\n])'")
+
+
+def opens_char_literal(text: str, index: int) -> bool:
+    """Whether a Lean character literal starts at `index`.
+
+    An apostrophe continues an identifier (`h'`, `f''`, `get!'`) when the character before it
+    is alphanumeric, `_` or `'`; a run of `!`/`?` counts as part of that identifier only if the
+    character before the run does. Otherwise (`∑'`, `!'"'`, start of file) a complete literal
+    starts here.
+    """
+    if text[index] != "'" or not CHAR_LITERAL.match(text, index):
+        return False
+    start = index
+    while start > 0 and text[start - 1] in "!?":
+        start -= 1
+    if start == 0:
+        return True
+    before = text[start - 1]
+    return not (before.isalnum() or before in "_'")
 # Module-system imports: `public`, `meta` and `all` qualifiers are accepted.
 IMPORT = re.compile(r"(?m)^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*$")
 DECL = re.compile(
@@ -137,8 +157,7 @@ class Guard:
                     else:
                         index += 1
                 blank(start, min(index, size))
-            elif (text[index] == "'" and CHAR_LITERAL.match(text, index)
-                  and (index == 0 or not (text[index - 1].isalnum() or text[index - 1] in "_'!?"))):
+            elif opens_char_literal(text, index):
                 # Only a complete character literal is blanked. A bare apostrophe that does not
                 # open one (`∑'`, `∏'`, `⨆'`, `f'` after a symbol) is code, not a literal start.
                 start = index

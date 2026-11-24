@@ -202,6 +202,13 @@ CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
     ("heartbeat override", False, write("YangMillsGlobal/M.lean", "module\nset_option maxHeartbeats 0 in\ntheorem x : True := trivial\n")),
     ("project axiom", False, write("YangMillsGlobal/M.lean", "module\naxiom bad : False\n")),
     # Masking of apostrophes (2026-11-24): `∑'` is notation, not a character literal.
+    # A standalone `!` before a char literal is a token, so `!'"'` opens a literal (audit A1).
+    ("sorry after a bang and a quote char literal", False, write("YangMillsGlobal/M.lean",
+        "module\n\ndef b : Bool := !'\"'.isAlpha\n\ntheorem x : False := sorry\n\n"
+        "/-- a \"quoted\" word -/\ndef y : Nat := 0\n")),
+    ("native_decide after a bang and a quote char literal", False, write("YangMillsGlobal/M.lean",
+        "module\n\ndef b : Bool := !'\"'.isAlpha\n\ntheorem x : True := by native_decide\n\n"
+        "/-- a \"quoted\" word -/\ndef y : Nat := 0\n")),
     ("sorry between two tsum notations", False, write("YangMillsGlobal/M.lean",
         "module\n\nexample : (∑' n : Fin 2, (0 : ℕ)) = 0 := by\n  sorry\n\n"
         "example : (∑' n : Fin 2, (0 : ℕ)) = 0 := by simp\n")),
