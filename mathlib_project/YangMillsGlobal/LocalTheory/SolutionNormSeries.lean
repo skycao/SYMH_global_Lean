@@ -35,6 +35,8 @@ Contents:
   `⊤` off the class), lower semicontinuity and completeness of `solBlockNorm`;
 - `dyadicDuhamel` commutes with `tsum`s of integrands (`integral_tsum`), in particular with the
   dyadic partitions of unity in the lag `t − s` and in the integration time `s`.
+- `hasSum_tsum_dyadicDuhamel_and_solBlockNorm_le` bounds the blockwise series and proves
+  absolute convergence of its words (L7944–7955, L8344–8355, L8874–8918, R-032 item 6).
 
 Every limit statement states its convergence or summability hypothesis on the space-time words
 explicitly (issue #105, comment 7091943843). Two side conditions recur:
@@ -1075,6 +1077,55 @@ theorem solBlockNorm_tsum_dyadicDuhamel_le {ι : Type*}
 end NlSeries
 
 namespace Proofs
+
+/-- Internal (L7944–7955, L8344–8355, L8874–8918). Sum the Duhamel outputs using
+`solBlockNorm_tsum_dyadicDuhamel_le`, extract the integrability guard and sum every
+word using `tsum_weightedWordSup_ne_top_of_tsum_solBlockNorm_ne_top`,
+`isParabolicC10On_tsum`, and `hasSum_spaceTimeDerivativeWord_tsum`.
+For Duhamel of the sum of the forcings, see `nlBlockNorm_tsum_le`. -/
+theorem hasSum_tsum_dyadicDuhamel_and_solBlockNorm_le {ι 𝔤 E : Type*}
+    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : ℝ → Torus2 → OneFormVal 𝔤)
+    (K : OperatorKernel E) (χ : ℝ → ℝ) {T γ ν L : ℝ} (hL : 0 < L)
+    (hB : ∀ t ∈ Ioc (0 : ℝ) T, ∃ R : ℝ, ∀ x : Torus2, ‖B t x‖ ≤ R)
+    (ψ : ι → SchauderCylinderField E) (majorant : ι → ℝ≥0∞)
+    (hψ : ∀ i, nlBlockNorm act B K χ T γ ν L (ψ i) ≤ majorant i)
+    (hfin : (∑' i, majorant i) ≠ ⊤) :
+    let F := fun i => dyadicDuhamel K χ L (ψ i)
+    let H := fun t x => ∑' i, F i t x
+    (∀ i, nlBlockNorm act B K χ T γ ν L (ψ i) ≠ ⊤) ∧
+    solBlockNorm act B T (γ + 2) ν L H ≤ ∑' i, majorant i ∧
+    IsParabolicC10On act B T H ∧
+    ∀ (w : List (Option (Fin 2))), parabolicOrder w ≤ 10 →
+      ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+        (Summable fun i => ‖spaceTimeDerivativeWord act B T (F i) w t x‖) ∧
+        HasSum (fun i => spaceTimeDerivativeWord act B T (F i) w t x)
+          (spaceTimeDerivativeWord act B T H w t x) := by
+  intro F H
+  have hnl_le := tsum_le_tsum hψ
+  have hnl := ne_top_of_le_ne_top hfin hnl_le
+  have hguard (i : ι) := ne_top_of_tsum_ne_top hnl i
+  have hnorm (i : ι) : solBlockNorm act B T (γ + 2) ν L (F i) =
+      nlBlockNorm act B K χ T γ ν L (ψ i) :=
+    (nlBlockNorm_eq_of_integrableOn K χ γ ν L (integrableOn_of_nlBlockNorm_ne_top (hguard i))).symm
+  have hsol : (∑' i, solBlockNorm act B T (γ + 2) ν L (F i)) ≠ ⊤ := by
+    simpa only [hnorm] using hnl
+  have hF (i : ι) : IsParabolicC10On act B T (F i) :=
+    isParabolicC10On_of_solBlockNorm_ne_top (ne_top_of_tsum_ne_top hsol i)
+  have hwords := tsum_weightedWordSup_ne_top_of_tsum_solBlockNorm_ne_top hL hsol
+  refine ⟨hguard, (solBlockNorm_tsum_dyadicDuhamel_le K χ γ ν hL hB ψ).trans hnl_le,
+    isParabolicC10On_tsum ν hB hF hwords, ?_⟩
+  intro w hw t ht x
+  refine ⟨?_, hasSum_spaceTimeDerivativeWord_tsum ν hB hF hwords hw t ht x⟩
+  have habs : (∑' i, ‖spaceTimeDerivativeWord act B T (F i) w t x‖ₑ) ≠ ⊤ := by
+    refine ne_top_of_le_ne_top
+      (ENNReal.mul_ne_top (a := ENNReal.ofReal (t ^ (ν / 2))) ENNReal.ofReal_ne_top
+        (hwords w hw)) ?_
+    rw [← ENNReal.tsum_mul_left]
+    exact tsum_le_tsum fun i =>
+      enorm_spaceTimeDerivativeWord_le_weightedWordSup ν (F i) w ht x
+  simpa only [toReal_enorm] using ENNReal.summable_toReal habs
 
 variable {𝔤 E : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
   [NormedAddCommGroup E] [NormedSpace ℝ E]
