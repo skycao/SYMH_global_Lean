@@ -2,6 +2,7 @@ module
 
 public import YangMillsGlobal.Frozen.Renorm.MollifierClass
 public import YangMillsGlobal.Frozen.Renorm.SigmaSq
+public import YangMillsGlobal.Stochastic.RhoEpsDyadicCutoffConvolution
 public import YangMillsGlobal.YMFlow.FlatHeat.TorusKernel
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 
@@ -572,6 +573,189 @@ theorem tendsto_eLpNorm_flatVariance_sub_sigmaSq {ρ : ℝ → ℝ} (hρ : ρ �
     ring
   rw [eLpNorm_congr_ae hEq]
   exact (eLpNorm_add_le hp).trans (by rw [eLpNorm_neg]; exact add_le_add le_rfl (hG ε hε))
+
+/-- `∫_{𝕋²} (∂_j p_r(x - y))² dy - (32 π r²)⁻¹` (TeX L11080, L11841). -/
+@[expose] noncomputable def flatHeatGradientVarianceDefect (x : Torus2) (j : Fin 2) (r : ℝ) :
+    ℝ :=
+  (∫ y, torusPartial j (torusHeatKernel r) (x - y) ^ 2) - (32 * Real.pi * r ^ 2)⁻¹
+
+/-- `∫₀ᵗ (ρ_ε ∗ χ_K)(s) (ρ_ε χ_L)(s) R_{x,j}(s) ds` (TeX L11847). -/
+@[expose] noncomputable def rhoEpsBandGradientRemainder (ρ χ : ℝ → ℝ) (ε K L : ℝ)
+    (x : Torus2) (j : Fin 2) (t : ℝ) : ℝ :=
+  ∫ s in (0 : ℝ)..t, rhoEpsDyadicCutoffConv ρ ε χ K s * (rhoEps ρ ε s * dyadicCutoffN χ L s) *
+    flatHeatGradientVarianceDefect x j s
+
+/-- `∫₀ᵗ (Iχ_K)(s) χ_L(s) R_{x,j}(s) ds`, the `ε → 0` limit of each pair. -/
+@[expose] noncomputable def primitiveBandGradientRemainder (χ : ℝ → ℝ) (K L : ℝ)
+    (x : Torus2) (j : Fin 2) (t : ℝ) : ℝ :=
+  ∫ s in (0 : ℝ)..t, dyadicCutoffPrimitive χ K s * dyadicCutoffN χ L s *
+    flatHeatGradientVarianceDefect x j s
+
+/-- The checked diagonal estimate, restated for the defect. -/
+theorem exists_abs_flatHeatGradientVarianceDefect_le :
+    ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 / 2 → ∀ (x : Torus2) (j : Fin 2),
+      |flatHeatGradientVarianceDefect x j r| ≤ C * r ^ 10 :=
+  Proofs.exists_abs_integral_sq_torusPartial_torusHeatKernel_sub_sub_le
+
+/-! ### Continuity of the defect in positive time -/
+
+private theorem continuousOn_circle_gradient_coefficient :
+    ContinuousOn (fun r : ℝ => -(iteratedDeriv 2
+        (fun u : ℝ => circleHeatKernel (2 * r) (u : AddCircle (2 * Real.pi))) 0 *
+          circleHeatKernel (2 * r) 0)) (Ioi 0) := by
+  let f : ℝ → ℝ := fun τ => circleHeatKernel τ ((0 : ℝ) : AddCircle (2 * Real.pi))
+  have hf : ContDiffOn ℝ (⊤ : ℕ∞) f (Ioi 0) :=
+    contDiffOn_circleHeatKernel_lift.comp
+      (contDiffOn_id.prodMk (contDiffOn_const (c := (0 : ℝ)))) fun τ hτ => ⟨hτ, mem_univ _⟩
+  have hdf : ContinuousOn (deriv f) (Ioi 0) :=
+    hf.continuousOn_deriv_of_isOpen isOpen_Ioi (by simp)
+  have h2 : MapsTo (fun r : ℝ => 2 * r) (Ioi 0) (Ioi 0) := fun r hr => mul_pos two_pos hr
+  have h2c : ContinuousOn (fun r : ℝ => 2 * r) (Ioi 0) :=
+    (continuous_const.mul continuous_id).continuousOn
+  refine ((hdf.comp h2c h2).mul (hf.continuousOn.comp h2c h2)).neg.congr fun r hr => ?_
+  have h2r : (0 : ℝ) < 2 * r := mul_pos two_pos hr
+  rw [← deriv_circleHeatKernel (2 * r) 0 h2r]
+  rfl
+
+private theorem continuousOn_flatHeatGradientVarianceDefect (x : Torus2) (j : Fin 2) :
+    ContinuousOn (flatHeatGradientVarianceDefect x j) (Ioi 0) := by
+  have hP : ContinuousOn (fun r : ℝ => (32 * Real.pi * r ^ 2)⁻¹) (Ioi 0) :=
+    (continuousOn_const.mul (continuousOn_id.pow 2)).inv₀ fun r hr =>
+      (mul_pos (by positivity) (pow_pos (show (0 : ℝ) < r from hr) 2)).ne'
+  refine (continuousOn_circle_gradient_coefficient.sub hP).congr fun r hr => ?_
+  have h := integral_sq_torusPartial_torusHeatKernel_sub (show (0 : ℝ) < r from hr) x j
+  simp only [flatHeatGradientVarianceDefect, h, Pi.sub_apply]
+
+/-- The diagonal remainder of `object:eq-explicit-integrals-p0b` (TeX L11847–11849), with the
+factor `1/(32π)` absorbed into the exact covariance defect,
+summed with the dyadic cutoffs over an arbitrary set `S` of index pairs. Both families are
+summable, the limit is bounded, and the mollified sum converges at rate `ε^{2ν}`. The
+constant is uniform in `ρ ∈ 𝒫`, `χ`, `ε`, `S`, `x`, `j` and `0 ≤ t ≤ 1/2`. -/
+theorem exists_bandGradientRemainder_tsum_sub_le {ν : ℝ} (hν : 0 < ν) (hν₁ : ν < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ}, ρ ∈ mollifierClass → χ ∈ dyadicCutoffClass →
+      ∀ {ε : ℝ}, 0 < ε → ∀ (S : Set (ℕ × ℕ)) (x : Torus2) (j : Fin 2) {t : ℝ},
+        0 ≤ t → t ≤ 1 / 2 →
+        Summable (S.indicator fun p =>
+          rhoEpsBandGradientRemainder ρ χ ε ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) ∧
+        Summable (S.indicator fun p =>
+          primitiveBandGradientRemainder χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) ∧
+        |∑' p, S.indicator (fun p =>
+            primitiveBandGradientRemainder χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) p| ≤ C ∧
+        |(∑' p, S.indicator (fun p =>
+            rhoEpsBandGradientRemainder ρ χ ε ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) p) -
+          ∑' p, S.indicator (fun p =>
+            primitiveBandGradientRemainder χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) p| ≤
+          C * ε ^ (2 * ν) := by
+  obtain ⟨Cw, hCw, hb⟩ := exists_abs_flatHeatGradientVarianceDefect_le
+  obtain ⟨C, hC, hgen⟩ := exists_weightedBand_tsum_sub_le hν.le hν₁ hCw.le
+  refine ⟨C, hC, ?_⟩
+  intro ρ χ hρ hχ ε hε S x j t ht ht1
+  exact hgen (continuousOn_flatHeatGradientVarianceDefect x j)
+    (fun r hr hr2 => hb r hr hr2 x j) hρ hχ hε S ht ht1
+
+/-- The positive-time diagonal covariance defect is independent of center and coordinate. -/
+theorem flatHeatGradientVarianceDefect_eq_center_zero {r : ℝ} (hr : 0 < r)
+    (x : Torus2) (j : Fin 2) :
+    flatHeatGradientVarianceDefect x j r = flatHeatGradientVarianceDefect 0 0 r := by
+  simp only [flatHeatGradientVarianceDefect, integral_sq_torusPartial_torusHeatKernel_sub hr]
+
+private theorem primitiveBandGradientRemainder_eq_center_zero
+    (χ : ℝ → ℝ) (K L : ℝ) (x : Torus2) (j : Fin 2) {t : ℝ} (ht : 0 ≤ t) :
+    primitiveBandGradientRemainder χ K L x j t = primitiveBandGradientRemainder χ K L 0 0 t := by
+  simp only [primitiveBandGradientRemainder, intervalIntegral.integral_of_le ht]
+  exact setIntegral_congr_fun measurableSet_Ioc fun s hs => by
+    rw [flatHeatGradientVarianceDefect_eq_center_zero hs.1 x j]
+
+/-- The summed mollified contribution of the diagonal covariance defect. -/
+@[expose] noncomputable def bandGradientRemainderMollifiedSum (ρ χ : ℝ → ℝ) (ε : ℝ)
+    (S : Set (ℕ × ℕ)) (x : Torus2) (j : Fin 2) (t : ℝ) : ℝ :=
+  ∑' p, S.indicator (fun p =>
+    rhoEpsBandGradientRemainder ρ χ ε ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) x j t) p
+
+/-- The limiting correction for the diagonal defect, as a function of time. -/
+@[expose] noncomputable def bandGradientRemainderCorrection (χ : ℝ → ℝ)
+    (S : Set (ℕ × ℕ)) (t : ℝ) : ℝ :=
+  ∑' p, S.indicator (fun p =>
+    primitiveBandGradientRemainder χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) 0 0 t) p
+
+private theorem aestronglyMeasurable_indicator_tsum_bandPairs
+    {f : ℕ × ℕ → ℝ → ℝ} {S : Set (ℕ × ℕ)} {T : ℝ}
+    (hf : ∀ p, ContinuousOn (f p) (Icc 0 T)) :
+    AEStronglyMeasurable (fun t => ∑' p, S.indicator (fun p => f p t) p)
+      (volume.restrict (Icc 0 T)) := by
+  apply AEMeasurable.aestronglyMeasurable
+  refine AEMeasurable.tsum fun p => ?_
+  by_cases hp : p ∈ S
+  · simpa only [Set.indicator_of_mem hp] using
+      ((hf p).aestronglyMeasurable measurableSet_Icc).aemeasurable
+  · simpa only [Set.indicator_of_notMem hp] using
+      (aemeasurable_const (b := (0 : ℝ)) :
+        AEMeasurable (fun _ : ℝ => (0 : ℝ)) (volume.restrict (Icc 0 T)))
+
+/-- The diagonal periodization error converges in the time norm at rate `ε^{2ν}`,
+with a bounded time-dependent correction independent of center, coordinate and mollifier.
+The result applies to the resonant set of pairs in TeX L11847–11853. -/
+theorem exists_eLpNorm_bandGradientRemainderMollifiedSum_sub_le {ν : ℝ}
+    (hν : 0 < ν) (hν₁ : ν < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ}, ρ ∈ mollifierClass → χ ∈ dyadicCutoffClass →
+      ∀ {ε : ℝ}, 0 < ε → ∀ (S : Set (ℕ × ℕ)) (x : Torus2) (j : Fin 2)
+        {T : ℝ}, 0 ≤ T → T ≤ 1 / 2 → ∀ p : ℝ≥0∞,
+        MemLp (bandGradientRemainderCorrection χ S) ⊤ (volume.restrict (Icc 0 T)) ∧
+        eLpNorm (fun t => bandGradientRemainderMollifiedSum ρ χ ε S x j t -
+          bandGradientRemainderCorrection χ S t) p (volume.restrict (Icc 0 T)) ≤
+            ENNReal.ofReal (C * ε ^ (2 * ν)) := by
+  obtain ⟨C, hC, hSum⟩ := exists_bandGradientRemainder_tsum_sub_le hν hν₁
+  obtain ⟨Cw, _hCw, hb⟩ := exists_abs_flatHeatGradientVarianceDefect_le
+  refine ⟨C, hC, ?_⟩
+  intro ρ χ hρ hχ ε hε S x j T hT hT₁ p
+  let μ : Measure ℝ := volume.restrict (Icc 0 T)
+  have hMass : μ univ ≤ 1 := by
+    dsimp only [μ]
+    rw [Measure.restrict_apply_univ, Real.volume_Icc, sub_zero]
+    exact ENNReal.ofReal_le_one.mpr (hT₁.trans (by norm_num))
+  have hSize (q : ℝ≥0∞) : μ univ ^ q.toReal⁻¹ ≤ 1 := by
+    simpa only [ENNReal.one_rpow] using
+      ENNReal.rpow_le_rpow hMass (inv_nonneg.mpr (ENNReal.toReal_nonneg (a := q)))
+  have hMeasC : AEStronglyMeasurable (bandGradientRemainderCorrection χ S) μ := by
+    unfold bandGradientRemainderCorrection
+    refine aestronglyMeasurable_indicator_tsum_bandPairs fun a => ?_
+    exact continuousOn_weightedDyadicCutoffPrimitive hχ
+      (continuous_dyadicCutoffPrimitive hχ ((2 : ℝ) ^ a.1))
+      (continuousOn_flatHeatGradientVarianceDefect 0 0) (fun r hr hr' => hb r hr hr' 0 0)
+      hT hT₁
+  have hMeasA : AEStronglyMeasurable (bandGradientRemainderMollifiedSum ρ χ ε S x j) μ := by
+    unfold bandGradientRemainderMollifiedSum
+    refine aestronglyMeasurable_indicator_tsum_bandPairs fun a => ?_
+    have hA := (continuous_rhoEpsDyadicCutoffConv hρ hχ ε ((2 : ℝ) ^ a.1)).mul
+      (continuous_rhoEps hρ ε)
+    change ContinuousOn (fun t => ∫ s in (0 : ℝ)..t,
+      rhoEpsDyadicCutoffConv ρ ε χ ((2 : ℝ) ^ a.1) s *
+        (rhoEps ρ ε s * dyadicCutoffN χ ((2 : ℝ) ^ a.2) s) *
+        flatHeatGradientVarianceDefect x j s) (Icc 0 T)
+    simpa only [Pi.mul_apply, mul_assoc] using
+      continuousOn_weightedDyadicCutoffPrimitive hχ (L := (2 : ℝ) ^ a.2) hA
+        (continuousOn_flatHeatGradientVarianceDefect x j) (fun r hr hr' => hb r hr hr' x j)
+        hT hT₁
+  have hBoundC : ∀ᵐ t ∂μ, ‖bandGradientRemainderCorrection χ S t‖ ≤ C := by
+    filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Icc (a := 0) (b := T))]
+      with t ht
+    rw [Real.norm_eq_abs, bandGradientRemainderCorrection]
+    exact (hSum hρ hχ hε S 0 0 ht.1 (ht.2.trans hT₁)).2.2.1
+  have hBoundA : ∀ᵐ t ∂μ, ‖bandGradientRemainderMollifiedSum ρ χ ε S x j t -
+      bandGradientRemainderCorrection χ S t‖ ≤ C * ε ^ (2 * ν) := by
+    filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Icc (a := 0) (b := T))]
+      with t ht
+    rw [Real.norm_eq_abs, bandGradientRemainderMollifiedSum, bandGradientRemainderCorrection]
+    have h := (hSum hρ hχ hε S x j ht.1 (ht.2.trans hT₁)).2.2.2
+    simp_rw [primitiveBandGradientRemainder_eq_center_zero χ _ _ x j ht.1] at h
+    exact h
+  have hNormC : eLpNorm (bandGradientRemainderCorrection χ S) ⊤ μ ≤ ENNReal.ofReal C :=
+    (eLpNorm_le_of_ae_bound hMeasC hBoundC).trans
+      (by simpa only [one_mul] using mul_le_mul_left (hSize ⊤) (ENNReal.ofReal C))
+  refine ⟨memLp_iff.mpr (hNormC.trans_lt ENNReal.ofReal_lt_top), ?_⟩
+  exact (eLpNorm_le_of_ae_bound (hMeasA.sub hMeasC) hBoundA).trans
+    (by simpa only [one_mul] using
+      mul_le_mul_left (hSize p) (ENNReal.ofReal (C * ε ^ (2 * ν))))
 
 end YangMillsGlobal
 

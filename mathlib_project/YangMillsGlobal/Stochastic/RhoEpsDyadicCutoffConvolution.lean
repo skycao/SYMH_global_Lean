@@ -896,6 +896,364 @@ theorem exists_eLpNorm_separatedBandMollifiedSum_sub_le {θ : ℝ} (hθ : 0 < θ
     ← mul_assoc, mul_inv_cancel₀ hπ.ne', one_mul]
   exact (hSum hρ hχ hε n₀ ht).2.2.2
 
+/-! ### Dyadic pair sums with a decaying time weight -/
+
+private theorem le_of_dyadicCutoffN_ne_zero {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    {L s : ℝ} (hL : 0 < L) (h : dyadicCutoffN χ L s ≠ 0) : s ≤ 16 * (L ^ 2)⁻¹ :=
+  le_of_not_gt fun hlt => h (dyadicCutoffN_eq_zero_of_gt hχ hL hlt)
+
+private theorem abs_integral_mul_dyadicCutoffN_le {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    {G : ℝ → ℝ} {L M t : ℝ} (hL : 0 < L) (hM : 0 ≤ M) (ht : 0 ≤ t)
+    (hG : ∀ s ∈ Ioc (0 : ℝ) t, dyadicCutoffN χ L s ≠ 0 → |G s| ≤ M) :
+    |∫ s in (0 : ℝ)..t, G s * dyadicCutoffN χ L s| ≤ M * (16 * (L ^ 2)⁻¹) := by
+  have hdom : ∀ s ∈ Ioc (0 : ℝ) t,
+      ‖G s * dyadicCutoffN χ L s‖ ≤ M * dyadicCutoffN χ L s := by
+    intro s hs
+    have hχs := dyadicCutoffN_mem_Icc hχ L s
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hχs.1]
+    by_cases h0 : dyadicCutoffN χ L s = 0
+    · rw [h0, mul_zero, mul_zero]
+    · exact mul_le_mul_of_nonneg_right (hG s hs h0) hχs.1
+  have h := intervalIntegral.norm_integral_le_of_norm_le ht (ae_of_all volume hdom)
+    ((continuous_const.mul (continuous_dyadicCutoffN hχ L)).intervalIntegrable 0 t)
+  rw [Real.norm_eq_abs, intervalIntegral.integral_const_mul] at h
+  refine h.trans (mul_le_mul_of_nonneg_left ?_ hM)
+  exact (le_abs_self (dyadicCutoffPrimitive χ L t)).trans (abs_dyadicCutoffPrimitive_le hχ hL ht)
+
+private theorem abs_weight_le_on_dyadicCutoff_support {χ w : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    {Cw L t s : ℝ} (hCw : 0 ≤ Cw) (hw : ∀ r, 0 < r → r ≤ 1 / 2 → |w r| ≤ Cw * r ^ 10)
+    (hL : 0 < L) (ht1 : t ≤ 1 / 2) (hs : s ∈ Ioc (0 : ℝ) t) (h0 : dyadicCutoffN χ L s ≠ 0) :
+    |w s| ≤ Cw * (16 * (L ^ 2)⁻¹) ^ 10 :=
+  (hw s hs.1 (hs.2.trans ht1)).trans (mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ hs.1.le (le_of_dyadicCutoffN_ne_zero hχ hL h0) 10) hCw)
+
+private theorem intervalIntegrable_mul_dyadicCutoffN_weight {χ w A : ℝ → ℝ}
+    (hχ : χ ∈ dyadicCutoffClass)
+    {Cw L t : ℝ} (hA : Continuous A) (hwc : ContinuousOn w (Ioi 0))
+    (hw : ∀ r, 0 < r → r ≤ 1 / 2 → |w r| ≤ Cw * r ^ 10) (ht : 0 ≤ t) (ht1 : t ≤ 1 / 2) :
+    IntervalIntegrable (fun s => A s * dyadicCutoffN χ L s * w s) volume 0 t := by
+  have hc : ContinuousOn (fun s => A s * dyadicCutoffN χ L s * w s) (Ioc 0 t) :=
+    (hA.mul (continuous_dyadicCutoffN hχ L)).continuousOn.mul
+      (hwc.mono Ioc_subset_Ioi_self)
+  have hg : IntervalIntegrable (fun s => |A s| * (Cw * s ^ 10)) volume 0 t :=
+    (hA.abs.mul (continuous_const.mul (continuous_id.pow 10))).intervalIntegrable 0 t
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le ht] at hg ⊢
+  refine hg.mono' (hc.aestronglyMeasurable measurableSet_Ioc) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
+  have hχs := dyadicCutoffN_mem_Icc hχ L s
+  rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg hχs.1]
+  calc |A s| * dyadicCutoffN χ L s * |w s| ≤ |A s| * 1 * (Cw * s ^ 10) :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hχs.2 (abs_nonneg _))
+          (hw s hs.1 (hs.2.trans ht1)) (abs_nonneg _) (mul_nonneg (abs_nonneg _) zero_le_one)
+    _ = |A s| * (Cw * s ^ 10) := by rw [mul_one]
+
+/-- Time continuity of a dyadic pair primitive with a decaying multiplier. -/
+theorem continuousOn_weightedDyadicCutoffPrimitive {χ w A : ℝ → ℝ}
+    (hχ : χ ∈ dyadicCutoffClass) {Cw L T : ℝ}
+    (hA : Continuous A) (hwc : ContinuousOn w (Ioi 0))
+    (hw : ∀ r, 0 < r → r ≤ 1 / 2 → |w r| ≤ Cw * r ^ 10)
+    (hT : 0 ≤ T) (hT₁ : T ≤ 1 / 2) :
+    ContinuousOn (fun t => ∫ s in (0 : ℝ)..t, A s * dyadicCutoffN χ L s * w s) (Icc 0 T) := by
+  rw [← uIcc_of_le hT]
+  exact intervalIntegral.continuousOn_primitive_interval'
+    (intervalIntegrable_mul_dyadicCutoffN_weight hχ hA hwc hw hT hT₁) left_mem_uIcc
+
+private theorem min_le_rpow_mul_rpow {a b ν : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hν0 : 0 ≤ ν) (hν1 : ν ≤ 1) : min a b ≤ a ^ ν * b ^ (1 - ν) := by
+  have hm : 0 ≤ min a b := le_min ha hb
+  have h1 : ν + (1 - ν) = 1 := by ring
+  calc min a b = (min a b) ^ ν * (min a b) ^ (1 - ν) := by
+        rw [← Real.rpow_add' hm (by rw [h1]; norm_num), h1, Real.rpow_one]
+    _ ≤ a ^ ν * b ^ (1 - ν) :=
+        mul_le_mul (Real.rpow_le_rpow hm (min_le_left a b) hν0)
+          (Real.rpow_le_rpow hm (min_le_right a b) (by linarith))
+          (Real.rpow_nonneg hm _) (Real.rpow_nonneg ha _)
+
+private theorem sq_rpow_eq_rpow_two_mul {ε ν : ℝ} (hε : 0 < ε) : (ε ^ 2) ^ ν = ε ^ (2 * ν) := by
+  rw [Real.rpow_mul hε.le, Real.rpow_two]
+
+private theorem min_one_two_sq_le_two_rpow {ε ν : ℝ} (hε : 0 < ε) (hν0 : 0 ≤ ν) (hν1 : ν ≤ 1) :
+    min 1 (2 * ε ^ 2) ≤ 2 * ε ^ (2 * ν) := by
+  have h := min_le_rpow_mul_rpow (by positivity : (0 : ℝ) ≤ 2 * ε ^ 2) zero_le_one hν0 hν1
+  rw [Real.one_rpow, mul_one, Real.mul_rpow (by norm_num) (sq_nonneg ε),
+    sq_rpow_eq_rpow_two_mul hε] at h
+  have h2 : (2 : ℝ) ^ ν ≤ 2 := by
+    simpa only [Real.rpow_one] using
+      Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) hν1
+  rw [min_comm]
+  exact h.trans (mul_le_mul_of_nonneg_right h2 (Real.rpow_nonneg hε.le _))
+
+/-! ### Single-pair bounds for a general weight `w` -/
+
+private theorem abs_weightedRhoEpsBandPairIntegral_le {ρ χ w : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : χ ∈ dyadicCutoffClass) {Cw ε K L t : ℝ} (hCw : 0 ≤ Cw)
+    (hw : ∀ r, 0 < r → r ≤ 1 / 2 → |w r| ≤ Cw * r ^ 10) (hK : 0 < K) (hL : 0 < L)
+    (ht : 0 ≤ t) (ht1 : t ≤ 1 / 2) :
+    |∫ s in (0 : ℝ)..t,
+        rhoEpsDyadicCutoffConv ρ ε χ K s * (rhoEps ρ ε s * dyadicCutoffN χ L s) * w s| ≤
+      16 * (K ^ 2)⁻¹ * (Cw * (16 * (L ^ 2)⁻¹) ^ 10) * (16 * (L ^ 2)⁻¹) := by
+  rw [intervalIntegral.integral_congr (g := fun s =>
+      (rhoEpsDyadicCutoffConv ρ ε χ K s * rhoEps ρ ε s * w s) * dyadicCutoffN χ L s)
+      fun s _ => by ring]
+  refine abs_integral_mul_dyadicCutoffN_le hχ hL (by positivity) ht fun s hs h0 => ?_
+  have hr := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := ε) hs.1.le
+  rw [abs_mul, abs_mul, abs_of_nonneg hr.1]
+  calc _ ≤ 16 * (K ^ 2)⁻¹ * 1 * (Cw * (16 * (L ^ 2)⁻¹) ^ 10) :=
+        mul_le_mul (mul_le_mul (abs_rhoEpsDyadicCutoffConv_le hρ hχ hK hs.1.le) hr.2 hr.1
+            (by positivity))
+          (abs_weight_le_on_dyadicCutoff_support hχ hCw hw hL ht1 hs h0)
+          (abs_nonneg _) (by positivity)
+    _ = _ := by ring
+
+private theorem abs_weightedPrimitiveBandPairIntegral_le {χ w : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    {Cw K L t : ℝ} (hCw : 0 ≤ Cw) (hw : ∀ r, 0 < r → r ≤ 1 / 2 → |w r| ≤ Cw * r ^ 10)
+    (hK : 0 < K) (hL : 0 < L) (ht : 0 ≤ t) (ht1 : t ≤ 1 / 2) :
+    |∫ s in (0 : ℝ)..t, dyadicCutoffPrimitive χ K s * dyadicCutoffN χ L s * w s| ≤
+      16 * (K ^ 2)⁻¹ * (Cw * (16 * (L ^ 2)⁻¹) ^ 10) * (16 * (L ^ 2)⁻¹) := by
+  rw [intervalIntegral.integral_congr (g := fun s =>
+      (dyadicCutoffPrimitive χ K s * w s) * dyadicCutoffN χ L s) fun s _ => by ring]
+  refine abs_integral_mul_dyadicCutoffN_le hχ hL (by positivity) ht fun s hs h0 => ?_
+  rw [abs_mul]
+  exact mul_le_mul (abs_dyadicCutoffPrimitive_le hχ hK hs.1.le)
+    (abs_weight_le_on_dyadicCutoff_support hχ hCw hw hL ht1 hs h0) (abs_nonneg _) (by positivity)
+
+private theorem abs_weightedBandPairIntegral_sub_le {ρ χ w : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : χ ∈ dyadicCutoffClass) {Cw ε K L t : ℝ} (hCw : 0 ≤ Cw)
+    (hwc : ContinuousOn w (Ioi 0)) (hw : ∀ r, 0 < r → r ≤ 1 / 2 → |w r| ≤ Cw * r ^ 10)
+    (hε : 0 < ε) (hK : 0 < K) (hL : 0 < L) (ht : 0 ≤ t) (ht1 : t ≤ 1 / 2) :
+    |(∫ s in (0 : ℝ)..t,
+          rhoEpsDyadicCutoffConv ρ ε χ K s * (rhoEps ρ ε s * dyadicCutoffN χ L s) * w s) -
+        ∫ s in (0 : ℝ)..t, dyadicCutoffPrimitive χ K s * dyadicCutoffN χ L s * w s| ≤
+      (32 * min (ε ^ 2) ((K ^ 2)⁻¹) * (Cw * (16 * (L ^ 2)⁻¹) ^ 10) +
+        16 * (K ^ 2)⁻¹ * (Cw * min 1 (2 * ε ^ 2) * (16 * (L ^ 2)⁻¹) ^ 9)) *
+        (16 * (L ^ 2)⁻¹) := by
+  have hC := continuous_rhoEpsDyadicCutoffConv hρ hχ ε K
+  have hP := continuous_dyadicCutoffPrimitive hχ K
+  have hR := continuous_rhoEps_of_mem hρ ε
+  have hfA : IntervalIntegrable (fun s => rhoEpsDyadicCutoffConv ρ ε χ K s *
+      (rhoEps ρ ε s * dyadicCutoffN χ L s) * w s) volume 0 t := by
+    simpa only [Pi.mul_apply, mul_assoc] using
+      intervalIntegrable_mul_dyadicCutoffN_weight hχ (L := L) (hC.mul hR) hwc hw ht ht1
+  have hfB := intervalIntegrable_mul_dyadicCutoffN_weight hχ (L := L) hP hwc hw ht ht1
+  rw [← intervalIntegral.integral_sub hfA hfB,
+    intervalIntegral.integral_congr (g := fun s =>
+      ((rhoEpsDyadicCutoffConv ρ ε χ K s * rhoEps ρ ε s - dyadicCutoffPrimitive χ K s) * w s) *
+        dyadicCutoffN χ L s) fun s _ => by ring]
+  refine abs_integral_mul_dyadicCutoffN_le hχ hL (by positivity) ht fun s hs h0 => ?_
+  have hs0 : 0 ≤ s := hs.1.le
+  have hr := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := ε) hs0
+  have hwL := abs_weight_le_on_dyadicCutoff_support hχ hCw hw hL ht1 hs h0
+  have hD := abs_rhoEpsDyadicCutoffConv_sub_primitive_le hρ hχ hε hK hs0
+  have hPb := abs_dyadicCutoffPrimitive_le hχ hK hs0
+  have hsupp := le_of_dyadicCutoffN_ne_zero hχ hL h0
+  have hRw : |rhoEps ρ ε s - 1| * |w s| ≤
+      Cw * min 1 (2 * ε ^ 2) * (16 * (L ^ 2)⁻¹) ^ 9 := by
+    rcases le_or_gt (2 * ε ^ 2) s with hbig | hsmall
+    · rw [rhoEps_eq_one_of_two_sq_le_lag hρ hε hbig, sub_self, abs_zero, zero_mul]
+      positivity
+    · have h1 : |rhoEps ρ ε s - 1| ≤ 1 := abs_le.2 ⟨by linarith [hr.1], by linarith [hr.2]⟩
+      have hmin : s ≤ min 1 (2 * ε ^ 2) := le_min (by linarith [hs.2]) hsmall.le
+      calc |rhoEps ρ ε s - 1| * |w s| ≤ 1 * (Cw * s ^ 10) :=
+            mul_le_mul h1 (hw s hs.1 (hs.2.trans ht1)) (abs_nonneg _) zero_le_one
+        _ = Cw * s * s ^ 9 := by ring
+        _ ≤ Cw * min 1 (2 * ε ^ 2) * (16 * (L ^ 2)⁻¹) ^ 9 :=
+            mul_le_mul (mul_le_mul_of_nonneg_left hmin hCw)
+              (pow_le_pow_left₀ hs0 hsupp 9) (by positivity) (by positivity)
+  have hsplit : rhoEpsDyadicCutoffConv ρ ε χ K s * rhoEps ρ ε s - dyadicCutoffPrimitive χ K s =
+      (rhoEpsDyadicCutoffConv ρ ε χ K s - dyadicCutoffPrimitive χ K s) * rhoEps ρ ε s +
+        dyadicCutoffPrimitive χ K s * (rhoEps ρ ε s - 1) := by ring
+  rw [hsplit, add_mul]
+  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+  · rw [abs_mul, abs_mul, abs_of_nonneg hr.1]
+    exact mul_le_mul ((mul_le_mul hD hr.2 hr.1 (by positivity)).trans_eq (mul_one _)) hwL
+      (abs_nonneg _) (by positivity)
+  · rw [abs_mul, abs_mul]
+    calc |dyadicCutoffPrimitive χ K s| * |rhoEps ρ ε s - 1| * |w s|
+        = |dyadicCutoffPrimitive χ K s| * (|rhoEps ρ ε s - 1| * |w s|) := mul_assoc _ _ _
+      _ ≤ _ := mul_le_mul hPb hRw (by positivity) (by positivity)
+
+/-! ### The dyadic majorant -/
+
+/-- `(K⁻²)^{1-ν} (16 L⁻²)^{10}` with `K = 2^j`, `L = 2^k`. -/
+private noncomputable def decayingBandMajorant (ν : ℝ) (p : ℕ × ℕ) : ℝ :=
+  ((((2 : ℝ) ^ p.1) ^ 2)⁻¹) ^ (1 - ν) * (16 * (((2 : ℝ) ^ p.2) ^ 2)⁻¹) ^ 10
+
+private theorem decayingBandMajorant_nonneg (ν : ℝ) (p : ℕ × ℕ) :
+    0 ≤ decayingBandMajorant ν p := by
+  unfold decayingBandMajorant; positivity
+
+private theorem summable_decayingBandMajorant {ν : ℝ} (hν₁ : ν < 1) :
+    Summable (decayingBandMajorant ν) := by
+  have h4 (n : ℕ) : (((2 : ℝ) ^ n) ^ 2)⁻¹ = ((4 : ℝ)⁻¹) ^ n := by
+    rw [← pow_mul, mul_comm, pow_mul, inv_pow]; norm_num
+  have hx : (0 : ℝ) ≤ (4 : ℝ)⁻¹ := by norm_num
+  have h1 : Summable fun j : ℕ => ((((2 : ℝ) ^ j) ^ 2)⁻¹) ^ (1 - ν) := by
+    refine (summable_geometric_of_lt_one (Real.rpow_nonneg hx _)
+      (Real.rpow_lt_one hx (by norm_num) (sub_pos.mpr hν₁))).congr fun j => ?_
+    rw [h4, ← Real.rpow_natCast ((4 : ℝ)⁻¹ ^ (1 - ν)) j, ← Real.rpow_natCast ((4 : ℝ)⁻¹) j,
+      ← Real.rpow_mul hx, ← Real.rpow_mul hx, mul_comm]
+  have h2 : Summable fun k : ℕ => (16 * (((2 : ℝ) ^ k) ^ 2)⁻¹) ^ 10 := by
+    refine ((summable_geometric_of_lt_one (pow_nonneg hx 10) (by norm_num)).mul_left
+      ((16 : ℝ) ^ 10)).congr fun k => ?_
+    rw [h4, mul_pow, pow_right_comm]
+  exact h1.mul_of_nonneg h2 (fun j => Real.rpow_nonneg (by positivity) _)
+    (fun k => pow_nonneg (by positivity) _)
+
+private theorem dyadic_inv_sq_le_rpow {ν : ℝ} (hν0 : 0 ≤ ν) (j : ℕ) :
+    (((2 : ℝ) ^ j) ^ 2)⁻¹ ≤ ((((2 : ℝ) ^ j) ^ 2)⁻¹) ^ (1 - ν) := by
+  have h0 : 0 < (((2 : ℝ) ^ j) ^ 2)⁻¹ := by positivity
+  have h1 : (((2 : ℝ) ^ j) ^ 2)⁻¹ ≤ 1 :=
+    inv_le_one_of_one_le₀ (one_le_pow₀ (one_le_pow₀ (by norm_num)))
+  calc _ = ((((2 : ℝ) ^ j) ^ 2)⁻¹) ^ (1 : ℝ) := (Real.rpow_one _).symm
+    _ ≤ _ := Real.rpow_le_rpow_of_exponent_ge h0 h1 (by linarith)
+
+private theorem dyadic_cutoff_scale_le_sixteen (k : ℕ) : 16 * (((2 : ℝ) ^ k) ^ 2)⁻¹ ≤ 16 := by
+  have h1 : (((2 : ℝ) ^ k) ^ 2)⁻¹ ≤ 1 :=
+    inv_le_one_of_one_le₀ (one_le_pow₀ (one_le_pow₀ (by norm_num)))
+  linarith
+
+private theorem weightedBandPair_bound_le_majorant {Cw ν : ℝ}
+    (hCw : 0 ≤ Cw) (hν0 : 0 ≤ ν) (p : ℕ × ℕ) :
+    16 * (((2 : ℝ) ^ p.1) ^ 2)⁻¹ * (Cw * (16 * (((2 : ℝ) ^ p.2) ^ 2)⁻¹) ^ 10) *
+        (16 * (((2 : ℝ) ^ p.2) ^ 2)⁻¹) ≤ 256 * Cw * decayingBandMajorant ν p := by
+  have hk := dyadic_inv_sq_le_rpow hν0 p.1
+  have hl := dyadic_cutoff_scale_le_sixteen p.2
+  have ha : 0 ≤ (((2 : ℝ) ^ p.1) ^ 2)⁻¹ := by positivity
+  have hl0 : 0 ≤ 16 * (((2 : ℝ) ^ p.2) ^ 2)⁻¹ := by positivity
+  have hb0 : 0 ≤ ((((2 : ℝ) ^ p.1) ^ 2)⁻¹) ^ (1 - ν) := Real.rpow_nonneg ha _
+  unfold decayingBandMajorant
+  generalize ((((2 : ℝ) ^ p.1) ^ 2)⁻¹) ^ (1 - ν) = b at hk hb0 ⊢
+  generalize (((2 : ℝ) ^ p.1) ^ 2)⁻¹ = a at hk ha ⊢
+  generalize 16 * (((2 : ℝ) ^ p.2) ^ 2)⁻¹ = l at hl hl0 ⊢
+  calc 16 * a * (Cw * l ^ 10) * l = 16 * Cw * l ^ 10 * (a * l) := by ring
+    _ ≤ 16 * Cw * l ^ 10 * (b * 16) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul hk hl hl0 hb0) (by positivity)
+    _ = 256 * Cw * (b * l ^ 10) := by ring
+
+private theorem weightedBandPair_sub_bound_le_majorant {Cw ν ε : ℝ} (hCw : 0 ≤ Cw) (hν0 : 0 ≤ ν)
+    (hν1 : ν ≤ 1) (hε : 0 < ε) (p : ℕ × ℕ) :
+    (32 * min (ε ^ 2) ((((2 : ℝ) ^ p.1) ^ 2)⁻¹) * (Cw * (16 * (((2 : ℝ) ^ p.2) ^ 2)⁻¹) ^ 10) +
+        16 * (((2 : ℝ) ^ p.1) ^ 2)⁻¹ *
+          (Cw * min 1 (2 * ε ^ 2) * (16 * (((2 : ℝ) ^ p.2) ^ 2)⁻¹) ^ 9)) *
+        (16 * (((2 : ℝ) ^ p.2) ^ 2)⁻¹) ≤
+      544 * Cw * ε ^ (2 * ν) * decayingBandMajorant ν p := by
+  have hk := dyadic_inv_sq_le_rpow hν0 p.1
+  have hl := dyadic_cutoff_scale_le_sixteen p.2
+  have ha : 0 ≤ (((2 : ℝ) ^ p.1) ^ 2)⁻¹ := by positivity
+  have hl0 : 0 ≤ 16 * (((2 : ℝ) ^ p.2) ^ 2)⁻¹ := by positivity
+  have hb0 : 0 ≤ ((((2 : ℝ) ^ p.1) ^ 2)⁻¹) ^ (1 - ν) := Real.rpow_nonneg ha _
+  have hm1 := min_le_rpow_mul_rpow (sq_nonneg ε) ha hν0 hν1
+  rw [sq_rpow_eq_rpow_two_mul hε] at hm1
+  have hm2 := min_one_two_sq_le_two_rpow hε hν0 hν1
+  have hm20 : 0 ≤ min 1 (2 * ε ^ 2) := by positivity
+  have hE0 : 0 ≤ ε ^ (2 * ν) := Real.rpow_nonneg hε.le _
+  unfold decayingBandMajorant
+  generalize ((((2 : ℝ) ^ p.1) ^ 2)⁻¹) ^ (1 - ν) = b at hk hb0 hm1 ⊢
+  generalize min (ε ^ 2) ((((2 : ℝ) ^ p.1) ^ 2)⁻¹) = m1 at hm1 ⊢
+  generalize (((2 : ℝ) ^ p.1) ^ 2)⁻¹ = a at hk ha ⊢
+  generalize 16 * (((2 : ℝ) ^ p.2) ^ 2)⁻¹ = l at hl hl0 ⊢
+  generalize min 1 (2 * ε ^ 2) = m2 at hm2 hm20 ⊢
+  generalize ε ^ (2 * ν) = E at hm1 hm2 hE0 ⊢
+  calc (32 * m1 * (Cw * l ^ 10) + 16 * a * (Cw * m2 * l ^ 9)) * l
+      = 32 * Cw * l ^ 10 * (m1 * l) + 16 * Cw * l ^ 10 * (a * m2) := by ring
+    _ ≤ 32 * Cw * l ^ 10 * (E * b * 16) + 16 * Cw * l ^ 10 * (b * (2 * E)) :=
+        add_le_add
+          (mul_le_mul_of_nonneg_left (mul_le_mul hm1 hl hl0 (by positivity)) (by positivity))
+          (mul_le_mul_of_nonneg_left (mul_le_mul hk hm2 hm20 hb0) (by positivity))
+    _ = 544 * Cw * E * (b * l ^ 10) := by ring
+
+/-! ### Summation -/
+
+private theorem abs_indicator_le_bandMajorant {S : Set (ℕ × ℕ)} {f g : ℕ × ℕ → ℝ}
+    (hg : ∀ p, 0 ≤ g p) (hf : ∀ p, |f p| ≤ g p) : ∀ p, |S.indicator f p| ≤ g p := by
+  intro p
+  by_cases hp : p ∈ S
+  · rw [Set.indicator_of_mem hp]; exact hf p
+  · rw [Set.indicator_of_notMem hp, abs_zero]; exact hg p
+
+private theorem abs_indicator_sub_le_bandMajorant {S : Set (ℕ × ℕ)} {A B g : ℕ × ℕ → ℝ}
+    (hg : ∀ p, 0 ≤ g p) (hf : ∀ p, |A p - B p| ≤ g p) :
+    ∀ p, |S.indicator A p - S.indicator B p| ≤ g p := by
+  intro p
+  by_cases hp : p ∈ S
+  · rw [Set.indicator_of_mem hp, Set.indicator_of_mem hp]; exact hf p
+  · rw [Set.indicator_of_notMem hp, Set.indicator_of_notMem hp, sub_zero, abs_zero]
+    exact hg p
+
+/-- For a weight `w` continuous on `(0, ∞)` with `|w r| ≤ C_w r¹⁰` on `(0, 1/2]`, both dyadic
+families over any set of index pairs are summable, the limit is bounded, and the difference is
+`≤ C ε^{2ν}`, where `C` depends only on `ν` and `C_w`. -/
+theorem exists_weightedBand_tsum_sub_le {ν : ℝ} (hν0 : 0 ≤ ν) (hν₁ : ν < 1)
+    {Cw : ℝ} (hCw : 0 ≤ Cw) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {w : ℝ → ℝ}, ContinuousOn w (Ioi 0) →
+      (∀ r, 0 < r → r ≤ 1 / 2 → |w r| ≤ Cw * r ^ 10) →
+      ∀ {ρ χ : ℝ → ℝ}, ρ ∈ mollifierClass → χ ∈ dyadicCutoffClass →
+      ∀ {ε : ℝ}, 0 < ε → ∀ (S : Set (ℕ × ℕ)) {t : ℝ}, 0 ≤ t → t ≤ 1 / 2 →
+        Summable (S.indicator fun p => ∫ s in (0 : ℝ)..t,
+          rhoEpsDyadicCutoffConv ρ ε χ ((2 : ℝ) ^ p.1) s *
+            (rhoEps ρ ε s * dyadicCutoffN χ ((2 : ℝ) ^ p.2) s) * w s) ∧
+        Summable (S.indicator fun p => ∫ s in (0 : ℝ)..t,
+          dyadicCutoffPrimitive χ ((2 : ℝ) ^ p.1) s * dyadicCutoffN χ ((2 : ℝ) ^ p.2) s * w s) ∧
+        |∑' p, S.indicator (fun p => ∫ s in (0 : ℝ)..t,
+          dyadicCutoffPrimitive χ ((2 : ℝ) ^ p.1) s * dyadicCutoffN χ ((2 : ℝ) ^ p.2) s *
+            w s) p| ≤ C ∧
+        |(∑' p, S.indicator (fun p => ∫ s in (0 : ℝ)..t,
+            rhoEpsDyadicCutoffConv ρ ε χ ((2 : ℝ) ^ p.1) s *
+              (rhoEps ρ ε s * dyadicCutoffN χ ((2 : ℝ) ^ p.2) s) * w s) p) -
+          ∑' p, S.indicator (fun p => ∫ s in (0 : ℝ)..t,
+            dyadicCutoffPrimitive χ ((2 : ℝ) ^ p.1) s * dyadicCutoffN χ ((2 : ℝ) ^ p.2) s *
+              w s) p| ≤ C * ε ^ (2 * ν) := by
+  classical
+  have hm := summable_decayingBandMajorant (ν := ν) hν₁
+  set M := ∑' p, decayingBandMajorant ν p with hM_def
+  have hM0 : 0 ≤ M := tsum_nonneg (decayingBandMajorant_nonneg ν)
+  have hCM : Cw * M ≤ (Cw + 1) * (M + 1) :=
+    mul_le_mul (by linarith) (by linarith) hM0 (by linarith)
+  refine ⟨544 * (Cw + 1) * (M + 1),
+    mul_pos (mul_pos (by norm_num) (by linarith)) (by linarith), ?_⟩
+  intro w hwc hw ρ χ hρ hχ ε hε S t ht ht1
+  set A : ℕ × ℕ → ℝ := fun p => ∫ s in (0 : ℝ)..t,
+    rhoEpsDyadicCutoffConv ρ ε χ ((2 : ℝ) ^ p.1) s *
+      (rhoEps ρ ε s * dyadicCutoffN χ ((2 : ℝ) ^ p.2) s) * w s with hA_def
+  set B : ℕ × ℕ → ℝ := fun p => ∫ s in (0 : ℝ)..t,
+    dyadicCutoffPrimitive χ ((2 : ℝ) ^ p.1) s * dyadicCutoffN χ ((2 : ℝ) ^ p.2) s *
+      w s with hB_def
+  have hpow : ∀ j : ℕ, (0 : ℝ) < (2 : ℝ) ^ j := fun j => by positivity
+  have hg0 : ∀ p, 0 ≤ 256 * Cw * decayingBandMajorant ν p := fun p =>
+    mul_nonneg (by positivity) (decayingBandMajorant_nonneg ν p)
+  have hgε : ∀ p, 0 ≤ 544 * Cw * ε ^ (2 * ν) * decayingBandMajorant ν p := fun p =>
+    mul_nonneg (by positivity) (decayingBandMajorant_nonneg ν p)
+  have hAb : ∀ p, |A p| ≤ 256 * Cw * decayingBandMajorant ν p := fun p =>
+    (abs_weightedRhoEpsBandPairIntegral_le hρ hχ (ε := ε) (K := (2 : ℝ) ^ p.1) (L := (2 : ℝ) ^ p.2)
+      hCw hw (hpow _) (hpow _) ht ht1).trans (weightedBandPair_bound_le_majorant hCw hν0 p)
+  have hBb : ∀ p, |B p| ≤ 256 * Cw * decayingBandMajorant ν p := fun p =>
+    (abs_weightedPrimitiveBandPairIntegral_le hχ (K := (2 : ℝ) ^ p.1) (L := (2 : ℝ) ^ p.2) hCw hw
+      (hpow _) (hpow _) ht ht1).trans (weightedBandPair_bound_le_majorant hCw hν0 p)
+  have hDb : ∀ p, |A p - B p| ≤ 544 * Cw * ε ^ (2 * ν) * decayingBandMajorant ν p := fun p =>
+    (abs_weightedBandPairIntegral_sub_le hρ hχ (K := (2 : ℝ) ^ p.1) (L := (2 : ℝ) ^ p.2)
+      hCw hwc hw hε (hpow _) (hpow _) ht ht1).trans
+      (weightedBandPair_sub_bound_le_majorant hCw hν0 hν₁.le hε p)
+  have hASb := abs_indicator_le_bandMajorant (S := S) hg0 hAb
+  have hBSb := abs_indicator_le_bandMajorant (S := S) hg0 hBb
+  have hSA : Summable (S.indicator A) := (hm.mul_left (256 * Cw)).of_norm_bounded fun p => by
+    rw [Real.norm_eq_abs]; exact hASb p
+  have hSB : Summable (S.indicator B) := (hm.mul_left (256 * Cw)).of_norm_bounded fun p => by
+    rw [Real.norm_eq_abs]; exact hBSb p
+  refine ⟨hSA, hSB, ?_, ?_⟩
+  · calc |∑' p, S.indicator B p| ≤ 256 * Cw * M :=
+          abs_tsum_le_of_mul_majorant hm le_rfl (by positivity) hBSb
+      _ ≤ 544 * (Cw * M) := by nlinarith [mul_nonneg hCw hM0]
+      _ ≤ 544 * ((Cw + 1) * (M + 1)) := mul_le_mul_of_nonneg_left hCM (by norm_num)
+      _ = 544 * (Cw + 1) * (M + 1) := by ring
+  · rw [← hSA.tsum_sub hSB]
+    have hE := Real.rpow_nonneg hε.le (2 * ν)
+    calc |∑' p, (S.indicator A p - S.indicator B p)| ≤ 544 * Cw * ε ^ (2 * ν) * M :=
+          abs_tsum_le_of_mul_majorant hm le_rfl (by positivity)
+            (abs_indicator_sub_le_bandMajorant (S := S) hgε hDb)
+      _ ≤ 544 * (Cw + 1) * (M + 1) * ε ^ (2 * ν) := by
+          nlinarith [mul_le_mul_of_nonneg_right hCM hE]
+
+
 end YangMillsGlobal
 
 end
