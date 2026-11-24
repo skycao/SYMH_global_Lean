@@ -40,7 +40,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.deterministicSystemSol_eqOn_of_continuityNorm_lt_top` (`deterministicSystemSol_eqOn_of_continuityNorm_lt_top_v1`) | companion of `prop:Sdet-higgsdet-estimates`, L6706–6711, L6828–6835 (R-041 (a)) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section5-uniqueness.md) |
 | `YangMillsGlobal.paracontrolled_structure_localized` (`paracontrolled_structure_localized_v1`) | `local:eq-structure-frequency-localized`, L10313–10328 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-structure.md) |
 | `YangMillsGlobal.paracontrolled_structure` (`paracontrolled_structure_v1`) | `local:eq-structure`, L10313–10321 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-structure.md) |
-| `YangMillsGlobal.paracontrolled_estimate` (`paracontrolled_estimate_v1`) | `local:prop-paracontrolled`, L10078–10092 (R-042) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [freeze audit](audits/2026-11-24-freeze-section8.md) |
+| `YangMillsGlobal.paracontrolled_estimate` (`paracontrolled_estimate_v1`) | `local:prop-paracontrolled`, L10078–10092 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-estimate.md) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
 | `YangMillsGlobal.Section7Draft.covariant_schauder_two` (`covariant_schauder_two_v1`) | `local:eq-covariant-Schauder-2`, L8385–8386 | DRAFT_SORRY (2026-11-23) | **FROZEN_UNPROVED** | [exact statement audit](audits/2026-11-23-sec7-schauder-exact-frozen-statement-audit.md) |
@@ -217,6 +217,24 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-24 — Section 8 paracontrolled estimate sealed
+
+The A-028 anchor `paracontrolled_estimate_v1` (`local:prop-paracontrolled`, L10078–10092, R-042)
+is SEALED through a thin provider. It is proved by the internal theorem
+`Proofs.paracontrolled_estimate_internal`, which rests on the SEALED summed X-structure
+(`Proofs.paracontrolled_structure_internal`).
+- Eighteen reviewed internal statements of scan S28-F support it, in three new #105 files:
+  `LocalTheory/ParacontrolledTensors.lean` (resonant cap, tensor split, contraction, zero cases,
+  seminorm triangle), `LocalTheory/ParacontrolledReconstruction.lean` (weighted reconstruction
+  of `W`, regularity of both products) and `LocalTheory/ParacontrolledEstimate.lean` (p1
+  majorant, weighted Schauder inputs, assembly). All three are imported by the root.
+- The zero-data case vanishes through the renormalized tensor entry, also when the
+  reconstruction norm is infinite. The standing premise `ρ ∈ mollifierClass` is not needed by
+  the proof: the counterterm coefficient cancels through the contraction.
+All three §8 theorems of A-028 are now PROVED.
+[Proof audit](audits/2026-11-24-proof-audits-section8-estimate.md) ·
+[Seal audit](audits/2026-11-24-seal-section8-estimate.md)
 
 ### 2026-11-24 — Section 8 X-structure sealed
 

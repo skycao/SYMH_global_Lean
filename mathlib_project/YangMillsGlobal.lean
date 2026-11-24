@@ -215,6 +215,7 @@ public import YangMillsGlobal.Frozen.Section8.EnhancedDerivative
 public import YangMillsGlobal.Frozen.Section8.EquivariantTensorProjections
 public import YangMillsGlobal.Frozen.Section8.MakeEnhancedData
 public import YangMillsGlobal.Frozen.Section8.NoiseCovarianceTensor
+public import YangMillsGlobal.Frozen.Section8.ParacontrolledEstimate
 public import YangMillsGlobal.Frozen.Section8.ParacontrolledStructure
 public import YangMillsGlobal.Frozen.Section8.ParacontrolledStructureLocalized
 public import YangMillsGlobal.Frozen.Section8.TensorNlSeminorm
@@ -311,7 +312,10 @@ public import YangMillsGlobal.Heat.TorusHeatKernelAnnulus
 public import YangMillsGlobal.InvNorm.GaugeInvNormMeasurability
 public import YangMillsGlobal.LocalTheory.FixedPoint
 public import YangMillsGlobal.LocalTheory.NonlinearEstimates
+public import YangMillsGlobal.LocalTheory.ParacontrolledEstimate
+public import YangMillsGlobal.LocalTheory.ParacontrolledReconstruction
 public import YangMillsGlobal.LocalTheory.ParacontrolledStructure
+public import YangMillsGlobal.LocalTheory.ParacontrolledTensors
 public import YangMillsGlobal.Noise.PartialHistory
 public import YangMillsGlobal.Prelim.PerturbedSupermartingale
 public import YangMillsGlobal.Prelim.StoppingTimeMoments
