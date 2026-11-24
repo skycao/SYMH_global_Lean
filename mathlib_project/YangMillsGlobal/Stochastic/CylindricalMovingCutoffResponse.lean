@@ -42,7 +42,9 @@ by extending the kernel by zero past the terminal time, inside the fixed window 
 At a fixed positive time `b`, the response itself has a version continuous on the torus
 and jointly measurable in `(x, ω)`, equal at each `x` almost surely to the lower-cutoff
 limit of the frozen pathwise integral
-(`IsInitialClassFlow.exists_continuous_torus_cutoffCurvatureResponse`).
+(`IsInitialClassFlow.exists_continuous_torus_cutoffCurvatureResponse`). On the closed slab
+`[0, T] × 𝕋²` it has one jointly measurable field continuous in `(t, x)`, zero for `t ≤ ε²`
+(`IsInitialClassFlow.exists_continuous_closedSlab_cutoffCurvatureResponse_paths`).
 -/
 
 public section
@@ -386,6 +388,176 @@ theorem IsInitialClassFlow.exists_continuous_torus_cutoffCurvatureResponse
     exact hU₀.comp hpair
   · filter_upwards [hUlim (pt, x)] with ω hω
     exact hω
+
+/-- The closure rows of the actual response at one positive terminal pair, with the
+same-Wiener lower-cutoff limit of the frozen pathwise integral. -/
+private theorem IsInitialClassFlow.exists_cutoffCurvatureResponse_face
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
+    {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
+    {P : Measure Ω} [IsProbabilityMeasure P] {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B) (hκ : κ < 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε)
+    (hW : IsCylindricalWiener 𝓕 P W) (b : Ioc (0 : ℝ) T) (x : Torus2) :
+    ∃ G : Fin (Module.finrank ℝ (OneFormVal 𝔤)) → cylindricalIntervalClosure (OneFormVal 𝔤),
+      (∀ j, (G j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn (fun r y => rhoEps ρ ε ((b : ℝ) - r) • q r y b x) j 0 b) ∧
+      ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
+        (fun s y => rhoEps ρ ε ((b : ℝ) - s) • q s y b x) r b)
+        (𝓝[>] (0 : ℝ)) (𝓝 (hW.cylindricalVectorIntegral G ω)) := by
+  let c : ℝ≥0 := ⟨(b : ℝ), b.2.1.le⟩
+  have hc : 0 < c := NNReal.coe_pos.mp b.2.1
+  obtain ⟨F, _, X, _, hXRep, hPath, hFRep, _⟩ :=
+    hI.exists_tested_cutoffCurvatureResponse_sameWiener hκ hc b.2.2 hq hρ hε hW 0
+  refine ⟨F x, fun j => hFRep x j, ?_⟩
+  filter_upwards [hXRep x, hPath x] with ω h1 h2
+  rw [← h1]
+  exact h2
+
+/-- Spatial mass of the incoming curvature kernel before the intermediate time `ε²/4`. -/
+private theorem IsInitialClassFlow.exists_curvatureKernel_heatDomination
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B) (hκ : κ < 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {ε : ℝ} (hεT : ε ^ 2 ≤ T) :
+    ∃ G : ℝ≥0, ∀ r, 0 < r → r < ε ^ 2 / 4 → ∀ y z,
+      ‖q r y (ε ^ 2 / 4) z‖ ≤ (G : ℝ) * torusHeatKernel (ε ^ 2 / 4 - r) (z - y) := by
+  let m := ε ^ 2 / 4
+  have hmT : m ≤ T := (by dsimp only [m]; nlinarith [sq_nonneg ε] : m ≤ ε ^ 2).trans hεT
+  obtain ⟨C, _, hC⟩ := hI.exists_integral_curvatureSup_le hκ
+  let M := (C : ℝ) * m ^ (1 - (1 + κ) / 2) / (1 - (1 + κ) / 2)
+  let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ * M)
+  refine ⟨⟨G, Real.exp_nonneg _⟩, fun r hr hrm y z => ?_⟩
+  have hg : Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+      (∫ s in r..m, ⨆ x : Torus2, ‖curvature S (B s) x 0 1‖)) ≤ G :=
+    Real.exp_le_exp.2
+      (mul_le_mul_of_nonneg_left (hC r m hr.le hrm.le hmT) (by positivity))
+  exact (Proofs.norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel S
+    hI.1.2.1 hq hr hrm hmT y z).trans
+      (mul_le_mul_of_nonneg_right hg (torusHeatKernel_pos (sub_pos.2 hrm) _).le)
+
+/-- At fixed cutoff `ε > 0`, the actual cutoff curvature response `𝓛[B, ε]` of
+`main:eq-linear-integral-representation` (TeX L1871 and L7750–7757), with the cutoff weight
+`rhoEps ρ ε (t - s)` on the curvature kernel `q s y t x`, has one jointly measurable sample
+field on the closed slab `[0, T] × 𝕋²` that is continuous in `(t, x)` for every `ω`. It
+vanishes almost surely at all terminal times `t ≤ ε²` (the cutoff is zero there), and at
+every terminal pair with `t > 0` it is almost surely the positive lower-cutoff limit of the
+frozen pathwise integral against the same Wiener process `W`. -/
+theorem IsInitialClassFlow.exists_continuous_closedSlab_cutoffCurvatureResponse_paths
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
+    {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
+    {P : Measure Ω} [IsProbabilityMeasure P] {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B) (hκ : κ < 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε)
+    (hW : IsCylindricalWiener 𝓕 P W) :
+    ∃ U : (Icc (0 : ℝ) T × Torus2) × Ω → OneFormVal 𝔤, Measurable U ∧
+      (∀ ω, Continuous fun p => U (p, ω)) ∧
+      (∀ᵐ ω ∂P, ∀ p : Icc (0 : ℝ) T × Torus2, (p.1 : ℝ) ≤ ε ^ 2 → U (p, ω) = 0) ∧
+      ∀ p : Icc (0 : ℝ) T × Torus2, 0 < (p.1 : ℝ) → ∀ᵐ ω ∂P, Tendsto
+        (fun r => noisePathIntegral (W ω)
+          (fun s y => rhoEps ρ ε ((p.1 : ℝ) - s) • q s y p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω))) := by
+  have hw : ContDiff ℝ (⊤ : ℕ∞) (rhoEps ρ ε) := hρ.1.comp (contDiff_const.mul contDiff_id)
+  have hw0 : ∀ s ∈ Icc (0 : ℝ) (ε ^ 2), rhoEps ρ ε s = 0 :=
+    fun s hs => rhoEps_eq_zero_of_mem_Icc_lag hρ hε hs
+  -- an integration interval inside the zero strip of the cutoff contributes nothing
+  have hzero : ∀ (ω : Ω) (t : ℝ) (x : Torus2) (r : ℝ), r ≤ t → t - r ≤ ε ^ 2 →
+      noisePathIntegral (W ω) (fun s y => rhoEps ρ ε (t - s) • q s y t x) r t = 0 := by
+    intro ω t x r hrt hgap
+    have hz : ∀ s ∈ Icc r t, ∀ y, (fun s y => rhoEps ρ ε (t - s) • q s y t x) s y = 0 := by
+      intro s hs y
+      simp only [hw0 (t - s) ⟨sub_nonneg.2 hs.2, by linarith [hs.1]⟩, zero_smul]
+    rw [noisePathIntegral_eq_of_zero_upper_strip (W ω)
+      (fun s y => rhoEps ρ ε (t - s) • q s y t x) le_rfl hrt hz]
+    simp only [noisePathIntegral, sub_self, intervalIntegral.integral_same]
+  by_cases hT : 0 < T
+  swap
+  · -- the slab has no positive terminal time
+    refine ⟨fun _ => 0, measurable_const, fun _ => continuous_const,
+      Eventually.of_forall fun _ _ _ => rfl, fun p hp => ?_⟩
+    exact absurd (hp.trans_le p.1.2.2) hT
+  have hε2 : 0 < ε ^ 2 := pow_pos hε 2
+  obtain ⟨a, ha_def⟩ : ∃ a : ℝ, a = min T (ε ^ 2) := ⟨_, rfl⟩
+  have ha : 0 < a := by rw [ha_def]; exact lt_min hT hε2
+  have haT : a ≤ T := by rw [ha_def]; exact min_le_left _ _
+  have haε : a ≤ ε ^ 2 := by rw [ha_def]; exact min_le_right _ _
+  have hpa : ∀ t : ℝ, t ≤ T → t ≤ ε ^ 2 → t ≤ a := fun t htT htε => by
+    rw [ha_def]; exact le_min htT htε
+  -- the positive terminal box `[a, T] × [0, 2π]²`
+  let bb (θ : Fin 3 → unitInterval) : Ioc (0 : ℝ) T :=
+    ⟨boxTerminalTime a T θ, ha.trans_le (boxTerminalTime_mem_Icc haT θ).1,
+      (boxTerminalTime_mem_Icc haT θ).2⟩
+  have hbb : LipschitzWith (T - a).toNNReal bb := LipschitzWith.of_dist_le_mul fun θ θ' => by
+    simpa only [Subtype.dist_eq, bb] using (lipschitzWith_boxTerminalTime haT).dist_le_mul θ θ'
+  obtain ⟨V₀, hV₀, hcont₀, hlim₀⟩ :=
+    hW.exists_continuous_unitBox_weightedInitialNoise_of_split 3 hq hw hε hw0 bb boxCellPoint
+      boxCellPoint_mem_cell (T - a).toNNReal (2 * Real.pi).toNNReal hbb
+      lipschitzWith_boxCellPoint
+      (fun r hr hrm y t z hmt htT =>
+        Proofs.isCovHeatKernelCurv_bracket_comp S hI.1.2.1 hq hr hrm hmt htT y z)
+      (fun hεT => hI.exists_curvatureKernel_heatDomination hκ hq hεT)
+      (fun θ => hI.exists_cutoffCurvatureResponse_face hκ hq hρ hε hW (bb θ)
+        (torusProj (boxCellPoint θ)))
+  -- descend to the positive slab `[a, T] × 𝕋²`
+  let Φ : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 :=
+    fun t z s y => rhoEps ρ ε (t - s) • q s y t z
+  obtain ⟨U₀, hU₀, hUcont, hUlim, -⟩ :=
+    exists_continuous_slab_noisePathIntegral_of_unitBox (P := P) (W := W) haT (Φ := Φ)
+      hV₀ hcont₀ hlim₀
+  -- clamp the terminal time from `[0, T]` up to `[a, T]`
+  let cl (p : Icc (0 : ℝ) T × Torus2) : Icc a T × Torus2 :=
+    (⟨max (p.1 : ℝ) a, le_max_right _ _, max_le p.1.2.2 haT⟩, p.2)
+  have hcl : Continuous cl := by
+    show Continuous fun p : Icc (0 : ℝ) T × Torus2 =>
+      ((⟨max (p.1 : ℝ) a, le_max_right _ _, max_le p.1.2.2 haT⟩ : Icc a T), p.2)
+    refine Continuous.prodMk ?_ continuous_snd
+    exact Continuous.subtype_mk
+      ((continuous_subtype_val.comp continuous_fst).max continuous_const) _
+  have hcont : ∀ ω, Continuous fun p : Icc (0 : ℝ) T × Torus2 => U₀ (cl p, ω) :=
+    fun ω => (hUcont ω).comp hcl
+  have hmeas : ∀ p : Icc (0 : ℝ) T × Torus2, Measurable fun ω => U₀ (cl p, ω) :=
+    fun p => hU₀.comp (measurable_const.prodMk measurable_id)
+  -- the positive slab vanishes on its initial slice `t = a ≤ ε²`, on one event
+  let atA : Icc a T := ⟨a, le_rfl, haT⟩
+  have hAtA (x : Torus2) : ∀ᵐ ω ∂P, U₀ ((atA, x), ω) = 0 := by
+    filter_upwards [hUlim (atA, x)] with ω hω
+    have hz : ∀ᶠ r in 𝓝[>] (0 : ℝ), noisePathIntegral (W ω) (Φ a x) r a = 0 := by
+      filter_upwards [Ioo_mem_nhdsGT ha] with r hr
+      exact hzero ω a x r hr.2.le (by linarith [hr.1])
+    exact tendsto_nhds_unique (hω.congr' hz) tendsto_const_nhds
+  have hAll := ae_forall_eq_of_continuous_of_forall_ae_eq
+    (B := Torus2) (ι := Unit) (P := P)
+    (fun _ x ω => U₀ ((atA, x), ω)) (fun _ _ _ => (0 : OneFormVal 𝔤))
+    (fun _ ω => (hUcont ω).comp (continuous_const.prodMk continuous_id))
+    (fun _ _ => continuous_const) (fun _ x => hAtA x)
+  have hClamp (p : Icc (0 : ℝ) T × Torus2) (hp : (p.1 : ℝ) ≤ a) : cl p = (atA, p.2) :=
+    Prod.ext (Subtype.ext (max_eq_right hp)) rfl
+  refine ⟨Function.uncurry fun p ω => U₀ (cl p, ω),
+    measurable_uncurry_of_continuous_of_measurable hcont hmeas, hcont, ?_, ?_⟩
+  · filter_upwards [hAll] with ω hω p hp
+    change U₀ (cl p, ω) = 0
+    rw [hClamp p (hpa p.1 p.1.2.2 hp)]
+    exact hω () p.2
+  · intro p hp
+    by_cases hpa' : a ≤ (p.1 : ℝ)
+    · -- the clamp fixes the terminal time
+      have h1 : ((cl p).1 : ℝ) = p.1 := max_eq_left hpa'
+      filter_upwards [hUlim (cl p)] with ω hω
+      rw [h1] at hω
+      exact hω
+    · -- below `a ≤ ε²` both the clamped value and the frozen integral are zero
+      have hlt : (p.1 : ℝ) < a := lt_of_not_ge hpa'
+      filter_upwards [hAtA p.2] with ω hω
+      change Tendsto _ _ (𝓝 (U₀ (cl p, ω)))
+      rw [hClamp p hlt.le, hω]
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [Ioo_mem_nhdsGT hp] with r hr
+      exact (hzero ω p.1 p.2 r hr.2.le (by linarith [hr.1, hlt, haε])).symm
 
 end MovingCutoffResponse
 
