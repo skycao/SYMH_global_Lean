@@ -213,6 +213,14 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — Section 8.4 trichotomy estimates
+
+[PR #482](https://github.com/skycao/SYMH_global_Lean/pull/482) supplies both
+registered providers for the A-020 trichotomy estimates. The seals give the
+Section 8 nonlinear analysis the e2 estimate with both kernel choices and
+the e3 estimate for the curvature-free operator.
+[Seal audit](audits/2026-11-24-seal-section8-trichotomy.md)
+
 ### 2026-11-24 — Section 7.2 Schauder estimates
 
 [PR #476](https://github.com/skycao/SYMH_global_Lean/pull/476) supplies all

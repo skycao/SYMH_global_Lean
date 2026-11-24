@@ -29,7 +29,7 @@ import YangMillsGlobal.YMFlow.RoughBackgroundScalarDuhamel
 # Provider for the frozen anchor `trichotomy_two_v1`
 
 Exports `YangMillsGlobal.Proofs.Section8.trichotomy_two`.
-This provider is quarantined while the anchor is `DRAFT_SORRY`.
+The sealed anchor uses this provider.
 -/
 
 public section

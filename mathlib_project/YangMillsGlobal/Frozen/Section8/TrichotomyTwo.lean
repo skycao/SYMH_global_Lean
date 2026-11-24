@@ -82,7 +82,7 @@ theorem trichotomy_two (S : YMHSetting n 𝔤 V) :
                     modSolBlockNorm (yAct S) B ϰ T (-kappaOf ϰ) ((2 : ℝ) ^ k) g *
                     solBlockNorm (yAct S) B T (1 - reg1Of ϰ) η₁ ((2 : ℝ) ^ l) W) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section8.trichotomy_two S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

@@ -172,6 +172,8 @@ public import YangMillsGlobal.Frozen.Section7.WeightedCovariantSchauderTwo
 public import YangMillsGlobal.Frozen.Section7.WeightedCovariantSchauderThree
 public import YangMillsGlobal.Frozen.Section7.WeightedCovariantSchauderFour
 public import YangMillsGlobal.Frozen.Section8.DuhamelApproximationNoF
+public import YangMillsGlobal.Frozen.Section8.TrichotomyTwo
+public import YangMillsGlobal.Frozen.Section8.TrichotomyThree
 public import YangMillsGlobal.Frozen.Section10.RemarkCurlSquareExpectationSmoothB
 public import YangMillsGlobal.Frozen.Section10.CurlSquareExpectationSmoothB
 public import YangMillsGlobal.Frozen.Section10.UhEstimateLem

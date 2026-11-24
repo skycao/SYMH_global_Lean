@@ -70,7 +70,7 @@ theorem trichotomy_three (S : YMHSetting n 𝔤 V) :
                   ENNReal.ofReal (((2 : ℝ) ^ k) ^ (-kappaOf ϰ)) *
                   modSolBlockNorm (yAct S) B ϰ T (-kappaOf ϰ) ((2 : ℝ) ^ k) g :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section8.trichotomy_three S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
