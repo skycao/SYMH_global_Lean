@@ -275,6 +275,127 @@ theorem integral_torusInnerPairing_forced_forward_eq_sub {a b : ℝ} (hab : a < 
 
 end ForcedPairing
 
+section TerminalPairing
+
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
+
+/-- Integrating the canonical forward kernel in its terminal point against a field is the
+time-reversed adjoint evolution of that field, evaluated at the source point. -/
+private theorem integral_inner_liftedHeatKernel_eq_adjointEndpoint {b : ℝ} (hb : 0 < b)
+    (D : Fin 2 → ℝ → Torus2 → W →L[ℝ] W) (c : ℝ → Torus2 → W →L[ℝ] W)
+    (hD : ∀ j, ContDiffOn ℝ 3 (fun p : ℝ × (Fin 2 → ℝ) => D j p.1 (torusProj p.2))
+      (Icc 0 b ×ˢ univ))
+    (hc : ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => c p.1 (torusProj p.2))
+      (Icc 0 b ×ˢ univ))
+    (g : C(Torus2, W)) (y : Torus2) (v : W) :
+    (∫ x, inner ℝ (g x) (liftedHeatKernel hb D c hD hc (y, x) v)) =
+      inner ℝ (liftedHeatAdjointEndpointCLM hb D c hD hc g y) v := by
+  have hR := liftedHeatKernel_reversedAdjoint hb D c hD hc
+  have hI := isTorusIntegralKernel_liftedHeatKernel (neg_lt_neg hb) (reversedAdjointDrift D)
+    (reversedAdjointPotential D c) (contDiffOn_reversedAdjointDrift hD)
+    (contDiffOn_reversedAdjointPotential (k := 2) hb
+      (fun j => by simpa only [show (2 : ℕ∞ω) + 1 = 3 by norm_num] using hD j) hc)
+  rw [hR] at hI
+  let Kf := liftedHeatKernel hb D c hD hc
+  have hInt : Integrable (fun x => torusKernelAdjoint Kf (x, y) (g x)) volume :=
+    (((torusKernelAdjoint Kf).continuous.comp (continuous_id.prodMk continuous_const)).clm_apply
+      g.continuous).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hEnd : liftedHeatAdjointEndpointCLM hb D c hD hc g y =
+      ∫ x, torusKernelAdjoint Kf (x, y) (g x) := hI g y
+  rw [hEnd, real_inner_comm, ← innerSL_apply_apply ℝ v,
+    ← (innerSL ℝ v).integral_comp_comm hInt]
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  change inner ℝ (g x) (Kf (y, x) v) =
+    innerSL ℝ v (ContinuousLinearMap.adjoint (Kf (y, x)) (g x))
+  rw [innerSL_apply_apply, ContinuousLinearMap.adjoint_inner_right]
+  exact real_inner_comm _ _
+
+/-- The flat heat flow at the right of time zero converges to its datum. -/
+private theorem tendsto_flatHeatEvolution_toNNReal_nhdsGT (g : C(Torus2, W)) :
+    Tendsto (fun b : ℝ => flatHeatEvolution (Real.toNNReal b) g) (𝓝[>] 0) (𝓝 g) := by
+  have hc : Continuous (fun b : ℝ => flatHeatEvolution (Real.toNNReal b) g) :=
+    (continuous_flatHeatEvolution g).comp continuous_real_toNNReal
+  exact (hc.tendsto' 0 g (by simp)).mono_left nhdsWithin_le_nhds
+
+/-- Norm comparison for one evolution that is close to the flat heat flow: split through
+the flat flow of the datum and of the limiting datum. -/
+private theorem norm_sub_le_of_shortTime_flat {b C : ℝ}
+    {L : C(Torus2, W) →L[ℝ] C(Torus2, W)}
+    (hL : ∀ g : C(Torus2, W), ‖L g - flatHeatEvolution (Real.toNNReal b) g‖ ≤
+      C * ‖g‖ * (b + 2 * Real.sqrt b))
+    (g g₀ : C(Torus2, W)) :
+    ‖L g - g₀‖ ≤ C * ‖g‖ * (b + 2 * Real.sqrt b) + ‖g - g₀‖ +
+      ‖flatHeatEvolution (Real.toNNReal b) g₀ - g₀‖ := by
+  have h₁ : ‖L g - g₀‖ ≤ ‖L g - flatHeatEvolution (Real.toNNReal b) g‖ +
+      ‖flatHeatEvolution (Real.toNNReal b) g - g₀‖ :=
+    norm_sub_le_norm_sub_add_norm_sub (L g) (flatHeatEvolution (Real.toNNReal b) g) g₀
+  have h₂ : ‖flatHeatEvolution (Real.toNNReal b) g - g₀‖ ≤
+      ‖flatHeatEvolution (Real.toNNReal b) g - flatHeatEvolution (Real.toNNReal b) g₀‖ +
+        ‖flatHeatEvolution (Real.toNNReal b) g₀ - g₀‖ :=
+    norm_sub_le_norm_sub_add_norm_sub (flatHeatEvolution (Real.toNNReal b) g)
+      (flatHeatEvolution (Real.toNNReal b) g₀) g₀
+  have h₃ : ‖flatHeatEvolution (Real.toNNReal b) g - flatHeatEvolution (Real.toNNReal b) g₀‖ ≤
+      ‖g - g₀‖ := by
+    rw [← map_sub]
+    exact ((flatHeatEvolution (Real.toNNReal b)).le_opNorm (g - g₀)).trans
+      (mul_le_of_le_one_left (norm_nonneg (g - g₀)) (norm_flatHeatEvolution_le_one _))
+  linarith [hL g]
+
+/-- Pairing a point value with `v` is controlled by the supremum norm. -/
+private theorem abs_inner_apply_sub_le (u u₀ : C(Torus2, W)) (y : Torus2) (v : W) :
+    |inner ℝ (u y) v - inner ℝ (u₀ y) v| ≤ ‖u - u₀‖ * ‖v‖ := by
+  have hEval : ‖u y - u₀ y‖ ≤ ‖u - u₀‖ := by
+    rw [← ContinuousMap.sub_apply]; exact (u - u₀).norm_coe_le_norm y
+  rw [← inner_sub_left]
+  exact (abs_real_inner_le_norm (u y - u₀ y) v).trans
+    (mul_le_mul_of_nonneg_right hEval (norm_nonneg v))
+
+/-- The scalar majorant of the short-time comparison tends to zero. -/
+private theorem tendsto_shortTime_flat_bound (C : ℝ)
+    {f : ℝ → C(Torus2, W)} {f₀ : C(Torus2, W)} (hf : Tendsto f (𝓝[>] 0) (𝓝 f₀)) :
+    Tendsto (fun b : ℝ => C * ‖f b‖ * (b + 2 * Real.sqrt b) + ‖f b - f₀‖ +
+      ‖flatHeatEvolution (Real.toNNReal b) f₀ - f₀‖) (𝓝[>] 0) (𝓝 0) := by
+  have hd : Tendsto (fun b : ℝ => b + 2 * Real.sqrt b) (𝓝[>] 0) (𝓝 0) := by
+    have hCont : Continuous (fun b : ℝ => b + 2 * Real.sqrt b) := by fun_prop
+    exact (hCont.tendsto' 0 0 (by simp)).mono_left nhdsWithin_le_nhds
+  have h₁ : Tendsto (fun b : ℝ => C * ‖f b‖ * (b + 2 * Real.sqrt b)) (𝓝[>] 0)
+      (𝓝 (C * ‖f₀‖ * 0)) := (hf.norm.const_mul C).mul hd
+  rw [mul_zero] at h₁
+  have h₂ : Tendsto (fun b : ℝ => ‖f b - f₀‖) (𝓝[>] 0) (𝓝 0) :=
+    tendsto_iff_norm_sub_tendsto_zero.mp hf
+  have h₃ : Tendsto (fun b : ℝ => ‖flatHeatEvolution (Real.toNNReal b) f₀ - f₀‖)
+      (𝓝[>] 0) (𝓝 0) :=
+    tendsto_iff_norm_sub_tendsto_zero.mp (tendsto_flatHeatEvolution_toNNReal_nhdsGT f₀)
+  have h := (h₁.add h₂).add h₃
+  rwa [add_zero, add_zero] at h
+
+/-- A point evaluation tested against `v` converges along short-time evolutions that are
+uniformly close to the flat heat flow, applied to uniformly convergent data. -/
+private theorem tendsto_inner_apply_of_shortTime_flat {ε C : ℝ} (hε : 0 < ε)
+    {f : ℝ → C(Torus2, W)} {f₀ : C(Torus2, W)} (hf : Tendsto f (𝓝[>] 0) (𝓝 f₀))
+    (y : Torus2) (v : W) {I : ℝ → ℝ}
+    (hI : ∀ b ∈ Ioo 0 ε, ∃ L : C(Torus2, W) →L[ℝ] C(Torus2, W),
+      I b = inner ℝ (L (f b) y) v ∧
+        ∀ g : C(Torus2, W), ‖L g - flatHeatEvolution (Real.toNNReal b) g‖ ≤
+          C * ‖g‖ * (b + 2 * Real.sqrt b)) :
+    Tendsto I (𝓝[>] 0) (𝓝 (inner ℝ (f₀ y) v)) := by
+  have hB := tendsto_shortTime_flat_bound C hf
+  have hS : Tendsto (fun b : ℝ => (C * ‖f b‖ * (b + 2 * Real.sqrt b) + ‖f b - f₀‖ +
+      ‖flatHeatEvolution (Real.toNNReal b) f₀ - f₀‖) * ‖v‖) (𝓝[>] 0) (𝓝 (0 * ‖v‖)) :=
+    hB.mul_const ‖v‖
+  rw [zero_mul] at hS
+  have hAbs : Tendsto (fun b : ℝ => |I b - inner ℝ (f₀ y) v|) (𝓝[>] 0) (𝓝 0) := by
+    refine squeeze_zero' (Eventually.of_forall fun b => abs_nonneg _) ?_ hS
+    filter_upwards [Ioo_mem_nhdsGT hε] with b hb
+    obtain ⟨L, hIb, hL⟩ := hI b hb
+    rw [hIb]
+    exact (abs_inner_apply_sub_le (L (f b)) f₀ y v).trans
+      (mul_le_mul_of_nonneg_right (norm_sub_le_of_shortTime_flat hL (f b) f₀) (norm_nonneg v))
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  simpa only [Real.norm_eq_abs] using hAbs
+
+end TerminalPairing
+
 section CurvatureCoefficients
 
 variable {n : ℕ} {𝔨 E V : Type*}
@@ -435,6 +556,144 @@ private theorem curvedSlabEndpoint_apply_eq_kernel
     filter_upwards [self_mem_nhdsWithin] with r hr
     exact hEq _ (contDiff_flatHeatOperator_apply (show 0 < r from hr) g)
   exact tendsto_nhds_unique_of_eventuallyEq hP hQ hNear
+
+/-- At a positive source time the actual curvature kernel is the canonical lifted kernel of
+the curvature coefficients on the slab from time zero, evaluated at that time gap. -/
+private theorem liftedHeatKernelAtTimeGap_curvedSlab_eq
+    (S : YMHSetting n 𝔨 V) (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {r b T : ℝ} (hr : 0 < r) (hrb : r < b) (hb : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔨}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc 0 b ×ˢ univ))
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (y x : Torus2) :
+    liftedHeatKernelAtTimeGap (curvedSlabDrift act B) (curvedSlabPotential S act B)
+      (fun j => (contDiffOn_curvedSlabDrift act hB j).of_le
+        (show (3 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
+      ((contDiffOn_curvedSlabPotential S act (hr.trans hrb) hB).of_le
+        (show (2 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
+      ⟨(r, b), hr.le, hrb, le_rfl⟩ (y, x) = q r y b x := by
+  let D := curvedSlabDrift act B
+  let c := curvedSlabPotential S act B
+  have hD (j : Fin 2) := contDiffOn_curvedSlabDrift act hB j
+  have hc := contDiffOn_curvedSlabPotential S act (hr.trans hrb) hB
+  let hD₃ (j : Fin 2) := (hD j).of_le (show (3 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
+  let hc₂ := hc.of_le (show (2 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
+  have hF : IsFundamentalSolOn (fun t => covLapCurv S act (B t)) T q := hq
+  have hQc : Continuous (fun p : Torus2 × Torus2 => q r p.1 b p.2) := by
+    apply (torusProj_isOpenQuotientMap.prodMap torusProj_isOpenQuotientMap).continuous_comp_iff.mp
+    exact (hF.1.comp_contDiff
+      (contDiff_const.prodMk (contDiff_fst.prodMk (contDiff_const.prodMk contDiff_snd)))
+      (fun _ => ⟨hr, hrb, hb⟩)).continuous
+  let Q : C(Torus2 × Torus2, OneFormVal E →L[ℝ] OneFormVal E) := ⟨_, hQc⟩
+  let hGap : LiftedHeatTimeGap 0 b := ⟨(r, b), hr.le, hrb, le_rfl⟩
+  let hSub : Icc r b ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Icc 0 b ×ˢ univ :=
+    Set.prod_mono (Icc_subset_Icc_left hr.le) Subset.rfl
+  have hQ : IsTorusIntegralKernel (liftedHeatEndpointCLM hrb D c
+      (fun j => ((hD j).mono hSub).of_le (by simp))
+      ((hc.mono hSub).of_le (by simp))) Q :=
+    fun f z => curvedSlabEndpoint_apply_eq_kernel S act hSkew hr hrb hb (hB.mono hSub) hq f z
+  have hK := isTorusIntegralKernel_liftedHeatKernel hrb D c
+    (fun j => (hD₃ j).mono hSub) (hc₂.mono hSub)
+  have hEq : liftedHeatKernelAtTimeGap D c hD₃ hc₂ hGap = Q := hK.unique hQ
+  change liftedHeatKernelAtTimeGap D c hD₃ hc₂ hGap (y, x) = Q (y, x)
+  rw [hEq]
+
+/-- The actual curvature kernel at terminal time `b` converges, as the source time decreases
+to zero, to the canonical lifted kernel over the full slab from time zero to `b`. -/
+private theorem tendsto_curvatureKernel_liftedHeatKernel_zero
+    (S : YMHSetting n 𝔨 V) (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {b T : ℝ} (hb : 0 < b) (hbT : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔨}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc 0 b ×ˢ univ))
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (y x : Torus2) :
+    Tendsto (fun r => q r y b x) (𝓝[>] 0)
+      (𝓝 (liftedHeatKernel hb (curvedSlabDrift act B) (curvedSlabPotential S act B)
+        (fun j => (contDiffOn_curvedSlabDrift act hB j).of_le
+          (show (3 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
+        ((contDiffOn_curvedSlabPotential S act hb hB).of_le
+          (show (2 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)) (y, x))) := by
+  let D := curvedSlabDrift act B
+  let c := curvedSlabPotential S act B
+  let hD₃ (j : Fin 2) := (contDiffOn_curvedSlabDrift act hB j).of_le
+    (show (3 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
+  let hc₂ := (contDiffOn_curvedSlabPotential S act hb hB).of_le
+    (show (2 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
+  have hb2 : 0 < b / 2 := half_pos hb
+  let φ : ℝ → LiftedHeatTimeGap 0 b := fun r =>
+    ⟨(max 0 (min r (b / 2)), b), le_max_left _ _,
+      max_lt hb ((min_le_right _ _).trans_lt (half_lt_self hb)), le_rfl⟩
+  have hφv : Continuous (fun r : ℝ => ((max 0 (min r (b / 2)), b) : ℝ × ℝ)) :=
+    (continuous_const.max (continuous_id.min continuous_const)).prodMk continuous_const
+  have hφ : Continuous φ := hφv.subtype_mk _
+  have hG : Continuous (fun r => liftedHeatKernelAtTimeGap D c hD₃ hc₂ (φ r) (y, x)) :=
+    (continuous_eval_const (y, x)).comp
+      ((continuous_liftedHeatKernelAtTimeGap D c hD₃ hc₂).comp hφ)
+  have hφ₀ : φ 0 = ⟨(0, b), le_rfl, hb, le_rfl⟩ := by
+    apply Subtype.ext
+    change ((max 0 (min 0 (b / 2)), b) : ℝ × ℝ) = (0, b)
+    rw [min_eq_left hb2.le, max_self]
+  have h₀ : liftedHeatKernelAtTimeGap D c hD₃ hc₂ (φ 0) (y, x) =
+      liftedHeatKernelAtTimeGap D c hD₃ hc₂ ⟨(0, b), le_rfl, hb, le_rfl⟩ (y, x) := by
+    rw [hφ₀]
+  have hLim : Tendsto (fun r => liftedHeatKernelAtTimeGap D c hD₃ hc₂ (φ r) (y, x)) (𝓝[>] 0)
+      (𝓝 (liftedHeatKernelAtTimeGap D c hD₃ hc₂ ⟨(0, b), le_rfl, hb, le_rfl⟩ (y, x))) := by
+    rw [← h₀]
+    exact (hG.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine hLim.congr' ?_
+  filter_upwards [Ioo_mem_nhdsGT hb2] with r hr
+  have hrb : r < b := hr.2.trans (half_lt_self hb)
+  have hφr : φ r = ⟨(r, b), hr.1.le, hrb, le_rfl⟩ := by
+    apply Subtype.ext
+    change ((max 0 (min r (b / 2)), b) : ℝ × ℝ) = (r, b)
+    rw [min_eq_left hr.2.le, max_eq_right hr.1.le]
+  change liftedHeatKernelAtTimeGap D c hD₃ hc₂ (φ r) (y, x) = q r y b x
+  rw [hφr]
+  exact liftedHeatKernelAtTimeGap_curvedSlab_eq S act hSkew hr.1 hrb hbT hB hq y x
+
+/-- Testing the time-zero trace of the actual curvature kernel against a field in the
+terminal variable gives the time-reversed adjoint evolution of the field over `[-b, 0]`. -/
+private theorem integral_inner_curvatureKernel_eq_adjointEndpoint
+    (S : YMHSetting n 𝔨 V) (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {b T : ℝ} (hb : 0 < b) (hbT : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔨}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc 0 b ×ˢ univ))
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q)
+    {K₀ : Torus2 → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hK₀ : ∀ y x, Tendsto (fun r => q r y b x) (𝓝[>] 0) (𝓝 (K₀ y x)))
+    (g : C(Torus2, OneFormVal E)) (y : Torus2) (v : OneFormVal E) :
+    (∫ x, inner ℝ (g x) (K₀ y x v)) =
+      inner ℝ (liftedHeatAdjointEndpointCLM hb (curvedSlabDrift act B)
+        (curvedSlabPotential S act B)
+        (fun j => (contDiffOn_curvedSlabDrift act hB j).of_le
+          (show (3 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
+        ((contDiffOn_curvedSlabPotential S act hb hB).of_le
+          (show (2 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)) g y) v := by
+  have hKb (x : Torus2) : K₀ y x = liftedHeatKernel hb (curvedSlabDrift act B)
+      (curvedSlabPotential S act B)
+      (fun j => (contDiffOn_curvedSlabDrift act hB j).of_le
+        (show (3 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
+      ((contDiffOn_curvedSlabPotential S act hb hB).of_le
+        (show (2 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)) (y, x) :=
+    tendsto_nhds_unique (hK₀ y x)
+      (tendsto_curvatureKernel_liftedHeatKernel_zero S act hSkew hb hbT hB hq y x)
+  rw [← integral_inner_liftedHeatKernel_eq_adjointEndpoint hb (curvedSlabDrift act B)
+    (curvedSlabPotential S act B) _ _ g y v]
+  refine integral_congr_ae (Eventually.of_forall fun x => ?_)
+  change inner ℝ (g x) (K₀ y x v) = inner ℝ (g x) (liftedHeatKernel hb (curvedSlabDrift act B)
+      (curvedSlabPotential S act B)
+      (fun j => (contDiffOn_curvedSlabDrift act hB j).of_le
+        (show (3 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp))
+      ((contDiffOn_curvedSlabPotential S act hb hB).of_le
+        (show (2 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)) (y, x) v)
+  rw [hKb x]
 
 /-- On every strict positive window, a forced covariant one-form path is
 the actual kernel action on its starting slice plus the time integral of
@@ -687,26 +946,9 @@ theorem exists_curvatureKernel_closed_source_joint
         (contDiff_const.prodMk contDiff_snd.snd)).contDiffOn hMap
   · intro r hr y x
     have hrb : r < b := hr.2.trans_lt hab
-    have hF : IsFundamentalSolOn (fun t => covLapCurv S act (B t)) T q := hq
-    have hQc : Continuous (fun p : Torus2 × Torus2 => q r p.1 b p.2) := by
-      apply (torusProj_isOpenQuotientMap.prodMap torusProj_isOpenQuotientMap).continuous_comp_iff.mp
-      exact (hF.1.comp_contDiff
-        (contDiff_const.prodMk (contDiff_fst.prodMk (contDiff_const.prodMk contDiff_snd)))
-        (fun _ => ⟨hr.1, hrb, hb⟩)).continuous
-    let Q : C(Torus2 × Torus2, OneFormVal E →L[ℝ] OneFormVal E) := ⟨_, hQc⟩
-    let hGap : LiftedHeatTimeGap 0 b := ⟨(r, b), hr.1.le, hrb, le_rfl⟩
-    let hSub : Icc r b ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Icc 0 b ×ˢ univ :=
-      Set.prod_mono (Icc_subset_Icc_left hr.1.le) Subset.rfl
-    have hQ : IsTorusIntegralKernel (liftedHeatEndpointCLM hrb D c
-        (fun j => ((hD j).mono hSub).of_le (by simp))
-        ((hc.mono hSub).of_le (by simp))) Q :=
-      fun f z => curvedSlabEndpoint_apply_eq_kernel S act hSkew hr.1 hrb hb (hB.mono hSub) hq f z
-    have hK := isTorusIntegralKernel_liftedHeatKernel hrb D c
-      (fun j => (hD₃ j).mono hSub) (hc₂.mono hSub)
-    have hEq : liftedHeatKernelAtTimeGap D c hD₃ hc₂ hGap = Q := hK.unique hQ
-    rw [show K r y x = liftedHeatKernelAtTimeGap D c hD₃ hc₂ hGap (y, x) from
-      dite_eq_left ⟨hr.1.le, hrb, le_rfl⟩, hEq]
-    rfl
+    rw [show K r y x = liftedHeatKernelAtTimeGap D c hD₃ hc₂ ⟨(r, b), hr.1.le, hrb, le_rfl⟩
+      (y, x) from dite_eq_left ⟨hr.1.le, hrb, le_rfl⟩]
+    exact liftedHeatKernelAtTimeGap_curvedSlab_eq S act hSkew hr.1 hrb hb hB hq y x
 
 /-- A smooth background gives a closed source-time slice of the positive-lag curvature kernel. -/
 theorem exists_curvatureKernel_closed_source_slice
@@ -729,6 +971,51 @@ theorem exists_curvatureKernel_closed_source_slice
       (Icc (0 : ℝ) a ×ˢ univ) (Icc (0 : ℝ) a ×ˢ univ) :=
     fun _ hp => ⟨hp.1, mem_univ _⟩
   exact hK.comp (contDiff_fst.prodMk (contDiff_snd.prodMk contDiff_const)).contDiffOn hMap
+
+/-- Internal (L5953–5973 input: weak initial trace in the terminal variable at source time
+zero). For a background smooth on `[0, T]`, let `K b y x` be the right limit at source time
+zero of the actual curvature kernel `q r y b x`. Testing `x ↦ K b y x v` against fields `f b`
+converging uniformly to `f₀` converges to `⟪f₀ y, v⟫` as the terminal time `b` decreases to
+zero. The proof uses the time-reversed adjoint evolution on `[-b, 0]` and the uniform
+short-time comparison with the flat heat flow. This supplies the terminal-variable trace
+used in the Mehler comparison. -/
+theorem tendsto_integral_inner_curvatureKernel_timeZeroTrace
+    (S : YMHSetting n 𝔨 V) (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+    {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔨}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc 0 T ×ˢ univ))
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q)
+    {K : ℝ → Torus2 → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hK : ∀ b ∈ Ioc 0 T, ∀ y x, Tendsto (fun r => q r y b x) (𝓝[>] 0) (𝓝 (K b y x)))
+    {f : ℝ → C(Torus2, OneFormVal E)} {f₀ : C(Torus2, OneFormVal E)}
+    (hf : Tendsto f (𝓝[>] 0) (𝓝 f₀)) (y : Torus2) (v : OneFormVal E) :
+    Tendsto (fun b => ∫ x, inner ℝ (f b x) (K b y x v)) (𝓝[>] 0)
+      (𝓝 (inner ℝ (f₀ y) v)) := by
+  have hD₃ (j : Fin 2) := (contDiffOn_curvedSlabDrift act hB j).of_le
+    (show (3 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
+  have hc₂ := (contDiffOn_curvedSlabPotential S act hT hB).of_le
+    (show (2 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
+  -- Uniform short-time comparison of the reversed adjoint evolution on `[-T, 0]`.
+  obtain ⟨δ, C, hδ, -, hShort⟩ := exists_shortTime_norm_liftedHeatEndpointCLM_sub_flat_le
+    (neg_lt_neg hT) (reversedAdjointDrift (curvedSlabDrift act B))
+    (reversedAdjointPotential (curvedSlabDrift act B) (curvedSlabPotential S act B))
+    (fun j => (contDiffOn_reversedAdjointDrift hD₃ j).of_le (show (1 : ℕ∞ω) ≤ 3 by norm_num))
+    (contDiffOn_reversedAdjointPotential_one hT hD₃ hc₂)
+  refine tendsto_inner_apply_of_shortTime_flat (C := C) (lt_min hδ hT) hf y v ?_
+  intro b hb
+  have hbT : b ≤ T := hb.2.le.trans (min_le_right _ _)
+  have hbδ : b ≤ δ := hb.2.le.trans (min_le_left _ _)
+  have hBb := hB.mono (Set.prod_mono (Icc_subset_Icc_right hbT) Subset.rfl)
+  refine ⟨_, integral_inner_curvatureKernel_eq_adjointEndpoint S act hSkew hb.1 hbT hBb hq
+    (hK b ⟨hb.1, hbT⟩) (f b) y v, fun g => ?_⟩
+  have hd : (-0 : ℝ) - -b = b := by ring
+  have h := hShort (m := -b) (n := -0) (neg_lt_neg hb.1) (neg_le_neg hbT) le_rfl
+    (by rw [hd]; exact hbδ) g
+  rw [hd] at h
+  unfold liftedHeatAdjointEndpointCLM
+  exact h
 
 end CurvatureCoefficients
 
