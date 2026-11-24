@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Frozen.InvNorm.IsGaugeInvNormWitness
 
 import YangMillsGlobal.Gauge.HiggsActionLimit
+import YangMillsGlobal.Heat.CovariantHolderNormBounds
 import YangMillsGlobal.Heat.CovariantKernelExistence
 import YangMillsGlobal.Heat.CovariantRoughPropagation
 import YangMillsGlobal.Heat.CovariantSchauder
@@ -103,25 +104,9 @@ private theorem scalar_covHolderNormOf_lt_top_of_weighted_value_derivative
       ‖covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B t) i (v t) x‖ ≤ D) :
     covHolderNormOf (fun s i => covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B s) i)
       (-κ) T v < ⊤ := by
-  have hSup {t e K : ℝ} (ht : 0 < t) {f : Torus2 → V} (hf : ∀ x, t ^ e * ‖f x‖ ≤ K) :
-      ENNReal.ofReal (min (t ^ e) 1) * (⨆ x, ‖f x‖ₑ) ≤ ENNReal.ofReal K := by
-    rw [ENNReal.mul_iSup]
-    refine iSup_le fun x => ?_
-    rw [← ofReal_norm, ← ENNReal.ofReal_mul (le_min (Real.rpow_nonneg ht.le _) zero_le_one)]
-    exact ENNReal.ofReal_le_ofReal
-      ((mul_le_mul_of_nonneg_right (min_le_left _ _) (norm_nonneg _)).trans (hf x))
-  have hFin : max (ENNReal.ofReal A) (ENNReal.ofReal D + ENNReal.ofReal D) < ⊤ :=
-    max_lt ENNReal.ofReal_lt_top
-      (ENNReal.add_lt_top.2 ⟨ENNReal.ofReal_lt_top, ENNReal.ofReal_lt_top⟩)
-  refine lt_of_le_of_lt ?_ hFin
-  unfold covHolderNormOf
-  apply max_le_max
-  · refine iSup₂_le fun t ht => ?_
-    rw [neg_neg]
-    exact hSup ht.1 (hval t ht)
-  · refine iSup₂_le fun t ht => ?_
-    rw [neg_neg, add_comm κ, Fin.sum_univ_two, mul_add]
-    exact add_le_add (hSup ht.1 fun x => hgrad t ht x 0) (hSup ht.1 fun x => hgrad t ht x 1)
+  exact (covHolderNormOf_le_of_weighted_value_derivative hval hgrad).trans_lt
+    (max_lt ENNReal.ofReal_lt_top
+      (ENNReal.add_lt_top.2 ⟨ENNReal.ofReal_lt_top, ENNReal.ofReal_lt_top⟩))
 
 /-- A little negative Hölder Higgs datum has a scalar propagation with
 finite covariant Hölder norm on an initial-class connection. -/

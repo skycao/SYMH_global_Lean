@@ -143,6 +143,26 @@ theorem timeScale1_le_ofReal_eps (S : YMHSetting n 𝔤 V) (ε₀ δ r γ₀ : �
   unfold timeScale1
   exact (min_le_right _ _).trans ((min_le_right _ _).trans (min_le_right _ _))
 
+/-- The Higgs entry in the first time scale bounds the smooth initial Higgs
+norm on the admissible horizon (TeX L13424–13428). -/
+theorem eLpNorm_le_of_le_timeScale1 (S : YMHSetting n 𝔤 V) {ε₀ δ r γ₀ T : ℝ}
+    {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} (hγ₀ : 0 < γ₀) (hT : 0 < T)
+    (hBound : T ≤ (timeScale1 S ε₀ δ r γ₀ A Φ).toReal) :
+    eLpNorm Φ (ENNReal.ofReal r) volume ≤ ENNReal.ofReal (T ^ (-γ₀⁻¹)) := by
+  let P := eLpNorm Φ (ENNReal.ofReal r) volume
+  change P ≤ _
+  by_cases hP : P = 0
+  · simp [hP]
+  have hTerm : timeScale1 S ε₀ δ r γ₀ A Φ ≤ P ^ (-γ₀) := by
+    unfold timeScale1
+    exact (min_le_right _ _).trans ((min_le_left _ _).trans_eq (ite_eq_right hP))
+  have hFinite : timeScale1 S ε₀ δ r γ₀ A Φ ≠ ⊤ :=
+    ((timeScale1_le_ofReal_eps S ε₀ δ r γ₀ A Φ).trans_lt ENNReal.ofReal_lt_top).ne
+  have hNegative : ENNReal.ofReal T ≤ P ^ (-γ₀) :=
+    ((ENNReal.ofReal_le_ofReal hBound).trans_eq (ENNReal.ofReal_toReal hFinite)).trans hTerm
+  have hPower := (ENNReal.le_rpow_inv_iff_of_neg (neg_lt_zero.mpr hγ₀)).2 hNegative
+  simpa only [inv_neg, ← ENNReal.ofReal_rpow_of_pos hT] using hPower
+
 /-- T^{(1)}(A, Φ) ≤ δ_step (the third entry of the minimum in `main:eq-time-step-1`). -/
 theorem timeScale1_le_ofReal_delta (S : YMHSetting n 𝔤 V) (ε₀ δ r γ₀ : ℝ)
     (A : Torus2 → OneFormVal 𝔤) (Φ : Torus2 → V) :

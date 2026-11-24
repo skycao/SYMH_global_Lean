@@ -240,12 +240,13 @@ theorem exists_holderWith_representationOperator
 
 /-- Convergence in the frozen gauge norm gives a uniform Hölder bound for the
 operator fields of all sufficiently late approximants. -/
-theorem exists_eventually_holderWith_representationOperator
-    {α : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S α g) (gSeq : ℕ → Torus2 → S.G)
+theorem exists_eventually_holderWith_representationOperator_of_tendsto
+    {ι : Type*} {l : Filter ι} {α : ℝ} {g : Torus2 → S.G}
+    (hg : IsHolderGauge S α g) (gSeq : ι → Torus2 → S.G)
     (hlim : Tendsto (fun n => holderNormLtOne α (gaugeMatrix S g - gaugeMatrix S (gSeq n)))
-      atTop (𝓝 0)) :
+      l (𝓝 0)) :
     ∃ L : ℝ≥0, HolderWith L α.toNNReal (fun x => S.representationOperator (g x)) ∧
-      ∀ᶠ n in atTop, HolderWith L α.toNNReal (fun x => S.representationOperator (gSeq n x)) := by
+      ∀ᶠ n in l, HolderWith L α.toNNReal (fun x => S.representationOperator (gSeq n x)) := by
   have hα : 0 < α := by linarith [hg.1]
   have hfin := hg.2.2.1.ne
   rw [holderNormLtOne, ite_eq_left ⟨hα, hg.2.1⟩] at hfin
@@ -274,16 +275,26 @@ theorem exists_eventually_holderWith_representationOperator
   rw [heq]
   exact hMatrix.holderWith.add hDneg
 
+/-- A sequence converging in the gauge norm gives an eventual uniform Hölder
+bound for its operator fields. -/
+theorem exists_eventually_holderWith_representationOperator
+    {α : ℝ} {g : Torus2 → S.G} (hg : IsHolderGauge S α g) (gSeq : ℕ → Torus2 → S.G)
+    (hlim : Tendsto (fun n => holderNormLtOne α (gaugeMatrix S g - gaugeMatrix S (gSeq n)))
+      atTop (𝓝 0)) :
+    ∃ L : ℝ≥0, HolderWith L α.toNNReal (fun x => S.representationOperator (g x)) ∧
+      ∀ᶠ n in atTop, HolderWith L α.toNNReal (fun x => S.representationOperator (gSeq n x)) :=
+  S.exists_eventually_holderWith_representationOperator_of_tendsto hg gSeq hlim
+
 /-- The bundled operator fields converge in the supremum norm whenever the
 gauge matrices converge in the frozen Hölder norm. -/
-theorem tendsto_representationOperatorField_of_holderNormLtOne
-    {α : ℝ} {g : Torus2 → S.G} (hα : 0 < α) (hα₁ : α < 1)
-    (gSeq : ℕ → Torus2 → S.G)
+theorem tendsto_representationOperatorField_of_holderNormLtOne_filter
+    {ι : Type*} {l : Filter ι} {α : ℝ} {g : Torus2 → S.G} (hα : 0 < α) (hα₁ : α < 1)
+    (gSeq : ι → Torus2 → S.G)
     (hgc : Continuous (fun x => S.representationOperator (g x)))
     (hgcSeq : ∀ n, Continuous (fun x => S.representationOperator (gSeq n x)))
     (hlim : Tendsto (fun n => holderNormLtOne α (gaugeMatrix S g - gaugeMatrix S (gSeq n)))
-      atTop (𝓝 0)) :
-    Tendsto (fun n => (⟨_, hgcSeq n⟩ : C(Torus2, V →L[ℝ] V))) atTop
+      l (𝓝 0)) :
+    Tendsto (fun n => (⟨_, hgcSeq n⟩ : C(Torus2, V →L[ℝ] V))) l
       (𝓝 (⟨_, hgc⟩ : C(Torus2, V →L[ℝ] V))) := by
   obtain ⟨L, hL, hOp⟩ := S.exists_lipschitz_representationOperator
   apply tendsto_iff_norm_sub_tendsto_zero.mpr
@@ -308,6 +319,19 @@ theorem tendsto_representationOperatorField_of_holderNormLtOne
   rw [ENNReal.toReal_ofReal hδ.le] at hxR
   exact (hOp (gSeq n x) (g x)).trans <| mul_le_mul_of_nonneg_left
     (by simpa only [norm_sub_rev, gaugeMatrix, matrixOf] using hxR) hL
+
+/-- Sequential form of convergence of the gauge representation in the
+supremum norm. -/
+theorem tendsto_representationOperatorField_of_holderNormLtOne
+    {α : ℝ} {g : Torus2 → S.G} (hα : 0 < α) (hα₁ : α < 1)
+    (gSeq : ℕ → Torus2 → S.G)
+    (hgc : Continuous (fun x => S.representationOperator (g x)))
+    (hgcSeq : ∀ n, Continuous (fun x => S.representationOperator (gSeq n x)))
+    (hlim : Tendsto (fun n => holderNormLtOne α (gaugeMatrix S g - gaugeMatrix S (gSeq n)))
+      atTop (𝓝 0)) :
+    Tendsto (fun n => (⟨_, hgcSeq n⟩ : C(Torus2, V →L[ℝ] V))) atTop
+      (𝓝 (⟨_, hgc⟩ : C(Torus2, V →L[ℝ] V))) :=
+  S.tendsto_representationOperatorField_of_holderNormLtOne_filter hα hα₁ gSeq hgc hgcSeq hlim
 
 end YMHSetting
 end YangMillsGlobal

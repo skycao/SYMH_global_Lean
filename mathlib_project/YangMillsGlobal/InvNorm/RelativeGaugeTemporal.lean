@@ -182,6 +182,13 @@ private theorem matrixGaugeActionConn_one_internal (A : Torus2 → OneFormVal �
   rw [hAd, gaugeRightMaurerCartan, hTor]
   simp [torusPartial]
 
+/-- Applying the inverse smooth gauge recovers the original connection. -/
+theorem matrixGaugeActionConn_inv {g : Torus2 → S.G} (hg : IsSmoothGauge S g)
+    (A : Torus2 → OneFormVal 𝔤) :
+    S.matrixGaugeActionConn g⁻¹ (S.matrixGaugeActionConn g A) = A := by
+  rw [← S.matrixGaugeActionConn_mul (S.isSmoothGauge_inv hg) hg, inv_mul_cancel,
+    S.matrixGaugeActionConn_one_internal]
+
 /-- The three temporal equations yield one fixed smooth gauge connecting
 the underlying connections on their common positive-time slab. -/
 theorem exists_fixed_smoothGauge_of_actualRelativeDeTurck

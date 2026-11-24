@@ -286,48 +286,6 @@ private theorem weighted_curvature_l2_le_curvNorm (S : YMHSetting n 𝔤 V)
       zero_div]
     exact le_self_add
 
-private theorem weightedCurvature01L2Sq_bound (S : YMHSetting n 𝔤 V)
-    (B : ℝ → Torus2 → OneFormVal 𝔤) {s r T : ℝ} (hs : 0 ≤ s) (hsr : s ≤ r) (hr : r ≤ T) :
-    ENNReal.ofReal (Real.sqrt (weightedCurvature01L2Sq S B s r)) ≤
-      curvNorm S B (fun t => curvature S (B t)) 0 T 0 := by
-  let F (t : ℝ) := ⨆ x : Torus2, ‖curvature S (B t) x 0 1‖
-  let L := fun t : ℝ => weightedTwoFormSup S B (fun t => curvature S (B t)) [] (1 / 2) 0 t
-  have hW : 0 ≤ weightedCurvature01L2Sq S B s r :=
-    intervalIntegral.integral_nonneg hsr fun t ht =>
-      mul_nonneg (sub_nonneg.mpr ht.1) (sq_nonneg _)
-  rw [Real.sqrt_eq_rpow, ← ENNReal.ofReal_rpow_of_nonneg hW (by norm_num : (0 : ℝ) ≤ 1 / 2)]
-  calc
-    _ ≤ (∫⁻ t in Ioc 0 T, L t ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
-      apply ENNReal.rpow_le_rpow _ (by norm_num)
-      have h := ofReal_intervalIntegral_le_lintegral (φ := fun t => (t - s) * F t ^ 2)
-        hsr (fun t ht => mul_nonneg (sub_nonneg.mpr ht.1.le) (sq_nonneg _))
-      rw [← restrict_Ioc_eq_restrict_Icc] at h
-      refine h.trans ((setLIntegral_mono' measurableSet_Ioc (fun t ht => ?_)).trans
-        (lintegral_mono_set (Ioc_subset_Ioc hs hr)))
-      have ht₀ := hs.trans ht.1.le
-      have hpow : t * F t ^ 2 = (t ^ (1 / 2 : ℝ) * F t) ^ 2 := by
-        rw [mul_pow, ← Real.sqrt_eq_rpow, Real.sq_sqrt ht₀]
-      refine (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
-        (sub_le_self t hs) (sq_nonneg (F t)))).trans ?_
-      rw [hpow, ENNReal.ofReal_pow
-        (mul_nonneg (Real.rpow_nonneg ht₀ _) (Real.iSup_nonneg fun _ => norm_nonneg _)),
-        ← ENNReal.rpow_natCast]
-      norm_num only [Nat.cast_ofNat]
-      apply ENNReal.rpow_le_rpow _ (by norm_num)
-      rw [ENNReal.ofReal_mul (Real.rpow_nonneg ht₀ _)]
-      unfold L weightedTwoFormSup
-      rw [sub_zero]
-      change ENNReal.ofReal (t ^ (1 / 2 : ℝ)) * _ ≤
-        ENNReal.ofReal (t ^ (1 / 2 : ℝ)) * ⨆ x, ENNReal.ofReal (twoFormNorm (curvature S (B t) x))
-      simp only [twoFormNorm_curvature_eq_norm]
-      exact mul_le_mul_of_nonneg_left (ofReal_iSup_le_iSup_ofReal _) zero_le
-    _ ≤ _ := by
-      rw [curvNorm_eq_Ioc]
-      simp only [L, Finset.range_one, Finset.sum_singleton, covariantDerivativeWords,
-        List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, Nat.cast_zero,
-        zero_add, zero_div]
-      exact le_self_add
-
 private theorem eq_heat_integral_of_classical_zero
     (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
@@ -1184,7 +1142,7 @@ theorem exists_weighted_dyadicDuhamel_covD_commutator_le (S : YMHSetting n 𝔤 
     have hF₀ : curvNorm S B F 0 T 0 ≤ P := (curvNorm_mono_k S B F 0 T
       (by decide : 0 ≤ 100)).trans (le_add_self.trans le_self_add)
     have hW := (ENNReal.ofReal_le_iff_le_toReal hP).mp
-      ((weightedCurvature01L2Sq_bound S B hs.le hsr.le hr).trans hF₀)
+      ((ofReal_sqrt_weightedCurvature01L2Sq_le_curvNorm S B hs.le hsr.le hr).trans hF₀)
     have h₁ : 1 ≤ P.toReal := by
       simpa using ENNReal.toReal_mono hP hP₁
     apply (hgrad S act hLie hSkew hB hp hs hsr hr hLag g x).trans
