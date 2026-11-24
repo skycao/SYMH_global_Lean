@@ -4,7 +4,9 @@ public import YangMillsGlobal.Frozen.Initial.IsInitialClassFlow
 public import YangMillsGlobal.Frozen.Local.LossFactor
 public import YangMillsGlobal.Frozen.SYMHEps.PairKernel
 public import YangMillsGlobal.Stochastic.CylindricalLollipopCovariantNorm
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import YangMillsGlobal.Global.AdmissibleRestartSmallness
 import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.CurvaturePropagationKernelPairing
@@ -16,8 +18,8 @@ import YangMillsGlobal.YMFlow.RoughBackgroundScalarDuhamel
 
 public section
 
-open Filter Set
-open scoped ContDiff ENNReal Topology
+open Filter MeasureTheory Set
+open scoped ENNReal Topology
 
 namespace YangMillsGlobal
 
@@ -160,6 +162,87 @@ theorem eventually_exists_iSup_covHolderNormCurv_le_of_lollipop_pairKernel_bound
     calc
       _ = (2 * (K * (2 : ℝ) ^ (κ / 2) * Real.sqrt M.toReal)) * A := by ring
       _ ≤ (C * L) * A := mul_le_mul_of_nonneg_right hGradCoef hA
+
+/-- The weighted dyadic value majorant also controls the normalized frozen
+norm. The midpoint loses at most `δ / 2` of the dyadic gain, leaving enough
+for the source's `H ^ (κ / 5)` normalization. -/
+theorem eventually_exists_curvatureLollipop_uniformMajorant_of_pairKernel
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ {κ δ : ℝ}, 0 < κ → κ < 1 / 2 → 0 ≤ δ → δ ≤ κ / 12 →
+      ∃ C : ℝ, 0 < C ∧ ∀ {T H C_B : ℝ},
+        0 < T → 0 < H → H ≤ 1 → 1 ≤ C_B →
+        ∀ (ϰ : ℝ) {B : ℝ → Torus2 → OneFormVal 𝔤},
+          IsYMFlowOn S (Icc 0 (T + H)) B →
+          lossFactor S C₀ ϰ (T + H) B ≤ ENNReal.ofReal (C_B * (T + H) ^ (-δ)) →
+        ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+          IsCovHeatKernelCurv S S.bracket (T + H) B q →
+        ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+          {u : Ω → ℝ → TestDual (OneFormVal 𝔤)} {Y : Ω → ℝ≥0∞} {K : ℝ},
+          0 ≤ K → Measurable Y →
+          (∀ p : ℝ, 2 ≤ p → eLpNorm Y (ENNReal.ofReal p) P ≤
+            ENNReal.ofReal (K * Real.sqrt p * H ^ (κ / 4 + κ / 100))) →
+          (∀ᵐ ω ∂P, IsContNegHolderOn (-κ) (Icc 0 T) (u ω)) →
+          (∀ᵐ ω ∂P, ∀ b ∈ Ioc 0 T, ∀ s ∈ Ioc 0 H, ∀ x : Torus2,
+            ENNReal.ofReal (s ^ (κ / 2) * ‖pairKernel (u ω b) (fun y => q b y (b + s) x)‖)
+              ≤ Y ω) →
+          ∃ D : Ω → ℝ≥0∞, Measurable D ∧
+            (∀ᵐ ω ∂P, ENNReal.ofReal (H ^ (-(κ / 5))) *
+              (⨆ b ∈ Ioc 0 T,
+                covHolderNormCurv S S.bracket κ (-κ) H (fun t => B (b + t)) (u ω b)) ≤ D ω) ∧
+            ∀ p : ℝ, 2 ≤ p → eLpNorm D (ENNReal.ofReal p) P ≤
+              ENNReal.ofReal (C * Real.sqrt C_B * K * Real.sqrt p) := by
+  filter_upwards [eventually_exists_iSup_covHolderNormCurv_le_of_lollipop_pairKernel_bound S]
+    with C₀ h
+  intro κ δ hκ hκ₁ hδ hδκ
+  obtain ⟨C, hC, hNorm⟩ := h hκ hκ₁ hδ
+  refine ⟨C, hC, ?_⟩
+  intro T H C_B hT hH hH₁ hCB ϰ B hB hLoss q hq Ω _ P u Y K hK hY hMoment hU hVal
+  let L := C * Real.sqrt C_B * H ^ (-(δ / 2))
+  let a := H ^ (-(κ / 5))
+  let D (ω : Ω) := ENNReal.ofReal (a * L) * Y ω
+  have ha : 0 < a := Real.rpow_pos_of_pos hH _
+  have hL : 0 < L := by
+    dsimp only [L]
+    exact mul_pos (mul_pos hC (Real.sqrt_pos.2 (zero_lt_one.trans_le hCB)))
+      (Real.rpow_pos_of_pos hH _)
+  refine ⟨D, measurable_const.mul hY, ?_, ?_⟩
+  · filter_upwards [hU, hVal] with ω hu hval
+    by_cases hfin : Y ω = ⊤
+    · change _ ≤ ENNReal.ofReal (a * L) * Y ω
+      rw [hfin, ENNReal.mul_top (ENNReal.ofReal_pos.mpr (mul_pos ha hL)).ne']
+      exact le_top
+    let A := (Y ω).toReal
+    have hReal (b : ℝ) (hb : b ∈ Ioc 0 T) (s : ℝ) (hs : s ∈ Ioc 0 H) (x : Torus2) :
+        s ^ (κ / 2) * ‖pairKernel (u ω b) (fun y => q b y (b + s) x)‖ ≤ A :=
+      (ENNReal.ofReal_le_iff_le_toReal hfin).mp (hval b hb s hs x)
+    have hSup := hNorm hT hH hH₁ hCB ϰ hB hLoss hq ENNReal.toReal_nonneg hu hReal
+    change _ ≤ ENNReal.ofReal (a * L) * Y ω
+    exact (mul_le_mul' le_rfl hSup).trans_eq (by
+      change ENNReal.ofReal a * ENNReal.ofReal (L * A) = ENNReal.ofReal (a * L) * Y ω
+      rw [ENNReal.ofReal_mul ha.le, ENNReal.ofReal_mul hL.le, ← mul_assoc,
+        ENNReal.ofReal_toReal hfin])
+  · intro p hp
+    let e := κ / 4 + κ / 100 - κ / 5 - δ / 2
+    have he : 0 ≤ e := by dsimp only [e]; linarith only [hκ, hδκ]
+    change eLpNorm (fun ω => ENNReal.ofReal (a * L) * Y ω) (ENNReal.ofReal p) P ≤ _
+    rw [eLpNorm_const_mul_ennreal hY.aemeasurable.aestronglyMeasurable]
+    calc
+      _ ≤ ENNReal.ofReal (a * L) * ENNReal.ofReal (K * Real.sqrt p * H ^ (κ / 4 + κ / 100)) :=
+        mul_le_mul' le_rfl (hMoment p hp)
+      _ = ENNReal.ofReal ((C * Real.sqrt C_B * K * Real.sqrt p) * H ^ e) := by
+        rw [← ENNReal.ofReal_mul (mul_nonneg ha.le hL.le)]
+        congr 1
+        have hPow : H ^ (-(κ / 5)) * H ^ (-(δ / 2)) * H ^ (κ / 4 + κ / 100) = H ^ e := by
+          rw [← Real.rpow_add hH, ← Real.rpow_add hH]
+          congr 1
+          dsimp only [e]
+          ring
+        rw [← hPow]
+        dsimp only [a, L]
+        ring
+      _ ≤ _ := ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right
+        (mul_nonneg (mul_nonneg (mul_nonneg hC.le (Real.sqrt_nonneg _)) hK) (Real.sqrt_nonneg p))
+        (Real.rpow_le_one hH.le hH₁ he))
 
 end YangMillsGlobal
 
