@@ -334,6 +334,39 @@ theorem exists_uniform_localizedRayTransport_derivative_bounds
       ((add_le_add (mul_le_mul_of_nonneg_left hSq (by positivity)) hD).trans h₂)
       (norm_nonneg e))
 
+/-- At positive interior times, the actual residual is jointly continuous
+and supported by the remainder cutoff. -/
+theorem continuousOn_and_eq_zero_localizedMehlerTimeZeroResidual
+    (S : YMHSetting n 𝔤 V) {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) (y : Fin 2 → ℝ) (e : OneFormVal 𝔤)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
+    (hχ : ContDiff ℝ 2 χ) :
+    let u := localizedMehlerTimeZeroRemainder S hB q y e ψ χ
+    let X := curvature S (B 0) (torusProj y) 0 1
+    let g (s : ℝ) (z : Fin 2 → ℝ) :=
+      deriv (fun r => u r z) s - stationaryPhasedOpV (S.bracket X) (u s) z
+    ContinuousOn (Function.uncurry g) (Ioo 0 T ×ˢ univ) ∧
+      ∀ s ∈ Ioo 0 T, ∀ z ∉ tsupport χ, g s z = 0 := by
+  intro u X g
+  have hU : ContDiffOn ℝ 2 (Function.uncurry u) (Ioo 0 T ×ˢ univ) :=
+    contDiffOn_localizedMehlerTimeZeroRemainder S hB hq y e hψ hρ hψρ hχ
+  refine ⟨(continuousOn_deriv_localizedMehlerTimeZeroRemainder S hB hq y e hψ hρ hψρ hχ).sub
+    (continuousOn_stationaryPhasedOpV_uncurry (S.bracket X) hU), ?_⟩
+  intro s hs z hz
+  have hD : deriv (fun r => u r z) s = 0 :=
+    image_eq_zero_of_notMem_tsupport (f := fun z' => deriv (fun r => u r z') s) (fun h => hz
+      (tsupport_deriv_localizedMehlerTimeZeroRemainder_subset S hB (q := q) y e
+        (ψ := ψ) (χ := χ) s h))
+  have hSlice : ContDiff ℝ 2 (u s) :=
+    hU.comp_contDiff (contDiff_const.prodMk contDiff_id) (fun z' => ⟨hs, mem_univ z'⟩)
+  have hL := stationaryPhasedOpV_eq_zero_of_notMem_tsupport (S.bracket X) hSlice
+    (fun h => hz (tsupport_localizedMehlerTimeZeroRemainder_subset S hB (q := q) y e
+      (ψ := ψ) (χ := χ) s h))
+  simp only [g, hD, hL, sub_zero]
+
 /-- The residual of the actual localized Mehler remainder paired with the
 backward phased column is integrable in time up to the terminal endpoint
 on any window with positive lower endpoint. -/
@@ -355,23 +388,9 @@ theorem intervalIntegrable_localizedMehler_residual_pairing_terminal
       deriv (fun r => u r z) s - stationaryPhasedOpV (S.bracket X) (u s) z
     IntervalIntegrable (fun s => ∫ z, inner ℝ (g s z) (v s z)) volume a b := by
   intro u X v g
-  have hU : ContDiffOn ℝ 2 (Function.uncurry u) (Ioo 0 T ×ˢ univ) :=
-    contDiffOn_localizedMehlerTimeZeroRemainder S hB hq y e hψ hρ hψρ hχ
-  have hG : ContinuousOn (Function.uncurry g) (Ioo 0 T ×ˢ univ) :=
-    (continuousOn_deriv_localizedMehlerTimeZeroRemainder S hB hq y e hψ hρ hψρ hχ).sub
-      (continuousOn_stationaryPhasedOpV_uncurry (S.bracket X) hU)
-  have hZero (s : ℝ) (hs : s ∈ Ioo 0 T) (z : Fin 2 → ℝ) (hz : z ∉ tsupport χ) :
-      g s z = 0 := by
-    have hD : deriv (fun r => u r z) s = 0 :=
-      image_eq_zero_of_notMem_tsupport (f := fun z' => deriv (fun r => u r z') s) (fun h => hz
-        (tsupport_deriv_localizedMehlerTimeZeroRemainder_subset S hB (q := q) y e
-          (ψ := ψ) (χ := χ) s h))
-    have hSlice : ContDiff ℝ 2 (u s) :=
-      hU.comp_contDiff (contDiff_const.prodMk contDiff_id) (fun z' => ⟨hs, mem_univ z'⟩)
-    have hL := stationaryPhasedOpV_eq_zero_of_notMem_tsupport (S.bracket X) hSlice
-      (fun h => hz (tsupport_localizedMehlerTimeZeroRemainder_subset S hB (q := q) y e
-        (ψ := ψ) (χ := χ) s h))
-    simp only [g, hD, hL, sub_zero]
+  obtain ⟨hG, hZero⟩ := continuousOn_and_eq_zero_localizedMehlerTimeZeroResidual
+    S hB hq y e hψ hρ hψρ hχ
+  change (∀ s ∈ Ioo 0 T, ∀ z ∉ tsupport χ, g s z = 0) at hZero
   have hsub : Icc a b ⊆ Ioo 0 T := fun _ hs => ⟨ha.trans_le hs.1, hs.2.trans_lt hb⟩
   obtain ⟨C, hC⟩ := (isCompact_Icc.prod hχs).exists_bound_of_continuousOn
     (hG.mono (prod_mono hsub (subset_univ _)))
