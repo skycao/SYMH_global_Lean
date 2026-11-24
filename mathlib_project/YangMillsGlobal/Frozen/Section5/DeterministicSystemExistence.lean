@@ -28,7 +28,7 @@ import YangMillsGlobal.Proofs.Section5.DeterministicSystemExistence
 /-!
 # DeterministicSystemExistence
 
-Statement of `prop:Sdet-higgsdet-estimates` in `Yang-Mills_Global.tex` L6726–6736: existence of
+Statement of `prop:Sdet-higgsdet-estimates` in `Yang-Mills_Global.tex` L6726–6739: existence of
 the §5 pair with the three estimates and the little negative Hölder trace of the total Higgs
 field. Approved in `formalization/RULINGS.md#A-026`; interpretation `#R-041`.
 -/

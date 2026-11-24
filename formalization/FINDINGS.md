@@ -103,9 +103,9 @@ steps to the reader: the short-time construction on the rough background and its
 to the prescribed T ("small adaptations", L6921), and the passage to rough data ("a standard
 limiting argument", L6742). The source also proves no uniqueness, although L6706 and L7415 call
 the pair "the solution" and L7210 and L7324 apply the proposition on [0, t] to the same pair.
-The Lean formalization proves the construction inside `exists_deterministicSystemSol_with_estimates`.
-It proves uniqueness, in the class of finite continuity norms N_S(T) and N_h(T; κ)
-(L6828–6835), as the companion `deterministicSystemSol_eqOn_of_continuityNorm_lt_top` (R-041,
+The Lean formalization is to prove the construction inside
+`exists_deterministicSystemSol_with_estimates`, and uniqueness in the class of finite continuity
+norms N_S(T) and N_h(T; κ) (L6828–6835) as the companion `deterministicSystemSol_eqOn_of_continuityNorm_lt_top` (R-041,
 A-026). No hypothesis is added to the source statement.
 
 ## F-§5-vol — Torus volume in the Lᵖ comparison of the large Higgs norms

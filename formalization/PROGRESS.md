@@ -220,7 +220,7 @@ L6726–6739, R-041) and the eighteen A-027 definitions they use under `Frozen/S
 `exists_deterministicSystemSol_with_estimates_v1` and the companion uniqueness theorem
 `deterministicSystemSol_eqOn_of_continuityNorm_lt_top_v1` are `DRAFT_SORRY`, with empty
 quarantined providers under `Proofs/Section5/`. The eighteen definitions are SEALED and imported
-by the root module. They moved unchanged from `Deterministic/System.lean`,
+by the root module. Their declaration texts moved unchanged, with narrower `variable` contexts, from `Deterministic/System.lean`,
 `Deterministic/ConnectionCorrection.lean` and `YMFlow/RoughBackground.lean`, which now import
 them publicly (A-017 precedent). The construction, continuation and uniqueness are proof
 obligations (`FINDINGS.md` F-§5); the internal steps continue on #103.
