@@ -96,7 +96,7 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- The time derivative of the actual curvature heat kernel on an interior
-terminal slice, with the order-two Gaussian loss. -/
+terminal slice, with the order-two Gaussian loss used in TeX L11614–11635. -/
 theorem eventually_exists_norm_deriv_terminal_isCovHeatKernelCurv_le_gaussian
     (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
@@ -225,7 +225,8 @@ theorem eventually_exists_norm_deriv_terminal_isCovHeatKernelCurv_le_gaussian
       ac_rfl
 
 /-- The horizontal kernel difference on comparable positive lags. The
-estimate includes a terminal slice at the closed upper time of the slab. -/
+estimate includes a terminal slice at the closed upper time of the slab
+and supports the fixed-base-time increment in TeX L11614–11635. -/
 theorem eventually_exists_norm_sub_terminal_isCovHeatKernelCurv_le_gaussian
     (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
@@ -291,7 +292,7 @@ private theorem continuous_isCovHeatKernelCurv_sourceSlice (S : YMHSetting n �
   exact (hq.1.comp_contDiff hMap (fun _ => ⟨hu, hur, hr⟩)).continuous
 
 /-- Square integration in the source position removes one inverse power of
-the lag from the horizontal Gaussian difference. -/
+the lag from the horizontal Gaussian difference used for TeX L11614–11635. -/
 theorem eventually_exists_integral_norm_sq_sub_terminal_isCovHeatKernelCurv_le
     (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ C : ℝ, 0 < C ∧
@@ -360,7 +361,8 @@ theorem eventually_exists_integral_norm_sq_sub_terminal_isCovHeatKernelCurv_le
       ring
 
 /-- The actual row increment between terminal slices retains the relative
-lag difference after integrating over the common source-time window. -/
+lag difference after integrating over the common source-time window
+for the fixed-base-time estimate in TeX L11614–11635. -/
 theorem eventually_exists_norm_sq_cylindricalLollipop_horizontal_le
     (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ C : ℝ, 0 < C ∧
@@ -425,7 +427,8 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbability
   {𝓕 : Filtration ℝ≥0 mΩ} {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
 
 /-- On the common source window, the actual horizontal increment has
-Gaussian moments linear in the relative change of the terminal lag. -/
+Gaussian moments linear in the relative change of the terminal lag
+as in the estimate in TeX L11614–11635. -/
 theorem eventually_exists_eLpNorm_sub_cylindricalLollipop_horizontal_le
     (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ C : ℝ, 0 < C ∧
