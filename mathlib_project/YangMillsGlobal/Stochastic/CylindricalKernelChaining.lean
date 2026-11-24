@@ -123,6 +123,132 @@ theorem eLpNorm_tsum_weighted_iSup_ennreal_le
   gcongr
   exact hSup n
 
+/-- Chaining on finite grids for an arbitrary family in a normed group, with moment bounds
+stated directly on the dyadic edges. Each point at a finer level has a parent at the
+previous level. -/
+theorem eLpNorm_iSup_grid_sub_le {E : Type*} [NormedAddCommGroup E]
+    {A : Type*} {ι : ℕ → Type*} [∀ n, Fintype (ι n)] {X : A → Ω → E}
+    (hX : ∀ x, StronglyMeasurable (X x)) (a : A)
+    (g : ∀ n, ι n → A) (parent : ∀ n, ι (n + 1) → ι n)
+    {p : ℝ} (hp : 1 ≤ p) (B : ℕ → ℝ≥0∞)
+    (hbase : ∀ i, eLpNorm (fun ω => X (g 0 i) ω - X a ω) (ENNReal.ofReal p) P ≤ B 0)
+    (hstep : ∀ n i, eLpNorm (fun ω => X (g (n + 1) i) ω - X (g n (parent n i)) ω)
+      (ENNReal.ofReal p) P ≤ B (n + 1)) :
+    eLpNorm (fun ω => ⨆ n, ⨆ i, ‖X (g n i) ω - X a ω‖ₑ) (ENNReal.ofReal p) P ≤
+      ∑' n, (Fintype.card (ι n) : ℝ≥0∞) ^ p⁻¹ * B n := by
+  let D : (n : ℕ) → ι n → Ω → E
+    | 0, i => fun ω => X (g 0 i) ω - X a ω
+    | n + 1, i => fun ω => X (g (n + 1) i) ω - X (g n (parent n i)) ω
+  let U (n : ℕ) (ω : Ω) := ⨆ i, ‖D n i ω‖ₑ
+  have hD (n : ℕ) (i : ι n) : Measurable (fun ω => ‖D n i ω‖ₑ) := by
+    cases n with
+    | zero => exact ((hX _).sub (hX _)).enorm
+    | succ n => exact ((hX _).sub (hX _)).enorm
+  have hU (n : ℕ) : Measurable (U n) := Measurable.iSup (hD n)
+  have hb (n : ℕ) :
+      eLpNorm (U n) (ENNReal.ofReal p) P ≤ (Fintype.card (ι n) : ℝ≥0∞) ^ p⁻¹ * B n := by
+    cases n with
+    | zero =>
+      exact eLpNorm_iSup_enorm_le (fun _ => (hX _).sub (hX _))
+        (by linarith) hbase
+    | succ n =>
+      exact eLpNorm_iSup_enorm_le (fun _ => (hX _).sub (hX _))
+        (by linarith) (hstep n)
+  have hpoint (ω : Ω) (n : ℕ) (i : ι n) :
+      ‖X (g n i) ω - X a ω‖ₑ ≤ ∑ k ∈ Finset.range (n + 1), U k ω := by
+    induction n with
+    | zero =>
+      rw [Finset.sum_range_one]
+      exact le_iSup (fun i => ‖D 0 i ω‖ₑ) i
+    | succ n ih =>
+      rw [Finset.sum_range_succ]
+      calc
+        _ = ‖(X (g (n + 1) i) ω - X (g n (parent n i)) ω) +
+            (X (g n (parent n i)) ω - X a ω)‖ₑ := by rw [sub_add_sub_cancel]
+        _ ≤ _ := by
+          refine (enorm_add_le _ _).trans ?_
+          exact add_le_add (le_iSup (fun i => ‖D (n + 1) i ω‖ₑ) i) (ih (parent n i))
+            |>.trans_eq (add_comm _ _)
+  have hs : Measurable (fun ω => ⨆ n, ⨆ i, ‖X (g n i) ω - X a ω‖ₑ) :=
+    Measurable.iSup fun n => Measurable.iSup fun i => ((hX _).sub (hX _)).enorm
+  calc
+    _ ≤ eLpNorm (fun ω => ∑' n, U n ω) (ENNReal.ofReal p) P := by
+      apply eLpNorm_mono_enorm hs.aestronglyMeasurable
+      intro ω
+      simp only [enorm_eq_self]
+      exact iSup_le fun n => iSup_le fun i => (hpoint ω n i).trans (sum_le_tsum _)
+    _ ≤ _ := (eLpNorm_ennreal_tsum_le hU hp).trans (tsum_le_tsum hb)
+
+/-- The grid bound controls the full parameter supremum of any a.s. continuous version.
+The supremum is almost everywhere strongly measurable, by agreement with the supremum over
+the countable dense grids. -/
+theorem eLpNorm_iSup_continuous_grid_sub_le {E : Type*} [NormedAddCommGroup E]
+    {A : Type*} [TopologicalSpace A] {ι : ℕ → Type*} [∀ n, Fintype (ι n)]
+    {X V : A → Ω → E} (hX : ∀ x, StronglyMeasurable (X x)) (a : A)
+    (g : ∀ n, ι n → A) (parent : ∀ n, ι (n + 1) → ι n)
+    (hd : DenseRange (fun z : Σ n, ι n => g z.1 z.2))
+    (hc : ∀ᵐ ω ∂P, Continuous (fun x => V x ω))
+    (he : ∀ x, V x =ᵐ[P] X x)
+    {p : ℝ} (hp : 1 ≤ p) (B : ℕ → ℝ≥0∞)
+    (hbase : ∀ i, eLpNorm (fun ω => X (g 0 i) ω - X a ω) (ENNReal.ofReal p) P ≤ B 0)
+    (hstep : ∀ n i, eLpNorm (fun ω => X (g (n + 1) i) ω - X (g n (parent n i)) ω)
+      (ENNReal.ofReal p) P ≤ B (n + 1)) :
+    AEStronglyMeasurable (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) P ∧
+      eLpNorm (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) (ENNReal.ofReal p) P ≤
+        ∑' n, (Fintype.card (ι n) : ℝ≥0∞) ^ p⁻¹ * B n := by
+  let M (ω : Ω) := ⨆ n, ⨆ i, ‖X (g n i) ω - X a ω‖ₑ
+  have hM : Measurable M := by
+    apply Measurable.iSup
+    intro n
+    apply Measurable.iSup
+    intro i
+    exact ((hX (g n i)).sub (hX a)).enorm
+  have hjoint : ∀ᵐ ω ∂P, ∀ n i, V (g n i) ω = X (g n i) ω :=
+    ae_all_iff.2 fun n => ae_all_iff.2 fun i => he (g n i)
+  have hEq : (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) =ᵐ[P] M := by
+    filter_upwards [hc, he a, hjoint] with ω hω ha hj
+    apply le_antisymm
+    · apply iSup_le
+      intro x
+      have hclosed : IsClosed {x | ‖V x ω - V a ω‖ₑ ≤ M ω} :=
+        isClosed_le (continuous_enorm.comp (hω.sub continuous_const)) continuous_const
+      apply closure_minimal _ hclosed (hd x)
+      rintro _ ⟨⟨n, i⟩, rfl⟩
+      change ‖V (g n i) ω - V a ω‖ₑ ≤ M ω
+      rw [hj n i, ha]
+      exact le_iSup_of_le n (le_iSup (fun i => ‖X (g n i) ω - X a ω‖ₑ) i)
+    · apply iSup_le
+      intro n
+      apply iSup_le
+      intro i
+      change V a ω = X a ω at ha
+      rw [← hj n i, ← ha]
+      exact le_iSup (fun x => ‖V x ω - V a ω‖ₑ) (g n i)
+  have hS := hM.aestronglyMeasurable.congr hEq.symm
+  refine ⟨hS, ?_⟩
+  have hn := eLpNorm_congr_enorm_ae (p := ENNReal.ofReal p) hS hM.aestronglyMeasurable
+    (hEq.mono fun _ h => congrArg enorm h)
+  rw [hn]
+  exact eLpNorm_iSup_grid_sub_le hX a g parent hp B hbase hstep
+
+/-- The moment of the maximum of finitely many nonnegative random variables is controlled
+by their common moment bound times the cardinality factor. -/
+theorem eLpNorm_iSup_ennreal_le {ι : Type*} [Fintype ι] {X : ι → Ω → ℝ≥0∞}
+    (hX : ∀ i, AEStronglyMeasurable (X i) P) {p : ℝ} (hp : 0 < p) {B : ℝ≥0∞}
+    (hB : ∀ i, eLpNorm (X i) (ENNReal.ofReal p) P ≤ B) :
+    AEStronglyMeasurable (fun ω => ⨆ i, X i ω) P ∧
+      eLpNorm (fun ω => ⨆ i, X i ω) (ENNReal.ofReal p) P ≤
+        (Fintype.card ι : ℝ≥0∞) ^ p⁻¹ * B := by
+  let Y (i : ι) := (hX i).mk (X i)
+  have hY (i : ι) : StronglyMeasurable (Y i) := (hX i).stronglyMeasurable_mk
+  have he : ∀ᵐ ω ∂P, ∀ i, X i ω = Y i ω := ae_all_iff.2 fun i => (hX i).ae_eq_mk
+  have hsup : (fun ω => ⨆ i, X i ω) =ᵐ[P] fun ω => ⨆ i, Y i ω := by
+    filter_upwards [he] with ω hω using congrArg iSup (funext hω)
+  refine ⟨(Measurable.iSup fun i => (hY i).measurable).aestronglyMeasurable.congr hsup.symm, ?_⟩
+  rw [eLpNorm_congr_ae hsup]
+  simpa only [enorm_eq_self] using eLpNorm_iSup_enorm_le hY hp
+    (fun i => (eLpNorm_congr_ae (hX i).ae_eq_mk).ge.trans (hB i))
+
 variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
   {𝓕 : Filtration ℝ≥0 mΩ} {W : Ω → ℝ → TestDual Y} [IsProbabilityMeasure P]
 
@@ -150,54 +276,12 @@ theorem IsCylindricalWiener.eLpNorm_iSup_cylindricalVectorIntegral_sub_le
     (hstep : ∀ n i, Real.sqrt (∑ j, ‖F (g (n + 1) i) j - F (g n (parent n i)) j‖ ^ 2) ≤ R (n + 1)) :
     eLpNorm (fun ω => ⨆ n, ⨆ i, ‖hW.cylindricalVectorIntegral (F (g n i)) ω -
           hW.cylindricalVectorIntegral (F a) ω‖ₑ) (ENNReal.ofReal p) P ≤
-      ∑' n, (Fintype.card (ι n) : ℝ≥0∞) ^ p⁻¹ * ENNReal.ofReal (Real.sqrt (p + 2) * R n) := by
-  let X (x : A) := hW.cylindricalVectorIntegral (F x)
-  let D : (n : ℕ) → ι n → Ω → Y
-    | 0, i => fun ω => X (g 0 i) ω - X a ω
-    | n + 1, i => fun ω => X (g (n + 1) i) ω - X (g n (parent n i)) ω
-  let U (n : ℕ) (ω : Ω) := ⨆ i, ‖D n i ω‖ₑ
-  have hm (x : A) : StronglyMeasurable (X x) := hW.stronglyMeasurable_cylindricalVectorIntegral _
-  have hD (n : ℕ) (i : ι n) : Measurable (fun ω => ‖D n i ω‖ₑ) := by
-    cases n with
-    | zero => exact ((hm _).sub (hm _)).enorm
-    | succ n => exact ((hm _).sub (hm _)).enorm
-  have hU (n : ℕ) : Measurable (U n) := Measurable.iSup (hD n)
-  have hb (n : ℕ) :
-      eLpNorm (U n) (ENNReal.ofReal p) P ≤
-        (Fintype.card (ι n) : ℝ≥0∞) ^ p⁻¹ * ENNReal.ofReal (Real.sqrt (p + 2) * R n) := by
-    cases n with
-    | zero =>
-      exact eLpNorm_iSup_enorm_le (fun _ => (hm _).sub (hm _))
-        (by linarith)
-        (fun i => hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_rowBound _ _ hp (hbase i))
-    | succ n =>
-      exact eLpNorm_iSup_enorm_le (fun _ => (hm _).sub (hm _))
-        (by linarith)
-        (fun i => hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_rowBound _ _ hp (hstep n i))
-  have hpoint (ω : Ω) (n : ℕ) (i : ι n) :
-      ‖X (g n i) ω - X a ω‖ₑ ≤ ∑ k ∈ Finset.range (n + 1), U k ω := by
-    induction n with
-    | zero =>
-      rw [Finset.sum_range_one]
-      exact le_iSup (fun i => ‖D 0 i ω‖ₑ) i
-    | succ n ih =>
-      rw [Finset.sum_range_succ]
-      calc
-        _ = ‖(X (g (n + 1) i) ω - X (g n (parent n i)) ω) +
-            (X (g n (parent n i)) ω - X a ω)‖ₑ := by rw [sub_add_sub_cancel]
-        _ ≤ _ := by
-          refine (enorm_add_le _ _).trans ?_
-          exact add_le_add (le_iSup (fun i => ‖D (n + 1) i ω‖ₑ) i) (ih (parent n i))
-            |>.trans_eq (add_comm _ _)
-  have hs : Measurable (fun ω => ⨆ n, ⨆ i, ‖X (g n i) ω - X a ω‖ₑ) :=
-    Measurable.iSup fun n => Measurable.iSup fun i => ((hm _).sub (hm _)).enorm
-  calc
-    _ ≤ eLpNorm (fun ω => ∑' n, U n ω) (ENNReal.ofReal p) P := by
-      apply eLpNorm_mono_enorm hs.aestronglyMeasurable
-      intro ω
-      simp only [enorm_eq_self]
-      exact iSup_le fun n => iSup_le fun i => (hpoint ω n i).trans (sum_le_tsum _)
-    _ ≤ _ := (eLpNorm_ennreal_tsum_le hU (by linarith)).trans (tsum_le_tsum hb)
+      ∑' n, (Fintype.card (ι n) : ℝ≥0∞) ^ p⁻¹ * ENNReal.ofReal (Real.sqrt (p + 2) * R n) :=
+  eLpNorm_iSup_grid_sub_le (X := fun x => hW.cylindricalVectorIntegral (F x))
+    (fun x => hW.stronglyMeasurable_cylindricalVectorIntegral (F x)) a g parent
+    (le_trans one_le_two hp) (fun n => ENNReal.ofReal (Real.sqrt (p + 2) * R n))
+    (fun i => hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_rowBound _ _ hp (hbase i))
+    (fun n i => hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_rowBound _ _ hp (hstep n i))
 
 /-- The countable-grid bound also controls the full parameter supremum
 of any continuous modification. Its supremum is almost everywhere strongly
@@ -215,43 +299,12 @@ theorem IsCylindricalWiener.eLpNorm_iSup_continuous_cylindricalVectorIntegral_su
     (hstep : ∀ n i, Real.sqrt (∑ j, ‖F (g (n + 1) i) j - F (g n (parent n i)) j‖ ^ 2) ≤ R (n + 1)) :
     AEStronglyMeasurable (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) P ∧
       eLpNorm (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) (ENNReal.ofReal p) P ≤
-        ∑' n, (Fintype.card (ι n) : ℝ≥0∞) ^ p⁻¹ * ENNReal.ofReal (Real.sqrt (p + 2) * R n) := by
-  let X (x : A) := hW.cylindricalVectorIntegral (F x)
-  let M (ω : Ω) := ⨆ n, ⨆ i, ‖X (g n i) ω - X a ω‖ₑ
-  have hM : Measurable M := by
-    apply Measurable.iSup
-    intro n
-    apply Measurable.iSup
-    intro i
-    exact ((hW.stronglyMeasurable_cylindricalVectorIntegral (F (g n i))).sub
-      (hW.stronglyMeasurable_cylindricalVectorIntegral (F a))).enorm
-  have hjoint : ∀ᵐ ω ∂P, ∀ n i, V (g n i) ω = X (g n i) ω :=
-    ae_all_iff.2 fun n => ae_all_iff.2 fun i => he (g n i)
-  have hEq : (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) =ᵐ[P] M := by
-    filter_upwards [hc, he a, hjoint] with ω hω ha hj
-    apply le_antisymm
-    · apply iSup_le
-      intro x
-      have hclosed : IsClosed {x | ‖V x ω - V a ω‖ₑ ≤ M ω} :=
-        isClosed_le (continuous_enorm.comp (hω.sub continuous_const)) continuous_const
-      apply closure_minimal _ hclosed (hd x)
-      rintro _ ⟨⟨n, i⟩, rfl⟩
-      change ‖V (g n i) ω - V a ω‖ₑ ≤ M ω
-      rw [hj n i, ha]
-      exact le_iSup_of_le n (le_iSup (fun i => ‖X (g n i) ω - X a ω‖ₑ) i)
-    · apply iSup_le
-      intro n
-      apply iSup_le
-      intro i
-      change V a ω = X a ω at ha
-      rw [← hj n i, ← ha]
-      exact le_iSup (fun x => ‖V x ω - V a ω‖ₑ) (g n i)
-  have hS := hM.aestronglyMeasurable.congr hEq.symm
-  refine ⟨hS, ?_⟩
-  have hn := eLpNorm_congr_enorm_ae (p := ENNReal.ofReal p) hS hM.aestronglyMeasurable
-    (hEq.mono fun _ h => congrArg enorm h)
-  rw [hn]
-  exact hW.eLpNorm_iSup_cylindricalVectorIntegral_sub_le F a g parent hp R hbase hstep
+        ∑' n, (Fintype.card (ι n) : ℝ≥0∞) ^ p⁻¹ * ENNReal.ofReal (Real.sqrt (p + 2) * R n) :=
+  eLpNorm_iSup_continuous_grid_sub_le (X := fun x => hW.cylindricalVectorIntegral (F x)) (V := V)
+    (fun x => hW.stronglyMeasurable_cylindricalVectorIntegral (F x)) a g parent hd hc he
+    (le_trans one_le_two hp) (fun n => ENNReal.ofReal (Real.sqrt (p + 2) * R n))
+    (fun i => hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_rowBound _ _ hp (hbase i))
+    (fun n i => hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_rowBound _ _ hp (hstep n i))
 
 
 /-- Coordinatewise dyadic grid for the unit box, with both endpoints included. -/
@@ -346,6 +399,109 @@ private theorem dyadicBox_card_rpow_mul (d n : ℕ) {p γ : ℝ} (hp : 0 < p) :
       rw [hC, he, pow_succ', mul_assoc, ← mul_pow,
         ← ENNReal.rpow_add _ _ (by norm_num) (by simp), sub_eq_add_neg]
 
+omit [IsProbabilityMeasure P] in
+/-- Quantitative supremum bound over the unit box for an a.s. continuous version `V` of a
+strongly measurable family `X` with Hölder increment moments in `L^p`. The geometric
+factor is finite as soon as the moment order times the Hölder exponent exceeds the
+parameter dimension. -/
+theorem eLpNorm_iSup_continuous_unitBox_sub_le {E : Type*} [NormedAddCommGroup E] {d : ℕ}
+    (X V : (Fin d → unitInterval) → Ω → E) (a : Fin d → unitInterval)
+    (hX : ∀ x, StronglyMeasurable (X x))
+    (hc : ∀ᵐ ω ∂P, Continuous (fun x => V x ω)) (he : ∀ x, V x =ᵐ[P] X x)
+    {p γ C : ℝ} (hp : 1 ≤ p) (hγ : 0 ≤ γ) (hC : 0 ≤ C)
+    (hmom : ∀ x y, eLpNorm (fun ω => X x ω - X y ω) (ENNReal.ofReal p) P ≤
+      ENNReal.ofReal (C * dist x y ^ γ)) :
+    AEStronglyMeasurable (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) P ∧
+      eLpNorm (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) (ENNReal.ofReal p) P ≤
+        ENNReal.ofReal C * (2 : ℝ≥0∞) ^ ((d : ℝ) / p) *
+          (1 - (2 : ℝ≥0∞) ^ ((d : ℝ) / p - γ))⁻¹ := by
+  have hbase (i : Fin d → Fin (2 ^ 0 + 1)) :
+      eLpNorm (fun ω => X (dyadicBoxPoint 0 i) ω - X a ω) (ENNReal.ofReal p) P ≤
+        ENNReal.ofReal (C * ((2 : ℝ)⁻¹ ^ 0) ^ γ) := by
+    refine (hmom _ _).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ hC))
+    simpa only [pow_zero, Real.one_rpow] using
+      Real.rpow_le_rpow dist_nonneg (dist_unitBox_le_one (dyadicBoxPoint 0 i) a) hγ
+  have hstep (n : ℕ) (i : Fin d → Fin (2 ^ (n + 1) + 1)) :
+      eLpNorm (fun ω => X (dyadicBoxPoint (n + 1) i) ω -
+        X (dyadicBoxPoint n (dyadicBoxParent n i)) ω) (ENNReal.ofReal p) P ≤
+        ENNReal.ofReal (C * ((2 : ℝ)⁻¹ ^ (n + 1)) ^ γ) :=
+    (hmom _ _).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow dist_nonneg (dist_dyadicBoxPoint_parent_le n i) hγ) hC))
+  obtain ⟨hm, hb⟩ := eLpNorm_iSup_continuous_grid_sub_le hX a
+    dyadicBoxPoint dyadicBoxParent (denseRange_dyadicBoxPoint d) hc he hp
+    (fun n => ENNReal.ofReal (C * ((2 : ℝ)⁻¹ ^ n) ^ γ)) hbase hstep
+  refine ⟨hm, hb.trans ?_⟩
+  calc
+    _ ≤ ∑' n, (ENNReal.ofReal C * (2 : ℝ≥0∞) ^ ((d : ℝ) / p)) *
+        ((2 : ℝ≥0∞) ^ ((d : ℝ) / p - γ)) ^ n := by
+      apply tsum_le_tsum
+      intro n
+      have hR : ENNReal.ofReal (C * ((2 : ℝ)⁻¹ ^ n) ^ γ) =
+          ENNReal.ofReal C * ((2 : ℝ≥0∞)⁻¹ ^ n) ^ γ := by
+        rw [ENNReal.ofReal_mul hC,
+          ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hγ, ENNReal.ofReal_pow (by positivity),
+          ENNReal.ofReal_inv_of_pos (by norm_num), ENNReal.ofReal_ofNat]
+      dsimp only
+      rw [hR, mul_left_comm ((Fintype.card (Fin d → Fin (2 ^ n + 1)) : ℝ≥0∞) ^ p⁻¹),
+        mul_assoc (ENNReal.ofReal C)]
+      exact mul_le_mul_right (dyadicBox_card_rpow_mul d n (by linarith)) _
+    _ = _ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+
+omit [IsProbabilityMeasure P] in
+/-- An absolute supremum bound on the unit box, obtained by adding the moment at one
+base point to the bound for the centered process. -/
+theorem eLpNorm_iSup_continuous_unitBox_le {E : Type*} [NormedAddCommGroup E] {d : ℕ}
+    (X V : (Fin d → unitInterval) → Ω → E) (a : Fin d → unitInterval)
+    (hX : ∀ x, StronglyMeasurable (X x))
+    (hc : ∀ᵐ ω ∂P, Continuous (fun x => V x ω)) (he : ∀ x, V x =ᵐ[P] X x)
+    {p γ C : ℝ} (hp : 1 ≤ p) (hγ : 0 ≤ γ) (hC : 0 ≤ C)
+    (hmom : ∀ x y, eLpNorm (X x - X y) (ENNReal.ofReal p) P ≤
+      ENNReal.ofReal (C * dist x y ^ γ)) :
+    AEStronglyMeasurable (fun ω => ⨆ x, ‖V x ω‖ₑ) P ∧
+      eLpNorm (fun ω => ⨆ x, ‖V x ω‖ₑ) (ENNReal.ofReal p) P ≤
+        ENNReal.ofReal C * (2 : ℝ≥0∞) ^ ((d : ℝ) / p) *
+          (1 - (2 : ℝ≥0∞) ^ ((d : ℝ) / p - γ))⁻¹ + eLpNorm (X a) (ENNReal.ofReal p) P := by
+  let M (ω : Ω) := ⨆ n, ⨆ i, ‖X (dyadicBoxPoint (d := d) n i) ω‖ₑ
+  have hm : Measurable M := Measurable.iSup fun n => Measurable.iSup fun i => (hX _).enorm
+  have hd : ∀ᵐ ω ∂P, ∀ n (i : Fin d → Fin (2 ^ n + 1)),
+      V (dyadicBoxPoint n i) ω = X (dyadicBoxPoint n i) ω :=
+    ae_all_iff.2 fun n => ae_all_iff.2 fun i => he (dyadicBoxPoint n i)
+  have hEq : (fun ω => ⨆ x, ‖V x ω‖ₑ) =ᵐ[P] M := by
+    filter_upwards [hc, hd] with ω hω hgrid
+    apply le_antisymm
+    · apply iSup_le
+      intro x
+      have hclosed : IsClosed {x | ‖V x ω‖ₑ ≤ M ω} :=
+        isClosed_le (continuous_enorm.comp hω) continuous_const
+      apply closure_minimal _ hclosed (denseRange_dyadicBoxPoint d x)
+      rintro _ ⟨⟨n, i⟩, rfl⟩
+      change ‖V (dyadicBoxPoint n i) ω‖ₑ ≤ M ω
+      rw [hgrid n i]
+      exact le_iSup_of_le n (le_iSup (fun i => ‖X (dyadicBoxPoint n i) ω‖ₑ) i)
+    · apply iSup_le
+      intro n
+      apply iSup_le
+      intro i
+      rw [← hgrid n i]
+      exact le_iSup (fun x => ‖V x ω‖ₑ) (dyadicBoxPoint n i)
+  have hsup := hm.aestronglyMeasurable.congr hEq.symm
+  have hbound := (eLpNorm_iSup_continuous_unitBox_sub_le X V a hX hc he hp hγ hC hmom).2
+  have ha := (hX a).aestronglyMeasurable.congr (he a).symm
+  refine ⟨hsup, (eLpNorm_mono_enorm
+    (g := (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) + (fun ω => ‖V a ω‖ₑ)) hsup ?_).trans ?_⟩
+  · intro ω
+    simp only [enorm_eq_self, Pi.add_apply]
+    apply iSup_le
+    intro x
+    calc
+      _ = ‖(V x ω - V a ω) + V a ω‖ₑ := by rw [sub_add_cancel]
+      _ ≤ _ := (enorm_add_le _ _).trans
+        (add_le_add (le_iSup (fun x => ‖V x ω - V a ω‖ₑ) x) le_rfl)
+  · have hp' : 1 ≤ ENNReal.ofReal p := by
+      simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hp
+    refine (eLpNorm_add_le hp').trans (add_le_add hbound ?_)
+    rw [eLpNorm_enorm _ ha, eLpNorm_congr_ae (he a)]
+
 /-- A deterministic Hölder bound in the row covariance metric gives a
 quantitative supremum bound over the unit box for a continuous modification.
 The geometric factor is finite as soon as the moment order times the
@@ -361,37 +517,14 @@ theorem IsCylindricalWiener.eLpNorm_iSup_unitBox_cylindricalVectorIntegral_sub_l
     AEStronglyMeasurable (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) P ∧
       eLpNorm (fun ω => ⨆ x, ‖V x ω - V a ω‖ₑ) (ENNReal.ofReal p) P ≤
         ENNReal.ofReal (Real.sqrt (p + 2) * C) * (2 : ℝ≥0∞) ^ ((d : ℝ) / p) *
-          (1 - (2 : ℝ≥0∞) ^ ((d : ℝ) / p - γ))⁻¹ := by
-  let R (n : ℕ) := C * ((2 : ℝ)⁻¹ ^ n) ^ γ
-  have hbase (i : Fin d → Fin (2 ^ 0 + 1)) :
-      Real.sqrt (∑ j, ‖F (dyadicBoxPoint 0 i) j - F a j‖ ^ 2) ≤ R 0 := by
-    refine (hrow _ _).trans (mul_le_mul_of_nonneg_left ?_ hC)
-    simpa only [pow_zero, Real.one_rpow] using
-      Real.rpow_le_rpow dist_nonneg (dist_unitBox_le_one (dyadicBoxPoint 0 i) a) hγ
-  have hstep (n : ℕ) (i : Fin d → Fin (2 ^ (n + 1) + 1)) :
-      Real.sqrt (∑ j, ‖F (dyadicBoxPoint (n + 1) i) j -
-        F (dyadicBoxPoint n (dyadicBoxParent n i)) j‖ ^ 2) ≤ R (n + 1) :=
-    (hrow _ _).trans (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow dist_nonneg (dist_dyadicBoxPoint_parent_le n i) hγ) hC)
-  obtain ⟨hm, hb⟩ := hW.eLpNorm_iSup_continuous_cylindricalVectorIntegral_sub_le F a
-    dyadicBoxPoint dyadicBoxParent (denseRange_dyadicBoxPoint d) V hc he hp R hbase hstep
-  refine ⟨hm, hb.trans ?_⟩
-  calc
-    _ ≤ ∑' n, (ENNReal.ofReal (Real.sqrt (p + 2) * C) * (2 : ℝ≥0∞) ^ ((d : ℝ) / p)) *
-        ((2 : ℝ≥0∞) ^ ((d : ℝ) / p - γ)) ^ n := by
-      apply tsum_le_tsum
-      intro n
-      have hR : ENNReal.ofReal (Real.sqrt (p + 2) * R n) =
-          ENNReal.ofReal (Real.sqrt (p + 2) * C) * ((2 : ℝ≥0∞)⁻¹ ^ n) ^ γ := by
-        dsimp only [R]
-        rw [← mul_assoc, ENNReal.ofReal_mul (by positivity),
-          ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hγ, ENNReal.ofReal_pow (by positivity),
-          ENNReal.ofReal_inv_of_pos (by norm_num), ENNReal.ofReal_ofNat]
-      dsimp only
-      rw [hR, mul_left_comm ((Fintype.card (Fin d → Fin (2 ^ n + 1)) : ℝ≥0∞) ^ p⁻¹),
-        mul_assoc (ENNReal.ofReal (Real.sqrt (p + 2) * C))]
-      exact mul_le_mul_right (dyadicBox_card_rpow_mul d n (by linarith)) _
-    _ = _ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+          (1 - (2 : ℝ≥0∞) ^ ((d : ℝ) / p - γ))⁻¹ :=
+  eLpNorm_iSup_continuous_unitBox_sub_le (C := Real.sqrt (p + 2) * C)
+    (fun x => hW.cylindricalVectorIntegral (F x)) V a
+    (fun x => hW.stronglyMeasurable_cylindricalVectorIntegral (F x)) hc he
+    (le_trans one_le_two hp) hγ (mul_nonneg (Real.sqrt_nonneg _) hC)
+    (fun x y =>
+      (hW.eLpNorm_sub_cylindricalVectorIntegral_le_of_rowBound _ _ hp (hrow x y)).trans_eq
+        (congrArg ENNReal.ofReal (mul_assoc _ _ _).symm))
 
 
 /-- The moving-window power estimate supplies the covariance metric and
