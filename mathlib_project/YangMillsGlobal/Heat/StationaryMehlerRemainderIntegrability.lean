@@ -2,6 +2,7 @@ module
 
 public import YangMillsGlobal.Heat.StationaryMehlerRemainderRepresentation
 
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import YangMillsGlobal.Heat.StationaryMehlerTerminalTrace
 
@@ -184,5 +185,118 @@ theorem intervalIntegrable_localizedMehler_residual_pairing_terminal
       (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr ?_) (norm_nonneg w)) (le_max_right _ _))
     exact mul_le_mul_of_nonneg_left (sub_le_sub_left hs.1.le b)
       (mul_nonneg zero_le_two (norm_nonneg _))
+
+private theorem planeSq_le_twice_norm_sq (z : Fin 2 → ℝ) : planeSq z ≤ 2 * ‖z‖ ^ 2 := by
+  have h (j : Fin 2) : z j ^ 2 ≤ ‖z‖ ^ 2 := by
+    have h' := pow_le_pow_left₀ (norm_nonneg (z j)) (norm_le_pi_norm z j) 2
+    simpa only [Real.norm_eq_abs, sq_abs] using h'
+  unfold planeSq
+  linarith only [h 0, h 1]
+
+/-- A spatial Gaussian majorant for the forcing makes its pairing with the
+actual backward phased column integrable on an interval separated from the
+terminal time. The spatial integration leaves only a time singularity of
+order at most `s ^ (-1/2)`. -/
+theorem intervalIntegrable_phasedMehler_pairing_initial_of_gaussian_bound
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {X : E →ₗ[ℝ] E} (hX : ∀ u v : E, inner ℝ (X u) v = -inner ℝ u (X v))
+    {a b : ℝ} (ha : 0 < a) (hab : a < b) (x : Fin 2 → ℝ) (w : OneFormVal E)
+    {g : ℝ → (Fin 2 → ℝ) → OneFormVal E} {K : Set (Fin 2 → ℝ)} (hK : IsCompact K)
+    (hg : ContinuousOn (Function.uncurry g) (Ioo 0 a ×ˢ univ))
+    (hSupp : ∀ s ∈ Ioo 0 a, ∀ z ∉ K, g s z = 0)
+    {C c : ℝ} (hC : 0 ≤ C) (hc : 0 < c)
+    (hGauss : ∀ s ∈ Ioo 0 a, ∀ z,
+      ‖g s z‖ ≤ C * (s ^ (-1 : ℝ) + s ^ (-(3 / 2) : ℝ)) *
+        Real.exp (-(c * ‖z‖ ^ 2 / s))) :
+    IntervalIntegrable (fun s => ∫ z,
+      inner ℝ (g s z) ((stationaryMehlerFTheta X hX s z b x).adjoint w)) volume 0 a := by
+  let v (s : ℝ) (z : Fin 2 → ℝ) := (stationaryMehlerFTheta X hX s z b x).adjoint w
+  have hV : ContinuousOn (Function.uncurry v) (Ioo 0 a ×ˢ univ) :=
+    (contDiffOn_adjoint_stationaryMehlerFTheta_column hX b x w).continuousOn.mono
+      (prod_mono (fun s hs => hs.2.trans hab) Subset.rfl)
+  have hPair : ContinuousOn (fun s => ∫ z, inner ℝ (g s z) (v s z)) (Ioo 0 a) :=
+    continuousOn_integral_of_compact_support hK (hg.inner hV) (fun s z hs hz => by
+      rw [hSupp s hs z hz, inner_zero_left])
+  let A := ‖X.toContinuousLinearMap‖
+  let D := Real.exp (2 * A * b) * (1 / (4 * Real.pi * (b - a))) * ‖w‖
+  have hA : 0 ≤ A := norm_nonneg _
+  have hD : 0 ≤ D := by
+    dsimp only [D]
+    have hba := sub_pos.mpr hab
+    positivity
+  have hRow (s : ℝ) (hs : s ∈ Ioo 0 a) (z : Fin 2 → ℝ) : ‖v s z‖ ≤ D := by
+    have hsb := hs.2.trans hab
+    have hls := sub_pos.mpr hsb
+    have hla := sub_pos.mpr hab
+    have hHeat : mehlerKernel 0 (b - s) (z - x) ≤ 1 / (4 * Real.pi * (b - a)) := by
+      rw [mehlerKernel_zero]
+      have hGaussian : Real.exp (-(1 / (4 * (b - s)) * planeSq (z - x))) ≤ 1 := by
+        apply Real.exp_le_one_iff.mpr
+        apply neg_nonpos.mpr
+        unfold planeSq
+        positivity
+      apply (mul_le_of_le_one_right (by positivity) hGaussian).trans
+      apply one_div_le_one_div_of_le (by positivity)
+      exact mul_le_mul_of_nonneg_left (sub_le_sub_left hs.2.le b) (by positivity)
+    have hExp : Real.exp (2 * A * (b - s)) ≤ Real.exp (2 * A * b) :=
+      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (sub_le_self _ hs.1.le)
+        (mul_nonneg zero_le_two hA))
+    change ‖(stationaryMehlerFTheta X hX s z b x).adjoint w‖ ≤ D
+    rw [adjoint_stationaryMehlerFTheta]
+    exact (norm_stationaryMehlerFTheta_apply_le hX hsb x z w hA
+      (fun u => X.toContinuousLinearMap.le_opNorm u)).trans
+      (mul_le_mul_of_nonneg_right
+        (mul_le_mul hExp hHeat (mehlerKernel_pos 0 hls _).le (Real.exp_nonneg _)) (norm_nonneg w))
+  let M := C * D * (2 * Real.pi / c)
+  have hInt : IntervalIntegrable (fun s : ℝ => M * (1 + s ^ (-(1 / 2) : ℝ))) volume 0 a :=
+    (intervalIntegrable_const.add
+      (intervalIntegral.intervalIntegrable_rpow' (by norm_num))).const_mul _
+  refine hInt.mono_fun' ?_ ?_
+  · rw [uIoc_of_le ha.le, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+    exact hPair.aestronglyMeasurable measurableSet_Ioo
+  · rw [uIoc_of_le ha.le, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
+    let P := s ^ (-1 : ℝ) + s ^ (-(3 / 2) : ℝ)
+    let k := c / (2 * s)
+    have hk : 0 < k := div_pos hc (mul_pos zero_lt_two hs.1)
+    have hP : 0 ≤ P := add_nonneg (Real.rpow_nonneg hs.1.le _) (Real.rpow_nonneg hs.1.le _)
+    have hEnv (z : Fin 2 → ℝ) :
+        Real.exp (-(c * ‖z‖ ^ 2 / s)) ≤ Real.exp (-(k * planeSq z)) := by
+      apply Real.exp_le_exp.mpr
+      apply neg_le_neg
+      calc
+        k * planeSq z ≤ k * (2 * ‖z‖ ^ 2) :=
+          mul_le_mul_of_nonneg_left (planeSq_le_twice_norm_sq z) hk.le
+        _ = c * ‖z‖ ^ 2 / s := by
+          dsimp only [k]
+          ring
+    have hHalf : s ^ (-(3 / 2) : ℝ) * s = s ^ (-(1 / 2) : ℝ) := by
+      calc
+        _ = s ^ (-(3 / 2) : ℝ) * s ^ (1 : ℝ) := by rw [Real.rpow_one]
+        _ = _ := by rw [← Real.rpow_add hs.1]; norm_num
+    have hMass : (∫ z : Fin 2 → ℝ, Real.exp (-(k * planeSq z))) = (2 * Real.pi / c) * s := by
+      rw [integral_exp_neg_mul_planeSq hk]
+      dsimp only [k]
+      field_simp [hc.ne', hs.1.ne']
+    calc
+      ‖∫ z, inner ℝ (g s z) (v s z)‖ ≤
+          ∫ z, (C * D * P) * Real.exp (-(k * planeSq z)) := by
+        apply norm_integral_le_of_norm_le ((integrable_exp_neg_mul_planeSq hk).const_mul _)
+        refine ae_of_all _ fun z => ?_
+        calc
+          ‖inner ℝ (g s z) (v s z)‖ ≤ ‖g s z‖ * ‖v s z‖ := norm_inner_le_norm _ _
+          _ ≤ (C * P * Real.exp (-(c * ‖z‖ ^ 2 / s))) * D :=
+            mul_le_mul (hGauss s hs z) (hRow s hs z) (norm_nonneg _) (by positivity)
+          _ = (C * D * P) * Real.exp (-(c * ‖z‖ ^ 2 / s)) := by ring
+          _ ≤ _ := mul_le_mul_of_nonneg_left (hEnv z) (by positivity)
+      _ = M * (1 + s ^ (-(1 / 2) : ℝ)) := by
+        rw [integral_const_mul, hMass]
+        have hOne : s ^ (-1 : ℝ) * s = 1 := by
+          rw [Real.rpow_neg hs.1.le, Real.rpow_one, inv_mul_cancel₀ hs.1.ne']
+        calc
+          _ = M * (s ^ (-1 : ℝ) * s + s ^ (-(3 / 2) : ℝ) * s) := by
+            dsimp only [M, P]
+            ring
+          _ = _ := by rw [hOne, hHalf]
 
 end YangMillsGlobal
