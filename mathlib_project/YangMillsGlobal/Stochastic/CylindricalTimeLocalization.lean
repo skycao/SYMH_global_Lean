@@ -7,9 +7,11 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Measure.Prod
+import YangMillsGlobal.Heat.CurvatureGradientLocalization
 import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeL1Smoothing
+import YangMillsGlobal.YMFlow.Bracket
 
 /-!
 # Lag localization and terminal-time integration
@@ -299,6 +301,180 @@ theorem lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem
     by_contra h
     exact hs (hχ h)
   simp only [lagLocalizedCovariantHeatKernel, hz, mul_zero, zero_smul]
+
+/-- A smooth profile supported in the lag window has zero derivative outside it. -/
+private theorem deriv_cutoff_eq_zero_of_not_mem_Icc
+    {χ : ℝ → ℝ} (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    {x : ℝ} (hx : x ∉ Icc (1 / 16 : ℝ) 16) : deriv χ x = 0 := by
+  have hev : χ =ᶠ[𝓝 x] fun _ => (0 : ℝ) := by
+    filter_upwards [isClosed_Icc.isOpen_compl.mem_nhds hx] with y hy
+    by_contra h
+    exact hy (hSupp (show y ∈ Function.support χ from h))
+  rw [hev.deriv_eq]
+  exact deriv_const _ _
+
+/-- On the lag band, the derivative of `rhoEps` is bounded by `32 * 1000! * N ^ 2`.
+The constant does not depend on `ε`: the derivative is supported where `ε² ≤ u ≤ 2ε²`,
+and the band gives `u ≥ (N ^ 2)⁻¹ / 16`. -/
+theorem abs_deriv_rhoEps_le_of_scaled_mem_Icc
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε N u : ℝ} (hε : 0 < ε) (hN : 0 < N)
+    (hu : N ^ 2 * u ∈ Icc (1 / 16 : ℝ) 16) :
+    |deriv (rhoEps ρ ε) u| ≤ 32 * (Nat.factorial 1000 : ℝ) * N ^ 2 := by
+  have hn : 0 < N ^ 2 := pow_pos hN _
+  have hε2 : 0 < ε ^ 2 := pow_pos hε _
+  have hK0 : (0 : ℝ) ≤ (Nat.factorial 1000 : ℝ) := Nat.cast_nonneg _
+  have hu0 : 0 < u := by
+    by_contra h
+    have h₁ : N ^ 2 * u ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hn.le (not_lt.1 h)
+    exact not_le_of_gt (lt_of_le_of_lt h₁ (by norm_num : (0 : ℝ) < 1 / 16)) hu.1
+  by_cases hz : deriv (rhoEps ρ ε) u = 0
+  · rw [hz, abs_zero]
+    positivity
+  · have h₁ : ε ^ 2 < u := by
+      by_contra h
+      exact hz (deriv_rhoEps_eq_zero_of_mem_Icc hρ hε ⟨hu0.le, not_lt.1 h⟩)
+    have h₂ : u < 2 * ε ^ 2 := by
+      by_contra h
+      exact hz (deriv_rhoEps_eq_zero_of_two_sq_le hρ hε (not_lt.1 h))
+    have hder : |deriv ρ ((ε ^ 2)⁻¹ * u)| ≤ (Nat.factorial 1000 : ℝ) := by
+      simpa only [iteratedDeriv_one] using
+        hρ.2.2.2.2.2 1 (by norm_num) ((ε ^ 2)⁻¹ * u)
+          (show (ε ^ 2)⁻¹ * u ∈ Ici (0 : ℝ) from
+            mul_nonneg (inv_nonneg.2 hε2.le) hu0.le)
+    have h₃ : N ^ 2 * u < N ^ 2 * (2 * ε ^ 2) := mul_lt_mul_of_pos_left h₂ hn
+    have hinv : (ε ^ 2)⁻¹ ≤ 32 * N ^ 2 := by
+      rw [← one_div]
+      exact (div_le_iff₀ hε2).2 (by linarith [hu.1])
+    rw [deriv_rhoEps_eq_sq_inv_mul_deriv hρ, abs_mul, abs_of_pos (inv_pos.2 hε2)]
+    calc
+      (ε ^ 2)⁻¹ * |deriv ρ ((ε ^ 2)⁻¹ * u)| ≤ (ε ^ 2)⁻¹ * (Nat.factorial 1000 : ℝ) :=
+        mul_le_mul_of_nonneg_left hder (inv_pos.2 hε2).le
+      _ ≤ (32 * N ^ 2) * (Nat.factorial 1000 : ℝ) := mul_le_mul_of_nonneg_right hinv hK0
+      _ = _ := by ring
+
+/-- Product rule for the scalar cutoff `u ↦ rhoEps ρ ε u * χ (N² u)`. -/
+theorem hasDerivAt_rhoEps_mul_cutoff
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (ε N u : ℝ) :
+    HasDerivAt (fun v => rhoEps ρ ε v * χ (N ^ 2 * v))
+      (deriv (rhoEps ρ ε) u * χ (N ^ 2 * u) +
+        rhoEps ρ ε u * (deriv χ (N ^ 2 * u) * N ^ 2)) u := by
+  have hr : ContDiff ℝ (⊤ : ℕ∞) (rhoEps ρ ε) := hρ.1.comp (contDiff_const.mul contDiff_id)
+  have h₁ : HasDerivAt (rhoEps ρ ε) (deriv (rhoEps ρ ε) u) u :=
+    (hr.differentiable (by simp) u).hasDerivAt
+  have hin : HasDerivAt (fun v : ℝ => N ^ 2 * v) (N ^ 2) u := by
+    simpa only [id_eq, mul_one] using (hasDerivAt_id u).const_mul (N ^ 2)
+  have h₂ : HasDerivAt χ (deriv χ (N ^ 2 * u)) (N ^ 2 * u) :=
+    (hχ.differentiable (by simp) (N ^ 2 * u)).hasDerivAt
+  exact h₁.mul (h₂.comp u hin)
+
+/-- The scalar derivative of the cutoff product is `O(N²)` with a constant independent of
+`ε`, `N` and `u`, and vanishes off the closed lag band `N² u ∈ [1/16, 16]`. -/
+theorem exists_abs_deriv_rhoEps_mul_cutoff_le
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχ01 : ∀ v ≥ 0, χ v ∈ Icc (0 : ℝ) 1)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ ε N u : ℝ, 0 < ε → 0 < N →
+      |deriv (fun v => rhoEps ρ ε v * χ (N ^ 2 * v)) u| ≤ C * N ^ 2 ∧
+      (N ^ 2 * u ∉ Icc (1 / 16 : ℝ) 16 →
+        deriv (fun v => rhoEps ρ ε v * χ (N ^ 2 * v)) u = 0) := by
+  obtain ⟨B₀, hB₀⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (f := deriv χ) (s := Icc (1 / 16 : ℝ) 16)
+    (contDiff_infty_iff_deriv.1 hχ).2.continuous.continuousOn
+  refine ⟨32 * (Nat.factorial 1000 : ℝ) + |B₀|, by positivity, ?_⟩
+  intro ε N u hε hN
+  have hn : 0 < N ^ 2 := pow_pos hN _
+  rw [(hasDerivAt_rhoEps_mul_cutoff hρ hχ ε N u).deriv]
+  by_cases hband : N ^ 2 * u ∈ Icc (1 / 16 : ℝ) 16
+  · refine ⟨?_, fun h => absurd hband h⟩
+    have hu0 : 0 < u := by
+      by_contra h
+      have h₁ : N ^ 2 * u ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hn.le (not_lt.1 h)
+      exact not_le_of_gt (lt_of_le_of_lt h₁ (by norm_num : (0 : ℝ) < 1 / 16)) hband.1
+    have hχ' : |χ (N ^ 2 * u)| ≤ 1 := by
+      have h := hχ01 (N ^ 2 * u) (mul_pos hn hu0).le
+      rw [abs_of_nonneg h.1]
+      exact h.2
+    have hr : rhoEps ρ ε u ∈ Icc (0 : ℝ) 1 :=
+      hρ.2.1 _ (by
+        rw [zpow_neg, zpow_ofNat]
+        exact mul_nonneg (inv_nonneg.2 (sq_nonneg ε)) hu0.le)
+    have hr' : |rhoEps ρ ε u| ≤ 1 := by
+      rw [abs_of_nonneg hr.1]
+      exact hr.2
+    have hd : |deriv χ (N ^ 2 * u)| ≤ |B₀| := by
+      have h := hB₀ (N ^ 2 * u) hband
+      rw [Real.norm_eq_abs] at h
+      exact h.trans (le_abs_self B₀)
+    have hρ' := abs_deriv_rhoEps_le_of_scaled_mem_Icc hρ hε hN hband
+    have t₁ : |deriv (rhoEps ρ ε) u * χ (N ^ 2 * u)| ≤
+        32 * (Nat.factorial 1000 : ℝ) * N ^ 2 := by
+      rw [abs_mul]
+      calc
+        _ ≤ 32 * (Nat.factorial 1000 : ℝ) * N ^ 2 * 1 :=
+          mul_le_mul hρ' hχ' (abs_nonneg _) (by positivity)
+        _ = _ := mul_one _
+    have t₂ : |rhoEps ρ ε u * (deriv χ (N ^ 2 * u) * N ^ 2)| ≤ |B₀| * N ^ 2 := by
+      rw [abs_mul, abs_mul, abs_of_pos hn]
+      calc
+        _ ≤ 1 * (|B₀| * N ^ 2) :=
+          mul_le_mul hr' (mul_le_mul_of_nonneg_right hd hn.le) (by positivity) zero_le_one
+        _ = _ := one_mul _
+    calc
+      _ ≤ |deriv (rhoEps ρ ε) u * χ (N ^ 2 * u)| +
+          |rhoEps ρ ε u * (deriv χ (N ^ 2 * u) * N ^ 2)| := abs_add_le _ _
+      _ ≤ 32 * (Nat.factorial 1000 : ℝ) * N ^ 2 + |B₀| * N ^ 2 := add_le_add t₁ t₂
+      _ = _ := by ring
+  · have hz₁ : χ (N ^ 2 * u) = 0 := by
+      by_contra h
+      exact hband (hSupp (show N ^ 2 * u ∈ Function.support χ from h))
+    have hz₂ := deriv_cutoff_eq_zero_of_not_mem_Icc hSupp hband
+    have hzero : deriv (rhoEps ρ ε) u * χ (N ^ 2 * u) +
+        rhoEps ρ ε u * (deriv χ (N ^ 2 * u) * N ^ 2) = 0 := by
+      rw [hz₁, hz₂]
+      simp
+    refine ⟨?_, fun _ => hzero⟩
+    rw [hzero, abs_zero]
+    positivity
+
+/-- Product rule in terminal time for the actual lag-localized kernel at `u = t - s`,
+given a terminal-time derivative of the underlying kernel. -/
+theorem hasDerivAt_terminal_lagLocalizedCovariantHeatKernel
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (ε N : ℝ) {s t : ℝ} (x y : Torus2) {D : Y →L[ℝ] Y}
+    (hK : HasDerivAt (fun r => K s y r x) D t) :
+    HasDerivAt (fun r => lagLocalizedCovariantHeatKernel K ρ χ ε N r x s y)
+      ((rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s))) • D +
+        (deriv (rhoEps ρ ε) (t - s) * χ (N ^ 2 * (t - s)) +
+          rhoEps ρ ε (t - s) * (deriv χ (N ^ 2 * (t - s)) * N ^ 2)) • K s y t x) t := by
+  have hc := HasDerivAt.comp_sub_const t s (hasDerivAt_rhoEps_mul_cutoff hρ hχ ε N (t - s))
+  exact hc.smul hK
+
+/-- The vector action of the terminal-time product rule. -/
+theorem hasDerivAt_terminal_lagLocalizedCovariantHeatKernel_apply
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (ε N : ℝ) {s t : ℝ} (x y : Torus2) {D : Y →L[ℝ] Y}
+    (hK : HasDerivAt (fun r => K s y r x) D t) (v : Y) :
+    HasDerivAt (fun r => lagLocalizedCovariantHeatKernel K ρ χ ε N r x s y v)
+      ((rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s))) • D v +
+        (deriv (rhoEps ρ ε) (t - s) * χ (N ^ 2 * (t - s)) +
+          rhoEps ρ ε (t - s) * (deriv χ (N ^ 2 * (t - s)) * N ^ 2)) • K s y t x v) t := by
+  have h := hasDerivAt_terminal_lagLocalizedCovariantHeatKernel K hρ hχ ε N x y hK
+  have h' := (ContinuousLinearMap.apply ℝ Y v).hasFDerivAt.comp_hasDerivAt t h
+  simpa [Function.comp_def] using h'
+
+/-- `deriv` form of the terminal-time product rule. -/
+theorem deriv_terminal_lagLocalizedCovariantHeatKernel
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (ε N : ℝ) {s t : ℝ} (x y : Torus2)
+    (hK : DifferentiableAt ℝ (fun r => K s y r x) t) :
+    deriv (fun r => lagLocalizedCovariantHeatKernel K ρ χ ε N r x s y) t =
+      (rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s))) • deriv (fun r => K s y r x) t +
+        (deriv (rhoEps ρ ε) (t - s) * χ (N ^ 2 * (t - s)) +
+          rhoEps ρ ε (t - s) * (deriv χ (N ^ 2 * (t - s)) * N ^ 2)) • K s y t x :=
+  (hasDerivAt_terminal_lagLocalizedCovariantHeatKernel K hρ hχ ε N x y hK.hasDerivAt).deriv
 
 /-- Two localized closed rows are orthogonal whenever their terminal
 times differ by more than the maximal width of the source-time support. -/
@@ -702,6 +878,83 @@ theorem exists_norm_lagLocalizedCurvature_le
   · rw [show J s y = 0 from
       lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem q hSupp ρ ε N t x s y hband, norm_zero]
     exact M.coe_nonneg
+
+/-- The actual curvature kernel is differentiable in terminal time on `0 < s < t < T`,
+as an operator-valued map. -/
+theorem differentiableAt_terminal_isCovHeatKernelCurv
+    {S : YMHSetting n 𝔤 E} {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {s t : ℝ} (hs : 0 < s) (hst : s < t)
+    (ht : t < T) (x y : Torus2) :
+    DifferentiableAt ℝ (fun r => q s y r x) t := by
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  obtain ⟨η, rfl⟩ := torusProj_surjective y
+  let g (r : ℝ) : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) := (s, η, r, ξ)
+  have hg : ContDiff ℝ (⊤ : ℕ∞) g :=
+    contDiff_const.prodMk (contDiff_const.prodMk (contDiff_id.prodMk contDiff_const))
+  have h := hq.1.comp (s := Ioo s T) hg.contDiffOn (fun r hr => ⟨hs, hr.1, hr.2.le⟩)
+  exact (h.differentiableOn (by simp)).differentiableAt (Ioo_mem_nhds hst ht)
+
+/-- The terminal-time derivative of the actual curvature kernel, applied to a vector,
+is the curvature operator `Δ^F_B` applied to that column of the kernel. -/
+theorem deriv_apply_terminal_isCovHeatKernelCurv_eq_covLapCurv
+    {S : YMHSetting n 𝔤 E} {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {s t : ℝ} (hs : 0 < s) (hst : s < t)
+    (ht : t < T) (x y : Torus2) (v : OneFormVal 𝔤) :
+    deriv (fun r => q s y r x) t v =
+      covLapCurv S S.bracket (B t) (fun z => q s y t z v) x := by
+  let a := (s + t) / 2
+  let b := (t + T) / 2
+  have hsa : s < a := by dsimp only [a]; linarith
+  have hat : a < t := by dsimp only [a]; linarith
+  have htb : t < b := by dsimp only [b]; linarith
+  have hbT : b ≤ T := by dsimp only [b]; linarith
+  have hBa : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+      (Icc a T ×ˢ univ) :=
+    hB.1.mono (fun _ hp => ⟨⟨(hs.trans hsa).trans_le hp.1.1, hp.1.2⟩, hp.2⟩)
+  have hu := Proofs.isClassicalSolOn_isCovHeatKernelCurv_column S S.bracket
+    S.inner_bracket_left hs hsa (hat.trans htb) hbT hBa hq y v
+  have h₁ := hu.2 t (by rw [interior_Icc]; exact ⟨hat, htb⟩) x
+  have h₂ := (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) v).hasFDerivAt.comp_hasDerivAt t
+    (differentiableAt_terminal_isCovHeatKernelCurv hq hs hst ht x y).hasDerivAt
+  exact h₂.unique h₁
+
+/-- The terminal-time derivative of the lag-localized curvature kernel on
+`0 < s < t < T` follows by the cutoff product rule with lag `u = t - s`. -/
+theorem hasDerivAt_terminal_lagLocalizedCurvature
+    {S : YMHSetting n 𝔤 E} {T : ℝ}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (ε N : ℝ) {s t : ℝ} (hs : 0 < s) (hst : s < t) (ht : t < T) (x y : Torus2) :
+    HasDerivAt (fun r => lagLocalizedCovariantHeatKernel q ρ χ ε N r x s y)
+      ((rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s))) • deriv (fun r => q s y r x) t +
+        (deriv (rhoEps ρ ε) (t - s) * χ (N ^ 2 * (t - s)) +
+          rhoEps ρ ε (t - s) * (deriv χ (N ^ 2 * (t - s)) * N ^ 2)) • q s y t x) t :=
+  hasDerivAt_terminal_lagLocalizedCovariantHeatKernel q hρ hχ ε N x y
+    (differentiableAt_terminal_isCovHeatKernelCurv hq hs hst ht x y).hasDerivAt
+
+/-- The vector action of the actual terminal derivative, with the kernel derivative
+discharged as `Δ^F_B` of the kernel column. -/
+theorem hasDerivAt_terminal_lagLocalizedCurvature_apply
+    {S : YMHSetting n 𝔤 E} {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (ε N : ℝ) {s t : ℝ} (hs : 0 < s) (hst : s < t) (ht : t < T) (x y : Torus2)
+    (v : OneFormVal 𝔤) :
+    HasDerivAt (fun r => lagLocalizedCovariantHeatKernel q ρ χ ε N r x s y v)
+      ((rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s))) •
+          covLapCurv S S.bracket (B t) (fun z => q s y t z v) x +
+        (deriv (rhoEps ρ ε) (t - s) * χ (N ^ 2 * (t - s)) +
+          rhoEps ρ ε (t - s) * (deriv χ (N ^ 2 * (t - s)) * N ^ 2)) • q s y t x v) t := by
+  have h := hasDerivAt_terminal_lagLocalizedCovariantHeatKernel_apply q hρ hχ ε N x y
+    (differentiableAt_terminal_isCovHeatKernelCurv hq hs hst ht x y).hasDerivAt v
+  rw [deriv_apply_terminal_isCovHeatKernelCurv_eq_covLapCurv hB hq hs hst ht x y v] at h
+  exact h
 
 /-- The actual localized curvature rows admit a continuous closed
 (L^2) family across the entire terminal interval, including zero. -/
