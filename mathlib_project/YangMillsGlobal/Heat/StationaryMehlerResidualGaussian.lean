@@ -7,11 +7,15 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import YangMillsGlobal.Heat.CurvatureKernelBounds
 import YangMillsGlobal.Heat.OperatorColumnLaplacian
 import YangMillsGlobal.Heat.StationaryMehlerActualAnnulus
+import YangMillsGlobal.Heat.StationaryMehlerAngularCancellation
+import YangMillsGlobal.Heat.StationaryMehlerCurvatureJetBounds
+import YangMillsGlobal.Heat.StationaryMehlerCurvatureRotation
 import YangMillsGlobal.Heat.StationaryMehlerDuhamelPairing
 import YangMillsGlobal.Heat.StationaryMehlerGreenIdentity
 import YangMillsGlobal.Heat.StationaryMehlerIntegrationByParts
 import YangMillsGlobal.Heat.StationaryMehlerLocalized
 import YangMillsGlobal.Heat.StationaryMehlerRemainderDuhamelBounds
+import YangMillsGlobal.Heat.StationaryMehlerSecondOrder
 import YangMillsGlobal.Prelim.CovariantCommutators
 
 /-! # Gaussian control of the localized Mehler forcing
@@ -61,42 +65,6 @@ private theorem exists_uniform_norm_cutoff_partials_and_lap
   · exact h0
   · exact h1
 
-private theorem covLap_leftOperatorAct_apply_const
-    {𝔤 E : Type*}
-    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
-    {A : Torus2 → OneFormVal 𝔤} (hA : ContDiff ℝ 1 (A ∘ torusProj))
-    {P : Torus2 → E →L[ℝ] E} (hP : ContDiff ℝ 2 (P ∘ torusProj))
-    (x : Torus2) (e : E) :
-    covLap (leftOperatorAct act) A P x e = covLap act A (fun y => P y e) x := by
-  have hP₀ (j : Fin 2) : torusPartial j (fun _ : Torus2 => e) = 0 := by
-    funext y
-    simp only [torusPartial, deriv_const, Pi.zero_apply]
-  have hLap : flatLap (fun _ : Torus2 => e) x = 0 := by
-    simp only [flatLap, torusPartial, deriv_const, Finset.sum_const_zero]
-  have h := covLap_operator_apply act hA hP (v := fun _ : Torus2 => e)
-    (by simpa only [Function.comp_def] using (contDiff_const :
-      ContDiff ℝ 2 (fun _ : Fin 2 → ℝ => e))) x
-  simpa only [hP₀, Pi.zero_apply, map_zero, Finset.sum_const_zero, smul_zero, add_zero,
-    hLap] using h.symm
-
-private theorem norm_planeAngularV_le_of_partials {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {u : (Fin 2 → ℝ) → E} {x : Fin 2 → ℝ} (hu : DifferentiableAt ℝ u x)
-    {R M : ℝ} (hR : ‖x‖ ≤ R) (hP : ∀ j, ‖planePartialV j u x‖ ≤ M) :
-    ‖planeAngularV u x‖ ≤ 2 * R * M := by
-  have hx (j : Fin 2) : ‖x j‖ ≤ R := (norm_le_pi_norm x j).trans hR
-  rw [planeAngularV_eq_partials hu]
-  calc
-    _ ≤ ‖-(x 1) • planePartialV 0 u x‖ + ‖x 0 • planePartialV 1 u x‖ := norm_add_le _ _
-    _ = ‖x 1‖ * ‖planePartialV 0 u x‖ + ‖x 0‖ * ‖planePartialV 1 u x‖ := by
-      rw [norm_smul, norm_smul, norm_neg]
-    _ ≤ R * M + R * M :=
-      add_le_add (mul_le_mul (hx 1) (hP 0) (norm_nonneg _) ((norm_nonneg _).trans (hx 1)))
-        (mul_le_mul (hx 0) (hP 1) (norm_nonneg _) ((norm_nonneg _).trans (hx 0)))
-    _ = _ := by ring
-
 private theorem planeSq_le_twice_sq_norm (x : Fin 2 → ℝ) : planeSq x ≤ 2 * ‖x‖ ^ 2 := by
   have h (j : Fin 2) : x j ^ 2 ≤ ‖x‖ ^ 2 := by
     have h' := pow_le_pow_left₀ (norm_nonneg (x j)) (norm_le_pi_norm x j) 2
@@ -107,6 +75,183 @@ private theorem planeSq_le_twice_sq_norm (x : Fin 2 → ℝ) : planeSq x ≤ 2 *
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+private theorem exists_norm_mehlerInteriorForcing_le
+    (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B) (y : Fin 2 → ℝ)
+    {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ}) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ t ∈ Ioo 0 T, t ≤ 1 →
+      ∀ z : Fin 2 → ℝ, ‖z‖ ≤ 1 → (∀ j, |z j| < Real.pi) → (∀ᶠ w in 𝓝 z, ψ w = 1) →
+        ∀ (Q : OneFormVal 𝔤) (w : Fin 2 → OneFormVal 𝔤),
+      let _ : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ (OneFormVal 𝔤)
+      let D := oneFormDiagonalAction S.bracket
+      let P := fun r => localizedRayTransportOperator D
+        (oneFormDiagonalAction_inner_skew S.bracket S.inner_bracket_left) hB.1.continuousOn ψ y r
+      let θ := torusProj (y + z)
+      let v := (P t θ).adjoint Q
+      let X := S.bracket (curvature S (B 0) (torusProj y) 0 1)
+      ‖-(P t θ).adjoint
+          ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ) v) +
+        (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
+          (covD (leftOperatorAct D) (B t) j (P t) θ (w j))) +
+        (P t θ).adjoint (Proofs.curvatureHeatPotential S S.bracket (B t) θ Q) -
+        ((2 : ℝ) • rotBlock X v + (planeSq z / 4) • diagBlock (X ∘ₗ X) v +
+          diagBlock X ((-z 1) • w 0 + z 0 • w 1))‖ ≤
+        C * (‖v‖ + (t + (∑ j : Fin 2, |z j|) ^ 2) * (‖w 0‖ + ‖w 1‖)) := by
+  let : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ (OneFormVal 𝔤)
+  let F₀ := curvature S (B 0) (torusProj y) 0 1
+  let X := S.bracket F₀
+  let D := oneFormDiagonalAction S.bracket
+  let hSkew := oneFormDiagonalAction_inner_skew S.bracket S.inner_bracket_left
+  have hBracket (a b : 𝔤) :
+      D.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap a b) =
+        (D.toContinuousBilinearMap a).comp (D.toContinuousBilinearMap b) -
+          (D.toContinuousBilinearMap b).comp (D.toContinuousBilinearMap a) := by
+    apply ContinuousLinearMap.ext
+    intro e
+    apply PiLp.ext
+    intro j
+    exact S.bracket_act a b (e j)
+  obtain ⟨a, _, ha, _, hTime, _⟩ :=
+    exists_uniform_timeDerivative_and_curvature_bounds S hT hB
+  obtain ⟨b, bₓ, hb, hbₓ, hCurvTime, hCurvSpace⟩ :=
+    exists_uniform_curvature01_timeDerivative_and_covD_bounds S hT hB
+  let R := ‖D.toContinuousBilinearMap‖
+  let J := R * (a + 2 * b + 4 * bₓ)
+  let M := 2 * ‖D.toContinuousBilinearMap F₀‖
+  let C₁ := R * 2 * a / 2 + 2 * J * (M + J) + (4 * J * (J + M / 2) + 4 * M * J + R * 2 * a) / 3
+  let C₂ := R * (a + 2 * (2 * b + bₓ) / 3)
+  let C₃ := 2 * ‖S.bracket.toContinuousBilinearMap‖ * (b + 2 * bₓ)
+  have hR : 0 ≤ R := norm_nonneg _
+  have hJ : 0 ≤ J := by dsimp only [J]; positivity
+  have hM : 0 ≤ M := by dsimp only [M]; positivity
+  have hC₁ : 0 ≤ C₁ := by dsimp only [C₁]; positivity
+  have hC₂ : 0 ≤ C₂ := by dsimp only [C₂]; positivity
+  have hC₃ : 0 ≤ C₃ := by dsimp only [C₃]; positivity
+  refine ⟨C₁ + C₂ + C₃, by positivity, ?_⟩
+  intro t ht ht₁ z hz₁ hzCell hψlocal Q w _ D' P θ v X'
+  have ht' : t ∈ Ioo 0 (T - 0) := by simpa only [sub_zero] using ht
+  let ℓ := ∑ j : Fin 2, |z j|
+  have hℓ₀ : 0 ≤ ℓ := Finset.sum_nonneg fun i _ => abs_nonneg (z i)
+  have hℓ₂ : ℓ ≤ 2 := by
+    have hCoord (j : Fin 2) : |z j| ≤ 1 :=
+      (show |z j| ≤ ‖z‖ from by simpa only [Real.norm_eq_abs] using norm_le_pi_norm z j).trans hz₁
+    rw [show ℓ = |z 0| + |z 1| from Fin.sum_univ_two _]
+    linarith only [hCoord 0, hCoord 1]
+  have htℓ : t * ℓ ≤ 2 := by
+    simpa only [one_mul] using mul_le_mul ht₁ hℓ₂ hℓ₀ zero_le_one
+  have hℓsq : ℓ ^ 2 ≤ 4 := by
+    simpa only [show (2 : ℝ) ^ 2 = 4 by norm_num] using pow_le_pow_left₀ hℓ₀ hℓ₂ 2
+  let Z := t * ℓ * b + ℓ ^ 2 * bₓ
+  let A := R * (t * a + Z)
+  let B₀ := R * (t * a / 2 + Z / 3)
+  let m := ℓ * ‖D.toContinuousBilinearMap F₀‖
+  have hZ : Z ≤ 2 * b + 4 * bₓ :=
+    add_le_add (mul_le_mul_of_nonneg_right htℓ hb) (mul_le_mul_of_nonneg_right hℓsq hbₓ)
+  have htA := mul_le_of_le_one_left ha ht₁
+  have hZ₀ : 0 ≤ Z := add_nonneg (mul_nonneg (mul_nonneg ht.1.le hℓ₀) hb)
+    (mul_nonneg (sq_nonneg ℓ) hbₓ)
+  have hA : A ≤ J := by
+    dsimp only [A, J]
+    exact mul_le_mul_of_nonneg_left (by linarith only [htA, hZ]) hR
+  have hB₀ : B₀ ≤ A := by
+    dsimp only [A, B₀]
+    exact mul_le_mul_of_nonneg_left (add_le_add
+      (div_le_self (mul_nonneg ht.1.le ha) (by norm_num))
+      (div_le_self hZ₀ (by norm_num))) hR
+  have hB₀J := hB₀.trans hA
+  have hm : m ≤ M := mul_le_mul_of_nonneg_right hℓ₂ (norm_nonneg _)
+  have hA₀ : 0 ≤ A := mul_nonneg hR (add_nonneg (mul_nonneg ht.1.le ha) hZ₀)
+  have hB₀₀ : 0 ≤ B₀ := mul_nonneg hR (add_nonneg
+    (div_nonneg (mul_nonneg ht.1.le ha) (by norm_num)) (div_nonneg hZ₀ (by norm_num)))
+  have hm₀ : 0 ≤ m := mul_nonneg hℓ₀ (norm_nonneg _)
+  have hBt (r : ℝ) (hr : r ∈ Ioc 0 t) (x : Torus2) (j : Fin 2) :
+      ‖deriv (fun s => B s x) r j‖ ≤ a := hTime r ⟨hr.1, hr.2.trans_lt ht.2⟩ x j
+  have hFt (r : ℝ) (hr : r ∈ Ioc 0 t) (x : Torus2) :
+      ‖deriv (fun s => curvature S (B s) x 0 1) r‖ ≤ b :=
+    hCurvTime r ⟨hr.1, hr.2.trans_lt ht.2⟩ x
+  have hFx (r : ℝ) (hr : r ∈ Ioc 0 t) (x : Torus2) (j : Fin 2) :
+      ‖covD S.bracket (B r) j (fun w => curvature S (B r) w 0 1) x‖ ≤ bₓ :=
+    hCurvSpace r ⟨hr.1.le, hr.2.trans ht.2.le⟩ x j
+  let g₁ := -(P t θ).adjoint
+    ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ) v)
+  let g₂ := (2 : ℝ) • ∑ j : Fin 2, (P t θ).adjoint
+    (covD (leftOperatorAct D) (B t) j (P t) θ (w j))
+  let g₃ := (P t θ).adjoint (Proofs.curvatureHeatPotential S S.bracket (B t) θ Q)
+  let S₁ := (planeSq z / 4) • diagBlock (X ∘ₗ X) v
+  let S₂ := diagBlock X ((-z 1) • w 0 + z 0 • w 1)
+  let S₃ := (2 : ℝ) • rotBlock X v
+  let g₄ := S₃ + S₁ + S₂
+  have h₁G : ‖g₁ - S₁‖ ≤ C₁ * ‖v‖ := by
+    have hModel : D.toContinuousBilinearMap F₀ (D.toContinuousBilinearMap F₀ v) =
+        diagBlock (X ∘ₗ X) v := by
+      apply PiLp.ext
+      intro i
+      rfl
+    have h := norm_adjoint_apply_timeDerivative_sub_covLap_add_stationarySquare_le
+      S D hSkew hBracket hB y ht' v hψ hρ hψρ hzCell hψlocal
+      (by simpa only [zero_add] using hBt) (by simpa only [zero_add] using hFt)
+      (by simpa only [zero_add] using hFx)
+    simp only [zero_add] at h
+    change ‖(P t θ).adjoint
+        ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ) v) +
+        (planeSq z / 4) • D.toContinuousBilinearMap F₀ (D.toContinuousBilinearMap F₀ v)‖ ≤
+      (R * ℓ * a / 2 + 2 * B₀ * (m + B₀) +
+        (4 * A * (B₀ + m / 2) + 4 * m * B₀ + R * ℓ * a) / 3) * ‖v‖ at h
+    rw [hModel] at h
+    have hCap : R * ℓ * a / 2 + 2 * B₀ * (m + B₀) +
+        (4 * A * (B₀ + m / 2) + 4 * m * B₀ + R * ℓ * a) / 3 ≤ C₁ := by
+      dsimp only [C₁]
+      gcongr
+    dsimp only [g₁, S₁]
+    rw [sub_eq_add_neg, ← neg_add, norm_neg]
+    exact h.trans (mul_le_mul_of_nonneg_right hCap (norm_nonneg _))
+  have h₂G : ‖g₂ - S₂‖ ≤ C₂ * (t + ℓ ^ 2) * (‖w 0‖ + ‖w 1‖) := by
+    have h := norm_localizedMehler_firstOrder_sub_angular_le S hB ht y z hzCell
+      hψ hρ hψρ hψlocal hBt hFt hFx w
+    change ‖g₂ - diagBlock X ((-z 1) • w 0 + z 0 • w 1)‖ ≤
+      R * (t * a + 2 * Z / 3) * (‖w 0‖ + ‖w 1‖) at h
+    have hCap : R * (t * a + 2 * Z / 3) ≤ C₂ * (t + ℓ ^ 2) := by
+      have hZ' : Z ≤ t * (2 * b) + ℓ ^ 2 * bₓ := by
+        have h := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hℓ₂ ht.1.le) hb
+        dsimp only [Z]
+        linarith only [h]
+      have hPoly : t * a + 2 * Z / 3 ≤ (a + 2 * (2 * b + bₓ) / 3) * (t + ℓ ^ 2) := by
+        nlinarith only [hZ', mul_nonneg (sq_nonneg ℓ) ha,
+          mul_nonneg (sq_nonneg ℓ) hb, mul_nonneg ht.1.le hbₓ]
+      exact (mul_le_mul_of_nonneg_left hPoly hR).trans_eq (by dsimp only [C₂]; ring)
+    exact h.trans (mul_le_mul_of_nonneg_right hCap (add_nonneg (norm_nonneg _) (norm_nonneg _)))
+  have h₃G : ‖g₃ - S₃‖ ≤ C₃ * ‖v‖ := by
+    have h := norm_localizedMehler_curvature_sub_rotation_le S hB ht y z hzCell
+      hψlocal.self_of_nhds hFt hFx Q
+    have hCap : 2 * ‖S.bracket.toContinuousBilinearMap‖ * (t * b + ℓ * bₓ) ≤ C₃ := by
+      dsimp only [C₃]
+      have htB := mul_le_of_le_one_left hb ht₁
+      gcongr
+    dsimp only [g₃, S₃]
+    rw [Proofs.curvatureHeatPotential_apply, map_smul]
+    exact h.trans (mul_le_mul_of_nonneg_right hCap (norm_nonneg _))
+  let G₀ := g₁ + g₂ + g₃ - g₄
+  have hSum : G₀ = (g₁ - S₁) + (g₂ - S₂) + (g₃ - S₃) := by
+    dsimp only [G₀, g₄]
+    abel
+  change ‖G₀‖ ≤ _
+  rw [hSum]
+  have h₁ : C₁ + C₃ ≤ C₁ + C₂ + C₃ := by linarith only [hC₂]
+  have h₂ : C₂ ≤ C₁ + C₂ + C₃ := by linarith only [hC₁, hC₃]
+  have hWeight : 0 ≤ (t + ℓ ^ 2) * (‖w 0‖ + ‖w 1‖) :=
+    mul_nonneg (add_nonneg ht.1.le (sq_nonneg ℓ)) (add_nonneg (norm_nonneg _) (norm_nonneg _))
+  calc
+    _ ≤ C₁ * ‖v‖ + C₂ * (t + ℓ ^ 2) * (‖w 0‖ + ‖w 1‖) + C₃ * ‖v‖ :=
+      (norm_add_le _ _).trans
+        (add_le_add ((norm_add_le _ _).trans (add_le_add h₁G h₂G)) h₃G)
+    _ = (C₁ + C₃) * ‖v‖ + C₂ * ((t + ℓ ^ 2) * (‖w 0‖ + ‖w 1‖)) := by ring
+    _ ≤ (C₁ + C₂ + C₃) * ‖v‖ +
+          (C₁ + C₂ + C₃) * ((t + ℓ ^ 2) * (‖w 0‖ + ‖w 1‖)) :=
+      add_le_add (mul_le_mul_of_nonneg_right h₁ (norm_nonneg _))
+        (mul_le_mul_of_nonneg_right h₂ hWeight)
+    _ = _ := by ring
 
 /-- The actual localized forcing of the time-zero Mehler remainder admits
 the integrable short-time Gaussian profile from its column and first jets. -/
@@ -133,49 +278,27 @@ theorem exists_norm_localizedMehlerTimeZeroResidual_le_gaussian
   let hX := S.inner_bracket_left F₀
   let D := oneFormDiagonalAction S.bracket
   let hSkew := oneFormDiagonalAction_inner_skew S.bracket S.inner_bracket_left
-  have hBracket (a b : 𝔤) :
-      D.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap a b) =
-        (D.toContinuousBilinearMap a).comp (D.toContinuousBilinearMap b) -
-          (D.toContinuousBilinearMap b).comp (D.toContinuousBilinearMap a) := by
-    apply ContinuousLinearMap.ext
-    intro e
-    apply PiLp.ext
-    intro j
-    exact S.bracket_act a b (e j)
   obtain ⟨r, Cᵥ, hr, hCᵥ, hColumn⟩ :=
     exists_norm_localizedRayTransport_timeZeroTrace_column_and_partial_le_gaussian S hT hB hq ψ
   obtain ⟨Cₛ, hCₛ, hModel⟩ := exists_norm_stationaryMehlerF_column_and_partial_le_gaussian hX
-  obtain ⟨Cₚ, hCₚ, hTransport⟩ :=
-    exists_uniform_localizedRayTransport_derivative_bounds S D hSkew hBracket hT hB y
-      (ψ := ψ)
   have hχc : HasCompactSupport χ :=
     (isCompact_closedBall (0 : Fin 2 → ℝ) (1 / 10)).of_isClosed_subset (isClosed_tsupport χ) hχs
   obtain ⟨Cχ, hCχ, hCutoff⟩ := exists_uniform_norm_cutoff_partials_and_lap hχ hχc
-  obtain ⟨_, Ccurv, _, hCcurv, _, hCurvature⟩ :=
-    exists_uniform_timeDerivative_and_curvature_bounds S hT hB
-  let CF := 2 * ‖S.bracket.toContinuousBilinearMap‖ * Ccurv
-  let CR := ‖(rotBlockLin X).toContinuousLinearMap‖
+  obtain ⟨C, hC, hInterior⟩ := exists_norm_mehlerInteriorForcing_le S hT hB y hψ hρ hψρ
   let CD := ‖diagBlockCLM X‖
-  let CQ := ‖diagBlockCLM (X ∘ₗ X)‖
-  have hCF : 0 ≤ CF := by dsimp only [CF]; positivity
-  have hCR : 0 ≤ CR := norm_nonneg _
   have hCD : 0 ≤ CD := norm_nonneg _
-  have hCQ : 0 ≤ CQ := norm_nonneg _
-  let K := Cᵥ + Cₛ + Cₚ + Cχ + CF + CR + CD + CQ
+  let K := Cᵥ + Cₛ + Cχ + C + CD
   have hK : 0 ≤ K := by dsimp only [K]; positivity
   have hCvK : Cᵥ ≤ K := by dsimp only [K]; linarith
   have hCsK : Cₛ ≤ K := by dsimp only [K]; linarith
-  have hCpK : Cₚ ≤ K := by dsimp only [K]; linarith
   have hCχK : Cχ ≤ K := by dsimp only [K]; linarith
-  have hCFK : CF ≤ K := by dsimp only [K]; linarith
-  have hCRK : CR ≤ K := by dsimp only [K]; linarith
+  have hCK : C ≤ K := by dsimp only [K]; linarith
   have hCDK : CD ≤ K := by dsimp only [K]; linarith
-  have hCQK : CQ ≤ K := by dsimp only [K]; linarith
   let c := min r (1 / 8) / 2
   have hc : 0 < c := half_pos (lt_min hr (by norm_num))
   have hcr : 2 * c ≤ r := by dsimp only [c]; linarith [min_le_left r (1 / 8)]
   have hc₈ : 2 * c ≤ 1 / 8 := by dsimp only [c]; linarith [min_le_right r (1 / 8)]
-  refine ⟨c, 14 * K ^ 3 + 10 * K ^ 2, hc, (by linarith), (by positivity), ?_⟩
+  refine ⟨c, 13 * K ^ 3 + 10 * K ^ 2, hc, (by linarith), (by positivity), ?_⟩
   intro t ht ht₁ z e u X' g
   let L₀ := t ^ (-1 : ℝ)
   let L₁ := t ^ (-(3 / 2) : ℝ)
@@ -190,7 +313,7 @@ theorem exists_norm_localizedMehlerTimeZeroResidual_le_gaussian
       continuousOn_and_eq_zero_localizedMehlerTimeZeroResidual S hB hq y e hψ hρ hψρ hχ
     have hg₀ : g = 0 := hZero t ht z hz
     rw [hg₀, norm_zero]
-    change 0 ≤ (14 * K ^ 3 + 10 * K ^ 2) * W
+    change 0 ≤ (13 * K ^ 3 + 10 * K ^ 2) * W
     positivity
   have hz₁ : ‖z‖ ≤ 1 := by
     have hz' : ‖z‖ ≤ (1 / 10 : ℝ) := by simpa [Metric.mem_closedBall] using hχs hz
@@ -212,14 +335,7 @@ theorem exists_norm_localizedMehlerTimeZeroResidual_le_gaussian
   let v (w : Fin 2 → ℝ) := (P t (torusProj (y + w))).adjoint (Q (torusProj (y + w)))
   let f (w : Fin 2 → ℝ) := stationaryMehlerF X hX t w e
   let d (w : Fin 2 → ℝ) := v w - f w
-  have hPt : P t θ = transportAlongRay D hSkew hB.1.continuousOn y t z 1 := by
-    simp only [P, θ, localizedRayTransportOperator, hLift.self_of_nhds,
-      add_sub_cancel_left, hψlocal.self_of_nhds, one_smul]
   have ht' : t ∈ Ioo 0 (T - 0) := by simpa only [sub_zero] using ht
-  have hIso (a : OneFormVal 𝔤) : ‖(P t θ).adjoint a‖ = ‖a‖ := by
-    rw [hPt]
-    exact norm_adjoint_transportAlongRay_apply D hSkew hB.1.continuousOn y z
-      (Ioo_subset_Icc_self ht') a
   have hExp {a : ℝ} (ha : 2 * c ≤ a) : Real.exp (-(a * ‖z‖ ^ 2 / t)) ≤ G := by
     apply Real.exp_le_exp.mpr
     apply neg_le_neg
@@ -252,15 +368,9 @@ theorem exists_norm_localizedMehlerTimeZeroResidual_le_gaussian
     hf₀.trans (hScale hCsK h₀ (le_add_of_nonneg_right h₁) hc₈)
   have hfP (j : Fin 2) : ‖planePartialV j f z‖ ≤ K * W :=
     (hf₁ j).trans (hScale hCsK h₁ (le_add_of_nonneg_left h₀) hc₈)
-  have hQ : ‖Q θ‖ ≤ K * W := by
-    rw [← hIso (Q θ)]
-    exact hv
   have hPspace : ContDiff ℝ 2 (P t ∘ torusProj) :=
     ((contDiffOn_localizedRayTransportOperator D hSkew hB.1 y hψ hρ hψρ).comp_contDiff
       (contDiff_const.prodMk contDiff_id) (fun _ => ⟨ht', mem_univ _⟩)).of_le (by simp)
-  have hBspace : ContDiff ℝ 1 (B t ∘ torusProj) :=
-    (hB.1.comp_contDiff (contDiff_const.prodMk contDiff_id)
-      (fun _ => ⟨Ioo_subset_Icc_self ht, mem_univ _⟩)).of_le (by simp)
   let adj : (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) →L[ℝ] OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 :=
     ContinuousLinearMap.adjoint.toLinearIsometry.toContinuousLinearMap
   have hPs : ContDiff ℝ 2 (fun w : Fin 2 → ℝ => adj (P t (torusProj (y + w)))) :=
@@ -279,76 +389,41 @@ theorem exists_norm_localizedMehlerTimeZeroResidual_le_gaussian
     change ‖planePartialV j (fun w => v w - f w) z‖ ≤ _
     rw [planePartialV_sub hdv hdf]
     exact (norm_sub_le _ _).trans ((add_le_add (hvP j) (hfP j)).trans_eq (by ring))
-  have hAng : ‖planeAngularV v z‖ ≤ 2 * (K * W) := by
-    simpa only [mul_one] using norm_planeAngularV_le_of_partials (hdv z) hz₁ hvP
-  obtain ⟨hPtD, hPtS, hPtL⟩ := hTransport t ht z hzCell hψlocal
   let g₁ := -(P t θ).adjoint
     ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ) (v z))
   let g₂ := (2 : ℝ) • ∑ j : Fin 2, (P t θ).adjoint
     (covD (leftOperatorAct D) (B t) j (P t) θ (planePartialV j v z))
   let g₃ := (P t θ).adjoint (Proofs.curvatureHeatPotential S S.bracket (B t) θ (Q θ))
-  let g₄ := (2 : ℝ) • rotBlock X (v z) + (planeSq z / 4) • diagBlock (X ∘ₗ X) (v z)
-    + diagBlock X (planeAngularV v z)
-  have h₁G : ‖g₁‖ ≤ 2 * K ^ 2 * W := by
-    dsimp only [g₁]
-    rw [norm_neg, hIso, sub_apply,
-      covLap_leftOperatorAct_apply_const D hBspace hPspace]
-    have hTₖ := ((deriv (fun r => P r θ) t).le_opNorm (v z)).trans
-      (mul_le_mul_of_nonneg_right (hPtD.trans hCpK) (norm_nonneg _))
-    have hLₖ := (hPtL (v z)).trans
-      (mul_le_mul_of_nonneg_right hCpK (norm_nonneg _))
-    exact (norm_sub_le _ _).trans ((add_le_add
-      (hTₖ.trans (mul_le_mul_of_nonneg_left hv hK))
-      (hLₖ.trans (mul_le_mul_of_nonneg_left hv hK))).trans_eq (by ring))
-  have h₂G : ‖g₂‖ ≤ 4 * K ^ 2 * W := by
-    have h (j : Fin 2) : ‖(P t θ).adjoint
-        (covD (leftOperatorAct D) (B t) j (P t) θ (planePartialV j v z))‖ ≤ K * (K * W) := by
-      rw [hIso, covD_leftOperatorAct_apply D (B t) (hPspace.differentiable (by norm_num))]
-      exact (hPtS j _).trans (mul_le_mul hCpK (hvP j) (norm_nonneg _) hK)
-    dsimp only [g₂]
-    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg zero_le_two, Fin.sum_univ_two]
-    exact (mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add (h 0) (h 1)))
-      zero_le_two).trans_eq (by ring)
-  have h₃G : ‖g₃‖ ≤ K ^ 2 * W := by
-    dsimp only [g₃]
-    rw [hIso]
-    have hC := (Proofs.norm_curvatureHeatPotential_bracket_le S (B t) θ).trans
-      (mul_le_mul_of_nonneg_left (hCurvature t (Ioo_subset_Icc_self ht) θ 0 1)
-        (mul_nonneg zero_le_two (norm_nonneg _)))
-    exact ((Proofs.curvatureHeatPotential S S.bracket (B t) θ).le_opNorm (Q θ)).trans
-      ((mul_le_mul (hC.trans hCFK) hQ (norm_nonneg _) hK).trans_eq (by ring))
-  have h₄G : ‖g₄‖ ≤ 5 * K ^ 2 * W := by
-    have hR : ‖rotBlock X (v z)‖ ≤ K * (K * W) := by
-      rw [← rotBlockLin_apply]
-      exact ((rotBlockLin X).toContinuousLinearMap.le_opNorm (v z)).trans
-        (mul_le_mul hCRK hv (norm_nonneg _) hK)
-    have hQ' : ‖diagBlock (X ∘ₗ X) (v z)‖ ≤ K * (K * W) := by
-      rw [← diagBlockCLM_apply]
-      exact ((diagBlockCLM (X ∘ₗ X)).le_opNorm (v z)).trans
-        (mul_le_mul hCQK hv (norm_nonneg _) hK)
-    have hA : ‖diagBlock X (planeAngularV v z)‖ ≤ K * (2 * (K * W)) := by
-      rw [← diagBlockCLM_apply]
-      exact ((diagBlockCLM X).le_opNorm _).trans
-        (mul_le_mul hCDK hAng (norm_nonneg _) hK)
-    have hZ : ‖planeSq z / 4‖ ≤ 1 := by
-      rw [Real.norm_of_nonneg (by unfold planeSq; positivity)]
-      have h := pow_le_pow_left₀ (norm_nonneg z) hz₁ 2
-      linarith [planeSq_le_twice_sq_norm z]
-    have hRot : ‖(2 : ℝ) • rotBlock X (v z)‖ ≤ 2 * (K * (K * W)) := by
-      rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-      exact mul_le_mul_of_nonneg_left hR zero_le_two
-    have hDiag : ‖(planeSq z / 4) • diagBlock (X ∘ₗ X) (v z)‖ ≤ K * (K * W) := by
-      rw [norm_smul]
-      exact (mul_le_mul hZ hQ' (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
-    dsimp only [g₄]
-    exact ((norm_add_le _ _).trans
-      (add_le_add ((norm_add_le _ _).trans (add_le_add hRot hDiag)) hA)).trans_eq (by ring)
+  let S₁ := (planeSq z / 4) • diagBlock (X ∘ₗ X) (v z)
+  let S₂ := diagBlock X (planeAngularV v z)
+  let S₃ := (2 : ℝ) • rotBlock X (v z)
+  let g₄ := S₃ + S₁ + S₂
   let G₀ := g₁ + g₂ + g₃ - g₄
-  have hG₀ : ‖G₀‖ ≤ 12 * K ^ 2 * W := by
-    dsimp only [G₀]
-    exact (norm_sub_le _ _).trans
-      ((add_le_add ((norm_add_le _ _).trans
-        (add_le_add ((norm_add_le _ _).trans (add_le_add h₁G h₂G)) h₃G)) h₄G).trans_eq (by ring))
+  have hG₀ : ‖G₀‖ ≤ 11 * K ^ 2 * W := by
+    let ℓ := ∑ j : Fin 2, |z j|
+    have hℓ₀ : 0 ≤ ℓ := Finset.sum_nonneg fun i _ => abs_nonneg (z i)
+    have hℓ₂ : ℓ ≤ 2 := by
+      have hCoord (j : Fin 2) : |z j| ≤ ‖z‖ := by
+        simpa only [Real.norm_eq_abs] using norm_le_pi_norm z j
+      rw [show ℓ = |z 0| + |z 1| from Fin.sum_univ_two _]
+      linarith only [hCoord 0, hCoord 1, hz₁]
+    have hℓsq : ℓ ^ 2 ≤ 4 := by
+      simpa only [show (2 : ℝ) ^ 2 = 4 by norm_num] using pow_le_pow_left₀ hℓ₀ hℓ₂ 2
+    have hCoeff : t + ℓ ^ 2 ≤ 5 := by linarith only [ht₁, hℓsq]
+    have h := hInterior t ht ht₁ z hz₁ hzCell hψlocal (Q θ) (fun j => planePartialV j v z)
+    change ‖g₁ + g₂ + g₃ - (S₃ + S₁ +
+      diagBlock X ((-z 1) • planePartialV 0 v z + z 0 • planePartialV 1 v z))‖ ≤
+      C * (‖v z‖ + (t + ℓ ^ 2) * (‖planePartialV 0 v z‖ + ‖planePartialV 1 v z‖)) at h
+    rw [← planeAngularV_eq_partials (hdv z)] at h
+    have hPart := add_le_add (hvP 0) (hvP 1)
+    calc
+      ‖G₀‖ ≤ C * (‖v z‖ + (t + ℓ ^ 2) * (‖planePartialV 0 v z‖ + ‖planePartialV 1 v z‖)) := h
+      _ ≤ K * (K * W + 5 * (K * W + K * W)) := by
+        have hNorm := add_le_add hv (mul_le_mul hCoeff hPart
+          (add_nonneg (norm_nonneg _) (norm_nonneg _)) (by norm_num))
+        exact mul_le_mul hCK hNorm (add_nonneg (norm_nonneg _) (mul_nonneg
+          (add_nonneg ht.1.le (sq_nonneg ℓ)) (add_nonneg (norm_nonneg _) (norm_nonneg _)))) hK
+      _ = _ := by ring
   obtain ⟨hχ₀, hχP, hχL, hχA⟩ := hCutoff z hz
   let R₁ := ∑ j : Fin 2, (2 * planePartial j χ z) • planePartialV j d z
   let R₂ := planeLap χ z • d z
@@ -374,14 +449,15 @@ theorem exists_norm_localizedMehlerTimeZeroResidual_le_gaussian
     exact (mul_le_mul (hχA.trans hCχK) (((diagBlockCLM X).le_opNorm (d z)).trans
       (mul_le_mul hCDK hd (norm_nonneg _) hK)) (norm_nonneg _) hK).trans_eq (by ring)
   have hResidual : g = χ z • G₀ - R₁ - R₂ - R₃ := by
-    simpa only [G₀, g₁, g₂, g₃, g₄, R₁, R₂, R₃, Proofs.curvatureHeatPotential_apply, map_smul]
+    simpa only [G₀, g₁, g₂, g₃, g₄, S₁, S₂, S₃, R₁, R₂, R₃,
+      Proofs.curvatureHeatPotential_apply, map_smul]
       using deriv_localizedMehlerTimeZeroRemainder_sub_stationaryPhasedOpV
         S ht hB hq y e hψ hρ hψρ hχ z hplateau
-  have hMain : ‖χ z • G₀‖ ≤ 12 * K ^ 3 * W := by
+  have hMain : ‖χ z • G₀‖ ≤ 11 * K ^ 3 * W := by
     rw [norm_smul]
     exact (mul_le_mul (hχ₀.trans hCχK) hG₀ (norm_nonneg _) hK).trans_eq (by ring)
   rw [hResidual]
-  change ‖χ z • G₀ - R₁ - R₂ - R₃‖ ≤ (14 * K ^ 3 + 10 * K ^ 2) * W
+  change ‖χ z • G₀ - R₁ - R₂ - R₃‖ ≤ (13 * K ^ 3 + 10 * K ^ 2) * W
   exact (norm_sub_le _ _).trans ((add_le_add
     ((norm_sub_le _ _).trans (add_le_add
       ((norm_sub_le _ _).trans (add_le_add hMain hR₁)) hR₂)) hR₃).trans_eq (by ring))
