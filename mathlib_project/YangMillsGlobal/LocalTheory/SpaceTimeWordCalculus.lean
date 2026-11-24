@@ -5,6 +5,8 @@ public import YangMillsGlobal.Frozen.Local.DyadicCutoffClass
 public import YangMillsGlobal.Frozen.Local.DyadicCutoffN
 public import YangMillsGlobal.Frozen.Local.IsParabolicC10On
 public import YangMillsGlobal.Frozen.Local.SpaceTimeWords
+public import YangMillsGlobal.Frozen.Renorm.MollifierClass
+public import YangMillsGlobal.Frozen.Renorm.RhoEps
 public import YangMillsGlobal.Frozen.Setting.TorusProj
 
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -364,6 +366,80 @@ theorem exists_abs_iteratedDeriv_dyadicCutoffN_le {χ : ℝ → ℝ} (hχ : χ �
   rw [iteratedDeriv_comp_const_mul (hχ.1.of_le (by simp)), abs_mul,
     abs_of_nonneg (by positivity), mul_comm]
   exact mul_le_mul_of_nonneg_right (hbound' _) (by positivity)
+
+/-- Internal: time derivatives of the regulator on the lag window.
+
+`iteratedDeriv_comp_const_mul` gives `ε^(-2d) ρ^(d)(ε^(-2) τ)`. For `d ≥ 1`, `ρ^(d)` vanishes on
+`[0,1] ∪ [2,∞)` (local constancy and continuity at the endpoints), so a nonzero value forces
+`ε^(-2) < 2/τ ≤ 128 N²`. The constant comes from the class bound for `d ≤ 20`, and from the
+compact support of `ρ₀^(d)` on `[0,∞)` otherwise. The case `d = 0` is the range clause. The
+guard `d ≤ 20 ∨ ρ = ρ₀` matches the anchor guard `k ≤ 10 ∧ m ≤ 10 ∨ ρ = ρ₀`, which allows at
+most 6 time letters. The intended consumer is `lemma:qB-mixed-all-derivatives`. -/
+theorem exists_iteratedDeriv_rhoEps_le_on_lag_window (d : ℕ)
+    (ρ₀ : ℝ → ℝ) (hρ₀ : ρ₀ ∈ mollifierClass) :
+    ∃ C : ℝ, 0 < C ∧ ∀ ρ ∈ mollifierClass, (d ≤ 20 ∨ ρ = ρ₀) →
+      ∀ {ε N τ : ℝ}, 0 < ε → 0 < N → 1 / (64 * N ^ 2) ≤ τ →
+        |iteratedDeriv d (rhoEps ρ ε) τ| ≤ C * (N ^ 2) ^ d := by
+  cases d with
+  | zero =>
+      refine ⟨1, zero_lt_one, ?_⟩
+      intro ρ hρ _ ε N τ hε hN hτ
+      have hτpos : 0 < τ := (show 0 < 1 / (64 * N ^ 2) by positivity).trans_le hτ
+      have hρrange := hρ.2.1 (ε ^ (-2 : ℤ) * τ) (mul_nonneg (zpow_pos hε _).le hτpos.le)
+      simpa only [iteratedDeriv_zero, rhoEps, pow_zero, mul_one, abs_of_nonneg hρrange.1]
+        using hρrange.2
+  | succ d =>
+      have hbound : ∃ M : ℝ, 0 < M ∧ ∀ ρ ∈ mollifierClass, (d + 1 ≤ 20 ∨ ρ = ρ₀) →
+          ∀ s ∈ Icc (1 : ℝ) 2, |iteratedDeriv (d + 1) ρ s| ≤ M := by
+        by_cases hd : d + 1 ≤ 20
+        · refine ⟨Nat.factorial 1000, by exact_mod_cast Nat.factorial_pos 1000, ?_⟩
+          intro ρ hρ _ s hs
+          exact hρ.2.2.2.2.2 _ hd s (zero_le_one.trans hs.1)
+        · have hcont := hρ₀.1.continuous_iteratedDeriv (d + 1) (by simp)
+          obtain ⟨M, hM⟩ := (isCompact_Icc (a := (1 : ℝ)) (b := 2)).exists_bound_of_continuousOn
+            hcont.continuousOn
+          refine ⟨max 1 M, zero_lt_one.trans_le (le_max_left _ _), ?_⟩
+          intro ρ _ hguard s hs
+          rw [hguard.resolve_left hd, ← Real.norm_eq_abs]
+          exact (hM s hs).trans (le_max_right _ _)
+      obtain ⟨M, hM, hbound⟩ := hbound
+      refine ⟨M * 128 ^ (d + 1), by positivity, ?_⟩
+      intro ρ hρ hguard ε N τ hε hN hτ
+      have hρd : ContDiff ℝ (d + 1 : ℕ) ρ := hρ.1.of_le (by simp)
+      have hvanishes {s : Set ℝ} (hs : UniqueDiffOn ℝ s) {b : ℝ}
+          (hb : EqOn ρ (fun _ => b) s) :
+          EqOn (iteratedDeriv (d + 1) ρ) (fun _ => 0) s := by
+        intro t ht
+        rw [← iteratedDerivWithin_eq_iteratedDeriv hs hρd.contDiffAt ht,
+          iteratedDerivWithin_congr hb ht]
+        simp [iteratedDerivWithin_const]
+      let a := ε ^ (-2 : ℤ)
+      have ha : 0 < a := zpow_pos hε _
+      have hden : 0 < 64 * N ^ 2 := by positivity
+      have hτpos : 0 < τ := (one_div_pos.mpr hden).trans_le hτ
+      change |iteratedDeriv (d + 1) (fun s => ρ (a * s)) τ| ≤ _
+      rw [iteratedDeriv_comp_const_mul hρd]
+      change |a ^ (d + 1) * iteratedDeriv (d + 1) ρ (a * τ)| ≤ _
+      by_cases hsmall : a * τ ≤ 1
+      · rw [hvanishes (uniqueDiffOn_Icc zero_lt_one) hρ.2.2.1
+          ⟨(mul_pos ha hτpos).le, hsmall⟩]
+        simp only [mul_zero, abs_zero]
+        positivity
+      by_cases hlarge : 2 ≤ a * τ
+      · rw [hvanishes (uniqueDiffOn_Ici 2) hρ.2.2.2.2.1 hlarge]
+        simp only [mul_zero, abs_zero]
+        positivity
+      have hs : a * τ ∈ Icc (1 : ℝ) 2 := ⟨le_of_not_ge hsmall, le_of_not_ge hlarge⟩
+      have hlag : 1 ≤ τ * (64 * N ^ 2) := (div_le_iff₀ hden).mp hτ
+      have haN : a ≤ 128 * N ^ 2 := by
+        have hmul : a * τ ≤ (128 * N ^ 2) * τ := hs.2.trans (by nlinarith only [hlag])
+        exact le_of_mul_le_mul_right hmul hτpos
+      rw [abs_mul, abs_of_nonneg (pow_nonneg ha.le _)]
+      calc
+        _ ≤ (128 * N ^ 2) ^ (d + 1) * M :=
+          mul_le_mul (pow_le_pow_left₀ ha.le haN _) (hbound ρ hρ hguard _ hs)
+            (abs_nonneg _) (by positivity)
+        _ = (M * 128 ^ (d + 1)) * (N ^ 2) ^ (d + 1) := by rw [mul_pow]; ring
 
 end YangMillsGlobal
 

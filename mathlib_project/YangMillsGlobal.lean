@@ -157,6 +157,10 @@ public import YangMillsGlobal.Frozen.Params.RoughDataWeightOf
 public import YangMillsGlobal.Frozen.Params.ThetaOf
 public import YangMillsGlobal.Frozen.Params.ThetaPrimeOf
 public import YangMillsGlobal.Frozen.Section7.CurvaturePointwiseInTimeBound
+public import YangMillsGlobal.Frozen.Section7.LinearEvolutionSolOne
+public import YangMillsGlobal.Frozen.Section7.LinearEvolutionSolTwo
+public import YangMillsGlobal.Frozen.Section7.SolutionSpacesHolder
+public import YangMillsGlobal.Frozen.Section7.SolDifferentRegularitiesWeights
 
 /-!
 # Formalization of "Yang–Mills–Higgs: global" (`Yang-Mills_Global.tex`)
