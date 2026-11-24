@@ -8,6 +8,8 @@ import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import YangMillsGlobal.Frozen.Analysis.IsContNegHolderOn
+import YangMillsGlobal.Frozen.Heat.IsPropagationFrom
 import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
 import YangMillsGlobal.YMFlow.RoughBackgroundLinearJetBounds
@@ -178,6 +180,81 @@ theorem exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_mul_covHolde
   exact (add_le_add (add_le_add (hComponent 0 0) (hComponent 0 1))
     (add_le_add (hComponent 1 0) (hComponent 1 1))).trans
       (hFour.le.trans (ENNReal.ofReal_le_ofReal hSecond))
+
+private theorem isPropagationFrom_of_horizon_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {L : ℝ → (Torus2 → E) → Torus2 → E} {κ T₁ T₂ : ℝ} {v₀ : TestDual E}
+    {v : ℝ → Torus2 → E} (hT : T₁ ≤ T₂) (hv : IsPropagationFrom L κ T₂ v₀ v) :
+    IsPropagationFrom L κ T₁ v₀ v := by
+  have hIoc : Ioc (0 : ℝ) T₁ ⊆ Ioc 0 T₂ := Ioc_subset_Ioc_right hT
+  have hIcc : Icc (0 : ℝ) T₁ ⊆ Icc 0 T₂ := Icc_subset_Icc_right hT
+  obtain ⟨⟨hSmooth, hEq⟩, ⟨w, ⟨hSpace, hCont⟩, hw₀, hRep⟩, C, hBound⟩ := hv
+  exact ⟨⟨hSmooth.mono (prod_mono hIoc Subset.rfl),
+      fun r hr => hEq r (interior_mono hIoc hr)⟩,
+    ⟨w, ⟨fun r hr => hSpace r (hIcc hr),
+      fun r hr => (hCont r (hIcc hr)).mono_left (nhdsWithin_mono _ hIcc)⟩,
+      hw₀, fun r hr => hRep r (hIoc hr)⟩,
+    C, fun r hr => hBound r (hIoc hr)⟩
+
+private theorem covHolderNormOf_le_of_horizon_le {E : Type*} [NormedAddCommGroup E]
+    (D : ℝ → Fin 2 → (Torus2 → E) → Torus2 → E) (α : ℝ) {T₁ T₂ : ℝ}
+    (hT : T₁ ≤ T₂) (v : ℝ → Torus2 → E) :
+    covHolderNormOf D α T₁ v ≤ covHolderNormOf D α T₂ v := by
+  unfold covHolderNormOf
+  refine max_le_max ?_ ?_ <;> refine iSup₂_le fun r hr => ?_
+  all_goals exact le_iSup_of_le r (le_iSup_of_le (Ioc_subset_Ioc_right hT hr) le_rfl)
+
+/-- The curvature covariant Hölder norm decreases on restriction to a shorter
+time horizon, using the same background and initial distribution. -/
+theorem covHolderNormCurv_le_of_horizon_le {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {κ α T₁ T₂ : ℝ} (hT : T₁ ≤ T₂) (B : ℝ → Torus2 → OneFormVal 𝔤)
+    (u₀ : TestDual (OneFormVal E)) :
+    covHolderNormCurv S act κ α T₁ B u₀ ≤ covHolderNormCurv S act κ α T₂ B u₀ := by
+  unfold covHolderNormCurv
+  refine le_iInf fun v => le_iInf fun hv => ?_
+  have hv₁ : IsCovHeatPropagationCurv S act κ T₁ B u₀ v :=
+    isPropagationFrom_of_horizon_le hT hv
+  refine le_trans ?_ (covHolderNormOf_le_of_horizon_le
+    (fun s i => covDOneForm act (B s) i) α hT v)
+  exact iInf_le_of_le v (iInf_le_of_le hv₁ le_rfl)
+
+/-- The shorter-horizon jet still has one Gronwall loss on the short horizon
+when the datum is controlled in the covariant norm on the longer smooth horizon. -/
+theorem exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_of_horizon_le :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {κ T₁ T₂ : ℝ}
+      {B : ℝ → Torus2 → OneFormVal 𝔤} {u₀ : TestDual (OneFormVal 𝔤)} {C₀ : ℝ},
+      0 < κ → κ < 1 / 2 → 0 < T₁ → T₁ ≤ T₂ → T₂ ≤ 1 →
+      IsYMFlowOn S (Icc 0 T₂) B → u₀ ∈ negHolderSpace (-κ) →
+      108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ →
+      covariantHeatJetOrderTwoNormCurv S κ (-κ) T₁ B u₀ ≤
+        ENNReal.ofReal (C * (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2 *
+          (gronwallPertLoss S C₀ T₁ B 2).toReal *
+          (covHolderNormCurv S S.bracket κ (-κ) T₂ B u₀).toReal) := by
+  obtain ⟨C, hC, hJet⟩ :=
+    exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_mul_covHolderNormCurv
+      (n := n) (𝔤 := 𝔤) (V := V)
+  refine ⟨C, hC, ?_⟩
+  intro S κ T₁ T₂ B u₀ C₀ hκ hκ' hT₁ hT hT₂ hB hu₀ hC₀
+  have hSubset : Icc (0 : ℝ) T₁ ⊆ Icc 0 T₂ := Icc_subset_Icc_right hT
+  have hShort : IsYMFlowOn S (Icc 0 T₁) B :=
+    ⟨hB.1.mono (prod_mono hSubset Subset.rfl), fun r hr => hB.2 r (interior_mono hSubset hr)⟩
+  have hT₂pos : 0 < T₂ := hT₁.trans_le hT
+  obtain ⟨v, hv⟩ := (existsUnique_isCovHeatPropagationCurv_of_isYMFlowOn_Icc
+    S hκ hκ' hT₂pos hT₂ hB hu₀).1
+  have hBound : covHolderNormCurv S S.bracket κ (-κ) T₂ B u₀ ≤
+      covHolderNormOf (fun s i => covDOneForm S.bracket (B s) i) (-κ) T₂ v := by
+    unfold covHolderNormCurv
+    exact iInf_le_of_le v (iInf_le_of_le hv le_rfl)
+  have hFin : covHolderNormCurv S S.bracket κ (-κ) T₂ B u₀ ≠ ⊤ :=
+    ne_top_of_le_ne_top (covHolderNormOf_covDOneForm_ne_top_of_isCovHeatPropagationCurv
+      S hT₂pos hT₂ hB hv) hBound
+  have hNorm := ENNReal.toReal_mono hFin (covHolderNormCurv_le_of_horizon_le
+    S S.bracket (κ := κ) (α := -κ) hT B u₀)
+  refine (hJet S hκ hκ' hT₁ (hT.trans hT₂) hShort hu₀ hC₀).trans
+    (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hNorm ?_))
+  exact mul_nonneg (mul_nonneg hC.le (sq_nonneg _)) ENNReal.toReal_nonneg
 
 end YangMillsGlobal
 
