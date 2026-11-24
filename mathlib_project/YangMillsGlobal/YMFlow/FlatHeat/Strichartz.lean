@@ -390,6 +390,13 @@ private theorem abs_flatHeatEvolution_le_fourier_majorant (f : C(Torus2, ℝ))
   rw [← Real.norm_eq_abs, ← Complex.norm_real, ← hSeries.tsum_eq]
   exact tsum_of_norm_bounded ((summable_heatMajorantTerm f ht).hasSum.mul_left a) hTerm
 
+private theorem maxNorm_pos_of_ne_zero (k : Fin 2 → ℤ) (hk : k ≠ 0) : 0 < maxNorm k := by
+  rcases Nat.eq_zero_or_pos (maxNorm k) with h | h
+  · have h₀ : k 0 = 0 := Int.natAbs_eq_zero.1 (by unfold maxNorm at h; omega)
+    have h₁ : k 1 = 0 := Int.natAbs_eq_zero.1 (by unfold maxNorm at h; omega)
+    exact absurd (funext fun i => by fin_cases i <;> simp [h₀, h₁]) hk
+  · exact h
+
 private theorem integral_sq_sum_heatMajorantTerm_le (f : C(Torus2, ℝ)) {T : ℝ}
     (hT0 : 0 ≤ T) (hT1 : T ≤ 1) (s : Finset (Fin 2 → ℤ)) :
     (∫ t in (0 : ℝ)..T, (∑ k ∈ s, heatMajorantTerm f t k) ^ 2)
@@ -411,14 +418,8 @@ private theorem integral_sq_sum_heatMajorantTerm_le (f : C(Torus2, ℝ)) {T : �
             (fun k hk => Finset.mem_singleton.2 (Finset.mem_filter.1 hk).2)
             (fun k _ _ => hterm0 t k)
       _ = A := by simp [heatMajorantTerm, A]
-  have hpos : ∀ k ∈ s', 0 < max (k 0).natAbs (k 1).natAbs := by
-    intro k hk
-    have hk0 : k ≠ 0 := (Finset.mem_filter.1 hk).2
-    rcases Nat.eq_zero_or_pos (max (k 0).natAbs (k 1).natAbs) with h | h
-    · have h0 : k 0 = 0 := Int.natAbs_eq_zero.1 (by omega)
-      have h1 : k 1 = 0 := Int.natAbs_eq_zero.1 (by omega)
-      exact absurd (funext fun i => by fin_cases i <;> simp [h0, h1]) hk0
-    · exact h
+  have hpos : ∀ k ∈ s', 0 < max (k 0).natAbs (k 1).natAbs := fun k hk =>
+    maxNorm_pos_of_ne_zero k (Finset.mem_filter.1 hk).2
   have hP : (∫ t in (0 : ℝ)..T, (∑ k ∈ s', heatMajorantTerm f t k) ^ 2)
       ≤ 24 * ∑ k ∈ s', ‖realCoeff f k‖ ^ 2 := by
     simpa only [abs_norm, heatMajorantTerm] using
@@ -443,12 +444,12 @@ private theorem integral_sq_sum_heatMajorantTerm_le (f : C(Torus2, ℝ)) {T : �
           intervalIntegral.integral_const, intervalIntegral.integral_const_mul, sub_zero, smul_eq_mul]
     _ ≤ _ := by nlinarith [hT, hP, hparse, sq_nonneg A]
 
-private theorem integral_sq_norm_flatHeatEvolution_le_of_pointwise (f : C(Torus2, ℝ))
-    {T : ℝ} (hT0 : 0 ≤ T) (hT1 : T ≤ 1)
-    (hpt : ∀ t : ℝ, 0 < t → ∀ x, |flatHeatEvolution (Real.toNNReal t) f x| ≤
-      ((2 * Real.pi) ^ 2)⁻¹ * ∑' k, heatMajorantTerm f t k) :
+private theorem integral_sq_norm_flatHeatEvolution_le_of_finset_bound (f : C(Torus2, ℝ))
+    {T : ℝ} (hT0 : 0 ≤ T) {B : ℝ}
+    (hBound : ∀ s : Finset (Fin 2 → ℤ),
+      (∫ t in (0 : ℝ)..T, (∑ k ∈ s, heatMajorantTerm f t k) ^ 2) ≤ B) :
     (∫ t in (0 : ℝ)..T, ‖flatHeatEvolution (Real.toNNReal t) f‖ ^ 2) ≤
-      ((2 * Real.pi) ^ 2)⁻¹ ^ 2 * (48 * ((2 * Real.pi) ^ 2 * ∫ x, f x ^ 2)) := by
+      ((2 * Real.pi) ^ 2)⁻¹ ^ 2 * B := by
   set κ : ℝ := ((2 * Real.pi) ^ 2)⁻¹ ^ 2
   have hκ : 0 ≤ κ := by positivity
   set g : ℝ → ℝ := fun t => ‖flatHeatEvolution (Real.toNNReal t) f‖ ^ 2
@@ -459,7 +460,7 @@ private theorem integral_sq_norm_flatHeatEvolution_le_of_pointwise (f : C(Torus2
     have hB0 : 0 ≤ ((2 * Real.pi) ^ 2)⁻¹ * ∑' k, heatMajorantTerm f t k :=
       mul_nonneg (by positivity) (tsum_nonneg fun k => mul_nonneg (norm_nonneg _) (Real.exp_pos _).le)
     have hn := (ContinuousMap.norm_le (flatHeatEvolution (Real.toNNReal t) f) hB0).2 fun x => by
-      simpa only [Real.norm_eq_abs] using hpt t ht x
+      simpa only [Real.norm_eq_abs] using abs_flatHeatEvolution_le_fourier_majorant f t ht x
     simpa only [κ, g, mul_pow] using pow_le_pow_left₀ (norm_nonneg _) hn 2
   obtain ⟨u, hu⟩ : ∃ u : ℕ → Finset (Fin 2 → ℤ), Tendsto u atTop atTop := by
     obtain ⟨e, he⟩ := exists_surjective_nat (Fin 2 → ℤ)
@@ -490,15 +491,305 @@ private theorem integral_sq_norm_flatHeatEvolution_le_of_pointwise (f : C(Torus2
         intervalIntegral.integral_mono_on hT0 ((hH n).intervalIntegrable 0 T)
           ((continuous_const.mul ((hS (u n)).pow 2)).intervalIntegrable 0 T) fun t _ => min_le_right _ _
     _ = κ * ∫ t in (0:ℝ)..T, S (u n) t ^ 2 := intervalIntegral.integral_const_mul _ _
-    _ ≤ _ := mul_le_mul_of_nonneg_left (integral_sq_sum_heatMajorantTerm_le f hT0 hT1 (u n)) hκ
+    _ ≤ _ := mul_le_mul_of_nonneg_left (hBound (u n)) hκ
 
 /-- The endpoint flat-heat estimate for the actual semigroup on continuous real data. -/
 theorem integral_sq_norm_flatHeatEvolution_le (f : C(Torus2, ℝ))
     {T : ℝ} (hT0 : 0 ≤ T) (hT1 : T ≤ 1) :
     (∫ t in (0 : ℝ)..T, ‖flatHeatEvolution (Real.toNNReal t) f‖ ^ 2) ≤
       48 / (2 * Real.pi) ^ 2 * ∫ x, f x ^ 2 := by
-  refine (integral_sq_norm_flatHeatEvolution_le_of_pointwise f hT0 hT1
-    (abs_flatHeatEvolution_le_fourier_majorant f)).trans_eq ?_
+  refine (integral_sq_norm_flatHeatEvolution_le_of_finset_bound f hT0
+    (integral_sq_sum_heatMajorantTerm_le f hT0 hT1)).trans_eq ?_
+  field_simp [Real.pi_ne_zero]
+
+private theorem flatHeatEvolution_ofReal (t : ℝ≥0) (f : C(Torus2, ℝ)) (x : Torus2) :
+    let fC : C(Torus2, ℂ) := ⟨fun y => (f y : ℂ), Complex.continuous_ofReal.comp f.continuous⟩
+    flatHeatEvolution t fC x = (flatHeatEvolution t f x : ℂ) := by
+  intro fC
+  by_cases ht : (0 : ℝ) < t
+  · simp only [flatHeatEvolution_apply_pos ht, ← integral_complex_ofReal]
+    refine integral_congr_ae (ae_of_all _ fun y => ?_)
+    change torusHeatKernel (t : ℝ) y • (f (x - y) : ℂ) =
+      ((torusHeatKernel (t : ℝ) y * f (x - y) : ℝ) : ℂ)
+    rw [Complex.real_smul, Complex.ofReal_mul]
+  · have ht₀ : t = 0 :=
+      NNReal.eq (le_antisymm (le_of_not_gt ht) t.coe_nonneg)
+    subst t
+    simp only [flatHeatEvolution_zero, ContinuousLinearMap.id_apply]
+    rfl
+
+private noncomputable def modeEnergyDrop (T : ℝ) (k : Fin 2 → ℤ) : ℝ :=
+  1 - Real.exp (-(2 * T * latticeLambda k))
+
+private theorem modeEnergyDrop_nonneg {T : ℝ} (hT : 0 ≤ T) (k : Fin 2 → ℤ) :
+    0 ≤ modeEnergyDrop T k := by
+  rw [modeEnergyDrop, sub_nonneg]
+  exact Real.exp_le_one_iff.2 (neg_nonpos.2 (by unfold latticeLambda; positivity))
+
+private theorem hasSum_real_spectral_energy_drop (t : ℝ≥0) (f : C(Torus2, ℝ)) :
+    HasSum (fun k => modeEnergyDrop (t : ℝ) k * ‖realCoeff f k‖ ^ 2)
+      ((2 * Real.pi) ^ 2 * ((∫ x, f x ^ 2) - ∫ x, flatHeatEvolution t f x ^ 2)) := by
+  let fC : C(Torus2, ℂ) := ⟨fun y => (f y : ℂ), Complex.continuous_ofReal.comp f.continuous⟩
+  have h := hasSum_flatHeatEvolution_energy_drop t fC
+  have hInitial : (fun x => ‖fC x‖ ^ 2) = fun x => f x ^ 2 := funext fun x => by
+    change ‖(f x : ℂ)‖ ^ 2 = _
+    rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  have hTerminal : (fun x => ‖flatHeatEvolution t fC x‖ ^ 2) =
+      fun x => flatHeatEvolution t f x ^ 2 := funext fun x => by
+    rw [show flatHeatEvolution t fC x = (flatHeatEvolution t f x : ℂ) from
+      flatHeatEvolution_ofReal t f x, Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  have hWeight (k : Fin 2 → ℤ) :
+      Real.exp (-(t : ℝ) * latticeLambda k) ^ 2 =
+        Real.exp (-(2 * (t : ℝ) * latticeLambda k)) := by
+    rw [pow_two, ← Real.exp_add]
+    congr 1
+    ring
+  rw [hInitial, hTerminal] at h
+  change HasSum (fun k => (1 - Real.exp (-(t : ℝ) * latticeLambda k) ^ 2) *
+    ‖realCoeff f k‖ ^ 2) _ at h
+  simpa only [hWeight, modeEnergyDrop] using h
+
+private theorem div_one_add_le_one_sub_exp_neg {x : ℝ} (hx : 0 ≤ x) :
+    x / (1 + x) ≤ 1 - Real.exp (-x) := by
+  have h₁ : 0 < 1 + x := by linarith
+  have hExp : Real.exp (-x) ≤ (1 + x)⁻¹ := by
+    rw [Real.exp_neg]
+    exact inv_anti₀ h₁ (by linarith [Real.add_one_le_exp x])
+  have hDiv : x / (1 + x) = 1 - (1 + x)⁻¹ := by
+    field_simp
+    ring
+  rw [hDiv]
+  linarith
+
+private theorem integral_sq_sum_low_modes_le (s : Finset (Fin 2 → ℤ)) (a : (Fin 2 → ℤ) → ℝ)
+    {T : ℝ} (hT₀ : 0 < T) (hT₁ : T ≤ 1)
+    (hs : ∀ k ∈ s, 0 < maxNorm k ∧ 2 * T * latticeLambda k < 1) :
+    (∫ t in (0 : ℝ)..T, (∑ k ∈ s, |a k| * Real.exp (-(t * latticeLambda k))) ^ 2) ≤
+      (8 + 8 * |Real.log T|) * ∑ k ∈ s, modeEnergyDrop T k * a k ^ 2 := by
+  have hLambda (k : Fin 2 → ℤ) (hk : k ∈ s) : 0 < latticeLambda k :=
+    (pow_pos (Nat.cast_pos.2 (hs k hk).1) 2).trans_le (sq_maxNorm_le_latticeLambda k)
+  let A := ∑ k ∈ s, |a k|
+  have hTerm : ∀ t ∈ Set.Icc (0 : ℝ) T,
+      (∑ k ∈ s, |a k| * Real.exp (-(t * latticeLambda k))) ^ 2 ≤ A ^ 2 := by
+    intro t ht
+    apply pow_le_pow_left₀ (sum_nonneg fun k _ => mul_nonneg (abs_nonneg _) (Real.exp_pos _).le)
+    exact sum_le_sum fun k hk => mul_le_of_le_one_right (abs_nonneg _)
+      (Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg ht.1 (hLambda k hk).le)))
+  have hIntegral :
+      (∫ t in (0 : ℝ)..T, (∑ k ∈ s, |a k| * Real.exp (-(t * latticeLambda k))) ^ 2) ≤
+        T * A ^ 2 := by
+    have hContinuous : Continuous (fun t : ℝ =>
+        (∑ k ∈ s, |a k| * Real.exp (-(t * latticeLambda k))) ^ 2) := by fun_prop
+    refine (intervalIntegral.integral_mono_on hT₀.le (hContinuous.intervalIntegrable 0 T)
+      intervalIntegrable_const hTerm).trans_eq ?_
+    simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul]
+  have hCS : A ^ 2 ≤ (∑ k ∈ s, (latticeLambda k)⁻¹) * ∑ k ∈ s, latticeLambda k * a k ^ 2 := by
+    have h := Finset.sum_mul_sq_le_sq_mul_sq s (fun k => Real.sqrt ((latticeLambda k)⁻¹))
+      (fun k => Real.sqrt (latticeLambda k) * |a k|)
+    have hProd (k : Fin 2 → ℤ) (hk : k ∈ s) :
+        Real.sqrt ((latticeLambda k)⁻¹) * (Real.sqrt (latticeLambda k) * |a k|) = |a k| := by
+      rw [← mul_assoc, ← Real.sqrt_mul (inv_nonneg.2 (hLambda k hk).le),
+        inv_mul_cancel₀ (hLambda k hk).ne', Real.sqrt_one, one_mul]
+    rw [sum_congr rfl hProd] at h
+    refine h.trans_eq ?_
+    congr 1
+    · exact sum_congr rfl fun k hk => Real.sq_sqrt (inv_nonneg.2 (hLambda k hk).le)
+    · exact sum_congr rfl fun k hk => by
+        rw [mul_pow, Real.sq_sqrt (hLambda k hk).le, sq_abs]
+  have hCount : (∑ k ∈ s, (latticeLambda k)⁻¹) ≤ 8 + 8 * |Real.log T| := by
+    let N := ⌊T⁻¹⌋₊
+    have hN (k : Fin 2 → ℤ) (hk : k ∈ s) : 0 < maxNorm k ∧ maxNorm k ≤ N := by
+      refine ⟨(hs k hk).1, Nat.le_floor ?_⟩
+      have hOne : (1 : ℝ) ≤ maxNorm k := by exact_mod_cast (hs k hk).1
+      have hRadius : (maxNorm k : ℝ) ≤ latticeLambda k := by
+        have hSquare := sq_maxNorm_le_latticeLambda k
+        nlinarith [mul_nonneg (zero_le_one.trans hOne) (sub_nonneg.2 hOne)]
+      have hLag : latticeLambda k ≤ T⁻¹ := by
+        rw [← one_div]
+        apply (le_div_iff₀ hT₀).2
+        linarith only [(hs k hk).2]
+      exact hRadius.trans hLag
+    have hN₁ : 1 ≤ N := Nat.le_floor (by simpa using (one_le_inv₀ hT₀).2 hT₁)
+    have hNpos : 0 < (N : ℝ) := Nat.cast_pos.2 hN₁
+    have hLog : Real.log (N : ℝ) ≤ |Real.log T| := by
+      rw [abs_of_nonpos (Real.log_nonpos hT₀.le hT₁), ← Real.log_inv]
+      exact Real.log_le_log hNpos (Nat.floor_le (inv_nonneg.2 hT₀.le))
+    linarith only [sum_inv_latticeLambda_le N s hN, hLog]
+  have hWeight :
+      (∑ k ∈ s, T * (latticeLambda k * a k ^ 2)) ≤
+        ∑ k ∈ s, modeEnergyDrop T k * a k ^ 2 :=
+    sum_le_sum fun k hk => by
+      have hProduct : 0 < T * latticeLambda k := mul_pos hT₀ (hLambda k hk)
+      have h₁ : 0 < 1 + 2 * T * latticeLambda k := by linarith
+      have hDiv : T * latticeLambda k ≤ 2 * T * latticeLambda k / (1 + 2 * T * latticeLambda k) := by
+        apply (le_div_iff₀ h₁).2
+        have hScale := mul_nonneg hProduct.le (show 0 ≤ 1 - 2 * T * latticeLambda k by
+          linarith only [(hs k hk).2])
+        nlinarith only [hScale]
+      have h := hDiv.trans (div_one_add_le_one_sub_exp_neg (by linarith : 0 ≤ 2 * T * latticeLambda k))
+      rw [← mul_assoc]
+      exact mul_le_mul_of_nonneg_right h (sq_nonneg _)
+  calc
+    _ ≤ T * A ^ 2 := hIntegral
+    _ ≤ T * ((∑ k ∈ s, (latticeLambda k)⁻¹) * ∑ k ∈ s, latticeLambda k * a k ^ 2) :=
+      mul_le_mul_of_nonneg_left hCS hT₀.le
+    _ = (∑ k ∈ s, (latticeLambda k)⁻¹) * ∑ k ∈ s, T * (latticeLambda k * a k ^ 2) := by
+      rw [← mul_sum]
+      ring
+    _ ≤ _ := mul_le_mul hCount hWeight
+      (sum_nonneg fun k hk => mul_nonneg hT₀.le (mul_nonneg (hLambda k hk).le (sq_nonneg _)))
+      (by positivity)
+
+private theorem integral_sq_sum_high_modes_le (s : Finset (Fin 2 → ℤ))
+    (a : (Fin 2 → ℤ) → ℝ) (T : ℝ)
+    (hs : ∀ k ∈ s, 0 < maxNorm k ∧ 1 ≤ 2 * T * latticeLambda k) :
+    (∫ t in (0 : ℝ)..T, (∑ k ∈ s, |a k| * Real.exp (-(t * latticeLambda k))) ^ 2) ≤
+      48 * ∑ k ∈ s, modeEnergyDrop T k * a k ^ 2 := by
+  have hSchur : (∫ t in (0 : ℝ)..T, (∑ k ∈ s, |a k| * Real.exp (-(t * latticeLambda k))) ^ 2) ≤
+      24 * ∑ k ∈ s, a k ^ 2 := by
+    simpa only [latticeLambda, sq_abs] using
+      integral_sq_sum_abs_exp_le_torus_frequencies s a T (fun k hk => (hs k hk).1)
+  have hWeight : (∑ k ∈ s, a k ^ 2) ≤ (∑ k ∈ s, 2 * (modeEnergyDrop T k * a k ^ 2)) := by
+    apply sum_le_sum
+    intro k hk
+    have hX := (hs k hk).2
+    have hDiv : (1 / 2 : ℝ) ≤ (2 * T * latticeLambda k) / (1 + 2 * T * latticeLambda k) := by
+      rw [le_div_iff₀ (by linarith)]
+      linarith
+    have h := hDiv.trans (div_one_add_le_one_sub_exp_neg (by linarith : 0 ≤ 2 * T * latticeLambda k))
+    have h₂ : 1 ≤ 2 * modeEnergyDrop T k := by unfold modeEnergyDrop; linarith only [h]
+    simpa only [one_mul, mul_assoc] using mul_le_mul_of_nonneg_right h₂ (sq_nonneg (a k))
+  refine hSchur.trans ((mul_le_mul_of_nonneg_left hWeight (by norm_num)).trans_eq ?_)
+  rw [← mul_sum]
+  ring
+
+private theorem intervalIntegral_sq_le_three_terms {T A : ℝ} (hT : 0 ≤ T)
+    {S L H : ℝ → ℝ} (hS : Continuous S) (hL : Continuous L) (hH : Continuous H)
+    (hS₀ : ∀ t, 0 ≤ S t) (hSplit : ∀ t, S t ≤ A + L t + H t) :
+    (∫ t in (0 : ℝ)..T, (S t) ^ 2) ≤
+      3 * (T * A ^ 2 + (∫ t in (0 : ℝ)..T, (L t) ^ 2) + ∫ t in (0 : ℝ)..T, (H t) ^ 2) := by
+  have hDom (t : ℝ) : (S t) ^ 2 ≤ 3 * (A ^ 2 + (L t) ^ 2 + (H t) ^ 2) := by
+    have hSq := pow_le_pow_left₀ (hS₀ t) (hSplit t) 2
+    nlinarith only [hSq, sq_nonneg (A - L t), sq_nonneg (A - H t), sq_nonneg (L t - H t)]
+  let G (t : ℝ) := A ^ 2 + (L t) ^ 2 + (H t) ^ 2
+  have hI₁ : IntervalIntegrable (fun t => (L t) ^ 2) volume 0 T :=
+    (hL.pow 2).intervalIntegrable 0 T
+  have hI₂ : IntervalIntegrable (fun t => (H t) ^ 2) volume 0 T :=
+    (hH.pow 2).intervalIntegrable 0 T
+  have hG : IntervalIntegrable G volume 0 T := (intervalIntegrable_const.add hI₁).add hI₂
+  calc
+    _ ≤ ∫ t in (0 : ℝ)..T, 3 * G t :=
+      intervalIntegral.integral_mono_on hT ((hS.pow 2).intervalIntegrable 0 T)
+        (show IntervalIntegrable (fun t => 3 * G t) volume 0 T from hG.const_mul 3)
+        (fun t _ => hDom t)
+    _ = _ := by
+      rw [intervalIntegral.integral_const_mul]
+      dsimp only [G]
+      rw [intervalIntegral.integral_add (intervalIntegrable_const.add hI₁) hI₂,
+        intervalIntegral.integral_add intervalIntegrable_const hI₁]
+      simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul]
+
+private theorem integral_sq_sum_heatMajorantTerm_le_of_decrease
+    (f : C(Torus2, ℝ)) {T : ℝ} (hT : 0 < T) (hT₁ : T ≤ 1 / 2)
+    (s : Finset (Fin 2 → ℤ)) :
+    (∫ t in (0 : ℝ)..T, (∑ k ∈ s, heatMajorantTerm f t k) ^ 2) ≤
+      3 * (2 * Real.pi) ^ 2 *
+        (T * (∫ x, f x ^ 2) + 104 * |Real.log T| *
+          ((∫ x, f x ^ 2) - ∫ x, flatHeatEvolution (Real.toNNReal T) f x ^ 2)) := by
+  classical
+  let V := (2 * Real.pi) ^ 2
+  let E := ∫ x, f x ^ 2
+  let D := E - ∫ x, flatHeatEvolution (Real.toNNReal T) f x ^ 2
+  let A := ‖realCoeff f 0‖
+  let C := 104 * |Real.log T|
+  let n := s.filter (fun k => k ≠ 0)
+  let low := n.filter (fun k => 2 * T * latticeLambda k < 1)
+  let high := n.filter (fun k => ¬ 2 * T * latticeLambda k < 1)
+  let M (u : Finset (Fin 2 → ℤ)) (t : ℝ) := ∑ k ∈ u, heatMajorantTerm f t k
+  let W (k : Fin 2 → ℤ) := modeEnergyDrop T k * ‖realCoeff f k‖ ^ 2
+  have hTerm₀ (t : ℝ) (k : Fin 2 → ℤ) : 0 ≤ heatMajorantTerm f t k :=
+    mul_nonneg (norm_nonneg _) (Real.exp_pos _).le
+  have hM (u : Finset (Fin 2 → ℤ)) : Continuous (M u) := by
+    unfold M heatMajorantTerm
+    fun_prop
+  have hLo (k : Fin 2 → ℤ) (hk : k ∈ low) : 0 < maxNorm k ∧ 2 * T * latticeLambda k < 1 :=
+    let h := Finset.mem_filter.1 hk
+    ⟨maxNorm_pos_of_ne_zero k (Finset.mem_filter.1 h.1).2, h.2⟩
+  have hHi (k : Fin 2 → ℤ) (hk : k ∈ high) : 0 < maxNorm k ∧ 1 ≤ 2 * T * latticeLambda k :=
+    let h := Finset.mem_filter.1 hk
+    ⟨maxNorm_pos_of_ne_zero k (Finset.mem_filter.1 h.1).2, le_of_not_gt h.2⟩
+  have hLog : (1 / 2 : ℝ) ≤ |Real.log T| := by
+    have h := Real.log_le_sub_one_of_pos hT
+    rw [abs_of_nonpos (Real.log_nonpos hT.le (by linarith))]
+    linarith
+  have hC₀ : 0 ≤ C := by dsimp only [C]; positivity
+  have hW₀ (k : Fin 2 → ℤ) : 0 ≤ W k := mul_nonneg (modeEnergyDrop_nonneg hT.le k) (sq_nonneg _)
+  have hA : A ^ 2 ≤ V * E := by
+    have h := ((hasSum_sq_realCoeff f).summable.sum_le_tsum ({0} : Finset (Fin 2 → ℤ))
+      (fun k _ => sq_nonneg _)).trans_eq (hasSum_sq_realCoeff f).tsum_eq
+    simpa only [Finset.sum_singleton, A, V, E] using h
+  have hDrop : HasSum W (V * D) := by
+    simpa only [W, V, D, E, Real.coe_toNNReal T hT.le] using
+      hasSum_real_spectral_energy_drop (Real.toNNReal T) f
+  have hW : (∑ k ∈ n, W k) ≤ V * D :=
+    (hDrop.summable.sum_le_tsum n (fun k _ => hW₀ k)).trans_eq hDrop.tsum_eq
+  have hSplit (t : ℝ) : M s t ≤ A + M low t + M high t := by
+    have hZero : (∑ k ∈ s.filter (fun k => k = 0), heatMajorantTerm f t k) ≤ A := by
+      calc
+        _ ≤ ∑ k ∈ ({0} : Finset (Fin 2 → ℤ)), heatMajorantTerm f t k :=
+          Finset.sum_le_sum_of_subset_of_nonneg
+            (fun k hk => Finset.mem_singleton.2 (Finset.mem_filter.1 hk).2)
+            (fun k _ _ => hTerm₀ t k)
+        _ = A := by simp [heatMajorantTerm, A]
+    have hRest : M low t + M high t = M n t :=
+      Finset.sum_filter_add_sum_filter_not _ _ _
+    rw [add_assoc, hRest]
+    calc
+      M s t = (∑ k ∈ s.filter (fun k => k = 0), heatMajorantTerm f t k) + M n t :=
+        (Finset.sum_filter_add_sum_filter_not _ _ _).symm
+      _ ≤ _ := add_le_add hZero le_rfl
+  have hLowEstimate : (∫ t in (0 : ℝ)..T, (M low t) ^ 2) ≤ C * ∑ k ∈ low, W k := by
+    have h := integral_sq_sum_low_modes_le low (fun k => ‖realCoeff f k‖) hT
+      (by linarith) hLo
+    refine (show (∫ t in (0 : ℝ)..T, (M low t) ^ 2) ≤
+        (8 + 8 * |Real.log T|) * ∑ k ∈ low, W k by
+      simpa only [M, W, heatMajorantTerm, abs_norm, latticeLambda] using h).trans ?_
+    exact mul_le_mul_of_nonneg_right (by dsimp only [C]; linarith only [hLog])
+      (sum_nonneg fun k _ => hW₀ k)
+  have hHighEstimate : (∫ t in (0 : ℝ)..T, (M high t) ^ 2) ≤ C * ∑ k ∈ high, W k := by
+    have h := integral_sq_sum_high_modes_le high (fun k => ‖realCoeff f k‖) T hHi
+    refine (show (∫ t in (0 : ℝ)..T, (M high t) ^ 2) ≤ 48 * ∑ k ∈ high, W k by
+      simpa only [M, W, heatMajorantTerm, abs_norm, latticeLambda] using h).trans ?_
+    exact mul_le_mul_of_nonneg_right (by dsimp only [C]; linarith only [hLog])
+      (sum_nonneg fun k _ => hW₀ k)
+  have hEdges : (∫ t in (0 : ℝ)..T, (M low t) ^ 2) + (∫ t in (0 : ℝ)..T, (M high t) ^ 2) ≤
+      C * (V * D) := by
+    refine (add_le_add hLowEstimate hHighEstimate).trans ?_
+    rw [← mul_add, show (∑ k ∈ low, W k) + (∑ k ∈ high, W k) = ∑ k ∈ n, W k from
+      Finset.sum_filter_add_sum_filter_not _ _ _]
+    exact mul_le_mul_of_nonneg_left hW hC₀
+  calc
+    _ ≤ 3 * (T * A ^ 2 + (∫ t in (0 : ℝ)..T, (M low t) ^ 2) + ∫ t in (0 : ℝ)..T, (M high t) ^ 2) :=
+      intervalIntegral_sq_le_three_terms hT.le (hM s) (hM low) (hM high)
+        (fun t => sum_nonneg (fun k _ => hTerm₀ t k)) hSplit
+    _ ≤ 3 * (T * (V * E) + C * (V * D)) := by
+      rw [add_assoc]
+      exact mul_le_mul_of_nonneg_left (add_le_add (mul_le_mul_of_nonneg_left hA hT.le) hEdges)
+        (by norm_num)
+    _ = _ := by
+      change _ = 3 * V * (T * E + C * D)
+      ring
+
+/-- A squared endpoint estimate for continuous real data in terms of the initial
+energy and its decrease under the flat heat evolution. -/
+theorem integral_sq_norm_flatHeatEvolution_le_of_energy_decrease
+    (f : C(Torus2, ℝ)) {T : ℝ} (hT : 0 < T) (hT₁ : T ≤ 1 / 2) :
+    (∫ t in (0 : ℝ)..T, ‖flatHeatEvolution (Real.toNNReal t) f‖ ^ 2) ≤
+      (3 / (2 * Real.pi) ^ 2) *
+        (T * (∫ x, f x ^ 2) + 104 * |Real.log T| *
+          ((∫ x, f x ^ 2) - ∫ x, flatHeatEvolution (Real.toNNReal T) f x ^ 2)) := by
+  refine (integral_sq_norm_flatHeatEvolution_le_of_finset_bound f hT.le
+    (integral_sq_sum_heatMajorantTerm_le_of_decrease f hT hT₁)).trans_eq ?_
   field_simp [Real.pi_ne_zero]
 
 end YangMillsGlobal
