@@ -3,14 +3,19 @@ module
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Heat.CovLap
+public import YangMillsGlobal.Frozen.Heat.CovLapCurv
 public import YangMillsGlobal.Frozen.Heat.IsClassicalSolOn
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWord
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWords
+public import YangMillsGlobal.Frozen.Local.OneFormAct
 public import YangMillsGlobal.Frozen.Local.SpaceTimeWords
 public import YangMillsGlobal.Frozen.Local.SpaceTimeDerivativeWord
 
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Extend
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import YangMillsGlobal.Heat.CurvatureKernelWordEvolution
 import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.IteratedCovariantKernelGradients
 import YangMillsGlobal.Heat.PositiveTimeEvolution
@@ -473,9 +478,7 @@ and `curvatureContraction`; it is closed under `covD` (product rule, `covD_bilin
 `isClassicalSolOn_curvature01`, for `F₀₁`; `covLap = Σ_j ∇_j ∇_j`). Each node carries a parabolic
 weight (`∂_t` adds 2, `∇` adds 1, an `F` leaf of length `j` has weight `j + 2`); the bound is by
 structural induction (`Proofs.norm_scalarHeatWordForcing_le` pattern). At `t = T` the
-`derivWithin (Ioc 0 T)` is the left derivative (continuity of both sides). Suggested split:
-GB3a expression language, evaluation and weighted bound (~300 lines); GB3b closure under `covD`
-and `∂_t` (~400 lines); GB3c `spaceTimeDerivativeWord = eval` and this bound (~200 lines).
+`derivWithin (Ioc 0 T)` is the left derivative (continuity of both sides).
 Also needed in this form (with `v` a kernel column) for `lemma:qB-mixed-all-derivatives`
 (L8469–8475); the `𝔮_B` variant adds a zeroth-order curvature term (`covLapCurv`).
 
@@ -567,6 +570,504 @@ theorem exists_sum_norm_spaceTimeDerivativeWord_le_of_scaled (S : YMHSetting n �
       ring
 
 end TimeLetters
+
+section ScalarTimeLetters
+
+variable {n : ℕ} {𝔤 V E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- Internal: the pointwise version of `exists_sum_norm_spaceTimeDerivativeWord_le_of_scaled`,
+with the bounds `hF` and `hV` required only at the point `x`. It strictly generalises that
+theorem, whose proof uses them only at `x`. -/
+theorem exists_sum_norm_spaceTimeDerivativeWord_le_of_scaled_at (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X Y z, act (S.bracket X Y) z = act X (act Y z) - act Y (act X z)) (m : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {a T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Ioc 0 T) B → 0 < a → a < T →
+      ∀ {v : ℝ → Torus2 → E}, IsClassicalSolOn (fun r => covLap act (B r)) (Icc a T) v →
+      ∀ {t : ℝ}, t ∈ Ioc a T → ∀ (x : Torus2) {K W R : ℝ}, 0 ≤ K → 0 ≤ W → 0 < R →
+      (∀ j ≤ m, ((covariantDerivativeWords j).map fun u =>
+          ‖covariantDerivativeWord S.bracket (B t) (fun y => curvature S (B t) y 0 1) u x‖).sum ≤
+        K * R ^ (j + 2)) →
+      (∀ j ≤ m, ((covariantDerivativeWords j).map fun u =>
+          ‖covariantDerivativeWord act (B t) (v t) u x‖).sum ≤ W * R ^ j) →
+      ((spaceTimeWords m).map fun w =>
+          ‖spaceTimeDerivativeWord act B T v w t x‖).sum ≤ C * (1 + K) ^ m * W * R ^ m := by
+  let C (w : List (Option (Fin 2))) := Classical.choose
+    (TimeExpr.exists_normEval_le S act (TimeExpr.ofWord w))
+  have hC (w : List (Option (Fin 2))) :=
+    Classical.choose_spec (TimeExpr.exists_normEval_le S act (TimeExpr.ofWord w))
+  let D := ((spaceTimeWords m).map C).sum
+  have hD : 0 ≤ D := List.sum_nonneg fun r hr => by
+    obtain ⟨w, _, rfl⟩ := List.mem_map.mp hr
+    exact (hC w).1
+  refine ⟨1 + D, by linarith, ?_⟩
+  intro a T B hB ha haT v hv t ht x K W R hK hW hR hF hV
+  let P := (1 + K) * R
+  have hK₁ : 1 ≤ 1 + K := by linarith
+  have hP : 0 ≤ P := mul_nonneg (zero_le_one.trans hK₁) hR.le
+  have hsingle (f : List (Fin 2) → ℝ) (hf : ∀ q, 0 ≤ f q) (w : List (Fin 2)) :
+      f w ≤ ((covariantDerivativeWords w.length).map f).sum := by
+    apply List.single_le_sum
+    · intro r hr
+      obtain ⟨q, _, rfl⟩ := List.mem_map.mp hr
+      exact hf q
+    · exact List.mem_map_of_mem (Proofs.mem_covariantDerivativeWords_iff.mpr rfl)
+  have hleaf (b : Bool) (w : List (Fin 2)) (hw : TimeExpr.weightOfWord b w ≤ m) :
+      TimeExpr.normEval S act (B t) (v t) x (.word w) b ≤
+        TimeExpr.majorant P W b (TimeExpr.weightOfWord b w) := by
+    cases b
+    · have hw' : w.length ≤ m := hw
+      let f (q : List (Fin 2)) := covariantDerivativeWord act (B t) (v t) q x
+      have h :=
+        (hsingle (fun q => ‖f q‖) (fun _ => norm_nonneg _) w).trans (hV w.length hw')
+      have hpow : R ^ w.length ≤ (1 + K) ^ w.length * R ^ w.length :=
+        le_mul_of_one_le_left (pow_nonneg hR.le _) (one_le_pow₀ hK₁)
+      change ‖f w‖ ≤ P ^ w.length * W
+      rw [show P = (1 + K) * R from rfl, mul_pow]
+      exact h.trans ((mul_comm W _).le.trans (mul_le_mul_of_nonneg_right hpow hW))
+    · have hw' : w.length ≤ m := by
+        change w.length + 2 ≤ m at hw
+        omega
+      let f (q : List (Fin 2)) :=
+        covariantDerivativeWord S.bracket (B t) (fun y => curvature S (B t) y 0 1) q x
+      have h :=
+        (hsingle (fun q => ‖f q‖) (fun _ => norm_nonneg _) w).trans (hF w.length hw')
+      have hKpow : K ≤ (1 + K) ^ (w.length + 2) :=
+        (by linarith : K ≤ 1 + K).trans (le_self_pow₀ hK₁ (by omega))
+      change ‖f w‖ ≤ P ^ (w.length + 2) * 1
+      rw [mul_one, show P = (1 + K) * R from rfl, mul_pow]
+      exact h.trans (mul_le_mul_of_nonneg_right hKpow (pow_nonneg hR.le _))
+  have hword (w : List (Option (Fin 2))) (hw : w ∈ spaceTimeWords m) :
+      ‖spaceTimeDerivativeWord act B T v w t x‖ ≤ C w * (P ^ m * W) := by
+    have horder := (mem_spaceTimeWords_iff m w).mp hw
+    have hhom := TimeExpr.homogeneous_ofWord w
+    rw [horder] at hhom
+    rw [TimeExpr.eval_ofWord S act hact ha haT hB hv w t ht]
+    exact (hC w).2 (B t) (v t) x m hleaf false m hhom le_rfl
+  calc
+    _ ≤ ((spaceTimeWords m).map fun w => C w * (P ^ m * W)).sum := List.sum_le_sum hword
+    _ = D * (P ^ m * W) := List.sum_map_mul_right (spaceTimeWords m) C (P ^ m * W)
+    _ ≤ (1 + D) * (P ^ m * W) :=
+      mul_le_mul_of_nonneg_right (by linarith) (mul_nonneg (pow_nonneg hP _) hW)
+    _ = (1 + D) * (1 + K) ^ m * W * R ^ m := by
+      simp only [P, mul_pow]
+      ring
+
+end ScalarTimeLetters
+
+-- A row of expressions has one scalar expression for each input component. Splitting
+-- the row lets us retain the scalar calculus when the potential changes components.
+private abbrev CurvTimeRow := Fin 2 → TimeExpr
+
+namespace CurvTimeRow
+
+private def spatial (k : Fin 2) (e : CurvTimeRow) : CurvTimeRow :=
+  fun j => TimeExpr.spatial k (e j)
+
+private def potential (i j : Fin 2) : TimeExpr :=
+  .smul 2 (.apply (TimeExpr.curvatureWord i j []) (.word []))
+
+-- Each monomial has one section leaf. Replace that leaf by its spatial word on the
+-- potential, leaving the curvature factors intact.
+private def replaceSection (p : TimeExpr) : TimeExpr → TimeExpr
+  | .zero => .zero
+  | .word w => w.foldr TimeExpr.spatial p
+  | .add e f => .add (replaceSection p e) (replaceSection p f)
+  | .smul c e => .smul c (replaceSection p e)
+  | .apply e f => .apply e (replaceSection p f)
+
+private def temporal (e : CurvTimeRow) (j : Fin 2) : TimeExpr :=
+  .add (TimeExpr.temporal (e j))
+    (.add (replaceSection (potential 0 j) (e 0)) (replaceSection (potential 1 j) (e 1)))
+
+private def ofWord : List (Option (Fin 2)) → Fin 2 → CurvTimeRow
+  | [], i => fun j => if i = j then .word [] else .zero
+  | some k :: w, i => spatial k (ofWord w i)
+  | none :: w, i => temporal (ofWord w i)
+
+private theorem homogeneous_replaceSection (p e : TimeExpr) {d : ℕ}
+    (hp : p.Homogeneous false 2) (he : e.Homogeneous false d) :
+    (replaceSection p e).Homogeneous false (d + 2) := by
+  induction e generalizing d with
+  | zero => trivial
+  | word w =>
+    change w.length = d at he
+    subst d
+    change (w.foldr TimeExpr.spatial p).Homogeneous false (w.length + 2)
+    induction w with
+    | nil => exact hp
+    | cons k w ih =>
+      simpa only [List.foldr_cons, List.length_cons, Nat.add_right_comm] using
+        TimeExpr.homogeneous_spatial k _ ih
+  | add e f ihe ihf => exact ⟨ihe he.1, ihf he.2⟩
+  | smul c e ih => exact ih he
+  | apply e f _ ihf =>
+    obtain ⟨k, l, hkl, hk, hl⟩ := he
+    exact ⟨k, l + 2, by omega, hk, ihf hl⟩
+
+private theorem homogeneous_ofWord (w : List (Option (Fin 2))) (i j : Fin 2) :
+    (ofWord w i j).Homogeneous false (parabolicOrder w) := by
+  have hp (k l : Fin 2) : (potential k l).Homogeneous false 2 :=
+    ⟨2, 0, rfl, TimeExpr.homogeneous_curvatureWord _ _ _, rfl⟩
+  induction w generalizing j with
+  | nil =>
+    by_cases h : i = j <;> simp [ofWord, h, parabolicOrder, TimeExpr.Homogeneous,
+      TimeExpr.weightOfWord]
+  | cons l w ih =>
+    cases l with
+    | some k =>
+      simpa only [parabolicOrder_cons, Option.elim_some, Nat.add_comm, ofWord, spatial] using
+        TimeExpr.homogeneous_spatial k _ (ih j)
+    | none =>
+      rw [parabolicOrder_cons, Option.elim_none, Nat.add_comm]
+      exact ⟨TimeExpr.homogeneous_temporal _ (ih j),
+        homogeneous_replaceSection _ _ (hp 0 j) (ih 0),
+        homogeneous_replaceSection _ _ (hp 1 j) (ih 1)⟩
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+variable (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+  {a T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} {v : ℝ → Torus2 → OneFormVal E}
+
+private noncomputable abbrev evalTerm (B : ℝ → Torus2 → OneFormVal 𝔤)
+    (v : ℝ → Torus2 → OneFormVal E) (j : Fin 2) (e : TimeExpr) (t : ℝ) :=
+  TimeExpr.evalAt S act B (fun r x => v r x j) e t
+
+private noncomputable def evalRow (B : ℝ → Torus2 → OneFormVal 𝔤)
+    (v : ℝ → Torus2 → OneFormVal E) (e : CurvTimeRow) (t : ℝ) (x : Torus2) : E :=
+  (evalTerm S act B v 0 (e 0) t).2 x + (evalTerm S act B v 1 (e 1) t).2 x
+
+omit [FiniteDimensional ℝ E] in
+private theorem eval_fst_independent (A : Torus2 → OneFormVal 𝔤) (u u' : Torus2 → E)
+    (e : TimeExpr) : (TimeExpr.eval S act A u e).1 = (TimeExpr.eval S act A u' e).1 := by
+  induction e with
+  | zero => rfl
+  | word w => rfl
+  | add e f ihe ihf => simp only [TimeExpr.eval, ihe, ihf]
+  | smul c e ih => simp only [TimeExpr.eval, ih]
+  | apply e f ihe ihf => simp only [TimeExpr.eval, ihe, ihf]
+
+section Evaluation
+
+variable (haT : a < T)
+  (hBs : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
+    (Icc a T ×ˢ univ))
+  (hv : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => v p.1 (torusProj p.2))
+    (Icc a T ×ˢ univ))
+
+include haT hBs hv in
+private theorem smooth_evalRow (e : CurvTimeRow) :
+    ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) =>
+      evalRow S act B v e p.1 (torusProj p.2)) (Icc a T ×ˢ univ) :=
+  let hs (j : Fin 2) := TimeExpr.smooth_eval S act haT hBs
+    (v := fun r x => v r x j) ((contDiffOn_piLp 2).1 hv j) (e j)
+  (hs 0).2.add (hs 1).2
+
+include haT hBs hv in
+private theorem eval_spatial
+    (hact : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    {t : ℝ} (ht : t ∈ Icc a T) (k : Fin 2) (e : CurvTimeRow) :
+    covD act (B t) k (evalRow S act B v e t) = evalRow S act B v (spatial k e) t := by
+  have hDiff (j : Fin 2) : Differentiable ℝ ((evalTerm S act B v j (e j) t).2 ∘ torusProj) :=
+    (contDiff_torusLift_slice (f := fun r => (evalTerm S act B v j (e j) r).2)
+      (TimeExpr.smooth_eval S act haT hBs ((contDiffOn_piLp 2).1 hv j) (e j)).2 ht).differentiable
+        (by simp)
+  have hD (j : Fin 2) (x : Torus2) := (TimeExpr.eval_spatial S act hact haT hBs
+    (v := fun r y => v r y j) ((contDiffOn_piLp 2).1 hv j) t ht k x (e j)).2
+  funext x
+  change covD act (B t) k
+    (fun y => (evalTerm S act B v 0 (e 0) t).2 y + (evalTerm S act B v 1 (e 1) t).2 y) x = _
+  rw [Proofs.covD_add_of_differentiable act (B t) (hDiff 0) (hDiff 1)]
+  exact congrArg₂ (· + ·) (hD 0 x) (hD 1 x)
+
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
+private theorem covD_oneForm_component (A : Torus2 → OneFormVal 𝔤) {u : Torus2 → OneFormVal E}
+    (hu : Differentiable ℝ (u ∘ torusProj)) (k i : Fin 2) (x : Torus2) :
+    covD (oneFormAct act) A k u x i = covD act A k (fun y => u y i) x := by
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  let P := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => E) i
+  have h := P.hasFDerivAt.comp ξ (hu ξ).hasFDerivAt
+  change HasFDerivAt ((fun y => u y i) ∘ torusProj) _ ξ at h
+  change torusPartial k u (torusProj ξ) i + _ = torusPartial k (fun y => u y i) (torusProj ξ) + _
+  rw [torusPartial_torusProj (hu ξ), torusPartial_torusProj h.differentiableAt, h.fderiv]
+  rfl
+
+omit [FiniteDimensional ℝ E] in
+private theorem eval_potential (i : Fin 2) (t : ℝ) (x : Torus2) :
+    evalRow S act B v (potential i) t x = ((2 : ℝ) • curvAct S act (B t) x (v t x)) i := by
+  simp only [evalRow, potential, TimeExpr.eval, Pi.smul_apply, TimeExpr.eval_curvatureWord,
+    covariantDerivativeWord, curvAct, PiLp.smul_apply, Fin.sum_univ_two, smul_add]
+
+variable (hact : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+  (ha : 0 < a) (hB : IsYMFlowOn S (Ioc 0 T) B)
+
+include haT hBs hact ha hB in
+private theorem eval_temporalTerm
+    (hsol : IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc a T) v)
+    (e : TimeExpr) (i : Fin 2) (t : ℝ) (ht : t ∈ Ioo a T) (x : Torus2) :
+    HasDerivAt (fun r => (evalTerm S act B v i e r).1 x)
+      ((evalTerm S act B v i (TimeExpr.temporal e) t).1 x) t ∧
+    HasDerivAt (fun r => (evalTerm S act B v i e r).2 x)
+      ((evalTerm S act B v i (TimeExpr.temporal e) t).2 x +
+        evalRow S act B v (fun j => replaceSection (potential i j) e) t x) t := by
+  have hw (w : List (Fin 2)) :
+      covariantDerivativeWord act (B t) (evalRow S act B v (potential i) t) w =
+        evalRow S act B v (fun j => w.foldr TimeExpr.spatial (potential i j)) t := by
+    induction w with
+    | nil => rfl
+    | cons k w ih =>
+      rw [covariantDerivativeWord, ih]
+      exact eval_spatial S act haT hBs hsol.1 hact (Ioo_subset_Icc_self ht) k _
+  induction e with
+  | zero => simpa [evalRow, TimeExpr.eval, TimeExpr.temporal, replaceSection] using
+      And.intro (hasDerivAt_const t (0 : 𝔤)) (hasDerivAt_const t (0 : E))
+  | word w =>
+    have hF := isClassicalSolOn_curvature01 S ha haT le_rfl hB
+    have h₁ := Proofs.hasDerivAt_covariantDerivativeWord_evolution_of_isYMFlowOn
+      S S.bracket S.bracket_act ha haT le_rfl hB hF w ht x
+    let u (r : ℝ) (y : Torus2) := v r y i
+    let G (r : ℝ) := evalRow S act B v (potential i) r
+    have hdu (y : Torus2) : HasDerivAt (fun r => u r y) (covLap act (B t) (u t) y + G t y) t := by
+      let P := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => E) i
+      have hd := P.hasFDerivAt.comp_hasDerivAt t
+        (hsol.2 t (by rwa [interior_Icc]) y)
+      change HasDerivAt (fun r => u r y) (P (covLapCurv S act (B t) (v t) y)) t at hd
+      rw [show G t y = ((2 : ℝ) • curvAct S act (B t) y (v t y)) i from
+        eval_potential S act i t y]
+      simpa only [P, PiLp.proj_apply, covLapCurv, PiLp.add_apply,
+        covLapOneForm, PiLp.toLp_apply] using hd
+    have h₂ := Proofs.hasDerivAt_covariantDerivativeWord_forced_evolution_of_isYMFlowOn
+      S act hact ha haT le_rfl hB (u := u) (G := G) ((contDiffOn_piLp 2).1 hsol.1 i)
+      (smooth_evalRow S act haT hBs hsol.1 (potential i)) ht hdu w x
+    rw [show G t = evalRow S act B v (potential i) t from rfl, hw w] at h₂
+    have hf := TimeExpr.eval_forcing S act (B t) (fun y => v t y i) (scalarHeatCommutatorTerms w) x
+    constructor
+    · simpa only [TimeExpr.evalAt, TimeExpr.temporal, TimeExpr.eval, Pi.add_apply, hf.1, covLap,
+        Fin.sum_univ_two, scalarHeatWordForcing, covariantDerivativeWord] using h₁
+    · simpa only [TimeExpr.evalAt, TimeExpr.temporal, TimeExpr.eval, Pi.add_apply, hf.2, covLap,
+        Fin.sum_univ_two, scalarHeatWordForcing, covariantDerivativeWord, replaceSection, add_assoc]
+        using h₂
+  | add e f ihe ihf =>
+    refine ⟨ihe.1.add ihf.1, (ihe.2.add ihf.2).congr_deriv ?_⟩
+    simp only [TimeExpr.temporal, TimeExpr.eval, evalRow, replaceSection, Pi.add_apply]
+    abel
+  | smul c e ih =>
+    refine ⟨ih.1.const_smul c, (ih.2.const_smul c).congr_deriv ?_⟩
+    simp only [TimeExpr.temporal, TimeExpr.eval, evalRow, replaceSection, Pi.smul_apply, smul_add]
+  | apply e f ihe ihf =>
+    constructor
+    · simpa only [TimeExpr.temporal, TimeExpr.eval, Pi.add_apply, Function.comp_apply,
+        LinearMap.toContinuousBilinearMap_apply] using
+        (S.bracket.toContinuousBilinearMap.hasFDerivAt.comp_hasDerivAt t ihe.1).clm_apply ihf.1
+    · have hd :=
+        (act.toContinuousBilinearMap.hasFDerivAt.comp_hasDerivAt t ihe.1).clm_apply ihf.2
+      refine hd.congr_deriv ?_
+      simp only [TimeExpr.temporal, TimeExpr.eval, Pi.add_apply, evalRow, replaceSection,
+        Function.comp_apply, LinearMap.toContinuousBilinearMap_apply, map_add, add_assoc]
+      simp only [evalTerm, TimeExpr.evalAt]
+      rw [eval_fst_independent S act (B t) (fun y => v t y 0) (fun y => v t y i) e,
+        eval_fst_independent S act (B t) (fun y => v t y 1) (fun y => v t y i) e]
+
+include haT hBs hact ha hB in
+private theorem eval_ofWord
+    (hsol : IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc a T) v)
+    (w : List (Option (Fin 2))) {t : ℝ} (ht : t ∈ Ioc a T) :
+    spaceTimeDerivativeWord (oneFormAct act) B T v w t =
+      fun x => WithLp.toLp 2 (fun i => evalRow S act B v (ofWord w i) t x) := by
+  let U (e : Fin 2 → CurvTimeRow) (r : ℝ) (x : Torus2) : OneFormVal E :=
+    WithLp.toLp 2 (fun i => evalRow S act B v (e i) r x)
+  have hU (e : Fin 2 → CurvTimeRow) : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : ℝ × (Fin 2 → ℝ) => U e p.1 (torusProj p.2)) (Icc a T ×ˢ univ) :=
+    contDiffOn_piLp' 2 fun i => smooth_evalRow S act haT hBs hsol.1 (e i)
+  have hd (e : Fin 2 → CurvTimeRow) (r : ℝ) (hr : r ∈ Ioo a T) (x : Torus2) :
+      HasDerivAt (fun s => U e s x) (U (fun i => temporal (e i)) r x) r := by
+    let L := (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 2 => E)).symm.toContinuousLinearMap
+    refine L.hasFDerivAt.comp_hasDerivAt r (hasDerivAt_pi.2 fun i => ?_)
+    have h₁ := (eval_temporalTerm S act haT hBs hact ha hB hsol (e i 0) 0 r hr x).2
+    have h₂ := (eval_temporalTerm S act haT hBs hact ha hB hsol (e i 1) 1 r hr x).2
+    refine (h₁.add h₂).congr_deriv ?_
+    simp only [evalRow, temporal, TimeExpr.eval, Pi.add_apply]
+    abel
+  change _ = U (ofWord w) t
+  induction w generalizing t with
+  | nil =>
+    funext x
+    apply PiLp.ext
+    intro i
+    fin_cases i <;> simp [U, evalRow, ofWord, TimeExpr.eval, covariantDerivativeWord,
+      spaceTimeDerivativeWord]
+  | cons l w ih =>
+    cases l with
+    | some k =>
+      change covD (oneFormAct act) (B t) k (spaceTimeDerivativeWord (oneFormAct act) B T v w t) = _
+      rw [ih ht]
+      funext x
+      apply PiLp.ext
+      intro i
+      have hSlice := contDiff_torusLift_slice (f := U (ofWord w)) (hU _) ⟨ht.1.le, ht.2⟩
+      have hDiff := hSlice.differentiable (by simp)
+      rw [covD_oneForm_component act (B t) hDiff]
+      exact congrFun (eval_spatial S act haT hBs hsol.1 hact ⟨ht.1.le, ht.2⟩ k (ofWord w i)) x
+    | none =>
+      have ht₀ : t ∈ Ioc (0 : ℝ) T := ⟨ha.trans ht.1, ht.2⟩
+      funext x
+      have heq : (fun r => spaceTimeDerivativeWord (oneFormAct act) B T v w r x)
+          =ᶠ[𝓝[Ioc 0 T] t] fun r => U (ofWord w) r x := by
+        filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds ht.1), self_mem_nhdsWithin] with r hr hr₀
+        exact congrFun (ih ⟨hr, hr₀.2⟩) x
+      have hdt : HasDerivWithinAt (fun r => U (ofWord w) r x)
+          (U (ofWord (none :: w)) t x) (Ioc 0 T) t := by
+        rcases ht.2.eq_or_lt with htT | hlt
+        · subst t
+          obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+          have hC (e : Fin 2 → CurvTimeRow) : ContinuousOn (fun r => U e r (torusProj ξ))
+              (Icc a T) :=
+            (hU e).continuousOn.comp (continuous_id.prodMk continuous_const).continuousOn
+              (fun _ hr => ⟨hr, mem_univ ξ⟩)
+          have hNear : Ioo a T ∈ 𝓝[<] T := Ioo_mem_nhdsLT haT
+          have hLimit : Tendsto (fun r => deriv (fun s => U (ofWord w) s (torusProj ξ)) r)
+              (𝓝[<] T) (𝓝 (U (ofWord (none :: w)) T (torusProj ξ))) := by
+            apply ((hC _ T ⟨haT.le, le_rfl⟩).mono_left (nhdsWithin_le_of_mem
+              (mem_of_superset hNear Ioo_subset_Icc_self))).congr'
+            filter_upwards [hNear] with r hr
+            exact (hd (ofWord w) r hr (torusProj ξ)).deriv.symm
+          exact (hasDerivWithinAt_Iic_of_tendsto_deriv
+            (fun r hr => (hd (ofWord w) r hr _).differentiableAt.differentiableWithinAt)
+            ((hC _ T ⟨haT.le, le_rfl⟩).mono Ioo_subset_Icc_self) hNear hLimit).mono
+              (fun _ hr => hr.2)
+        · exact (hd (ofWord w) t ⟨ht.1, hlt⟩ x).hasDerivWithinAt
+      exact (hdt.congr_of_eventuallyEq_of_mem heq ht₀).derivWithin (uniqueDiffOn_Ioc 0 T t ht₀)
+
+end Evaluation
+
+end CurvTimeRow
+
+section ScalarTimeLettersCurv
+
+variable {n : ℕ} {𝔤 V E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- Internal: the pointwise time-letter estimate for the one-form operator with the curvature
+potential, `covLapCurv`.
+
+The frozen identity `covLapCurv = covLapOneForm + 2 curvAct` turns each `∂_t` into `Δ_B + 2F`,
+where an undifferentiated `F` has weight 2. With `F₁₀ = -F₀₁` and `F_ii = 0`, at most `m/2`
+curvature leaves occur, so `K^ℓ ≤ (1+K)^m`. The proof adds a private expression node for the
+`curvAct` leaf. It also uses the identity between `covLapOneForm act`, taken componentwise as
+`covLap`, and `covariantDerivativeWord (oneFormAct act)`. -/
+theorem exists_sum_norm_spaceTimeDerivativeWord_covLapCurv_le_of_scaled_at (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hact : ∀ X Y z, act (S.bracket X Y) z = act X (act Y z) - act Y (act X z)) (m : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {a T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Ioc 0 T) B → 0 < a → a < T →
+      ∀ {v : ℝ → Torus2 → OneFormVal E},
+        IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc a T) v →
+      ∀ {t : ℝ}, t ∈ Ioc a T → ∀ (x : Torus2) {K W R : ℝ}, 0 ≤ K → 0 ≤ W → 0 < R →
+      (∀ j ≤ m, ((covariantDerivativeWords j).map fun u =>
+          ‖covariantDerivativeWord S.bracket (B t) (fun y => curvature S (B t) y 0 1) u x‖).sum ≤
+        K * R ^ (j + 2)) →
+      (∀ j ≤ m, ((covariantDerivativeWords j).map fun u =>
+          ‖covariantDerivativeWord (oneFormAct act) (B t) (v t) u x‖).sum ≤ W * R ^ j) →
+      ((spaceTimeWords m).map fun w =>
+          ‖spaceTimeDerivativeWord (oneFormAct act) B T v w t x‖).sum ≤
+        C * (1 + K) ^ m * W * R ^ m := by
+  let c w i j := Classical.choose (TimeExpr.exists_normEval_le S act (CurvTimeRow.ofWord w i j))
+  have hc w i j := Classical.choose_spec
+    (TimeExpr.exists_normEval_le S act (CurvTimeRow.ofWord w i j))
+  let C w := (c w 0 0 + c w 0 1) + (c w 1 0 + c w 1 1)
+  let D := ((spaceTimeWords m).map C).sum
+  have hD : 0 ≤ D := List.sum_nonneg fun r hr => by
+    obtain ⟨w, _, rfl⟩ := List.mem_map.mp hr
+    exact add_nonneg (add_nonneg (hc w 0 0).1 (hc w 0 1).1) (add_nonneg (hc w 1 0).1 (hc w 1 1).1)
+  refine ⟨1 + D, by linarith, ?_⟩
+  intro a T B hB ha haT v hv t ht x K W R hK hW hR hF hV
+  have hBs := hB.1.mono (prod_mono_left
+    (show Icc a T ⊆ Ioc (0 : ℝ) T from fun _ hr => ⟨ha.trans_le hr.1, hr.2⟩))
+  have hcomponent (w : List (Fin 2)) (j : Fin 2) :
+      (fun y => covariantDerivativeWord (oneFormAct act) (B t) (v t) w y j) =
+        covariantDerivativeWord act (B t) (fun y => v t y j) w := by
+    induction w with
+    | nil => rfl
+    | cons k w ih =>
+      have hSmooth := Proofs.contDiffOn_covariantDerivativeWord (oneFormAct act) haT hBs hv.1 w
+      have hSlice := contDiff_torusLift_slice
+        (f := fun r => covariantDerivativeWord (oneFormAct act) (B r) (v r) w)
+        hSmooth ⟨ht.1.le, ht.2⟩
+      have hDiff := hSlice.differentiable (by simp)
+      funext y
+      rw [covariantDerivativeWord, CurvTimeRow.covD_oneForm_component act (B t) hDiff, ih]
+      rfl
+  let P := (1 + K) * R
+  have hK₁ : 1 ≤ 1 + K := by linarith
+  have hP : 0 ≤ P := mul_nonneg (zero_le_one.trans hK₁) hR.le
+  have hsingle (f : List (Fin 2) → ℝ) (hf : ∀ q, 0 ≤ f q) (w : List (Fin 2)) :
+      f w ≤ ((covariantDerivativeWords w.length).map f).sum := by
+    apply List.single_le_sum
+    · intro r hr
+      obtain ⟨q, _, rfl⟩ := List.mem_map.mp hr
+      exact hf q
+    · exact List.mem_map_of_mem (Proofs.mem_covariantDerivativeWords_iff.mpr rfl)
+  have hleaf (j : Fin 2) (b : Bool) (w : List (Fin 2))
+      (hw : TimeExpr.weightOfWord b w ≤ m) :
+      TimeExpr.normEval S act (B t) (fun y => v t y j) x (.word w) b ≤
+        TimeExpr.majorant P W b (TimeExpr.weightOfWord b w) := by
+    cases b
+    · let f q := covariantDerivativeWord (oneFormAct act) (B t) (v t) q x
+      change ‖covariantDerivativeWord act (B t) (fun y => v t y j) w x‖ ≤ P ^ w.length * W
+      rw [← congrFun (hcomponent w j) x, show P = (1 + K) * R from rfl, mul_pow]
+      calc
+        ‖f w j‖ ≤ ‖f w‖ := PiLp.norm_apply_le _ _
+        _ ≤ W * R ^ w.length :=
+          (hsingle (fun q => ‖f q‖) (fun _ => norm_nonneg _) w).trans (hV w.length hw)
+        _ ≤ (1 + K) ^ w.length * R ^ w.length * W := by
+          rw [mul_comm W]
+          gcongr
+          exact le_mul_of_one_le_left (pow_nonneg hR.le _) (one_le_pow₀ hK₁)
+    · change w.length + 2 ≤ m at hw
+      let f q := covariantDerivativeWord S.bracket (B t) (fun y => curvature S (B t) y 0 1) q x
+      change ‖f w‖ ≤ P ^ (w.length + 2) * 1
+      rw [mul_one, show P = (1 + K) * R from rfl, mul_pow]
+      refine ((hsingle (fun q => ‖f q‖) (fun _ => norm_nonneg _) w).trans
+        (hF w.length (by omega))).trans (mul_le_mul_of_nonneg_right ?_ (pow_nonneg hR.le _))
+      exact (by linarith : K ≤ 1 + K).trans (le_self_pow₀ hK₁ (by omega))
+  have hword (w : List (Option (Fin 2))) (hw : w ∈ spaceTimeWords m) :
+      ‖spaceTimeDerivativeWord (oneFormAct act) B T v w t x‖ ≤ C w * (P ^ m * W) := by
+    have horder := (mem_spaceTimeWords_iff m w).mp hw
+    rw [CurvTimeRow.eval_ofWord S act haT hBs hact ha hB hv w ht]
+    let U : OneFormVal E := WithLp.toLp 2 (fun i =>
+      CurvTimeRow.evalRow S act B v (CurvTimeRow.ofWord w i) t x)
+    have hcomp (i : Fin 2) : ‖U i‖ ≤ (c w i 0 + c w i 1) * (P ^ m * W) := by
+      have hterm (j : Fin 2) :=
+        (hc w i j).2 (B t) (fun y => v t y j) x m (hleaf j) false m
+          (horder ▸ CurvTimeRow.homogeneous_ofWord w i j) le_rfl
+      rw [add_mul]
+      exact (norm_add_le _ _).trans (add_le_add (hterm 0) (hterm 1))
+    have hsum : U = PiLp.single 2 0 (U 0) + PiLp.single 2 1 (U 1) := by
+      apply PiLp.ext
+      intro i
+      fin_cases i <;> simp
+    calc
+      ‖U‖ ≤ ‖U 0‖ + ‖U 1‖ := by
+        simpa only [PiLp.norm_single] using
+          (congrArg norm hsum).le.trans (norm_add_le _ _)
+      _ ≤ C w * (P ^ m * W) := by
+        rw [show C w = _ from rfl, add_mul]
+        exact add_le_add (hcomp 0) (hcomp 1)
+  calc
+    _ ≤ ((spaceTimeWords m).map fun w => C w * (P ^ m * W)).sum := List.sum_le_sum hword
+    _ = D * (P ^ m * W) := List.sum_map_mul_right (spaceTimeWords m) C (P ^ m * W)
+    _ ≤ (1 + D) * (P ^ m * W) :=
+      mul_le_mul_of_nonneg_right (by linarith) (mul_nonneg (pow_nonneg hP _) hW)
+    _ = (1 + D) * (1 + K) ^ m * W * R ^ m := by
+      simp only [P, mul_pow]
+      ring
+
+end ScalarTimeLettersCurv
 
 end YangMillsGlobal
 

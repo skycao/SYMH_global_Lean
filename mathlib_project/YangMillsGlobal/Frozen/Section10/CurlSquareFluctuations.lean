@@ -98,7 +98,7 @@ theorem curl_square_fluctuations (S : YMHSetting n 𝔤 V) :
             gronwallFactor (2 * C₀) (fun r => curvature S (B r)) a t *
             (1 + curvNorm S B (fun r => curvature S (B r)) σ t 1) ^ 2 :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section10.curl_square_fluctuations S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

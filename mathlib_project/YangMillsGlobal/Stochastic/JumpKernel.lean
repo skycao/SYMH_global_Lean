@@ -49,7 +49,9 @@ universe u
 
 variable {X : Type u} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
-private theorem torusParam_exists_cube_rep (y : Torus2) :
+/-- Internal (torus calculus).
+Every torus point admits a representative in the closed fundamental cube. -/
+theorem torusParam_exists_cube_rep (y : Torus2) :
     ∃ η ∈ (Set.univ.pi fun _ : Fin 2 => Icc (0 : ℝ) (2 * Real.pi)), torusProj η = y := by
   have (i : Fin 2) : ∃ t ∈ Icc (0 : ℝ) (2 * Real.pi),
       (t : AddCircle (2 * Real.pi)) = y i := by
@@ -60,7 +62,9 @@ private theorem torusParam_exists_cube_rep (y : Torus2) :
   choose η hη hη' using this
   exact ⟨η, fun i _ => hη i, funext fun i => hη' i⟩
 
-private theorem torusParam_continuous_slice {W : Type*} [NormedAddCommGroup W]
+/-- Internal (torus calculus).
+A smooth lifted family has continuous torus slices. -/
+theorem torusParam_continuous_slice {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W] {U : Set X} {f : X → Torus2 → W}
     (hf : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : X × (Fin 2 → ℝ) => f p.1 (torusProj p.2))
       (U ×ˢ (univ : Set (Fin 2 → ℝ))))
@@ -70,7 +74,9 @@ private theorem torusParam_continuous_slice {W : Type*} [NormedAddCommGroup W]
   exact hf.continuousOn.comp ((continuous_const (y := x)).prodMk continuous_id).continuousOn
     (fun _ _ => ⟨hx, mem_univ _⟩)
 
-private theorem torusParam_hasFDerivAt_slice {W : Type*} [NormedAddCommGroup W]
+/-- Internal (torus calculus).
+Differentiate a torus slice in the parameter. -/
+theorem torusParam_hasFDerivAt_slice {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W] {U : Set X} (hU : IsOpen U) {f : X → Torus2 → W}
     (hf : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : X × (Fin 2 → ℝ) => f p.1 (torusProj p.2))
       (U ×ˢ (univ : Set (Fin 2 → ℝ))))
@@ -85,8 +91,9 @@ private theorem torusParam_hasFDerivAt_slice {W : Type*} [NormedAddCommGroup W]
     fun x' => (x', η)) _ x
   exact hD.hasFDerivAt.comp x (hasFDerivAt_prodMk_left (𝕜 := ℝ) x η)
 
-/-- The parameter derivative of `f`, computed on the torus, is again jointly smooth on the lift. -/
-private theorem torusParam_contDiffOn_fderiv {W : Type*} [NormedAddCommGroup W]
+/-- Internal (torus calculus).
+The parameter derivative is jointly smooth on the lift. -/
+theorem torusParam_contDiffOn_fderiv {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W] {U : Set X} (hU : IsOpen U) {f : X → Torus2 → W}
     (hf : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : X × (Fin 2 → ℝ) => f p.1 (torusProj p.2))
       (U ×ˢ (univ : Set (Fin 2 → ℝ)))) :
@@ -720,8 +727,9 @@ theorem contDiffOn_jumpKernel_source (S : YMHSetting n 𝔤 V) {a σ : ℝ}
   rfl
 
 
-/-- Differentiate a smooth lifted family under the integral with a continuous operator weight. -/
-private theorem jump_hasFDerivAt_integral_clm {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
+/-- Internal (torus calculus).
+Differentiate a lifted family under a continuously weighted integral. -/
+theorem jump_hasFDerivAt_integral_clm {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [FiniteDimensional ℝ X] {W F : Type u} [NormedAddCommGroup W] [NormedSpace ℝ W]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {U : Set X} (hU : IsOpen U) {f : X → Torus2 → W}
@@ -762,7 +770,9 @@ private theorem jump_hasFDerivAt_integral_clm {X : Type} [NormedAddCommGroup X] 
     hDcont.aestronglyMeasurable (Eventually.of_forall fun z p hp => hbound p hp z)
     (integrable_const _) (Eventually.of_forall fun z p hp => hDiff p (hsub hp) z)
 
-private theorem jump_contDiffOn_integral_clm_nat {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
+/-- Internal (torus calculus).
+A continuously weighted integral is smooth to every finite order. -/
+theorem jump_contDiffOn_integral_clm_nat {X : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [FiniteDimensional ℝ X] {U : Set X} (hU : IsOpen U) (k : ℕ) :
     ∀ {W F : Type u} [NormedAddCommGroup W] [NormedSpace ℝ W]
       [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
