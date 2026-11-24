@@ -4,7 +4,9 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
+public import YangMillsGlobal.Frozen.Local.ParabolicOrder
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
+public import YangMillsGlobal.Heat.BackwardKernelEquation
 public import YangMillsGlobal.Heat.CurvatureKernelBounds
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -12,6 +14,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Topology.ContinuousMap.Compact
 import YangMillsGlobal.Heat.CurvatureKernelRowEnergy
+import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.KernelComposition
 import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Heat.PointwiseKernelBounds
@@ -197,6 +200,13 @@ private theorem exp_add_adjacent_sq {s a b : ℝ} (hsa : s ≤ a) (hab : a ≤ b
   congr 1
   linarith
 
+section
+
+-- Supply the operator normed group directly for elaboration with the default Lean options.
+private noncomputable local instance kernelColumnOperatorNormedAddCommGroup :
+    NormedAddCommGroup (OneFormVal E →L[ℝ] OneFormVal E) :=
+  ContinuousLinearMap.toNormedAddCommGroup
+
 /-- Terminal derivative energy for an actual curvature-coupled kernel column.
 The full curvature factor combines its propagation up to the initial column
 with that along the later slab. -/
@@ -263,6 +273,8 @@ theorem integral_covD_sq_isCovHeatKernelCurv_column_le
   change _ ≤ Real.exp (2 * ∫ r in a..b, κ r) *
     ((Real.exp (∫ r in s..a, κ r)) ^ 2 * (‖w‖ ^ 2 * torusHeatKernel (2 * (a - s)) 0)) at h
   rwa [← mul_assoc, hFactor] at h
+
+end
 
 private theorem midpoint_sum_energy_le {s t A B J : ℝ} (hst : s < t) (h₁ : t - s ≤ 1)
     (hJ : 0 ≤ J) (hA : 0 ≤ A) (hB : 0 ≤ B)
@@ -362,5 +374,160 @@ theorem exists_integral_covD_sq_isCovHeatKernelCurv_bracket_column_and_adjoint_l
       sq_nonneg ‖(q s z t x).adjoint w‖))).trans hRow
   exact midpoint_sum_energy_le hst hlag (Real.exp_nonneg (2 * ∫ r in s..t, κ r))
     (sq_nonneg ‖v‖) (sq_nonneg ‖w‖) hFlat hColD hRowD
+
+section MixedRowsFromOneSided
+
+open scoped ENNReal
+
+variable {𝔤 : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+
+/-- TeX L4873–4909 and L8498–8513. Combine one-sided Gaussian estimates with
+the exact midpoint identity at `r = (s + t) / 2`, splitting the interval loss at the midpoint.
+The midpoint integral halves the Gaussian rate. -/
+theorem mixedKernelRow_le_of_oneSided_gaussians
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {C₀ D₁ D₂ c : ℝ} (h₀ : 0 ≤ C₀) (hD₁ : 0 < D₁) (hD₂ : 0 < D₂) (hc : 0 < c)
+    (k m d : ℕ) (hd : d ≤ 1) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {T : ℝ} {K : OperatorKernel E},
+      IsYMFlowOn S (Ioc 0 T) B → IsPositiveGapSmooth K T →
+      (∀ {a b r : ℝ}, 0 < a → a < b → b < r → r ≤ T →
+        ∀ x y : Torus2, K a y r x = ∫ z, (K b z r x).comp (K a y b z)) →
+      (∀ {a b : ℝ}, 0 < a → a < b → b ≤ T → b - a ≤ 1 →
+        ∀ (w : List (Option (Fin 2))), parabolicOrder w = k → ∀ y x : Torus2,
+          ‖mixedKernelRow act B K T w [] 0 a y b x‖ₑ ≤
+            mixedLagGaussianBound S B T C₀ D₁ c a b k 0 y x) →
+      (∀ {a b : ℝ}, 0 < a → a < b → b ≤ T → b - a ≤ 1 →
+        ∀ (v : List (Fin 2)), v.length = m → ∀ y x : Torus2,
+          ‖mixedKernelRow act B K T [] v d a y b x‖ₑ ≤
+            mixedLagGaussianBound S B T C₀ D₂ c a b 0 (m + 2 * d) y x) →
+      ∀ {s t : ℝ}, 0 < s → s < t → t ≤ T → t - s ≤ 1 →
+        ∀ (w : List (Option (Fin 2))) (v : List (Fin 2)), parabolicOrder w = k → v.length = m →
+        ∀ y x : Torus2,
+          ‖mixedKernelRow act B K T w v d s y t x‖ₑ ≤
+            mixedLagGaussianBound S B T C₀ D (c / 2) s t k (m + 2 * d) y x := by
+  -- Gronwall splitting holds for every real coefficient.
+  have _ := h₀
+  obtain ⟨C, hC, hgaussian⟩ := integral_gaussian_mul_gaussian_half_le hc
+  let p := m + 2 * d
+  let β : ℝ := -((k : ℝ) + 2) / 2
+  let γ : ℝ := -(p : ℝ) / 2
+  let scale : ℝ := C * ((1 / 2 : ℝ) ^ β * (1 / 2 : ℝ) ^ γ * 2)
+  have hscalePos : 0 < scale := by dsimp only [scale]; positivity
+  refine ⟨D₁ * D₂ * scale, by positivity, ?_⟩
+  intro B T K hB hK hcomp hterm hsource s t hs hst ht hlag w v hw hv y x
+  let r := (s + t) / 2
+  let τ := t - s
+  have hτ : 0 < τ := sub_pos.mpr hst
+  have hhalf : 0 < τ / 2 := by positivity
+  have hsr : s < r := by dsimp only [r]; linarith
+  have hrt : r < t := by dsimp only [r]; linarith
+  have hrs : r - s = τ / 2 := by dsimp only [r, τ]; ring
+  have htr : t - r = τ / 2 := by dsimp only [r, τ]; ring
+  have hhalflag : τ / 2 ≤ 1 := by linarith only [hlag, hτ]
+  let F (j : ℕ) : ℝ≥0∞ := 1 + curvNorm S B (fun a => curvature S (B a)) 0 T j
+  let P := F (max k p)
+  let G (a b : ℝ) := gronwallFactor C₀ (fun u => curvature S (B u)) a b
+  have hF {j : ℕ} (hj : j ≤ max k p) : F j ≤ P :=
+    add_le_add_right (curvNorm_mono_k S B _ 0 T hj) 1
+  have hG : G s r * G r t = G s t :=
+    gronwallFactor_mul_split C₀ _ hsr.le hrt.le
+  let g (u v : Torus2) := Real.exp (-(c * dist u v ^ 2 / (τ / 2)))
+  let e := Real.exp (-(c / 2 * dist x y ^ 2 / τ))
+  let a₁ := (τ / 2) ^ β
+  let a₂ := (min s (τ / 2)) ^ γ * (τ / 2)⁻¹
+  have ha₁ : 0 ≤ a₁ := Real.rpow_nonneg hhalf.le _
+  have ha₂ : 0 ≤ a₂ := by
+    exact mul_nonneg (Real.rpow_nonneg (le_min hs.le hhalf.le) _) (inv_nonneg.mpr hhalf.le)
+  let A₁ := ENNReal.ofReal D₁ * G r t * P ^ k * ENNReal.ofReal a₁
+  let A₂ := ENNReal.ofReal D₂ * G s r * P ^ p * ENNReal.ofReal a₂
+  let L (z : Torus2) := mixedKernelRow act B K T w [] 0 r z t x
+  let R (z : Torus2) := mixedKernelRow act B K T [] v d s y r z
+  have hL (z : Torus2) : ‖L z‖ₑ ≤ A₁ * ENNReal.ofReal (g x z) := by
+    refine (hterm (hs.trans hsr) hrt ht (htr ▸ hhalflag) w hw z x).trans ?_
+    simp only [mixedLagGaussianBound, Nat.max_zero, Nat.add_zero, Nat.cast_zero, neg_zero,
+      zero_div, Real.rpow_zero, one_mul, htr]
+    change ENNReal.ofReal D₁ * G r t * F k ^ k * ENNReal.ofReal (a₁ * g x z) ≤ _
+    rw [ENNReal.ofReal_mul ha₁, ← mul_assoc]
+    exact mul_le_mul_left
+      (mul_le_mul_left (mul_le_mul_right (pow_le_pow_left' (hF (le_max_left k p)) k) _) _) _
+  have hR (z : Torus2) : ‖R z‖ₑ ≤ A₂ * ENNReal.ofReal (g z y) := by
+    refine (hsource hs hsr (hrt.le.trans ht) (hrs ▸ hhalflag) v hv y z).trans ?_
+    simp only [mixedLagGaussianBound, Nat.zero_max, Nat.zero_add, Nat.cast_zero, hrs,
+      show -((0 : ℝ) + 2) / 2 = -1 by norm_num, Real.rpow_neg_one]
+    change ENNReal.ofReal D₂ * G s r * F p ^ p * ENNReal.ofReal (a₂ * g z y) ≤ _
+    rw [ENNReal.ofReal_mul ha₂, ← mul_assoc]
+    exact mul_le_mul_left
+      (mul_le_mul_left (mul_le_mul_right (pow_le_pow_left' (hF (le_max_right k p)) p) _) _) _
+  have hmid := (mixedKernelRow_eq_integral_midpoint act hB.1 hK hcomp hs hsr hrt ht w v hd y x).2
+  change mixedKernelRow act B K T w v d s y t x = ∫ z, (L z).comp (R z) at hmid
+  let f (z : Torus2) := g x z * g z y
+  have hf : Continuous f := by dsimp only [f, g]; fun_prop
+  have hfnonneg (z : Torus2) : 0 ≤ f z := mul_nonneg (Real.exp_nonneg _) (Real.exp_nonneg _)
+  have hfint : Integrable f := hf.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hfe := ofReal_integral_eq_lintegral_ofReal hfint (ae_of_all _ hfnonneg)
+  have hbound (z : Torus2) : ‖(L z).comp (R z)‖ₑ ≤ (A₁ * A₂) * ENNReal.ofReal (f z) := by
+    calc
+      _ ≤ ‖L z‖ₑ * ‖R z‖ₑ := by
+        rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+        exact ENNReal.ofReal_le_ofReal ((L z).opNorm_comp_le (R z))
+      _ ≤ (A₁ * ENNReal.ofReal (g x z)) * (A₂ * ENNReal.ofReal (g z y)) :=
+        mul_le_mul' (hL z) (hR z)
+      _ = _ := by
+        dsimp only [f]
+        rw [ENNReal.ofReal_mul (Real.exp_nonneg _)]
+        ac_rfl
+  -- The half-lag costs a factor of two in the source cutoff and in the inverse lag.
+  have hmin : (1 / 2 : ℝ) * min s τ ≤ min s (τ / 2) := by
+    apply le_min
+    · linarith only [min_le_left s τ, hs]
+    · linarith only [min_le_right s τ]
+  have hminPos : 0 < min s τ := lt_min hs hτ
+  have hγ : γ ≤ 0 :=
+    div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (Nat.cast_nonneg _)) (by norm_num)
+  have hcut : (min s (τ / 2)) ^ γ ≤ (1 / 2 : ℝ) ^ γ * (min s τ) ^ γ := by
+    rw [← Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 1 / 2) hminPos.le]
+    exact Real.rpow_le_rpow_of_nonpos (by positivity) hmin hγ
+  have hpow : a₁ = (1 / 2 : ℝ) ^ β * τ ^ β := by
+    dsimp only [a₁]
+    rw [show τ / 2 = 1 / 2 * τ by ring, Real.mul_rpow (by norm_num) hτ.le]
+  have hinv : (τ / 2)⁻¹ * τ = 2 := by field_simp
+  have hscale : a₁ * a₂ * (C * τ * e) ≤ scale * ((min s τ) ^ γ * τ ^ β * e) := by
+    calc
+      _ = (C * a₁ * (min s (τ / 2)) ^ γ) * ((τ / 2)⁻¹ * τ) * e := by
+        dsimp only [a₂]
+        ring
+      _ ≤ (C * ((1 / 2 : ℝ) ^ β * τ ^ β) * ((1 / 2 : ℝ) ^ γ * (min s τ) ^ γ)) *
+          2 * e := by
+        rw [hpow, hinv]
+        gcongr
+      _ = _ := by dsimp only [scale]; ring
+  calc
+    ‖mixedKernelRow act B K T w v d s y t x‖ₑ ≤ ∫⁻ z, ‖(L z).comp (R z)‖ₑ := by
+      rw [hmid]
+      exact enorm_integral_le_lintegral_enorm _
+    _ ≤ ∫⁻ z, (A₁ * A₂) * ENNReal.ofReal (f z) := lintegral_mono hbound
+    _ = (A₁ * A₂) * ENNReal.ofReal (∫ z, f z) := by
+      rw [lintegral_const_mul _ hf.measurable.ennreal_ofReal, ← hfe]
+    _ ≤ (A₁ * A₂) * ENNReal.ofReal (C * τ * e) :=
+      mul_le_mul_right (ENNReal.ofReal_le_ofReal (hgaussian hτ hlag x y)) _
+    _ = (G s t * P ^ (k + p)) *
+        (ENNReal.ofReal D₁ * ENNReal.ofReal D₂ * ENNReal.ofReal (a₁ * a₂ * (C * τ * e))) := by
+      dsimp only [A₁, A₂]
+      rw [← hG, pow_add P k p, ENNReal.ofReal_mul (mul_nonneg ha₁ ha₂),
+        ENNReal.ofReal_mul ha₁]
+      ac_rfl
+    _ ≤ (G s t * P ^ (k + p)) *
+        (ENNReal.ofReal D₁ * ENNReal.ofReal D₂ *
+          ENNReal.ofReal (scale * ((min s τ) ^ γ * τ ^ β * e))) :=
+      mul_le_mul_right (mul_le_mul_right (ENNReal.ofReal_le_ofReal hscale) _) _
+    _ = _ := by
+      change _ = ENNReal.ofReal (D₁ * D₂ * scale) * G s t * P ^ (k + p) *
+        ENNReal.ofReal ((min s τ) ^ γ * τ ^ β * e)
+      rw [ENNReal.ofReal_mul hscalePos.le, ENNReal.ofReal_mul (mul_nonneg hD₁.le hD₂.le),
+        ENNReal.ofReal_mul hD₁.le]
+      ac_rfl
+
+end MixedRowsFromOneSided
 
 end YangMillsGlobal.Proofs

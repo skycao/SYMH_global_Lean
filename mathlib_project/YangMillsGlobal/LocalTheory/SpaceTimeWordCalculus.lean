@@ -3,15 +3,18 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import YangMillsGlobal.Frozen.Local.DyadicCutoffClass
 public import YangMillsGlobal.Frozen.Local.DyadicCutoffN
+public import YangMillsGlobal.Frozen.Local.DyadicKernel
 public import YangMillsGlobal.Frozen.Local.IsParabolicC10On
 public import YangMillsGlobal.Frozen.Local.SpaceTimeWords
 public import YangMillsGlobal.Frozen.Renorm.MollifierClass
 public import YangMillsGlobal.Frozen.Renorm.RhoEps
 public import YangMillsGlobal.Frozen.Setting.TorusProj
+public import YangMillsGlobal.Heat.BackwardKernelEquation
 
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Topology.LocalAtTarget
+import YangMillsGlobal.Heat.Monotonicity
 import YangMillsGlobal.LocalTheory.SolutionNorms
 import YangMillsGlobal.LocalTheory.WeightedSpaces
 import YangMillsGlobal.YMFlow.FlowCalculus
@@ -20,6 +23,9 @@ import YangMillsGlobal.YMFlow.FlowCalculus
 
 Internal helpers for issue #105 from `Yang-Mills_Global.tex` rev `54eeb35`,
 L2488–2489, L2550–2556 and L8704–8706.
+
+The section `DyadicMixedRows` shows that mixed kernel rows of the dyadic kernel vanish off the
+closed lag window (L8459, L8543–8551).
 -/
 
 @[expose] public section
@@ -440,6 +446,113 @@ theorem exists_iteratedDeriv_rhoEps_le_on_lag_window (d : ℕ)
           mul_le_mul (pow_le_pow_left₀ ha.le haN _) (hbound ρ hρ hguard _ hs)
             (abs_nonneg _) (by positivity)
         _ = (M * 128 ^ (d + 1)) * (N ^ 2) ^ (d + 1) := by rw [mul_pow]; ring
+
+namespace Proofs
+
+section DyadicMixedRows
+
+variable {E : Type*}
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+omit [FiniteDimensional ℝ 𝔤] in
+private theorem spaceTimeDerivativeWord_congr_open
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (act : 𝔤 →ₗ[ℝ] F →ₗ[ℝ] F) {B : ℝ → Torus2 → OneFormVal 𝔤} {T : ℝ}
+    {U : Set ℝ} {W : Set Torus2} (hU : IsOpen U) (hW : IsOpen W)
+    {φ ψ : ℝ → Torus2 → F}
+    (h : ∀ r ∈ U, r ∈ Ioc 0 T → ∀ z ∈ W, φ r z = ψ r z)
+    (w : List (Option (Fin 2))) :
+    ∀ r ∈ U, r ∈ Ioc 0 T → ∀ z ∈ W,
+      spaceTimeDerivativeWord act B T φ w r z = spaceTimeDerivativeWord act B T ψ w r z := by
+  induction w with
+  | nil => exact h
+  | cons letter w ih =>
+      intro r hr hrT z hz
+      cases letter with
+      | none =>
+          have htime :
+              (fun a => spaceTimeDerivativeWord act B T φ w a z) =ᶠ[𝓝[Ioc 0 T] r]
+                (fun a => spaceTimeDerivativeWord act B T ψ w a z) := by
+            filter_upwards [mem_nhdsWithin_of_mem_nhds (hU.mem_nhds hr),
+              eventually_mem_nhdsWithin] with a ha haT
+            exact ih a ha haT z hz
+          exact htime.derivWithin_eq_of_mem hrT
+      | some j =>
+          have hspace : spaceTimeDerivativeWord act B T φ w r =ᶠ[𝓝 z]
+              spaceTimeDerivativeWord act B T ψ w r := by
+            filter_upwards [hW.mem_nhds hz] with b hb
+            exact ih r hr hrT b hb
+          simp only [spaceTimeDerivativeWord, covD, torusPartial_congr_of_eventuallyEq hspace j,
+            hspace.eq_of_nhds]
+
+omit [FiniteDimensional ℝ 𝔤] in
+private theorem mixedKernelRow_congr_open_rectangle (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {K L : OperatorKernel E} {T s t : ℝ} {y x : Torus2}
+    {Us Ut : Set ℝ} {Wy Wx : Set Torus2}
+    (hUs : IsOpen Us) (hUt : IsOpen Ut) (hWy : IsOpen Wy) (hWx : IsOpen Wx)
+    (hK : ∀ a ∈ Us, ∀ b ∈ Wy, ∀ r ∈ Ut, ∀ z ∈ Wx, K a b r z = L a b r z)
+    (hsU : s ∈ Us) (htU : t ∈ Ut) (hy : y ∈ Wy) (hx : x ∈ Wx)
+    (hsT : s ∈ Ioc 0 T) (htT : t ∈ Ioc 0 T)
+    (w : List (Option (Fin 2))) (v : List (Fin 2)) (d : ℕ) :
+    mixedKernelRow act B K T w v d s y t x = mixedKernelRow act B L T w v d s y t x := by
+  have hterminal (a : ℝ) (ha : a ∈ Us) (b : Torus2) (hb : b ∈ Wy) :
+      spaceTimeDerivativeWord (kernelTerminalAction act) B T (K a b) w t x =
+        spaceTimeDerivativeWord (kernelTerminalAction act) B T (L a b) w t x :=
+    spaceTimeDerivativeWord_congr_open (kernelTerminalAction act) hUt hWx
+      (fun r hr _ z hz => hK a ha b hb r hr z hz) w t htU htT x hx
+  exact spaceTimeDerivativeWord_congr_open (kernelSourceAction act) hUs hWy
+    (fun a ha _ b hb => hterminal a ha b hb) _ s hsU hsT y hy
+
+omit [FiniteDimensional ℝ 𝔤] in
+/-- TeX L8459 and L8543–8551. Off the closed lag window, the multiplier vanishes
+on a neighborhood and every stage of the mixed word is zero there. -/
+theorem mixedKernelRow_dyadicKernel_eq_zero_of_lag_not_mem (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {K : OperatorKernel E} {T s t N : ℝ}
+    {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (hN : 0 < N)
+    (hs : 0 < s) (hst : s < t) (ht : t ≤ T)
+    (hgap : t - s ∉ Icc ((64 : ℝ)⁻¹ * (N ^ 2)⁻¹) (64 * (N ^ 2)⁻¹))
+    (w : List (Option (Fin 2))) (v : List (Fin 2)) (d : ℕ) (y x : Torus2) :
+    mixedKernelRow act B ((fun a b r z => dyadicKernel K χ N r z a b)) T w v d s y t x = 0 := by
+  let window : Set ℝ := Icc ((64 : ℝ)⁻¹ * (N ^ 2)⁻¹) (64 * (N ^ 2)⁻¹)
+  have hN2 : 0 < N ^ 2 := pow_pos hN 2
+  have hsupport {u : ℝ} (hu : χ (N ^ 2 * u) ≠ 0) : u ∈ window := by
+    have hm := hχ.2.2.1 (show N ^ 2 * u ∈ Function.support χ from hu)
+    refine ⟨?_, ?_⟩
+    · apply le_trans (mul_le_mul_of_nonneg_right
+        (show (64 : ℝ)⁻¹ ≤ 1 / 16 by norm_num) (inv_nonneg.mpr hN2.le))
+      rw [← div_eq_mul_inv, div_le_iff₀ hN2, mul_comm]
+      exact hm.1
+    · rw [← div_eq_mul_inv, le_div_iff₀ hN2, mul_comm]
+      exact hm.2.trans (by norm_num)
+  let offWindow := (fun p : ℝ × ℝ => p.2 - p.1) ⁻¹' windowᶜ
+  have hopen : IsOpen offWindow :=
+    isClosed_Icc.isOpen_compl.preimage (continuous_snd.sub continuous_fst)
+  obtain ⟨Us, Ut, hUs, hUt, hsU, htU, hrect⟩ := isOpen_prod_iff.mp hopen s t hgap
+  have hkernel : ∀ a ∈ Us, ∀ b ∈ (univ : Set Torus2), ∀ r ∈ Ut, ∀ z ∈ (univ : Set Torus2),
+      dyadicKernel K χ N r z a b = (0 : OperatorKernel E) a b r z := by
+    intro a ha b _ r hr z _
+    have hlag : r - a ∉ window := hrect (show (a, r) ∈ Us ×ˢ Ut from ⟨ha, hr⟩)
+    have hcut : χ (N ^ 2 * (r - a)) = 0 := by
+      by_contra hne
+      exact hlag (hsupport hne)
+    simp only [dyadicKernel, dyadicCutoffN, hcut, zero_smul, Pi.zero_apply]
+  calc
+    _ = mixedKernelRow act B 0 T w v d s y t x :=
+      mixedKernelRow_congr_open_rectangle act hUs hUt isOpen_univ isOpen_univ hkernel
+        hsU htU (mem_univ _) (mem_univ _) ⟨hs, hst.le.trans ht⟩ ⟨hs.trans hst, ht⟩ w v d
+    _ = 0 := by
+      have hzero : (fun a b => spaceTimeDerivativeWord (kernelTerminalAction act) B T
+          ((0 : OperatorKernel E) a b) w t x) = 0 := by
+        funext a b
+        change spaceTimeDerivativeWord (kernelTerminalAction act) B T 0 w t x = 0
+        rw [spaceTimeDerivativeWord_zero]
+        rfl
+      rw [mixedKernelRow, hzero, spaceTimeDerivativeWord_zero]
+      rfl
+
+end DyadicMixedRows
+
+end Proofs
 
 end YangMillsGlobal
 
