@@ -51,7 +51,9 @@ theorem IsCylindricalWiener.exists_continuous_modification_cylindricalVectorInte
     filter_upwards [ae_all_iff.2 (fun j => he j t)] with ω hω
     exact Finset.sum_congr rfl fun j _ => congrArg (fun c : ℝ => c • e j) (hω j)
 
-private theorem ae_sub_cylindricalKernelRowOn_of_le
+/-- On nested windows with a common lower cutoff, the difference of the two `L²` rows is
+the row on the added window. -/
+theorem ae_sub_cylindricalKernelRowOn_of_le
     (K : ℝ → Torus2 → Y →L[ℝ] Y) (j : Fin (Module.finrank ℝ Y)) {r s t : ℝ}
     (hrs : r ≤ s) (hst : s ≤ t)
     (f g : Lp Y 2 (volume : Measure (ℝ × Torus2)))

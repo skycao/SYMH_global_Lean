@@ -12,6 +12,7 @@ import Mathlib.Topology.Order.OrderClosed
 
 Internal helpers for issue #105, from `Yang-Mills_Global.tex` §7.2–7.3
 (L8676–8685, L8902–8917, L8995–9015, and L9114–9126).
+Seven `ℝ≥0∞` `tsum` bounds extend the finite dyadic estimates to their full summation sectors.
 -/
 
 public section
@@ -891,5 +892,194 @@ theorem eventually_sum_dyadic_high_low_le {α β γ ν η θ r : ℝ} (hθ : 0 <
       apply mul_le_mul_of_nonneg_left _ (by positivity)
       exact (Real.rpow_le_rpow_of_nonpos hNlo' hK (by linarith only [hdecay])).trans
         (Real.rpow_le_rpow_of_exponent_le hNlo (by linarith only [hεpos]))
+
+/-- Enclose each finite set of admissible pairs in a filtered diagonal rectangle. -/
+private theorem tsum_ofReal_le_of_sum_range_filter {ι : Type*}
+    (e : ι ↪ ℕ × ℕ) (p : ℕ → Prop) (q : ℕ → ℕ → Prop)
+    [DecidablePred p] [∀ m, DecidablePred (q m)]
+    (he : ∀ i, p (e i).1 ∧ q (e i).1 (e i).2)
+    {f : ℕ → ℕ → ℝ} (hf : ∀ m n, 0 ≤ f m n) {B : ℝ}
+    (h : ∀ L : ℕ, (∑ m ∈ (Finset.range L).filter p,
+      ∑ n ∈ (Finset.range L).filter (q m), f m n) ≤ B) :
+    (∑' i, ENNReal.ofReal (f (e i).1 (e i).2)) ≤ ENNReal.ofReal B := by
+  rw [tsum_eq_iSup_sum]
+  refine iSup_le fun s => ?_
+  let L := (s.sup fun i => max (e i).1 (e i).2) + 1
+  let rectangle := (Finset.range L ×ˢ Finset.range L).filter
+    (fun v => p v.1 ∧ q v.1 v.2)
+  have hrect (v : ℕ × ℕ) : v ∈ rectangle ↔
+      v.1 ∈ (Finset.range L).filter p ∧ v.2 ∈ (Finset.range L).filter (q v.1) := by
+    simp only [rectangle, Finset.mem_filter, Finset.mem_product]
+    tauto
+  have hsub : s.map e ⊆ rectangle := by
+    intro v hv
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hv
+    have hiL : max (e i).1 (e i).2 < L :=
+      Nat.lt_succ_of_le (Finset.le_sup (f := fun i => max (e i).1 (e i).2) hi)
+    exact (hrect _).2
+      ⟨Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ((le_max_left _ _).trans_lt hiL), (he i).1⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ((le_max_right _ _).trans_lt hiL), (he i).2⟩⟩
+  rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => hf (e i).1 (e i).2)]
+  apply ENNReal.ofReal_le_ofReal
+  calc
+    _ = ∑ v ∈ s.map e, f v.1 v.2 := by rw [Finset.sum_map]
+    _ ≤ ∑ v ∈ rectangle, f v.1 v.2 :=
+      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun v _ _ => hf v.1 v.2)
+    _ ≤ B := (Finset.sum_finset_product' _ _ _ hrect).trans_le (h L)
+
+/-- Internal, TeX L8902–8917. Lift the product estimate on diagonal rectangles
+to the extended sum over all admissible pairs. -/
+theorem sum_dyadic_product_estimate_le_tsum {α β γ ν η : ℝ} (hα : 0 < α)
+    (hβ : 0 < β) (hβ' : β < 1) (hαβ : 1 < α + β) (hγ : γ + ν - η < β - 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ Nlo : ℝ, 1 ≤ Nlo → ∀ K : ℝ, Nlo ≤ K →
+      let d (j : ℕ) : ℝ := 2 ^ j
+      (∑' v : {v : ℕ × ℕ // Nlo ≤ d v.1 ∧ Nlo ≤ d v.2},
+        ENNReal.ofReal (min (d v.1.2) (max K (d v.1.1)) * K ^ (γ + ν - η) *
+          d v.1.1 ^ (-α) * d v.1.2 ^ (-β))) ≤
+        ENNReal.ofReal (C * Nlo ^ (1 + γ + ν - η - α - β)) := by
+  obtain ⟨C, hC, bound⟩ := sum_dyadic_product_estimate_le hα hβ hβ' hαβ hγ
+  refine ⟨C, hC, ?_⟩
+  intro Nlo hNlo K hK d
+  have hKpos : 0 < K := (zero_lt_one.trans_le hNlo).trans_le hK
+  refine tsum_ofReal_le_of_sum_range_filter (Function.Embedding.subtype _)
+    (fun m => Nlo ≤ d m) (fun _ n => Nlo ≤ d n) (fun v => v.property) ?_ (bound Nlo hNlo K hK)
+  intro m n
+  positivity
+
+/-- Internal, TeX L9000–9015. Lift the low–high minimum bound on diagonal
+rectangles to the extended low–high sum. -/
+theorem sum_dyadic_low_high_le_tsum {α β γ ν η θ : ℝ} (hθ : 0 < θ) (hθ' : θ < 1)
+    (hα : α < 0) (hβ' : β < 1) (hγ : γ + ν - η < 0)
+    (h₁ : 1 - θ < (1 - θ) * α + β) (h₂ : 1 + γ + ν - η < (1 - θ) * α + β) :
+    ∃ C : ℝ, 0 < C ∧ ∀ Nlo : ℝ, 1 ≤ Nlo → ∀ K : ℝ, Nlo ≤ K →
+      let d (j : ℕ) : ℝ := 2 ^ j
+      (∑' v : {v : ℕ × ℕ // Nlo ≤ d v.1 ∧ Nlo ≤ d v.2 ∧ d v.1 ≤ d v.2 ^ (1 - θ)},
+        ENNReal.ofReal (min (max K (d v.1.1)) (d v.1.2) * K ^ (γ + ν - η) *
+          d v.1.1 ^ (-α) * d v.1.2 ^ (-β))) ≤
+        ENNReal.ofReal (C * Nlo ^ (1 + γ + ν - η - (1 - θ) * α - β)) := by
+  obtain ⟨C, hC, bound⟩ := sum_dyadic_low_high_le hθ hθ' hα hβ' hγ h₁ h₂
+  refine ⟨C, hC, ?_⟩
+  intro Nlo hNlo K hK d
+  have hKpos : 0 < K := (zero_lt_one.trans_le hNlo).trans_le hK
+  refine tsum_ofReal_le_of_sum_range_filter
+    ((Function.Embedding.subtype _).trans (Equiv.prodComm ℕ ℕ).toEmbedding)
+    (fun n => Nlo ≤ d n) (fun n m => Nlo ≤ d m ∧ d m ≤ d n ^ (1 - θ))
+    (fun v => ⟨v.property.2.1, v.property.1, v.property.2.2⟩) ?_ (bound Nlo hNlo K hK)
+  intro n m
+  positivity
+
+/-- Internal, TeX L8995–9003. Lift the low-input derivative bound on diagonal
+rectangles to the extended low–high sum. -/
+theorem sum_dyadic_low_high_deriv_low_le_tsum {α β γ ν η θ : ℝ} (hθ' : θ < 1)
+    (hα : α < 0) (hγ : γ + ν - η < 0) (h₁ : 1 - θ < (1 - θ) * α + β) :
+    ∃ C : ℝ, 0 < C ∧ ∀ Nlo : ℝ, 1 ≤ Nlo → ∀ K : ℝ, Nlo ≤ K →
+      let d (j : ℕ) : ℝ := 2 ^ j
+      (∑' v : {v : ℕ × ℕ // Nlo ≤ d v.1 ∧ Nlo ≤ d v.2 ∧ d v.1 ≤ d v.2 ^ (1 - θ)},
+        ENNReal.ofReal (K ^ (γ + ν - η) * d v.1.1 ^ (1 - α) * d v.1.2 ^ (-β))) ≤
+        ENNReal.ofReal (C * Nlo ^ (γ + ν - η + (1 - θ) * (1 - α) - β)) := by
+  obtain ⟨C, hC, bound⟩ := sum_dyadic_low_high_deriv_low_le hθ' hα hγ h₁
+  refine ⟨C, hC, ?_⟩
+  intro Nlo hNlo K hK d
+  have hKpos : 0 < K := (zero_lt_one.trans_le hNlo).trans_le hK
+  refine tsum_ofReal_le_of_sum_range_filter
+    ((Function.Embedding.subtype _).trans (Equiv.prodComm ℕ ℕ).toEmbedding)
+    (fun n => Nlo ≤ d n) (fun n m => Nlo ≤ d m ∧ d m ≤ d n ^ (1 - θ))
+    (fun v => ⟨v.property.2.1, v.property.1, v.property.2.2⟩) ?_ (bound Nlo hNlo K hK)
+  intro n m
+  positivity
+
+/-- Internal, TeX L9114–9126. Lift the resonant minimum bound on diagonal
+rectangles to the extended resonant sum. -/
+theorem sum_dyadic_high_high_le_tsum {α β γ ν η θ : ℝ} (hθ : 0 < θ) (hθ' : θ < 1)
+    (hα : α < 0) (hβ : 0 < β) (hβ' : β < 1)
+    (h : max 0 (γ + ν - η + 1) < α + (1 - θ) * β) :
+    ∃ C : ℝ, 0 < C ∧ ∀ Nlo : ℝ, 1 ≤ Nlo → ∀ K : ℝ, Nlo ≤ K →
+      let d (j : ℕ) : ℝ := 2 ^ j
+      (∑' v : {v : ℕ × ℕ // Nlo ≤ d v.1 ∧ Nlo ≤ d v.2 ∧
+          ¬ (d v.1 ≤ d v.2 ^ (1 - θ)) ∧ ¬ (d v.2 ≤ d v.1 ^ (1 - θ))},
+        ENNReal.ofReal (min K (max (d v.1.1) (d v.1.2)) * K ^ (γ + ν - η) *
+          d v.1.1 ^ (-α) * d v.1.2 ^ (-β))) ≤
+        ENNReal.ofReal (C * Nlo ^ (1 + γ + ν - η - α - (1 - θ) * β)) := by
+  obtain ⟨C, hC, bound⟩ := sum_dyadic_high_high_le hθ hθ' hα hβ hβ' h
+  refine ⟨C, hC, ?_⟩
+  intro Nlo hNlo K hK d
+  have hKpos : 0 < K := (zero_lt_one.trans_le hNlo).trans_le hK
+  refine tsum_ofReal_le_of_sum_range_filter (Function.Embedding.subtype _)
+    (fun m => Nlo ≤ d m)
+    (fun m n => Nlo ≤ d n ∧ ¬ (d m ≤ d n ^ (1 - θ)) ∧ ¬ (d n ≤ d m ^ (1 - θ)))
+    (fun v => v.property) ?_ (bound Nlo hNlo K hK)
+  intro m n
+  positivity
+
+/-- Internal, TeX L8941–8953. Lift the eventual negative-regularity bound
+on diagonal rectangles to the extended sum over all admissible pairs. -/
+theorem eventually_sum_dyadic_product_negative_le_tsum {α β γ ν η r : ℝ}
+    (hαβ : 0 < α + β) (hγ : γ + ν - η < -1 + α - 2 / r) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ C : ℝ, 0 < C ∧ ∀ Nlo : ℝ, 1 ≤ Nlo → ∀ K : ℝ, Nlo ≤ K →
+      let d (j : ℕ) : ℝ := 2 ^ j
+      (∑' v : {v : ℕ × ℕ // Nlo ≤ d v.1 ∧ Nlo ≤ d v.2},
+        ENNReal.ofReal (K ^ (γ + ν - η + 1 - α + 2 / r + ε) *
+          d v.1.1 ^ (-ε) * d v.1.2 ^ (-α - β + 2 * ε))) ≤
+        ENNReal.ofReal (C * Nlo ^ (-2 * α - β + γ + ν - η + 1 + 2 / r + 2 * ε)) := by
+  refine (eventually_sum_dyadic_product_negative_le hαβ hγ).mono ?_
+  intro ε hε
+  obtain ⟨C, hC, bound⟩ := hε
+  refine ⟨C, hC, ?_⟩
+  intro Nlo hNlo K hK d
+  have hKpos : 0 < K := (zero_lt_one.trans_le hNlo).trans_le hK
+  refine tsum_ofReal_le_of_sum_range_filter (Function.Embedding.subtype _)
+    (fun m => Nlo ≤ d m) (fun _ n => Nlo ≤ d n) (fun v => v.property) ?_ (bound Nlo hNlo K hK)
+  intro m n
+  positivity
+
+/-- Internal, TeX L9075–9098. Lift the sum of the two derivative majorants
+on diagonal rectangles to the extended resonant sum. -/
+theorem sum_dyadic_high_high_deriv_le_tsum {α β γ ν η θ : ℝ} (hθ : 0 < θ) (hθ' : θ < 1)
+    (hα : α < 0) (hγ : γ + ν - η < 0) (h₁ : 1 + γ + ν - η < α + (1 - θ) * β)
+    (h₂ : 0 < α + (1 - θ) * (β - 1)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ Nlo : ℝ, 1 ≤ Nlo → ∀ K : ℝ, Nlo ≤ K →
+      let d (j : ℕ) : ℝ := 2 ^ j
+      (∑' v : {v : ℕ × ℕ // Nlo ≤ d v.1 ∧ Nlo ≤ d v.2 ∧
+          ¬ (d v.1 ≤ d v.2 ^ (1 - θ)) ∧ ¬ (d v.2 ≤ d v.1 ^ (1 - θ))},
+        ENNReal.ofReal
+          (min K (d v.1.1) * K ^ (γ + ν - η) * d v.1.1 ^ (-α) * d v.1.2 ^ (-β)
+            + K ^ (γ + ν - η) * d v.1.1 ^ (-α) * d v.1.2 ^ (1 - β))) ≤
+        ENNReal.ofReal (C * Nlo ^ (1 + γ + ν - η - α - (1 - θ) * β)) := by
+  obtain ⟨C, hC, bound⟩ := sum_dyadic_high_high_deriv_le hθ hθ' hα hγ h₁ h₂
+  refine ⟨C, hC, ?_⟩
+  intro Nlo hNlo K hK d
+  have hKpos : 0 < K := (zero_lt_one.trans_le hNlo).trans_le hK
+  refine tsum_ofReal_le_of_sum_range_filter (Function.Embedding.subtype _)
+    (fun m => Nlo ≤ d m)
+    (fun m n => Nlo ≤ d n ∧ ¬ (d m ≤ d n ^ (1 - θ)) ∧ ¬ (d n ≤ d m ^ (1 - θ)))
+    (fun v => v.property) ?_ (bound Nlo hNlo K hK)
+  intro m n
+  positivity
+
+/-- Internal, TeX L9150–9175. Lift the eventual high–low minimum bound
+on diagonal rectangles to the extended high–low sum. -/
+theorem eventually_sum_dyadic_high_low_le_tsum {α β γ ν η θ r : ℝ} (hθ : 0 < θ)
+    (hθ' : θ < 1) (hα : α < 0) (hβ' : β < 1)
+    (h₁ : (1 - θ) * (1 - α - β) < θ * (1 + α))
+    (h₂ : γ + ν - η < α - (1 - θ) / θ * (1 - α - β) - 2 / r) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ C : ℝ, 0 < C ∧ ∀ Nlo : ℝ, 1 ≤ Nlo → ∀ K : ℝ, Nlo ≤ K →
+      let d (j : ℕ) : ℝ := 2 ^ j
+      (∑' v : {v : ℕ × ℕ // Nlo ≤ d v.1 ∧ Nlo ≤ d v.2 ∧ d v.2 ≤ d v.1 ^ (1 - θ)},
+        ENNReal.ofReal
+          (min (K ^ (γ + ν - η + 1 + 2 / r) * d v.1.1 ^ (-1 - α) *
+                d v.1.2 ^ (2 - β + θ * ε / (1 - θ)))
+              (K ^ (γ + ν - η - α + 2 / r) * d v.1.2 ^ (1 - α - β + θ * ε / (1 - θ))))) ≤
+        ENNReal.ofReal (C * Nlo ^ (γ + ν - η - α + 2 / r + (1 - θ) / θ * (1 - α - β) + 2 * ε)) := by
+  refine (eventually_sum_dyadic_high_low_le hθ hθ' hα hβ' h₁ h₂).mono ?_
+  intro ε hε
+  obtain ⟨C, hC, bound⟩ := hε
+  refine ⟨C, hC, ?_⟩
+  intro Nlo hNlo K hK d
+  have hKpos : 0 < K := (zero_lt_one.trans_le hNlo).trans_le hK
+  refine tsum_ofReal_le_of_sum_range_filter (Function.Embedding.subtype _)
+    (fun m => Nlo ≤ d m) (fun m n => Nlo ≤ d n ∧ d n ≤ d m ^ (1 - θ))
+    (fun v => v.property) ?_ (bound Nlo hNlo K hK)
+  intro m n
+  positivity
 
 end YangMillsGlobal
