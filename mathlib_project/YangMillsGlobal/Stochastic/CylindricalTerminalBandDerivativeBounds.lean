@@ -2,17 +2,25 @@ module
 
 public import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
 public import YangMillsGlobal.Frozen.Initial.IsInitialClassFlow
+public import YangMillsGlobal.Stochastic.CylindricalKernelDyadicSmoothing
 public import YangMillsGlobal.Stochastic.CylindricalTimeLocalization
 
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Measure.Prod
+import YangMillsGlobal.Heat.CovariantLpContraction
 import YangMillsGlobal.Heat.CurvatureMidpointRestart
 import YangMillsGlobal.Heat.CurvatureNormTransfer
+import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Heat.KernelSpaceTimeWords
 import YangMillsGlobal.Heat.ParametrixGaussianConvolution
+import YangMillsGlobal.Heat.RoughStartScalarLp
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.Stochastic.CylindricalCutoffComparison
+import YangMillsGlobal.Stochastic.RefinedFluctuations
 import YangMillsGlobal.Stochastic.SharpDerivativeBandRows
 import YangMillsGlobal.YMFlow.Bracket
+import YangMillsGlobal.YMFlow.FlatHeat.Fourier
 import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 
 /-! # Terminal derivative estimate for the regulated curvature lag band -/
@@ -20,7 +28,7 @@ import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 public section
 
 open Filter MeasureTheory Set
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace YangMillsGlobal
 
@@ -301,6 +309,318 @@ theorem exists_norm_deriv_terminal_lagLocalizedCurvature_le_heat (S : YMHSetting
       filter_upwards [hOpen.mem_nhds hband] with v hv
       exact lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem q hSupp ρ ε N v x s y hv
     rw [hz.deriv_eq, deriv_const, norm_zero]
+
+
+private theorem continuous_deriv_terminal_isCovHeatKernelCurv
+    {S : YMHSetting n 𝔤 V} {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {s t : ℝ}
+    (hs : 0 < s) (hst : s < t) (ht : t < T) (y : Torus2) :
+    Continuous (fun x => deriv (fun r => q s y r x) t) := by
+  obtain ⟨η, rfl⟩ := torusProj_surjective y
+  let K (p : ℝ × (Fin 2 → ℝ)) := q s (torusProj η) p.1 (torusProj p.2)
+  let U := Ioo s T ×ˢ (univ : Set (Fin 2 → ℝ))
+  have hU : IsOpen U := isOpen_Ioo.prod isOpen_univ
+  have hK : ContDiffOn ℝ (⊤ : ℕ∞) K U :=
+    hq.1.comp (contDiff_const.prodMk (contDiff_const.prodMk
+      (contDiff_fst.prodMk contDiff_snd))).contDiffOn
+      (fun _ hp => ⟨hs, hp.1.1, hp.1.2.le⟩)
+  let e : ℝ × (Fin 2 → ℝ) := (1, 0)
+  have hd := (hK.fderiv_of_isOpen hU (m := (0 : ℕ∞)) (by simp)).continuousOn
+  have hD := (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) e).continuous
+    |>.comp_continuousOn hd
+  apply continuous_of_continuous_comp_torusProj
+  refine continuousOn_univ.mp ((hD.comp (continuous_const.prodMk continuous_id).continuousOn
+    (fun _ _ => ⟨⟨hst, ht⟩, mem_univ _⟩)).congr ?_)
+  intro ξ _
+  have hK' := (hK.contDiffAt (hU.mem_nhds (show (t, ξ) ∈ U from
+    ⟨⟨hst, ht⟩, mem_univ _⟩))).differentiableAt (by simp)
+  have hline : HasDerivAt (fun r : ℝ => (r, ξ)) e t :=
+    (hasDerivAt_id t).prodMk (hasDerivAt_const t ξ)
+  exact (hK'.hasFDerivAt.comp_hasDerivAt t hline).deriv
+
+private theorem norm_integral_adjoint_torusHeatSmoothingTest_le
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {r u M : ℝ} (hr : 0 < r) (hu : 0 < u) (x₀ y : Torus2) (v : E)
+    {D : Torus2 → E →L[ℝ] E} (hD : Continuous D)
+    (h : ∀ x, ‖D x‖ ≤ M * torusHeatKernel u (x - y)) :
+    ‖∫ x, (D x).adjoint (torusHeatSmoothingTest hr x₀ v x)‖ ≤
+      M * ‖v‖ * torusHeatKernel (r + u) (x₀ - y) := by
+  have hf := ((ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := E) (F := E)).continuous.comp
+    hD).clm_apply (torusHeatSmoothingTest hr x₀ v).continuous
+  have hp : Continuous (fun x => torusHeatKernel r (x - x₀) * torusHeatKernel u (x - y)) :=
+    ((continuous_torusHeatKernel hr).comp (continuous_id.sub continuous_const)).mul
+      ((continuous_torusHeatKernel hu).comp (continuous_id.sub continuous_const))
+  refine (norm_integral_le_integral_norm _).trans ?_
+  calc
+    _ ≤ ∫ x, (M * ‖v‖) * (torusHeatKernel r (x - x₀) * torusHeatKernel u (x - y)) := by
+      apply integral_mono (hf.norm.integrable_of_hasCompactSupport (.of_compactSpace _))
+        ((hp.const_mul _).integrable_of_hasCompactSupport (.of_compactSpace _))
+      intro x
+      calc
+        ‖(D x).adjoint (torusHeatSmoothingTest hr x₀ v x)‖
+            ≤ ‖(D x).adjoint‖ * ‖torusHeatSmoothingTest hr x₀ v x‖ :=
+          (D x).adjoint.le_opNorm _
+        _ ≤ (M * torusHeatKernel u (x - y)) * ‖torusHeatSmoothingTest hr x₀ v x‖ := by
+          rw [ContinuousLinearMap.adjoint.norm_map]
+          exact mul_le_mul_of_nonneg_right (h x) (norm_nonneg _)
+        _ = _ := by
+          rw [torusHeatSmoothingTest_apply, norm_smul, Real.norm_eq_abs,
+            abs_of_pos (torusHeatKernel_pos hr _), ← neg_sub x x₀, torusHeatKernel_neg hr]
+          ring
+    _ = _ := by
+      rw [integral_const_mul, integral_torusHeatKernel_mul_sub_sub hr hu]
+
+/-- Internal (TeX L11564–11572). The adjoint of the actual regulated terminal derivative
+tested against a flat heat component has a flat majorant at lag `r + A (t-s)`. The spatial
+integral exists, and retains the same lag support and the finite rough-initial loss. -/
+theorem exists_norm_tested_terminal_lagLocalizedCurvature_deriv_le_heat (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧
+      ∀ {χ : ℝ → ℝ}, ContDiff ℝ (⊤ : ℕ∞) χ →
+        (∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1) → Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∃ A C : ℝ, 1 ≤ A ∧ 0 < C ∧
+        ∀ {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤},
+          IsInitialClassFlow S κ T A₀ B → κ < 1 → T ≤ 1 →
+        ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+          IsCovHeatKernelCurv S S.bracket T B q →
+        let M := gronwallPertLoss S C₀ T B 2
+        M ≠ ⊤ ∧ ∀ {ρ : ℝ → ℝ}, ρ ∈ mollifierClass →
+          ∀ {ε N s t r : ℝ}, 0 < ε → 0 < N → 0 < s → t ∈ Ioo 0 T →
+          ∀ (hr : 0 < r) (x₀ y : Torus2) (v : OneFormVal 𝔤),
+            let R := fun x =>
+              (deriv (fun b => lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y) t).adjoint
+                (torusHeatSmoothingTest hr x₀ v x)
+            Integrable R ∧ ‖∫ x, R x‖ ≤
+              C * M.toReal * N ^ 2 * ‖v‖ * (Icc (1 / 16 : ℝ) 16).indicator
+                (fun _ => torusHeatKernel (r + A * (t - s)) (x₀ - y)) (N ^ 2 * (t - s)) := by
+  filter_upwards [exists_norm_deriv_terminal_lagLocalizedCurvature_le_heat S] with C₀ h
+  obtain ⟨hC₀, h⟩ := h
+  refine ⟨hC₀, ?_⟩
+  intro χ hχ hχ01 hSupp
+  obtain ⟨A, C, hA, hC, hK⟩ := h hχ hχ01 hSupp
+  refine ⟨A, C, hA, hC, ?_⟩
+  intro κ T A₀ B hI hκ hT q hq M
+  obtain ⟨hM, hD⟩ := hK hI hκ hT hq
+  refine ⟨hM, ?_⟩
+  intro ρ hρ ε N s t r hε hN hs ht hr x₀ y v R
+  let D (x : Torus2) := deriv (fun b => lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y) t
+  let : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ _
+  by_cases hband : N ^ 2 * (t - s) ∈ Icc (1 / 16 : ℝ) 16
+  · have hu : 0 < t - s := by
+      by_contra hn
+      exact (by norm_num : ¬ (1 / 16 : ℝ) ≤ 0)
+        (hband.1.trans (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg _) (le_of_not_gt hn)))
+    have hst := sub_pos.1 hu
+    have hDiff := continuous_deriv_terminal_isCovHeatKernelCurv hq hs hst ht.2 y
+    have hQ : Continuous (fun x : Torus2 => q s y t x) :=
+      (Proofs.continuous_fundamentalSol_spatial_pair_lp
+        (show IsFundamentalSolOn _ _ q from hq) hs hst ht.2.le).comp
+          ((continuous_const (y := y)).prodMk continuous_id)
+    let u := t - s
+    let w := rhoEps ρ ε u * χ (N ^ 2 * u)
+    let dw := deriv (rhoEps ρ ε) u * χ (N ^ 2 * u) +
+      rhoEps ρ ε u * (deriv χ (N ^ 2 * u) * N ^ 2)
+    have hDc : Continuous D := by
+      refine (((continuous_const (y := w)).smul hDiff).add
+        ((continuous_const (y := dw)).smul hQ)).congr ?_
+      intro x
+      exact (hasDerivAt_terminal_lagLocalizedCurvature hq hρ hχ ε N hs hst ht.2 x y).deriv.symm
+    have hR : Continuous R :=
+      ((ContinuousLinearMap.adjoint (𝕜 := ℝ)).continuous.comp hDc).clm_apply
+        (torusHeatSmoothingTest hr x₀ v).continuous
+    refine ⟨hR.integrable_of_hasCompactSupport (.of_compactSpace _), ?_⟩
+    rw [indicator_of_mem hband]
+    exact norm_integral_adjoint_torusHeatSmoothingTest_le hr
+      (mul_pos (zero_lt_one.trans_le hA) hu) x₀ y v hDc
+      (fun x => by simpa only [D, indicator_of_mem hband] using hD hρ hε hN hs ht x y)
+  · have hz (x : Torus2) : D x = 0 := by
+      have hx := hD hρ hε hN hs ht x y
+      simpa only [D, indicator_of_notMem hband, mul_zero, norm_le_zero_iff] using hx
+    have hR : R = 0 := by
+      funext x
+      change (D x).adjoint (torusHeatSmoothingTest hr x₀ v x) = 0
+      rw [hz]
+      simp
+    simp only [hR, integrable_zero, Pi.zero_apply, integral_zero, norm_zero,
+      indicator_of_notMem hband, mul_zero, le_refl, and_self]
+
+private theorem exists_torusHeatKernel_zero_le_div_of_lt_lag :
+    ∃ D : ℝ, 1 ≤ D ∧ ∀ {d τ : ℝ}, 0 < d → d ≤ 1 → d < τ →
+      torusHeatKernel τ 0 ≤ D / d := by
+  obtain ⟨D, hD, hBound⟩ := exists_torusHeatKernel_le_div_of_le_one
+  refine ⟨D, hD, ?_⟩
+  intro d τ hd hd₁ hdτ
+  have hGap := sub_pos.2 hdτ
+  have hP : Continuous (fun y : Torus2 => torusHeatKernel (τ - d) (0 - y)) := by
+    simp only [zero_sub]
+    exact (continuous_torusHeatKernel hGap).comp continuous_neg
+  calc torusHeatKernel τ 0
+      = ∫ y, torusHeatKernel d y * torusHeatKernel (τ - d) (0 - y) := by
+        rw [integral_torusHeatKernel_mul_sub hd hGap, show d + (τ - d) = τ by ring]
+    _ ≤ ∫ y, (D / d) * torusHeatKernel (τ - d) (0 - y) := by
+      apply integral_mono
+        (((continuous_torusHeatKernel hd).mul hP).integrable_of_hasCompactSupport
+          (.of_compactSpace _))
+        ((hP.const_mul _).integrable_of_hasCompactSupport (.of_compactSpace _))
+      intro y
+      exact mul_le_mul_of_nonneg_right (hBound hd hd₁ y) (torusHeatKernel_pos hGap _).le
+    _ = D / d := by
+      rw [integral_const_mul]
+      simp_rw [zero_sub, torusHeatKernel_neg hGap]
+      rw [integral_torusHeatKernel hGap, mul_one]
+
+private theorem mem_terminalBand_time_of_scaled_mem {N s t : ℝ}
+    (hN : 0 < N) (h : N ^ 2 * (t - s) ∈ Icc (1 / 16 : ℝ) 16) :
+    s ∈ Icc (t - 16 * (N ^ 2)⁻¹) (t - (N ^ 2)⁻¹ / 16) := by
+  have hN₂ : 0 < N ^ 2 := pow_pos hN 2
+  have hMul : (N ^ 2 * (t - s)) * (N ^ 2)⁻¹ = t - s := by
+    rw [mul_comm (N ^ 2) (t - s), mul_inv_cancel_right₀ hN₂.ne']
+  have hlo : (N ^ 2)⁻¹ / 16 ≤ t - s := by
+    calc (N ^ 2)⁻¹ / 16 = (1 / 16 : ℝ) * (N ^ 2)⁻¹ := by ring
+      _ ≤ (N ^ 2 * (t - s)) * (N ^ 2)⁻¹ :=
+        mul_le_mul_of_nonneg_right h.1 (inv_nonneg.2 hN₂.le)
+      _ = _ := hMul
+  have hhi := mul_le_mul_of_nonneg_right h.2 (inv_nonneg.2 hN₂.le)
+  rw [hMul] at hhi
+  exact ⟨by linarith only [hhi], by linarith only [hlo]⟩
+
+private theorem lintegral_enorm_sq_le_heat_diagonal
+    {E : Type*} [NormedAddCommGroup E] {F : Torus2 → E} {τ K : ℝ}
+    (hτ : 0 < τ) (x : Torus2) (h : ∀ y, ‖F y‖ ≤ K * torusHeatKernel τ (x - y)) :
+    (∫⁻ y, ‖F y‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal (K ^ 2 * torusHeatKernel (2 * τ) 0) := by
+  have hP : Continuous (fun y => torusHeatKernel τ (x - y)) :=
+    (continuous_torusHeatKernel hτ).comp (continuous_const.sub continuous_id)
+  calc (∫⁻ y, ‖F y‖ₑ ^ (2 : ℕ))
+      ≤ ∫⁻ y, ENNReal.ofReal ((K * torusHeatKernel τ (x - y)) ^ 2) := by
+        refine lintegral_mono fun y => ?_
+        rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+        exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) (h y) 2)
+    _ = ENNReal.ofReal (∫ y, (K * torusHeatKernel τ (x - y)) ^ 2) :=
+      (ofReal_integral_eq_lintegral_ofReal
+        (((hP.const_mul K).pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))
+        (ae_of_all _ fun _ => sq_nonneg _)).symm
+    _ = _ := by
+      simp_rw [mul_pow]
+      rw [integral_const_mul, Proofs.integral_torusHeatKernel_sub_sq hτ]
+
+/-- Internal (TeX L11564–11572). The actual flat-tested terminal derivative row on
+`(0,b]` has squared time-space mass of order `N⁴ min(1, (N² r)⁻¹)`. The positive lag
+cutoff and its time-width gain are both retained. -/
+theorem exists_lintegral_enorm_sq_tested_terminal_lagLocalizedCurvature_deriv_le
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧
+      ∀ {χ : ℝ → ℝ}, ContDiff ℝ (⊤ : ℕ∞) χ →
+        (∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1) → Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∃ C : ℝ, 0 < C ∧
+        ∀ {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤},
+          IsInitialClassFlow S κ T A₀ B → κ < 1 → T ≤ 1 →
+        ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+          IsCovHeatKernelCurv S S.bracket T B q →
+        let M := gronwallPertLoss S C₀ T B 2
+        M ≠ ⊤ ∧ ∀ {ρ : ℝ → ℝ}, ρ ∈ mollifierClass →
+          ∀ {ε N r : ℝ} {b : ℝ≥0}, 0 < ε → 0 < N → (b : ℝ) ∈ Ioo 0 T →
+          ∀ (hr : 0 < r), r ≤ 1 → ∀ (x₀ : Torus2) (v : OneFormVal 𝔤),
+            let R := cylindricalTimeWindow b (fun z => ∫ x : Torus2,
+              (deriv (fun t => lagLocalizedCovariantHeatKernel q ρ χ ε N t x z.1 z.2)
+                (b : ℝ)).adjoint (torusHeatSmoothingTest hr x₀ v x))
+            (∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ)) ≤
+              ENNReal.ofReal (C * M.toReal ^ 2 * N ^ 4 * ‖v‖ ^ 2 * min 1 (N ^ 2 * r)⁻¹) := by
+  obtain ⟨D, hD, hDiag⟩ := exists_torusHeatKernel_zero_le_div_of_lt_lag
+  filter_upwards [exists_norm_tested_terminal_lagLocalizedCurvature_deriv_le_heat S] with C₀ h
+  obtain ⟨hC₀, h⟩ := h
+  refine ⟨hC₀, ?_⟩
+  intro χ hχ hχ01 hSupp
+  obtain ⟨A, C, hA, hC, hCore⟩ := h hχ hχ01 hSupp
+  have hD₀ : 0 < D := zero_lt_one.trans_le hD
+  refine ⟨256 * D * C ^ 2, by positivity, ?_⟩
+  intro κ T A₀ B hI hκ hT q hq M
+  obtain ⟨hM, hTest⟩ := hCore hI hκ hT hq
+  refine ⟨hM, ?_⟩
+  intro ρ hρ ε N r b hε hN hb hr hr₁ x₀ v R
+  let F := C * M.toReal * N ^ 2 * ‖v‖
+  let scale := min (1 : ℝ) (N ^ 2 * r)⁻¹
+  let E := F ^ 2 * (16 * D * N ^ 2 * scale)
+  let lo := (b : ℝ) - 16 * (N ^ 2)⁻¹
+  let hi := (b : ℝ) - (N ^ 2)⁻¹ / 16
+  have hN₂ : 0 < N ^ 2 := pow_pos hN 2
+  have hE : 0 ≤ E := by
+    dsimp only [E, scale]
+    positivity
+  have hSlice (s : ℝ) : (∫⁻ y, ‖R (s, y)‖ₑ ^ (2 : ℕ)) ≤
+      (Icc lo hi).indicator (fun _ => ENNReal.ofReal E) s := by
+    by_cases hs : s ∈ Ioc (0 : ℝ) b
+    · have hRow (y : Torus2) : R (s, y) = ∫ x : Torus2,
+          (deriv (fun t => lagLocalizedCovariantHeatKernel q ρ χ ε N t x s y)
+            (b : ℝ)).adjoint (torusHeatSmoothingTest hr x₀ v x) := by
+        exact indicator_of_mem (show (s, y) ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) (b : ℝ) from hs) _
+      let u := (b : ℝ) - s
+      by_cases hband : N ^ 2 * u ∈ Icc (1 / 16 : ℝ) 16
+      · rw [indicator_of_mem (mem_terminalBand_time_of_scaled_mem hN hband)]
+        have hu : 0 < u := by
+          by_contra hn
+          exact (by norm_num : ¬ (1 / 16 : ℝ) ≤ 0)
+            (hband.1.trans (mul_nonpos_of_nonneg_of_nonpos hN₂.le (le_of_not_gt hn)))
+        have hu₁ : u ≤ 1 := by dsimp only [u]; linarith only [hs.1, hb.2, hT]
+        have hAu : u ≤ A * u := by simpa only [one_mul] using
+          (mul_le_mul_of_nonneg_right hA hu.le)
+        let τ := r + A * u
+        let d := max r u
+        have hτ : 0 < τ := by dsimp only [τ]; positivity
+        have hd : 0 < d := hr.trans_le (le_max_left _ _)
+        have hd₁ : d ≤ 1 := max_le hr₁ hu₁
+        have hdτ : d < 2 * τ := max_lt_iff.mpr
+          ⟨by dsimp only [τ]; linarith only [hr, hu, hAu],
+           by dsimp only [τ]; linarith only [hr, hu, hAu]⟩
+        have hInv : u⁻¹ ≤ 16 * N ^ 2 := by
+          rw [← one_div, div_le_iff₀ hu]
+          have hl := hband.1
+          nlinarith only [hl]
+        have hScale : 16 * N ^ 2 * (N ^ 2 * r)⁻¹ = 16 * r⁻¹ := by
+          rw [mul_inv, ← mul_assoc, mul_assoc 16, mul_inv_cancel₀ hN₂.ne', mul_one]
+        have hInvd : d⁻¹ ≤ (16 * N ^ 2) * scale := by
+          dsimp only [scale]
+          rw [mul_min_of_nonneg _ _ (by positivity : 0 ≤ 16 * N ^ 2), mul_one, hScale]
+          exact le_min ((inv_anti₀ hu (le_max_right r u)).trans hInv)
+            ((inv_anti₀ hr (le_max_left r u)).trans
+              (le_mul_of_one_le_left (inv_nonneg.2 hr.le) (by norm_num)))
+        have hPoint (y : Torus2) : ‖R (s, y)‖ ≤ F * torusHeatKernel τ (x₀ - y) := by
+          rw [hRow]
+          simpa only [F, τ, u, indicator_of_mem hband] using
+            (hTest hρ hε hN hs.1 hb hr x₀ y v).2
+        refine (lintegral_enorm_sq_le_heat_diagonal hτ x₀ hPoint).trans ?_
+        apply ENNReal.ofReal_le_ofReal
+        refine mul_le_mul_of_nonneg_left ((hDiag hd hd₁ hdτ).trans ?_) (sq_nonneg _)
+        rw [div_eq_mul_inv]
+        calc D * d⁻¹ ≤ D * ((16 * N ^ 2) * scale) := mul_le_mul_of_nonneg_left hInvd hD₀.le
+          _ = _ := by ring
+      · have hz (y : Torus2) : R (s, y) = 0 := by
+          rw [hRow]
+          simpa only [u, indicator_of_notMem hband, mul_zero, norm_le_zero_iff] using
+            (hTest hρ hε hN hs.1 hb hr x₀ y v).2
+        simp only [hz, enorm_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), lintegral_zero]
+        exact zero_le
+    · have hz (y : Torus2) : R (s, y) = 0 :=
+        indicator_of_notMem
+          (show (s, y) ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) (b : ℝ) from hs) _
+      simp only [hz, enorm_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), lintegral_zero]
+      exact zero_le
+  rw [Measure.volume_eq_prod]
+  refine (lintegral_prod_le (fun z : ℝ × Torus2 => ‖R z‖ₑ ^ (2 : ℕ))).trans ?_
+  refine (lintegral_mono hSlice).trans ?_
+  rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc, mul_comm]
+  have hWidth₀ : 0 ≤ hi - lo := by
+    dsimp only [hi, lo]
+    linarith only [inv_nonneg.2 hN₂.le]
+  have hWidth : hi - lo ≤ 16 * (N ^ 2)⁻¹ := by
+    dsimp only [hi, lo]
+    linarith only [inv_nonneg.2 hN₂.le]
+  rw [← ENNReal.ofReal_mul hWidth₀]
+  apply ENNReal.ofReal_le_ofReal
+  calc (hi - lo) * E ≤ (16 * (N ^ 2)⁻¹) * E := mul_le_mul_of_nonneg_right hWidth hE
+    _ = _ := by
+      dsimp only [E, F, scale]
+      field_simp [hN.ne']
+      ring
 
 
 end YangMillsGlobal
