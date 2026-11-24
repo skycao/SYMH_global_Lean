@@ -19,6 +19,7 @@ import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.SmoothData.EnergyIdentity
+import YangMillsGlobal.YMFlow.FlatHeat.Strichartz
 import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.GlobalSmooth
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
@@ -742,6 +743,128 @@ theorem IsSmoothYMFlowFrom.exists_flatHeat_curvature_magnitude_energy_le_add_abs
   rw [hinitial]
   exact (hB.energy_le_add_abs_log_of_le_timeScale2 S hε₀ ht htime).trans
     (add_le_add_left (pow_le_pow_left₀ zero_le hnorm 2) _)
+
+/-- For continuous real data on the torus, the squared `L²` norm is the integral of the square. -/
+private theorem eLpNorm_sq_eq_ofReal_integral_sq (f : C(Torus2, ℝ)) :
+    eLpNorm f 2 volume ^ 2 = ENNReal.ofReal (∫ x, f x ^ 2) := by
+  have hint : Integrable (fun x => f x ^ 2) volume :=
+    (f.continuous.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hp := eLpNorm_nnreal_pow_eq_lintegral (μ := (volume : Measure Torus2))
+    (f := (f : Torus2 → ℝ)) (p := 2) two_ne_zero
+  simp only [ENNReal.coe_ofNat, NNReal.coe_ofNat, ENNReal.rpow_two] at hp
+  rw [hp f.continuous.aestronglyMeasurable,
+    ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun x => sq_nonneg _)]
+  refine lintegral_congr fun x => ?_
+  have hx : f x ^ 2 = ‖f x‖ ^ 2 := by rw [Real.norm_eq_abs, sq_abs]
+  rw [hx, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+/-- Real form: `(‖f‖_{L²}).toReal ^ 2 = ∫ f²` for continuous real data. -/
+private theorem toReal_eLpNorm_two_sq_eq_integral_sq (f : C(Torus2, ℝ)) :
+    (eLpNorm f 2 volume).toReal ^ 2 = ∫ x, f x ^ 2 := by
+  rw [← ENNReal.toReal_pow, eLpNorm_sq_eq_ofReal_integral_sq,
+    ENNReal.toReal_ofReal (integral_nonneg fun _ => sq_nonneg _)]
+
+/-- On a smooth closed slab, `t ↦ sup_x |F_{B(t)}(x)|` is continuous. -/
+theorem IsYMFlowOn.continuousOn_iSup_norm_curvature (S : YMHSetting n 𝔤 V) {H : ℝ}
+    (hH : 0 < H) {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 H) B) :
+    ContinuousOn (fun t => ⨆ x : Torus2, ‖curvature S (B t) x 0 1‖) (Icc 0 H) := by
+  obtain ⟨hcf, _⟩ := IsYMFlowOn.continuous_energy_densities S hH hB
+  have hG : Continuous (fun q : Icc (0 : ℝ) H × Torus2 => ‖curvature S (B q.1) q.2 0 1‖) := by
+    simpa only [Function.comp_def, Real.sqrt_sq_eq_abs, abs_norm] using
+      Real.continuous_sqrt.comp hcf
+  let G : C(Icc (0 : ℝ) H × Torus2, ℝ) := ⟨_, hG⟩
+  rw [continuousOn_iff_continuous_domRestrict]
+  change Continuous (fun t : Icc (0 : ℝ) H => ⨆ x : Torus2, ‖curvature S (B t) x 0 1‖)
+  refine G.curry.continuous.norm.congr fun t => ?_
+  simp only [ContinuousMap.norm_eq_iSup_norm, ContinuousMap.curry_apply,
+    ContinuousMap.coe_mk, G, norm_norm]
+
+/-- The temporal `L²_t L^∞_x` integrand of the curvature is interval integrable on a smooth slab. -/
+theorem IsYMFlowOn.intervalIntegrable_sq_iSup_norm_curvature (S : YMHSetting n 𝔤 V) {H : ℝ}
+    (hH : 0 < H) {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 H) B) :
+    IntervalIntegrable (fun t => (⨆ x : Torus2, ‖curvature S (B t) x 0 1‖) ^ 2) volume 0 H :=
+  ((IsYMFlowOn.continuousOn_iSup_norm_curvature S hH hB).pow 2).intervalIntegrable_of_Icc hH.le
+
+private theorem mul_le_of_flatHeat_energy_decrease {H ε₀ K L D E EH I J : ℝ}
+    (hH : 0 < H) (hε₀ : 0 < ε₀) (hεhalf : ε₀ ≤ 1 / 2) (hK : 0 ≤ K) (hL : 0 ≤ L)
+    (hD : 0 ≤ D) (hIJ : I ≤ J) (hJ : J ≤ K * (H * E + 104 * L * (E - EH)))
+    (hE : E ≤ EH + ε₀ * H⁻¹ * L) (hED : E = D ^ 2) (hHD : H * D ≤ 2 * ε₀ * L) :
+    H * I ≤ K * (106 * ε₀ * L ^ 2) := by
+  have hdrop : H * (E - EH) ≤ ε₀ * L :=
+    calc H * (E - EH) ≤ H * (ε₀ * H⁻¹ * L) := mul_le_mul_of_nonneg_left (by linarith) hH.le
+      _ = ε₀ * L * (H * H⁻¹) := by ring
+      _ = ε₀ * L := by rw [mul_inv_cancel₀ hH.ne', mul_one]
+  have hinit : H * (H * E) ≤ 2 * ε₀ * L ^ 2 :=
+    calc H * (H * E) = (H * D) ^ 2 := by rw [hED]; ring
+      _ ≤ (2 * ε₀ * L) ^ 2 := pow_le_pow_left₀ (mul_nonneg hH.le hD) hHD 2
+      _ = 2 * ε₀ * L ^ 2 * (2 * ε₀) := by ring
+      _ ≤ 2 * ε₀ * L ^ 2 * 1 := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+      _ = 2 * ε₀ * L ^ 2 := mul_one _
+  calc H * I ≤ H * J := mul_le_mul_of_nonneg_left hIJ hH.le
+    _ ≤ H * (K * (H * E + 104 * L * (E - EH))) := mul_le_mul_of_nonneg_left hJ hH.le
+    _ = K * (H * (H * E) + 104 * L * (H * (E - EH))) := by ring
+    _ ≤ K * (2 * ε₀ * L ^ 2 + 104 * L * (ε₀ * L)) := by gcongr
+    _ = K * (106 * ε₀ * L ^ 2) := by ring
+
+/-- Squared curvature smallness on a positive horizon bounded by both restart time scales
+(TeX lines 13304–13329, `e:tau_smallness`). -/
+theorem IsSmoothYMFlowFrom.mul_integral_sq_iSup_norm_curvature_le_abs_log_sq
+    (S : YMHSetting n 𝔤 V) {ε₀ : ℝ} (δ r γ₀ : ℝ)
+    {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsSmoothYMFlowFrom S A B) (hε₀ : 0 < ε₀) (hεhalf : ε₀ ≤ 1 / 2) {H : ℝ} (hH : 0 < H)
+    (hH₁ : H ≤ (timeScale1 S ε₀ δ r γ₀ A Φ).toReal) (hH₂ : H ≤ (timeScale2 S ε₀ A).toReal) :
+    H * ∫ t in (0 : ℝ)..H, (⨆ x : Torus2, ‖curvature S (B t) x 0 1‖) ^ 2 ≤
+      3 / (2 * Real.pi) ^ 2 * (106 * ε₀ * |Real.log H| ^ 2) := by
+  have hHε : H ≤ ε₀ := hH₁.trans <| by
+    simpa only [ENNReal.toReal_ofReal hε₀.le] using ENNReal.toReal_mono ENNReal.ofReal_ne_top
+      (AdmissibleRestart.timeScale1_le_ofReal_eps S ε₀ δ r γ₀ A Φ)
+  have hBH : IsYMFlowOn S (Icc 0 H) B :=
+    ⟨hB.1.1.mono (prod_mono Icc_subset_Ici_self Subset.rfl),
+      fun s hs => hB.1.2 s (interior_mono Icc_subset_Ici_self hs)⟩
+  obtain ⟨M, hM, hdrop⟩ :=
+    hB.exists_flatHeat_curvature_magnitude_energy_le_add_abs_log S hε₀.le
+  have hMle (y : Torus2) : ‖curvature S A y 0 1‖ ≤ M y := by
+    rw [hM y, twoFormNorm_curvature_eq_norm]
+  have hpt : ∀ t ∈ Icc (0 : ℝ) H, (⨆ x : Torus2, ‖curvature S (B t) x 0 1‖) ^ 2 ≤
+      ‖flatHeatEvolution (Real.toNNReal t) M‖ ^ 2 := fun t ht =>
+    pow_le_pow_left₀ (Real.iSup_nonneg fun _ => norm_nonneg _) (ciSup_le fun x =>
+      (hB.norm_curvature_le_flatHeatEvolution S hMle ht.1 x).trans ((Real.le_norm_self _).trans
+        ((flatHeatEvolution (Real.toNNReal t) M).norm_coe_le_norm x))) 2
+  have hIJ : (∫ t in (0 : ℝ)..H, (⨆ x : Torus2, ‖curvature S (B t) x 0 1‖) ^ 2) ≤
+      ∫ t in (0 : ℝ)..H, ‖flatHeatEvolution (Real.toNNReal t) M‖ ^ 2 :=
+    intervalIntegral.integral_mono_on hH.le
+      (IsYMFlowOn.intervalIntegrable_sq_iSup_norm_curvature S hH hBH)
+      ((((continuous_flatHeatEvolution M).comp continuous_real_toNNReal).norm.pow 2).intervalIntegrable
+        0 H) hpt
+  have hE : (∫ x, M x ^ 2) ≤
+      (∫ x, flatHeatEvolution (Real.toNNReal H) M x ^ 2) + ε₀ * H⁻¹ * |Real.log H| := by
+    have h := hdrop H hH hH₂
+    rw [eLpNorm_sq_eq_ofReal_integral_sq, eLpNorm_sq_eq_ofReal_integral_sq,
+      ← ENNReal.ofReal_add (integral_nonneg fun _ => sq_nonneg _) (by positivity)] at h
+    exact (ENNReal.ofReal_le_ofReal_iff
+      (add_nonneg (integral_nonneg fun _ => sq_nonneg _) (by positivity))).1 h
+  have hED : (∫ x, M x ^ 2) =
+      (eLpNorm (fun x => twoFormNorm (curvature S A x)) 2 volume).toReal ^ 2 := by
+    rw [← toReal_eLpNorm_two_sq_eq_integral_sq M,
+      show (⇑M : Torus2 → ℝ) = fun x => twoFormNorm (curvature S A x) from funext hM]
+  exact mul_le_of_flatHeat_energy_decrease hH hε₀ hεhalf (by positivity) (abs_nonneg _)
+    ENNReal.toReal_nonneg hIJ
+    (integral_sq_norm_flatHeatEvolution_le_of_energy_decrease M hH (hHε.trans hεhalf)) hE hED
+    (mul_curvatureL2_le_two_mul_abs_log_of_le_timeScale1 S δ r γ₀ hε₀ hεhalf hH hH₁)
+
+/-- Curvature smallness with the horizon bounded by the minimum of the two time scales. -/
+theorem IsSmoothYMFlowFrom.mul_integral_sq_iSup_norm_curvature_le_of_le_min_timeScale
+    (S : YMHSetting n 𝔤 V) {ε₀ : ℝ} (δ r γ₀ : ℝ)
+    {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsSmoothYMFlowFrom S A B) (hε₀ : 0 < ε₀) (hεhalf : ε₀ ≤ 1 / 2) {H : ℝ} (hH : 0 < H)
+    (hHT : H ≤ (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A)).toReal) :
+    H * ∫ t in (0 : ℝ)..H, (⨆ x : Torus2, ‖curvature S (B t) x 0 1‖) ^ 2 ≤
+      3 / (2 * Real.pi) ^ 2 * (106 * ε₀ * |Real.log H| ^ 2) :=
+  hB.mul_integral_sq_iSup_norm_curvature_le_abs_log_sq S δ r γ₀ hε₀ hεhalf hH
+    (hHT.trans (ENNReal.toReal_mono (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+      (AdmissibleRestart.timeScale1_le_ofReal_eps S ε₀ δ r γ₀ A Φ)) (min_le_left _ _)))
+    (hHT.trans (ENNReal.toReal_mono (ne_top_of_le_ne_top ENNReal.one_ne_top
+      (timeScale2_le_one_of_isSmoothYMFlowFrom S ε₀ hB)) (min_le_right _ _)))
 
 end YangMillsGlobal
 

@@ -60,6 +60,44 @@ private theorem norm_adjoint_comp_comp_transportAlongRay_le
 /-- Internal form of the first inequality in eq:covd-parallel-transport-intermediate
 (L5037) with an explicit integrable majorant of the contraction
 `lag ∂ₜB_j + δⁱ F_ij` along the ray. -/
+private theorem norm_actualRayCurvatureIntegral_le_of_coefficient_le_lagWalls
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ))
+    (y : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Ioc 0 (T - s)) (j : Fin 2) (δ : Fin 2 → ℝ)
+    {g : ℝ → ℝ} (hg : IntervalIntegrable g volume 0 1)
+    (hcoef : ∀ r ∈ Ioo (0 : ℝ) 1,
+      ‖lag • deriv (fun r' => B r' (torusProj (y + r • δ))) (s + r * lag) j
+        + ∑ i, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j‖ ≤ g r) :
+    ‖actualRayCurvatureIntegral act S.bracket.toContinuousBilinearMap hSkew hB.continuousOn
+        y lag j δ‖ ≤ ‖act.toContinuousBilinearMap‖ * ∫ r in (0 : ℝ)..1, r * g r := by
+  let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+  have hlag' : lag ∈ Icc 0 (T - s) := Ioc_subset_Icc_self hlag
+  rw [actualRayCurvatureIntegral_eq_integral_time_add_curvature_lagWalls S act hSkew hB y hlag j δ,
+    ← intervalIntegral.integral_const_mul]
+  have hrg : IntervalIntegrable (fun r => r * g r) volume 0 1 := by
+    simpa only [Pi.mul_apply, id_eq, mul_comm] using hg.continuousOn_mul continuousOn_id
+  refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one ?_ (hrg.const_mul _)
+  filter_upwards [compl_mem_ae_iff.2 (measure_singleton (1 : ℝ))] with r hr₁ hr
+  have hr_ne : r ≠ 1 := by simpa only [mem_compl_iff, mem_singleton_iff] using hr₁
+  have hr' : r ∈ Ioo (0 : ℝ) 1 := ⟨hr.1, lt_of_le_of_ne hr.2 hr_ne⟩
+  dsimp only
+  rw [norm_smul, Real.norm_of_nonneg hr.1.le]
+  calc r * ‖_‖ ≤ r * ‖act.toContinuousBilinearMap
+          (lag • deriv (fun r' => B r' (torusProj (y + r • δ))) (s + r * lag) j
+            + ∑ i, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j)‖ :=
+        mul_le_mul_of_nonneg_left (norm_adjoint_comp_comp_transportAlongRay_le act hSkew
+          hB.continuousOn y δ hlag' (Ioc_subset_Icc_self hr) _) hr.1.le
+    _ ≤ r * (‖act.toContinuousBilinearMap‖ * g r) :=
+        mul_le_mul_of_nonneg_left ((ContinuousLinearMap.le_opNorm _ _).trans
+          (mul_le_mul_of_nonneg_left (hcoef r hr') (norm_nonneg _))) hr.1.le
+    _ = ‖act.toContinuousBilinearMap‖ * (r * g r) := by ring
+
+/-- Internal form of the first inequality in eq:covd-parallel-transport-intermediate
+(L5037) with an explicit integrable majorant of the contraction
+`lag ∂ₜB_j + δⁱ F_ij` along the ray. -/
 theorem norm_actualRayCurvatureIntegral_le_of_coefficient_le
     (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
@@ -72,26 +110,41 @@ theorem norm_actualRayCurvatureIntegral_le_of_coefficient_le
       ‖lag • deriv (fun r' => B r' (torusProj (y + r • δ))) (s + r * lag) j
         + ∑ i, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j‖ ≤ g r) :
     ‖actualRayCurvatureIntegral act S.bracket.toContinuousBilinearMap hSkew hB.continuousOn
-        y lag j δ‖ ≤ ‖act.toContinuousBilinearMap‖ * ∫ r in (0 : ℝ)..1, r * g r := by
-  let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
-  have hlag' : lag ∈ Icc 0 (T - s) := Ioo_subset_Icc_self hlag
-  rw [actualRayCurvatureIntegral_eq_integral_time_add_curvature S act hSkew hB y hlag j δ,
-    ← intervalIntegral.integral_const_mul]
-  have hrg : IntervalIntegrable (fun r => r * g r) volume 0 1 := by
-    simpa only [Pi.mul_apply, id_eq, mul_comm] using hg.continuousOn_mul continuousOn_id
-  refine intervalIntegral.norm_integral_le_of_norm_le zero_le_one
-    (Eventually.of_forall fun r hr => ?_) (hrg.const_mul _)
-  dsimp only
-  rw [norm_smul, Real.norm_of_nonneg hr.1.le]
-  calc r * ‖_‖ ≤ r * ‖act.toContinuousBilinearMap
-          (lag • deriv (fun r' => B r' (torusProj (y + r • δ))) (s + r * lag) j
-            + ∑ i, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j)‖ :=
-        mul_le_mul_of_nonneg_left (norm_adjoint_comp_comp_transportAlongRay_le act hSkew
-          hB.continuousOn y δ hlag' (Ioc_subset_Icc_self hr) _) hr.1.le
-    _ ≤ r * (‖act.toContinuousBilinearMap‖ * g r) :=
-        mul_le_mul_of_nonneg_left ((ContinuousLinearMap.le_opNorm _ _).trans
-          (mul_le_mul_of_nonneg_left (hcoef r hr) (norm_nonneg _))) hr.1.le
-    _ = ‖act.toContinuousBilinearMap‖ * (r * g r) := by ring
+        y lag j δ‖ ≤ ‖act.toContinuousBilinearMap‖ * ∫ r in (0 : ℝ)..1, r * g r :=
+  norm_actualRayCurvatureIntegral_le_of_coefficient_le_lagWalls S act hSkew hB y
+    (Ioo_subset_Ioc_self hlag) j δ hg (fun r hr => hcoef r (Ioo_subset_Ioc_self hr))
+
+/-- Bound a covariant spatial derivative of the actual localized transported field
+by an integrable majorant of the ray curvature contraction. -/
+private theorem norm_covD_localizedRayTransportField_le_of_coefficient_le_lagWalls
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
+      (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
+        (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ))
+    (y : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Ioc 0 (T - s)) (j : Fin 2) (e : E)
+    {ψ : (Fin 2 → ℝ) → ℝ} {δ : Fin 2 → ℝ}
+    (hδ : ∀ i, |δ i| < Real.pi) (hψ : ∀ᶠ z in 𝓝 δ, ψ z = 1)
+    {g : ℝ → ℝ} (hg : IntervalIntegrable g volume 0 1)
+    (hcoef : ∀ r ∈ Ioo (0 : ℝ) 1,
+      ‖lag • deriv (fun r' => B r' (torusProj (y + r • δ))) (s + r * lag) j
+        + ∑ i, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j‖ ≤ g r) :
+    ‖covD act (B (s + lag)) j (localizedRayTransportField act hSkew hB.continuousOn ψ y lag e)
+        (torusProj (y + δ))‖ ≤
+      ‖act.toContinuousBilinearMap‖ * (∫ r in (0 : ℝ)..1, r * g r) * ‖e‖ := by
+  have hsT : s < T := sub_pos.mp (hlag.1.trans_le hlag.2)
+  have h := (covD_localizedRayTransportField_eventuallyEq_curvatureIntegral act
+    S.bracket.toContinuousBilinearMap hSkew hBracket hB y hsT (Ioc_subset_Icc_self hlag)
+    j e hδ hψ).self_of_nhds
+  simp only [add_sub_cancel_left] at h
+  rw [h, norm_transportAlongRay_apply act hSkew hB.continuousOn y δ
+    (Ioc_subset_Icc_self hlag) ⟨zero_le_one, le_rfl⟩]
+  exact (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right
+    (norm_actualRayCurvatureIntegral_le_of_coefficient_le_lagWalls S act hSkew hB y hlag j δ hg hcoef)
+    (norm_nonneg _))
 
 /-- Bound a covariant spatial derivative of the actual localized transported field
 by an integrable majorant of the ray curvature contraction. -/
@@ -113,17 +166,9 @@ theorem norm_covD_localizedRayTransportField_le_of_coefficient_le
         + ∑ i, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j‖ ≤ g r) :
     ‖covD act (B (s + lag)) j (localizedRayTransportField act hSkew hB.continuousOn ψ y lag e)
         (torusProj (y + δ))‖ ≤
-      ‖act.toContinuousBilinearMap‖ * (∫ r in (0 : ℝ)..1, r * g r) * ‖e‖ := by
-  have hsT : s < T := sub_pos.mp (hlag.1.trans hlag.2)
-  have h := (covD_localizedRayTransportField_eventuallyEq_curvatureIntegral act
-    S.bracket.toContinuousBilinearMap hSkew hBracket hB y hsT (Ioo_subset_Icc_self hlag)
-    j e hδ hψ).self_of_nhds
-  simp only [add_sub_cancel_left] at h
-  rw [h, norm_transportAlongRay_apply act hSkew hB.continuousOn y δ
-    (Ioo_subset_Icc_self hlag) ⟨zero_le_one, le_rfl⟩]
-  exact (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right
-    (norm_actualRayCurvatureIntegral_le_of_coefficient_le S act hSkew hB y hlag j δ hg hcoef)
-    (norm_nonneg _))
+      ‖act.toContinuousBilinearMap‖ * (∫ r in (0 : ℝ)..1, r * g r) * ‖e‖ :=
+  norm_covD_localizedRayTransportField_le_of_coefficient_le_lagWalls S act hSkew hBracket hB y
+    (Ioo_subset_Ioc_self hlag) j e hδ hψ hg (fun r hr => hcoef r (Ioo_subset_Ioc_self hr))
 
 private theorem intervalIntegrable_ray_affine {f : ℝ → ℝ} {s lag : ℝ} (hlag : 0 < lag)
     (hf : IntervalIntegrable f volume s (s + lag)) :
@@ -214,6 +259,27 @@ private theorem ray_time_mem_Ioc {s lag r : ℝ} (hlag : 0 < lag) (hr : r ∈ Io
     add_le_add_right (by simpa using mul_le_mul_of_nonneg_right hr.2 hlag.le) s⟩
 
 /-- Pointwise majorant of the ray contraction `lag ∂ₜB_j + δⁱ F_ij` (L5037). -/
+private theorem norm_rayCoefficient_le_time_curvature_of_bounds
+    (S : YMHSetting n 𝔤 V) {B : ℝ → Torus2 → OneFormVal 𝔤} {s lag : ℝ} (hlag : 0 < lag)
+    (y δ : Fin 2 → ℝ) (j : Fin 2) {a f : ℝ → ℝ} {r : ℝ}
+    (hTime : ‖deriv (fun r' => B r' (torusProj (y + r • δ))) (s + r * lag) j‖ ≤ a (s + r * lag))
+    (hCurv : ∀ i, ‖curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j‖ ≤ f (s + r * lag)) :
+    ‖lag • deriv (fun r' => B r' (torusProj (y + r • δ))) (s + r * lag) j
+        + ∑ i, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j‖ ≤
+      lag * a (s + r * lag) + (∑ i : Fin 2, |δ i|) * f (s + r * lag) := by
+  have htB : ‖lag • deriv (fun r' => B r' (torusProj (y + r • δ))) (s + r * lag) j‖ ≤
+      lag * a (s + r * lag) := by
+    rw [norm_smul, Real.norm_of_nonneg hlag.le]
+    exact mul_le_mul_of_nonneg_left hTime hlag.le
+  have hF : ‖∑ i : Fin 2, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j‖ ≤
+      (∑ i : Fin 2, |δ i|) * f (s + r * lag) := by
+    rw [Finset.sum_mul]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (hCurv i) (abs_nonneg _)
+  exact (norm_add_le _ _).trans (add_le_add htB hF)
+
+/-- Pointwise majorant of the ray contraction `lag ∂ₜB_j + δⁱ F_ij` (L5037). -/
 private theorem norm_rayCoefficient_le_time_curvature
     (S : YMHSetting n 𝔤 V) {B : ℝ → Torus2 → OneFormVal 𝔤} {s lag : ℝ} (hlag : 0 < lag)
     (y δ : Fin 2 → ℝ) (j : Fin 2) {a f : ℝ → ℝ}
@@ -224,17 +290,8 @@ private theorem norm_rayCoefficient_le_time_curvature
         + ∑ i, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j‖ ≤
       lag * a (s + r * lag) + (∑ i : Fin 2, |δ i|) * f (s + r * lag) := by
   have ht := ray_time_mem_Ioc (s := s) hlag hr
-  have htB : ‖lag • deriv (fun r' => B r' (torusProj (y + r • δ))) (s + r * lag) j‖ ≤
-      lag * a (s + r * lag) := by
-    rw [norm_smul, Real.norm_of_nonneg hlag.le]
-    exact mul_le_mul_of_nonneg_left (hTime _ ht _) hlag.le
-  have hF : ‖∑ i : Fin 2, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j‖ ≤
-      (∑ i : Fin 2, |δ i|) * f (s + r * lag) := by
-    rw [Finset.sum_mul]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-    rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (hCurv _ ht _ i) (abs_nonneg _)
-  exact (norm_add_le _ _).trans (add_le_add htB hF)
+  exact norm_rayCoefficient_le_time_curvature_of_bounds S hlag y δ j
+    (hTime _ ht _) (hCurv _ ht _)
 
 private theorem integral_ray_majorant {a f : ℝ → ℝ} {s lag : ℝ} (d : ℝ) (hlag : 0 < lag)
     (ha : IntervalIntegrable a volume s (s + lag))
@@ -246,6 +303,54 @@ private theorem integral_ray_majorant {a f : ℝ → ℝ} {s lag : ℝ} (d : ℝ
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
     integral_ray_affine a hlag, integral_ray_affine f hlag, mul_inv_cancel_left₀ hlag.ne']
   ring
+
+/-- The first spatial transport derivative estimate from L5037–5039. Spatial
+majorants of the time derivative and curvature enter through their L¹ and L²
+time integrals on the actual ray, including the terminal time. -/
+theorem norm_covD_localizedRayTransportField_le_time_curvature_majorants_lagWalls
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
+      (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
+        (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc s T ×ˢ univ))
+    (y : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Ioc 0 (T - s)) (j : Fin 2) (e : E)
+    {ψ : (Fin 2 → ℝ) → ℝ} {δ : Fin 2 → ℝ}
+    (hδ : ∀ i, |δ i| < Real.pi) (hψ : ∀ᶠ z in 𝓝 δ, ψ z = 1)
+    {a f : ℝ → ℝ}
+    (ha0 : ∀ t ∈ Icc s (s + lag), 0 ≤ a t) (hf0 : ∀ t ∈ Icc s (s + lag), 0 ≤ f t)
+    (ha : IntervalIntegrable a volume s (s + lag))
+    (hf : IntervalIntegrable f volume s (s + lag))
+    (hf₂ : IntervalIntegrable (fun t => f t ^ 2) volume s (s + lag))
+    (hTime : ∀ t ∈ Ioo s (s + lag), ∀ x, ‖deriv (fun r => B r x) t j‖ ≤ a t)
+    (hCurv : ∀ t ∈ Ioo s (s + lag), ∀ x i, ‖curvature S (B t) x i j‖ ≤ f t) :
+    ‖covD act (B (s + lag)) j (localizedRayTransportField act hSkew hB.continuousOn ψ y lag e)
+        (torusProj (y + δ))‖ ≤
+      ‖act.toContinuousBilinearMap‖ *
+        ((∫ t in s..(s + lag), a t) +
+          ((∑ i : Fin 2, |δ i|) / Real.sqrt (3 * lag)) *
+            Real.sqrt (∫ t in s..(s + lag), f t ^ 2)) * ‖e‖ := by
+  let d := ∑ i : Fin 2, |δ i|
+  have hd : 0 ≤ d := Finset.sum_nonneg fun i _ => abs_nonneg (δ i)
+  let g (r : ℝ) := lag * a (s + r * lag) + d * f (s + r * lag)
+  have hg : IntervalIntegrable g volume 0 1 :=
+    ((intervalIntegrable_ray_affine hlag.1 ha).const_mul lag).add
+      ((intervalIntegrable_ray_affine hlag.1 hf).const_mul d)
+  have hcoef (r : ℝ) (hr : r ∈ Ioo (0 : ℝ) 1) :
+      ‖lag • deriv (fun r' => B r' (torusProj (y + r • δ))) (s + r * lag) j
+        + ∑ i, δ i • curvature S (B (s + r * lag)) (torusProj (y + r • δ)) i j‖ ≤ g r := by
+    have hLower := mul_pos hr.1 hlag.1
+    have hUpper : r * lag < lag := by
+      simpa only [one_mul] using mul_lt_mul_of_pos_right hr.2 hlag.1
+    have ht : s + r * lag ∈ Ioo s (s + lag) := ⟨by linarith, by linarith⟩
+    exact norm_rayCoefficient_le_time_curvature_of_bounds S hlag.1 y δ j (hTime _ ht _) (hCurv _ ht _)
+  refine (norm_covD_localizedRayTransportField_le_of_coefficient_le_lagWalls
+    S act hSkew hBracket hB y hlag j e hδ hψ hg hcoef).trans ?_
+  exact mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left (integral_ray_normalization_le hlag.1 hd ha0 hf0 ha hf hf₂)
+      (norm_nonneg _)) (norm_nonneg _)
 
 /-- The first spatial transport derivative estimate from L5037–5039. Spatial
 majorants of the time derivative and curvature enter through their L¹ and L²
@@ -274,20 +379,11 @@ theorem norm_covD_localizedRayTransportField_le_time_curvature_majorants
       ‖act.toContinuousBilinearMap‖ *
         ((∫ t in s..(s + lag), a t) +
           ((∑ i : Fin 2, |δ i|) / Real.sqrt (3 * lag)) *
-            Real.sqrt (∫ t in s..(s + lag), f t ^ 2)) * ‖e‖ := by
-  let d := ∑ i : Fin 2, |δ i|
-  have hd : 0 ≤ d := Finset.sum_nonneg fun i _ => abs_nonneg (δ i)
-  let g (r : ℝ) := lag * a (s + r * lag) + d * f (s + r * lag)
-  have hg : IntervalIntegrable g volume 0 1 :=
-    ((intervalIntegrable_ray_affine hlag.1 ha).const_mul lag).add
-      ((intervalIntegrable_ray_affine hlag.1 hf).const_mul d)
-  have hcoef (r : ℝ) (hr : r ∈ Ioc (0 : ℝ) 1) :=
-    norm_rayCoefficient_le_time_curvature S hlag.1 y δ j hTime hCurv hr
-  refine (norm_covD_localizedRayTransportField_le_of_coefficient_le
-    S act hSkew hBracket hB y hlag j e hδ hψ hg hcoef).trans ?_
-  exact mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left (integral_ray_normalization_le hlag.1 hd ha0 hf0 ha hf hf₂)
-      (norm_nonneg _)) (norm_nonneg _)
+            Real.sqrt (∫ t in s..(s + lag), f t ^ 2)) * ‖e‖ :=
+  norm_covD_localizedRayTransportField_le_time_curvature_majorants_lagWalls
+    S act hSkew hBracket hB y (Ioo_subset_Ioc_self hlag) j e hδ hψ ha0 hf0 ha hf hf₂
+    (fun t ht => hTime t (Ioo_subset_Ioc_self ht))
+    (fun t ht => hCurv t (Ioo_subset_Ioc_self ht))
 
 /-- Internal unweighted L¹ form of the first inequality of
 eq:covd-parallel-transport-intermediate (L5037). -/
