@@ -397,6 +397,67 @@ theorem norm_stationaryMehlerFTheta_le {s t : ℝ} (hst : s < t) (y x : Fin 2 �
     fun w => norm_stationaryMehlerFTheta_apply_le hT hst y x w (norm_nonneg _)
       fun u => (LinearMap.toContinuousLinearMap T).le_opNorm u
 
+/-! ### Adjoint of the phased kernel under spatial exchange -/
+
+theorem phaseRot_neg_apply (a : ℝ) (w : OneFormVal E) :
+    phaseRot T hT (-a) w =
+      rotSpec T hT (fun ν => Real.cos (ν * a)) w +
+        blockJ (rotSpec T hT (fun ν => Real.sin (ν * a)) w) := by
+  have hc : rotSpec T hT (fun ν => Real.cos (ν * -a)) w =
+      rotSpec T hT (fun ν => Real.cos (ν * a)) w := by
+    simp only [mul_neg, Real.cos_neg]
+  have hs : rotSpec T hT (fun ν => Real.sin (ν * -a)) w =
+      -rotSpec T hT (fun ν => Real.sin (ν * a)) w := by
+    rw [rotSpec_apply, rotSpec_apply, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp only [mul_neg, Real.sin_neg, neg_smul]
+  have hJ : blockJ (-rotSpec T hT (fun ν => Real.sin (ν * a)) w) =
+      -blockJ (rotSpec T hT (fun ν => Real.sin (ν * a)) w) := by
+    simpa using blockJ_smul (-1) (rotSpec T hT (fun ν => Real.sin (ν * a)) w)
+  rw [phaseRot_eq, hc, hs, hJ, sub_neg_eq_add]
+
+/-- The phase rotation `exp(a·diag X)` has adjoint `exp(−a·diag X)`. -/
+theorem inner_phaseRot_left (a : ℝ) (w z : OneFormVal E) :
+    inner ℝ (phaseRot T hT a w) z = inner ℝ w (phaseRot T hT (-a) z) := by
+  rw [phaseRot_eq, phaseRot_neg_apply, inner_sub_left, inner_add_right,
+    inner_rotSpec_symm hT, inner_blockJ_left, inner_rotSpec_symm hT, blockJ_rotSpec hT]
+  ring
+
+theorem rotSpec_phaseRot (f : ℝ → ℝ) (a : ℝ) (w : OneFormVal E) :
+    rotSpec T hT f (phaseRot T hT a w) = phaseRot T hT a (rotSpec T hT f w) := by
+  rw [phaseRot_eq, phaseRot_eq, map_sub, ← blockJ_rotSpec hT]
+  simp only [rotSpec_comp, mul_comm]
+
+theorem stationaryMehlerF_eq_rotSpec (t : ℝ) (x : Fin 2 → ℝ) :
+    stationaryMehlerF T hT t x =
+      rotSpec T hT (fun ν => Real.exp (2 * ν * t) * mehlerKernel ν t x) := rfl
+
+theorem mehlerKernel_sub_comm (lam τ : ℝ) (x y : Fin 2 → ℝ) :
+    mehlerKernel lam τ (y - x) = mehlerKernel lam τ (x - y) := by
+  have hsq : planeSq (y - x) = planeSq (x - y) := by
+    simp only [planeSq, Pi.sub_apply]; ring
+  unfold mehlerKernel
+  rw [hsq]
+
+/-- Real inner-product form of the spatial-exchange adjoint identity:
+`⟨𝔰^{F,θ}(s,y;t,x) w, z⟩ = ⟨w, 𝔰^{F,θ}(s,x;t,y) z⟩` (same time lag, phase reversed). -/
+theorem inner_stationaryMehlerFTheta_swap (s : ℝ) (y : Fin 2 → ℝ) (t : ℝ) (x : Fin 2 → ℝ)
+    (w z : OneFormVal E) :
+    inner ℝ (stationaryMehlerFTheta T hT s y t x w) z =
+      inner ℝ w (stationaryMehlerFTheta T hT s x t y z) := by
+  have hphase : (y 0 * x 1 - y 1 * x 0) / 2 = -((x 0 * y 1 - x 1 * y 0) / 2) := by ring
+  rw [stationaryMehlerFTheta_eq_comp, stationaryMehlerFTheta_eq_comp,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, inner_phaseRot_left hT,
+    stationaryMehlerF_eq_rotSpec, stationaryMehlerF_eq_rotSpec, inner_rotSpec_symm hT,
+    rotSpec_phaseRot hT, hphase]
+  simp only [mehlerKernel_sub_comm]
+
+theorem adjoint_stationaryMehlerFTheta (s : ℝ) (y : Fin 2 → ℝ) (t : ℝ) (x : Fin 2 → ℝ) :
+    ContinuousLinearMap.adjoint (stationaryMehlerFTheta T hT s y t x) =
+      stationaryMehlerFTheta T hT s x t y :=
+  ((ContinuousLinearMap.eq_adjoint_iff _ _).2
+    (fun w z => inner_stationaryMehlerFTheta_swap hT s x t y w z)).symm
+
 end PhasedStationary
 
 end YangMillsGlobal
