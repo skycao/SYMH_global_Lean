@@ -1,8 +1,13 @@
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import YangMillsGlobal.Frozen.Section9.TorusHeatKernel
+public import YangMillsGlobal.Heat.RoughPropagation
 
+import Mathlib.Analysis.InnerProductSpace.Adjoint
+import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Stochastic.CylindricalKernelChaining
+import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 
 /-!
 # Dyadic aggregation of heat-rectangle supremum moments
@@ -18,6 +23,70 @@ open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
 
 namespace YangMillsGlobal
+
+section HeatSmoothingTest
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The spatial test for a component of the flat heat smoothing at `x`. -/
+@[expose] noncomputable def torusHeatSmoothingTest {r : ℝ} (hr : 0 < r) (x : Torus2) (v : E) :
+    C(Torus2, E) :=
+  ⟨fun y => torusHeatKernel r (x - y) • v,
+    ((continuous_torusHeatKernel hr).comp (continuous_const.sub continuous_id)).smul
+      continuous_const⟩
+
+@[simp] theorem torusHeatSmoothingTest_apply {r : ℝ} (hr : 0 < r) (x y : Torus2) (v : E) :
+    torusHeatSmoothingTest hr x v y = torusHeatKernel r (x - y) • v := rfl
+
+/-- The smoothing test has spatial `L¹` mass equal to the component norm. -/
+theorem integral_norm_torusHeatSmoothingTest {r : ℝ} (hr : 0 < r) (x : Torus2) (v : E) :
+    (∫ y, ‖torusHeatSmoothingTest hr x v y‖) = ‖v‖ := by
+  have hTime : (Real.toNNReal r : ℝ) = r := Real.coe_toNNReal r hr.le
+  have hr' : (0 : ℝ) < Real.toNNReal r := by
+    rw [hTime]
+    exact hr
+  have hMass : (∫ y, torusHeatKernel r (x - y)) = 1 := by
+    have h := flatHeatEvolution_apply_pos_kernel_sub hr' (ContinuousMap.const Torus2 (1 : ℝ)) x
+    have hOne := congrArg (fun f : C(Torus2, ℝ) => f x)
+      (flatHeatEvolution_const (Real.toNNReal r) (1 : ℝ))
+    simpa only [hTime, ContinuousMap.const_apply, smul_eq_mul, mul_one] using h.symm.trans hOne
+  simp only [torusHeatSmoothingTest_apply, norm_smul, Real.norm_eq_abs,
+    abs_of_pos (torusHeatKernel_pos hr _)]
+  rw [integral_mul_const, hMass, one_mul]
+
+/-- The squared spatial `L²` mass has the two-dimensional smoothing bound. -/
+theorem exists_integral_norm_sq_torusHeatSmoothingTest_le :
+    ∃ C : ℝ, 0 < C ∧ ∀ {r : ℝ} (hr : 0 < r), r ≤ 1 → ∀ (x : Torus2) (v : E),
+      (∫ y, ‖torusHeatSmoothingTest hr x v y‖ ^ 2) ≤ (C / r) * ‖v‖ ^ 2 := by
+  obtain ⟨C, hC, hBound⟩ := Proofs.exists_torusHeatKernel_two_mul_zero_le_div
+  refine ⟨C, hC, ?_⟩
+  intro r hr hr₁ x v
+  simp only [torusHeatSmoothingTest_apply, norm_smul, Real.norm_eq_abs,
+    abs_of_pos (torusHeatKernel_pos hr _), mul_pow]
+  rw [integral_mul_const, Proofs.integral_torusHeatKernel_sub_sq hr]
+  exact mul_le_mul_of_nonneg_right (hBound r hr hr₁) (sq_nonneg _)
+
+end HeatSmoothingTest
+
+/-- Testing a continuous cutoff field with the spatial smoothing test gives the corresponding
+component of the frozen heat flow. -/
+theorem inner_heatFlow_torusContinuousTestDual_eq_integral_smoothingTest
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {r : ℝ} (hr : 0 < r) (f : C(Torus2, E)) (x : Torus2) (v : E) :
+    inner ℝ (heatFlow r (torusContinuousTestDual f) x) v =
+      ∫ y, inner ℝ (f y) (torusHeatSmoothingTest hr x v y) := by
+  have hf : Integrable (⇑f) :=
+    f.continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hIntegrable : Integrable (fun y => torusHeatKernel r (x - y) • f y) :=
+    (((continuous_torusHeatKernel hr).comp (continuous_const.sub continuous_id)).smul
+      f.continuous).integrable_of_hasCompactSupport (.of_compactSpace _)
+  rw [← torusHeatKernel_convolution_eq_heatFlow hr hf (isRepresentedBy_torusContinuousTestDual f) x,
+    real_inner_comm v _, ← integral_inner hIntegrable]
+  refine integral_congr_ae (ae_of_all _ fun y => ?_)
+  change inner ℝ v (torusHeatKernel r (x - y) • f y) =
+    inner ℝ (f y) (torusHeatSmoothingTest hr x v y)
+  rw [torusHeatSmoothingTest_apply, real_inner_smul_right, real_inner_smul_right,
+    real_inner_comm (f y) v]
 
 /-- The dyadic radius `S / 2 ^ (n + 1)`. -/
 @[expose] noncomputable def cylindricalDyadicRadius (S : ℝ) (n : ℕ) : ℝ := (2 : ℝ)⁻¹ ^ (n + 1) * S
