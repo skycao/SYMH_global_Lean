@@ -690,12 +690,13 @@ private theorem shift_exponent_le {t x s n : ℝ} (ht : 0 < t) (ht1 : t ≤ 1)
   rw [hE]
   linarith
 
-private theorem norm_momentTerm_one_le {t x : ℝ} (ht : 0 < t) (ht1 : t ≤ 1)
-    (hx : |x| ≤ 1 / 10) (n : ℤ) :
-    ‖momentTerm 1 n (kernelCoords (t, x))‖ ≤
-      8 * Real.exp (-t⁻¹) * Real.exp (-|(n : ℝ)|) := by
+private theorem norm_momentTerm_le {t x : ℝ} (ht : 0 < t) (ht1 : t ≤ 1)
+    (hx : |x| ≤ 1 / 10) {m : ℕ} (hm : m ≠ 0) (n : ℤ) :
+    ‖momentTerm m n (kernelCoords (t, x))‖ ≤
+      8 ^ m * (m.factorial : ℝ) * Real.exp (-t⁻¹) * Real.exp (-|(n : ℝ)|) := by
   rcases eq_or_ne n 0 with rfl | hn
-  · have h0 : momentTerm 1 0 (kernelCoords (t, x)) = 0 := by simp [momentTerm, shift]
+  · have h0 : momentTerm m 0 (kernelCoords (t, x)) = 0 := by
+      simp [momentTerm, shift, zero_pow hm]
     rw [h0, norm_zero]
     positivity
   have hn1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
@@ -708,26 +709,34 @@ private theorem norm_momentTerm_one_le {t x : ℝ} (ht : 0 < t) (ht1 : t ≤ 1)
     rw [habs]
     linarith [mul_le_mul_of_nonneg_left Real.pi_le_four (abs_nonneg (n : ℝ))]
   have hexp := shift_exponent_le ht ht1 hx hn1 hs6
-  have hlin : |(n : ℝ)| ≤ Real.exp |(n : ℝ)| := by
-    linarith [Real.add_one_le_exp |(n : ℝ)|]
-  change ‖shift n ^ 1 * Real.exp (-(4 * t)⁻¹ * shift n ^ 2 -
+  have hf : 0 < (m.factorial : ℝ) := by exact_mod_cast Nat.factorial_pos m
+  have hpow : |(n : ℝ)| ^ m ≤ (m.factorial : ℝ) * Real.exp |(n : ℝ)| := by
+    have h := Real.pow_div_factorial_le_exp |(n : ℝ)| (abs_nonneg _) m
+    rw [div_le_iff₀ hf] at h
+    linarith
+  change ‖shift n ^ m * Real.exp (-(4 * t)⁻¹ * shift n ^ 2 -
       2 * ((4 * t)⁻¹ * x) * shift n)‖ ≤ _
-  rw [pow_one, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-  calc _ ≤ (8 * |(n : ℝ)|) * Real.exp (-t⁻¹ - 2 * |(n : ℝ)|) :=
-        mul_le_mul hs8 (Real.exp_le_exp.2 hexp) (Real.exp_nonneg _) (by positivity)
-    _ ≤ (8 * Real.exp |(n : ℝ)|) * Real.exp (-t⁻¹ - 2 * |(n : ℝ)|) := by gcongr
-    _ = 8 * Real.exp (-t⁻¹) * Real.exp (-|(n : ℝ)|) := by
-        rw [mul_assoc, ← Real.exp_add, mul_assoc, ← Real.exp_add]
-        congr 2
+  rw [norm_mul, Real.norm_eq_abs, abs_pow, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+  calc _ ≤ (8 * |(n : ℝ)|) ^ m * Real.exp (-t⁻¹ - 2 * |(n : ℝ)|) :=
+        mul_le_mul (pow_le_pow_left₀ (abs_nonneg _) hs8 m) (Real.exp_le_exp.2 hexp)
+          (Real.exp_nonneg _) (by positivity)
+    _ = 8 ^ m * |(n : ℝ)| ^ m * Real.exp (-t⁻¹ - 2 * |(n : ℝ)|) := by rw [mul_pow]
+    _ ≤ 8 ^ m * ((m.factorial : ℝ) * Real.exp |(n : ℝ)|) *
+          Real.exp (-t⁻¹ - 2 * |(n : ℝ)|) := by gcongr
+    _ = 8 ^ m * (m.factorial : ℝ) *
+          (Real.exp |(n : ℝ)| * Real.exp (-t⁻¹ - 2 * |(n : ℝ)|)) := by ring
+    _ = 8 ^ m * (m.factorial : ℝ) * Real.exp (-t⁻¹) * Real.exp (-|(n : ℝ)|) := by
+        rw [← Real.exp_add, show |(n : ℝ)| + (-t⁻¹ - 2 * |(n : ℝ)|) = -t⁻¹ + -|(n : ℝ)| by ring,
+          Real.exp_add]
         ring
 
-private theorem abs_moment_one_kernelCoords_le {t x : ℝ} (ht : 0 < t) (ht1 : t ≤ 1)
-    (hx : |x| ≤ 1 / 10) :
-    |moment 1 (kernelCoords (t, x))| ≤
-      8 * Real.exp (-t⁻¹) * ∑' n : ℤ, Real.exp (-|(n : ℝ)|) := by
+private theorem abs_moment_kernelCoords_le {t x : ℝ} (ht : 0 < t) (ht1 : t ≤ 1)
+    (hx : |x| ≤ 1 / 10) {m : ℕ} (hm : m ≠ 0) :
+    |moment m (kernelCoords (t, x))| ≤
+      8 ^ m * (m.factorial : ℝ) * Real.exp (-t⁻¹) * ∑' n : ℤ, Real.exp (-|(n : ℝ)|) := by
   rw [← Real.norm_eq_abs, moment]
   exact tsum_of_norm_bounded (summable_exp_neg_abs_int.hasSum.mul_left _)
-    (norm_momentTerm_one_le ht ht1 hx)
+    (norm_momentTerm_le ht ht1 hx hm)
 
 private theorem one_le_moment_zero {q : ℝ × ℝ} (hq : q ∈ positiveTime) :
     1 ≤ moment 0 q := by
@@ -753,7 +762,10 @@ theorem exists_abs_two_mul_deriv_circleHeatKernel_add_le :
         moment 0 (kernelCoords (t, x)) :=
     circleHeatKernel_eq_moment (p := (t, x)) ht
   have h0 := one_le_moment_zero hq
-  have h1 := abs_moment_one_kernelCoords_le ht ht1 hx
+  have h1 : |moment 1 (kernelCoords (t, x))| ≤
+      8 * Real.exp (-t⁻¹) * ∑' n : ℤ, Real.exp (-|(n : ℝ)|) := by
+    simpa only [pow_one, Nat.factorial_one, Nat.cast_one, mul_one] using
+      abs_moment_kernelCoords_le ht ht1 hx (m := 1) one_ne_zero
   have hexp : Real.exp (-t⁻¹) ≤ (Nat.factorial 11 : ℝ) * t ^ 11 := by
     have h := Real.pow_div_factorial_le_exp t⁻¹ (inv_nonneg.2 ht.le) 11
     calc Real.exp (-t⁻¹) = (Real.exp t⁻¹)⁻¹ := Real.exp_neg _
@@ -784,6 +796,72 @@ theorem exists_abs_two_mul_deriv_circleHeatKernel_add_le :
     _ ≤ 8 * K * S * t ^ 10 * P * M0 :=
         mul_le_mul_of_nonneg_left h0 (mul_nonneg (by positivity) hNE.le)
     _ = 8 * K * S * t ^ 10 * (P * M0) := by ring
+
+/-- At the origin, the periodic second derivative equals the Gaussian value `-g/(2t)` up to a
+periodic-image remainder of arbitrary polynomial order. -/
+theorem exists_abs_iteratedDeriv_two_circleHeatKernel_zero_add_le (k : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 < t → t ≤ 1 →
+      |iteratedDeriv 2 (fun y : ℝ => circleHeatKernel t (y : AddCircle (2 * Real.pi))) 0 +
+          circleHeatKernel t 0 / (2 * t)| ≤
+        C * t ^ k * circleHeatKernel t 0 := by
+  have hS : 0 ≤ ∑' n : ℤ, Real.exp (-|(n : ℝ)|) :=
+    tsum_nonneg fun _ => (Real.exp_pos _).le
+  refine ⟨32 * (Nat.factorial (k + 2) : ℝ) * ∑' n : ℤ, Real.exp (-|(n : ℝ)|),
+    mul_nonneg (by positivity) hS, fun t ht ht1 => ?_⟩
+  have hq : kernelCoords (t, 0) ∈ positiveTime :=
+    ⟨inv_pos.2 (mul_pos (by norm_num) ht), mem_univ _⟩
+  have hc : circleHeatKernel t 0 =
+      gaussianNormalization t * Real.exp (-(4 * t)⁻¹ * (0 : ℝ) ^ 2) *
+        moment 0 (kernelCoords (t, 0)) :=
+    circleHeatKernel_eq_moment (p := (t, 0)) ht
+  have hd : iteratedDeriv 2 (fun y : ℝ => circleHeatKernel t (y : AddCircle (2 * Real.pi))) 0 =
+      gaussianNormalization t * Real.exp (-(4 * t)⁻¹ * (0 : ℝ) ^ 2) *
+        ((4 * (4 * t)⁻¹ ^ 2 * (0 : ℝ) ^ 2 - 2 * (4 * t)⁻¹) * moment 0 (kernelCoords (t, 0)) +
+          (8 * (4 * t)⁻¹ ^ 2 * 0) * moment 1 (kernelCoords (t, 0)) +
+          (4 * (4 * t)⁻¹ ^ 2) * moment 2 (kernelCoords (t, 0))) := by
+    rw [← deriv_circleHeatKernel t 0 ht]
+    exact (hasDerivAt_circleHeatKernel_time ht 0).deriv
+  have h0 := one_le_moment_zero hq
+  have h2 := abs_moment_kernelCoords_le ht ht1 (by norm_num : |(0 : ℝ)| ≤ 1 / 10)
+    (m := 2) two_ne_zero
+  have hexp : Real.exp (-t⁻¹) ≤ (Nat.factorial (k + 2) : ℝ) * t ^ (k + 2) := by
+    have h := Real.pow_div_factorial_le_exp t⁻¹ (inv_nonneg.2 ht.le) (k + 2)
+    calc Real.exp (-t⁻¹) = (Real.exp t⁻¹)⁻¹ := Real.exp_neg _
+      _ ≤ (t⁻¹ ^ (k + 2) / (Nat.factorial (k + 2) : ℝ))⁻¹ := inv_anti₀ (by positivity) h
+      _ = (Nat.factorial (k + 2) : ℝ) * t ^ (k + 2) := by
+        rw [inv_div, inv_pow, div_inv_eq_mul]
+  have hNE : 0 < gaussianNormalization t * Real.exp (-(4 * t)⁻¹ * (0 : ℝ) ^ 2) := by
+    unfold gaussianNormalization
+    positivity
+  rw [hd, hc]
+  generalize moment 0 (kernelCoords (t, 0)) = M0 at h0 ⊢
+  generalize moment 1 (kernelCoords (t, 0)) = M1
+  generalize moment 2 (kernelCoords (t, 0)) = M2 at h2 ⊢
+  generalize gaussianNormalization t * Real.exp (-(4 * t)⁻¹ * (0 : ℝ) ^ 2) = P at hNE ⊢
+  set K := (Nat.factorial (k + 2) : ℝ)
+  set S := ∑' n : ℤ, Real.exp (-|(n : ℝ)|)
+  have hM2 : t⁻¹ ^ 2 * |M2| ≤ 128 * K * S * t ^ k :=
+    calc t⁻¹ ^ 2 * |M2|
+        ≤ t⁻¹ ^ 2 * (8 ^ 2 * ((2 : ℕ).factorial : ℝ) * Real.exp (-t⁻¹) * S) :=
+          mul_le_mul_of_nonneg_left h2 (by positivity)
+      _ ≤ t⁻¹ ^ 2 * (8 ^ 2 * ((2 : ℕ).factorial : ℝ) * (K * t ^ (k + 2)) * S) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
+            (mul_le_mul_of_nonneg_left hexp (by positivity)) hS) (by positivity)
+      _ = 128 * K * S * t ^ k := by
+          rw [Nat.factorial_two, Nat.cast_two]
+          field_simp
+          ring
+  calc _ = |P * (t⁻¹ ^ 2 * M2) / 4| := by congr 1; ring
+    _ = P * (t⁻¹ ^ 2 * |M2|) / 4 := by
+        rw [abs_div, abs_mul, abs_mul, abs_of_pos hNE,
+          abs_of_nonneg (by positivity : (0 : ℝ) ≤ t⁻¹ ^ 2),
+          abs_of_pos (by norm_num : (0 : ℝ) < 4)]
+    _ ≤ P * (128 * K * S * t ^ k) / 4 :=
+        div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hM2 hNE.le) (by norm_num)
+    _ = 32 * K * S * t ^ k * P * 1 := by ring
+    _ ≤ 32 * K * S * t ^ k * P * M0 :=
+        mul_le_mul_of_nonneg_left h0 (mul_nonneg (by positivity) hNE.le)
+    _ = 32 * K * S * t ^ k * (P * M0) := by ring
 
 end YangMillsGlobal
 
