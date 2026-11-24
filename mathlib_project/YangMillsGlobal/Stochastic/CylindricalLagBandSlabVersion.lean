@@ -135,6 +135,7 @@ theorem IsInitialClassFlow.exists_test_row_of_lagLocalizedCurvature_version
   rw [eLpNorm_congr_ae hTests]
   exact hMom p hp
 
+omit [IsProbabilityMeasure P] [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)] in
 /-- Pointwise versions of the actual cutoff and lag bands identify the finite
 reconstruction, zero bands and stabilized bands on a single event. A slab
 that contains time zero uses the exact zero values on its initial face. -/
