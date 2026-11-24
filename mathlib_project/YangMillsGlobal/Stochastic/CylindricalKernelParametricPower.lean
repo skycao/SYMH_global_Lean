@@ -288,7 +288,7 @@ theorem IsCylindricalWiener.integral_norm_pow_sub_tested_cylindricalVectorIntegr
       rw [hf, hg]
     _ = _ := hW.integral_norm_pow_sub_cylindricalIntegration _ _ k
 
-private theorem IsCylindricalWiener.exists_powerWindowIntegrationRows
+theorem IsCylindricalWiener.exists_powerWindowIntegrationRows
     [MeasurableSpace Y] [BorelSpace Y] (hW : IsCylindricalWiener 𝓕 P W)
     (K : ℝ → Torus2 → Y →L[ℝ] Y) {l t : ℝ≥0} (hlt : l ≤ t)
     (hSmooth : KernelSmoothOnPositiveTails K t)
