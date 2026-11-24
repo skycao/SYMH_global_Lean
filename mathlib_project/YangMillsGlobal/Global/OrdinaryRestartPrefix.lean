@@ -2,6 +2,9 @@ module
 
 public import YangMillsGlobal.Stochastic.CylindricalKernelMovingTerminalTorus
 public import YangMillsGlobal.Global.OrdinaryRestart
+public import YangMillsGlobal.Global.AdmissibleRestartHiggs
+
+import YangMillsGlobal.Global.InitialClassHorizon
 
 /-! # Prefix dependence of closed-slab noise versions
 
@@ -165,6 +168,74 @@ theorem testedWienerPath_shiftNoise_eq_of_clippedOrdinaryRestartPath_eq
     (add_le_add le_rfl (WithTop.coe_le_coe.2 (NNReal.coe_le_coe.1 hi))).trans hσu
   exact (clippedOrdinaryRestartPath_eq_shiftNoise (W := W) i hi').symm.trans
     ((congrFun h i).trans (clippedOrdinaryRestartPath_eq_shiftNoise (W := W') i hi'))
+
+section RestartPreparation
+
+open scoped ContDiff ENNReal Matrix.Norms.Elementwise
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The prepared restart flow and the same time-zero gauge give initial data
+on every actual positive step within the planned horizon (TeX L13644–13662).
+The curvature loss and Higgs sizes use the planned horizon. -/
+theorem YMHSetting.exists_ordinaryRestart_preparation_on_actual_step
+    (S : YMHSetting n 𝔤 V) {κ ϰ a C₀ α γ₀ : ℝ}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hκw : κ < roughDataWeightOf ϰ)
+    (hw : roughDataWeightOf ϰ < 1) (ha : 0 < a) (he : 0 < (1 - κ) / 2 - 3 * a)
+    (hC₀ : 0 ≤ C₀) (hα : 0 < α) (hγ₀ : 0 < γ₀) :
+    ∃ ε₁ : ℝ, 0 < ε₁ ∧ ∀ {ε δ r L T : ℝ}
+      {A : Torus2 → OneFormVal 𝔤} {Φ : C(Torus2, V)} {B : ℝ → Torus2 → OneFormVal 𝔤}
+      {u₀ : TestDual (OneFormVal 𝔤)} {H₀ : TestDual V},
+      IsSmoothYMFlowFrom S A B → u₀ ∈ negHolderSpace (-κ) → H₀ ∈ negHolderSpace (-κ) →
+      0 < ε → ε ≤ ε₁ → 1 ≤ L → 0 < T →
+      T ≤ (min (min (timeScale1 S ε δ r γ₀ A Φ) (timeScale2 S ε A))
+        (ENNReal.ofReal L⁻¹)).toReal →
+      globalCovHolderNormCurv S S.bracket κ (-κ) ε δ r γ₀ A u₀ ≤ ENNReal.ofReal (L ^ a) →
+      globalCovHolderNorm S ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ (-κ) ε δ r γ₀
+        A H₀ ≤ ENNReal.ofReal (L ^ a) →
+      ∃ u : ℝ → C(Torus2, OneFormVal 𝔤), ∃ g : ℝ → Torus2 → S.G,
+      ∃ B₀ : C(Torus2, OneFormVal 𝔤), ∃ A₀ : TestDual (OneFormVal 𝔤), ∃ H : TestDual V,
+        let B_g (t : ℝ) := S.matrixGaugeActionConn (g t) (B t + ⇑(u t))
+        (∀ x, g T x = 1) ∧
+        ⇑B₀ = B 0 ∧ IsGaugeActionConn S κ (g 0) (torusContinuousTestDual B₀ + u₀) A₀ ∧
+        IsGaugeActionHiggs S κ (g 0) H₀ H ∧
+        lossFactor S C₀ ϰ T B_g ≤ ENNReal.ofReal (T ^ (-α)) ∧
+        eLpNorm (fun x => S.ρ (g 0 x) (Φ x)) (ENNReal.ofReal r) volume ≤
+          ENNReal.ofReal (T ^ (-γ₀⁻¹)) ∧
+        (∀ τ ∈ Ioc (0 : ℝ) T, IsInitialClassFlow S κ τ A₀ B_g ∧
+          covHolderNorm ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ (-κ) τ B_g H ≤
+            ENNReal.ofReal (T ^ (-(2 * a))) ∧
+          (∀ t ∈ Icc 0 τ, IsHolderGauge S (1 - κ) (g t)) ∧
+          ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => gaugeMatrix S (g z.1) (torusProj z.2))
+            (Ioc 0 τ ×ˢ univ) ∧
+          ∀ t ∈ Icc 0 τ, Tendsto
+            (fun s => holderNormLtOne (1 - κ) (gaugeMatrix S (g s) - gaugeMatrix S (g t)))
+            (𝓝[Icc 0 τ] t) (𝓝 0)) ∧
+        ∀ {H₀' : TestDual V}, H₀' ∈ negHolderSpace (-κ) →
+          ∃ H' : TestDual V, IsGaugeActionHiggs S κ (g 0) H₀' H' ∧
+            ∀ τ ∈ Ioc (0 : ℝ) T, InitialClass S κ τ A₀ H' := by
+  obtain ⟨ε₁, hε₁, hPlan⟩ :=
+    S.exists_rough_yangMills_loss_and_higgs_on_admissible_horizon_of_exponent_lt
+      (β := 2 * a) hκ hκ' hκw hw ha he hC₀ hα hγ₀ (by linarith)
+  refine ⟨ε₁, hε₁, ?_⟩
+  intro ε δ r L T A Φ B u₀ H₀ hB hu₀ hH₀ hε hεcap hL hT hStep hUAdm hHAdm
+  obtain ⟨u, g, B₀, A₀, H, hEnd, hHol, hg, hCont, hB₀, hgA, hFlow, _, hLoss, hgH, hSmooth,
+    hHiggs, hOther⟩ := hPlan hB hu₀ hH₀ hε hεcap hL hT hStep hUAdm hHAdm
+  refine ⟨u, g, B₀, A₀, H, hEnd, hB₀, hgA, hgH, hLoss, hSmooth, ?_, ?_⟩
+  · intro τ hτ
+    have hClosed : Icc (0 : ℝ) τ ⊆ Icc 0 T := Icc_subset_Icc_right hτ.2
+    refine ⟨hFlow.mono_horizon hτ.1 hτ.2,
+      (covHolderNorm_le_of_horizon_le _ hτ.2 _ H).trans hHiggs,
+      fun t ht => hHol t (hClosed ht),
+      hg.mono (Set.prod_mono (Ioc_subset_Ioc_right hτ.2) Subset.rfl), ?_⟩
+    exact fun t ht => (hCont t (hClosed ht)).mono_left (nhdsWithin_mono _ hClosed)
+  · intro H₀' hH₀'
+    obtain ⟨H', hgH', hClass⟩ := hOther hH₀'
+    exact ⟨H', hgH', fun _ hτ => hClass.mono_horizon hτ.1 hτ.2⟩
+
+end RestartPreparation
 
 end YangMillsGlobal
 
