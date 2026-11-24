@@ -74,7 +74,7 @@ theorem weighted_dyadicDuhamel_bilinear_commutator_le (S : YMHSetting n 𝔤 V) 
                     ENNReal.ofReal (t ^ (-η / 2)) * ‖covD (yAct S) (B t) i (G t) x‖ₑ)) *
               (⨆ t ∈ Ioc (0 : ℝ) T, ⨆ x : Torus2, ‖H t x‖ₑ) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.weighted_dyadicDuhamel_bilinear_commutator_le S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
