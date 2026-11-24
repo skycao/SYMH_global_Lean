@@ -1343,6 +1343,68 @@ theorem eventually_exists_deterministicSystem_energy_le_of_small (S : YMHSetting
   dsimp only [U]
   ring
 
+/-- Internal (L6921, L7054–7057). The affine remainder `H − L − Lreg` of a finite-norm §5 solution
+has uniform zero initial trace. -/
+theorem deterministicHiggs_affineRemainder_hasUniformZeroInitialTrace (S : YMHSetting n 𝔤 V) :
+    ∀ {κ T : ℝ}, 0 < κ → κ < 1 / 2 → 0 < T → T ≤ 1 →
+    ∀ {B₀ : TestDual (OneFormVal 𝔤)} {B C : ℝ → Torus2 → OneFormVal 𝔤}
+      {H L Lreg : ℝ → Torus2 → V} {H₀ Hrough₀ : TestDual V},
+    IsDeterministicBackground S κ T B₀ B →
+    IsDeterministicSystemSol S T B C H H₀ →
+    IsCovHeatPropagation (higgsAct S) κ T B Hrough₀ L →
+    IsCovHeatPropagation (higgsAct S) κ T B (H₀ - Hrough₀) Lreg →
+    deterministicContinuityNorm (oneFormAct S.bracket) B T 0 C < ⊤ →
+    deterministicContinuityNorm (higgsAct S) B T κ H < ⊤ →
+    HasUniformZeroInitialTrace T (higgsRemainder H L Lreg) := by
+  intro κ T hκ hκ' hT hT₁ B₀ B C H L Lreg H₀ Hrough₀ hB hSol hL hLreg hM hP
+  have hFlow := hB.1.2.1
+  obtain ⟨_, hC, hH, _, hHtrace⟩ := (isDeterministicSystemSol_iff_isExpanded S hFlow).mp hSol
+  let G (t : ℝ) := deterministicHiggsForce S (B t) (C t) (H t)
+  have hR := forcedHiggs_sub_propagation S hFlow (G := G) hH hL.1
+  have hu := forcedHiggs_sub_propagation S hFlow hR hLreg.1
+  have hκ₂ : κ ≤ 2 := by linarith
+  have hTrace : HasWeakInitialTrace T (higgsRemainder H L Lreg) (0 : TestDual V) := by
+    have hTraceR := weakTrace_higgs_sub hHtrace
+      (weakTrace_of_higgsPropagation S hκ hκ₂ hT hL) hH.1 hL.1.1
+    simpa only [higgsRemainder, regularHiggs, sub_self] using
+      weakTrace_higgs_sub hTraceR (weakTrace_of_higgsPropagation S hκ hκ₂ hT hLreg) hR.1 hLreg.1.1
+  let M := (deterministicContinuityNorm (oneFormAct S.bracket) B T 0 C).toReal
+  let P := (deterministicContinuityNorm (higgsAct S) B T κ H).toReal
+  have hSmooth (t : ℝ) (ht : t ∈ Ioc 0 T) : ContDiff ℝ 1 (B t ∘ torusProj) ∧
+      ContDiff ℝ 2 (C t ∘ torusProj) ∧ ContDiff ℝ 2 (H t ∘ torusProj) :=
+    ⟨contDiff_torusLift_slice (hFlow.1.of_le (by simp)) ht,
+      contDiff_torusLift_slice (hC.1.of_le (by simp)) ht,
+      contDiff_torusLift_slice (hH.1.of_le (by simp)) ht⟩
+  have hJets (j : ℕ) (hj : j ≤ 2) (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) :
+      deterministicForceJetSize (oneFormAct S.bracket) (B t) (C t) x j ≤ M * t ^ (-(j : ℝ) / 2) ∧
+      deterministicForceJetSize (higgsAct S) (B t) (H t) x j ≤
+        P * t ^ (-((j : ℝ) + κ) / 2) := by
+    refine ⟨?_, deterministicJet_le_of_continuityNorm_ne_top (higgsAct S) hT hFlow.1 hH.1
+      hP.ne hj ht x⟩
+    simpa only [add_zero] using
+      deterministicJet_le_of_continuityNorm_ne_top (oneFormAct S.bracket) hT hFlow.1 hC.1
+        hM.ne hj ht x
+  obtain ⟨A, hA, hGsize⟩ := exists_higgsForce_size_le S hκ hκ' hT₁
+    ENNReal.toReal_nonneg ENNReal.toReal_nonneg hSmooth hJets
+  obtain ⟨K, hK⟩ := hL.2.2
+  obtain ⟨Kreg, hKreg⟩ := hLreg.2.2
+  let D := P + max K 0 + max Kreg 0
+  have hSize (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) :
+      ‖higgsRemainder H L Lreg t x‖ ≤ D * t ^ (-(κ / 2)) := by
+    have hHt : ‖H t x‖ ≤ P * t ^ (-(κ / 2)) := by
+      simpa only [Nat.cast_zero, zero_add, neg_div, forceJetSize_at_zero] using
+        (hJets 0 (by decide) t ht x).2
+    have hLt := le_rpow_unweight ht.1 ((hK t ht x).trans (le_max_left K 0))
+    have hLrt := le_rpow_unweight ht.1 ((hKreg t ht x).trans (le_max_left Kreg 0))
+    change ‖H t x - L t x - Lreg t x‖ ≤ _
+    simpa only [D, add_mul] using
+      (norm_sub_le (H t x - L t x) (Lreg t x)).trans
+        (add_le_add ((norm_sub_le _ _).trans (add_le_add hHt hLt)) hLrt)
+  obtain ⟨_, _, hDecay⟩ := exists_deterministicForcedHiggs_uniformDecay_of_weakZero S
+    hκ hκ' hT hT₁ (β := (1 + κ) / 2) (by linarith) (by linarith) (by positivity) hA
+    hB hu (contDiffOn_deterministicHiggsForce S hFlow.1 hC.1 hH.1) hTrace hSize hGsize
+  exact uniformZeroTrace_of_higgsDecay (lt_min (by linarith) (by linarith)) hDecay
+
 end YangMillsGlobal.Proofs
 
 end
