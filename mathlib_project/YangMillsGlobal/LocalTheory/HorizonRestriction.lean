@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import YangMillsGlobal.Frozen.Initial.IsYMFlowFrom
 public import YangMillsGlobal.Frozen.Local.DyadicCutoffClass
 public import YangMillsGlobal.Frozen.Local.DyadicDuhamel
 public import YangMillsGlobal.Frozen.Local.LowDyadicScale
@@ -432,6 +433,107 @@ theorem nlBlockNorm_le_rpow_mul_of_nu_le (K : ℝ → Torus2 → ℝ → Torus2 
     simp only [nlBlockNorm, ite_eq_right hφ, ENNReal.mul_top hc, le_refl]
 
 end DuhamelSupport
+
+section ShortHorizon
+
+/-- B6. Select a horizon comparable to the evaluation time with the original scales admissible.
+Proof note: PASS. True with `T = min T (max 1 (1/(32c)) * t)`: if `T = T` use the given floors;
+else `T ≥ t ≥ 1/(16K²)` and `T ≥ t/(32c) ≥ 1/(32M²)`, so `(32T)^(-1/2) ≤ 2^j, 2^l ≤ 2^k`
+(`csSup_le`, set nonempty as `T ≤ 1/128`). `hMN` follows in e2 from `2^l ≤ (2^k)^(1-θ)`.
+Useful only after the e2 endpoint (BLOCKED on weighted Schauder). -/
+theorem exists_horizon_for_trichotomy_floor {T t c : ℝ} {j l k : ℕ}
+    (ht : t ∈ Ioc (0 : ℝ) T) (hT : T ≤ 1 / 128) (hc : 0 < c)
+    (hK : lowDyadicScale T ≤ (2 : ℝ) ^ j)
+    (hM : lowDyadicScale T ≤ (2 : ℝ) ^ l)
+    (hMN : (2 : ℝ) ^ l ≤ (2 : ℝ) ^ k)
+    (htK : 1 / (16 * ((2 : ℝ) ^ j) ^ 2) ≤ t)
+    (htM : c / ((2 : ℝ) ^ l) ^ 2 ≤ t) :
+    ∃ T' : ℝ, t ≤ T' ∧ T' ≤ T ∧ T' ≤ max 1 (1 / (32 * c)) * t ∧
+      lowDyadicScale T' ≤ (2 : ℝ) ^ j ∧ lowDyadicScale T' ≤ (2 : ℝ) ^ l ∧
+      lowDyadicScale T' ≤ (2 : ℝ) ^ k := by
+  let U := max 1 (1 / (32 * c)) * t
+  have htU : t ≤ U := by
+    simpa only [one_mul] using
+      mul_le_mul_of_nonneg_right (le_max_left 1 (1 / (32 * c))) ht.1.le
+  refine ⟨min T U, le_min ht.2 htU, min_le_left _ _, min_le_right _ _, ?_⟩
+  by_cases hTU : T ≤ U
+  · rw [min_eq_left hTU]
+    exact ⟨hK, hM, hM.trans hMN⟩
+  have hUT : U ≤ T := le_of_not_ge hTU
+  have hUpos : 0 < U := ht.1.trans_le htU
+  have hUmax := isGreatest_lowDyadicScale hUpos (hUT.trans hT)
+  have hFloor (P : ℝ) (hP : 0 < P) (hPtime : 1 / P ^ 2 ≤ 32 * U) :
+      lowDyadicScale U ≤ P := by
+    have h32U : 0 < 32 * U := by positivity
+    have hbound : (32 * U) ^ (-(1 / 2 : ℝ)) ≤ P := by
+      rw [Real.rpow_neg h32U.le, ← Real.sqrt_eq_rpow]
+      apply (inv_le_comm₀ (Real.sqrt_pos.2 h32U) hP).2
+      apply Real.le_sqrt_of_sq_le
+      rwa [inv_pow, ← one_div]
+    unfold lowDyadicScale
+    exact csSup_le ⟨_, hUmax.1⟩ fun _ hN => hN.2.trans hbound
+  have hj : lowDyadicScale U ≤ (2 : ℝ) ^ j := by
+    apply hFloor _ (by positivity)
+    calc
+      1 / ((2 : ℝ) ^ j) ^ 2 = 16 * (1 / (16 * ((2 : ℝ) ^ j) ^ 2)) := by field_simp
+      _ ≤ 16 * t := mul_le_mul_of_nonneg_left htK (by norm_num)
+      _ ≤ 32 * U := by linarith
+  have hl : lowDyadicScale U ≤ (2 : ℝ) ^ l := by
+    have hct : (1 / (32 * c)) * t ≤ U :=
+      mul_le_mul_of_nonneg_right (le_max_right _ _) ht.1.le
+    apply hFloor _ (by positivity)
+    calc
+      1 / ((2 : ℝ) ^ l) ^ 2 = 32 * ((1 / (32 * c)) * (c / ((2 : ℝ) ^ l) ^ 2)) := by
+        field_simp [hc.ne']
+      _ ≤ 32 * ((1 / (32 * c)) * t) := by
+        exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left htM (by positivity))
+          (by norm_num)
+      _ ≤ 32 * U := mul_le_mul_of_nonneg_left hct (by norm_num)
+  rw [min_eq_right hUT]
+  exact ⟨hj, hl, hl.trans hMN⟩
+
+/-- B6. The other initial vanishing case follows from the input support.
+Proof note: PASS. `dyadicDuhamel_congr_Ioo` (`HorizonRestriction.lean:322`) with `Ψ` := 0 and
+`map_zero`; `s < t ≤ a`, `s ≤ T`. Input shape matches `Frozen/Section8/TrichotomyTwo.lean`
+(`Q (W s y) (covD … (g s) y)`, support `t < c/(2^l)^2 → W t = 0`). ~10 lines. -/
+theorem dyadicDuhamel_bilinear_eq_zero_of_input_support
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (K : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E) (χ : ℝ → ℝ) (N : ℝ)
+    (Q : E →ₗ[ℝ] E →ₗ[ℝ] E) {W : ℝ → Torus2 → E}
+    (G : ℝ → Torus2 → E) {a T t : ℝ} (ht : t ∈ Ioc (0 : ℝ) T) (hta : t ≤ a)
+    (hW : ∀ s ∈ Ioc (0 : ℝ) T, s < a → W s = 0) (x : Torus2) :
+    dyadicDuhamel K χ N (fun s y => Q (W s y) (G s y)) t x = 0 := by
+  calc
+    _ = dyadicDuhamel K χ N 0 t x := by
+      apply dyadicDuhamel_congr_Ioo
+      intro s hs
+      funext y
+      simp [hW s ⟨hs.1, hs.2.le.trans ht.2⟩ (hs.2.trans_le hta)]
+    _ = 0 := by simp [dyadicDuhamel]
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- B6. Preserve the rough initial datum on a shorter positive horizon.
+Proof note: PASS. Unfold `IsYMFlowFrom`; restrict with the two-line proofs of
+`isYMFlowOn_mono_chart`/`isContNegHolderOn_mono_chart` (`YMFlow/Gauge/ChartUniqueness.lean:40,53`)
+or import that module. No duplicate on any ref. -/
+theorem isYMFlowFrom_mono_horizon (S : YMHSetting n 𝔤 V) {κ T T' : ℝ}
+    {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hT' : 0 < T') (hT'T : T' ≤ T) (hB : IsYMFlowFrom S κ T A₀ B) :
+    IsYMFlowFrom S κ T' A₀ B := by
+  unfold IsYMFlowFrom at hB ⊢
+  obtain ⟨_, hflow, A, hA, hA₀, hrep⟩ := hB
+  have hIoc : Ioc (0 : ℝ) T' ⊆ Ioc 0 T := Ioc_subset_Ioc_right hT'T
+  have hIcc : Icc (0 : ℝ) T' ⊆ Icc 0 T := Icc_subset_Icc_right hT'T
+  refine ⟨hT', ⟨hflow.1.mono (prod_mono hIoc Subset.rfl), ?_⟩, A, ⟨?_, ?_⟩, hA₀, ?_⟩
+  · exact fun t ht x => hflow.2 t (interior_mono hIoc ht) x
+  · exact fun t ht => hA.1 t (hIcc ht)
+  · exact fun t ht => (hA.2 t (hIcc ht)).mono_left (nhdsWithin_mono t hIcc)
+  · exact fun t ht => hrep t (hIoc ht)
+
+end ShortHorizon
 
 end YangMillsGlobal
 

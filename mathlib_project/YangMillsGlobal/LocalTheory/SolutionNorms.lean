@@ -1136,5 +1136,75 @@ theorem nlBlockNorm_yInr (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFo
 
 end Embeddings
 
+section Norms
+
+variable {𝔤 E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+omit [FiniteDimensional ℝ 𝔤] in
+/-- B5. Projection of the negative-regularity term for a single word.
+Proof note: PASS. True: the word is one summand of the `(a, m)` term of `modSolBlockNorm`
+(`Frozen/Local/ModSolBlockNorm.lean:42-48`); `List.single_le_sum`, `le_iSup₂`/`le_iSup`,
+`le_add_left`, and `ofReal (M^(a-α+m)) * ofReal (M^(-a+α-m)) = 1` for `0 < M`. Not a duplicate.
+SolutionNorms.lean 1140 lines: fits. Consumers e2/e3 are blocked on §7.2 Schauder. -/
+theorem timeRegWord_le_modSolBlockNorm
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : ℝ → Torus2 → OneFormVal 𝔤)
+    {ϰ T α a M : ℝ} (hM : 0 < M) (ha : a ∈ Icc (-1 : ℝ) α)
+    (φ : ℝ → Torus2 → E) (m : Fin 11) (w : List (Option (Fin 2)))
+    (hw : w ∈ spaceTimeWords m) :
+    timeRegLrENorm T (a / 2) (ENNReal.ofReal (rOf ϰ))
+        (spaceTimeDerivativeWord act B T φ w) ≤
+      ENNReal.ofReal (M ^ (a - α + (m : ℕ))) * modSolBlockNorm act B ϰ T α M φ := by
+  let wordNorm (v : List (Option (Fin 2))) : ℝ≥0∞ :=
+    timeRegLrENorm T (a / 2) (ENNReal.ofReal (rOf ϰ)) (spaceTimeDerivativeWord act B T φ v)
+  have hSum : wordNorm w ≤ ((spaceTimeWords m).map wordNorm).sum :=
+    List.single_le_sum (fun _ _ => zero_le) _ (List.mem_map.mpr ⟨w, hw, rfl⟩)
+  have hWeighted : ENNReal.ofReal (M ^ (-a + α - (m : ℕ))) * wordNorm w ≤
+      modSolBlockNorm act B ϰ T α M φ := by
+    unfold modSolBlockNorm
+    refine (mul_le_mul_right hSum _).trans ?_
+    apply le_add_left
+    exact le_iSup_of_le a (le_iSup_of_le ha (le_iSup_of_le m le_rfl))
+  have hCancel : ENNReal.ofReal (M ^ (a - α + (m : ℕ))) *
+      ENNReal.ofReal (M ^ (-a + α - (m : ℕ))) = 1 := by
+    rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hM.le _), ← Real.rpow_add hM,
+      show a - α + (m : ℕ) + (-a + α - (m : ℕ)) = (0 : ℝ) by ring,
+      Real.rpow_zero, ENNReal.ofReal_one]
+  simpa only [← mul_assoc, hCancel, one_mul] using
+    mul_le_mul_right hWeighted (ENNReal.ofReal (M ^ (a - α + (m : ℕ))))
+
+omit [FiniteDimensional ℝ 𝔤] in
+/-- B5. Recover the dyadic factor when lowering the modified regularity.
+Proof note: PASS. True: same `IsParabolicC10On` guard on both sides (⊤ case: `ENNReal.mul_top`,
+factor positive by `hM`); split `M^(α-m) = M^(α-β) M^(β-m)`, `ENNReal.mul_iSup`, and
+`Icc (-1) α ⊆ Icc (-1) β`; `mul_add`. `hM` is needed (M = 0 makes the factor 0). Analogue of
+`solBlockNorm_mono_alpha` (`SolutionNorms.lean:428`) with an explicit gain; not a duplicate. -/
+theorem modSolBlockNorm_le_rpow_mul_modSolBlockNorm_of_le
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : ℝ → Torus2 → OneFormVal 𝔤)
+    {ϰ T α β M : ℝ} (hM : 0 < M) (hαβ : α ≤ β) (φ : ℝ → Torus2 → E) :
+    modSolBlockNorm act B ϰ T α M φ ≤
+      ENNReal.ofReal (M ^ (α - β)) * modSolBlockNorm act B ϰ T β M φ := by
+  have hWeight (x y : ℝ) (hxy : x = α - β + y) :
+      ENNReal.ofReal (M ^ x) = ENNReal.ofReal (M ^ (α - β)) * ENNReal.ofReal (M ^ y) := by
+    rw [hxy, Real.rpow_add hM, ENNReal.ofReal_mul (Real.rpow_nonneg hM.le _)]
+  unfold modSolBlockNorm
+  rw [mul_add]
+  apply add_le_add
+  · by_cases hc : IsParabolicC10On act B T φ
+    · simp only [solBlockNorm, ite_eq_left hc, ENNReal.mul_iSup]
+      refine iSup_mono fun m => ?_
+      rw [← mul_assoc, ← hWeight (α - (m : ℕ)) (β - (m : ℕ)) (by ring)]
+    · have hFactor : ENNReal.ofReal (M ^ (α - β)) ≠ 0 :=
+        ENNReal.ofReal_ne_zero_iff.mpr (Real.rpow_pos_of_pos hM _)
+      simp only [solBlockNorm, ite_eq_right hc, ENNReal.mul_top hFactor, le_rfl]
+  · simp only [ENNReal.mul_iSup]
+    refine iSup₂_le fun a ha => iSup_le fun m => ?_
+    have haβ : a ∈ Icc (-1 : ℝ) β := Icc_subset_Icc_right hαβ ha
+    refine le_iSup_of_le a (le_iSup_of_le haβ (le_iSup_of_le m ?_))
+    rw [← mul_assoc, ← hWeight (-a + α - (m : ℕ)) (-a + β - (m : ℕ)) (by ring)]
+
+end Norms
+
 end YangMillsGlobal
 
