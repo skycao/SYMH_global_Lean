@@ -73,7 +73,7 @@ theorem exists_deterministicSystemSol_with_estimates (S : YMHSetting n 𝔤 V) :
             ENNReal.ofReal K * gronwallFactor C₀ F 0 T *
               (1 + curvNorm S B F 0 T 0) * higgsCurrentForceNorm S T B C H :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section5.exists_deterministicSystemSol_with_estimates S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
