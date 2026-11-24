@@ -6,6 +6,11 @@ declarations. The candidate fills their registered proof regions using
 the exact providers and adds the exports to the root module.
 [Provider PR](https://github.com/skycao/SYMH_global_Lean/pull/436)
 
+The submitted follow-up `b0a9af98f15c389d30bab7ad8ae7411880e5c463` changes
+only docstrings in `CurlSquareDualityBound.lean` and `RefinedUhL2Forcing.lean`.
+The integration includes that revision. The proof and statement audits
+apply to the unchanged declarations.
+
 - The three forced-response bounds use the stated L² forcing and
   positive-time evolution. The first proof gets the unit L² norm from
   the iterated integral. The derivative estimates treat the singular
