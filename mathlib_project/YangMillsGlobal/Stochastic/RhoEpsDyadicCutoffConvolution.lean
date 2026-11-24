@@ -1,12 +1,15 @@
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import YangMillsGlobal.Frozen.Local.DyadicCutoffClass
 public import YangMillsGlobal.Frozen.Local.DyadicCutoffN
 public import YangMillsGlobal.Frozen.Renorm.MollifierClass
 public import YangMillsGlobal.Frozen.Renorm.RhoEps
 
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -460,6 +463,438 @@ theorem exists_sum_dyadic_separated_band_errors_le {θ : ℝ} (hθ : 0 < θ) (h�
     _ ≤ E * (C * E⁻¹ ^ (1 - θ)) :=
       mul_le_mul_of_nonneg_left (hSum _ (inv_pos.mpr hE) _ _ hSubset) hE.le
     _ = C * ε ^ (2 * θ) := by rw [mul_left_comm, hExponent]
+
+/-! ### The two-sided separated-band sum (TeX L11853, L11888–11919) -/
+
+/-- p2 pair integral `∫₀ᵗ (ρ_ε ∗ χ_K)(s) (ρ_ε χ_L)(s) s⁻² ds`, causal convolution (L11853). -/
+@[expose] noncomputable def rhoEpsBandPairIntegral (ρ χ : ℝ → ℝ) (ε K L t : ℝ) : ℝ :=
+  ∫ s in (0 : ℝ)..t,
+    rhoEpsDyadicCutoffConv ρ ε χ K s * (rhoEps ρ ε s * dyadicCutoffN χ L s) * (s ^ 2)⁻¹
+
+/-- `C₂` pair integral `∫₀ᵗ (Iχ_K)(s) χ_L(s) s⁻² ds` (L11888). -/
+@[expose] noncomputable def primitiveBandPairIntegral (χ : ℝ → ℝ) (K L t : ℝ) : ℝ :=
+  ∫ s in (0 : ℝ)..t, dyadicCutoffPrimitive χ K s * dyadicCutoffN χ L s * (s ^ 2)⁻¹
+
+/-- `{(j,k) : 2^j, 2^k ≥ N_lo = 2^n₀, 2^j ≁_θ 2^k}` (L7939–7942). -/
+@[expose] def separatedBandIndex (θ : ℝ) (n₀ : ℕ) : Set (ℕ × ℕ) :=
+  {p | n₀ ≤ p.1 ∧ n₀ ≤ p.2 ∧
+    ((2 : ℝ) ^ p.1 ≤ ((2 : ℝ) ^ p.2) ^ (1 - θ) ∨ (2 : ℝ) ^ p.2 ≤ ((2 : ℝ) ^ p.1) ^ (1 - θ))}
+
+/-- Majorant `min(ε², K⁻²) L² 1{L ≤ 16^{1/θ} K^{1−θ}}`, `K = 2^j`, `L = 2^k`. -/
+private noncomputable def separatedBandMajorant (θ ε : ℝ) (p : ℕ × ℕ) : ℝ :=
+  min (ε ^ 2) (((2 : ℝ) ^ p.1) ^ 2)⁻¹ *
+    if (2 : ℝ) ^ p.2 ≤ (16 : ℝ) ^ θ⁻¹ * ((2 : ℝ) ^ p.1) ^ (1 - θ) then ((2 : ℝ) ^ p.2) ^ 2 else 0
+
+private theorem separatedBandMajorant_nonneg (θ ε : ℝ) (p : ℕ × ℕ) :
+    0 ≤ separatedBandMajorant θ ε p := by
+  unfold separatedBandMajorant
+  refine mul_nonneg (le_min (sq_nonneg ε) (by positivity)) ?_
+  split_ifs <;> positivity
+
+/-- Both separated sides with `L ≤ 16K`, `K ≥ 1` give `L ≤ 16^{1/θ} K^{1−θ}`. -/
+private theorem le_sixteen_rpow_inv_mul_rpow_of_sep {θ K L : ℝ} (hθ : 0 < θ) (hθ₁ : θ < 1)
+    (hK : 1 ≤ K) (hL : 0 < L) (hsep : K ≤ L ^ (1 - θ) ∨ L ≤ K ^ (1 - θ))
+    (hL16 : L ≤ 16 * K) : L ≤ (16 : ℝ) ^ θ⁻¹ * K ^ (1 - θ) := by
+  have h16 : (1 : ℝ) ≤ (16 : ℝ) ^ θ⁻¹ := Real.one_le_rpow (by norm_num) (inv_nonneg.2 hθ.le)
+  have hK1 : (1 : ℝ) ≤ K ^ (1 - θ) := Real.one_le_rpow hK (by linarith)
+  rcases hsep with h | h
+  · have hLθ : L ^ θ ≤ 16 := rpow_theta_le_sixteen_of_sep hL h hL16
+    have hL' : L ≤ (16 : ℝ) ^ θ⁻¹ :=
+      calc L = (L ^ θ) ^ θ⁻¹ := (Real.rpow_rpow_inv hL.le hθ.ne').symm
+        _ ≤ _ := Real.rpow_le_rpow (Real.rpow_nonneg hL.le _) hLθ (inv_nonneg.2 hθ.le)
+    calc L ≤ (16 : ℝ) ^ θ⁻¹ * 1 := by rw [mul_one]; exact hL'
+      _ ≤ _ := mul_le_mul_of_nonneg_left hK1 (by positivity)
+  · calc L ≤ 1 * K ^ (1 - θ) := by rw [one_mul]; exact h
+      _ ≤ _ := mul_le_mul_of_nonneg_right h16 (by positivity)
+
+/-- Finite sums of the majorant are `≤ C ε^{2θ}`: inner geometric head in `L`, then the
+checked outer sum in `K`. -/
+private theorem exists_sum_separatedBandMajorant_le {θ : ℝ} (hθ : 0 < θ) (hθ₁ : θ < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ε : ℝ}, 0 < ε → ∀ u : Finset (ℕ × ℕ),
+      (∑ p ∈ u, separatedBandMajorant θ ε p) ≤ C * ε ^ (2 * θ) := by
+  classical
+  obtain ⟨A, hA, hHead⟩ := sum_dyadic_head_rpow_le (a := 2) two_pos
+  obtain ⟨B, hB, hOuter⟩ := exists_sum_dyadic_separated_band_errors_le hθ hθ₁
+  have hc : 0 < (16 : ℝ) ^ θ⁻¹ := by positivity
+  refine ⟨A * ((16 : ℝ) ^ θ⁻¹) ^ (2 : ℝ) * B,
+    mul_pos (mul_pos hA (Real.rpow_pos_of_pos hc _)) hB, ?_⟩
+  intro ε hε u
+  set J := u.image Prod.fst
+  set T := u.image Prod.snd
+  have hTN : T ⊆ Finset.range (T.sup id + 1) := fun k hk =>
+    Finset.mem_range.2 (Nat.lt_succ_of_le (Finset.le_sup (f := id) hk))
+  have hsub : u ⊆ J ×ˢ T := fun p hp =>
+    Finset.mem_product.2 ⟨Finset.mem_image_of_mem _ hp, Finset.mem_image_of_mem _ hp⟩
+  have hInner : ∀ j : ℕ, (∑ k ∈ T, separatedBandMajorant θ ε (j, k)) ≤
+      min (ε ^ 2) (((2 : ℝ) ^ j) ^ 2)⁻¹ *
+        (A * ((16 : ℝ) ^ θ⁻¹) ^ (2 : ℝ) * ((2 : ℝ) ^ j) ^ (2 * (1 - θ))) := by
+    intro j
+    set X : ℝ := (16 : ℝ) ^ θ⁻¹ * ((2 : ℝ) ^ j) ^ (1 - θ) with hX_def
+    have hX : 0 < X := by positivity
+    have hm : 0 ≤ min (ε ^ 2) (((2 : ℝ) ^ j) ^ 2)⁻¹ := le_min (sq_nonneg _) (by positivity)
+    have hsumT : (∑ k ∈ T, if (2 : ℝ) ^ k ≤ X then ((2 : ℝ) ^ k) ^ 2 else 0) ≤
+        A * X ^ (2 : ℝ) := by
+      rw [← Finset.sum_filter]
+      calc (∑ k ∈ T.filter (fun k => (2 : ℝ) ^ k ≤ X), ((2 : ℝ) ^ k) ^ 2)
+          = ∑ k ∈ T.filter (fun k => (2 : ℝ) ^ k ≤ X), ((2 : ℝ) ^ k) ^ (2 : ℝ) := by
+            simp only [Real.rpow_two]
+        _ ≤ ∑ k ∈ (Finset.range (T.sup id + 1)).filter (fun k => (2 : ℝ) ^ k ≤ X),
+              ((2 : ℝ) ^ k) ^ (2 : ℝ) :=
+            Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset_filter _ hTN)
+              (fun _ _ _ => by positivity)
+        _ ≤ A * X ^ (2 : ℝ) := hHead X hX _
+    have hXpow : X ^ (2 : ℝ) =
+        ((16 : ℝ) ^ θ⁻¹) ^ (2 : ℝ) * ((2 : ℝ) ^ j) ^ (2 * (1 - θ)) := by
+      rw [hX_def, Real.mul_rpow hc.le (by positivity : (0 : ℝ) ≤ ((2 : ℝ) ^ j) ^ (1 - θ)),
+        ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ (2 : ℝ) ^ j), mul_comm (1 - θ) 2]
+    calc (∑ k ∈ T, separatedBandMajorant θ ε (j, k))
+        = min (ε ^ 2) (((2 : ℝ) ^ j) ^ 2)⁻¹ *
+            ∑ k ∈ T, (if (2 : ℝ) ^ k ≤ X then ((2 : ℝ) ^ k) ^ 2 else 0) := by
+          rw [Finset.mul_sum]; rfl
+      _ ≤ min (ε ^ 2) (((2 : ℝ) ^ j) ^ 2)⁻¹ * (A * X ^ (2 : ℝ)) :=
+          mul_le_mul_of_nonneg_left hsumT hm
+      _ = _ := by rw [hXpow]; ring
+  calc (∑ p ∈ u, separatedBandMajorant θ ε p)
+      ≤ ∑ p ∈ J ×ˢ T, separatedBandMajorant θ ε p :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub
+          (fun p _ _ => separatedBandMajorant_nonneg θ ε p)
+    _ = ∑ j ∈ J, ∑ k ∈ T, separatedBandMajorant θ ε (j, k) := Finset.sum_product _ _ _
+    _ ≤ ∑ j ∈ J, min (ε ^ 2) (((2 : ℝ) ^ j) ^ 2)⁻¹ *
+          (A * ((16 : ℝ) ^ θ⁻¹) ^ (2 : ℝ) * ((2 : ℝ) ^ j) ^ (2 * (1 - θ))) :=
+        Finset.sum_le_sum fun j _ => hInner j
+    _ = A * ((16 : ℝ) ^ θ⁻¹) ^ (2 : ℝ) * ∑ j ∈ J,
+          min (ε ^ 2) (((2 : ℝ) ^ j) ^ 2)⁻¹ * ((2 : ℝ) ^ j) ^ (2 * (1 - θ)) := by
+        rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ => by ring
+    _ ≤ A * ((16 : ℝ) ^ θ⁻¹) ^ (2 : ℝ) * (B * ε ^ (2 * θ)) :=
+        mul_le_mul_of_nonneg_left (hOuter hε J) (by positivity)
+    _ = _ := by ring
+
+private theorem intervalIntegrable_mul_dyadicCutoffN_inv_sq {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    {A : ℝ → ℝ} (hA : Continuous A) {L : ℝ} (hL : 0 < L) (a b : ℝ) :
+    IntervalIntegrable (fun s => A s * dyadicCutoffN χ L s * (s ^ 2)⁻¹) volume a b := by
+  have hpos : ∀ s, 0 < max s (16 * L ^ 2)⁻¹ := fun s =>
+    (inv_pos.2 (by positivity)).trans_le (le_max_right _ _)
+  have hc : Continuous fun s => A s * dyadicCutoffN χ L s * ((max s (16 * L ^ 2)⁻¹) ^ 2)⁻¹ :=
+    (hA.mul (continuous_dyadicCutoffN hχ L)).mul
+      (((continuous_id.max continuous_const).pow 2).inv₀ fun s => (pow_pos (hpos s) 2).ne')
+  have heq : (fun s => A s * dyadicCutoffN χ L s * (s ^ 2)⁻¹) =
+      fun s => A s * dyadicCutoffN χ L s * ((max s (16 * L ^ 2)⁻¹) ^ 2)⁻¹ := by
+    funext s; rw [mul_assoc, dyadicCutoffN_mul_inv_sq_eq_max hχ hL s, ← mul_assoc]
+  rw [heq]; exact hc.intervalIntegrable a b
+
+private theorem rhoEpsBandPairIntegral_eq_zero_of_lt {ρ χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    {ε K L t : ℝ} (hK : 0 < K) (hLK : 16 * K < L) (ht : 0 ≤ t) :
+    rhoEpsBandPairIntegral ρ χ ε K L t = 0 := by
+  unfold rhoEpsBandPairIntegral
+  refine (intervalIntegral.integral_congr (g := fun _ => (0 : ℝ)) fun s hs => ?_).trans
+    intervalIntegral.integral_zero
+  rw [uIcc_of_le ht] at hs
+  have h := kFactor_mul_dyadicCutoffN_eq_zero_of_lt hχ (F := rhoEpsDyadicCutoffConv ρ ε χ K)
+    hK hLK (fun r hr hrK => rhoEpsDyadicCutoffConv_eq_zero_of_lt hχ hK hr hrK) hs.1
+  linear_combination (rhoEps ρ ε s * (s ^ 2)⁻¹) * h
+
+private theorem primitiveBandPairIntegral_eq_zero_of_lt {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    {K L t : ℝ} (hK : 0 < K) (hLK : 16 * K < L) (ht : 0 ≤ t) :
+    primitiveBandPairIntegral χ K L t = 0 := by
+  unfold primitiveBandPairIntegral
+  refine (intervalIntegral.integral_congr (g := fun _ => (0 : ℝ)) fun s hs => ?_).trans
+    intervalIntegral.integral_zero
+  rw [uIcc_of_le ht] at hs
+  have h := kFactor_mul_dyadicCutoffN_eq_zero_of_lt hχ (F := dyadicCutoffPrimitive χ K)
+    hK hLK (fun r hr hrK => dyadicCutoffPrimitive_eq_zero_of_lt hχ hK hr hrK) hs.1
+  linear_combination (s ^ 2)⁻¹ * h
+
+private theorem abs_rhoEpsBandPairIntegral_le {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : χ ∈ dyadicCutoffClass) {ε K L t : ℝ} (hK : 0 < K) (hL : 0 < L) (ht : 0 ≤ t) :
+    |rhoEpsBandPairIntegral ρ χ ε K L t| ≤ 16 * (K ^ 2)⁻¹ * (4096 * L ^ 2) := by
+  unfold rhoEpsBandPairIntegral
+  rw [intervalIntegral.integral_congr (g := fun s =>
+      (rhoEpsDyadicCutoffConv ρ ε χ K s * rhoEps ρ ε s) * dyadicCutoffN χ L s * (s ^ 2)⁻¹)
+      fun s _ => by ring]
+  refine abs_integral_mul_dyadicCutoffN_inv_sq_le hχ hL (by positivity) ht fun s hs => ?_
+  have hr := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := ε) hs.1.le
+  rw [abs_mul, abs_of_nonneg hr.1]
+  calc _ ≤ 16 * (K ^ 2)⁻¹ * 1 :=
+        mul_le_mul (abs_rhoEpsDyadicCutoffConv_le hρ hχ hK hs.1.le) hr.2 hr.1 (by positivity)
+    _ = _ := mul_one _
+
+private theorem abs_primitiveBandPairIntegral_le {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    {K L t : ℝ} (hK : 0 < K) (hL : 0 < L) (ht : 0 ≤ t) :
+    |primitiveBandPairIntegral χ K L t| ≤ 16 * (K ^ 2)⁻¹ * (4096 * L ^ 2) := by
+  unfold primitiveBandPairIntegral
+  exact abs_integral_mul_dyadicCutoffN_inv_sq_le hχ hL (by positivity) ht
+    fun s hs => abs_dyadicCutoffPrimitive_le hχ hK hs.1.le
+
+/-- When the two bands overlap and the second error term is active, its tail weight
+is controlled by the same minimum as the first error term. -/
+private theorem inv_sq_le_mul_min_of_active_cutoff_pair {ε K L : ℝ}
+    (hε : 0 < ε) (hK : 0 < K) (hLK : L ≤ 16 * K) (hactive : 1 < 6 * L * ε) :
+    (K ^ 2)⁻¹ ≤ 9216 * min (ε ^ 2) ((K ^ 2)⁻¹) := by
+  have hProd : 1 ≤ (96 * ε) * K := by
+    have h := mul_le_mul_of_nonneg_right hLK hε.le
+    nlinarith only [h, hactive]
+  have hInv : K⁻¹ ≤ 96 * ε := (inv_le_iff_one_le_mul₀ hK).2 hProd
+  have hSq := pow_le_pow_left₀ (inv_nonneg.2 hK.le) hInv 2
+  rw [inv_pow] at hSq
+  rw [mul_min_of_nonneg _ _ (by norm_num)]
+  exact le_min (by nlinarith only [hSq])
+    (le_mul_of_one_le_left (by positivity) (by norm_num))
+
+/-- A bound for the difference of the regularized and limiting pair integrals
+when the two time bands overlap. -/
+private theorem abs_bandPairIntegral_sub_le {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : χ ∈ dyadicCutoffClass) {ε K L t : ℝ} (hε : 0 < ε) (hK : 0 < K) (hL : 0 < L)
+    (hLK : L ≤ 16 * K) (ht : 0 ≤ t) :
+    |rhoEpsBandPairIntegral ρ χ ε K L t - primitiveBandPairIntegral χ K L t| ≤
+      (32 + 16 * 96 ^ 2) * min (ε ^ 2) ((K ^ 2)⁻¹) * (4096 * L ^ 2) := by
+  have hC := continuous_rhoEpsDyadicCutoffConv hρ hχ ε K
+  have hP := continuous_dyadicCutoffPrimitive hχ K
+  have hR := continuous_rhoEps_of_mem hρ ε
+  have hfA : IntervalIntegrable (fun s => rhoEpsDyadicCutoffConv ρ ε χ K s *
+      (rhoEps ρ ε s * dyadicCutoffN χ L s) * (s ^ 2)⁻¹) volume 0 t := by
+    simpa only [Pi.mul_apply, mul_assoc] using
+      intervalIntegrable_mul_dyadicCutoffN_inv_sq hχ (hC.mul hR) hL 0 t
+  have hfB : IntervalIntegrable (fun s => dyadicCutoffPrimitive χ K s *
+      dyadicCutoffN χ L s * (s ^ 2)⁻¹) volume 0 t :=
+    intervalIntegrable_mul_dyadicCutoffN_inv_sq hχ hP hL 0 t
+  have hf4 : IntervalIntegrable (fun s =>
+      (rhoEpsDyadicCutoffConv ρ ε χ K s - dyadicCutoffPrimitive χ K s) *
+        (rhoEps ρ ε s * dyadicCutoffN χ L s) * (s ^ 2)⁻¹) volume 0 t := by
+    simpa only [Pi.mul_apply, Pi.sub_apply, mul_assoc] using
+      intervalIntegrable_mul_dyadicCutoffN_inv_sq hχ ((hC.sub hP).mul hR) hL 0 t
+  have hf5 : IntervalIntegrable (fun s => dyadicCutoffPrimitive χ K s * (rhoEps ρ ε s - 1) *
+      dyadicCutoffN χ L s * (s ^ 2)⁻¹) volume 0 t := by
+    simpa only [Pi.mul_apply, Pi.sub_apply, mul_assoc] using intervalIntegrable_mul_dyadicCutoffN_inv_sq hχ
+      (hP.mul (hR.sub (continuous_const : Continuous fun _ : ℝ => (1 : ℝ)))) hL 0 t
+  have hsplit : rhoEpsBandPairIntegral ρ χ ε K L t - primitiveBandPairIntegral χ K L t =
+      (∫ s in (0 : ℝ)..t,
+        (rhoEpsDyadicCutoffConv ρ ε χ K s - dyadicCutoffPrimitive χ K s) *
+          (rhoEps ρ ε s * dyadicCutoffN χ L s) * (s ^ 2)⁻¹) +
+      ∫ s in (0 : ℝ)..t, dyadicCutoffPrimitive χ K s * (rhoEps ρ ε s - 1) *
+        dyadicCutoffN χ L s * (s ^ 2)⁻¹ := by
+    unfold rhoEpsBandPairIntegral primitiveBandPairIntegral
+    rw [← intervalIntegral.integral_sub hfA hfB, ← intervalIntegral.integral_add hf4 hf5]
+    exact intervalIntegral.integral_congr fun s _ => by ring
+  have hm : 0 ≤ min (ε ^ 2) ((K ^ 2)⁻¹) := le_min (sq_nonneg ε) (inv_nonneg.2 (sq_nonneg K))
+  have h4 := abs_rhoEpsConvSubPrimitive_pairIntegral_le hρ hχ hε hK hL ht
+  have h5 : |∫ s in (0 : ℝ)..t, dyadicCutoffPrimitive χ K s * (rhoEps ρ ε s - 1) *
+      dyadicCutoffN χ L s * (s ^ 2)⁻¹| ≤
+      16 * 96 ^ 2 * min (ε ^ 2) ((K ^ 2)⁻¹) * (4096 * L ^ 2) := by
+    refine (abs_primitive_rhoEpsSubOne_pairIntegral_le_ite hρ hχ hε hK hL ht).trans ?_
+    split_ifs with hLε
+    · exact mul_nonneg (mul_nonneg (by norm_num) hm) (by positivity)
+    · have hmin : (K ^ 2)⁻¹ ≤ 96 ^ 2 * min (ε ^ 2) ((K ^ 2)⁻¹) := by
+        norm_num only [show (96 : ℝ) ^ 2 = 9216 by norm_num]
+        exact inv_sq_le_mul_min_of_active_cutoff_pair hε hK hLK (lt_of_not_ge hLε)
+      calc 16 * (K ^ 2)⁻¹ * (4096 * L ^ 2)
+          ≤ 16 * (96 ^ 2 * min (ε ^ 2) ((K ^ 2)⁻¹)) * (4096 * L ^ 2) :=
+            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hmin (by norm_num))
+              (by positivity)
+        _ = _ := by ring
+  rw [hsplit]
+  calc _ ≤ _ := abs_add_le _ _
+    _ ≤ 32 * min (ε ^ 2) ((K ^ 2)⁻¹) * (4096 * L ^ 2) +
+          16 * 96 ^ 2 * min (ε ^ 2) ((K ^ 2)⁻¹) * (4096 * L ^ 2) := add_le_add h4 h5
+    _ = _ := by ring
+
+private theorem le_mul_separatedBandMajorant {θ ε c x : ℝ} (hθ : 0 < θ) (hθ₁ : θ < 1)
+    (hc : 0 ≤ c) {p : ℕ × ℕ}
+    (hsep : (2 : ℝ) ^ p.1 ≤ ((2 : ℝ) ^ p.2) ^ (1 - θ) ∨
+      (2 : ℝ) ^ p.2 ≤ ((2 : ℝ) ^ p.1) ^ (1 - θ))
+    (h0 : 16 * (2 : ℝ) ^ p.1 < (2 : ℝ) ^ p.2 → x = 0)
+    (h1 : (2 : ℝ) ^ p.2 ≤ 16 * (2 : ℝ) ^ p.1 →
+      |x| ≤ c * min (ε ^ 2) (((2 : ℝ) ^ p.1) ^ 2)⁻¹ * ((2 : ℝ) ^ p.2) ^ 2) :
+    |x| ≤ c * separatedBandMajorant θ ε p := by
+  rcases lt_or_ge (16 * (2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) with h | h
+  · rw [h0 h, abs_zero]; exact mul_nonneg hc (separatedBandMajorant_nonneg θ ε p)
+  · have hX := le_sixteen_rpow_inv_mul_rpow_of_sep hθ hθ₁
+      (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2)) (by positivity) hsep h
+    unfold separatedBandMajorant
+    simp only [hX, ite_true]
+    exact (h1 h).trans_eq (by ring)
+
+private theorem abs_tsum_le_of_mul_majorant {f m : ℕ × ℕ → ℝ} {c B : ℝ}
+    (hm : Summable m) (hB : (∑' p, m p) ≤ B) (hc : 0 ≤ c)
+    (hf : ∀ p, |f p| ≤ c * m p) : |∑' p, f p| ≤ c * B := by
+  have hUpper := hm.mul_left c
+  have hNorm : Summable (fun p => ‖f p‖) :=
+    hUpper.of_nonneg_of_le (fun _ => norm_nonneg _) (fun p => by
+      simpa only [Real.norm_eq_abs] using hf p)
+  rw [← Real.norm_eq_abs]
+  calc
+    _ ≤ ∑' p, ‖f p‖ := norm_tsum_le_tsum_norm hNorm
+    _ ≤ ∑' p, c * m p := hNorm.tsum_le_tsum
+      (fun p => by simpa only [Real.norm_eq_abs] using hf p) hUpper
+    _ = c * ∑' p, m p := tsum_mul_left
+    _ ≤ _ := mul_le_mul_of_nonneg_left hB hc
+
+/-- (p2) internal two-sided form: both separated-band families are summable, the `C₂` sum
+is bounded uniformly in `t ≥ 0`, and the difference is `≤ C ε^{2θ}`; `C` depends only on `θ`. -/
+theorem exists_separatedBand_tsum_sub_le {θ : ℝ} (hθ : 0 < θ) (hθ₁ : θ < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ}, ρ ∈ mollifierClass → χ ∈ dyadicCutoffClass →
+      ∀ {ε : ℝ}, 0 < ε → ∀ (n₀ : ℕ) {t : ℝ}, 0 ≤ t →
+        Summable ((separatedBandIndex θ n₀).indicator fun p =>
+          rhoEpsBandPairIntegral ρ χ ε ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) t) ∧
+        Summable ((separatedBandIndex θ n₀).indicator fun p =>
+          primitiveBandPairIntegral χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) t) ∧
+        |∑' p, (separatedBandIndex θ n₀).indicator (fun p =>
+            primitiveBandPairIntegral χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) t) p| ≤ C ∧
+        |(∑' p, (separatedBandIndex θ n₀).indicator (fun p =>
+            rhoEpsBandPairIntegral ρ χ ε ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) t) p) -
+          ∑' p, (separatedBandIndex θ n₀).indicator (fun p =>
+            primitiveBandPairIntegral χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) t) p| ≤
+          C * ε ^ (2 * θ) := by
+  classical
+  obtain ⟨M, hM, hMaj⟩ := exists_sum_separatedBandMajorant_le hθ hθ₁
+  refine ⟨max (65536 * M) ((32 + 16 * 96 ^ 2) * 4096 * M), by positivity, ?_⟩
+  intro ρ χ hρ hχ ε hε n₀ t ht
+  set S := separatedBandIndex θ n₀
+  set A : ℕ × ℕ → ℝ := S.indicator fun p =>
+    rhoEpsBandPairIntegral ρ χ ε ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) t with hA_def
+  set B : ℕ × ℕ → ℝ := S.indicator fun p =>
+    primitiveBandPairIntegral χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) t with hB_def
+  have hpow : ∀ j : ℕ, (0 : ℝ) < (2 : ℝ) ^ j := fun j => by positivity
+  have hmin1 : ∀ j : ℕ, min ((1 : ℝ) ^ 2) (((2 : ℝ) ^ j) ^ 2)⁻¹ = (((2 : ℝ) ^ j) ^ 2)⁻¹ :=
+    fun j => by
+      rw [one_pow]
+      exact min_eq_right (inv_le_one_of_one_le₀ (one_le_pow₀ (one_le_pow₀ (by norm_num))))
+  have hAb : ∀ p, |A p| ≤ 65536 * separatedBandMajorant θ 1 p := by
+    intro p
+    by_cases hp : p ∈ S
+    · simp only [hA_def, Set.indicator_of_mem hp]
+      refine le_mul_separatedBandMajorant hθ hθ₁ (by norm_num) hp.2.2
+        (fun h => rhoEpsBandPairIntegral_eq_zero_of_lt hχ (hpow _) h ht) (fun _ => ?_)
+      rw [hmin1]
+      exact (abs_rhoEpsBandPairIntegral_le hρ hχ (hpow _) (hpow _) ht).trans_eq (by ring)
+    · simp only [hA_def, Set.indicator_of_notMem hp, abs_zero]
+      exact mul_nonneg (by norm_num) (separatedBandMajorant_nonneg θ 1 p)
+  have hBb : ∀ p, |B p| ≤ 65536 * separatedBandMajorant θ 1 p := by
+    intro p
+    by_cases hp : p ∈ S
+    · simp only [hB_def, Set.indicator_of_mem hp]
+      refine le_mul_separatedBandMajorant hθ hθ₁ (by norm_num) hp.2.2
+        (fun h => primitiveBandPairIntegral_eq_zero_of_lt hχ (hpow _) h ht) (fun _ => ?_)
+      rw [hmin1]
+      exact (abs_primitiveBandPairIntegral_le hχ (hpow _) (hpow _) ht).trans_eq (by ring)
+    · simp only [hB_def, Set.indicator_of_notMem hp, abs_zero]
+      exact mul_nonneg (by norm_num) (separatedBandMajorant_nonneg θ 1 p)
+  have hDb : ∀ p, |A p - B p| ≤ (32 + 16 * 96 ^ 2) * 4096 * separatedBandMajorant θ ε p := by
+    intro p
+    by_cases hp : p ∈ S
+    · simp only [hA_def, hB_def, Set.indicator_of_mem hp]
+      refine le_mul_separatedBandMajorant hθ hθ₁ (by norm_num) hp.2.2 (fun h => ?_)
+        (fun h => (abs_bandPairIntegral_sub_le hρ hχ hε (hpow _) (hpow _) h ht).trans_eq
+          (by ring))
+      rw [rhoEpsBandPairIntegral_eq_zero_of_lt hχ (hpow _) h ht,
+        primitiveBandPairIntegral_eq_zero_of_lt hχ (hpow _) h ht, sub_zero]
+    · simp only [hA_def, hB_def, Set.indicator_of_notMem hp, sub_zero, abs_zero]
+      exact mul_nonneg (by norm_num) (separatedBandMajorant_nonneg θ ε p)
+  have hSum1 : Summable (separatedBandMajorant θ 1) :=
+    summable_of_sum_le (fun p => separatedBandMajorant_nonneg θ 1 p) (fun u => hMaj one_pos u)
+  have hA : Summable A := (hSum1.mul_left 65536).of_norm_bounded fun p => by
+    rw [Real.norm_eq_abs]; exact hAb p
+  have hB : Summable B := (hSum1.mul_left 65536).of_norm_bounded fun p => by
+    rw [Real.norm_eq_abs]; exact hBb p
+  have hOne : (∑' p, separatedBandMajorant θ 1 p) ≤ M :=
+    hSum1.tsum_le_of_sum_le (fun u => by simpa only [Real.one_rpow, mul_one] using hMaj one_pos u)
+  have hSumε : Summable (separatedBandMajorant θ ε) :=
+    summable_of_sum_le (fun p => separatedBandMajorant_nonneg θ ε p) (hMaj hε)
+  have hSmall : (∑' p, separatedBandMajorant θ ε p) ≤ M * ε ^ (2 * θ) :=
+    hSumε.tsum_le_of_sum_le (hMaj hε)
+  refine ⟨hA, hB, ?_, ?_⟩
+  · exact (abs_tsum_le_of_mul_majorant hSum1 hOne (by norm_num) hBb).trans (le_max_left _ _)
+  · rw [← hA.tsum_sub hB]
+    calc
+      |∑' p, (A p - B p)| ≤ (32 + 16 * 96 ^ 2) * 4096 * (M * ε ^ (2 * θ)) :=
+        abs_tsum_le_of_mul_majorant hSumε hSmall (by norm_num) hDb
+      _ ≤ _ := by
+        rw [← mul_assoc]
+        exact mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg hε.le _)
+
+/-- The sum of the regularized two-sided separated-band terms. -/
+@[expose] noncomputable def separatedBandMollifiedSum (ρ χ : ℝ → ℝ)
+    (θ ε : ℝ) (n₀ : ℕ) (t : ℝ) : ℝ :=
+  ∑' p, (separatedBandIndex θ n₀).indicator (fun p =>
+    rhoEpsBandPairIntegral ρ χ ε ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) t) p
+
+/-- The limiting correction `C₂` for the separated time bands (TeX line 11888). -/
+@[expose] noncomputable def separatedBandCorrection (χ : ℝ → ℝ)
+    (θ : ℝ) (n₀ : ℕ) (t : ℝ) : ℝ :=
+  (8 * Real.pi)⁻¹ * ∑' p, (separatedBandIndex θ n₀).indicator (fun p =>
+    primitiveBandPairIntegral χ ((2 : ℝ) ^ p.1) ((2 : ℝ) ^ p.2) t) p
+
+private theorem continuous_rhoEpsBandPairIntegral {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : χ ∈ dyadicCutoffClass) (ε K : ℝ) {L : ℝ} (hL : 0 < L) :
+    Continuous (rhoEpsBandPairIntegral ρ χ ε K L) := by
+  have h := intervalIntegral.continuous_primitive (μ := volume)
+    (fun a b => intervalIntegrable_mul_dyadicCutoffN_inv_sq hχ
+      ((continuous_rhoEpsDyadicCutoffConv hρ hχ ε K).mul (continuous_rhoEps_of_mem hρ ε)) hL a b) 0
+  change Continuous (fun t : ℝ => ∫ s in (0 : ℝ)..t,
+    rhoEpsDyadicCutoffConv ρ ε χ K s * (rhoEps ρ ε s * dyadicCutoffN χ L s) * (s ^ 2)⁻¹)
+  simpa only [Pi.mul_apply, mul_assoc] using h
+
+private theorem continuous_primitiveBandPairIntegral {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    (K : ℝ) {L : ℝ} (hL : 0 < L) : Continuous (primitiveBandPairIntegral χ K L) :=
+  intervalIntegral.continuous_primitive
+    (fun a b => intervalIntegrable_mul_dyadicCutoffN_inv_sq hχ
+      (continuous_dyadicCutoffPrimitive hχ K) hL a b) 0
+
+private theorem measurable_separatedBandMollifiedSum {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : χ ∈ dyadicCutoffClass) (θ ε : ℝ) (n₀ : ℕ) :
+    Measurable (separatedBandMollifiedSum ρ χ θ ε n₀) := by
+  classical
+  unfold separatedBandMollifiedSum
+  refine Measurable.tsum fun p => ?_
+  by_cases hp : p ∈ separatedBandIndex θ n₀
+  · simpa only [Set.indicator_of_mem hp] using
+      (continuous_rhoEpsBandPairIntegral hρ hχ ε ((2 : ℝ) ^ p.1)
+        (show 0 < (2 : ℝ) ^ p.2 by positivity)).measurable
+  · simp only [Set.indicator_of_notMem hp]
+    exact measurable_const
+
+private theorem measurable_separatedBandCorrection {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    (θ : ℝ) (n₀ : ℕ) : Measurable (separatedBandCorrection χ θ n₀) := by
+  classical
+  unfold separatedBandCorrection
+  refine measurable_const.mul (Measurable.tsum fun p => ?_)
+  by_cases hp : p ∈ separatedBandIndex θ n₀
+  · simpa only [Set.indicator_of_mem hp] using
+      (continuous_primitiveBandPairIntegral hχ ((2 : ℝ) ^ p.1)
+        (show 0 < (2 : ℝ) ^ p.2 by positivity)).measurable
+  · simp only [Set.indicator_of_notMem hp]
+    exact measurable_const
+
+/-- The separated-band error in the source's time supremum norm, with a bounded
+limiting correction independent of the mollifier. -/
+theorem exists_eLpNorm_separatedBandMollifiedSum_sub_le {θ : ℝ} (hθ : 0 < θ) (hθ₁ : θ < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {ρ χ : ℝ → ℝ}, ρ ∈ mollifierClass → χ ∈ dyadicCutoffClass →
+      ∀ {ε : ℝ}, 0 < ε → ∀ n₀ : ℕ,
+        MemLp (separatedBandCorrection χ θ n₀) ⊤ (volume.restrict (Ici 0)) ∧
+        eLpNorm (fun t => separatedBandMollifiedSum ρ χ θ ε n₀ t -
+          8 * Real.pi * separatedBandCorrection χ θ n₀ t) ⊤ (volume.restrict (Ici 0)) ≤
+            ENNReal.ofReal (C * ε ^ (2 * θ)) := by
+  obtain ⟨C, hC, hSum⟩ := exists_separatedBand_tsum_sub_le hθ hθ₁
+  refine ⟨C, hC, ?_⟩
+  intro ρ χ hρ hχ ε hε n₀
+  have hπ : 0 < 8 * Real.pi := by positivity
+  have hMeas := measurable_separatedBandCorrection hχ θ n₀
+  have hMeasError : Measurable (fun t => separatedBandMollifiedSum ρ χ θ ε n₀ t -
+      8 * Real.pi * separatedBandCorrection χ θ n₀ t) :=
+    (measurable_separatedBandMollifiedSum hρ hχ θ ε n₀).sub (measurable_const.mul hMeas)
+  have hBound : eLpNorm (separatedBandCorrection χ θ n₀) ⊤
+      (volume.restrict (Ici 0)) ≤ ENNReal.ofReal ((8 * Real.pi)⁻¹ * C) := by
+    rw [eLpNorm_exponent_top hMeas.aestronglyMeasurable]
+    apply eLpNormEssSup_le_of_ae_bound
+    filter_upwards [ae_restrict_mem measurableSet_Ici] with t ht
+    rw [Real.norm_eq_abs, separatedBandCorrection, abs_mul, abs_of_nonneg (inv_nonneg.2 hπ.le)]
+    exact mul_le_mul_of_nonneg_left (hSum hρ hχ hε n₀ ht).2.2.1 (inv_nonneg.2 hπ.le)
+  refine ⟨memLp_iff.mpr (hBound.trans_lt ENNReal.ofReal_lt_top), ?_⟩
+  rw [eLpNorm_exponent_top hMeasError.aestronglyMeasurable]
+  apply eLpNormEssSup_le_of_ae_bound
+  filter_upwards [ae_restrict_mem measurableSet_Ici] with t ht
+  simp only [Real.norm_eq_abs, separatedBandMollifiedSum, separatedBandCorrection,
+    ← mul_assoc, mul_inv_cancel₀ hπ.ne', one_mul]
+  exact (hSum hρ hχ hε n₀ ht).2.2.2
 
 end YangMillsGlobal
 
