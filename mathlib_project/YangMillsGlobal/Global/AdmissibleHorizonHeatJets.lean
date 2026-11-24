@@ -1,6 +1,7 @@
 module
 
 public import YangMillsGlobal.Frozen.Initial.CovHolderNormCurv
+public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNormCurv
 public import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 public import YangMillsGlobal.YMFlow.RoughBackgroundPrescribedHorizon
 
@@ -10,7 +11,9 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import YangMillsGlobal.Frozen.Analysis.IsContNegHolderOn
 import YangMillsGlobal.Frozen.Heat.IsPropagationFrom
+import YangMillsGlobal.Global.Admissibility
 import YangMillsGlobal.Heat.CurvatureNormTransfer
+import YangMillsGlobal.YMFlow.GlobalSmooth
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
 import YangMillsGlobal.YMFlow.RoughBackgroundLinearJetBounds
 import YangMillsGlobal.YMFlow.RoughBackgroundRemainderRunningHessian
@@ -255,6 +258,95 @@ theorem exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_of_horizon_l
   refine (hJet S hκ hκ' hT₁ (hT.trans hT₂) hShort hu₀ hC₀).trans
     (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hNorm ?_))
   exact mul_nonneg (mul_nonneg hC.le (sq_nonneg _)) ENNReal.toReal_nonneg
+
+private theorem isCovHeatPropagationCurv_of_eqOn_Ioc {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {κ T : ℝ}
+    {B B' : ℝ → Torus2 → OneFormVal 𝔤} (hBB' : EqOn B B' (Ioc 0 T))
+    {u₀ : TestDual (OneFormVal E)} {u : ℝ → Torus2 → OneFormVal E}
+    (hu : IsCovHeatPropagationCurv S act κ T B u₀ u) :
+    IsCovHeatPropagationCurv S act κ T B' u₀ u := by
+  obtain ⟨⟨hSmooth, hEq⟩, hRest⟩ := hu
+  refine ⟨⟨hSmooth, fun t ht x => ?_⟩, hRest⟩
+  have h : HasDerivAt (fun r => u r x) (covLapCurv S act (B t) (u t) x) t := hEq t ht x
+  rw [hBB' (interior_subset ht)] at h
+  exact h
+
+private theorem covHolderNormOf_covDOneForm_of_eqOn_Ioc {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (α : ℝ) {T : ℝ}
+    {B B' : ℝ → Torus2 → OneFormVal 𝔤} (hBB' : EqOn B B' (Ioc 0 T))
+    (u : ℝ → Torus2 → OneFormVal E) :
+    covHolderNormOf (fun s i => covDOneForm act (B s) i) α T u =
+      covHolderNormOf (fun s i => covDOneForm act (B' s) i) α T u := by
+  unfold covHolderNormOf
+  congr 1
+  refine iSup_congr fun s => iSup_congr fun hs => ?_
+  simp only [hBB' hs]
+
+/-- The curvature covariant Hölder norm depends only on the background on `(0, T]`. -/
+theorem covHolderNormCurv_congr_of_eqOn_Ioc {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {κ α T : ℝ}
+    {B B' : ℝ → Torus2 → OneFormVal 𝔤} (hBB' : EqOn B B' (Ioc 0 T))
+    (u₀ : TestDual (OneFormVal E)) :
+    covHolderNormCurv S act κ α T B u₀ = covHolderNormCurv S act κ α T B' u₀ := by
+  have hmono (B₁ B₂ : ℝ → Torus2 → OneFormVal 𝔤) (h : EqOn B₁ B₂ (Ioc 0 T)) :
+      covHolderNormCurv S act κ α T B₂ u₀ ≤ covHolderNormCurv S act κ α T B₁ u₀ := by
+    unfold covHolderNormCurv
+    refine le_iInf fun u => le_iInf fun hu => ?_
+    rw [covHolderNormOf_covDOneForm_of_eqOn_Ioc act α h u]
+    exact iInf_le_of_le u
+      (iInf_le_of_le (isCovHeatPropagationCurv_of_eqOn_Ioc S act h hu) le_rfl)
+  exact le_antisymm (hmono B' B hBB'.symm) (hmono B B' hBB')
+
+/-- The global curvature covariant Hölder norm is its value at the unique smooth
+Yang–Mills flow on the horizon `(T^{(1)} ∧ T^{(2)})(A, 0)`. -/
+theorem globalCovHolderNormCurv_eq_covHolderNormCurv_of_isSmoothYMFlowFrom {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {κ α ε₀ δ r γ₀ : ℝ}
+    {A : Torus2 → OneFormVal 𝔤} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsSmoothYMFlowFrom S A B) (u₀ : TestDual (OneFormVal E)) :
+    globalCovHolderNormCurv S act κ α ε₀ δ r γ₀ A u₀ =
+      covHolderNormCurv S act κ α
+        (min (timeScale1 S ε₀ δ r γ₀ A 0) (timeScale2 S ε₀ A)).toReal B u₀ := by
+  unfold globalCovHolderNormCurv
+  refine le_antisymm (iInf_le_of_le B (iInf_le_of_le hB le_rfl)) ?_
+  refine le_iInf fun B' => le_iInf fun hB' => ?_
+  exact (covHolderNormCurv_congr_of_eqOn_Ioc S act
+    (fun t ht => isSmoothYMFlowFrom_unique_on_Ici S B B' hB hB' t (mem_Ici.2 ht.1.le)) u₀).le
+
+/-- The short-horizon heat jet bound in the global covariant norm uses a single
+order-two Gronwall loss on the short horizon (TeX L13404–13411). -/
+theorem exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_mul_globalCovHolderNormCurv :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) {κ ε₀ δ r γ₀ T : ℝ}
+      {A : Torus2 → OneFormVal 𝔤} {B : ℝ → Torus2 → OneFormVal 𝔤}
+      {u₀ : TestDual (OneFormVal 𝔤)} {C₀ : ℝ},
+      0 < κ → κ < 1 / 2 → ε₀ ≤ 1 → 0 < T →
+      T ≤ (min (timeScale1 S ε₀ δ r γ₀ A 0) (timeScale2 S ε₀ A)).toReal →
+      IsSmoothYMFlowFrom S A B → u₀ ∈ negHolderSpace (-κ) →
+      108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ →
+      covariantHeatJetOrderTwoNormCurv S κ (-κ) T B u₀ ≤
+        ENNReal.ofReal (C * (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2 *
+          (gronwallPertLoss S C₀ T B 2).toReal *
+          (globalCovHolderNormCurv S S.bracket κ (-κ) ε₀ δ r γ₀ A u₀).toReal) := by
+  obtain ⟨C, hC, hJet⟩ :=
+    exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_of_horizon_le
+      (n := n) (𝔤 := 𝔤) (V := V)
+  refine ⟨C, hC, ?_⟩
+  intro S κ ε₀ δ r γ₀ T A B u₀ C₀ hκ hκ' hε₀ hT hTH hB hu₀ hC₀
+  let H := (min (timeScale1 S ε₀ δ r γ₀ A 0) (timeScale2 S ε₀ A)).toReal
+  have hH : H ≤ 1 := by
+    have hUpper : H ≤ (ENNReal.ofReal ε₀).toReal :=
+      ENNReal.toReal_mono ENNReal.ofReal_ne_top
+        ((min_le_left _ _).trans (AdmissibleRestart.timeScale1_le_ofReal_eps S ε₀ δ r γ₀ A 0))
+    rw [ENNReal.toReal_ofReal'] at hUpper
+    exact hUpper.trans (max_le hε₀ zero_le_one)
+  have hBH : IsYMFlowOn S (Icc 0 H) B :=
+    ⟨hB.1.1.mono (prod_mono Icc_subset_Ici_self Subset.rfl),
+      fun t ht => hB.1.2 t (interior_mono Icc_subset_Ici_self ht)⟩
+  rw [globalCovHolderNormCurv_eq_covHolderNormCurv_of_isSmoothYMFlowFrom S S.bracket hB]
+  exact hJet S hκ hκ' hT hTH hH hBH hu₀ hC₀
 
 end YangMillsGlobal
 
