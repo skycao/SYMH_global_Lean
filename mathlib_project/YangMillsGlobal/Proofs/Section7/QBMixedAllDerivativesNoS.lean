@@ -30,7 +30,7 @@ import YangMillsGlobal.LocalTheory.SpaceTimeWordCalculus
 # Provider for the frozen anchor `qB_mixed_all_derivatives_no_s_v1`
 
 This module proves the anchor via `YangMillsGlobal.Proofs.Section7.qB_mixed_all_derivatives_no_s`.
-This provider is quarantined while the anchor is `DRAFT_SORRY`.
+The source is `Yang-Mills_Global.tex` L8441–8449.
 -/
 
 public section
@@ -45,7 +45,7 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
-/-- TeX L8402–8404 and L8440–8458. The direct sum stays smooth because its block maps are
+/-- TeX L8218–8234 and L8440–8458. The direct sum stays smooth because its block maps are
 continuous linear. -/
 private theorem yKernel_isPositiveGapSmooth
     {q : OperatorKernel (OneFormVal 𝔤)} {p : OperatorKernel V} {T : ℝ}
