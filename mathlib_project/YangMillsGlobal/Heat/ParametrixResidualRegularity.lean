@@ -74,7 +74,8 @@ theorem contDiffOn_localizedRayParametrix_torusProj
       localizedRayTransportField act hSkew hB.continuousOn ψ y (q.1 - s) e (torusProj q.2)
   rw [localizedRayParametrix, hProj]
 
-private theorem continuousOn_torus_slab_of_lift {W : Type*} [TopologicalSpace W]
+/-- Joint continuity descends from the spatial lift to the torus on a time slab. -/
+theorem continuousOn_torus_slab_of_lift {W : Type*} [TopologicalSpace W]
     {I : Set ℝ} {f : ℝ × Torus2 → W}
     (hf : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => f (q.1, torusProj q.2))
       (I ×ˢ univ)) : ContinuousOn f (I ×ˢ univ) := by
