@@ -119,7 +119,7 @@ theorem measure_restartLinear_ge_le_exp {Ω : Type*} [MeasurableSpace Ω]
 The constants are chosen before the planned horizon, the data, and the candidate `1 / K`. -/
 theorem measure_certifiedLifetime_lt_inv_le_of_restartMoments {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) [IsProbabilityMeasure P] {M C c : ℝ} (hM : 0 < M) (hC : 0 ≤ C) (hc : 0 < c) :
-    ∃ D d : ℝ, 0 < D ∧ 0 < d ∧
+    ∃ d : ℝ, 0 < d ∧
       ∀ {cap : ℝ≥0} {good : ℝ≥0 → Set Ω} {E : Set Ω} {X Y : Ω → ℝ≥0∞} {K κ lambda₁ : ℝ},
         0 < cap → cap ≤ 1 → (cap : ℝ)⁻¹ ≤ K → 0 ≤ κ → 0 ≤ lambda₁ →
         E ∩ {ω | max (X ω) (Y ω) ≤ ENNReal.ofReal (K ^ lambda₁ / 2)} ⊆ good (Real.toNNReal K⁻¹) →
@@ -131,12 +131,16 @@ theorem measure_certifiedLifetime_lt_inv_le_of_restartMoments {Ω : Type*} [Meas
           eLpNorm (fun ω => ENNReal.ofReal ((cap : ℝ) ^ (-κ / 5)) * Y ω) (ENNReal.ofReal p) P ≤
             ENNReal.ofReal (M * Real.sqrt p)) →
         P {ω | certifiedLifetime cap good ω < Real.toNNReal K⁻¹} ≤
-          ENNReal.ofReal (D * Real.exp (-d * K ^ lambda₁)) := by
+          ENNReal.ofReal (d⁻¹ * Real.exp (-d * K ^ lambda₁)) := by
   let a := ((2 * Real.exp 1 * M) ^ 2)⁻¹
-  let d := min c a
   let D := C + 2 * Real.exp 2
+  let d := min c (min a D⁻¹)
   have ha : 0 < a := by dsimp only [a]; positivity
-  refine ⟨D, d, by dsimp only [D]; positivity, lt_min hc ha, ?_⟩
+  have hD : 0 < D := by dsimp only [D]; positivity
+  have hd : 0 < d := lt_min hc (lt_min ha (inv_pos.mpr hD))
+  have hdA : d ≤ a := (min_le_right c _).trans (min_le_left a _)
+  have hdD : d ≤ D⁻¹ := (min_le_right c _).trans (min_le_right a _)
+  refine ⟨d, hd, ?_⟩
   intro cap good E X Y K κ lambda₁ hcap hcap₁ hK hκ hlambda₁ hCert hEvent hX hY
   have hcapPos : 0 < (cap : ℝ) := by exact_mod_cast hcap
   have hcapLe : (cap : ℝ) ≤ 1 := by exact_mod_cast hcap₁
@@ -153,7 +157,7 @@ theorem measure_certifiedLifetime_lt_inv_le_of_restartMoments {Ω : Type*} [Meas
     exact le_mul_of_one_le_right (Real.rpow_nonneg hKPos.le _) hGain
   have hRate' : d * K ^ lambda₁ ≤ a * K ^ (2 * lambda₁) * (cap : ℝ) ^ (-(2 * κ / 5)) := by
     rw [mul_assoc]
-    exact (mul_le_mul_of_nonneg_right (min_le_right c a) (Real.rpow_nonneg hKPos.le _)).trans
+    exact (mul_le_mul_of_nonneg_right hdA (Real.rpow_nonneg hKPos.le _)).trans
       (mul_le_mul_of_nonneg_left hRate ha.le)
   let r := ENNReal.ofReal (K ^ lambda₁ / 2)
   let b := Real.exp 2 * Real.exp (-d * K ^ lambda₁)
@@ -168,8 +172,9 @@ theorem measure_certifiedLifetime_lt_inv_le_of_restartMoments {Ω : Type*} [Meas
     exact Real.exp_le_exp.mpr (by linarith only [hRate'])
   have hLocal : P Eᶜ ≤ ENNReal.ofReal (C * Real.exp (-d * K ^ lambda₁)) :=
     hEvent.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by
-      have hd := mul_le_mul_of_nonneg_right (min_le_left c a) (Real.rpow_nonneg hKPos.le lambda₁)
-      linarith only [hd])) hC))
+      have hRateC := mul_le_mul_of_nonneg_right (min_le_left c (min a D⁻¹))
+        (Real.rpow_nonneg hKPos.le lambda₁)
+      linarith only [hRateC])) hC))
   have hLinear : P {ω | r < max (X ω) (Y ω)} ≤ ENNReal.ofReal b + ENNReal.ofReal b := by
     have hsub : {ω | r < max (X ω) (Y ω)} ⊆ {ω | r ≤ X ω} ∪ {ω | r ≤ Y ω} := by
       intro ω hω
@@ -184,12 +189,14 @@ theorem measure_certifiedLifetime_lt_inv_le_of_restartMoments {Ω : Type*} [Meas
       measure_certifiedLifetime_lt_le P hInvPos hInvCap hCert
     _ ≤ ENNReal.ofReal (C * Real.exp (-d * K ^ lambda₁)) + (ENNReal.ofReal b + ENNReal.ofReal b) :=
       add_le_add hLocal hLinear
-    _ = _ := by
+    _ = ENNReal.ofReal (D * Real.exp (-d * K ^ lambda₁)) := by
       have hb : 0 ≤ b := by dsimp only [b]; positivity
       rw [← ENNReal.ofReal_add hb hb, ← ENNReal.ofReal_add (by positivity) (add_nonneg hb hb)]
       congr 1
       dsimp only [D, b]
       ring
+    _ ≤ _ := ENNReal.ofReal_le_ofReal
+      (mul_le_mul_of_nonneg_right ((le_inv_comm₀ hD hd).mpr hdD) (Real.exp_nonneg _))
 
 /-- A positive-power exponential lower tail rules out a zero ordinary lifetime almost surely. -/
 theorem ae_certifiedLifetime_pos_of_exp_tail {Ω : Type*} [MeasurableSpace Ω]
