@@ -168,6 +168,59 @@ theorem exists_continuous_tested_terminal_lagLocalizedCurvature_and_iSup_sub_le
       (mul_nonneg hA (sq_nonneg N)) hG
   exact ⟨G, V, fun u => hF u u.2, hV, hVc, hVe, hSup⟩
 
+/-- At a fixed terminal time, the spatial tests of one lag-band version agree
+with all cylindrical representatives on a common noise horizon. -/
+theorem IsInitialClassFlow.exists_tested_lagBandCurvatureFamily_fixedHorizon_sameWiener
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
+    {S : YMHSetting n 𝔤 E} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1) {b H : ℝ≥0} (hbT : (b : ℝ) ≤ T) (hbH : b ≤ H)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1) (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (ε : ℝ) {N : ℝ} (hN : 0 < N) (hW : IsCylindricalWiener 𝓕 P W) :
+    ∃ (F : Torus2 → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
+        cylindricalIntervalClosure (OneFormVal 𝔤)) (X : Torus2 × Ω → OneFormVal 𝔤),
+      Measurable X ∧
+      (∀ x, (fun ω => X (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x)) ∧
+      (∀ x j, (F x j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn (lagLocalizedCovariantHeatKernel q ρ χ ε N b x) j 0 b) ∧
+      ∀ (φ : C(Torus2, OneFormVal 𝔤)) (G : cylindricalIntervalClosure (OneFormVal 𝔤)),
+        (G : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalTimeWindow H (fun z => ∫ x : Torus2,
+            (lagLocalizedCovariantHeatKernel q ρ χ ε N b x z.1 z.2).adjoint (φ x)) →
+        (fun ω => ∫ x, inner ℝ (φ x) (X (x, ω))) =ᵐ[P] (hW.cylindricalIntegration G : Ω → ℝ) := by
+  obtain ⟨F, X, hX, hVersion, hF, hTests⟩ :=
+    hI.exists_tested_lagBandCurvatureFamily_sameWiener hκ hT hbT hq hρ hχsmooth hχ hSupp ε hN hW
+  refine ⟨F, X, hX, hVersion, hF, fun φ G hG => ?_⟩
+  obtain ⟨G', _, hTest, hG', _⟩ := hTests φ
+  let R (z : ℝ × Torus2) := ∫ x : Torus2,
+    (lagLocalizedCovariantHeatKernel q ρ χ ε N b x z.1 z.2).adjoint (φ x)
+  have hWindow : cylindricalTimeWindow H R = cylindricalTimeWindow b R := by
+    funext z
+    by_cases hz : z.1 ∈ Ioc (0 : ℝ) b
+    · have h := Ioc_subset_Ioc_right (NNReal.coe_le_coe.2 hbH) hz
+      exact (indicator_of_mem (show z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) H from h) R).trans
+        (indicator_of_mem (show z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) b from hz) R).symm
+    · have hZero (hzH : z.1 ∈ Ioc (0 : ℝ) H) : R z = 0 := by
+        have hzb : (b : ℝ) ≤ z.1 := le_of_not_ge fun h => hz ⟨hzH.1, h⟩
+        have hOut : N ^ 2 * ((b : ℝ) - z.1) ∉ Icc (1 / 16 : ℝ) 16 := by
+          intro h
+          have h' := mul_nonpos_of_nonneg_of_nonpos (sq_nonneg N) (sub_nonpos.2 hzb)
+          linarith only [h.1, h']
+        simp only [R, lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem q hSupp ρ ε N b _ _ _ hOut,
+          map_zero, zero_apply, integral_zero]
+      change (Prod.fst ⁻¹' Ioc (0 : ℝ) H).indicator R z =
+        (Prod.fst ⁻¹' Ioc (0 : ℝ) b).indicator R z
+      rw [indicator_of_notMem (show z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) b from hz)]
+      exact indicator_apply_eq_zero.mpr fun hzH => hZero hzH
+  have hG'₀ : (G' : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalTimeWindow b R := hG'
+  rw [← hWindow] at hG'₀
+  have hEq : G = G' := Subtype.ext (Lp.ext (hG.trans hG'₀.symm))
+  simpa only [hEq] using hTest
+
 end YangMillsGlobal
 
 end
