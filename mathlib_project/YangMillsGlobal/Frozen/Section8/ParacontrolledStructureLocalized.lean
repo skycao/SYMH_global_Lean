@@ -97,7 +97,7 @@ theorem paracontrolled_structure_localized (S : YMHSetting n 𝔤 V) :
                   solBlockNorm (yAct S) B T (1 - reg1Of ϰ) η (d l) W *
                   modSolBlockNorm (yAct S) B ϰ T (-kappaOf ϰ) (d k) g :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section8.paracontrolled_structure_localized S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
