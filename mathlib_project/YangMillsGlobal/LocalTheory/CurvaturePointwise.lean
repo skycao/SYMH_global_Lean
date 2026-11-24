@@ -15,12 +15,18 @@ public import YangMillsGlobal.Frozen.Heat.CovLap
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWords
 public import YangMillsGlobal.Frozen.CurvNorm.TwoFormDerivativeWord
 public import YangMillsGlobal.Frozen.CurvNorm.CurvNorm
+public import YangMillsGlobal.Heat.BackwardRegularity
 public import YangMillsGlobal.Heat.IteratedCovariantKernelComparison
 
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import YangMillsGlobal.Frozen.InvNorm.CovDTwoForm
+import YangMillsGlobal.Heat.CovariantGradientLocalization
 import YangMillsGlobal.Heat.CurvatureNormTransfer
+import YangMillsGlobal.Heat.CurvatureNormTransfers
+import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.PointwiseKernelBounds
+import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Heat.ScalarTerminalCurvatureControl
 import YangMillsGlobal.LocalTheory.WeightedSchauder
 import YangMillsGlobal.Prelim.CovariantCommutators
@@ -30,6 +36,7 @@ import YangMillsGlobal.YMFlow.Curvature2d
 import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 import YangMillsGlobal.YMFlow.FlowCalculus
 import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
+import YangMillsGlobal.YMFlow.RoughComparison
 
 /-!
 # Positive-window curvature bounds
@@ -567,6 +574,179 @@ theorem curvature_weights_of_lossFactor_lt_top (S : YMHSetting n 𝔤 V) {C₀ �
     _ = _ := by
       rw [← hScale]
       field_simp [ne_of_gt (Real.rpow_pos_of_pos hs b), ne_of_gt (Real.sqrt_pos.2 hs)]
+
+section SchauderSourceControl
+
+variable {n : ℕ} {𝔤 V E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- Internal (L8414–8432 and L8441–8448): the first-source covariant gradient control on a
+positive window `[s, t] ⊆ (0, T]` is bounded by the order-one curvature norm on `[0, T]`.
+
+Route: the first integral of `sourceCovariantGradientControlSq` is at most
+`(2‖act‖)² ‖u^{1/2} F‖²_{L²L^∞}`, the `j = 0` `L²` term of `curvNorm`; the divergence term is at
+most `2‖act‖ ‖u^{1/2} ∇F‖_{L¹L^∞}`, the `j = 1` `L¹` term. All suprema and integrals are over
+`[s, t] ⊆ (0, T]` where `B` is smooth, so they are finite reals. The constant depends only on
+`act`. -/
+theorem schauderSourceGradientControl_le_curvNorm (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {T s t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Ioc 0 T) B → 0 < s → s < t → t ≤ T →
+      ENNReal.ofReal (Real.sqrt (1 + sourceCovariantGradientControlSq S act B s t)) ≤
+        ENNReal.ofReal C * (1 + curvNorm S B (fun u => curvature S (B u)) 0 T 1) := by
+  let c := 2 * ‖act.toContinuousBilinearMap‖
+  have hc : 0 ≤ c := by dsimp [c]; positivity
+  let C := 1 + 2 * c
+  have hC : 0 < C := by dsimp [C]; positivity
+  refine ⟨C, hC, ?_⟩
+  intro T s t B hB hs hst ht
+  let F := fun r => curvature S (B r)
+  let X := curvNorm S B F 0 T 1
+  change _ ≤ ENNReal.ofReal C * (1 + X)
+  by_cases hX : X = ⊤
+  · rw [hX, add_top, ENNReal.mul_top (ENNReal.ofReal_pos.mpr hC).ne']
+    exact le_top
+  have hsub : Icc s t ⊆ Ioc 0 T := fun _ hr => ⟨hs.trans_le hr.1, hr.2.trans ht⟩
+  have hsub₀ : Icc s t ⊆ Icc 0 t := Icc_subset_Icc_left hs.le
+  have hBslab := hB.1.mono (prod_mono hsub Subset.rfl)
+  let f := fun r z => F r z 0 1
+  let m := fun r => ⨆ z : Torus2, ‖f r z‖
+  let P := fun r => ⨆ z : Torus2, ‖Proofs.curvatureHeatPotential S act (B r) z‖
+  let d := fun r => ⨆ z : Torus2, ‖covDivCurvature S (B r) z‖
+  let A := ∫ r in s..t, r * P r ^ 2
+  let D := ∫ r in s..t, Real.sqrt r * (c * d r)
+  let W := fun w r => weightedTwoFormSup S B F w (1 / 2) 0 r
+  have hA₀ : 0 ≤ A := intervalIntegral.integral_nonneg hst.le fun r hr =>
+    mul_nonneg (hs.le.trans hr.1) (sq_nonneg _)
+  have hD₀ : 0 ≤ D := intervalIntegral.integral_nonneg_of_forall hst.le fun _ =>
+    mul_nonneg (Real.sqrt_nonneg _) (mul_nonneg hc (Real.iSup_nonneg fun _ => norm_nonneg _))
+  have hF := Proofs.contDiffOn_curvature_torusLift S hst (m := 1)
+    (hBslab.of_le (by simp)) 0 1
+  obtain ⟨M, -, hM⟩ := exists_bound_torusLift_slab (f := f) hF.continuousOn
+  have hP₀ (r : ℝ) : 0 ≤ P r := Real.iSup_nonneg fun _ =>
+    ContinuousLinearMap.opNorm_nonneg _
+  have hP (r : ℝ) (hr : r ∈ Icc s t) : P r ≤ c * m r := by
+    have hbdd : BddAbove (Set.range fun z => ‖f r z‖) :=
+      ⟨M, Set.forall_mem_range.mpr (hM r hr)⟩
+    exact ciSup_le fun z => (Proofs.norm_curvatureHeatPotential_le_component S act (B r) z).trans
+      (mul_le_mul_of_nonneg_left (le_ciSup hbdd z) hc)
+  -- The order-zero weighted L² term controls the curvature potential.
+  have hA : ENNReal.ofReal (Real.sqrt A) ≤ ENNReal.ofReal c * X := by
+    rw [Real.sqrt_eq_rpow,
+      ← ENNReal.ofReal_rpow_of_nonneg hA₀ (by norm_num : (0 : ℝ) ≤ 1 / 2)]
+    calc
+      _ ≤ (ENNReal.ofReal (c ^ 2) * ∫⁻ r in Icc 0 t, W [] r ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
+        apply ENNReal.rpow_le_rpow _ (by norm_num)
+        refine (ofReal_intervalIntegral_le_lintegral hst.le fun r hr =>
+          mul_nonneg (hs.le.trans hr.1.le) (sq_nonneg (P r))).trans ?_
+        rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        refine (setLIntegral_mono' measurableSet_Icc fun r hr => ?_).trans
+          (lintegral_mono_set hsub₀)
+        have hw : ENNReal.ofReal (Real.sqrt r * P r) ≤ ENNReal.ofReal c * W [] r := calc
+          _ ≤ ENNReal.ofReal (Real.sqrt r * (c * m r)) :=
+            ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (hP r hr) (Real.sqrt_nonneg _))
+          _ ≤ _ := by
+            rw [ENNReal.ofReal_mul (Real.sqrt_nonneg _), ENNReal.ofReal_mul hc, mul_left_comm]
+            unfold W weightedTwoFormSup
+            simp only [sub_zero, ← Real.sqrt_eq_rpow]
+            exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+              (ofReal_iSup_norm_curvature01_le_iSup_twoFormNorm S (B r)) zero_le) zero_le
+        have hsq : r * P r ^ 2 = (Real.sqrt r * P r) ^ 2 := by
+          rw [mul_pow, Real.sq_sqrt (hsub₀ hr).1]
+        rw [hsq,
+          ENNReal.ofReal_pow (mul_nonneg (Real.sqrt_nonneg _) (hP₀ r)),
+          ENNReal.ofReal_pow hc, ENNReal.rpow_two, ← mul_pow]
+        exact pow_le_pow_left' hw 2
+      _ = ENNReal.ofReal c * (∫⁻ r in Icc 0 t, W [] r ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
+          ENNReal.ofReal_rpow_of_nonneg (sq_nonneg c) (by norm_num), ← Real.sqrt_eq_rpow,
+          Real.sqrt_sq hc]
+      _ ≤ ENNReal.ofReal c * curvNorm S B F 0 t 0 := by
+        apply mul_le_mul_of_nonneg_left _ zero_le
+        simp only [curvNorm, Finset.range_one, Finset.sum_singleton, covariantDerivativeWords,
+          List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, Nat.cast_zero,
+          zero_add]
+        exact le_self_add
+      _ ≤ _ := mul_le_mul_of_nonneg_left
+        ((curvNorm_mono_interval S B F le_rfl ht 0).trans
+          (curvNorm_mono_k S B F 0 T (Nat.zero_le 1))) zero_le
+  -- Only one weighted derivative profile needs measurability to split the sum of integrals.
+  have hW0 : AEMeasurable (W [0]) (volume.restrict (Icc s t)) := by
+    apply aemeasurable_weightedTwoFormSup_of_continuousOn
+    intro z
+    change ContinuousOn (fun r =>
+      twoFormNorm (covDTwoForm S.bracket (B r) 0 (curvature S (B r)) z)) (Icc s t)
+    simp_rw [twoFormNorm_covDTwoForm_curvature_eq_norm S]
+    have hDlift := Proofs.contDiffOn_covD_torusLift (u := f) S.bracket hst (m := 0)
+      (hBslab.of_le (by simp)) (by simpa only [zero_add] using hF) 0
+    have hDc := continuous_torusLift_slab
+      (f := fun r z => covD S.bracket (B r) 0 (f r) z) hDlift.continuousOn
+    rw [continuousOn_iff_continuous_domRestrict]
+    exact (hDc.comp (continuous_id.prodMk continuous_const)).norm
+  have hDpt (r : ℝ) :
+      ENNReal.ofReal (Real.sqrt r * (c * d r)) ≤ ENNReal.ofReal c * (W [0] r + W [1] r) := by
+    rw [ENNReal.ofReal_mul (Real.sqrt_nonneg _), ENNReal.ofReal_mul hc, mul_left_comm]
+    refine mul_le_mul_of_nonneg_left ?_ zero_le
+    simp only [W, weightedTwoFormSup, sub_zero, ← Real.sqrt_eq_rpow, ← mul_add]
+    refine mul_le_mul_of_nonneg_left ((ofReal_iSup_le_iSup_ofReal _).trans
+      (iSup_le fun z => ?_)) zero_le
+    let g := fun j => ‖covD S.bracket (B r) j (f r) z‖
+    have hnorm : ‖covDivCurvature S (B r) z‖ ≤ g 0 + g 1 := by
+      apply (sq_le_sq₀ (norm_nonneg _) (add_nonneg (norm_nonneg _) (norm_nonneg _))).mp
+      rw [norm_covDivCurvature_sq]
+      change g 0 ^ 2 + g 1 ^ 2 ≤ (g 0 + g 1) ^ 2
+      nlinarith [mul_nonneg (show 0 ≤ g 0 from norm_nonneg _)
+        (show 0 ≤ g 1 from norm_nonneg _)]
+    refine (ENNReal.ofReal_le_ofReal hnorm).trans ?_
+    rw [ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
+    have hword (j : Fin 2) : ENNReal.ofReal (g j) ≤
+        ⨆ x, ENNReal.ofReal (twoFormNorm (twoFormDerivativeWord S B F [j] r x)) := by
+      change ENNReal.ofReal ‖covD S.bracket (B r) j (fun y => curvature S (B r) y 0 1) z‖ ≤ _
+      rw [← twoFormNorm_covDTwoForm_curvature_eq_norm S (B r) j z]
+      exact le_iSup (fun x => ENNReal.ofReal
+        (twoFormNorm (twoFormDerivativeWord S B F [j] r x))) z
+    exact add_le_add (hword 0) (hword 1)
+  have hD : ENNReal.ofReal D ≤ ENNReal.ofReal c * X := calc
+    _ ≤ ∫⁻ r in Icc s t, ENNReal.ofReal c * (W [0] r + W [1] r) := by
+      refine (ofReal_intervalIntegral_le_lintegral hst.le fun _ _ =>
+        mul_nonneg (Real.sqrt_nonneg _) (mul_nonneg hc
+          (Real.iSup_nonneg fun _ => norm_nonneg _))).trans ?_
+      exact setLIntegral_mono' measurableSet_Icc fun r _ => hDpt r
+    _ = ENNReal.ofReal c * ((∫⁻ r in Icc s t, W [0] r) + ∫⁻ r in Icc s t, W [1] r) := by
+      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_add_left' hW0]
+    _ ≤ ENNReal.ofReal c * ((∫⁻ r in Icc 0 t, W [0] r) + ∫⁻ r in Icc 0 t, W [1] r) :=
+      mul_le_mul_of_nonneg_left
+        (add_le_add (lintegral_mono_set hsub₀) (lintegral_mono_set hsub₀)) zero_le
+    _ ≤ ENNReal.ofReal c * curvNorm S B F 0 t 1 := by
+      refine mul_le_mul_of_nonneg_left ?_ zero_le
+      rw [curvNorm, Finset.sum_range_succ]
+      refine le_trans ?_ le_add_self
+      simp only [W, covariantDerivativeWords, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+        List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, Nat.cast_one]
+      exact add_le_add le_add_self le_add_self
+    _ ≤ _ := mul_le_mul_of_nonneg_left (curvNorm_mono_interval S B F le_rfl ht 1) zero_le
+  have hreal {y : ℝ} (hy : ENNReal.ofReal y ≤ ENNReal.ofReal c * X) : y ≤ c * X.toReal := by
+    have hfin : ENNReal.ofReal c * X ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top hX
+    have h := (ENNReal.ofReal_le_iff_le_toReal hfin).mp hy
+    rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal hc] at h
+  change ENNReal.ofReal (Real.sqrt (1 + (A + D ^ 2))) ≤ _
+  calc
+    _ ≤ ENNReal.ofReal (1 + Real.sqrt A + D) := by
+      refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_iff.mpr ⟨by positivity, ?_⟩)
+      nlinarith [Real.sq_sqrt hA₀, Real.sqrt_nonneg A, mul_nonneg (Real.sqrt_nonneg A) hD₀]
+    _ ≤ ENNReal.ofReal (C * (1 + X.toReal)) := by
+      apply ENNReal.ofReal_le_ofReal
+      calc
+        _ ≤ 1 + c * X.toReal + c * X.toReal :=
+          add_le_add (add_le_add_right (hreal hA) _) (hreal hD)
+        _ ≤ _ := by dsimp only [C]; nlinarith [ENNReal.toReal_nonneg (a := X)]
+    _ = _ := by
+      rw [ENNReal.ofReal_mul hC.le, ENNReal.ofReal_add zero_le_one ENNReal.toReal_nonneg,
+        ENNReal.ofReal_one, ENNReal.ofReal_toReal hX]
+
+end SchauderSourceControl
 
 end YangMillsGlobal
 

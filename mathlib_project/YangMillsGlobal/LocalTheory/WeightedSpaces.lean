@@ -9,6 +9,7 @@ public import YangMillsGlobal.Frozen.Local.OneFormAct
 public import YangMillsGlobal.Frozen.Local.TimeHolderLrENorm
 public import YangMillsGlobal.Frozen.Local.YAct
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
+public import YangMillsGlobal.Heat.MixedFirstKernelGradients
 public import YangMillsGlobal.Stochastic.DerivativeDuhamelBandMoments
 
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
@@ -1048,5 +1049,73 @@ theorem exists_timeHolderLrENorm_le_rpow_mul_solBlockNorm {α β η c : ℝ}
       ring
 
 end WeightedNormEstimates
+
+open MeasureTheory
+
+section SchauderSpatialRow
+
+variable {𝔤 E : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
+  [FiniteDimensional ℝ 𝔤] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- Internal (L4714–4728 and L8541–8546): moving a spatial covariant derivative from the input
+onto an operator row,
+`∫ row (∇_{A,i} f) = ∫ (covDSourceKernel (kernelConnection act A i) i row) f`.
+It holds for every action `act`; no skewness is needed.
+
+Route: write the covariant derivative as `∂ᵢ` plus the connection, and compose the connection
+term into the row. The `∂ᵢ` term is the derivative of `row f` minus `(∂ᵢ row) f`; tested
+against a vector, its integral vanishes by `integral_torusPartial_eq_zero`. -/
+theorem schauderIntegral_spatial_covD_row (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (A : Torus2 → OneFormVal 𝔤) (row : Torus2 → E →L[ℝ] E) (f : Torus2 → E) (i : Fin 2)
+    (hA : ContDiff ℝ 1 (A ∘ torusProj)) (hrow : ContDiff ℝ 1 (row ∘ torusProj))
+    (hf : ContDiff ℝ 1 (f ∘ torusProj)) :
+    (∫ y, row y (covD act A i f y)) =
+      ∫ y, covDSourceKernel (kernelConnection act A i) i row y (f y) := by
+  let g : Torus2 → E := fun y => row y (f y)
+  have hg : ContDiff ℝ 1 (g ∘ torusProj) := hrow.clm_apply hf
+  have hPartial (y : Torus2) :
+      torusPartial i g y = row y (torusPartial i f y) + torusPartial i row y (f y) := by
+    obtain ⟨z, rfl⟩ := torusProj_surjective y
+    have hrow' := hrow.differentiable (by simp) z
+    have hf' := hf.differentiable (by simp) z
+    have h := hrow'.hasFDerivAt.clm_apply hf'.hasFDerivAt
+    change HasFDerivAt (g ∘ torusProj) _ z at h
+    rw [torusPartial_torusProj h.differentiableAt, h.fderiv,
+      torusPartial_torusProj hrow', torusPartial_torusProj hf']
+    rfl
+  have hPartialInt : Integrable (torusPartial i g) volume :=
+    (continuous_torusPartial hg i).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hZero : (∫ y, torusPartial i g y) = 0 := by
+    let L : E →L[ℝ] ℝ := innerSL ℝ (∫ y, torusPartial i g y)
+    have hLg : ContDiff ℝ 1 ((L ∘ g) ∘ torusProj) := L.contDiff.comp hg
+    have hLPartial (y : Torus2) : torusPartial i (L ∘ g) y = L (torusPartial i g y) := by
+      obtain ⟨z, rfl⟩ := torusProj_surjective y
+      have hg' := hg.differentiable (by simp) z
+      have h := L.hasFDerivAt.comp z hg'.hasFDerivAt
+      change HasFDerivAt ((L ∘ g) ∘ torusProj) _ z at h
+      rw [torusPartial_torusProj h.differentiableAt, h.fderiv, torusPartial_torusProj hg']
+      rfl
+    have h := integral_torusPartial_eq_zero hLg i
+    simp only [hLPartial, L.integral_comp_comm hPartialInt] at h
+    exact inner_self_eq_zero.mp h
+  have hAc := continuous_of_continuous_comp_torusProj hA.continuous
+  have hAi := (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i).continuous.comp hAc
+  have hConn : Continuous (kernelConnection act A i) :=
+    act.toContinuousBilinearMap.continuous.comp hAi
+  have hrowc := continuous_of_continuous_comp_torusProj hrow.continuous
+  have hfc := continuous_of_continuous_comp_torusProj hf.continuous
+  have hSource : Integrable (fun y => covDSourceKernel (kernelConnection act A i) i row y (f y))
+      volume := by
+    apply Continuous.integrable_of_hasCompactSupport _ (.of_compactSpace _)
+    exact ((continuous_torusPartial hrow i).neg.clm_apply hfc).add
+      (hrowc.clm_apply (hConn.clm_apply hfc))
+  have hPoint (y : Torus2) : row y (covD act A i f y) =
+      torusPartial i g y + covDSourceKernel (kernelConnection act A i) i row y (f y) := by
+    simp only [hPartial, covD, map_add, covDSourceKernel, add_apply, neg_apply,
+      ContinuousLinearMap.comp_apply, kernelConnection, LinearMap.coe_toContinuousLinearMap',
+      add_assoc, add_neg_cancel_left]
+  simp only [hPoint, integral_add hPartialInt hSource, hZero, zero_add]
+
+end SchauderSpatialRow
 
 end YangMillsGlobal

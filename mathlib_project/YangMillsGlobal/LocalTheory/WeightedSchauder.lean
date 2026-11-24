@@ -1096,4 +1096,162 @@ theorem lossFactor_mono_time (S : YMHSetting n 𝔤 V) {C₀ ϰ : ℝ} (hC₀ : 
 
 end BlockC
 
+open scoped ENNReal
+
+section SchauderMajorants
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+omit [CompleteSpace E] in
+/-- Internal (L8549–8553 and L8585–8592): spatial Hölder pairing of an operator row dominated by
+a Gaussian at scale `N⁻¹` with an `L^r` input, `∫ ‖row y (f y)‖ ≲ A N^{−2+2/r} ‖f‖_{L^r}`.
+
+Route: apply Hölder's inequality and `integral_exp_neg_mul_dist_sq_rpow_le` at the finite
+conjugate exponent. At `r = ∞` (where `2 / r.toReal = 0`) use the `L¹` norm of the Gaussian,
+and at `r = 1` its supremum. -/
+theorem schauderGaussianRowPairing {c : ℝ} (hc : 0 < c) {r : ℝ≥0∞} (hr : 1 ≤ r) :
+    ∃ C : ℝ, 0 < C ∧
+      ∀ {N A : ℝ} (_hN : 0 < N) (_hA : 0 ≤ A) (x : Torus2)
+        (row : Torus2 → E →L[ℝ] E) (f : Torus2 → E),
+        AEStronglyMeasurable row volume → eLpNorm f r volume < ⊤ →
+        (∀ y, ‖row y‖ ≤ A * Real.exp (-(c * N ^ 2 * dist x y ^ 2))) →
+        Integrable (fun y => row y (f y)) volume ∧
+        ENNReal.ofReal (∫ y, ‖row y (f y)‖) ≤
+          ENNReal.ofReal (C * A * N ^ (-2 + 2 / r.toReal)) * eLpNorm f r volume := by
+  let q : ℝ≥0∞ := (1 - r⁻¹)⁻¹
+  let : ENNReal.HolderConjugate r q := ENNReal.HolderConjugate.inv_one_sub_inv' hr
+  let gaussian (N : ℝ) (x y : Torus2) := Real.exp (-(c * N ^ 2 * dist x y ^ 2))
+  have hpos (N : ℝ) (x y : Torus2) : 0 < gaussian N x y := Real.exp_pos _
+  have hmeas (N : ℝ) (x : Torus2) : AEStronglyMeasurable (gaussian N x) volume := by
+    apply Continuous.aestronglyMeasurable
+    dsimp only [gaussian]
+    fun_prop
+  obtain ⟨C, hC, hGaussian⟩ : ∃ C : ℝ, 0 < C ∧ ∀ {N : ℝ}, 0 < N → ∀ x,
+      eLpNorm (gaussian N x) q volume ≤
+        ENNReal.ofReal (C * N ^ (-2 + 2 / r.toReal)) := by
+    by_cases hq : q = ⊤
+    · have hr₁ : r = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one q r).mp hq
+      refine ⟨1, zero_lt_one, ?_⟩
+      intro N _ x
+      simp only [hq, hr₁, ENNReal.toReal_one, div_one, neg_add_cancel, Real.rpow_zero,
+        mul_one, ENNReal.ofReal_one, eLpNorm_exponent_top (hmeas N x)]
+      refine eLpNormEssSup_le_of_ae_enorm_bound (ae_of_all _ fun y => ?_)
+      rw [← ofReal_norm, Real.norm_of_nonneg (hpos N x y).le, ← ENNReal.ofReal_one]
+      exact ENNReal.ofReal_le_ofReal (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity)))
+    · have hq₀ : q ≠ 0 := ENNReal.HolderConjugate.ne_zero q r
+      have hqReal : 0 < q.toReal := ENNReal.toReal_pos hq₀ hq
+      have hsum := congrArg ENNReal.toReal (ENNReal.HolderConjugate.inv_add_inv_eq_one r q)
+      rw [ENNReal.toReal_add
+        (ENNReal.inv_ne_top.mpr (ENNReal.HolderConjugate.ne_zero r q))
+        (ENNReal.inv_ne_top.mpr hq₀), ENNReal.toReal_inv, ENNReal.toReal_inv,
+        ENNReal.toReal_one] at hsum
+      have hexp : -(2 / q.toReal) = -2 + 2 / r.toReal := by
+        simp only [div_eq_mul_inv]
+        linarith
+      refine ⟨(2 * Real.pi / (q.toReal * c)) ^ (1 / q.toReal), by positivity, ?_⟩
+      intro N hN x
+      obtain ⟨hi, _, hGaussian⟩ := integral_exp_neg_mul_dist_sq_rpow_le hc hqReal hN x
+      have hlin : (∫⁻ y, ‖gaussian N x y‖ₑ ^ q.toReal) =
+          ENNReal.ofReal (∫ y, gaussian N x y ^ q.toReal) := by
+        rw [ofReal_integral_eq_lintegral_ofReal hi
+          (ae_of_all _ fun y => Real.rpow_nonneg (hpos N x y).le _)]
+        refine lintegral_congr fun y => ?_
+        rw [← ofReal_norm, Real.norm_of_nonneg (hpos N x y).le,
+          ENNReal.ofReal_rpow_of_nonneg (hpos N x y).le hqReal.le]
+      rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hq₀ hq (hmeas N x), hlin,
+        ENNReal.ofReal_rpow_of_nonneg (x := ∫ y, gaussian N x y ^ q.toReal)
+          (integral_nonneg fun y => Real.rpow_nonneg (hpos N x y).le _)
+          (one_div_nonneg.mpr hqReal.le), ← hexp]
+      exact ENNReal.ofReal_le_ofReal hGaussian
+  refine ⟨C, hC, ?_⟩
+  intro N A _hN _hA x row f hrow hf hdom
+  have hrowNorm : eLpNorm row q volume ≤ ENNReal.ofReal A * eLpNorm (gaussian N x) q volume :=
+    eLpNorm_le_mul_eLpNorm_of_ae_le_mul hrow (ae_of_all _ fun y => by
+      simpa only [Real.norm_of_nonneg (hpos N x y).le] using hdom y) q
+  have hpair := eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := q) (q := r) (r := 1)
+    (fun (L : E →L[ℝ] E) v => L v) 1 (continuous_fst.clm_apply continuous_snd)
+    hrow (aestronglyMeasurable_of_eLpNorm_ne_top hf.ne)
+    (ae_of_all _ fun y => by simpa only [NNReal.coe_one, one_mul] using (row y).le_opNorm (f y))
+  have hbound : eLpNorm (fun y => row y (f y)) 1 volume ≤
+      ENNReal.ofReal (C * A * N ^ (-2 + 2 / r.toReal)) * eLpNorm f r volume := by
+    calc
+      _ ≤ eLpNorm row q volume * eLpNorm f r volume := by simpa only [ENNReal.coe_one, one_mul]
+        using hpair
+      _ ≤ (ENNReal.ofReal A * ENNReal.ofReal (C * N ^ (-2 + 2 / r.toReal))) *
+          eLpNorm f r volume := by
+        apply mul_le_mul' (hrowNorm.trans ?_) le_rfl
+        gcongr
+        exact hGaussian _hN x
+      _ = _ := by rw [← ENNReal.ofReal_mul _hA, mul_left_comm A C, ← mul_assoc C]
+  have hi : Integrable (fun y => row y (f y)) volume :=
+    memLp_one_iff_integrable.mp (hbound.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf))
+  refine ⟨hi, ?_⟩
+  rw [ofReal_integral_norm_eq_lintegral_enorm hi,
+    ← eLpNorm_one_eq_lintegral_enorm hi.aestronglyMeasurable]
+  exact hbound
+
+/-- Internal (L8561–8568 and L8585–8611): the lag-window moment of the Hölder increment of the
+primitive. The increment gives the factor `min(s, t − s)^γ`.
+
+Route: below `N⁻²` integrate `s^{γ − 1 − m/2}`, which needs `γ > m/2`. Above `N⁻²` use
+`t − s ≤ 16 N⁻²` and the window length `16 N⁻²`. -/
+theorem schauderHolderLagMoment {m γ : ℝ} (hm : 0 ≤ m) (hγ : m / 2 < γ) (hγ' : γ < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {N t : ℝ}, 0 < N →
+      let weight := fun s : ℝ =>
+        (min s (t - s)) ^ γ * (min s (N ^ 2)⁻¹) ^ (-(m + 2) / 2)
+      IntegrableOn weight (Ioi 0 ∩ Icc (t - 16 / N ^ 2) (t - 1 / (16 * N ^ 2))) ∧
+      (∫ s in Ioi 0 ∩ Icc (t - 16 / N ^ 2) (t - 1 / (16 * N ^ 2)), weight s) ≤
+        C * N ^ (m - 2 * γ) := by
+  let m' := m + 2 - 2 * γ
+  have hγ₀ : 0 ≤ γ := by linarith
+  obtain ⟨C, hC, hmin⟩ :=
+    exists_integral_lagWindow_min_rpow_le (m := m') (by dsimp [m']; linarith)
+  refine ⟨16 * C, by positivity, ?_⟩
+  intro N t hN
+  let d := (N ^ 2)⁻¹
+  let S := Ioi 0 ∩ Icc (t - 16 / N ^ 2) (t - 1 / (16 * N ^ 2))
+  let weight (s : ℝ) := (min s (t - s)) ^ γ * (min s d) ^ (-(m + 2) / 2)
+  let majorant (s : ℝ) := 16 ^ γ * (min s d) ^ (-(m' / 2))
+  change IntegrableOn weight S ∧ (∫ s in S, weight s) ≤ (16 * C) * N ^ (m - 2 * γ)
+  have hd : 0 < d := by dsimp [d]; positivity
+  have hS : MeasurableSet S := measurableSet_Ioi.inter measurableSet_Icc
+  obtain ⟨hminInt, hminBound⟩ := hmin N t hN
+  have hmajorant : IntegrableOn majorant S := hminInt.const_mul _
+  have hnonneg (s : ℝ) (hs : s ∈ S) : 0 ≤ min s (t - s) := by
+    have hs₁ : s ≤ t - 1 / (16 * N ^ 2) := hs.2.2
+    exact le_min (le_of_lt hs.1) (by linarith [show 0 ≤ 1 / (16 * N ^ 2) by positivity])
+  have hdom (s : ℝ) (hs : s ∈ S) : weight s ≤ majorant s := by
+    have hs₀ : 0 < s := hs.1
+    have hs₁ : t - 16 / N ^ 2 ≤ s := hs.2.1
+    have hcap : min s (t - s) ≤ 16 * min s d := by
+      rw [mul_min_of_nonneg _ _ (by norm_num : 0 ≤ (16 : ℝ))]
+      exact le_min ((min_le_left _ _).trans (by linarith))
+        ((min_le_right _ _).trans (by dsimp [d]; rw [← div_eq_mul_inv]; linarith))
+    calc
+      weight s ≤ (16 * min s d) ^ γ * (min s d) ^ (-(m + 2) / 2) :=
+        mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (hnonneg s hs) hcap hγ₀) (by positivity)
+      _ = majorant s := by
+        dsimp only [majorant]
+        rw [Real.mul_rpow (by norm_num : 0 ≤ (16 : ℝ)) (le_min hs₀.le hd.le), mul_assoc,
+          ← Real.rpow_add (lt_min hs₀ hd)]
+        congr 2
+        dsimp [m']
+        ring
+  have hi : IntegrableOn weight S := integrableOn_of_nonneg_le hS (by dsimp [weight]; fun_prop)
+    hmajorant (fun s hs => mul_nonneg (Real.rpow_nonneg (hnonneg s hs) _)
+      (Real.rpow_nonneg (le_min (le_of_lt hs.1) hd.le) _)) hdom
+  have h16 : (16 : ℝ) ^ γ ≤ 16 := by
+    calc
+      _ ≤ (16 : ℝ) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) hγ'.le
+      _ = _ := Real.rpow_one _
+  refine ⟨hi, (setIntegral_mono_on hi hmajorant hS hdom).trans ?_⟩
+  calc
+    (∫ s in S, majorant s) = 16 ^ γ * (∫ s in S, (min s d) ^ (-(m' / 2))) :=
+      integral_const_mul _ _
+    _ ≤ 16 ^ γ * (C * N ^ (m' - 2)) := mul_le_mul_of_nonneg_left hminBound (by positivity)
+    _ ≤ 16 * (C * N ^ (m' - 2)) := mul_le_mul_of_nonneg_right h16 (by positivity)
+    _ = _ := by rw [← mul_assoc, show m' - 2 = m - 2 * γ by dsimp [m']; ring]
+
+end SchauderMajorants
+
 end YangMillsGlobal
