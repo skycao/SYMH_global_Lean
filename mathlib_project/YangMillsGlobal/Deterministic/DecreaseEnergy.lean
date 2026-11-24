@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
@@ -26,6 +27,7 @@ import YangMillsGlobal.Heat.BackwardRegularity
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.InvNorm.GaugeInvariance
 import YangMillsGlobal.Prelim.GeometricIdentities
+import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.SmoothData.TimeScaleEstimates
 import YangMillsGlobal.YMFlow.CovariantIntegral
 import YangMillsGlobal.YMFlow.FlowCalculus
@@ -1104,6 +1106,249 @@ theorem integral_norm_covariantCurl_add_bracket_sq_le (S : YMHSetting n 𝔤 V)
       integral_mono (hInt ((hP.add hQ).norm.pow 2)) (hGradInt.add hBracketInt) hPoint
     _ = _ := by
       rw [integral_add hGradInt hBracketInt, integral_const_mul, integral_const_mul]
+
+/-- Internal (L7621–7626). Integrate the componentwise bound from
+`YMFlow/RoughComparison.lean:94,181` by the L² triangle inequality, then
+sum the two ordered first derivatives. The constant function has L² norm
+equal to its size times the square root of the torus volume
+(`Deterministic/HiggsEvolution.lean:526`). The background term retains
+coefficient one. The real integrands are integrable by C² slice regularity. -/
+theorem exists_sum_sqrt_integral_covDTwoForm_curvature_add_le (S : YMHSetting n 𝔤 V) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {B C : Torus2 → OneFormVal 𝔤},
+      ContDiff ℝ 2 (B ∘ torusProj) → ContDiff ℝ 2 (C ∘ torusProj) →
+      ∀ {M₀ M₁ M₂ : ℝ}, (∀ x, ‖C x‖ ≤ M₀) →
+        (∀ x (i j : Fin 2), ‖covD S.bracket B i (fun y => C y j) x‖ ≤ M₁) →
+        (∀ x (l i j : Fin 2),
+          ‖covD S.bracket B l (covD S.bracket B i (fun y => C y j)) x‖ ≤ M₂) →
+        (∑ i : Fin 2, Real.sqrt (∫ x,
+          twoFormNorm (covDTwoForm S.bracket (B + C) i (curvature S (B + C)) x) ^ 2)) ≤
+          (∑ i : Fin 2, Real.sqrt (∫ x,
+            twoFormNorm (covDTwoForm S.bracket B i (curvature S B) x) ^ 2)) +
+          K * ((M₂ + M₀ * M₁) * Real.sqrt ((volume (Set.univ : Set Torus2)).toReal) +
+            M₀ * Real.sqrt (∫ x, twoFormNorm (curvature S (B + C) x) ^ 2)) := by
+  let β := ‖S.bracket.toContinuousBilinearMap‖
+  let k := max 2 (2 * β)
+  have hk₂ : 2 ≤ k := le_max_left _ _
+  have hkβ : 2 * β ≤ k := le_max_right _ _
+  have hk : 0 < k := lt_of_lt_of_le (by norm_num) hk₂
+  refine ⟨2 * k, mul_pos (by norm_num) hk, ?_⟩
+  intro B C hB hC M₀ M₁ M₂ h₀ h₁ h₂
+  have hM₀ := (norm_nonneg _).trans (h₀ 0)
+  have hM₁ := (norm_nonneg _).trans (h₁ 0 0 0)
+  have hM₂ := (norm_nonneg _).trans (h₂ 0 0 0 0)
+  let c := k * (M₂ + M₀ * M₁)
+  let d := k * M₀
+  have hc : 0 ≤ c := mul_nonneg hk.le (add_nonneg hM₂ (mul_nonneg hM₀ hM₁))
+  have hd : 0 ≤ d := mul_nonneg hk.le hM₀
+  let D (A : Torus2 → OneFormVal 𝔤) (i : Fin 2) (x : Torus2) :=
+    twoFormNorm (covDTwoForm S.bracket A i (curvature S A) x)
+  let F (x : Torus2) := twoFormNorm (curvature S (B + C) x)
+  have hDC {A : Torus2 → OneFormVal 𝔤} (hA : ContDiff ℝ 2 (A ∘ torusProj)) (i : Fin 2) :
+      Continuous (D A i) := by
+    simp only [D, twoFormNorm_covDTwoForm_curvature_eq_norm]
+    exact (continuous_covD_bracket S (hA.of_le (by simp))
+      (contDiff_curvature S (m := 1) hA 0 1) i).norm
+  have hBC : ContDiff ℝ 2 ((B + C) ∘ torusProj) := hB.add hC
+  have hF : Continuous F := by
+    simp only [F, twoFormNorm_curvature_eq_norm]
+    exact (continuous_curvature_zero_one S (hBC.of_le (by simp))).norm
+  have hL₂ {f : Torus2 → ℝ} (hf : Continuous f) (hf₀ : ∀ x, 0 ≤ f x) :
+      lpNorm f 2 volume = Real.sqrt (∫ x, f x ^ 2) := by
+    rw [lpNorm_eq_integral_norm_rpow_toReal (by norm_num) (by simp) hf.aestronglyMeasurable,
+      Real.sqrt_eq_rpow]
+    norm_num [Real.rpow_two, fun x => Real.norm_of_nonneg (hf₀ x)]
+  let g : Torus2 → ℝ := fun _ => c
+  have hg : lpNorm g 2 volume = c * Real.sqrt ((volume (Set.univ : Set Torus2)).toReal) := by
+    rw [lpNorm_const' (by norm_num) (by simp), measureReal_def, Real.norm_of_nonneg hc,
+      Real.sqrt_eq_rpow]
+    norm_num
+  have hmem {f : Torus2 → ℝ} (hf : Continuous f) : MemLp f 2 volume :=
+    hf.memLp_of_hasCompactSupport (.of_compactSpace _)
+  have hgLp : MemLp g 2 volume := memLp_const c
+  have hF₀ (x : Torus2) : 0 ≤ F x := Real.sqrt_nonneg _
+  have hD₀ (A : Torus2 → OneFormVal 𝔤) (i : Fin 2) (x : Torus2) :
+      0 ≤ D A i x := Real.sqrt_nonneg _
+  have hbound (i : Fin 2) (x : Torus2) : ‖D (B + C) i x‖ ≤ ((D B i + g) + d • F) x := by
+    rw [Real.norm_of_nonneg (hD₀ _ _ _)]
+    have hconst : 2 * M₂ + (β * M₁ * M₀ + β * M₀ * M₁) ≤ c := calc
+      _ = 2 * M₂ + (2 * β) * (M₀ * M₁) := by ring
+      _ ≤ k * M₂ + k * (M₀ * M₁) := by gcongr
+      _ = c := (mul_add _ _ _).symm
+    have hcoeff : β ≤ k :=
+      (by linarith only [norm_nonneg S.bracket.toContinuousBilinearMap] : β ≤ 2 * β).trans hkβ
+    calc
+      _ ≤ D B i x + 2 * M₂ + (β * M₁ * M₀ + β * M₀ * M₁) + β * M₀ * F x :=
+        twoFormNorm_covDTwoForm_curvature_add_le S hB hC i (h₀ x) (h₁ x) (h₂ x)
+      _ = D B i x + (2 * M₂ + (β * M₁ * M₀ + β * M₀ * M₁)) + β * M₀ * F x := by ring
+      _ ≤ _ := by
+        change _ ≤ D B i x + c + (k * M₀) * F x
+        exact add_le_add (add_le_add_right hconst _)
+          (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hcoeff hM₀) (hF₀ x))
+  have hi (i : Fin 2) : Real.sqrt (∫ x, D (B + C) i x ^ 2) ≤
+      Real.sqrt (∫ x, D B i x ^ 2) + c * Real.sqrt ((volume (Set.univ : Set Torus2)).toReal) +
+        d * Real.sqrt (∫ x, F x ^ 2) := by
+    have hDLp := hmem (hDC hB i)
+    have hsum := hDLp.add hgLp
+    have hiLp := (lpNorm_mono_real (hsum.add ((hmem hF).const_smul d)) (hbound i)).trans
+      (lpNorm_add_le hsum (by norm_num : (1 : ENNReal) ≤ 2))
+    have htriangle := lpNorm_add_le (g := g) hDLp (by norm_num)
+    have htriangle' := hiLp.trans (add_le_add_left htriangle _)
+    rw [hL₂ (hDC hBC i) (hD₀ _ _), hL₂ (hDC hB i) (hD₀ _ _), hg,
+      lpNorm_const_smul, hL₂ hF hF₀] at htriangle'
+    simpa only [coe_nnnorm, Real.norm_of_nonneg hd] using htriangle'
+  calc
+    _ ≤ ∑ i : Fin 2, (Real.sqrt (∫ x, D B i x ^ 2) +
+        c * Real.sqrt ((volume (Set.univ : Set Torus2)).toReal) +
+        d * Real.sqrt (∫ x, F x ^ 2)) := Finset.sum_le_sum fun i _ => hi i
+    _ = _ := by
+      change _ = (∑ i : Fin 2, Real.sqrt (∫ x, D B i x ^ 2)) +
+        (2 * k) * ((M₂ + M₀ * M₁) * Real.sqrt ((volume (Set.univ : Set Torus2)).toReal) +
+          M₀ * Real.sqrt (∫ x, F x ^ 2))
+      simp only [Fin.sum_univ_two, c, d]
+      ring
+
+/-- Internal (L7583–7588, L7600–7604). Telescope the two arguments of
+`(u,v) ↦ ⟪‖u‖² • u,v⟫`. Bound the cubic difference by factoring the
+difference of squared norms, as in `Deterministic/ConnectionCorrection.lean:163`
+(private proof reference). Apply Hölder to four L⁴ factors and use
+`Deterministic/DecreaseEnergy.lean:744,760,817` as power and integration
+patterns. The four `MemLp` hypotheses give integrability of the products
+and finiteness of the L⁴ norms. The bound also controls the difference
+of the absolute values appearing in the source. -/
+theorem abs_integral_higgsCubicPairing_sub_le_L4 {u u' v v' : Torus2 → V}
+    (hu : MemLp u 4 volume) (hu' : MemLp u' 4 volume)
+    (hv : MemLp v 4 volume) (hv' : MemLp v' 4 volume) :
+    let I (f g : Torus2 → V) := ∫ x, ‖f x‖ ^ 2 * inner ℝ (f x) (g x)
+    let L (f : Torus2 → V) := lpNorm f 4 volume
+    |I u v - I u' v'| ≤
+      (L u + L u') ^ 2 * L (u - u') * L v + L u' ^ 3 * L (v - v') := by
+  let U (a : V) := ‖a‖ ^ 2 • a
+  have hcubic (a b : V) : ‖U a - U b‖ ≤ (‖a‖ + ‖b‖) ^ 2 * ‖a - b‖ := by
+    have hsq : |‖a‖ ^ 2 - ‖b‖ ^ 2| ≤ (‖a‖ + ‖b‖) * ‖a - b‖ := calc
+      _ = |‖a‖ + ‖b‖| * |‖a‖ - ‖b‖| := by rw [← abs_mul]; congr 1; ring
+      _ ≤ _ := by
+        rw [abs_of_nonneg (add_nonneg (norm_nonneg a) (norm_nonneg b))]
+        exact mul_le_mul_of_nonneg_left (abs_norm_sub_norm_le a b) (by positivity)
+    calc
+      _ = ‖‖a‖ ^ 2 • (a - b) + (‖a‖ ^ 2 - ‖b‖ ^ 2) • b‖ := by
+        congr 1
+        simp only [U, smul_sub, sub_smul]
+        abel
+      _ ≤ ‖‖a‖ ^ 2 • (a - b)‖ + ‖(‖a‖ ^ 2 - ‖b‖ ^ 2) • b‖ := norm_add_le _ _
+      _ ≤ ‖a‖ ^ 2 * ‖a - b‖ + ((‖a‖ + ‖b‖) * ‖a - b‖) * ‖b‖ := by
+        simp only [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg ‖a‖)]
+        exact add_le_add_right (mul_le_mul_of_nonneg_right hsq (norm_nonneg b)) _
+      _ = (‖a‖ ^ 2 + (‖a‖ + ‖b‖) * ‖b‖) * ‖a - b‖ := by ring
+      _ ≤ _ := by
+        apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
+        nlinarith only [mul_nonneg (norm_nonneg a) (norm_nonneg b)]
+  have hhalf : (4 : ENNReal)⁻¹ + 4⁻¹ = 2⁻¹ := by
+    rw [← two_mul, show (4 : ENNReal) = 2 * 2 by norm_num,
+      ENNReal.mul_inv (.inl (by norm_num)) (.inl (by simp)), ← mul_assoc,
+      ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]
+  -- After two L⁴ factors, the next product has exponent 4/3.
+  let q : ENNReal := (2⁻¹ + 4⁻¹)⁻¹
+  let _ : ENNReal.HolderTriple 4 4 2 := ⟨hhalf⟩
+  let _ : ENNReal.HolderTriple 2 4 q := ENNReal.HolderTriple.of 2 4
+  let _ : ENNReal.HolderTriple q 4 1 := ⟨by
+    simp only [q, inv_inv, add_assoc, hhalf, inv_one]
+    rw [← two_mul, ENNReal.mul_inv_cancel (by norm_num) (by simp)]⟩
+  have hmul {p r s : ENNReal} [ENNReal.HolderTriple p r s] {f g : Torus2 → ℝ}
+      (hf : MemLp f p volume) (hg : MemLp g r volume) :
+      MemLp (f * g) s volume ∧ lpNorm (f * g) s volume ≤ lpNorm f p volume * lpNorm g r volume := by
+    refine ⟨hf.mul hg, ?_⟩
+    rw [← toReal_eLpNorm, ← toReal_eLpNorm, ← toReal_eLpNorm, ← ENNReal.toReal_mul]
+    exact ENNReal.toReal_mono (ENNReal.mul_ne_top hf.eLpNorm_ne_top hg.eLpNorm_ne_top)
+      (eLpNorm_smul_le_mul_eLpNorm hf.aestronglyMeasurable hg.aestronglyMeasurable)
+  have hfour {a b c d : Torus2 → ℝ} (ha : MemLp a 4 volume) (hb : MemLp b 4 volume)
+      (hc : MemLp c 4 volume) (hd : MemLp d 4 volume) :
+      Integrable (a * b * c * d) volume ∧
+        (∫ x, (a * b * c * d) x) ≤
+          lpNorm a 4 volume * lpNorm b 4 volume * lpNorm c 4 volume * lpNorm d 4 volume := by
+    obtain ⟨hab, h₂⟩ := hmul (s := 2) ha hb
+    obtain ⟨habc, h₃⟩ := hmul (s := q) hab hc
+    obtain ⟨habcd, h₄⟩ := hmul (s := 1) habc hd
+    have hint := memLp_one_iff_integrable.mp habcd
+    refine ⟨hint, ?_⟩
+    calc
+      _ ≤ ∫ x, ‖(a * b * c * d) x‖ := integral_mono hint hint.norm fun _ => le_abs_self _
+      _ = lpNorm (a * b * c * d) 1 volume :=
+        (lpNorm_one_eq_integral_norm hint.aestronglyMeasurable).symm
+      _ ≤ _ := h₄.trans (mul_le_mul_of_nonneg_right
+        (h₃.trans (mul_le_mul_of_nonneg_right h₂ lpNorm_nonneg)) lpNorm_nonneg)
+  let N (f : Torus2 → V) (x : Torus2) := ‖f x‖
+  let P (f g : Torus2 → V) (x : Torus2) := ‖f x‖ ^ 2 * inner ℝ (f x) (g x)
+  have hInner : Continuous (fun p : V × V => inner ℝ p.1 p.2) := by
+    simpa only [Function.comp_apply, LinearMap.toContinuousBilinearMap_apply, innerₗ_apply_apply]
+      using
+      (((innerₗ V).toContinuousBilinearMap.continuous.comp continuous_fst).clm_apply
+        continuous_snd)
+  have hint {f g : Torus2 → V} (hf : MemLp f 4 volume) (hg : MemLp g 4 volume) :
+      Integrable (P f g) volume := by
+    have h := (hfour hf.norm hf.norm hf.norm hg.norm).1
+    refine h.mono' ?_ (Filter.Eventually.of_forall fun x => ?_)
+    · exact (hf.aestronglyMeasurable.norm.pow 2).mul
+        (hInner.comp_aestronglyMeasurable
+          (hf.aestronglyMeasurable.prodMk hg.aestronglyMeasurable))
+    · simp only [P, Real.norm_eq_abs, abs_mul, abs_of_nonneg (sq_nonneg ‖f x‖), Pi.mul_apply]
+      rw [← pow_two, mul_assoc]
+      exact mul_le_mul_of_nonneg_left (abs_real_inner_le_norm _ _) (sq_nonneg _)
+  let f := N u + N u'
+  let F := f * f * N (u - u') * N v
+  let G := N u' * N u' * N u' * N (v - v')
+  have hf : MemLp f 4 volume := hu.norm.add hu'.norm
+  obtain ⟨hF, hFle⟩ := hfour hf hf (hu.sub hu').norm hv.norm
+  obtain ⟨hG, hGle⟩ := hfour hu'.norm hu'.norm hu'.norm (hv.sub hv').norm
+  have hpoint (x : Torus2) : ‖(P u v - P u' v') x‖ ≤ (F + G) x := by
+    have hsplit : P u v x - P u' v' x =
+        inner ℝ (U (u x) - U (u' x)) (v x) + inner ℝ (U (u' x)) (v x - v' x) := by
+      simp only [P, U, inner_sub_left, inner_sub_right, real_inner_smul_left]
+      ring
+    rw [Pi.sub_apply, hsplit]
+    calc
+      _ ≤ ‖U (u x) - U (u' x)‖ * ‖v x‖ + ‖U (u' x)‖ * ‖v x - v' x‖ :=
+        (norm_add_le _ _).trans (add_le_add (norm_inner_le_norm _ _) (norm_inner_le_norm _ _))
+      _ ≤ ((‖u x‖ + ‖u' x‖) ^ 2 * ‖u x - u' x‖) * ‖v x‖ +
+          ‖U (u' x)‖ * ‖v x - v' x‖ :=
+        add_le_add (mul_le_mul_of_nonneg_right (hcubic _ _) (norm_nonneg _)) le_rfl
+      _ = (F + G) x := by
+        have hnorm : ‖U (u' x)‖ = ‖u' x‖ ^ 2 * ‖u' x‖ := by
+          simp only [U, norm_smul, Real.norm_of_nonneg (sq_nonneg ‖u' x‖)]
+        rw [hnorm]
+        simp only [F, G, f, N, Pi.add_apply, Pi.mul_apply, Pi.sub_apply, pow_two, mul_assoc]
+  have hfle : lpNorm f 4 volume ≤ lpNorm u 4 volume + lpNorm u' 4 volume := by
+    simpa only [f, N, lpNorm_norm hu.aestronglyMeasurable, lpNorm_norm hu'.aestronglyMeasurable]
+      using (lpNorm_add_le (g := N u') hu.norm (by norm_num : (1 : ENNReal) ≤ 4))
+  rw [lpNorm_norm (hu.sub hu').aestronglyMeasurable, lpNorm_norm hv.aestronglyMeasurable] at hFle
+  rw [lpNorm_norm hu'.aestronglyMeasurable, lpNorm_norm (hv.sub hv').aestronglyMeasurable] at hGle
+  change |(∫ x, P u v x) - ∫ x, P u' v' x| ≤ _
+  rw [← integral_sub (hint hu hv) (hint hu' hv')]
+  calc
+    _ ≤ ∫ x, ‖(P u v - P u' v') x‖ := norm_integral_le_integral_norm _
+    _ ≤ ∫ x, (F + G) x :=
+      integral_mono ((hint hu hv).sub (hint hu' hv')).norm (hF.add hG) hpoint
+    _ = (∫ x, F x) + ∫ x, G x := integral_add hF hG
+    _ ≤ _ := by
+      dsimp only
+      refine add_le_add (hFle.trans ?_) (hGle.trans_eq ?_)
+      · rw [← pow_two]
+        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
+          (pow_le_pow_left₀ lpNorm_nonneg hfle 2) lpNorm_nonneg) lpNorm_nonneg
+      · ring
+
+/-- Internal (L7590–7594). The orthogonal action at each spatial point
+preserves both the norm and the inner product
+(`Frozen/Setting/YMHSetting.lean:48`). Rewrite the integrands pointwise.
+Use `Deterministic/DecreaseEnergy.lean:844,876` as the analogous adjoint
+action pattern. -/
+theorem integral_higgsCubicPairing_gauge_eq (S : YMHSetting n 𝔤 V)
+    (g : Torus2 → S.G) (u v : Torus2 → V) :
+    (∫ x, ‖S.ρ (g x) (u x)‖ ^ 2 * inner ℝ (S.ρ (g x) (u x)) (S.ρ (g x) (v x))) =
+      ∫ x, ‖u x‖ ^ 2 * inner ℝ (u x) (v x) := by
+  apply integral_congr_ae
+  exact Filter.Eventually.of_forall fun x => by
+    dsimp only
+    rw [(S.ρ (g x)).norm_map, (S.ρ (g x)).inner_map_map]
 
 end YangMillsGlobal
 
