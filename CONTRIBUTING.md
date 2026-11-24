@@ -183,9 +183,10 @@ orchestrator that records `CHECK-ALL OK` for its final commit may be merged dire
 **Handoff document updates.** The full Lean landing gate, including kernel replay, is optional
 when the entire diff from current `main` to the combined tree changes only
 `formalization/HANDOFF.md` and/or `formalization/ORCHESTRATOR-HANDOFF.md`. The landing owner
-records the submitted head, base, and combined tree, reviews the handoff text, and checks
-`git diff --check` for that pair. This review satisfies items 3–4 above. The regular file-scope,
-author-record, and exact-revision checks continue to apply.
+records the submitted head, base, and combined tree. Use `git diff --name-status --no-renames`
+from the base to the combined tree so that a rename exposes both paths. Review the handoff text
+and run `git diff --check` for the same pair. This review satisfies items 3–4 above. The regular
+file-scope, author-record, and exact-revision checks continue to apply.
 
 Immediately before merging, confirm the submitted head and current `main` still match the
 tested pair. After merging, verify the resulting tree. If only `main` moved during
