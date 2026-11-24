@@ -14,11 +14,13 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 import YangMillsGlobal.Heat.ActualParametrixResidualBounds
 import YangMillsGlobal.Heat.BackwardKernelEquation
+import YangMillsGlobal.Heat.BackwardRegularity
 import YangMillsGlobal.Heat.KernelCurvatureDifference
 import YangMillsGlobal.Heat.ParametrixGaussianConvolution
 import YangMillsGlobal.Heat.ParametrixInitialTrace
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.YMFlow.Curvature2d
 
 /-! # The actual parametrix Duhamel pairing on interior time slabs -/
 
@@ -873,6 +875,108 @@ theorem exists_norm_covHeatKernel_apply_sub_localizedRayParametrix_le {n : ℕ} 
     rw [real_inner_self_eq_norm_sq, Real.norm_of_nonneg (sq_nonneg _), pow_two, mul_comm ‖v‖ bound] at hm
     exact le_of_mul_le_mul_right hm (norm_pos_iff.mpr hv)
   exact (norm_sub_rev _ _).le.trans hV
+
+/-- The scalar zeroth-order parametrix bound with the background norms in
+TeX L5135–5147. The time derivative uses the Yang–Mills equation on the
+interior, and both norm profiles extend to the ends of the time interval. -/
+theorem exists_norm_covHeatKernel_apply_sub_localizedRayParametrix_le_of_isYMFlowOn
+    {n : ℕ} {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {c : ℝ} (hc : 0 < c) {χ : (Fin 2 → ℝ) → ℝ}
+    (hχs : ContDiff ℝ (⊤ : ℕ∞) χ) (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+    (hNear : ∀ δ, ‖δ‖ < c → χ δ = 1) (hχ₁ : ∀ δ, |χ δ| ≤ 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V)
+      (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+      (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
+      (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
+        (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
+          (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
+      {s t T : ℝ} (hs : 0 < s) (hst : s < t) (ht : t ≤ T) (hlag : t - s ≤ 1)
+      {B : ℝ → Torus2 → OneFormVal 𝔤} (hYM : IsYMFlowOn S (Icc s T) B)
+      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+      (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+      {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+      (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1) (x : Torus2),
+      let U := localizedRayParametrix act hSkew hYM.1.continuousOn ψ χ y e
+      let τ := t - s
+      let A := ∫ r in s..t, ⨆ z : Torus2, ‖covDivCurvature S (B r) z‖
+      let F := Real.sqrt (∫ r in s..t, (⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) ^ 2)
+      let N := (Real.sqrt τ * (A + F)) ^ 2 + Real.sqrt τ * A + τ ^ 10 * (1 + F)
+      ‖p s (torusProj y) t x e - U t x‖ ≤
+        C * (1 + ‖act.toContinuousBilinearMap‖) ^ 2 * ‖e‖ *
+          Real.exp (-‖x - torusProj y‖ ^ 2 / (64 * τ)) * (N / τ) := by
+  obtain ⟨C, hC, hApprox⟩ := exists_norm_covHeatKernel_apply_sub_localizedRayParametrix_le
+    (n := n) (V := V) (𝔤 := 𝔤) (E := E) 9 hc hχs hχ hNear hχ₁
+  refine ⟨3 * C, by positivity, ?_⟩
+  intro S act hSkew hBracket s t T hs hst ht hlag B hYM p hp y e ψ hψ ρ hρ hψρ hψχ x U τ A F N
+  have hB : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s t ×ˢ univ) :=
+    (hYM.1.mono (prod_mono (Icc_subset_Icc_right ht) Subset.rfl)).of_le (by simp)
+  obtain ⟨ha, haBound⟩ := Proofs.continuousOn_sup_norm_and_bound
+    (f := fun r z => covDivCurvature S (B r) z)
+    (Proofs.continuous_backward_divergence S hst hB)
+  obtain ⟨hf, hfBound⟩ := Proofs.continuousOn_sup_norm_and_bound
+    (f := fun r z => curvature S (B r) z 0 1)
+    (continuous_torusLift_slab (f := fun r z => curvature S (B r) z 0 1)
+      (Proofs.backward_curvature_contDiff_one S hst hB 0 1).continuousOn)
+  let a (r : ℝ) := ⨆ z : Torus2, ‖covDivCurvature S (B r) z‖
+  let f (r : ℝ) := ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖
+  have ha₀ (r : ℝ) : 0 ≤ a r := Real.iSup_nonneg fun _ => norm_nonneg _
+  have hf₀ (r : ℝ) : 0 ≤ f r := Real.iSup_nonneg fun _ => norm_nonneg _
+  have hTime (r : ℝ) (hr : r ∈ Ioo s t) (z : Torus2) (j : Fin 2) :
+      ‖deriv (fun u => B u z) r j‖ ≤ a r := by
+    have hr' : r ∈ interior (Icc s T) := by
+      rw [interior_Icc]
+      exact ⟨hr.1, hr.2.trans_le ht⟩
+    rw [(hYM.2 r hr' z).deriv]
+    exact (PiLp.norm_apply_le (-covDivCurvature S (B r) z) j).trans
+      (by simpa only [norm_neg] using haBound r (Ioo_subset_Icc_self hr) z)
+  have hCurv (r : ℝ) (hr : r ∈ Ioo s t) (z : Torus2) (i j : Fin 2) :
+      ‖curvature S (B r) z i j‖ ≤ f r := by
+    fin_cases i <;> fin_cases j
+    · rw [curvature_self, norm_zero]; exact hf₀ r
+    · exact hfBound r (Ioo_subset_Icc_self hr) z
+    · change ‖curvature S (B r) z 1 0‖ ≤ f r
+      rw [curvature_swap S (B r) z 0 1, norm_neg]
+      exact hfBound r (Ioo_subset_Icc_self hr) z
+    · rw [curvature_self, norm_zero]; exact hf₀ r
+  refine (hApprox S act hSkew hBracket hs hst ht hlag hYM hp y e hψ hρ hψρ hψχ
+    (a := a) (f := f) (fun r _ => ha₀ r) (fun r _ => hf₀ r)
+    (ha.intervalIntegrable_of_Icc hst.le) (hf.intervalIntegrable_of_Icc hst.le)
+    ((hf.pow 2).intervalIntegrable_of_Icc hst.le) hTime hCurv x).trans ?_
+  have hτ : 0 < τ := sub_pos.2 hst
+  have hA : 0 ≤ A := intervalIntegral.integral_nonneg_of_forall hst.le ha₀
+  have hF : 0 ≤ F := Real.sqrt_nonneg _
+  have hLagPow : τ ^ 10 ≤ τ ^ 9 := by
+    rw [show (10 : ℕ) = 9 + 1 by decide, pow_succ]
+    exact mul_le_of_le_one_right (by positivity) hlag
+  have hLagSqrt : τ ^ 10 ≤ Real.sqrt τ / τ :=
+    (pow_le_one₀ hτ.le hlag).trans ((le_div_iff₀ hτ).2 (by
+      rw [one_mul]
+      exact Real.le_sqrt_of_sq_le (by
+        simpa only [pow_two, mul_one] using mul_le_mul_of_nonneg_left hlag hτ.le)))
+  have hAN : τ ^ 10 * A ≤ A * Real.sqrt τ / τ := by
+    rw [mul_comm (τ ^ 10) A, mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left hLagSqrt hA
+  have hFN : τ ^ 10 * (1 + 2 * F) ≤ 2 * (τ ^ 9 * (1 + F)) := by
+    refine (mul_le_mul_of_nonneg_right hLagPow (show 0 ≤ 1 + 2 * F by positivity)).trans ?_
+    nlinarith [pow_nonneg hτ.le 9]
+  have hN : N / τ = (A + F) ^ 2 + A * Real.sqrt τ / τ + τ ^ 9 * (1 + F) := by
+    dsimp only [N]
+    have hsqrt := Real.sq_sqrt hτ.le
+    field_simp [hτ.ne']
+    linear_combination (A + F) ^ 2 * hsqrt
+  have hSum :
+      (A + F) ^ 2 + A * Real.sqrt τ / τ + τ ^ 10 * (A + F) + τ ^ 10 * (1 + A + F) ≤
+        3 * (N / τ) := by
+    rw [hN]
+    have hN₀ : 0 ≤ τ ^ 9 * (1 + F) := by positivity
+    linarith only [hAN, hFN, hN₀, sq_nonneg (A + F)]
+  let M := C * (1 + ‖act.toContinuousBilinearMap‖) ^ 2 * ‖e‖ *
+    Real.exp (-‖x - torusProj y‖ ^ 2 / (64 * τ))
+  calc
+    _ = M * ((A + F) ^ 2 + A * Real.sqrt τ / τ + τ ^ 10 * (A + F) + τ ^ 10 * (1 + A + F)) := rfl
+    _ ≤ M * (3 * (N / τ)) := mul_le_mul_of_nonneg_left hSum (by dsimp only [M]; positivity)
+    _ = _ := by dsimp only [M]; ring
 
 end YangMillsGlobal
 
