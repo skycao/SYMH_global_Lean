@@ -1,8 +1,14 @@
 module
 
 public import YangMillsGlobal.Deterministic.DecreaseEnergy
+public import YangMillsGlobal.Deterministic.ConnectionTerminalWords
 public import YangMillsGlobal.Deterministic.HiggsEvolution
 public import YangMillsGlobal.Deterministic.RestartEstimates
+public import YangMillsGlobal.Deterministic.RestartJetComparison
+public import YangMillsGlobal.Heat.ParallelTransport
+public import YangMillsGlobal.LocalTheory.ProductEstimateInputs
+public import YangMillsGlobal.LocalTheory.ProductEstimatePairs
+public import YangMillsGlobal.LocalTheory.ProductEstimateTemporalPairs
 public import YangMillsGlobal.Frozen.Prelim.Gronwall
 public import YangMillsGlobal.Frozen.Prelim.SupermartingaleZ
 public import YangMillsGlobal.Frozen.Analysis.CNorm
@@ -174,6 +180,9 @@ public import YangMillsGlobal.Frozen.Section7.WeightedCovariantSchauderFour
 public import YangMillsGlobal.Frozen.Section8.DuhamelApproximationNoF
 public import YangMillsGlobal.Frozen.Section8.TrichotomyTwo
 public import YangMillsGlobal.Frozen.Section8.TrichotomyThree
+public import YangMillsGlobal.Frozen.Section9.CircleHeatKernel
+public import YangMillsGlobal.Frozen.Section9.TorusHeatKernel
+public import YangMillsGlobal.Frozen.Section9.ExplicitIntegrals
 public import YangMillsGlobal.Frozen.Section10.RemarkCurlSquareExpectationSmoothB
 public import YangMillsGlobal.Frozen.Section10.CurlSquareExpectationSmoothB
 public import YangMillsGlobal.Frozen.Section10.UhEstimateLem
@@ -184,6 +193,7 @@ public import YangMillsGlobal.Frozen.Section10.PhiCrossTermEstimate
 public import YangMillsGlobal.Frozen.Section10.DecayMechanismFluctuations
 public import YangMillsGlobal.Frozen.Section10.CurlSquareFluctuations
 public import YangMillsGlobal.Frozen.Section10.CenteredCurlSquareFluctuations
+public import YangMillsGlobal.Frozen.Section11.AdmissibleTimescale
 
 /-!
 # Formalization of "Yang–Mills–Higgs: global" (`Yang-Mills_Global.tex`)
