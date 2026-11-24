@@ -244,16 +244,18 @@ end Deterministic
 
 /-- Internal summation step for `lemma:linear-object-convergence-soft#sum`.
 Bands `A k j` (cutoff index `k`, lag band `j`) that vanish for
-`k + 2 ≤ j`, stabilize for `j + 3 ≤ k`, and have first moments of their time-uniform
-ordinary negative Hölder norm bounded by a summable sequence uniformly in the cutoff,
-have cutoff sums converging almost surely uniformly on `I` in the negative Hölder norm. -/
-theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le
+`k + 2 ≤ j` and stabilize for `j + 3 ≤ k` have cutoff sums converging almost surely
+uniformly on `I` if measurable majorants of their time-uniform ordinary negative Hölder
+norm have summable first moments, uniformly in the cutoff. -/
+theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_majorant_lintegral_le
     {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2) {I : Set ℝ}
-    (A : ℕ → ℕ → Ω → ℝ → TestDual E) (c : ℕ → ℝ≥0∞) (hc : ∑' j, c j ≠ ⊤)
-    (hMeas : ∀ k j, AEMeasurable (fun ω => ⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t)) P)
-    (hL1 : ∀ k j, (∫⁻ ω, ⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t) ∂P) ≤ c j)
+    (A : ℕ → ℕ → Ω → ℝ → TestDual E) (D : ℕ → ℕ → Ω → ℝ≥0∞)
+    (c : ℕ → ℝ≥0∞) (hc : ∑' j, c j ≠ ⊤)
+    (hMeas : ∀ k j, AEMeasurable (D k j) P)
+    (hDom : ∀ k j, ∀ᵐ ω ∂P, (⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t)) ≤ D k j ω)
+    (hL1 : ∀ k j, (∫⁻ ω, D k j ω ∂P) ≤ c j)
     (hZero : ∀ k j, k + 2 ≤ j → ∀ᵐ ω ∂P, ∀ t ∈ I, A k j ω t = 0)
     (hPlateau : ∀ k j, j + 3 ≤ k → ∀ᵐ ω ∂P, ∀ t ∈ I, A k j ω t = A (j + 3) j ω t) :
     ∃ u : Ω → ℝ → TestDual E, ∀ᵐ ω ∂P,
@@ -261,13 +263,12 @@ theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le
       TendstoNegHolderUniformlyOn (-κ) I
         (fun k t => ∑ j ∈ Finset.range (k + 2), A k j ω t) (u ω) atTop := by
   let ν (k j : ℕ) (ω : Ω) : ℝ≥0∞ := supNegHolderOn κ I (A k j ω)
-  let e (j : ℕ) (ω : Ω) : ℝ≥0∞ := ∑ i ∈ Finset.range 5, ν (j - 1 + i) j ω
-  have hνm (k j : ℕ) : AEMeasurable (ν k j) P := hMeas k j
+  let e (j : ℕ) (ω : Ω) : ℝ≥0∞ := ∑ i ∈ Finset.range 5, D (j - 1 + i) j ω
   have hem (j : ℕ) : AEMeasurable (e j) P :=
-    Finset.aemeasurable_fun_sum _ (fun i _ => hνm (j - 1 + i) j)
+    Finset.aemeasurable_fun_sum _ (fun i _ => hMeas (j - 1 + i) j)
   have heInt (j : ℕ) : (∫⁻ ω, e j ω ∂P) ≤ 5 * c j := by
-    show (∫⁻ ω, ∑ i ∈ Finset.range 5, ν (j - 1 + i) j ω ∂P) ≤ 5 * c j
-    rw [lintegral_finsetSum' _ (fun i _ => hνm (j - 1 + i) j)]
+    change (∫⁻ ω, ∑ i ∈ Finset.range 5, D (j - 1 + i) j ω ∂P) ≤ 5 * c j
+    rw [lintegral_finsetSum' _ (fun i _ => hMeas (j - 1 + i) j)]
     calc
       _ ≤ ∑ _i ∈ Finset.range 5, c j := Finset.sum_le_sum fun i _ => hL1 (j - 1 + i) j
       _ = 5 * c j := by simp [Finset.sum_const, nsmul_eq_mul]
@@ -288,12 +289,14 @@ theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le
     by_cases h : j + 3 ≤ k
     · exact (hPlateau k j h).mono fun _ hp _ => hp
     · exact ae_of_all _ fun _ hk => (h hk).elim
+  have hD : ∀ᵐ ω ∂P, ∀ k j, ν k j ω ≤ D k j ω :=
+    ae_all_iff.2 fun k => ae_all_iff.2 (hDom k)
   have hBound : ∀ᵐ ω ∂P, ∀ k j, ν k j ω ≤ e j ω := by
-    filter_upwards [hZ, hP] with ω hz hp
+    filter_upwards [hZ, hP, hD] with ω hz hp hd
     intro k j
     have hmem : ∀ i, i < 5 → ν (j - 1 + i) j ω ≤ e j ω := fun i hi =>
-      Finset.single_le_sum (f := fun i => ν (j - 1 + i) j ω) (fun _ _ => zero_le)
-        (Finset.mem_range.2 hi)
+      (hd _ _).trans (Finset.single_le_sum (f := fun i => D (j - 1 + i) j ω)
+        (fun _ _ => zero_le) (Finset.mem_range.2 hi))
     by_cases h : k + 2 ≤ j
     · have h0 : ν k j ω = 0 := by
         refine le_antisymm (supNegHolderOn_le fun t ht => le_of_eq ?_) zero_le
@@ -324,6 +327,25 @@ theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le
   refine ⟨u, ?_⟩
   filter_upwards [hZ, hP, hBound, hFinite] with ω hz hp hb hfin
   exact hu ω ⟨hz, hp, hb, hfin⟩
+
+/-- The measurable time-uniform negative Hölder norms themselves can serve
+as the majorants in the dyadic cutoff summation. -/
+theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le
+    {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2) {I : Set ℝ}
+    (A : ℕ → ℕ → Ω → ℝ → TestDual E) (c : ℕ → ℝ≥0∞) (hc : ∑' j, c j ≠ ⊤)
+    (hMeas : ∀ k j, AEMeasurable (fun ω => ⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t)) P)
+    (hL1 : ∀ k j, (∫⁻ ω, ⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t) ∂P) ≤ c j)
+    (hZero : ∀ k j, k + 2 ≤ j → ∀ᵐ ω ∂P, ∀ t ∈ I, A k j ω t = 0)
+    (hPlateau : ∀ k j, j + 3 ≤ k → ∀ᵐ ω ∂P, ∀ t ∈ I, A k j ω t = A (j + 3) j ω t) :
+    ∃ u : Ω → ℝ → TestDual E, ∀ᵐ ω ∂P,
+      (∀ t ∈ I, IsDistribution (u ω t) ∧ negHolderNorm (-κ) (u ω t) ≠ ⊤) ∧
+      TendstoNegHolderUniformlyOn (-κ) I
+        (fun k t => ∑ j ∈ Finset.range (k + 2), A k j ω t) (u ω) atTop :=
+  ae_tendstoNegHolderUniformlyOn_of_dyadic_band_majorant_lintegral_le hκ hκ₂ A
+    (fun k j ω => ⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t)) c hc hMeas
+    (fun _ _ => Eventually.of_forall fun _ => le_rfl) hL1 hZero hPlateau
 
 /-- Uniform negative Hölder convergence when the band moment bounds decay geometrically. -/
 theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le_geometric

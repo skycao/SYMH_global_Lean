@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Stochastic.CylindricalLagBandSlabTimeMoments
 
 import YangMillsGlobal.Stochastic.CylindricalLagBandSlabBoxes
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 
 /-! # Dyadic decay of flat-smoothed band suprema on positive slabs -/
@@ -144,6 +145,30 @@ theorem exists_eLpNorm_iSup_terminalSlab_torus_le_dyadic_decay
     _ ≤ _ := ENNReal.ofReal_le_ofReal (by
       have h := lagBand_heatSmoothing_dyadic_decay hκ hκ₁ hN hr hr₁ hp
       exact (mul_le_mul_of_nonneg_left h (by dsimp only [K]; positivity)).trans_eq (by ring))
+
+/-- Sum the weighted slab suprema at dyadic smoothing times. The higher
+moments bound their first moments on the probability space. -/
+theorem lintegral_tsum_cylindricalDyadicRadius_le
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {p α : ℝ} (hp : 1 ≤ p) (hα : 0 < α)
+    {Y : ℕ → Ω → ℝ≥0∞} (hY : ∀ m, AEMeasurable (Y m) P) (B : ℝ≥0∞)
+    (hB : ∀ m, eLpNorm (Y m) (ENNReal.ofReal p) P ≤
+      B * ENNReal.ofReal (cylindricalDyadicRadius 1 m) ^ α) :
+    AEMeasurable (fun ω => ∑' m, Y m ω) P ∧
+      (∫⁻ ω, ∑' m, Y m ω ∂P) ≤
+        B * ((2 : ℝ≥0∞) ^ (-α) * (1 - (2 : ℝ≥0∞) ^ (-α))⁻¹) := by
+  refine ⟨AEMeasurable.tsum hY, ?_⟩
+  rw [lintegral_tsum hY]
+  calc
+    _ ≤ ∑' m, B * ENNReal.ofReal (cylindricalDyadicRadius 1 m) ^ α := by
+      refine tsum_le_tsum fun m => ?_
+      have h := eLpNorm_le_eLpNorm_of_exponent_le (f := Y m) (μ := P)
+        (show (1 : ℝ≥0∞) ≤ ENNReal.ofReal p by
+          simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hp)
+      rw [eLpNorm_one_eq_lintegral_enorm (hY m).aestronglyMeasurable] at h
+      exact (by simpa only [enorm_eq_self] using h.trans (hB m))
+    _ = _ := by
+      rw [tsum_cylindricalDyadicRadius_rpow hα B, ENNReal.ofReal_one, ENNReal.one_rpow, mul_one]
 
 end YangMillsGlobal
 
