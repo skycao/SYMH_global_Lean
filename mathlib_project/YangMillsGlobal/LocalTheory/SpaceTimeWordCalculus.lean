@@ -443,4 +443,3 @@ theorem exists_iteratedDeriv_rhoEps_le_on_lag_window (d : ℕ)
 end YangMillsGlobal
 
 end
-

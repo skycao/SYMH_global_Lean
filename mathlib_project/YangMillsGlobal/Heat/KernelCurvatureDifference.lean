@@ -301,7 +301,8 @@ theorem intervalIntegrable_and_norm_curvatureKernelDuhamel_le
       change _ * I = I * _ * _
       ring
 
-private theorem integral_inner_covLap_comm_difference (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+/-- Covariant integration by parts makes the Laplacian symmetric on smooth fields. -/
+theorem integral_inner_covLap_comm_difference (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
     {A : Torus2 → OneFormVal 𝔨} {u v : Torus2 → E}
     (hA : ContDiff ℝ 1 (A ∘ torusProj)) (hu : ContDiff ℝ 2 (u ∘ torusProj))
@@ -330,7 +331,8 @@ private theorem integral_inner_covLap_comm_difference (act : 𝔨 →ₗ[ℝ] E 
       (hcU.inner (hDD hv j)).integrable_of_hasCompactSupport (.of_compactSpace _))]
   exact Finset.sum_congr rfl (fun j _ => hPart j)
 
-private theorem continuous_covLap_difference_slab (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+/-- The covariant Laplacian is jointly continuous on a closed smooth time slab. -/
+theorem continuous_covLap_difference_slab (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
     {a b : ℝ} (hab : a < b) {B : ℝ → Torus2 → OneFormVal 𝔨} {u : ℝ → Torus2 → E}
     (hB : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
       (Icc a b ×ˢ univ))
@@ -347,7 +349,8 @@ private theorem continuous_covLap_difference_slab (act : 𝔨 →ₗ[ℝ] E →�
       (by simpa only [zero_add] using hD j) j).continuousOn
   exact continuous_finsetSum _ (fun j _ => hTerm j)
 
-private theorem curvature_difference_integral_derivative {I : Set ℝ} [CompactSpace I]
+/-- Differentiate a torus integral with a jointly continuous time derivative on a compact slab. -/
+theorem curvature_difference_integral_derivative {I : Set ℝ} [CompactSpace I]
     {f df : ℝ → Torus2 → ℝ}
     (hf : Continuous (fun q : I × Torus2 => f q.1 q.2))
     (hdf : Continuous (fun q : I × Torus2 => df q.1 q.2))
@@ -504,7 +507,8 @@ theorem integral_curvature_kernel_duhamel_on_smooth_data_before_terminal
   rw [hrep r ⟨hr.1, hr.2.le.trans (hat.le.trans ht)⟩ z]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem exists_continuousMap_difference_extension
+/-- A continuous field on a closed slab extends as a continuous path of continuous maps. -/
+theorem exists_continuousMap_difference_extension
     {a b : ℝ} (hab : a ≤ b) {u : ℝ → Torus2 → E}
     (hu : Continuous (fun q : Icc a b × Torus2 => u q.1 q.2)) :
     ∃ U : ℝ → C(Torus2, E), Continuous U ∧ ∀ r ∈ Icc a b, ∀ z, U r z = u r z := by
@@ -789,6 +793,117 @@ private theorem tendsto_scalar_kernel_apply_terminal
       (H r - ∫ z, p r z t x (U t z)) + ((∫ z, p r z t x (U t z)) - U t x) := by abel
   rw [hsplit]
   exact (norm_add_le _ _).trans (add_le_add h₁ h₂)
+
+/-- Terminal convergence of the actual scalar kernel applied to a field that is jointly
+continuous on the closed slab and spatially smooth strictly inside it. -/
+private theorem tendsto_scalar_kernel_apply_terminal_of_continuousOn
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {a t T : ℝ} (ha : 0 < a) (hat : a < t) (ht : t ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔨}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc a t ×ˢ univ))
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    {U : ℝ → Torus2 → E}
+    (hU : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => U q.1 (torusProj q.2)) (Icc a t ×ˢ univ))
+    (hUs : ∀ r ∈ Ioo a t, ContDiff ℝ (⊤ : ℕ∞) (U r ∘ torusProj)) (x : Torus2) :
+    Tendsto (fun r => ∫ z, p r z t x (U r z)) (𝓝[<] t) (𝓝 (U t x)) := by
+  have hatI : t ∈ Icc a t := right_mem_Icc.mpr hat.le
+  obtain ⟨Uc, hUc, hUcv⟩ := exists_continuousMap_difference_extension hat.le
+    (continuous_torusLift_slab (f := U) hU)
+  have hUc' (b : ℝ) (hb : b ∈ Icc a t) : Continuous (U b) := by
+    rw [show U b = (Uc b : Torus2 → E) from (funext (hUcv b hb)).symm]
+    exact (Uc b).continuous
+  have hp' : IsFundamentalSolOn (fun b => covLap act (B b)) T p := hp
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  obtain ⟨δ, hδ, hδU⟩ :=
+    Metric.continuousAt_iff.mp (hUc.continuousAt (x := t)) (ε / 4) (by linarith)
+  obtain ⟨r₀, hr₀a, hr₀t, hr₀δ⟩ : ∃ r₀ : ℝ, a < r₀ ∧ r₀ < t ∧ t - δ < r₀ :=
+    ⟨max ((a + t) / 2) (t - δ / 2), lt_max_of_lt_left (by linarith),
+      max_lt (by linarith) (by linarith), lt_max_of_lt_right (by linarith)⟩
+  have hr₀I : r₀ ∈ Icc a t := ⟨hr₀a.le, hr₀t.le⟩
+  have hdist (r : ℝ) (hr : r ∈ Icc r₀ t) : ‖Uc r - Uc t‖ < ε / 4 := by
+    have hrt : dist r t < δ := by
+      rw [Real.dist_eq, abs_of_nonpos (by linarith [hr.2] : r - t ≤ 0)]
+      linarith [hr.1]
+    rw [← dist_eq_norm]
+    exact hδU hrt
+  have hBr₀ : ContDiffOn ℝ (⊤ : ℕ∞) (differenceLift B) (Icc r₀ t ×ˢ univ) :=
+    hB.mono (fun _ h => ⟨Icc_subset_Icc_left hr₀a.le h.1, h.2⟩)
+  obtain ⟨M, _, hApprox⟩ := norm_scalar_kernel_apply_sub_le_lag act hskew
+    (ha.trans hr₀a) hr₀t ht hBr₀ hp (hUs r₀ ⟨hr₀a, hr₀t⟩)
+  have hlag : Tendsto (fun r => M * (t - r)) (𝓝[<] t) (𝓝 0) := by
+    have hcont : Continuous (fun r => M * (t - r)) :=
+      continuous_const.mul (continuous_const.sub continuous_id)
+    have h : Tendsto (fun r => M * (t - r)) (𝓝[<] t) (𝓝 (M * (t - t))) :=
+      (hcont.continuousAt (x := t)).tendsto.mono_left nhdsWithin_le_nhds
+    simpa only [sub_self, mul_zero] using h
+  filter_upwards [Ioo_mem_nhdsLT hr₀t, (tendsto_order.1 hlag).2 (ε / 4) (by linarith)]
+    with r hr hrM
+  have hrI : r ∈ Icc a t := ⟨hr₀a.le.trans hr.1.le, hr.2.le⟩
+  have hr0 : 0 < r := ha.trans (hr₀a.trans hr.1)
+  let f := U r - U r₀
+  have hf (z : Torus2) : ‖f z‖ ≤ ‖Uc r - Uc r₀‖ := by
+    change ‖U r z - U r₀ z‖ ≤ _
+    rw [← hUcv r hrI z, ← hUcv r₀ hr₀I z]
+    exact (Uc r - Uc r₀).norm_coe_le_norm z
+  have h₁ := norm_scalar_kernel_apply_le_const act hskew hr0 hr.2 ht
+    (fun b hb => (contDiff_torusLift_slice (f := B) hB
+      ⟨(hr₀a.trans (hr.1.trans hb.1)).le, hb.2.le⟩).of_le (by simp)) hp f hf x
+  have h₂ := hApprox r ⟨hr.1.le, hr.2⟩ x
+  have h₃ : ‖U r₀ x - U t x‖ ≤ ‖Uc r₀ - Uc t‖ := by
+    rw [← hUcv r₀ hr₀I x, ← hUcv t hatI x]
+    exact (Uc r₀ - Uc t).norm_coe_le_norm x
+  have hRow := scalar_kernel_row_continuous hp' hr0 hr.2 ht x
+  have hInt (b : ℝ) (hb : b ∈ Icc a t) :
+      Integrable (fun z => p r z t x (U b z)) volume :=
+    (hRow.clm_apply (hUc' b hb)).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hEq : (∫ z, p r z t x (f z)) =
+      (∫ z, p r z t x (U r z)) - ∫ z, p r z t x (U r₀ z) := by
+    simp only [f, Pi.sub_apply, map_sub]
+    exact integral_sub (hInt r hrI) (hInt r₀ hr₀I)
+  rw [hEq] at h₁
+  have hUrr₀ : ‖Uc r - Uc r₀‖ ≤ ‖Uc r - Uc t‖ + ‖Uc r₀ - Uc t‖ := by
+    simpa only [dist_eq_norm] using dist_triangle_right (Uc r) (Uc r₀) (Uc t)
+  have hsplit : (∫ z, p r z t x (U r z)) - U t x =
+      ((∫ z, p r z t x (U r z)) - ∫ z, p r z t x (U r₀ z)) +
+        ((∫ z, p r z t x (U r₀ z)) - U r₀ x) + (U r₀ x - U t x) := by abel
+  have hn : ‖(∫ z, p r z t x (U r z)) - U t x‖ ≤
+      ‖(∫ z, p r z t x (U r z)) - ∫ z, p r z t x (U r₀ z)‖ +
+        ‖(∫ z, p r z t x (U r₀ z)) - U r₀ x‖ + ‖U r₀ x - U t x‖ := by
+    rw [hsplit]
+    exact (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
+  have hr' := hdist r ⟨hr.1.le, hr.2.le⟩
+  have hr₀' := hdist r₀ ⟨le_rfl, hr₀t.le⟩
+  rw [dist_eq_norm]
+  linarith [hn, h₁, h₂, h₃, hUrr₀, hr', hr₀', hrM]
+
+/-- The moving adjoint row tests a continuous field at the terminal time. Only
+interior time slices of the field need to be spatially smooth. -/
+theorem tendsto_integral_inner_adjoint_kernel_terminal_of_continuousOn
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {a t T : ℝ} (ha : 0 < a) (hat : a < t) (ht : t ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔨}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc a t ×ˢ univ))
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    {U : ℝ → Torus2 → E}
+    (hU : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => U q.1 (torusProj q.2))
+      (Icc a t ×ˢ univ))
+    (hUs : ∀ r ∈ Ioo a t, ContDiff ℝ (⊤ : ℕ∞) (U r ∘ torusProj))
+    (x : Torus2) (w : E) :
+    Tendsto (fun r => ∫ z, inner ℝ ((p r z t x).adjoint w) (U r z))
+      (𝓝[<] t) (𝓝 (inner ℝ w (U t x))) := by
+  have hp' : IsFundamentalSolOn (fun b => covLap act (B b)) T p := hp
+  apply ((innerSL ℝ w).continuous.tendsto (U t x)).comp
+    (tendsto_scalar_kernel_apply_terminal_of_continuousOn act hskew ha hat ht hB hp hU hUs x)
+    |>.congr'
+  filter_upwards [Ioo_mem_nhdsLT hat] with r hr
+  have hUr := continuous_of_continuous_comp_torusProj (hUs r hr).continuous
+  have hRow := scalar_kernel_row_continuous hp' (ha.trans hr.1) hr.2 ht x
+  exact (integral_adjoint_apply_eq_inner hRow hUr w).symm
 
 private theorem curvature_pairing_at_terminal
     (S : YMHSetting n 𝔨 V) (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)

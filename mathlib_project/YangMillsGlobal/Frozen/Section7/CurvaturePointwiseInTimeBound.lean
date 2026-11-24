@@ -71,7 +71,7 @@ theorem curvature_pointwise_in_time_bound (S : YMHSetting n 𝔤 V) (k : ℕ) :
           (1 + curvNorm S B (fun s => curvature S (B s)) 0 T (k - 1)) ^ k *
           ENNReal.ofReal (t ^ (-(1 + (k : ℝ) / 2))) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.curvature_pointwise_in_time_bound S k
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

@@ -8,6 +8,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Measure.Prod
 import YangMillsGlobal.Heat.KernelRowBounds
+import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeL1Smoothing
 
 /-!
@@ -367,10 +368,52 @@ private theorem norm_lagLocalizedCovariantHeatKernel_le
 
 variable [FiniteDimensional ℝ Y]
 
-private theorem kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel
-    {L : ℝ → (Torus2 → Y) → Torus2 → Y} {T : ℝ}
+variable {𝔨 : Type*} [NormedAddCommGroup 𝔨] [InnerProductSpace ℝ 𝔨] [FiniteDimensional ℝ 𝔨] in
+/-- The scalar covariant heat band is bounded on the positive source slab
+at each fixed cutoff scale. -/
+theorem exists_norm_lagLocalizedCovariantHeatKernel_le
+    (act : 𝔨 →ₗ[ℝ] Y →ₗ[ℝ] Y)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T : ℝ} (hT : T ≤ 1) {B : ℝ → Torus2 → OneFormVal 𝔨}
+    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsCovHeatKernel act T B K)
+    (hB : ∀ s ∈ Ioc (0 : ℝ) T, ContDiff ℝ 1 (B s ∘ torusProj))
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16) (ε N : ℝ) :
+    ∃ M : ℝ≥0, ∀ t ∈ Icc (0 : ℝ) T, ∀ s ∈ Ioc (0 : ℝ) t, ∀ x y,
+      ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y‖ ≤ (M : ℝ) := by
+  obtain ⟨C, hC, hSup⟩ := exists_norm_torusHeatKernel_le_small
+  refine ⟨⟨C * (16 * N ^ 2), by positivity⟩, fun t ht s hs x y => ?_⟩
+  by_cases hband : N ^ 2 * (t - s) ∈ Icc (1 / 16 : ℝ) 16
+  · have hlag : 0 < t - s := by
+      by_contra! h
+      exact (not_le_of_gt (by norm_num : 0 < (1 / 16 : ℝ)))
+        (hband.1.trans (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg N) h))
+    have hlag₁ : t - s ≤ 1 := (sub_le_self _ hs.1.le).trans (ht.2.trans hT)
+    have hInv : (t - s)⁻¹ ≤ 16 * N ^ 2 := by
+      rw [← one_div]
+      exact (div_le_iff₀ hlag).2 (by nlinarith [hband.1])
+    calc
+      _ ≤ ‖K s y t x‖ := norm_lagLocalizedCovariantHeatKernel_le K hρ hχ ε N t s hs.2 x y
+      _ ≤ torusHeatKernel (t - s) (x - y) :=
+        Proofs.norm_isCovHeatKernel_le_torusHeatKernel_of_skew act hskew
+          hK hs.1 (sub_pos.1 hlag) ht.2
+          (fun r hr => hB r ⟨hs.1.trans hr.1, hr.2.le.trans ht.2⟩) y x
+      _ ≤ C * (16 * N ^ 2) :=
+        (le_abs_self _).trans ((hSup _ hlag hlag₁ _).trans
+          (mul_le_mul_of_nonneg_left hInv hC))
+  · rw [lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem K hSupp ρ ε N t x s y hband,
+      norm_zero]
+    exact NNReal.coe_nonneg _
+
+/-- A smooth kernel on the positive-time triangle has smooth localized source tails.
+The lag support makes the localized kernel zero near and beyond the diagonal. -/
+theorem kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel_of_contDiffOn
+    {T : ℝ}
     {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
-    (hK : IsFundamentalSolOn L T K)
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>
+      K q.1 (torusProj q.2.1) q.2.2.1 (torusProj q.2.2.2))
+      {q | 0 < q.1 ∧ q.1 < q.2.2.1 ∧ q.2.2.1 ≤ T})
     {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
     (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
     (ε : ℝ) {N : ℝ} (hN : 0 < N) {t : ℝ≥0} (ht : (t : ℝ) ≤ T) (x : Torus2) :
@@ -399,7 +442,7 @@ private theorem kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel
   let g (z : ℝ × X) : ℝ × X × ℝ × X := (z.1, z.2, t, ξ)
   have hg : ContDiff ℝ (⊤ : ℕ∞) g :=
     contDiff_fst.prodMk (contDiff_snd.prodMk contDiff_const)
-  have hraw := hK.1.comp (s := A) hg.contDiffOn
+  have hraw := hK.comp (s := A) hg.contDiffOn
     (fun _ hz => ⟨hz.1.1, hz.1.2, ht⟩)
   have hA : ContDiffOn ℝ (⊤ : ℕ∞) J A := hcoeff.contDiffOn.smul hraw
   have hB : ContDiffOn ℝ (⊤ : ℕ∞) J B := by
@@ -424,9 +467,13 @@ private theorem kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel
     (hA.union_of_isOpen hB (isOpen_Ioo.prod isOpen_univ)
       (isOpen_Ioi.prod isOpen_univ)).mono hS⟩
 
-private theorem continuous_terminal_lagLocalizedKernelRow
-    {L : ℝ → (Torus2 → Y) → Torus2 → Y} {T : ℝ}
-    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsFundamentalSolOn L T K)
+/-- At fixed source position, the lag support allows the windowed adjoint row
+to extend continuously in terminal time up to the diagonal. -/
+theorem continuous_terminal_lagLocalizedKernelRow_of_contDiffOn
+    {T : ℝ} {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞) (fun w : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>
+      K w.1 (torusProj w.2.1) w.2.2.1 (torusProj w.2.2.2))
+      {w | 0 < w.1 ∧ w.1 < w.2.2.1 ∧ w.2.2.1 ≤ T})
     {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
     (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
     (ε : ℝ) {N : ℝ} (hN : 0 < N) (x : Torus2) (j : Fin (Module.finrank ℝ Y))
@@ -457,7 +504,7 @@ private theorem continuous_terminal_lagLocalizedKernelRow
       (continuous_const.prodMk (continuous_subtype_val.prodMk continuous_const))
     have hBase : ContinuousOn (fun t : X => K z.1 z.2 t x) A := by
       rw [← hξ, ← hη]
-      exact hK.1.continuousOn.comp hg.continuousOn fun t ht => ⟨hz, ht, t.2.2⟩
+      exact hK.continuousOn.comp hg.continuousOn fun t ht => ⟨hz, ht, t.2.2⟩
     have hLag : Continuous (fun t : X => (t : ℝ) - z.1) :=
       continuous_subtype_val.sub continuous_const
     have hRho : Continuous (rhoEps ρ ε) :=
@@ -504,7 +551,9 @@ private theorem continuous_terminal_lagLocalizedKernelRow
     rw [h]
     exact continuous_const
 
-private theorem continuous_lagLocalized_closedRows
+/-- Pointwise terminal continuity of uniformly bounded windowed rows yields
+continuity of their closed cylindrical inputs in L². -/
+theorem continuous_closedRows_of_dominated_lagLocalized
     {T : ℝ} {K : Icc (0 : ℝ) T → ℝ → Torus2 → Y →L[ℝ] Y}
     {j : Fin (Module.finrank ℝ Y)}
     (F : Icc (0 : ℝ) T → cylindricalIntervalClosure Y)
@@ -600,7 +649,9 @@ variable {n : ℕ} {𝔤 E : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace
   [FiniteDimensional ℝ 𝔤] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E]
 
-private theorem exists_norm_lagLocalizedCurvature_le
+/-- The actual curvature band is bounded on the full positive source slab
+at each fixed cutoff scale. -/
+theorem exists_norm_lagLocalizedCurvature_le
     {S : YMHSetting n 𝔤 E} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
     (hκ : κ < 1) (hT : T ≤ 1)
@@ -680,7 +731,8 @@ theorem IsInitialClassFlow.exists_continuous_lagLocalizedCurvature_inputs
     · let u : ℝ≥0 := ⟨t, t.2.1⟩
       have hu : 0 < u := NNReal.coe_pos.1 ht
       have hSmooth : KernelSmoothOnPositiveTails (J t) u :=
-        kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel hq hρ hχsmooth
+        kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel_of_contDiffOn
+          (show IsFundamentalSolOn _ _ q from hq).1 hρ hχsmooth
           hSupp ε hN (t := u) t.2.2 x
       have hEnv (s : ℝ) (hs : s ∈ Ioc (0 : ℝ) (u : ℝ)) (y : Torus2) :
           ‖J t s y‖ ≤ (M : ℝ) * s ^ (-(0 : ℝ)) := by
@@ -696,9 +748,10 @@ theorem IsInitialClassFlow.exists_continuous_lagLocalizedCurvature_inputs
       exact Lp.coeFn_zero (E := Y) (p := 2) (μ := (volume : Measure (ℝ × Torus2)))
   choose F hF using hRows
   refine ⟨F, fun j => ?_, hF⟩
-  exact continuous_lagLocalized_closedRows (K := J) (fun t => F t j) (fun t => hF t j)
+  exact continuous_closedRows_of_dominated_lagLocalized (K := J) (fun t => F t j) (fun t => hF t j)
     M (fun t s hs y => hM t t.2 s hs x y)
-    (continuous_terminal_lagLocalizedKernelRow hq hρ hχsmooth hSupp ε hN x j)
+    (continuous_terminal_lagLocalizedKernelRow_of_contDiffOn
+      (show IsFundamentalSolOn _ _ q from hq).1 hρ hχsmooth hSupp ε hN x j)
 
 /-- For the actual curvature kernel the `m = 0` localized deterministic
 variance bound is uniform in the dyadic scale and the regulator. The
@@ -849,7 +902,8 @@ theorem IsInitialClassFlow.exists_eLpNorm_lagLocalizedCurvature_le
   · let T' : ℝ≥0 := ⟨t, ht.1⟩
     have ht' : 0 < T' := NNReal.coe_pos.1 ht₀
     have hSmooth : KernelSmoothOnPositiveTails J T' :=
-      kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel hq hρ hχsmooth hSupp ε hN
+      kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel_of_contDiffOn
+        (show IsFundamentalSolOn _ _ q from hq).1 hρ hχsmooth hSupp ε hN
         (t := T') ht.2 x
     obtain ⟨M, hM⟩ := exists_norm_lagLocalizedCurvature_le hI hκ hT hq hρ hχ hSupp ε N
     have hG₀ : 0 ≤ G := Real.exp_nonneg _

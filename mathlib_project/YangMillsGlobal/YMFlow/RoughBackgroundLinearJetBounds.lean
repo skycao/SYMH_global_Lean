@@ -129,7 +129,8 @@ private theorem norm_covDOneForm_le_norm_covariantGradientOneForm_for_jet
   change ‖D j i‖ ^ 2 ≤ ‖D j‖ ^ 2
   exact pow_le_pow_left₀ (norm_nonneg _) (PiLp.norm_apply_le (D j) i) 2
 
-private theorem norm_covDOneForm_covDOneForm_le_norm_covariantHessianOneForm
+/-- Each ordered second covariant derivative is bounded by the packed Hessian. -/
+theorem norm_covDOneForm_covDOneForm_le_norm_covariantHessianOneForm
     (S : YMHSetting n 𝔤 V) (B u : Torus2 → OneFormVal 𝔤) (x : Torus2) (i j : Fin 2) :
     ‖covDOneForm S.bracket B i (covDOneForm S.bracket B j u) x‖ ≤
       ‖covariantHessianOneForm S.bracket B u x‖ := by
@@ -141,7 +142,8 @@ private theorem norm_covDOneForm_covDOneForm_le_norm_covariantHessianOneForm
   exact pow_le_pow_left₀ (norm_nonneg _)
     ((PiLp.norm_apply_le (H k j) i).trans (PiLp.norm_apply_le (H k) j)) 2
 
-private theorem weighted_enorm_iSup_le {E : Type*} [NormedAddCommGroup E]
+/-- A uniform weighted norm bound also controls the capped weighted supremum. -/
+theorem weighted_enorm_iSup_le {E : Type*} [NormedAddCommGroup E]
     {t e R : ℝ} (ht : 0 < t) {f : Torus2 → E} (h : ∀ x, t ^ e * ‖f x‖ ≤ R) :
     ENNReal.ofReal (min (t ^ e) 1) * (⨆ x, ‖f x‖ₑ) ≤ ENNReal.ofReal R := by
   rw [ENNReal.mul_iSup]
