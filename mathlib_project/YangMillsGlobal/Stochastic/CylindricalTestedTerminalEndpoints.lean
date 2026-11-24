@@ -2,11 +2,15 @@ module
 
 public import YangMillsGlobal.Stochastic.CylindricalTestedTerminalGaussianIncrements
 
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import YangMillsGlobal.Stochastic.CylindricalKernelGaussianBounds
 import YangMillsGlobal.Stochastic.CylindricalKernelLollipopBase
 
-/-! # Initial-time endpoint of the flat-tested curvature lag band -/
+/-! # Time endpoints of the flat-tested curvature lag band -/
 
 public section
 
@@ -91,6 +95,142 @@ theorem continuous_cylindricalTimeWindow_tested_lagLocalized_terminal
   · simpa only [cylindricalTimeWindow, indicator_of_notMem
       (show z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) (H : ℝ) from hz)] using
       (continuous_const : Continuous (fun _ : Icc (0 : ℝ) T => (0 : Y)))
+
+private theorem norm_sub_coe_cylindricalIntervalClosure {Y : Type*} [NormedAddCommGroup Y]
+    [InnerProductSpace ℝ Y] (u v : cylindricalIntervalClosure Y) :
+    ‖(u : Lp Y 2 (volume : Measure (ℝ × Torus2))) - (v : Lp Y 2 volume)‖ = ‖u - v‖ := by
+  rw [← Submodule.coe_sub, Submodule.norm_coe]
+
+/-- The interior closure vectors have an \(L^2\) limit along any sequence
+approaching the terminal time. A subsequence identifies that limit with
+the actual pointwise row. -/
+theorem exists_tendsto_cylindricalIntervalClosure_of_pointwise_continuous
+    {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [CompleteSpace Y]
+    {T C : ℝ} (hC : 0 ≤ C)
+    {F : ℝ → cylindricalIntervalClosure Y} {R : ℝ → ℝ × Torus2 → Y}
+    (hFR : ∀ u ∈ Ioo 0 T,
+      (F u : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume] R u)
+    (hcont : ∀ z : ℝ × Torus2, ContinuousOn (fun u => R u z) (Icc 0 T))
+    (hB : ∀ a ∈ Ioo 0 T, ∀ b ∈ Ioo 0 T, ‖F b - F a‖ ≤ C * |b - a|)
+    {t : ℕ → ℝ} (ht : ∀ n, t n ∈ Ioo 0 T) (htT : Tendsto t atTop (𝓝 T)) :
+    ∃ G : cylindricalIntervalClosure Y,
+      Tendsto (fun n => F (t n)) atTop (𝓝 G) ∧
+        (G : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume] R T := by
+  let g (n : ℕ) : Lp Y 2 (volume : Measure (ℝ × Torus2)) := F (t n)
+  have hC₁ : 0 < C + 1 := add_pos_of_nonneg_of_pos hC one_pos
+  have hCauchy : CauchySeq g := by
+    rw [Metric.cauchySeq_iff]
+    intro ε hε
+    obtain ⟨N, hN⟩ :=
+      Metric.cauchySeq_iff.1 htT.cauchySeq (ε / (C + 1)) (div_pos hε hC₁)
+    refine ⟨N, fun i hi j hj => ?_⟩
+    have hd : |t i - t j| < ε / (C + 1) := by
+      rw [← Real.dist_eq]
+      exact hN i hi j hj
+    calc
+      dist (g i) (g j) = ‖F (t i) - F (t j)‖ := by
+        rw [dist_eq_norm]
+        exact norm_sub_coe_cylindricalIntervalClosure _ _
+      _ ≤ C * |t i - t j| := hB _ (ht j) _ (ht i)
+      _ ≤ (C + 1) * |t i - t j| :=
+        mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (abs_nonneg _)
+      _ < (C + 1) * (ε / (C + 1)) := mul_lt_mul_of_pos_left hd hC₁
+      _ = ε := by field_simp
+  have hComplete : IsComplete (cylindricalIntervalClosure Y :
+      Set (Lp Y 2 (volume : Measure (ℝ × Torus2)))) :=
+    (Submodule.isClosed_topologicalClosure (cylindricalIntervalSteps Y)).isComplete
+  obtain ⟨G, hG, hLim⟩ :=
+    cauchySeq_tendsto_of_isComplete hComplete (fun n => (F (t n)).2) hCauchy
+  refine ⟨⟨G, hG⟩, tendsto_subtype_rng.2 hLim, ?_⟩
+  obtain ⟨k, hk, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hLim).exists_seq_tendsto_ae
+  have hRep : ∀ᵐ z ∂(volume : Measure (ℝ × Torus2)), ∀ n, g n z = R (t n) z :=
+    ae_all_iff.2 (fun n => hFR (t n) (ht n))
+  have ht₀ : 0 ≤ T := ((ht 0).1.trans (ht 0).2).le
+  filter_upwards [hae, hRep] with z hz hRepz
+  have h₁ : Tendsto (fun i => R (t (k i)) z) atTop (𝓝 (G z)) :=
+    hz.congr (fun i => hRepz (k i))
+  have htk : Tendsto (t ∘ k) atTop (𝓝[Icc 0 T] T) :=
+    tendsto_nhdsWithin_iff.2 ⟨htT.comp hk.tendsto_atTop,
+      Eventually.of_forall (fun i => Ioo_subset_Icc_self (ht (k i)))⟩
+  have h₂ : Tendsto (fun i => R (t (k i)) z) atTop (𝓝 (R T z)) :=
+    (hcont z T ⟨ht₀, le_rfl⟩).tendsto.comp htk
+  exact tendsto_nhds_unique h₁ h₂
+
+private theorem norm_sub_le_of_sequence_bound {Y : Type*} [NormedAddCommGroup Y]
+    {u : ℕ → Y} {G : Y} (v : Y) (hLim : Tendsto u atTop (𝓝 G))
+    {m : ℕ → ℝ} {b : ℝ} (hLimM : Tendsto m atTop (𝓝 b))
+    (hB : ∀ n, ‖u n - v‖ ≤ m n) : ‖G - v‖ ≤ b :=
+  le_of_tendsto_of_tendsto' (hLim.sub_const v).norm hLimM hB
+
+/-- The same closure estimate holds on the closed interval, with the
+terminal vector representing the actual row. -/
+theorem exists_cylindricalIntervalClosure_extension_Icc
+    {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [CompleteSpace Y]
+    {T c m : ℝ} (hT : 0 < T) (hc : 0 ≤ c) (hm : 0 ≤ m)
+    {F : ℝ → cylindricalIntervalClosure Y} {R : ℝ → ℝ × Torus2 → Y}
+    (hFR : ∀ u ∈ Ico 0 T,
+      (F u : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume] R u)
+    (hcont : ∀ z : ℝ × Torus2, ContinuousOn (fun u => R u z) (Icc 0 T))
+    (hB : ∀ a ∈ Ico 0 T, ∀ b ∈ Ico 0 T, ‖F b - F a‖ ≤ c * min 1 (m * |b - a|)) :
+    ∃ G : ℝ → cylindricalIntervalClosure Y,
+      (∀ u ∈ Icc 0 T, (G u : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume] R u) ∧
+      ∀ a ∈ Icc 0 T, ∀ b ∈ Icc 0 T, ‖G b - G a‖ ≤ c * min 1 (m * |b - a|) := by
+  let t (n : ℕ) := T * (1 - 1 / ((n : ℝ) + 2))
+  have ht (n : ℕ) : t n ∈ Ioo 0 T := by
+    have hden : 1 < (n : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) n]
+    have hpos : 0 < 1 / ((n : ℝ) + 2) := by positivity
+    have hlt : 1 / ((n : ℝ) + 2) < 1 := (div_lt_one (by positivity)).2 hden
+    exact ⟨mul_pos hT (sub_pos.2 hlt), mul_lt_of_lt_one_right hT (by linarith)⟩
+  have hshift : Tendsto (fun n : ℕ => n + 1) atTop atTop :=
+    (tendsto_add_atTop_iff_nat 1).2 tendsto_id
+  have hinv : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 2)) atTop (𝓝 0) := by
+    have h := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hshift
+    simpa only [Function.comp_def, Nat.cast_add, Nat.cast_one, add_assoc, one_add_one_eq_two]
+      using h
+  have htT : Tendsto t atTop (𝓝 T) := by
+    simpa only [t, sub_zero, mul_one] using
+      ((tendsto_const_nhds (x := (1 : ℝ))).sub hinv).const_mul T
+  have hFR' (a : ℝ) (ha : a ∈ Ioo 0 T) :
+      (F a : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume] R a := hFR a ⟨ha.1.le, ha.2⟩
+  have hLip (a : ℝ) (ha : a ∈ Ioo 0 T) (b : ℝ) (hb : b ∈ Ioo 0 T) :
+      ‖F b - F a‖ ≤ (c * m) * |b - a| := by
+    calc
+      _ ≤ c * min 1 (m * |b - a|) := hB a ⟨ha.1.le, ha.2⟩ b ⟨hb.1.le, hb.2⟩
+      _ ≤ c * (m * |b - a|) := mul_le_mul_of_nonneg_left (min_le_right _ _) hc
+      _ = _ := by ring
+  obtain ⟨G, hG, hGR⟩ :=
+    exists_tendsto_cylindricalIntervalClosure_of_pointwise_continuous
+      (mul_nonneg hc hm) hFR' hcont hLip ht htT
+  have hEnd (a : ℝ) (ha : a ∈ Ico 0 T) : ‖G - F a‖ ≤ c * min 1 (m * |T - a|) := by
+    have hR : Tendsto (fun n => c * min 1 (m * |t n - a|)) atTop
+        (𝓝 (c * min 1 (m * |T - a|))) :=
+      (tendsto_const_nhds.min ((htT.sub_const a).abs.const_mul m)).const_mul c
+    exact norm_sub_le_of_sequence_bound (F a) hG hR
+      (fun n => hB a ha (t n) ⟨(ht n).1.le, (ht n).2⟩)
+  let G' (u : ℝ) := if u = T then G else F u
+  have hGT : G' T = G := by simp [G']
+  have hGI {u : ℝ} (hu : u < T) : G' u = F u := by simp [G', hu.ne]
+  refine ⟨G', ?_, ?_⟩
+  · intro u hu
+    rcases hu.2.eq_or_lt with h | h
+    · subst u
+      rw [hGT]
+      exact hGR
+    · rw [hGI h]
+      exact hFR u ⟨hu.1, h⟩
+  · intro a ha b hb
+    rcases ha.2.eq_or_lt with haT | haT <;> rcases hb.2.eq_or_lt with hbT | hbT
+    · subst a
+      subst b
+      simp
+    · subst a
+      rw [hGT, hGI hbT, norm_sub_rev, abs_sub_comm]
+      exact hEnd b ⟨hb.1, hbT⟩
+    · subst b
+      rw [hGI haT, hGT]
+      exact hEnd a ⟨ha.1, haT⟩
+    · rw [hGI haT, hGI hbT]
+      exact hB a ⟨ha.1, haT⟩ b ⟨hb.1, hbT⟩
 
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
@@ -240,6 +380,69 @@ theorem exists_norm_sub_and_eLpNorm_sub_tested_terminal_lagLocalizedCurvature_le
         exact h2 p hp
     · rw [hF'pos hapos, hF'pos hbpos]
       exact hF2 a ⟨hapos, ha.2⟩ b ⟨hbpos, hb.2⟩
+
+/-- On the entire closed terminal interval of a positive slab, the actual
+flat-tested lag band on the original Wiener space has the same Gaussian
+increment bound, including the row at `T`. TeX L11564–11572. -/
+theorem exists_norm_sub_and_eLpNorm_sub_tested_terminal_lagLocalizedCurvature_le_Icc
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)] (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧
+      ∀ {χ : ℝ → ℝ}, ContDiff ℝ (⊤ : ℕ∞) χ →
+        (∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1) → Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∃ C : ℝ, 0 < C ∧
+        ∀ {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤},
+          IsInitialClassFlow S κ T A₀ B → κ < 1 → 0 < T → T ≤ 1 →
+        ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+          IsCovHeatKernelCurv S S.bracket T B q →
+        let M := gronwallPertLoss S C₀ T B 2
+        M ≠ ⊤ ∧ ∀ {ρ : ℝ → ℝ}, ρ ∈ mollifierClass →
+          ∀ {ε N r : ℝ} {H : ℝ≥0}, 0 < ε → 0 < N → T ≤ (H : ℝ) →
+          ∀ (hr : 0 < r), r ≤ 1 → ∀ (x₀ : Torus2) (v : OneFormVal 𝔤)
+            (hW : IsCylindricalWiener 𝓕 P W),
+            let R (u : ℝ) := cylindricalTimeWindow H (fun z => ∫ x : Torus2,
+              (lagLocalizedCovariantHeatKernel q ρ χ ε N u x z.1 z.2).adjoint
+                (torusHeatSmoothingTest hr x₀ v x))
+            let μ : Measure (ℝ × Torus2) := volume
+            ∃ F : ℝ → cylindricalIntervalClosure (OneFormVal 𝔤),
+              (∀ u ∈ Icc 0 T, (F u : Lp (OneFormVal 𝔤) 2 μ) =ᵐ[μ] R u) ∧
+              ∀ a ∈ Icc 0 T, ∀ b ∈ Icc 0 T,
+                let D := C * M.toReal * min 1 (N * Real.sqrt r)⁻¹ * ‖v‖ *
+                  min 1 (N ^ 2 * |b - a|)
+                ‖F b - F a‖ ≤ D ∧
+                ∀ p : ℝ, 2 ≤ p →
+                  eLpNorm (fun ω => hW.cylindricalIntegration (F b) ω -
+                    hW.cylindricalIntegration (F a) ω) (ENNReal.ofReal p) P ≤
+                    ENNReal.ofReal (Real.sqrt (p + 2) * D) := by
+  filter_upwards [exists_norm_sub_and_eLpNorm_sub_tested_terminal_lagLocalizedCurvature_le_Ico
+    (P := P) (W := W) S] with C₀ h
+  obtain ⟨hC₀, h⟩ := h
+  refine ⟨hC₀, ?_⟩
+  intro χ hχ hχ01 hSupp
+  obtain ⟨C, hC, h⟩ := h hχ hχ01 hSupp
+  refine ⟨C, hC, ?_⟩
+  intro κ T A₀ B hI hκ hT₀ hT₁ q hq M
+  obtain ⟨hM, h⟩ := h hI hκ hT₁ hq
+  refine ⟨hM, ?_⟩
+  intro ρ hρ ε N r H hε hN hH hr hr₁ x₀ v hW R μ
+  obtain ⟨F, hF, hF2⟩ := h hρ hε hN hH hr hr₁ x₀ v hW
+  let : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ (OneFormVal 𝔤)
+  have hK : IsFundamentalSolOn (fun t => covLapCurv S S.bracket (B t)) T q := hq
+  have hRow (z : ℝ × Torus2) : ContinuousOn (fun u => R u z) (Icc 0 T) :=
+    continuousOn_iff_continuous_domRestrict.2
+      (continuous_cylindricalTimeWindow_tested_lagLocalized_terminal
+        hK hρ hχ.continuous hSupp ε N H (torusHeatSmoothingTest hr x₀ v) z)
+  have hσ : 0 ≤ min 1 (N * Real.sqrt r)⁻¹ :=
+    le_min zero_le_one (inv_nonneg.2 (mul_nonneg hN.le (Real.sqrt_nonneg r)))
+  have hC' : 0 ≤ C * M.toReal * min 1 (N * Real.sqrt r)⁻¹ * ‖v‖ :=
+    mul_nonneg (mul_nonneg (mul_nonneg hC.le ENNReal.toReal_nonneg) hσ) (norm_nonneg _)
+  obtain ⟨G, hG, hG2⟩ := exists_cylindricalIntervalClosure_extension_Icc
+    hT₀ hC' (sq_nonneg N) hF hRow (fun a ha b hb => (hF2 a ha b hb).1)
+  refine ⟨G, hG, fun a ha b hb => ?_⟩
+  intro D
+  have hB : ‖G b - G a‖ ≤ D := hG2 a ha b hb
+  refine ⟨hB, fun p hp => ?_⟩
+  exact (hW.eLpNorm_sub_cylindricalIntegration_le_sqrt_add_two (G b) (G a) hp).trans
+    (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hB (Real.sqrt_nonneg _)))
 
 end YangMillsGlobal
 
