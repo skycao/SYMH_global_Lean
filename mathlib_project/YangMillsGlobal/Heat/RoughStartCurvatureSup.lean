@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import YangMillsGlobal.Heat.CovariantKernelExistence
 import YangMillsGlobal.Heat.CovariantLpContraction
 import YangMillsGlobal.Heat.CurvatureHeatEvolution
+import YangMillsGlobal.Heat.CurvatureMidpointRestart
 import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.CurvatureNormTransfers
 import YangMillsGlobal.Heat.PointwiseKernelBounds
@@ -25,7 +26,8 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 /-! # Rough-start: terminal curvature against the earlier spatial suprema
 
 Also the monotonicity of the curvature in every `Lᵖ`, `1 ≤ p ≤ ∞`, along the flow, on open and
-closed time intervals and in the supremum form used by `curvNorm` (TeX L4299–4304).
+closed time intervals and in the supremum form used by `curvNorm` (TeX L4299–4304), and the
+factorial bound for `curvNorm` on a translated slab (TeX L4447–4452, L12853–12864).
 -/
 
 public section
@@ -198,6 +200,66 @@ theorem antitoneOn_iSup_twoFormNorm_curvature_of_isYMFlowOn
   · exact le_rfl
   simp only [twoFormNorm_curvature_eq_norm]
   exact iSup_le (ofReal_norm_curvature01_le_iSup_of_flow S hB hs.1 hst ht.2)
+
+/-- TeX L4447–4452 and L12853–12864. Translate the time origin to the left
+endpoint, apply the factorial estimate at that origin, and translate the
+frozen curvature norm back using its lag weights. -/
+theorem exists_curvNorm_curvature_le_factorial_on_slab
+    (S : YMHSetting n 𝔤 V) (k : ℕ) :
+  ∃ C : ℝ, 0 < C ∧ ∀ {a b : ℝ}, a < b → b - a ≤ 1 →
+    ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc a b) B →
+      let F := fun r => curvature S (B r)
+      let A := curvNorm S B F a b 0
+      curvNorm S B F a b k ≤ ENNReal.ofReal C * (A + A ^ (k + 1).factorial) := by
+  obtain ⟨C, hC, hFactorial⟩ := exists_curvNorm_curvature_le_factorial S k
+  refine ⟨C, hC, ?_⟩
+  intro a b hab hlen B hB F A
+  let B' (u : ℝ) := B (a + u)
+  let F' (u : ℝ) := curvature S (B' u)
+  let e : ℝ ≃ₜ ℝ := Homeomorph.addLeft a
+  have hPreimage : e ⁻¹' Ioc a b = Ioc 0 (b - a) := by
+    ext u
+    change a + u ∈ Ioc a b ↔ u ∈ Ioc 0 (b - a)
+    simp only [mem_Ioc, lt_add_iff_pos_right, le_sub_iff_add_le']
+  have hFlow : IsYMFlowOn S (Ioc 0 (b - a)) B' := by
+    rw [← hPreimage]
+    refine ⟨hB.1.comp ((contDiff_const.add contDiff_fst).prodMk contDiff_snd).contDiffOn
+      (fun _ hz => ⟨hz.1, hz.2⟩), fun u hu x => ?_⟩
+    rw [← e.preimage_interior] at hu
+    simpa only [Function.comp_def, one_smul] using
+      (hB.2 (a + u) hu x).scomp u ((hasDerivAt_id u).const_add a)
+  have hTranslate (f : ℝ → ℝ≥0∞) :
+      (∫⁻ u in Ioc 0 (b - a), f (a + u)) = ∫⁻ r in Ioc a b, f r := by
+    have hPreserving : MeasurePreserving e volume volume :=
+      measurePreserving_add_left (volume : Measure ℝ) a
+    rw [← hPreimage]
+    exact hPreserving.setLIntegral_comp_preimage_emb e.measurableEmbedding f (Ioc a b)
+  have hWeight (w : List (Fin 2)) (c u : ℝ) :
+      weightedTwoFormSup S B' F' w c 0 u = weightedTwoFormSup S B F w c a (a + u) := by
+    unfold weightedTwoFormSup
+    rw [sub_zero, add_sub_cancel_left]
+    rfl
+  have hIntegral (w : List (Fin 2)) (c : ℝ) (φ : ℝ≥0∞ → ℝ≥0∞) :
+      (∫⁻ u in Ioc 0 (b - a), φ (weightedTwoFormSup S B' F' w c 0 u)) =
+        ∫⁻ r in Ioc a b, φ (weightedTwoFormSup S B F w c a r) := by
+    calc
+      _ = ∫⁻ u in Ioc 0 (b - a), φ (weightedTwoFormSup S B F w c a (a + u)) :=
+        lintegral_congr fun u => congrArg φ (hWeight w c u)
+      _ = _ := hTranslate (fun r => φ (weightedTwoFormSup S B F w c a r))
+  have hNorm (m : ℕ) :
+      curvNorm S B' F' 0 (b - a) m = curvNorm S B F a b m := by
+    -- Switching to Ioc removes the null left endpoint from both integrals.
+    rw [curvNorm_eq_Ioc S B' F' 0 (b - a) m, curvNorm_eq_Ioc S B F a b m]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    refine congrArg List.sum (List.map_congr_left fun w _ => ?_)
+    exact congrArg₂ (fun x y : ℝ≥0∞ => x ^ (1 / 2 : ℝ) + y)
+      (hIntegral w (((j : ℝ) + 1) / 2) fun x => x ^ (2 : ℝ))
+      (hIntegral w ((j : ℝ) / 2) id)
+  have hBound := hFactorial (B := B') (sub_pos.mpr hab) hlen hFlow
+  change curvNorm S B' F' 0 (b - a) k ≤ ENNReal.ofReal C *
+    (curvNorm S B' F' 0 (b - a) 0 + curvNorm S B' F' 0 (b - a) 0 ^ (k + 1).factorial) at hBound
+  rw [hNorm k, hNorm 0] at hBound
+  exact hBound
 
 end Proofs
 end YangMillsGlobal
