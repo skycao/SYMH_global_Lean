@@ -175,7 +175,9 @@ private theorem weighted_backwardHeat_slab {a b t : ℝ} (hbt : b < t) (x : Toru
       (hasDerivAt_torusHeatKernel_eq_flatLap (sub_pos.mpr (hs.2.trans hbt)) (x - y)).comp s
         ((hasDerivAt_id s).const_sub t)
 
-private theorem weighted_continuous_covGradient_sq {a b : ℝ} (hab : a < b)
+/-- Internal (weighted energy estimate).
+The squared covariant gradient is continuous on a closed slab. -/
+theorem weighted_continuous_covGradient_sq {a b : ℝ} (hab : a < b)
     (act : 𝔤 →ₗ[ℝ] 𝔤 →ₗ[ℝ] 𝔤) {B u : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : ContDiffOn ℝ 1 (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
       (Icc a b ×ˢ univ))
@@ -201,7 +203,9 @@ private theorem weighted_continuous_covGradient_sq {a b : ℝ} (hab : a < b)
   exact (hp.add ha).norm.pow 2
 
 
-private theorem weighted_root_smoothing {I M H d p k : ℝ} (hI : 0 ≤ I) (hM : 0 ≤ M)
+/-- Internal (weighted energy estimate).
+Raise the spatial smoothing bound to the required power. -/
+theorem weighted_root_smoothing {I M H d p k : ℝ} (hI : 0 ≤ I) (hM : 0 ≤ M)
     (hH : 0 ≤ H) (hd : 0 < d) (hp : 0 < p) (hk : 0 ≤ k)
     (h : I ≤ (M * d ^ (1 / p)) ^ p * H ^ (p / 2)) :
     I ^ (k / p) ≤ M ^ k * d ^ (k / p) * H ^ (k / 2) := by
@@ -355,7 +359,9 @@ private theorem weighted_energy_integral_le {a b t α β : ℝ} (hab : a < b) (h
   linarith
 
 
-private theorem weighted_torus_energy_le {K v : Torus2 → ℝ} {C τ l : ℝ}
+/-- Internal (weighted energy estimate).
+Apply Hölder to the heat-kernel weighted energy. -/
+theorem weighted_torus_energy_le {K v : Torus2 → ℝ} {C τ l : ℝ}
     (hC : 0 < C) (hτ : 0 < τ) (hl₀ : 0 < l) (hl : l ≤ 1 / 2)
     (hK : Continuous K) (hv : Continuous v)
     (hK₀ : ∀ y, 0 ≤ K y) (hv₀ : ∀ y, 0 ≤ v y)
@@ -384,7 +390,9 @@ private theorem weighted_torus_energy_le {K v : Torus2 → ℝ} {C τ l : ℝ}
   have hb := hLp (1 / (1 - l)) hp.le
   rwa [hrec₁, show 1 - (1 - l) = l by ring, weighted_div_rpow hC.le hτ] at hb
 
-private theorem weighted_torus_L2_le {K v : Torus2 → ℝ} {C τ l : ℝ}
+/-- Internal (weighted energy estimate).
+Apply Hölder to the heat-kernel weighted forcing factor. -/
+theorem weighted_torus_L2_le {K v : Torus2 → ℝ} {C τ l : ℝ}
     (hC : 0 < C) (hτ : 0 < τ) (hl₀ : 0 < l) (hl : l ≤ 1 / 2)
     (hK : Continuous K) (hv : Continuous v)
     (hK₀ : ∀ y, 0 ≤ K y) (hv₀ : ∀ y, 0 ≤ v y)
