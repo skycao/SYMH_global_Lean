@@ -19,6 +19,8 @@ FQ = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+$")
 MARKERS = ("FROZEN_ANCHOR_PREFIX_BEGIN", "FROZEN_ANCHOR_PROOF_BEGIN",
            "FROZEN_ANCHOR_PROOF_END", "FROZEN_ANCHOR_SUFFIX_BEGIN",
            "FROZEN_ANCHOR_SUFFIX_END")
+# A complete Lean character literal: one character, a one-character escape, `\xHH` or `\u{…}`.
+CHAR_LITERAL = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|.)|[^\\'\n])'")
 # Module-system imports: `public`, `meta` and `all` qualifiers are accepted.
 IMPORT = re.compile(r"(?m)^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*$")
 DECL = re.compile(
@@ -135,17 +137,13 @@ class Guard:
                     else:
                         index += 1
                 blank(start, min(index, size))
-            elif text[index] == "'" and (index == 0 or not (text[index - 1].isalnum() or text[index - 1] in "_'")):
-                start, index = index, index + 1
-                while index < size:
-                    if text[index] == "\\":
-                        index += 2
-                    elif text[index] == "'":
-                        index += 1
-                        break
-                    else:
-                        index += 1
-                blank(start, min(index, size))
+            elif (text[index] == "'" and CHAR_LITERAL.match(text, index)
+                  and (index == 0 or not (text[index - 1].isalnum() or text[index - 1] in "_'!?"))):
+                # Only a complete character literal is blanked. A bare apostrophe that does not
+                # open one (`∑'`, `∏'`, `⨆'`, `f'` after a symbol) is code, not a literal start.
+                start = index
+                index = CHAR_LITERAL.match(text, index).end()
+                blank(start, index)
             else:
                 index += 1
         return "".join(out)

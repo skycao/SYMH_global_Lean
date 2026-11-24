@@ -201,6 +201,24 @@ CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
     ("native_decide", False, write("YangMillsGlobal/M.lean", "module\ntheorem x : True := by native_decide\n")),
     ("heartbeat override", False, write("YangMillsGlobal/M.lean", "module\nset_option maxHeartbeats 0 in\ntheorem x : True := trivial\n")),
     ("project axiom", False, write("YangMillsGlobal/M.lean", "module\naxiom bad : False\n")),
+    # Masking of apostrophes (2026-11-24): `∑'` is notation, not a character literal.
+    ("sorry between two tsum notations", False, write("YangMillsGlobal/M.lean",
+        "module\n\nexample : (∑' n : Fin 2, (0 : ℕ)) = 0 := by\n  sorry\n\n"
+        "example : (∑' n : Fin 2, (0 : ℕ)) = 0 := by simp\n")),
+    ("native_decide between two tsum notations", False, write("YangMillsGlobal/M.lean",
+        "module\n\nexample : (∑' n : Fin 2, (0 : ℕ)) = 0 := by\n  native_decide\n\n"
+        "example : (∑' n : Fin 2, (0 : ℕ)) = 0 := by simp\n")),
+    ("sorry after a quote char literal", False, write("YangMillsGlobal/M.lean",
+        "module\n\ndef c : Char := '\\''\n\ntheorem x : 1 = 2 := sorry\n")),
+    ("sorry after a string-quote char literal", False, write("YangMillsGlobal/M.lean",
+        "module\n\ndef c : Char := '\"'\n\ntheorem x : 1 = 2 := sorry\n")),
+    ("char literals and tsum, no forbidden token", True, write("YangMillsGlobal/M.lean",
+        "module\n\ndef c : Char := '\"'\n\ndef d : Char := '\\x41'\n\n"
+        "example : (∑' n : Fin 2, (0 : ℕ)) = 0 := by simp\n")),
+    ("sealed export after a tsum notation is found", True, both(seal(f"by exact {E} {ARGS}"),
+        edit(P, "namespace YangMillsGlobal.Proofs\n",
+             "namespace YangMillsGlobal.Proofs\n\n"
+             "theorem tsumProbe : (∑' n : Fin 2, (0 : ℕ)) = 0 := by simp\n"))),
     ("seal: applied, all binders in order", True, seal(f"by exact {E} {ARGS}")),
     ("seal: bare export", True, seal(f"by exact {E}")),
     ("seal: wrong order", False, seal(f"by exact {E} f T a b hf_nonneg ha_nonneg hb_nonneg ha hf hb h")),
@@ -229,7 +247,12 @@ CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
     ("root: same, Mathlib added to root", True, both(draft_import("Mathlib.NumberTheory.FLT.Four"),
                                                      edit("YangMillsGlobal.lean", "module\n", "module\n\npublic import Mathlib.NumberTheory.FLT.Four\n"))),
     ("root: draft imports helper outside root", False, both(write("YangMillsGlobal/Helper.lean", "module\n"), draft_import("YangMillsGlobal.Helper"))),
-    ("root: draft's Mathlib import dropped from root", False, edit("YangMillsGlobal.lean", "public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp\n", "")),
+    # `Analysis/IntegralGronwall.lean` (in the root closure) also imports ERealExp directly, so the
+    # mutation must drop that import too for no root-closure module to import it (2026-11-24).
+    ("root: draft's Mathlib import dropped from root", False, both(
+        edit("YangMillsGlobal.lean", "public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp\n", ""),
+        edit("YangMillsGlobal/Analysis/IntegralGronwall.lean",
+             "public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp\n", ""))),
     ("root: root module missing", False, lambda d: (d / "YangMillsGlobal.lean").unlink()),
     ("root: standalone sealed definition imported by root", True, sealed_definition_root_probe(True)),
     ("root: standalone sealed definition not imported by root", False, sealed_definition_root_probe(False)),
