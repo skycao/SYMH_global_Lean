@@ -7,6 +7,7 @@ public import YangMillsGlobal.Heat.MehlerModel
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -329,6 +330,92 @@ theorem norm_stationaryMehlerF_le {t : ℝ} (ht : 0 < t) (x : Fin 2 → ℝ) :
       fun u => (LinearMap.toContinuousLinearMap T).le_opNorm u
 
 end StationaryOperatorNorm
+
+/-- Upper bound on the Gaussian rate for λ > 0: λ coth(λt)/4 ≤ (1 + λt)/(4t). -/
+theorem mehlerRate_le_of_pos {lam t : ℝ} (hlam : 0 < lam) (ht : 0 < t) :
+    mehlerRate lam t ≤ (1 + lam * t) / (4 * t) := by
+  have hz : 0 < lam * t := mul_pos hlam ht
+  have hzs := mehler_self_le_sinh hz.le
+  have hs : 0 < Real.sinh (lam * t) := hz.trans_le hzs
+  have hc : Real.cosh (lam * t) = Real.sinh (lam * t) + Real.exp (-(lam * t)) := by
+    rw [Real.cosh_eq, Real.sinh_eq]; ring
+  have he : Real.exp (-(lam * t)) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+  have he' : lam * t * Real.exp (-(lam * t)) ≤ lam * t :=
+    (mul_le_mul_of_nonneg_left he hz.le).trans_eq (mul_one _)
+  rw [mehlerRate_of_ne hlam.ne', div_le_div_iff₀ (mul_pos four_pos hs) (mul_pos four_pos ht), hc]
+  nlinarith [he', hzs]
+
+/-- Upper bound on the Gaussian rate, all real λ: λ coth(λt)/4 ≤ (1 + |λ|t)/(4t). -/
+theorem mehlerRate_le (lam : ℝ) {t : ℝ} (ht : 0 < t) :
+    mehlerRate lam t ≤ (1 + |lam| * t) / (4 * t) := by
+  rcases lt_trichotomy lam 0 with h | rfl | h
+  · rw [← mehlerRate_neg lam t, abs_of_neg h]
+    exact mehlerRate_le_of_pos (neg_pos.2 h) ht
+  · rw [mehlerRate_zero, abs_zero, zero_mul, add_zero]
+  · rw [abs_of_pos h]
+    exact mehlerRate_le_of_pos h ht
+
+/-- Bound one coefficient of the stationary kernel derivative when `|ν| ≤ K`. -/
+theorem abs_exp_mul_mehlerKernel_partial_le {ν K t : ℝ} (hνK : |ν| ≤ K) (ht : 0 < t)
+    (x : Fin 2 → ℝ) (j : Fin 2) :
+    |-(2 * mehlerRate ν t * x j) *
+        (Real.exp (2 * ν * t) * mehlerAmp ν t * Real.exp (-(mehlerRate ν t * planeSq x)))| ≤
+      (1 + K * t) / (2 * t) * |x j| * (Real.exp (2 * K * t) * mehlerKernel 0 t x) := by
+  have hb0 : 0 ≤ mehlerRate ν t :=
+    (by rw [mehlerRate_zero]; positivity : 0 < mehlerRate 0 t).le.trans (mehlerRate_ge_heat ν ht)
+  have h2b : 2 * mehlerRate ν t ≤ (1 + K * t) / (2 * t) := by
+    have h1 := mehlerRate_le ν ht
+    have h2 : (1 + |ν| * t) / (4 * t) ≤ (1 + K * t) / (4 * t) := by gcongr
+    have h3 : (1 + K * t) / (2 * t) = 2 * ((1 + K * t) / (4 * t)) := by ring
+    rw [h3]; linarith
+  have hA : 0 ≤ (1 + K * t) / (2 * t) := (mul_nonneg zero_le_two hb0).trans h2b
+  have hpos : 0 < Real.exp (2 * ν * t) * mehlerKernel ν t x :=
+    mul_pos (Real.exp_pos _) (mehlerKernel_pos ν ht x)
+  have hm : Real.exp (2 * ν * t) * mehlerKernel ν t x ≤
+      Real.exp (2 * K * t) * mehlerKernel 0 t x :=
+    (le_abs_self _).trans ((abs_exp_mul_mehlerKernel_le ν ht x).trans
+      (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2
+        (mul_le_mul_of_nonneg_right (by linarith) ht.le)) (mehlerKernel_pos 0 ht x).le))
+  have hk : Real.exp (2 * ν * t) * mehlerAmp ν t * Real.exp (-(mehlerRate ν t * planeSq x)) =
+      Real.exp (2 * ν * t) * mehlerKernel ν t x := by
+    simp only [mehlerKernel, mul_assoc]
+  rw [hk, abs_mul, abs_of_pos hpos, abs_neg, abs_mul,
+    abs_of_nonneg (mul_nonneg zero_le_two hb0)]
+  exact mul_le_mul (mul_le_mul_of_nonneg_right h2b (abs_nonneg _)) hm hpos.le
+    (mul_nonneg hA (abs_nonneg _))
+
+/-- Gradient bound for the stationary kernel at pole 0 (internal helper for the R4 cutoff
+commutator, L5955–5967): ‖∂_j 𝔰_X^F(t,·)w (x)‖ ≤ (1+Kt)/(2t) |xⱼ| e^{2Kt} p(t,x) ‖w‖. -/
+theorem norm_planePartialV_stationaryMehlerF_le
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {T : E →ₗ[ℝ] E} (hT : ∀ u v : E, inner ℝ (T u) v = -inner ℝ u (T v))
+    {t : ℝ} (ht : 0 < t) (x : Fin 2 → ℝ) (j : Fin 2) (w : OneFormVal E)
+    {K : ℝ} (hK0 : 0 ≤ K) (hK : ∀ u : E, ‖T u‖ ≤ K * ‖u‖) :
+    ‖planePartialV j (fun y => stationaryMehlerF T hT t y w) x‖ ≤
+      (1 + K * t) / (2 * t) * |x j| * (Real.exp (2 * K * t) * mehlerKernel 0 t x) * ‖w‖ := by
+  have hcol : (fun y => stationaryMehlerF T hT t y w) = fun y =>
+      ∑ i, ((Real.exp (2 * rotEigVal T hT i * t) * mehlerAmp (rotEigVal T hT i) t) *
+          Real.exp (-(mehlerRate (rotEigVal T hT i) t * planeSq y))) •
+        (inner ℝ (rotEigBasis T hT i) w • rotEigBasis T hT i) := by
+    funext y
+    simp only [stationaryMehlerF_apply, mehlerKernel, mul_assoc]
+  have hD : planePartialV j (fun y => stationaryMehlerF T hT t y w) x =
+      ∑ i, (-(2 * mehlerRate (rotEigVal T hT i) t * x j) *
+          (Real.exp (2 * rotEigVal T hT i * t) * mehlerAmp (rotEigVal T hT i) t *
+            Real.exp (-(mehlerRate (rotEigVal T hT i) t * planeSq x)))) •
+        (inner ℝ (rotEigBasis T hT i) w • rotEigBasis T hT i) := by
+    rw [hcol]
+    exact congrFun (planePartialV_planeGaussSum Finset.univ
+      (fun i => Real.exp (2 * rotEigVal T hT i * t) * mehlerAmp (rotEigVal T hT i) t)
+      (fun i => mehlerRate (rotEigVal T hT i) t)
+      (fun i => inner ℝ (rotEigBasis T hT i) w • rotEigBasis T hT i) j) x
+  have hA : 0 ≤ (1 + K * t) / (2 * t) :=
+    div_nonneg (by linarith [mul_nonneg hK0 ht.le]) (by linarith)
+  rw [hD]
+  refine norm_spectral_apply_le (rotEigBasis T hT) _
+    (mul_nonneg (mul_nonneg hA (abs_nonneg _))
+      (mul_pos (Real.exp_pos _) (mehlerKernel_pos 0 ht x)).le) (fun i => ?_) w
+  exact abs_exp_mul_mehlerKernel_partial_le (abs_rotEigVal_le hT hK0 hK i) ht x j
 
 end YangMillsGlobal
 
