@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Stochastic.CylindricalTestedTerminalGaussianIncrements
 
 import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import YangMillsGlobal.Stochastic.CylindricalKernelLollipopBase
 
 /-! # Initial-time endpoint of the flat-tested curvature lag band -/
@@ -13,6 +14,83 @@ open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
 
 namespace YangMillsGlobal
+
+/-- For fixed positive source time, the actual lag-localized kernel is
+continuous in the terminal pair up to the closed time horizon. The lag
+cutoff supplies a neighborhood of zero across the diagonal. -/
+theorem continuous_lagLocalizedCovariantHeatKernel_terminalPair
+    {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+    {L : ℝ → (Torus2 → Y) → Torus2 → Y} {T : ℝ}
+    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsFundamentalSolOn L T K)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : Continuous χ)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (ε N : ℝ) {s : ℝ} (hs : 0 < s) (y : Torus2) :
+    Continuous (fun p : Icc (0 : ℝ) T × Torus2 =>
+      lagLocalizedCovariantHeatKernel K ρ χ ε N (p.1 : ℝ) p.2 s y) := by
+  obtain ⟨η, rfl⟩ := torusProj_surjective y
+  let X := Fin 2 → ℝ
+  let π : Icc (0 : ℝ) T × X → Icc (0 : ℝ) T × Torus2 := Prod.map id torusProj
+  have hπ : IsOpenQuotientMap π := IsOpenQuotientMap.id.prodMap torusProj_isOpenQuotientMap
+  let f (p : Icc (0 : ℝ) T × X) := lagLocalizedCovariantHeatKernel K ρ χ ε N
+    (p.1 : ℝ) (torusProj p.2) s (torusProj η)
+  have hTime : Continuous (fun p : Icc (0 : ℝ) T × X => (p.1 : ℝ)) :=
+    continuous_subtype_val.comp continuous_fst
+  let A : Set (Icc (0 : ℝ) T × X) := (fun p => (p.1 : ℝ)) ⁻¹' Ioi s
+  let B : Set (Icc (0 : ℝ) T × X) :=
+    (fun p => N ^ 2 * ((p.1 : ℝ) - s)) ⁻¹' Iio (1 / 16)
+  have hLag := hTime.sub (continuous_const (y := s))
+  have hScaled := hLag.const_mul (N ^ 2)
+  have hOpenA : IsOpen A := isOpen_Ioi.preimage hTime
+  have hOpenB : IsOpen B := isOpen_Iio.preimage hScaled
+  let g (p : Icc (0 : ℝ) T × X) : ℝ × X × ℝ × X := (s, η, (p.1 : ℝ), p.2)
+  have hg : Continuous g :=
+    continuous_const.prodMk (continuous_const.prodMk (hTime.prodMk continuous_snd))
+  have hRaw := hK.1.continuousOn.comp (s := A) hg.continuousOn
+    (fun p (hp : s < (p.1 : ℝ)) => ⟨hs, hp, p.1.2.2⟩)
+  have hρc : Continuous (rhoEps ρ ε) := (hρ.1.comp (contDiff_const.mul contDiff_id)).continuous
+  have hA : ContinuousOn f A :=
+    (((hρc.comp hLag).mul (hχ.comp hScaled)).continuousOn.smul hRaw)
+  have hB : ContinuousOn f B := by
+    have hZero : ContinuousOn (fun _ : Icc (0 : ℝ) T × X => (0 : Y →L[ℝ] Y)) B :=
+      continuousOn_const
+    refine hZero.congr fun p hp => ?_
+    have hp' : N ^ 2 * ((p.1 : ℝ) - s) < 1 / 16 := hp
+    exact lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem K hSupp ρ ε N _ _ _ _
+      (fun h => (not_le_of_gt hp') h.1)
+  apply hπ.continuous_comp_iff.mp
+  refine continuousOn_univ.1 ((hA.union_of_isOpen hB hOpenA hOpenB).mono fun p _ => ?_)
+  by_cases hp : s < (p.1 : ℝ)
+  · exact Or.inl hp
+  · right
+    exact (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg N) (sub_nonpos.2 (le_of_not_gt hp))).trans_lt
+      (by norm_num)
+
+/-- The spatially tested row is continuous in closed terminal time at each
+fixed noise index. The time window is held fixed throughout. -/
+theorem continuous_cylindricalTimeWindow_tested_lagLocalized_terminal
+    {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+    {L : ℝ → (Torus2 → Y) → Torus2 → Y} {T : ℝ}
+    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsFundamentalSolOn L T K)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : Continuous χ)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (ε N : ℝ) (H : ℝ≥0) (φ : C(Torus2, Y)) (z : ℝ × Torus2) :
+    Continuous (fun t : Icc (0 : ℝ) T => cylindricalTimeWindow H (fun p => ∫ x : Torus2,
+      (lagLocalizedCovariantHeatKernel K ρ χ ε N (t : ℝ) x p.1 p.2).adjoint (φ x)) z) := by
+  by_cases hz : z.1 ∈ Ioc (0 : ℝ) (H : ℝ)
+  · have hRow := continuous_lagLocalizedCovariantHeatKernel_terminalPair
+      hK hρ hχ hSupp ε N hz.1 z.2
+    let F (t : Icc (0 : ℝ) T) (x : Torus2) :=
+      (lagLocalizedCovariantHeatKernel K ρ χ ε N (t : ℝ) x z.1 z.2).adjoint (φ x)
+    have h : Continuous (Function.uncurry F) :=
+      ((ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := Y) (F := Y)).continuous.comp
+        hRow).clm_apply (φ.continuous.comp continuous_snd)
+    have hInt := continuous_parametric_integral_of_continuous
+      (μ := (volume : Measure Torus2)) (s := univ) (f := F) h isCompact_univ
+    simpa only [F, cylindricalTimeWindow, indicator_of_mem
+      (show z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) (H : ℝ) from hz), setIntegral_univ] using hInt
+  · simpa only [cylindricalTimeWindow, indicator_of_notMem
+      (show z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) (H : ℝ) from hz)] using
+      (continuous_const : Continuous (fun _ : Icc (0 : ℝ) T => (0 : Y)))
 
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
