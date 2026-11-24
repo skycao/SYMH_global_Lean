@@ -1,9 +1,9 @@
 module
 
 public import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
+public import YangMillsGlobal.Heat.CovariantGradientLocalization
 public import YangMillsGlobal.Heat.CurvatureGradientLocalization
 
-import YangMillsGlobal.Heat.CovariantGradientLocalization
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.YMFlow.RoughComparison
 
@@ -416,6 +416,50 @@ theorem ofReal_weightedCurvatureGradient01L1_le_curvNorm {E : Type*}
   simp only [covariantDerivativeWords, List.flatMap_cons, List.flatMap_nil, List.append_nil,
     List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, Nat.cast_one]
   exact add_le_add le_add_self le_add_self
+
+/-- The curvature term in the scalar terminal gradient bound is
+controlled by the order-zero curvature norm on an enclosing initial slab. -/
+theorem ofReal_sqrt_weightedCurvature01L2Sq_le_curvNorm (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) {s r T : ℝ} (hs : 0 ≤ s) (hsr : s ≤ r) (hr : r ≤ T) :
+    ENNReal.ofReal (Real.sqrt (weightedCurvature01L2Sq S B s r)) ≤
+      curvNorm S B (fun t => curvature S (B t)) 0 T 0 := by
+  let F (t : ℝ) := ⨆ x : Torus2, ‖curvature S (B t) x 0 1‖
+  let L := fun t : ℝ => weightedTwoFormSup S B (fun t => curvature S (B t)) [] (1 / 2) 0 t
+  have hW : 0 ≤ weightedCurvature01L2Sq S B s r :=
+    intervalIntegral.integral_nonneg hsr fun t ht =>
+      mul_nonneg (sub_nonneg.mpr ht.1) (sq_nonneg _)
+  rw [Real.sqrt_eq_rpow, ← ENNReal.ofReal_rpow_of_nonneg hW (by norm_num : (0 : ℝ) ≤ 1 / 2)]
+  calc
+    _ ≤ (∫⁻ t in Ioc 0 T, L t ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
+      apply ENNReal.rpow_le_rpow _ (by norm_num)
+      have h := ofReal_intervalIntegral_le_lintegral (φ := fun t => (t - s) * F t ^ 2)
+        hsr (fun t ht => mul_nonneg (sub_nonneg.mpr ht.1.le) (sq_nonneg _))
+      rw [← restrict_Ioc_eq_restrict_Icc] at h
+      refine h.trans ((setLIntegral_mono' measurableSet_Ioc (fun t ht => ?_)).trans
+        (lintegral_mono_set (Ioc_subset_Ioc hs hr)))
+      have ht₀ := hs.trans ht.1.le
+      have hpow : t * F t ^ 2 = (t ^ (1 / 2 : ℝ) * F t) ^ 2 := by
+        rw [mul_pow, ← Real.sqrt_eq_rpow, Real.sq_sqrt ht₀]
+      refine (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
+        (sub_le_self t hs) (sq_nonneg (F t)))).trans ?_
+      rw [hpow, ENNReal.ofReal_pow
+        (mul_nonneg (Real.rpow_nonneg ht₀ _) (Real.iSup_nonneg fun _ => norm_nonneg _)),
+        ← ENNReal.rpow_natCast]
+      norm_num only [Nat.cast_ofNat]
+      apply ENNReal.rpow_le_rpow _ (by norm_num)
+      rw [ENNReal.ofReal_mul (Real.rpow_nonneg ht₀ _)]
+      unfold L weightedTwoFormSup
+      rw [sub_zero]
+      change ENNReal.ofReal (t ^ (1 / 2 : ℝ)) * _ ≤
+        ENNReal.ofReal (t ^ (1 / 2 : ℝ)) * ⨆ x, ENNReal.ofReal (twoFormNorm (curvature S (B t) x))
+      simp only [twoFormNorm_curvature_eq_norm]
+      exact mul_le_mul_of_nonneg_left (ofReal_iSup_le_iSup_ofReal _) zero_le
+    _ ≤ _ := by
+      rw [curvNorm_eq_Ioc]
+      simp only [L, Finset.range_one, Finset.sum_singleton, covariantDerivativeWords,
+        List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, Nat.cast_zero,
+        zero_add, zero_div]
+      exact le_self_add
 
 end YangMillsGlobal
 

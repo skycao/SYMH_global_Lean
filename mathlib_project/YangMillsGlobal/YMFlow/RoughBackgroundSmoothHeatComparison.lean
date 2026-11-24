@@ -2,6 +2,7 @@ module
 
 public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
 public import YangMillsGlobal.Frozen.Analysis.NegHolderNorm
+public import YangMillsGlobal.Frozen.CurvNorm.CurvNorm
 public import YangMillsGlobal.Frozen.Heat.IsPropagationFrom
 public import YangMillsGlobal.Gauge.HiggsActionLimit
 public import YangMillsGlobal.InvNorm.GaugeCovarianceHiggs
@@ -17,6 +18,8 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import YangMillsGlobal.Gauge.GaugeActionApproximation
 import YangMillsGlobal.Gauge.MatrixGaugeTangent
+import YangMillsGlobal.Heat.CovariantDuhamelBounds
+import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Heat.ScalarClosedSourceKernel
@@ -26,12 +29,15 @@ import YangMillsGlobal.InvNorm.RelativeGaugeActionTrace
 import YangMillsGlobal.InvNorm.RelativeGaugeChartInitial
 import YangMillsGlobal.InvNorm.RelativeGaugeDeTurck
 import YangMillsGlobal.LocalTheory.CovariantAnsatz
+import YangMillsGlobal.LocalTheory.CurvaturePointwise
 import YangMillsGlobal.Prelim.CovariantCommutators
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import YangMillsGlobal.InvNorm.GaugeLocalLog
+import YangMillsGlobal.YMFlow.AdmissibleTimeScale
 import YangMillsGlobal.YMFlow.Gauge.ExpChart
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantDuhamel
+import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 import YangMillsGlobal.YMFlow.RoughBackgroundScalarDuhamel
 
 /-!
@@ -753,6 +759,142 @@ theorem norm_scalarHeat_background_forcing_le (S : YMHSetting n 𝔤 V)
       _ ≤ ∑ _j : Fin 2, (R * U) ^ 2 * ‖w‖ := Finset.sum_le_sum fun j _ => hSquare j
       _ = _ := by simp [two_mul]
   exact (norm_add_le _ _).trans ((add_le_add hLinear hQuadratic).trans_eq (by ring))
+
+/-- The zeroth-order part of the pulled-back Higgs forcing in TeX L6652–6654. -/
+@[expose] noncomputable def scalarHeat_lowerOrderForcing (S : YMHSetting n 𝔤 V)
+    (B u : ℝ → Torus2 → OneFormVal 𝔤) (w : ℝ → Torus2 → V) (s : ℝ) (x : Torus2) : V :=
+  (-2 : ℝ) • S.ρStar (backgroundCovDivergence S (B s) (u s) x) (w s x) +
+    ∑ j : Fin 2, S.ρStar (u s x j) (S.ρStar (u s x j) (w s x))
+
+/-- Time integration of the linear and quadratic terms in the pulled-back
+Higgs forcing gives the two powers of the perturbation size in TeX L6656–6668. -/
+theorem exists_norm_scalarHeat_lowerOrderDuhamel_le (S : YMHSetting n 𝔤 V)
+    {α κ : ℝ} (hκ : κ < 1) (hακ : α + κ < 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {t T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Ioc 0 T) B →
+      ∀ {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V},
+      IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p →
+      0 < t → t ≤ T → ∀ {u : ℝ → Torus2 → OneFormVal 𝔤} {w : ℝ → Torus2 → V} {K M : ℝ},
+      0 ≤ K → 0 ≤ M →
+      (∀ s ∈ Ioo 0 t, ∀ y, ‖u s y‖ ≤ K * s ^ (-(κ / 2))) →
+      (∀ s ∈ Ioo 0 t, ∀ y (j : Fin 2),
+        ‖covD S.bracket (B s) j (fun z => u s z j) y‖ ≤ K * s ^ (-((1 + κ) / 2))) →
+      (∀ s ∈ Ioo 0 t, ∀ y, ‖w s y‖ ≤ M * s ^ (-(α / 2))) →
+      ContinuousOn (fun z : ℝ × Torus2 => scalarHeat_lowerOrderForcing S B u w z.1 z.2)
+        (Ioo 0 t ×ˢ univ) →
+      ∀ x : Torus2,
+        IntervalIntegrable (fun s => ∫ y, p s y t x (scalarHeat_lowerOrderForcing S B u w s y))
+          volume 0 t ∧
+        t ^ (α / 2) * ‖∫ s in 0..t, ∫ y, p s y t x (scalarHeat_lowerOrderForcing S B u w s y)‖ ≤
+          C * M * (K * t ^ ((1 - κ) / 2) + (K * t ^ ((1 - κ) / 2)) ^ 2) := by
+  let P := (1 + κ + α) / 2
+  let Q := κ + α / 2
+  have hP : P < 1 := by dsimp [P]; linarith
+  have hQ : Q < 1 := by dsimp [Q]; linarith
+  obtain ⟨A, hA, hAt⟩ := exists_volterraPower_integral (a := 0) (b := P) (by norm_num) hP
+  obtain ⟨D, hD, hDt⟩ := exists_volterraPower_integral (a := 0) (b := Q) (by norm_num) hQ
+  let R := ‖S.ρStar.toContinuousLinearMap‖
+  have hR : 0 ≤ R := norm_nonneg _
+  let C := 1 + 4 * R * A + 2 * R ^ 2 * D
+  have hC : 0 < C := by dsimp [C]; positivity
+  refine ⟨C, hC, ?_⟩
+  intro t T B hB p hp ht htT u w K M hK hM hU hDU hW hF x
+  have ⟨hPA, hPVal⟩ := hAt t ht
+  have ⟨hQD, hQVal⟩ := hDt t ht
+  simp only [neg_zero, Real.rpow_zero, mul_one] at hPA hPVal hQD hQVal
+  let major (s : ℝ) := (4 * R * K * M) * s ^ (-P) + (2 * R ^ 2 * K ^ 2 * M) * s ^ (-Q)
+  have hMajor : IntervalIntegrable major volume 0 t :=
+    (hPA.const_mul (4 * R * K * M)).add (hQD.const_mul (2 * R ^ 2 * K ^ 2 * M))
+  have hPoint (s : ℝ) (hs : s ∈ Ioo 0 t) (y : Torus2) :
+      ‖scalarHeat_lowerOrderForcing S B u w s y‖ ≤ major s := by
+    have hp' : s ^ (-((1 + κ) / 2)) * s ^ (-(α / 2)) = s ^ (-P) := by
+      rw [← Real.rpow_add hs.1]
+      congr 1
+      dsimp [P]
+      ring
+    have hq' : (s ^ (-(κ / 2))) ^ 2 * s ^ (-(α / 2)) = s ^ (-Q) := by
+      rw [pow_two, ← Real.rpow_add hs.1, ← Real.rpow_add hs.1]
+      congr 1
+      dsimp [Q]
+      ring
+    have h0 := norm_scalarHeat_background_forcing_le S (B s) (u s) y (w s y)
+      (hU s hs y) (hDU s hs y)
+    change ‖scalarHeat_lowerOrderForcing S B u w s y‖ ≤
+      (4 * R * (K * s ^ (-((1 + κ) / 2))) + 2 * (R * (K * s ^ (-(κ / 2)))) ^ 2) *
+        ‖w s y‖ at h0
+    calc
+      _ ≤ _ := h0
+      _ ≤ (4 * R * (K * s ^ (-((1 + κ) / 2))) + 2 * (R * (K * s ^ (-(κ / 2)))) ^ 2) *
+          (M * s ^ (-(α / 2))) := by
+        have hs₀ : 0 ≤ s := hs.1.le
+        exact mul_le_mul_of_nonneg_left (hW s hs y) (by positivity)
+      _ = (4 * R * K * M) * (s ^ (-((1 + κ) / 2)) * s ^ (-(α / 2))) +
+          (2 * R ^ 2 * K ^ 2 * M) * ((s ^ (-(κ / 2))) ^ 2 * s ^ (-(α / 2))) := by ring
+      _ = _ := by rw [hp', hq']
+  obtain ⟨hInt, hNorm⟩ := intervalIntegrable_and_norm_intervalIntegral_scalarDuhamel_le S
+    ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) S.inner_rhoStar_left hB hp ht.le htT hF
+    hMajor hPoint x
+  refine ⟨hInt, (mul_le_mul_of_nonneg_left hNorm (Real.rpow_nonneg ht.le _)).trans ?_⟩
+  let z := t ^ ((1 - κ) / 2)
+  have hz : 0 ≤ z := Real.rpow_nonneg ht.le _
+  have hPowerP : t ^ (α / 2) * t ^ (1 - 0 - P) = z := by
+    rw [← Real.rpow_add ht]
+    dsimp [z, P]
+    congr 1
+    ring
+  have hPowerQ : t ^ (α / 2) * t ^ (1 - 0 - Q) = z ^ 2 := by
+    dsimp [z, Q]
+    rw [← Real.rpow_add ht, pow_two, ← Real.rpow_add ht]
+    congr 1
+    ring
+  have hRate : t ^ (α / 2) * (∫ s in 0..t, major s) =
+      (4 * R * A) * M * (K * z) + (2 * R ^ 2 * D) * M * (K * z) ^ 2 := by
+    dsimp only [major]
+    rw [intervalIntegral.integral_add (hPA.const_mul _) (hQD.const_mul _),
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, hPVal, hQVal]
+    rw [show t ^ (α / 2) * ((4 * R * K * M) * (A * t ^ (1 - 0 - P)) +
+        (2 * R ^ 2 * K ^ 2 * M) * (D * t ^ (1 - 0 - Q))) =
+        (4 * R * A) * M * (K * (t ^ (α / 2) * t ^ (1 - 0 - P))) +
+          (2 * R ^ 2 * D) * M * (K ^ 2 * (t ^ (α / 2) * t ^ (1 - 0 - Q))) by ring,
+      hPowerP, hPowerQ, mul_pow]
+  have hRA : 0 ≤ 4 * R * A := by positivity
+  have hRD : 0 ≤ 2 * R ^ 2 * D := by positivity
+  have hCA : 4 * R * A ≤ C := by dsimp [C]; linarith
+  have hCD : 2 * R ^ 2 * D ≤ C := by dsimp [C]; linarith
+  rw [hRate]
+  change _ ≤ C * M * (K * z + (K * z) ^ 2)
+  rw [mul_add]
+  exact add_le_add
+    (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hCA hM) (mul_nonneg hK hz))
+    (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hCD hM) (sq_nonneg _))
+
+/-- The real curvature factor of the derivative forcing on a closed smooth
+background, as in TeX L6656–6668. -/
+theorem sqrt_one_add_sourceCovariantGradientControlSq_le_curvNorm (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {T s t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Icc 0 T) B → 0 < s → s < t → t ≤ T →
+      Real.sqrt (1 + sourceCovariantGradientControlSq S act B s t) ≤
+        C * (1 + (curvNorm S B (fun r => curvature S (B r)) 0 t 1).toReal) := by
+  obtain ⟨C, hC, hctrl⟩ := schauderSourceGradientControl_le_curvNorm S act
+  refine ⟨C, hC, ?_⟩
+  intro T s t B hB hs hst htT
+  have hBt : IsYMFlowOn S (Icc 0 t) B :=
+    ⟨hB.1.mono (prod_mono_left (Icc_subset_Icc_right htT)),
+      fun r hr => hB.2 r (interior_mono (Icc_subset_Icc_right htT) hr)⟩
+  have hBpos : IsYMFlowOn S (Ioc 0 t) B :=
+    ⟨hBt.1.mono (prod_mono_left Ioc_subset_Icc_self),
+      fun r hr => hBt.2 r (interior_mono Ioc_subset_Icc_self hr)⟩
+  let X := curvNorm S B (fun r => curvature S (B r)) 0 t 1
+  have hX : X ≠ ⊤ :=
+    ne_top_of_le_ne_top (curvNorm_ne_top_of_isYMFlowOn S (hs.trans hst) hBt)
+      (curvNorm_mono_k S B (fun r => curvature S (B r)) 0 t (by decide : (1 : ℕ) ≤ 2))
+  have hR : ENNReal.ofReal C * (1 + X) = ENNReal.ofReal (C * (1 + X.toReal)) := by
+    rw [ENNReal.ofReal_mul hC.le, ENNReal.ofReal_add zero_le_one ENNReal.toReal_nonneg,
+      ENNReal.ofReal_one, ENNReal.ofReal_toReal hX]
+  exact (ENNReal.ofReal_le_ofReal_iff
+    (mul_nonneg hC.le (add_nonneg zero_le_one ENNReal.toReal_nonneg))).mp
+    ((hctrl hBpos hs hst le_rfl).trans_eq hR)
 
 /-- Heat-kernel bound for the covariant divergence in the source variable.
 Each direction uses the same positive-gap derivative estimate
