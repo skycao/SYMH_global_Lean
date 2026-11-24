@@ -4,6 +4,8 @@ public import YangMillsGlobal.Heat.StationaryMehlerRemainderRepresentation
 
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import YangMillsGlobal.Heat.ActualRayCurvatureNorm
+import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.Heat.StationaryMehlerTerminalTrace
 
 /-! # Time integrability of the localized Mehler forcing pairing
@@ -112,6 +114,225 @@ private theorem stationaryPhasedOpV_eq_zero_of_notMem_tsupport
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The residual used in the Duhamel formula is the localized transport defect
+plus the cutoff commutator in TeX L5714–5722. -/
+theorem deriv_localizedMehlerTimeZeroRemainder_sub_stationaryPhasedOpV
+    (S : YMHSetting n 𝔤 V) {T t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (ht : t ∈ Ioo 0 T) (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) (y : Fin 2 → ℝ) (e : OneFormVal 𝔤)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
+    (hχ : ContDiff ℝ 2 χ) (x : Fin 2 → ℝ)
+    (hplateau : ∀ z ∈ tsupport χ,
+      ∀ᶠ z' in 𝓝 (torusProj (y + z)), ψ (centredCellLift y z' - y) = 1) :
+    let _ : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ (OneFormVal 𝔤)
+    let D := oneFormDiagonalAction S.bracket
+    let P (r : ℝ) (z : Torus2) := localizedRayTransportOperator D
+      (oneFormDiagonalAction_inner_skew S.bracket S.inner_bracket_left)
+        hB.1.continuousOn ψ y r z
+    let Q (z : Torus2) := Proofs.curvatureKernelTimeZeroTrace q t (torusProj y) z e
+    let v (z : Fin 2 → ℝ) := (P t (torusProj (y + z))).adjoint (Q (torusProj (y + z)))
+    let θ := torusProj (y + x)
+    let F := curvature S (B 0) (torusProj y) 0 1
+    let X := S.bracket F
+    let d (z : Fin 2 → ℝ) := v z - stationaryMehlerF X (S.inner_bracket_left F) t z e
+    let u := localizedMehlerTimeZeroRemainder S hB q y e ψ χ
+    let G : OneFormVal 𝔤 :=
+      -(P t θ).adjoint ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ)
+        (v x))
+      + (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
+        (covD (leftOperatorAct D) (B t) j (P t) θ (planePartialV j v x)))
+      + (2 : ℝ) • (P t θ).adjoint (curvAct S S.bracket (B t) θ (Q θ))
+      - ((2 : ℝ) • rotBlock X (v x) + (planeSq x / 4) • diagBlock (X ∘ₗ X) (v x)
+        + diagBlock X (planeAngularV v x))
+    deriv (fun r => u r x) t - stationaryPhasedOpV X (u t) x =
+      χ x • G - ∑ j : Fin 2, (2 * planePartial j χ x) • planePartialV j d x
+        - planeLap χ x • d x - planeAngularV χ x • diagBlock X (d x) := by
+  intro _ D P Q v θ F X d u G
+  have hDeriv : deriv (fun r => u r x) t =
+      stationaryPhasedOpV X (u t) x + χ x • G
+        - ∑ j : Fin 2, (2 * planePartial j χ x) • planePartialV j d x
+        - planeLap χ x • d x - planeAngularV χ x • diagBlock X (d x) :=
+    (cutoff_sub_stationaryMehlerF_hasDerivAt_timeZeroTransportConjugated
+      S ht hB hq y e hψ hρ hψρ hχ x hplateau).deriv
+  rw [hDeriv]
+  abel
+
+private theorem exists_uniform_timeDerivative_and_curvature_bounds
+    (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B) :
+    ∃ A F : ℝ, 0 ≤ A ∧ 0 ≤ F ∧
+      (∀ t ∈ Ioo 0 T, ∀ x j, ‖deriv (fun r => B r x) t j‖ ≤ A) ∧
+      (∀ t ∈ Icc 0 T, ∀ x i j, ‖curvature S (B t) x i j‖ ≤ F) := by
+  let U : Set (ℝ × (Fin 2 → ℝ)) := Icc 0 T ×ˢ univ
+  let K : Set (ℝ × (Fin 2 → ℝ)) := Icc 0 T ×ˢ Set.Icc (fun _ => -Real.pi) (fun _ => Real.pi)
+  let f (q : ℝ × (Fin 2 → ℝ)) := B q.1 (torusProj q.2)
+  let h (q : ℝ × (Fin 2 → ℝ)) (i j : Fin 2) := curvature S (B q.1) (torusProj q.2) i j
+  have hU : UniqueDiffOn ℝ U := (uniqueDiffOn_Icc hT).prod uniqueDiffOn_univ
+  have hK : IsCompact K := isCompact_Icc.prod isCompact_Icc
+  have hKU : K ⊆ U := prod_mono Subset.rfl (subset_univ _)
+  have hLift (t : ℝ) (ht : t ∈ Icc 0 T) (x : Torus2) : (t, centredCellLift 0 x) ∈ K := by
+    refine ⟨ht, ?_⟩
+    have hmem (i : Fin 2) :
+        centredCellLift 0 x i ∈ Ico (0 - Real.pi) (0 - Real.pi + 2 * Real.pi) :=
+      (AddCircle.equivIco (2 * Real.pi) (0 - Real.pi) (x i)).property
+    constructor
+    · intro i
+      simpa only [zero_sub] using (hmem i).1
+    · intro i
+      change centredCellLift 0 x i ≤ Real.pi
+      linarith [(hmem i).2]
+  have hD : ContinuousOn (fderivWithin ℝ f U) U :=
+    hB.1.continuousOn_fderivWithin hU (by simp)
+  have hF : ContinuousOn h U := by
+    apply continuousOn_pi.mpr
+    intro i
+    apply continuousOn_pi.mpr
+    intro j
+    exact (Proofs.contDiffOn_curvature_torusLift S hT (m := 1)
+      (hB.1.of_le (by simp)) i j).continuousOn
+  obtain ⟨A, hA⟩ := hK.exists_bound_of_continuousOn (hD.mono hKU)
+  obtain ⟨F, hF⟩ := hK.exists_bound_of_continuousOn (hF.mono hKU)
+  refine ⟨max A 0, max F 0, le_max_right _ _, le_max_right _ _, ?_, ?_⟩
+  · intro t ht x j
+    let z := centredCellLift 0 x
+    have hz : torusProj z = x := torusProj_centredCellLift 0 x
+    have hNear : U ∈ 𝓝 (t, z) :=
+      mem_of_superset ((isOpen_Ioo.prod isOpen_univ).mem_nhds ⟨ht, mem_univ z⟩)
+        (prod_mono Ioo_subset_Icc_self Subset.rfl)
+    have hfd : HasFDerivAt f (fderivWithin ℝ f U (t, z)) (t, z) :=
+      ((hB.1.differentiableOn (by simp)) (t, z) ⟨Ioo_subset_Icc_self ht, mem_univ z⟩)
+        |>.hasFDerivWithinAt
+        |>.hasFDerivAt hNear
+    have hd : HasDerivAt (fun r => B r x) (fderivWithin ℝ f U (t, z) (1, 0)) t := by
+      rw [← hz]
+      have hline : HasDerivAt (fun r => (r, z)) (1, 0) t :=
+        (hasDerivAt_id t).prodMk (hasDerivAt_const t z)
+      exact hfd.comp_hasDerivAt t hline
+    rw [hd.deriv]
+    exact (PiLp.norm_apply_le _ j).trans
+      (((fderivWithin ℝ f U (t, z)).le_opNorm (1, 0)).trans
+        (by simpa using (hA (t, z) (hLift t (Ioo_subset_Icc_self ht) x)).trans (le_max_left A 0)))
+  · intro t ht x i j
+    have hz := torusProj_centredCellLift 0 x
+    rw [← hz]
+    exact (norm_le_pi_norm (h (t, centredCellLift 0 x) i) j).trans
+      ((norm_le_pi_norm (h (t, centredCellLift 0 x)) i).trans
+        ((hF (t, centredCellLift 0 x) (hLift t ht x)).trans (le_max_left F 0)))
+
+/-- The terminal-time derivative and the covariant spatial derivatives of the
+localized transport are uniformly bounded on the cutoff plateau of a smooth
+Yang–Mills slab, including as the positive lag tends to zero. -/
+theorem exists_uniform_localizedRayTransport_derivative_bounds
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    [CompleteSpace E] (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
+      (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
+        (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
+    {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B) (y : Fin 2 → ℝ)
+    {ψ : (Fin 2 → ℝ) → ℝ} :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ t ∈ Ioo 0 T, ∀ δ : Fin 2 → ℝ,
+      (∀ i, |δ i| < Real.pi) → (∀ᶠ z in 𝓝 δ, ψ z = 1) →
+      let x := torusProj (y + δ)
+      let P (r : ℝ) := localizedRayTransportOperator act hSkew hB.1.continuousOn ψ y r
+      ‖deriv (fun r => P r x) t‖ ≤ C ∧
+        (∀ j (e : E), ‖covD act (B t) j (fun z => P t z e) x‖ ≤ C * ‖e‖) ∧
+        (∀ e : E, ‖covLap act (B t) (fun z => P t z e) x‖ ≤ C * ‖e‖) := by
+  obtain ⟨A, F, hA, hF, hAmajorant, hFmajorant⟩ :=
+    exists_uniform_timeDerivative_and_curvature_bounds S hT hB
+  let L := ‖act.toContinuousBilinearMap‖
+  let R := 2 * Real.pi
+  let M := T * A + R * F
+  let C := L * (R * A) + L * M + (6 * L ^ 2 * M ^ 2 + L * R * A)
+  have hL : 0 ≤ L := norm_nonneg _
+  have hR : 0 ≤ R := by dsimp only [R]; positivity
+  have hM : 0 ≤ M := by dsimp only [M]; positivity
+  have h₀ : L * (R * A) ≤ C := by
+    dsimp only [C]
+    exact (le_add_of_nonneg_right (by positivity)).trans (le_add_of_nonneg_right (by positivity))
+  have h₁ : L * M ≤ C := by
+    dsimp only [C]
+    have hleft : 0 ≤ L * (R * A) := by positivity
+    have hright : 0 ≤ 6 * L ^ 2 * M ^ 2 + L * R * A := by positivity
+    linarith
+  have h₂ : 6 * L ^ 2 * M ^ 2 + L * R * A ≤ C := by
+    dsimp only [C]
+    exact le_add_of_nonneg_left (by positivity)
+  refine ⟨C, (by dsimp only [C]; positivity), ?_⟩
+  intro t ht δ hδ hψ x P
+  have ht' : t ∈ Ioo 0 (T - 0) := by simpa only [sub_zero] using ht
+  have hcell : centredCellLift y x - y = δ := by
+    rw [centredCellLift_torusProj (y := y)]
+    · exact add_sub_cancel_left y δ
+    · intro i
+      have hi := abs_lt.mp (hδ i)
+      change y i - Real.pi ≤ y i + δ i ∧ y i + δ i < y i + Real.pi
+      exact ⟨by linarith [hi.1], by linarith [hi.2]⟩
+  have hPeq (r : ℝ) : P r x = transportAlongRay act hSkew hB.1.continuousOn y r δ 1 := by
+    simp only [P, localizedRayTransportOperator, hcell, hψ.self_of_nhds, one_smul]
+  have hField (e : E) (z : Torus2) :
+      P t z e = localizedRayTransportField act hSkew hB.1.continuousOn ψ y t e z := by
+    simp only [P, localizedRayTransportOperator, localizedRayTransportField, smul_apply]
+  let d := ∑ i : Fin 2, |δ i|
+  have hd : 0 ≤ d := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have hdR : d ≤ R := by
+    dsimp only [d, R]
+    rw [Fin.sum_univ_two]
+    linarith [(hδ 0).le, (hδ 1).le]
+  have hBt : ∀ r ∈ Ioc 0 (0 + t), ∀ z j, ‖deriv (fun s => B s z) r j‖ ≤ A :=
+    fun r hr => hAmajorant r ⟨hr.1, (by simpa only [zero_add] using hr.2 : r ≤ t).trans_lt ht.2⟩
+  have hFt : ∀ r ∈ Ioc 0 (0 + t), ∀ z i j, ‖curvature S (B r) z i j‖ ≤ F :=
+    fun r hr => hFmajorant r ⟨hr.1.le, (by simpa only [zero_add] using hr.2 : r ≤ t).trans ht.2.le⟩
+  have hAint : IntervalIntegrable (fun _ => A) volume 0 (0 + t) := intervalIntegrable_const
+  have hFint : IntervalIntegrable (fun _ => F) volume 0 (0 + t) := intervalIntegrable_const
+  have hIntegral (a : ℝ) : t⁻¹ * (∫ _ in (0 : ℝ)..(0 + t), a) = a := by
+    rw [intervalIntegral.integral_const, zero_add, sub_zero, smul_eq_mul, ← mul_assoc,
+      inv_mul_cancel₀ ht.1.ne', one_mul]
+  have hMain : t * A + d * F ≤ M :=
+    add_le_add (mul_le_mul_of_nonneg_right ht.2.le hA) (mul_le_mul_of_nonneg_right hdR hF)
+  refine ⟨?_, ?_, ?_⟩
+  · rw [funext hPeq]
+    have h := (norm_deriv_transportAlongRay_lag_le_time_L1 act hSkew hB.1 y δ ht' hAint hBt).2
+    rw [hIntegral] at h
+    exact h.trans ((mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hdR hA) hL).trans h₀)
+  · intro j e
+    rw [funext (hField e)]
+    have hFs : IntervalIntegrable (fun _ : ℝ => F ^ 2) volume 0 (0 + t) :=
+      intervalIntegrable_const
+    have hNonneg (D : ℝ) (hD : 0 ≤ D) :
+        ∀ r ∈ Icc (0 : ℝ) (0 + t), 0 ≤ D := fun _ _ => hD
+    have h := norm_covD_localizedRayTransportField_le_time_curvature_majorants
+      S act hSkew hBracket hB.1 y ht' j e hδ hψ (hNonneg A hA) (hNonneg F hF)
+      hAint hFint hFs (fun r hr z => hBt r hr z j) (fun r hr z i => hFt r hr z i j)
+    have hsqrt : d / Real.sqrt (3 * t) * Real.sqrt (t * F ^ 2) ≤ d * F := by
+      rw [Real.sqrt_mul ht.1.le, Real.sqrt_sq hF]
+      have hs := Real.sqrt_le_sqrt (show t ≤ 3 * t by linarith [ht.1])
+      have hst : 0 < Real.sqrt (3 * t) := Real.sqrt_pos.2 (mul_pos (by norm_num) ht.1)
+      calc
+        _ = d * (Real.sqrt t / Real.sqrt (3 * t)) * F := by ring
+        _ ≤ d * 1 * F := mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_left ((div_le_one hst).2 hs) hd) hF
+        _ = _ := by rw [mul_one]
+    simp only [zero_add, intervalIntegral.integral_const, sub_zero, smul_eq_mul] at h
+    exact h.trans (mul_le_mul_of_nonneg_right
+      ((mul_le_mul_of_nonneg_left ((add_le_add (le_refl _) hsqrt).trans hMain) hL).trans h₁)
+      (norm_nonneg e))
+  · intro e
+    rw [funext (hField e)]
+    have h := norm_covLap_localizedRayTransportField_le_time_curvature_L1
+      S act hSkew hBracket hB y ht' e hδ hψ hAint hFint hBt hFt
+    rw [mul_assoc d, hIntegral, mul_assoc (L * d), hIntegral] at h
+    simp only [zero_add, intervalIntegral.integral_const, sub_zero, smul_eq_mul] at h
+    have hMain₀ : 0 ≤ t * A + d * F := add_nonneg (mul_nonneg ht.1.le hA) (mul_nonneg hd hF)
+    have hSq := pow_le_pow_left₀ hMain₀ hMain 2
+    have hD := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hdR hL) hA
+    exact h.trans (mul_le_mul_of_nonneg_right
+      ((add_le_add (mul_le_mul_of_nonneg_left hSq (by positivity)) hD).trans h₂)
+      (norm_nonneg e))
 
 /-- The residual of the actual localized Mehler remainder paired with the
 backward phased column is integrable in time up to the terminal endpoint
