@@ -7,7 +7,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-! # Plane integration by parts for the stationary Mehler Duhamel argument
 
-Source: `Yang-Mills_Global.tex` L5980–6017 (the Duhamel pairing for the stationary Mehler
+Source: `Yang-Mills_Global.tex` L5946 and L5969–5975 (the Duhamel pairing for the stationary Mehler
 kernel moves plane derivatives from the solution onto the test field).
 
 This file proves the Euclidean integration-by-parts identity on `ℝ²` for the vector-valued plane
@@ -56,7 +56,7 @@ theorem integrable_inner_of_hasCompactSupport_left {a b : (Fin 2 → ℝ) → E}
   rw [Function.mem_support] at hx ⊢
   exact fun h => hx (by simp [h])
 
-/-- **Plane integration by parts** (first order, input to L5980–6017):
+/-- **Plane integration by parts** (first order, input to L5969–5975):
 `∫ ⟪∂_j u, φ⟫ = -∫ ⟪u, ∂_j φ⟫` for `u ∈ C¹_c(ℝ², E)` and `φ ∈ C¹(ℝ², E)`. -/
 theorem integral_inner_planePartialV_eq_neg {u φ : (Fin 2 → ℝ) → E} (hu : ContDiff ℝ 1 u)
     (hs : HasCompactSupport u) (hφ : ContDiff ℝ 1 φ) (j : Fin 2) :
