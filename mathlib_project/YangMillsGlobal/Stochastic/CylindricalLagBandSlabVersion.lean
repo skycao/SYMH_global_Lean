@@ -135,6 +135,87 @@ theorem IsInitialClassFlow.exists_test_row_of_lagLocalizedCurvature_version
   rw [eLpNorm_congr_ae hTests]
   exact hMom p hp
 
+/-- Pointwise versions of the actual cutoff and lag bands identify the finite
+reconstruction, zero bands and stabilized bands on a single event. A slab
+that contains time zero uses the exact zero values on its initial face. -/
+theorem IsCylindricalWiener.ae_sampleContinuous_slab_dyadicCutoff_and_bands
+    (hW : IsCylindricalWiener 𝓕 P W)
+    {S : YMHSetting n 𝔤 V} {T a b : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hT : T ≤ 1) (ha : 0 ≤ a) (hbT : b ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (hPart : ∀ u ∈ Ioc (0 : ℝ) 1, (∑' j : ℕ, χ (((2 : ℝ) ^ j) ^ 2 * u)) = 1)
+    {U : ℕ → (Icc a b × Torus2) × Ω → OneFormVal 𝔤}
+    {V : ℕ → ℕ → (Icc a b × Torus2) × Ω → OneFormVal 𝔤}
+    (hUc : ∀ k ω, Continuous fun p => U k (p, ω))
+    (hVc : ∀ k j ω, Continuous fun p => V k j (p, ω))
+    (hU0 : ∀ k (p : Icc a b × Torus2), (p.1 : ℝ) = 0 → ∀ᵐ ω ∂P, U k (p, ω) = 0)
+    (hV0 : ∀ k j (p : Icc a b × Torus2), (p.1 : ℝ) = 0 → ∀ᵐ ω ∂P, V k j (p, ω) = 0)
+    (hUL : ∀ k (p : Icc a b × Torus2), 0 < (p.1 : ℝ) → ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω)
+        (fun s y => rhoEps ρ ((1 / 2 : ℝ) ^ k) ((p.1 : ℝ) - s) • q s y p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (U k (p, ω))))
+    (hVL : ∀ k j (p : Icc a b × Torus2), 0 < (p.1 : ℝ) → ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω)
+        (lagLocalizedCovariantHeatKernel q ρ χ ((1 / 2 : ℝ) ^ k) ((2 : ℝ) ^ j) p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (V k j (p, ω)))) :
+    let Q := Icc a b × Torus2
+    ∀ᵐ ω ∂P, (∀ k (p : Q), U k (p, ω) = ∑ j ∈ Finset.range (k + 2), V k j (p, ω)) ∧
+      (∀ k j, k + 2 ≤ j → ∀ p : Q, V k j (p, ω) = 0) ∧
+      (∀ k j, j + 3 ≤ k → ∀ p : Q, V k j (p, ω) = V (j + 3) j (p, ω)) := by
+  intro Q
+  have ht (p : Q) (hp : 0 < (p.1 : ℝ)) : (p.1 : ℝ) ∈ Ioc 0 T :=
+    ⟨hp, p.1.2.2.trans hbT⟩
+  have hSum := ae_forall_eq_of_continuous_of_forall_ae_eq (P := P)
+    (fun (k : ℕ) (p : Q) ω => U k (p, ω))
+    (fun k p ω => ∑ j ∈ Finset.range (k + 2), V k j (p, ω)) hUc
+    (fun k ω => continuous_finsetSum _ fun j _ => hVc k j ω) (fun k p => by
+      by_cases hp : 0 < (p.1 : ℝ)
+      · filter_upwards [hUL k p hp, hW.ae_tendsto_noisePathIntegral_dyadic_reconstruction hT hq hρ
+            hχsmooth hSupp hPart k (ht p hp) p.2 (fun j ω => V k j (p, ω))
+            (fun j _ => hVL k j p hp)] with ω hU hV
+        exact tendsto_nhds_unique hU hV
+      · have hz := le_antisymm (le_of_not_gt hp) (ha.trans p.1.2.1)
+        filter_upwards [hU0 k p hz, ae_all_iff.2 (fun j => hV0 k j p hz)] with ω hU hV
+        simp only [hU, hV, Finset.sum_const_zero])
+  let High := {k : ℕ × ℕ // k.1 + 2 ≤ k.2}
+  let Fine := {k : ℕ × ℕ // k.2 + 3 ≤ k.1}
+  have hZero := ae_forall_eq_of_continuous_of_forall_ae_eq (P := P)
+    (fun (k : High) (p : Q) ω => V k.1.1 k.1.2 (p, ω)) (fun _ _ _ => 0)
+    (fun k ω => hVc k.1.1 k.1.2 ω) (fun _ _ => continuous_const) (fun k p => by
+      by_cases hp : 0 < (p.1 : ℝ)
+      · have hK := lagLocalizedCovariantHeatKernel_dyadic_eq_zero q hρ hSupp k.2 p.1 p.2
+        filter_upwards [hVL k.1.1 k.1.2 p hp] with ω hV
+        rw [hK] at hV
+        apply tendsto_nhds_unique hV
+        refine tendsto_const_nhds.congr' ?_
+        filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hp)] with r hr
+        let Z : ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 := fun _ _ => 0
+        have hWin := noisePathIntegral_eq_of_zero_upper_strip (W ω) Z (u := r) le_rfl hr.le
+          (fun _ _ _ => rfl)
+        change 0 = noisePathIntegral (W ω) Z r p.1
+        rw [hWin]
+        simp only [noisePathIntegral, sub_self, intervalIntegral.integral_same]
+      · exact hV0 k.1.1 k.1.2 p (le_antisymm (le_of_not_gt hp) (ha.trans p.1.2.1)))
+  have hPlateau := ae_forall_eq_of_continuous_of_forall_ae_eq (P := P)
+    (fun (k : Fine) (p : Q) ω => V k.1.1 k.1.2 (p, ω))
+    (fun k p ω => V (k.1.2 + 3) k.1.2 (p, ω))
+    (fun k ω => hVc k.1.1 k.1.2 ω) (fun k ω => hVc (k.1.2 + 3) k.1.2 ω)
+    (fun k p => by
+      by_cases hp : 0 < (p.1 : ℝ)
+      · filter_upwards [hVL k.1.1 k.1.2 p hp, hVL (k.1.2 + 3) k.1.2 p hp] with ω hV hRef
+        rw [lagLocalizedCovariantHeatKernel_dyadic_eq_unregulated q hρ hSupp k.2 p.1 p.2] at hV
+        rw [lagLocalizedCovariantHeatKernel_dyadic_eq_unregulated q hρ hSupp
+          (j := k.1.2) le_rfl p.1 p.2] at hRef
+        exact tendsto_nhds_unique hV hRef
+      · have hz := le_antisymm (le_of_not_gt hp) (ha.trans p.1.2.1)
+        filter_upwards [hV0 k.1.1 k.1.2 p hz, hV0 (k.1.2 + 3) k.1.2 p hz] with ω hV hRef
+        exact hV.trans hRef.symm)
+  filter_upwards [hSum, hZero, hPlateau] with ω hω hZ hP
+  exact ⟨hω, fun k j hk => hZ ⟨(k, j), hk⟩, fun k j hk => hP ⟨(k, j), hk⟩⟩
+
 /-- On a common event the sample-continuous regulated linear field is the
 finite sum of its actual dyadic bands, and the bands obey the cutoff zero
 and plateau identities simultaneously on the slab (TeX L11557–11571). -/
@@ -169,46 +250,11 @@ theorem IsInitialClassFlow.exists_sampleContinuous_slab_dyadicCutoff_and_bands
     hI.exists_sampleContinuous_slab_lagLocalizedCurvature hκ hT ha hab hbT hq hρ
       hχsmooth hχ hSupp (ε := (1 / 2 : ℝ) ^ k) (N := (2 : ℝ) ^ j)
       (by positivity) (by positivity) hW
-  have ht (p : Q) : (p.1 : ℝ) ∈ Ioc 0 T :=
-    ⟨ha.trans_le p.1.2.1, p.1.2.2.trans hbT⟩
   refine ⟨U, V, fun k => ⟨hUm k, hUc k⟩, fun k j => ⟨hVm k j, hVc k j⟩, hUL, hVL, ?_⟩
-  have hSum := ae_forall_eq_of_continuous_of_forall_ae_eq (P := P)
-    (fun (k : ℕ) (p : Q) ω => U k (p, ω))
-    (fun k p ω => ∑ j ∈ Finset.range (k + 2), V k j (p, ω)) hUc
-    (fun k ω => continuous_finsetSum _ fun j _ => hVc k j ω) (fun k p => by
-      filter_upwards [hUL k p, hW.ae_tendsto_noisePathIntegral_dyadic_reconstruction hT hq hρ
-        hχsmooth hSupp hPart k (ht p) p.2 (fun j ω => V k j (p, ω))
-          (fun j _ => hVL k j p)] with ω hU hV
-      exact tendsto_nhds_unique hU hV)
-  let High := {k : ℕ × ℕ // k.1 + 2 ≤ k.2}
-  let Fine := {k : ℕ × ℕ // k.2 + 3 ≤ k.1}
-  have hZero := ae_forall_eq_of_continuous_of_forall_ae_eq (P := P)
-    (fun (k : High) (p : Q) ω => V k.1.1 k.1.2 (p, ω)) (fun _ _ _ => 0)
-    (fun k ω => hVc k.1.1 k.1.2 ω) (fun _ _ => continuous_const) (fun k p => by
-      have hK := lagLocalizedCovariantHeatKernel_dyadic_eq_zero q hρ hSupp k.2 p.1 p.2
-      filter_upwards [hVL k.1.1 k.1.2 p] with ω hV
-      rw [hK] at hV
-      apply tendsto_nhds_unique hV
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds (ht p).1)] with r hr
-      let Z : ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 := fun _ _ => 0
-      have hWin := noisePathIntegral_eq_of_zero_upper_strip (W ω) Z (u := r) le_rfl hr.le
-        (fun _ _ _ => rfl)
-      change 0 = noisePathIntegral (W ω) Z r p.1
-      rw [hWin]
-      simp [noisePathIntegral])
-  have hPlateau := ae_forall_eq_of_continuous_of_forall_ae_eq (P := P)
-    (fun (k : Fine) (p : Q) ω => V k.1.1 k.1.2 (p, ω))
-    (fun k p ω => V (k.1.2 + 3) k.1.2 (p, ω))
-    (fun k ω => hVc k.1.1 k.1.2 ω) (fun k ω => hVc (k.1.2 + 3) k.1.2 ω)
-    (fun k p => by
-      filter_upwards [hVL k.1.1 k.1.2 p, hVL (k.1.2 + 3) k.1.2 p] with ω hV hRef
-      rw [lagLocalizedCovariantHeatKernel_dyadic_eq_unregulated q hρ hSupp k.2 p.1 p.2] at hV
-      rw [lagLocalizedCovariantHeatKernel_dyadic_eq_unregulated q hρ hSupp
-        (j := k.1.2) le_rfl p.1 p.2] at hRef
-      exact tendsto_nhds_unique hV hRef)
-  filter_upwards [hSum, hZero, hPlateau] with ω hω hZ hP
-  exact ⟨hω, fun k j hk => hZ ⟨(k, j), hk⟩, fun k j hk => hP ⟨(k, j), hk⟩⟩
+  have hNoZero (p : Q) : (p.1 : ℝ) ≠ 0 := (ha.trans_le p.1.2.1).ne'
+  exact hW.ae_sampleContinuous_slab_dyadicCutoff_and_bands hT ha.le hbT hq hρ hχsmooth hSupp
+    hPart hUc hVc (fun _ p hp => (hNoZero p hp).elim) (fun _ _ p hp => (hNoZero p hp).elim)
+    (fun k p _ => hUL k p) (fun k j p _ => hVL k j p)
 
 end YangMillsGlobal
 
