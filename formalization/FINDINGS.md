@@ -107,8 +107,9 @@ The Lean formalization is to prove the construction inside
 `exists_deterministicSystemSol_with_estimates`, and uniqueness in the class of finite continuity
 norms N_S(T) and N_h(T; κ) (L6828–6835) as the companion `deterministicSystemSol_eqOn_of_continuityNorm_lt_top` (R-041,
 A-026). No hypothesis is added to the source statement. Uniqueness is proved: the companion is
-SEALED (2026-11-24). The construction and continuation remain open: the continuation is proved
-internally (`Deterministic/SystemExistence.lean`), and the short-time construction is in progress.
+SEALED (2026-11-24). The existence anchor stays open. Its continuation step is proved internally
+(`Deterministic/SystemExistence.lean`), the short-time construction is in progress
+(`SystemShortTime*.lean`), and the limiting argument for rough data (L6742) is not yet started.
 
 ## F-§5-vol — Torus volume in the Lᵖ comparison of the large Higgs norms
 
