@@ -96,7 +96,7 @@ theorem weighted_covariant_schauder_two (S : YMHSetting n 𝔤 V) :
                     ENNReal.ofReal (((2 : ℝ) ^ j) ^ (-β + 2 / r.toReal)) *
                     timeRegLrENorm T (β / 2) r (fun t x => t ^ (-η / 2) • φ t x))) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.weighted_covariant_schauder_two S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

@@ -58,7 +58,7 @@ theorem duhamel_approximation_no_F (S : YMHSetting n 𝔤 V) :
               eLpNorm (fun z : ℝ × Torus2 => z.1 ^ (-η / 2) • φ z.1 z.2) ⊤
                 ((volume.restrict (Ioc (0 : ℝ) T)).prod volume) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section8.duhamel_approximation_no_F S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

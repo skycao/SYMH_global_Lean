@@ -617,7 +617,7 @@ private theorem continuousOn_circle_gradient_coefficient :
   rw [← deriv_circleHeatKernel (2 * r) 0 h2r]
   rfl
 
-private theorem continuousOn_flatHeatGradientVarianceDefect (x : Torus2) (j : Fin 2) :
+theorem continuousOn_flatHeatGradientVarianceDefect (x : Torus2) (j : Fin 2) :
     ContinuousOn (flatHeatGradientVarianceDefect x j) (Ioi 0) := by
   have hP : ContinuousOn (fun r : ℝ => (32 * Real.pi * r ^ 2)⁻¹) (Ioi 0) :=
     (continuousOn_const.mul (continuousOn_id.pow 2)).inv₀ fun r hr =>

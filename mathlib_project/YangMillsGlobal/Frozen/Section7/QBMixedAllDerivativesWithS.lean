@@ -116,7 +116,7 @@ theorem qB_mixed_all_derivatives_with_s (S : YMHSetting n 𝔤 V) :
                   ((2 : ℝ) ^ j) ^ (k + 2) *
                   Real.exp (-(c * ((2 : ℝ) ^ j) ^ 2 * dist x y ^ 2))) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.qB_mixed_all_derivatives_with_s S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
