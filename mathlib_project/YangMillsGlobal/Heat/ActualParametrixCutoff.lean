@@ -2,12 +2,16 @@ module
 
 public import YangMillsGlobal.Heat.LocalizedRayTransport
 
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Maps.Basic
 import YangMillsGlobal.Heat.Monotonicity
 import YangMillsGlobal.Heat.TorusHeatKernelAnnulus
+import YangMillsGlobal.Prelim.GeometricIdentities
 import YangMillsGlobal.YMFlow.FlatHeat.TorusTranslation
+import YangMillsGlobal.YMFlow.TorusCalculus
 
 /-! # Support of the derivatives of the actual parametrix cutoff -/
 
@@ -160,6 +164,85 @@ theorem exists_abs_parametrix_cutoffDerivative_coefficients_le
     · simp [hl]
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_right (hH (hband (Or.inr hl)).1) (abs_nonneg _)
+
+/-- Translating a planar function by its centre translates its Fréchet derivative. -/
+private theorem hasFDerivAt_comp_sub_centre {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : (Fin 2 → ℝ) → F} {y x : Fin 2 → ℝ} (hf : DifferentiableAt ℝ f (x - y)) :
+    HasFDerivAt (fun z => f (z - y)) (fderiv ℝ f (x - y)) x := by
+  have hs : HasFDerivAt (fun z : Fin 2 → ℝ => z - y)
+      (ContinuousLinearMap.id ℝ (Fin 2 → ℝ)) x :=
+    (hasFDerivAt_id x).sub_const y
+  have h := hf.hasFDerivAt.comp x hs
+  simpa only [Function.comp_def, ContinuousLinearMap.comp_id] using h
+
+/-- The first derivatives and the coordinate Laplacian of the actual torus cutoff
+are bounded uniformly in the centre and the point (TeX L5257–5265). -/
+theorem exists_centredCellLiftCutoff_derivatives_le
+    {χ : (Fin 2 → ℝ) → ℝ} (hχs : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hSupp : tsupport χ ⊆ Metric.closedBall 0 (1 / 10)) :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ (y : Fin 2 → ℝ) (x : Torus2),
+      let cutoff : Torus2 → ℝ := fun z => χ (centredCellLift y z - y)
+      (∑ j : Fin 2, |torusPartial j cutoff x|) + |flatLap cutoff x| ≤ D := by
+  have hχ2 : ContDiff ℝ 2 χ := hχs.of_le (by simp)
+  have hχd : Differentiable ℝ χ := hχ2.differentiable (by norm_num)
+  have hg₁ (j : Fin 2) : ContDiff ℝ 1 (fun w => fderiv ℝ χ w (Pi.single j 1)) :=
+    (hχ2.fderiv_right (m := 1) (by norm_num)).clm_apply contDiff_const
+  have hg₂ (j : Fin 2) : Continuous (fun w =>
+      fderiv ℝ (fun v => fderiv ℝ χ v (Pi.single j 1)) w (Pi.single j 1)) :=
+    ((hg₁ j).continuous_fderiv_apply (by simp)).comp
+      (continuous_id.prodMk (continuous_const (y := (Pi.single j 1 : Fin 2 → ℝ))))
+  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : Fin 2 → ℝ) (1 / 10)).exists_bound_of_continuousOn
+    (((continuous_finsetSum Finset.univ fun j _ => (hg₁ j).continuous.abs).add
+      (continuous_finsetSum Finset.univ fun j _ => hg₂ j).abs).continuousOn)
+  refine ⟨max C 0, le_max_right _ _, ?_⟩
+  intro y x cutoff
+  by_cases hne : (∃ j : Fin 2, torusPartial j cutoff x ≠ 0) ∨ flatLap cutoff x ≠ 0
+  swap
+  · push Not at hne
+    have h0 : (∑ j : Fin 2, |torusPartial j cutoff x|) + |flatLap cutoff x| = 0 := by
+      simp [hne.1, hne.2]
+    rw [h0]
+    exact le_max_right _ _
+  obtain ⟨δ, hδχ, hδ, hProj⟩ : ∃ δ : Fin 2 → ℝ, δ ∈ tsupport χ ∧
+      (∀ i, |δ i| < Real.pi) ∧ torusProj (y + δ) = x :=
+    ⟨_, centredCellLift_sub_mem_tsupport_of_ne_zero_cutoffDerivatives y hSupp x hne⟩
+  subst x
+  have hc : ContDiff ℝ 2 (cutoff ∘ torusProj) :=
+    (contDiff_centredCellLiftCutoff_torusProj y hχs hSupp).of_le (by simp)
+  have hcd : Differentiable ℝ (cutoff ∘ torusProj) := hc.differentiable (by norm_num)
+  have hEq : cutoff ∘ torusProj =ᶠ[𝓝 (y + δ)] fun z => χ (z - y) := by
+    filter_upwards [eventually_centredCellLift_torusProj (y := y) hδ] with z hz
+    change χ (centredCellLift y (torusProj z) - y) = χ (z - y)
+    rw [hz]
+  have hD (z : Fin 2 → ℝ) (hz : cutoff ∘ torusProj =ᶠ[𝓝 z] fun w => χ (w - y)) :
+      fderiv ℝ (cutoff ∘ torusProj) z = fderiv ℝ χ (z - y) := by
+    rw [hz.fderiv_eq]
+    exact (hasFDerivAt_comp_sub_centre (hχd (z - y))).fderiv
+  have hFirst (j : Fin 2) :
+      torusPartial j cutoff (torusProj (y + δ)) = fderiv ℝ χ δ (Pi.single j 1) := by
+    rw [torusPartial_torusProj (hcd (y + δ)) j, hD _ hEq, add_sub_cancel_left]
+  have hSecond (j : Fin 2) :
+      torusPartial j (torusPartial j cutoff) (torusProj (y + δ)) =
+        fderiv ℝ (fun v => fderiv ℝ χ v (Pi.single j 1)) δ (Pi.single j 1) := by
+    have hEq₁ : torusPartial j cutoff ∘ torusProj =ᶠ[𝓝 (y + δ)]
+        fun z => fderiv ℝ χ (z - y) (Pi.single j 1) := by
+      rw [torusPartial_lift_eq hcd j]
+      filter_upwards [hEq.eventuallyEq_nhds] with z hz
+      rw [hD z hz]
+    have hg : DifferentiableAt ℝ (fun w => fderiv ℝ χ w (Pi.single j 1)) (y + δ - y) :=
+      (hg₁ j).differentiable (by simp) _
+    rw [torusPartial_torusProj (differentiable_torusPartial_lift hc j (y + δ)) j,
+      hEq₁.fderiv_eq, (hasFDerivAt_comp_sub_centre hg).fderiv, add_sub_cancel_left]
+  calc (∑ j : Fin 2, |torusPartial j cutoff (torusProj (y + δ))|) +
+        |flatLap cutoff (torusProj (y + δ))|
+      = (∑ j : Fin 2, |fderiv ℝ χ δ (Pi.single j 1)|) +
+        |∑ j : Fin 2, fderiv ℝ (fun v => fderiv ℝ χ v (Pi.single j 1)) δ (Pi.single j 1)| := by
+        simp only [flatLap, hFirst, hSecond]
+    _ ≤ ‖(∑ j : Fin 2, |fderiv ℝ χ δ (Pi.single j 1)|) +
+        |∑ j : Fin 2, fderiv ℝ (fun v => fderiv ℝ χ v (Pi.single j 1)) δ (Pi.single j 1)|‖ :=
+        Real.le_norm_self _
+    _ ≤ C := hC δ (hSupp hδχ)
+    _ ≤ max C 0 := le_max_left _ _
 
 end YangMillsGlobal
 
