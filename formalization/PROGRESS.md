@@ -213,6 +213,34 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — Section 7.2 Schauder estimates
+
+[PR #476](https://github.com/skycao/SYMH_global_Lean/pull/476) supplies all
+eight registered A-021 providers through the combined
+[landing #478](https://github.com/skycao/SYMH_global_Lean/pull/478). The
+unweighted and weighted estimates cover both kernel choices, the time bounds,
+and both bilinear forms. The frozen imports give the local-theory proofs
+access to these estimates.
+[Seal audit](audits/2026-11-24-seal-section7-schauder.md)
+
+### 2026-11-24 — Section 7 mixed heat-kernel derivatives
+
+[PR #474](https://github.com/skycao/SYMH_global_Lean/pull/474) supplied the
+two registered A-020 proofs for TeX L8441–8449 and L8451–8458. The seals
+make both mixed estimates available through the root import. The proofs cover
+unlocalized, dyadic, and mollified kernels, with the extra source time letter
+in the second estimate.
+[Seal audit](audits/2026-11-24-seal-section7-mixed-kernels.md)
+
+### 2026-11-24 — Section 8 curvature-free Duhamel approximation
+
+[PR #470](https://github.com/skycao/SYMH_global_Lean/pull/470) supplies the
+registered proof of the A-020 curvature-free Duhamel approximation. The
+seal uses that provider and adds the frozen theorem to the root import
+closure. The short-lag curvature bounds also support the curvature-weighted
+comparison.
+[Seal audit](audits/2026-11-24-seal-duhamel-approximation-no-f.md)
+
 ### 2026-11-24 — Section 10 stochastic estimates and Section 6 restart support
 
 [PR #436](https://github.com/skycao/SYMH_global_Lean/pull/436) supplies the

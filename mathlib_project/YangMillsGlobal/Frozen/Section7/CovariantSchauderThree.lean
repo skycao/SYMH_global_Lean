@@ -69,7 +69,7 @@ theorem covariant_schauder_three (S : YMHSetting n 𝔤 V) :
                 eLpNorm (fun z : ℝ × Torus2 => covD (yAct S) (B z.1) i (ψ z.1) z.2) ⊤
                   ((volume.restrict (Ioc (0 : ℝ) T)).prod volume)) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.covariant_schauder_three S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

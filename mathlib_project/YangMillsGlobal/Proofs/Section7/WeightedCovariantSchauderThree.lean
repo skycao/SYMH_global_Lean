@@ -17,7 +17,7 @@ import YangMillsGlobal.LocalTheory.WeightedSchauderAssembly
 # Provider for the frozen anchor `weighted_covariant_schauder_three_v1`
 
 Exports `YangMillsGlobal.Proofs.Section7.weighted_covariant_schauder_three`.
-This provider is quarantined while the anchor is `DRAFT_SORRY`.
+The frozen declaration uses this provider at its approved type.
 -/
 
 public section

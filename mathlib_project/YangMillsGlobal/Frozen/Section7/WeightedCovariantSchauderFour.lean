@@ -100,7 +100,7 @@ theorem weighted_covariant_schauder_four (S : YMHSetting n 𝔤 V) :
                   eLpNorm (fun z : ℝ × Torus2 => z.1 ^ (-η₂' / 2) • ψ z.1 z.2) ⊤
                     ((volume.restrict (Ioc (0 : ℝ) T)).prod volume)) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.weighted_covariant_schauder_four S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

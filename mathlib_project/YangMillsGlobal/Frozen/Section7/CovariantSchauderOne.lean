@@ -80,7 +80,7 @@ theorem covariant_schauder_one (S : YMHSetting n 𝔤 V) :
                   eLpNorm (Function.uncurry φ) ⊤
                     ((volume.restrict (Ioc (0 : ℝ) T)).prod volume))) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.covariant_schauder_one S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
