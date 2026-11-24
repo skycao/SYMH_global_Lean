@@ -65,7 +65,7 @@ theorem sol_different_regularities_weights {α₁ α₂ η₁ η₂ c : ℝ} (h�
         ENNReal.ofReal C * ENNReal.ofReal (T ^ ((α₂ + η₂ - (α₁ + η₁)) / 2)) *
           solBlockNorm act B T α₂ η₂ ((2 : ℝ) ^ j) φ :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.sol_different_regularities_weights hη₁ hη₂ hαη hη hc
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

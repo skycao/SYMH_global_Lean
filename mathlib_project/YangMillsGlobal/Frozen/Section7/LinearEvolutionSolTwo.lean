@@ -53,7 +53,7 @@ theorem linear_evolution_sol_two (S : YMHSetting n 𝔤 V) :
               covHolderNorm ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (kappaOf ϰ)
                 (-kappaOf ϰ) T B u₀ :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.linear_evolution_sol_two S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
