@@ -4,8 +4,10 @@ public import YangMillsGlobal.Frozen.CurvNorm.CurvNorm
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 
 import YangMillsGlobal.Heat.CovariantKernelExistence
+import YangMillsGlobal.Heat.CovariantLpContraction
 import YangMillsGlobal.Heat.CurvatureHeatEvolution
 import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.CurvatureNormTransfers
@@ -14,10 +16,17 @@ import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
+import YangMillsGlobal.YMFlow.FlowCalculus
+import YangMillsGlobal.YMFlow.TorusCalculus
+import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
-/-! # Rough-start: terminal curvature against the earlier spatial suprema -/
+/-! # Rough-start: terminal curvature against the earlier spatial suprema
+
+Also the monotonicity of the curvature in every `Lᵖ`, `1 ≤ p ≤ ∞`, along the flow, on open and
+closed time intervals and in the supremum form used by `curvNorm` (TeX L4299–4304).
+-/
 
 public section
 
@@ -101,5 +110,95 @@ theorem ofReal_mul_norm_curvature_le_two_mul_curvNorm_of_isYMFlowOn
   rw [heq, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul (norm_nonneg _),
     ENNReal.ofReal_ofNat]
   exact mul_le_mul_of_nonneg_left (hlow.trans h0) zero_le
+
+namespace Proofs
+
+open Filter MeasureTheory Set
+open scoped BigOperators ContDiff ENNReal Topology
+
+/-- TeX L4299–4304. Represent the curvature by the adjoint-action scalar
+kernel and apply its all-exponent contraction, including the essential
+supremum on the full-support torus. -/
+theorem antitoneOn_eLpNorm_curvature_of_isYMFlowOn
+    (S : YMHSetting n 𝔤 V) :
+  ∀ {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 T) B →
+    ∀ {p : ℝ≥0∞}, 1 ≤ p →
+      AntitoneOn (fun r => eLpNorm (fun x => curvature S (B r) x 0 1) p volume) (Ioc 0 T) := by
+  intro T B hB p hp s hs t ht hst
+  rcases hst.eq_or_lt with rfl | hst
+  · exact le_rfl
+  obtain ⟨⟨K, hK⟩, -⟩ := exists_isCovHeatKernel_bracket_and_unique_on S hB
+  have hSub : Icc s t ⊆ Ioc 0 T := fun r hr => ⟨hs.1.trans_le hr.1, hr.2.trans ht.2⟩
+  have hBc : IsYMFlowOn S (Icc s t) B :=
+    ⟨hB.1.mono (prod_mono hSub Subset.rfl),
+      fun r hr x => hB.2 r (interior_mono hSub hr) x⟩
+  have hBs := contDiff_torusLift_slice hB.1 hs
+  let g : C(Torus2, 𝔤) := ⟨fun x => curvature S (B s) x 0 1,
+    continuous_of_continuous_comp_torusProj
+      (contDiff_curvature S (m := (⊤ : ℕ∞)) (by simpa using hBs) 0 1).continuous⟩
+  have hrep : (fun x => curvature S (B t) x 0 1) = (fun x => ∫ y, K s y t x (g y)) :=
+    funext (curvature_eq_integral_isCovHeatKernel_bracket S hs.1 hst ht.2 hBc hK
+      ⟨hst, le_rfl⟩)
+  change eLpNorm (fun x => curvature S (B t) x 0 1) p volume ≤ eLpNorm g p volume
+  rw [hrep]
+  exact eLpNorm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
+    hB hK hs.1 hst ht.2 g hp
+
+/-- TeX L4299–4304. At a smooth initial face, take the limit of the positive
+slice inequalities using uniform convergence of curvature on the torus. -/
+theorem antitoneOn_eLpNorm_curvature_of_isYMFlowOn_closed
+    (S : YMHSetting n 𝔤 V) :
+  ∀ {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T) B →
+    ∀ {p : ℝ≥0∞}, 1 ≤ p →
+      AntitoneOn (fun r => eLpNorm (fun x => curvature S (B r) x 0 1) p volume) (Icc 0 T) := by
+  intro T B hB p hp s hs t ht hst
+  rcases hst.eq_or_lt with rfl | hst
+  · exact le_rfl
+  have hT : 0 < T := (hs.1.trans_lt hst).trans_le ht.2
+  have hSub : Ioc 0 T ⊆ Icc 0 T := Ioc_subset_Icc_self
+  have hBo : IsYMFlowOn S (Ioc 0 T) B :=
+    ⟨hB.1.mono (prod_mono hSub Subset.rfl),
+      fun r hr x => hB.2 r (interior_mono hSub hr) x⟩
+  have hmono := antitoneOn_eLpNorm_curvature_of_isYMFlowOn S hBo hp
+  rcases hs.1.eq_or_lt with heq | hs₀
+  · subst s
+    have hF : Continuous (fun q : Icc (0 : ℝ) T × Torus2 => curvature S (B q.1) q.2 0 1) :=
+      continuous_torusLift_slab (f := fun r x => curvature S (B r) x 0 1)
+        (contDiffOn_curvature S hT (m := (⊤ : ℕ∞)) (by simpa using hB.1)).continuousOn
+    let F : C(Icc (0 : ℝ) T × Torus2, 𝔤) := ⟨_, hF⟩
+    let : Fact (1 ≤ p) := ⟨hp⟩
+    let L : C(Torus2, 𝔤) →L[ℝ] Lp 𝔤 p volume := ContinuousMap.toLp p volume ℝ
+    have hEq (r : Icc (0 : ℝ) T) :
+        ‖L (F.curry r)‖ₑ = eLpNorm (F.curry r) p volume :=
+      (Lp.enorm_def _).trans
+        (eLpNorm_congr_ae (ContinuousMap.coeFn_toLp (p := p) (𝕜 := ℝ) volume (F.curry r)))
+    have hcont : ContinuousOn (fun r => eLpNorm (fun x => curvature S (B r) x 0 1) p volume)
+        (Icc 0 T) := by
+      rw [continuousOn_iff_continuous_domRestrict]
+      change Continuous (fun r : Icc (0 : ℝ) T => eLpNorm (F.curry r) p volume)
+      simp only [← hEq]
+      exact (L.continuous.comp F.curry.continuous).enorm
+    have hSub' : Ioc 0 t ⊆ Icc 0 T := fun r hr => ⟨hr.1.le, hr.2.trans ht.2⟩
+    have hlim := (hcont 0 ⟨le_rfl, hT.le⟩).mono hSub'
+    rw [ContinuousWithinAt, nhdsWithin_Ioc_eq_nhdsGT hst] at hlim
+    apply ge_of_tendsto hlim
+    rw [← nhdsWithin_Ioc_eq_nhdsGT hst]
+    filter_upwards [self_mem_nhdsWithin] with r hr
+    exact hmono ⟨hr.1, hr.2.trans ht.2⟩ ⟨hst, ht.2⟩ hr.2
+  · exact hmono ⟨hs₀, hs.2⟩ ⟨hs₀.trans hst, ht.2⟩ hst.le
+
+/-- TeX L4299–4304, in the supremum form used by `curvNorm`. -/
+theorem antitoneOn_iSup_twoFormNorm_curvature_of_isYMFlowOn
+    (S : YMHSetting n 𝔤 V) :
+  ∀ {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 T) B →
+    AntitoneOn (fun r => ⨆ x : Torus2, ENNReal.ofReal (twoFormNorm (curvature S (B r) x)))
+      (Ioc 0 T) := by
+  intro T B hB s hs t ht hst
+  rcases hst.eq_or_lt with rfl | hst
+  · exact le_rfl
+  simp only [twoFormNorm_curvature_eq_norm]
+  exact iSup_le (ofReal_norm_curvature01_le_iSup_of_flow S hB hs.1 hst ht.2)
+
+end Proofs
 end YangMillsGlobal
 end
