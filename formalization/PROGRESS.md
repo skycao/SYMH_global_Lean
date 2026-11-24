@@ -224,6 +224,7 @@ the A7 case analysis. The integral commutator `weighted_dyadicDuhamel_bilinear_c
 is `DRAFT_SORRY`, with an empty quarantined provider. Its internal steps are in progress on #105:
 the a priori bound, the frozen-cutoff bounds, the finite-regularity Duhamel representation and
 the smooth slab approximation, then the integral identity and the core.
+[Seal audit](audits/2026-11-24-seal-section7-products-commutators.md)
 
 ### 2026-11-24 — Admissible time scale and explicit flat covariance integrals
 
