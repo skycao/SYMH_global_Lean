@@ -30,6 +30,8 @@ import YangMillsGlobal.YMFlow.RoughBackgroundCovariantSmoothing
 
 Internal helpers for issue #105, from `Yang-Mills_Global.tex` §7.2
 (L8547–8611, L8648–8686, L8713–8715, L8736–8838) and L10303–10305.
+Includes the finite Assumption B loss bound from curvature smallness
+(L1796–1801, L9184–9190, L10668–10669).
 -/
 
 public section
@@ -1057,6 +1059,20 @@ theorem one_le_lossFactor (S : YMHSetting n 𝔤 V) {C₀ : ℝ} (hC₀ : 0 ≤ 
     1 ≤ lossFactor S C₀ ϰ T B := by
   rw [lossFactor, add_assoc]
   exact one_le_mul (one_le_gronwallFactor hC₀ _ _ _) (one_le_pow₀ le_self_add)
+
+/-- Internal, TeX L1796–1801, L9184–9190 and L10668–10669. Transfer the
+curvature smallness condition to the finite Assumption B loss by cancelling
+the positive horizon power in `ℝ≥0∞`. -/
+theorem lossFactor_le_rpow_neg_of_smallness (S : YMHSetting n 𝔤 V)
+    {C₀ ϰ T δ : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hT : 0 < T)
+    (hsmall : ENNReal.ofReal (T ^ δ) * lossFactor S C₀ ϰ T B ≤ 1) :
+    lossFactor S C₀ ϰ T B ≤ ENNReal.ofReal (T ^ (-δ)) ∧
+      lossFactor S C₀ ϰ T B < ⊤ := by
+  have hp := Real.rpow_pos_of_pos hT δ
+  have h := (ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.ofReal_pos.mpr hp).ne')
+    (Or.inl ENNReal.ofReal_ne_top)).mpr ((mul_comm _ _).le.trans hsmall)
+  rw [one_div, ← ENNReal.ofReal_inv_of_pos hp, ← Real.rpow_neg hT.le] at h
+  exact ⟨h, h.trans_lt ENNReal.ofReal_lt_top⟩
 
 /-- Internal (L8366–8370 with ruling 19, "one `C₀` … under one `∀ᶠ C₀ in atTop`"): `Λ_T(F)` is
 monotone in `C₀`, for every real `C₀` (`gronwallFactor_mono_const`, companion, times the fixed
