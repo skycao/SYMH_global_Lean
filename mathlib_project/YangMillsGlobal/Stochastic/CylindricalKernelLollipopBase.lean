@@ -43,8 +43,9 @@ At a fixed terminal point, pairing the random initial distribution with the
 propagation kernel recovers the cylindrical response on the original noise window.
 
 The last section tests the fixed-time lag band of the actual curvature kernel against a
-continuous field on the same Wiener process, and bounds its Gaussian moments for the flat heat
-smoothing test by `√(p+2) · G · min(1, (N√r)⁻¹) · ‖v‖`.
+continuous field on the same Wiener process. It gives moment bounds for differences of tests
+on one jointly measurable version, and bounds the flat heat smoothing moment by
+`√(p+2) · G · min(1, (N√r)⁻¹) · ‖v‖`.
 -/
 
 public section
@@ -1013,14 +1014,10 @@ private theorem continuousOn_lagBand_joint (S : YMHSetting n 𝔤 V) {T : ℝ}
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   [IsProbabilityMeasure P] {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
 
-/-- Internal (TeX L11564–11572, fixed-time lag band tested on the original noise). For the
-actual regulated curvature kernel localized at lag scale `N` and terminal time `b`, the rows
-at each terminal point `x` have closure representatives `F x`, continuous in `x`, whose vector
-Wiener integrals on the same `W` have a jointly measurable version `X`. Testing `X` against a
-continuous `φ` is a.s. the Wiener integral of the single closure element `G` represented by the
-spatially tested band row; hence all real moments of order `p ≥ 2` are bounded by
-`√(p+2) ‖G‖`. -/
-theorem IsInitialClassFlow.exists_tested_lagBandCurvature_sameWiener
+/-- Internal (TeX L11564–11572). A single jointly measurable version of the regulated
+curvature band at terminal time `b` works for every continuous spatial test. For each test,
+the pairing is almost surely the original Wiener integral of the corresponding tested row. -/
+theorem IsInitialClassFlow.exists_tested_lagBandCurvatureFamily_sameWiener
     [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
     {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
@@ -1029,23 +1026,23 @@ theorem IsInitialClassFlow.exists_tested_lagBandCurvature_sameWiener
     (hq : IsCovHeatKernelCurv S S.bracket T B q)
     {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ)
     (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1) (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
-    (ε : ℝ) {N : ℝ} (hN : 0 < N) (hW : IsCylindricalWiener 𝓕 P W)
-    (φ : C(Torus2, OneFormVal 𝔤)) :
+    (ε : ℝ) {N : ℝ} (hN : 0 < N) (hW : IsCylindricalWiener 𝓕 P W) :
     ∃ (F : Torus2 → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
         cylindricalIntervalClosure (OneFormVal 𝔤))
-      (G : cylindricalIntervalClosure (OneFormVal 𝔤)) (X : Torus2 × Ω → OneFormVal 𝔤),
+      (X : Torus2 × Ω → OneFormVal 𝔤),
       Measurable X ∧
       (∀ x, (fun ω => X (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x)) ∧
       (∀ x j, (F x j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
         cylindricalKernelRowOn (lagLocalizedCovariantHeatKernel q ρ χ ε N b x) j 0 b) ∧
-      Integrable (fun p : Torus2 × Ω => inner ℝ (φ p.1) (X p)) (volume.prod P) ∧
-      (fun ω => ∫ x, inner ℝ (φ x) (X (x, ω))) =ᵐ[P] (hW.cylindricalIntegration G : Ω → ℝ) ∧
-      (G : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
-        cylindricalTimeWindow b (fun z => ∫ x : Torus2,
-          (lagLocalizedCovariantHeatKernel q ρ χ ε N b x z.1 z.2).adjoint (φ x)) ∧
-      ∀ p : ℝ, 2 ≤ p →
-        eLpNorm (fun ω => ∫ x, inner ℝ (φ x) (X (x, ω))) (ENNReal.ofReal p) P ≤
-          ENNReal.ofReal (Real.sqrt (p + 2) * ‖G‖) := by
+      ∀ φ : C(Torus2, OneFormVal 𝔤), ∃ G : cylindricalIntervalClosure (OneFormVal 𝔤),
+        Integrable (fun p : Torus2 × Ω => inner ℝ (φ p.1) (X p)) (volume.prod P) ∧
+        (fun ω => ∫ x, inner ℝ (φ x) (X (x, ω))) =ᵐ[P] (hW.cylindricalIntegration G : Ω → ℝ) ∧
+        (G : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalTimeWindow b (fun z => ∫ x : Torus2,
+            (lagLocalizedCovariantHeatKernel q ρ χ ε N b x z.1 z.2).adjoint (φ x)) ∧
+        ∀ p : ℝ, 2 ≤ p →
+          eLpNorm (fun ω => ∫ x, inner ℝ (φ x) (X (x, ω))) (ENNReal.ofReal p) P ≤
+            ENNReal.ofReal (Real.sqrt (p + 2) * ‖G‖) := by
   classical
   let Y := OneFormVal 𝔤
   let μ : Measure (ℝ × Torus2) := volume
@@ -1069,6 +1066,10 @@ theorem IsInitialClassFlow.exists_tested_lagBandCurvature_sameWiener
     continuous_fixedWindow_closedRows (K := J) (fun x => F x j) (fun x => hFRep x j) M
       (fun x s hs y => hM b hbI s hs x y)
       (continuous_lagBandRow_terminalPoint S hq hbT hSupp ρ ε N j)
+  obtain ⟨X, hX, hVersion⟩ :=
+    hW.exists_measurable_cylindricalVectorIntegral_family_of_continuous F hF
+  refine ⟨F, X, hX, hVersion, hFRep, ?_⟩
+  intro φ
   -- Spatial testing commutes with the original Wiener integral.
   let L (x : Torus2) : Y →L[ℝ] ℝ := innerSL ℝ (φ x)
   have hL : Continuous L := (innerSL ℝ).continuous.comp φ.continuous
@@ -1079,8 +1080,6 @@ theorem IsInitialClassFlow.exists_tested_lagBandCurvature_sameWiener
       (hL.clm_apply continuous_const).smul (hF j))
   have hEInt : Integrable E ν := hE.integrable_of_hasCompactSupport (.of_compactSpace _)
   let G : cylindricalIntervalClosure Y := ∫ x, E x ∂ν
-  obtain ⟨X, hX, hVersion⟩ :=
-    hW.exists_measurable_cylindricalVectorIntegral_family_of_continuous F hF
   let I := hW.cylindricalIntegration.toContinuousLinearMap
   let Z (p : Torus2 × Ω) := L p.1 (X p)
   have hZ : Measurable Z := by
@@ -1144,7 +1143,7 @@ theorem IsInitialClassFlow.exists_tested_lagBandCurvature_sameWiener
       simp only [R, J, indicator_of_mem hz]
     · change (∫ x, R (x, z) ∂ν) = (D.indicator _) z
       simp only [R, indicator_of_notMem hz, integral_zero]
-  refine ⟨F, G, X, hX, hVersion, hFRep, hTestInt, hTest', hGWin, fun p hp => ?_⟩
+  refine ⟨G, hTestInt, hTest', hGWin, fun p hp => ?_⟩
   -- Gaussian moments of the single Wiener integral `I(G)`.
   have hGauss := hW.eLpNorm_sub_cylindricalIntegration_le_sqrt_add_two G 0 hp
   rw [sub_zero] at hGauss
@@ -1157,6 +1156,121 @@ theorem IsInitialClassFlow.exists_tested_lagBandCurvature_sameWiener
     rw [hz, sub_zero]
     exact hω.symm
   exact (eLpNorm_congr_ae hEq).symm.trans_le hGauss
+
+/-- Internal (TeX L11564–11572). Testing the actual regulated curvature lag band against
+`φ` gives the original Wiener integral of its tested row, with real moments of order
+`p ≥ 2` bounded by `√(p+2) ‖G‖`. -/
+theorem IsInitialClassFlow.exists_tested_lagBandCurvature_sameWiener
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
+    (hκ : κ < 1) (hT : T ≤ 1) {b : ℝ≥0} (hbT : (b : ℝ) ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1) (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (ε : ℝ) {N : ℝ} (hN : 0 < N) (hW : IsCylindricalWiener 𝓕 P W)
+    (φ : C(Torus2, OneFormVal 𝔤)) :
+    ∃ (F : Torus2 → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
+        cylindricalIntervalClosure (OneFormVal 𝔤))
+      (G : cylindricalIntervalClosure (OneFormVal 𝔤)) (X : Torus2 × Ω → OneFormVal 𝔤),
+      Measurable X ∧
+      (∀ x, (fun ω => X (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x)) ∧
+      (∀ x j, (F x j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn (lagLocalizedCovariantHeatKernel q ρ χ ε N b x) j 0 b) ∧
+      Integrable (fun p : Torus2 × Ω => inner ℝ (φ p.1) (X p)) (volume.prod P) ∧
+      (fun ω => ∫ x, inner ℝ (φ x) (X (x, ω))) =ᵐ[P] (hW.cylindricalIntegration G : Ω → ℝ) ∧
+      (G : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalTimeWindow b (fun z => ∫ x : Torus2,
+          (lagLocalizedCovariantHeatKernel q ρ χ ε N b x z.1 z.2).adjoint (φ x)) ∧
+      ∀ p : ℝ, 2 ≤ p →
+        eLpNorm (fun ω => ∫ x, inner ℝ (φ x) (X (x, ω))) (ENNReal.ofReal p) P ≤
+          ENNReal.ofReal (Real.sqrt (p + 2) * ‖G‖) := by
+  obtain ⟨F, X, hX, hVersion, hFRep, hTests⟩ :=
+    hI.exists_tested_lagBandCurvatureFamily_sameWiener hκ hT hbT hq hρ hχsmooth hχ hSupp ε hN hW
+  obtain ⟨G, hG⟩ := hTests φ
+  exact ⟨F, G, X, hX, hVersion, hFRep, hG⟩
+
+/-- Internal (TeX L11564–11659). Two continuous spatial tests of the same regulated
+curvature band differ by the original Wiener integral of the difference test. The moment
+bound uses the smaller of the `L¹` and the lag-width-weighted squared `L²` test estimates.
+Taking the two tests at different flat heat smoothing scales gives the same-noise reduction
+for the smoothing increment. -/
+theorem exists_const_tested_lagBandCurvature_increment_moment_le
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)] :
+    ∃ C : ℝ, 0 < C ∧ ∀ {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+      {B : ℝ → Torus2 → OneFormVal 𝔤} (_hI : IsInitialClassFlow S κ T A₀ B) (_hκ : κ < 1)
+      (_hT : T ≤ 1) {b : ℝ≥0} (_hbT : (b : ℝ) ≤ T)
+      {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+      (_hq : IsCovHeatKernelCurv S S.bracket T B q) {ρ χ : ℝ → ℝ} (_hρ : ρ ∈ mollifierClass)
+      (_hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ) (_hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1)
+      (_hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+      (ε : ℝ) {N : ℝ} (_hN : 0 < N) (hW : IsCylindricalWiener 𝓕 P W),
+      ∃ (F : Torus2 → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
+          cylindricalIntervalClosure (OneFormVal 𝔤)) (X : Torus2 × Ω → OneFormVal 𝔤),
+        Measurable X ∧
+        (∀ x, (fun ω => X (x, ω)) =ᵐ[P] hW.cylindricalVectorIntegral (F x)) ∧
+        (∀ x j, (F x j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalKernelRowOn (lagLocalizedCovariantHeatKernel q ρ χ ε N b x) j 0 b) ∧
+        ∀ φ₁ φ₂ : C(Torus2, OneFormVal 𝔤),
+          let ψ := φ₂ - φ₁
+          let ΔX := fun ω => (∫ x, inner ℝ (φ₂ x) (X (x, ω))) - ∫ x, inner ℝ (φ₁ x) (X (x, ω))
+          ∃ G : cylindricalIntervalClosure (OneFormVal 𝔤),
+            ΔX =ᵐ[P] (hW.cylindricalIntegration G : Ω → ℝ) ∧
+            (G : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+              cylindricalTimeWindow b (fun z => ∫ x : Torus2,
+                (lagLocalizedCovariantHeatKernel q ρ χ ε N b x z.1 z.2).adjoint (ψ x)) ∧
+            ∀ p : ℝ, 2 ≤ p →
+              eLpNorm ΔX (ENNReal.ofReal p) P ≤ ENNReal.ofReal (Real.sqrt (p + 2) *
+                (lollipopRowGronwallFactor S B b * Real.sqrt
+                  (min (C * (∫ x, ‖ψ x‖) ^ 2) (16 * (N ^ 2)⁻¹ * ∫ x, ‖ψ x‖ ^ 2)))) := by
+  obtain ⟨C, hC, hL₁⟩ :=
+    exists_const_lintegral_enorm_sq_testedLagBandRow_curv_bracket_le_L1 (n := n) (𝔤 := 𝔤)
+      (V := V)
+  refine ⟨256 * C, mul_pos (by norm_num) hC, ?_⟩
+  intro S κ T A₀ B hI hκ hT b hbT q hq ρ χ hρ hχsmooth hχ hSupp ε N hN hW
+  obtain ⟨F, X, hX, hVersion, hFRep, hTests⟩ :=
+    hI.exists_tested_lagBandCurvatureFamily_sameWiener hκ hT hbT hq hρ hχsmooth hχ hSupp ε hN hW
+  refine ⟨F, X, hX, hVersion, hFRep, ?_⟩
+  intro φ₁ φ₂
+  let ψ := φ₂ - φ₁
+  obtain ⟨_, hInt₁, -⟩ := hTests φ₁
+  obtain ⟨_, hInt₂, -⟩ := hTests φ₂
+  obtain ⟨G, -, hTest, hGWin, hMom⟩ := hTests ψ
+  have hEq : (fun ω => (∫ x, inner ℝ (φ₂ x) (X (x, ω))) -
+        ∫ x, inner ℝ (φ₁ x) (X (x, ω))) =ᵐ[P]
+      (fun ω => ∫ x, inner ℝ (ψ x) (X (x, ω))) := by
+    filter_upwards [hInt₁.prod_left_ae, hInt₂.prod_left_ae] with ω h₁ h₂
+    simpa only [ψ, Pi.sub_apply, ContinuousMap.sub_apply, inner_sub_left] using
+      (integral_sub h₂ h₁).symm
+  refine ⟨G, hEq.trans hTest, hGWin, fun p hp => ?_⟩
+  have hH : twoFormL1LinfNorm (fun r => curvature S (B r)) 0 T ≠ ⊤ := by
+    rw [hI.twoFormL1LinfNorm_eq_ofReal_integral_curvatureSup hκ]
+    exact ENNReal.ofReal_ne_top
+  have hb₂ : (b : ℝ) ≤ 2 := by linarith
+  have h₁ : ‖G‖ ^ 2 ≤ lollipopRowGronwallFactor S B b ^ 2 * (256 * C) *
+      (∫ x, ‖ψ x‖) ^ 2 :=
+    norm_sq_lagBandClosure_le_of_lintegral hGWin (by positivity)
+      (hL₁ S hI.1.2.1 hH hq hbT hb₂ hρ hχ hSupp ε hN ψ)
+  have h₂ : ‖G‖ ^ 2 ≤ lollipopRowGronwallFactor S B b ^ 2 * (16 * (N ^ 2)⁻¹) *
+      ∫ x, ‖ψ x‖ ^ 2 :=
+    norm_sq_lagBandClosure_le_of_lintegral hGWin (by positivity)
+      (lintegral_enorm_sq_testedLagBandRow_curv_bracket_le_L2 S hI.1.2.1 hH hq hbT hρ hχ
+        hSupp ε hN ψ)
+  let M := lollipopRowGronwallFactor S B b
+  let Vmin := min (256 * C * (∫ x, ‖ψ x‖) ^ 2) (16 * (N ^ 2)⁻¹ * ∫ x, ‖ψ x‖ ^ 2)
+  have hM : 0 ≤ M := Real.exp_nonneg _
+  have hSq : ‖G‖ ^ 2 ≤ M ^ 2 * Vmin := by
+    dsimp only [Vmin]
+    rw [mul_min_of_nonneg _ _ (sq_nonneg _)]
+    exact le_min (by simpa only [M, ← mul_assoc] using h₁)
+      (by simpa only [M, ← mul_assoc] using h₂)
+  have hNorm : ‖G‖ ≤ M * Real.sqrt Vmin := by
+    calc ‖G‖ = Real.sqrt (‖G‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
+      _ ≤ Real.sqrt (M ^ 2 * Vmin) := Real.sqrt_le_sqrt hSq
+      _ = M * Real.sqrt Vmin := by rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hM]
+  exact (eLpNorm_congr_ae hEq).le.trans ((hMom p hp).trans
+    (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hNorm (Real.sqrt_nonneg _))))
 
 /-- Internal (TeX L11564–11572, `‖P_r X_N(b,x)‖_{L^p(Ω)} ≲ √(p+2) G min(1, (N√r)⁻¹)`). For the
 actual lag band of the regulated curvature kernel at terminal time `b`, tested against the flat
