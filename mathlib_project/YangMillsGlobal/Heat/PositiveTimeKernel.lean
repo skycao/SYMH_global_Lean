@@ -1247,21 +1247,23 @@ private theorem norm_valueHeatVolterra_le {a b : ℝ} (hab : a ≤ b) (i : Optio
     intervalIntegral.integral_const_mul]
   exact congrArg (M * ·) hIntegral
 
-/-- The restarted Duhamel remainder for continuous data decays as the slab length
-plus its square root. The constant depends on the torus heat kernel and the coefficient
-supremum norms. -/
-theorem exists_norm_heatSlabMild_restart_le {a b : ℝ} (hab : a ≤ b)
-    (B : Fin 2 → C(Icc a b × Torus2, E →L[ℝ] E)) (c : C(Icc a b × Torus2, E →L[ℝ] E)) :
-    ∃ L : ℝ, 0 ≤ L ∧ ∀ (f : C(Torus2, E)) (u : C(Icc a b, C(Torus2, E))),
+/-- A single heat-kernel constant controls the Duhamel remainder on every slab,
+with the dependence on the coefficient supremum norms explicit. -/
+theorem exists_norm_heatSlabMild_restart_le_uniform :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a b : ℝ} (hab : a ≤ b)
+      (B : Fin 2 → C(Icc a b × Torus2, E →L[ℝ] E)) (c : C(Icc a b × Torus2, E →L[ℝ] E))
+      (f : C(Torus2, E)) (u : C(Icc a b, C(Torus2, E))),
       (∀ t, u t = weightedHeatSlabRhs hab B c 0 f u t) →
       ∀ (m t : Icc a b), m ≤ t →
         ‖u t - flatHeatEvolution (Real.toNNReal ((t : ℝ) - m)) (u m)‖ ≤
-          L * ‖u‖ * (((t : ℝ) - m) + 2 * Real.sqrt ((t : ℝ) - m)) := by
+          (C * (‖c‖ + ∑ j, ‖B j‖)) * ‖u‖ * (((t : ℝ) - m) + 2 * Real.sqrt ((t : ℝ) - m)) := by
   obtain ⟨C, hC, hBound⟩ := exists_valueHeatKernel_bound (E := E)
+  refine ⟨C, hC, ?_⟩
+  intro a b hab B c f u hu m t hmt
   let A (i : Option (Fin 2)) := i.elim c B
   let N := ∑ i, ‖A i‖
-  refine ⟨C * N, mul_nonneg hC (Finset.sum_nonneg fun i _ => norm_nonneg (A i)),
-    fun f u hu m t hmt => ?_⟩
+  have hN : N = ‖c‖ + ∑ j, ‖B j‖ := by
+    simp only [N, A, Fintype.sum_option, Option.elim_none, Option.elim_some]
   let P (i : Option (Fin 2)) := heatSlabCoefficientCLM (A i) u
   let K (i : Option (Fin 2)) := weightedHeatVolterraIntegral (valueHeatKernel i) 0 m
     (IccExtend hab (P i)) t
@@ -1281,6 +1283,22 @@ theorem exists_norm_heatSlabMild_restart_le {a b : ℝ} (hab : a ≤ b)
         (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hCoeff i) hC) hd)
     _ = (C * N) * ‖u‖ * d := by
       simp only [N, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+    _ = _ := by rw [hN]
+
+/-- The restarted Duhamel remainder for continuous data decays as the slab length
+plus its square root. The constant depends on the torus heat kernel and the coefficient
+supremum norms. -/
+theorem exists_norm_heatSlabMild_restart_le {a b : ℝ} (hab : a ≤ b)
+    (B : Fin 2 → C(Icc a b × Torus2, E →L[ℝ] E)) (c : C(Icc a b × Torus2, E →L[ℝ] E)) :
+    ∃ L : ℝ, 0 ≤ L ∧ ∀ (f : C(Torus2, E)) (u : C(Icc a b, C(Torus2, E))),
+      (∀ t, u t = weightedHeatSlabRhs hab B c 0 f u t) →
+      ∀ (m t : Icc a b), m ≤ t →
+        ‖u t - flatHeatEvolution (Real.toNNReal ((t : ℝ) - m)) (u m)‖ ≤
+          L * ‖u‖ * (((t : ℝ) - m) + 2 * Real.sqrt ((t : ℝ) - m)) := by
+  obtain ⟨C, hC, h⟩ := exists_norm_heatSlabMild_restart_le_uniform (E := E)
+  exact ⟨C * (‖c‖ + ∑ j, ‖B j‖),
+    mul_nonneg hC (add_nonneg (norm_nonneg _) (Finset.sum_nonneg fun _ _ => norm_nonneg _)),
+    h hab B c⟩
 
 end Restart
 
