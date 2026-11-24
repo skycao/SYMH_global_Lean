@@ -3,10 +3,20 @@ module
 public import YangMillsGlobal.Frozen.Renorm.Bil
 public import YangMillsGlobal.Frozen.Renorm.CasimirGV
 public import YangMillsGlobal.Frozen.Renorm.CasimirVG
+public import YangMillsGlobal.Frozen.Local.LowDyadicScale
+public import YangMillsGlobal.Frozen.Params.DeltaLossOf
+public import YangMillsGlobal.Frozen.Params.KappaOf
+public import YangMillsGlobal.Frozen.Params.Lambda1Of
+public import YangMillsGlobal.Frozen.Params.Reg1Of
+public import YangMillsGlobal.Frozen.Params.ThetaOf
+public import YangMillsGlobal.Frozen.Params.ThetaPrimeOf
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Order.Filter.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Order.Basic
 
+import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -17,6 +27,8 @@ import Mathlib.Tactic.Ring
 import YangMillsGlobal.Frozen.Renorm.InnerBil
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.LocalTheory.CovariantAnsatz
+import YangMillsGlobal.LocalTheory.SchauderAndParaproduct
+import YangMillsGlobal.LocalTheory.WeightedSpaces
 
 /-!
 # Counterterms and trichotomy exponents for the paracontrolled map
@@ -418,6 +430,435 @@ theorem eventually_trichotomy_q1_highLow_exponents :
   · rw [hratio, show (1 - ϰ ^ 16) / (2 * ϰ ^ 16) * (ϰ ^ 32 + 2 * ϰ ^ 64) =
       ((1 - ϰ ^ 16) / ϰ ^ 16 * (ϰ ^ 32 + 2 * ϰ ^ 64)) / 2 by ring, hcross]
     linarith only [hcrossle, h₄₈, h₂₅₆, h₁₂₈, h₆₄θ, h₁₆, h₄₀]
+
+namespace Proofs
+
+open scoped ENNReal
+
+local notation "d" => (fun j : ℕ => (2 : ℝ) ^ j)
+
+private theorem xStructure_rpow_neg_le {T X b : ℝ} (hT : 0 < T) (hT' : T ≤ 1 / 128)
+    (hb : 0 ≤ b) (hX : lowDyadicScale T ≤ X) :
+    X ^ (-b) ≤ (128 : ℝ) ^ (b / 2) * T ^ (b / 2) := by
+  rw [← Real.mul_rpow (by norm_num) hT.le]
+  exact rpow_neg_le_of_isGreatest_lowScale_le hT (isGreatest_lowDyadicScale hT hT') hb hX
+
+private theorem xStructure_cutoff_loss {T X b : ℝ} (hT : 0 < T) (hT' : T ≤ 1 / 128)
+    (hXpos : 0 < X) (hb : 0 ≤ b) (hX : lowDyadicScale T ≤ X) :
+    T ^ (-b) ≤ (128 : ℝ) ^ b * X ^ (2 * b) := by
+  have h := xStructure_rpow_neg_le hT hT' (show 0 ≤ 2 * b by positivity) hX
+  rw [show 2 * b / 2 = b by ring, Real.rpow_neg hXpos.le,
+    inv_le_iff_one_le_mul₀ (Real.rpow_pos_of_pos hXpos _)] at h
+  rw [Real.rpow_neg hT.le, inv_le_iff_one_le_mul₀ (Real.rpow_pos_of_pos hT _)]
+  rwa [mul_right_comm] at h
+
+private theorem xStructure_tsum_dyadic_tail {b : ℝ} (hb : 0 < b) :
+    ∃ C : ℝ, 0 < C ∧ ∀ x : ℝ, 0 < x →
+      (∑' m : ℕ, if x ≤ d m then ENNReal.ofReal ((d m) ^ (-b)) else 0) ≤
+        ENNReal.ofReal (C * x ^ (-b)) := by
+  obtain ⟨C, hC, htail⟩ := sum_dyadic_tail_rpow_neg_le hb
+  refine ⟨C, hC, fun x hx => ?_⟩
+  rw [tsum_eq_iSup_sum]
+  refine iSup_le fun s => ?_
+  let L := s.sup id + 1
+  calc
+    _ ≤ ∑ m ∈ Finset.range L, if x ≤ d m then ENNReal.ofReal ((d m) ^ (-b)) else 0 :=
+      Finset.sum_le_sum_of_subset_of_nonneg
+        (fun m hm => Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hm)))
+        (fun _ _ _ => zero_le)
+    _ ≤ _ := by
+      rw [← Finset.sum_filter, ← ENNReal.ofReal_sum_of_nonneg (fun m _ => by positivity)]
+      exact ENNReal.ofReal_le_ofReal (htail x hx L)
+
+/-- Internal (L10338–10371). Absorb the near-scale q4, p4 and p5 prefactors into the
+localized majorant. -/
+theorem xStructure_near_exponent_absorption :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ∃ C : ℝ, 0 < C ∧
+      ∀ {T : ℝ} {j l k : ℕ}, 0 < T → T ≤ 1 / 128 →
+        lowDyadicScale T ≤ d j → lowDyadicScale T ≤ d l →
+        let θ := thetaOf ϰ
+        let θ' := thetaPrimeOf ϰ
+        let a := reg1Of ϰ
+        let κ := kappaOf ϰ
+        let w := 2 * κ
+        let δ := deltaLossOf ϰ
+        let τ := (1 - lambda1Of ϰ) / 2
+        let K := d j
+        let M := d l
+        let N := d k
+        M ≤ N ^ (1 - θ) → (¬ K ≤ N ^ (1 - θ') ∧ ¬ N ≤ K ^ (1 - θ')) →
+        let B := C * T ^ τ * K ^ (-1 - 2 * θ) * N ^ (-κ)
+        T ^ (-(1 - w) / 2 - δ) * K ^ (-3 + w) * M ^ (-1 + a) * N ^ (1 + κ) ≤ B ∧
+        T ^ (-δ) * (K ^ (-4 : ℝ) * M ^ (1 + a) + K ^ (-3 : ℝ) * M ^ a) * N ^ (1 + κ) ≤ B ∧
+        T ^ (-(1 - w) / 2 - δ) * K ^ (-2 + w) * M ^ (-1 + a) * N ^ κ ≤ B := by
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hϰ
+  let θ := thetaOf ϰ
+  let θ' := thetaPrimeOf ϰ
+  let a := reg1Of ϰ
+  let κ := kappaOf ϰ
+  let δ := deltaLossOf ϰ
+  let lam := lambda1Of ϰ
+  let τ := (1 - lam) / 2
+  have hsmall {m : ℕ} (hm : 6 ≤ m) : ϰ ^ m ≤ lam / 16 :=
+    power_le_one_sixteenth hϰ.1.le hϰ.2.le hm
+  have hlam : lam ≤ 1 / 4 := by
+    change ϰ ^ 2 ≤ 1 / 4
+    exact (pow_le_pow_left₀ hϰ.1.le hϰ.2.le 2).trans_eq (by norm_num)
+  have ha : 0 ≤ a := pow_nonneg hϰ.1.le _
+  have hκ : 0 ≤ κ := pow_nonneg hϰ.1.le _
+  have hδ : 0 ≤ δ := pow_nonneg hϰ.1.le _
+  have hθ : 0 ≤ θ := pow_nonneg hϰ.1.le _
+  have hθ' : 0 ≤ θ' := pow_nonneg hϰ.1.le _
+  have has : a ≤ lam / 16 := hsmall (by decide : 6 ≤ 32)
+  have hκs : κ ≤ lam / 16 := hsmall (by decide : 6 ≤ 64)
+  have hδs : δ ≤ lam / 16 := hsmall (by decide : 6 ≤ 256)
+  have hθs : θ ≤ lam / 16 := hsmall (by decide : 6 ≤ 16)
+  have hθ's : θ' ≤ lam / 16 := hsmall (by decide : 6 ≤ 8)
+  have hden : (1 / 2 : ℝ) ≤ 1 - θ' := by linarith only [hlam, hθ's]
+  have hdenPos : 0 < 1 - θ' := by linarith only [hden]
+  have hexponent {i z : ℝ} (hi : i ≤ 2) (hz : z ≤ 2 * κ) :
+      -2 - i + z + 2 * δ + (a + i + 2 * κ) / (1 - θ') ≤ -1 - 2 * θ - (1 - lam) := by
+    have hdiv : (a + i + 2 * κ) / (1 - θ') ≤ i + 2 * (a + 2 * κ + 2 * θ') := by
+      apply (div_le_iff₀ hdenPos).2
+      have hmul := mul_le_mul_of_nonneg_right hi hθ'
+      have hbound := mul_le_mul_of_nonneg_left hden
+        (show 0 ≤ 2 * (a + 2 * κ + 2 * θ') by positivity)
+      nlinarith only [hmul, hbound]
+    linarith only [hdiv, hz, has, hκs, hδs, hθs, hθ's]
+  let H := (128 : ℝ) ^ (1 / 2 : ℝ)
+  let F := (128 : ℝ) ^ δ * (128 : ℝ) ^ τ
+  refine ⟨(H + 2) * F, by positivity, ?_⟩
+  intro T j l k hT hT' hK hM _ _ _ _ w _ _ K M N hlow hnear B
+  have hK₁ : 1 ≤ K := one_le_pow₀ (by norm_num)
+  have hKpos : 0 < K := zero_lt_one.trans_le hK₁
+  have hMpos : 0 < M := by dsimp only [M]; positivity
+  have hN₁ : 1 ≤ N := one_le_pow₀ (by norm_num)
+  have hNpos : 0 < N := zero_lt_one.trans_le hN₁
+  have hT₁ : T ≤ 1 := hT'.trans (by norm_num)
+  have hMN : M ≤ N := (trichotomy_sector_bounds hN₁ hθ hlow).1
+  have hnear' := (not_le_rpow_and_not_le_rpow_iff_max_rpow_lt_min
+    (show θ' < 1 by linarith only [hdenPos]) hK₁ hN₁).1 hnear
+  have hNK : N ^ (1 - θ') ≤ K :=
+    (Real.rpow_le_rpow hNpos.le (le_max_right K N) hdenPos.le).trans
+      (hnear'.le.trans (min_le_left K N))
+  let Y := K ^ (1 / (1 - θ'))
+  have hNY : N ≤ Y := by
+    have h := Real.rpow_le_rpow (Real.rpow_nonneg hNpos.le _) hNK
+      (show 0 ≤ 1 / (1 - θ') by positivity)
+    rw [← Real.rpow_mul hNpos.le, mul_one_div_cancel hdenPos.ne', Real.rpow_one] at h
+    exact h
+  have hMY : M ≤ Y := hMN.trans hNY
+  have htime := xStructure_cutoff_loss hT hT' hKpos hδ hK
+  have hburn := xStructure_rpow_neg_le hT hT' (show 0 ≤ 1 - lam by linarith only [hlam]) hK
+  let G := (T ^ τ * K ^ (-1 - 2 * θ)) * N ^ (-κ)
+  have hfinish {e m n : ℝ} (hm : 0 ≤ m) (hn : 0 ≤ n)
+      (he : e + 2 * δ + (m + (n + κ)) / (1 - θ') ≤ -1 - 2 * θ - (1 - lam)) :
+      T ^ (-δ) * K ^ e * M ^ m * N ^ n ≤ F * G := by
+    have hfreq : M ^ m * N ^ (n + κ) ≤ K ^ ((m + (n + κ)) / (1 - θ')) := by
+      calc
+        _ ≤ Y ^ m * Y ^ (n + κ) := by gcongr
+        _ = _ := by
+          rw [← Real.rpow_add (show 0 < Y by positivity)]
+          dsimp only [Y]
+          rw [← Real.rpow_mul hKpos.le]
+          congr 1
+          ring
+    have hdecay : T ^ (-δ) * K ^ e * (M ^ m * N ^ (n + κ)) ≤ F * (T ^ τ * K ^ (-1 - 2 * θ)) := by
+      calc
+        _ ≤ (128 : ℝ) ^ δ * K ^ (2 * δ) * K ^ e *
+            K ^ ((m + (n + κ)) / (1 - θ')) := by gcongr
+        _ = (128 : ℝ) ^ δ * K ^ (e + 2 * δ + (m + (n + κ)) / (1 - θ')) := by
+          rw [Real.rpow_add hKpos, Real.rpow_add hKpos]
+          ring
+        _ ≤ (128 : ℝ) ^ δ * K ^ (-1 - 2 * θ - (1 - lam)) :=
+          mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hK₁ he) (by positivity)
+        _ = (128 : ℝ) ^ δ * K ^ (-1 - 2 * θ) * K ^ (-(1 - lam)) := by
+          rw [sub_eq_add_neg, Real.rpow_add hKpos, mul_assoc]
+        _ ≤ (128 : ℝ) ^ δ * K ^ (-1 - 2 * θ) * ((128 : ℝ) ^ τ * T ^ τ) := by gcongr
+        _ = _ := by dsimp only [F]; ring
+    calc
+      _ = T ^ (-δ) * K ^ e * M ^ m * (N ^ (n + κ) * N ^ (-κ)) := by
+        rw [← Real.rpow_add hNpos, add_neg_cancel_right]
+      _ ≤ F * G := by
+        simpa only [G, mul_assoc] using
+          mul_le_mul_of_nonneg_right hdecay (Real.rpow_nonneg hNpos.le (-κ))
+  have hcancel : T ^ (-(1 - w) / 2 - δ) * M ^ (-1 + a) ≤ H * (T ^ (-δ) * M ^ a) := by
+    have hMloss := xStructure_cutoff_loss hT hT' hMpos (by norm_num : 0 ≤ (1 / 2 : ℝ)) hM
+    have hw : T ^ (w / 2) ≤ 1 := by
+      rw [← Real.rpow_zero T]
+      exact Real.rpow_le_rpow_of_exponent_ge hT hT₁ (by positivity)
+    calc
+      _ = (T ^ (-(1 / 2 : ℝ)) * M ^ (-1 : ℝ)) * T ^ (w / 2) * (T ^ (-δ) * M ^ a) := by
+        rw [show -(1 - w) / 2 - δ = (-(1 / 2 : ℝ) + w / 2) + (-δ) by ring,
+          Real.rpow_add hT, Real.rpow_add hT, Real.rpow_add hMpos]
+        ring
+      _ ≤ (H * M ^ (2 * (1 / 2 : ℝ)) * M ^ (-1 : ℝ)) * 1 * (T ^ (-δ) * M ^ a) := by
+        gcongr
+      _ = _ := by
+        rw [mul_one, mul_assoc H, ← Real.rpow_add hMpos,
+          show 2 * (1 / 2 : ℝ) + -1 = 0 by norm_num, Real.rpow_zero, mul_one]
+  have hwithTime {e n : ℝ} (hn : 0 ≤ n)
+      (he : e + 2 * δ + (a + (n + κ)) / (1 - θ') ≤ -1 - 2 * θ - (1 - lam)) :
+      T ^ (-(1 - w) / 2 - δ) * K ^ e * M ^ (-1 + a) * N ^ n ≤ H * (F * G) := by
+    calc
+      _ = (T ^ (-(1 - w) / 2 - δ) * M ^ (-1 + a)) * (K ^ e * N ^ n) := by ring
+      _ ≤ (H * (T ^ (-δ) * M ^ a)) * (K ^ e * N ^ n) := by gcongr
+      _ = H * (T ^ (-δ) * K ^ e * M ^ a * N ^ n) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (hfinish ha hn he) (by positivity)
+  have hboundC : H * (F * G) ≤ B ∧ F * G + F * G ≤ B := by
+    have hB : B = (H + 2) * (F * G) := by dsimp only [B, G]; ring
+    rw [hB]
+    have hFG : 0 ≤ F * G := by positivity
+    have hHFG : 0 ≤ H * (F * G) := by positivity
+    constructor <;> nlinarith only [hFG, hHFG]
+  have hq4 := hwithTime (e := -3 + w) (n := 1 + κ) (by positivity) (by
+    convert hexponent (i := 1) (z := w) (by norm_num) le_rfl using 1
+    ring)
+  have hp4₁ := hfinish (e := -4) (m := 1 + a) (n := 1 + κ) (by positivity) (by positivity) (by
+    convert hexponent (i := 2) (z := 0) (by norm_num) (by positivity) using 1
+    ring)
+  have hp4₂ := hfinish (e := -3) (m := a) (n := 1 + κ) ha (by positivity) (by
+    convert hexponent (i := 1) (z := 0) (by norm_num) (by positivity) using 1
+    ring)
+  have hp5 := hwithTime (e := -2 + w) (n := κ) hκ (by
+    convert hexponent (i := 0) (z := w) (by norm_num) le_rfl using 1
+    ring)
+  refine ⟨hq4.trans hboundC.1, ?_, hp5.trans hboundC.1⟩
+  rw [mul_add, add_mul]
+  exact (add_le_add (by simpa only [mul_assoc] using hp4₁)
+    (by simpa only [mul_assoc] using hp4₂)).trans hboundC.2
+
+/-- Internal (L10389–10425). Sum the geometric majorants for r1, r2 and r3 on the
+non-strict low–high sector and its exact complement. -/
+theorem xStructure_sector_sums :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ∃ C : ℝ, 0 < C ∧
+      ∀ {T : ℝ} {j : ℕ}, 0 < T → T ≤ 1 / 128 → lowDyadicScale T ≤ d j →
+        let θ := thetaOf ϰ
+        let a := reg1Of ϰ
+        let κ := kappaOf ϰ
+        let θ' := thetaPrimeOf ϰ
+        let τ := (1 - lambda1Of ϰ) / 2
+        let K := d j
+        let admissible := {v : ℕ × ℕ // lowDyadicScale T ≤ d v.1 ∧ lowDyadicScale T ≤ d v.2}
+        let near := fun k : ℕ => ¬ K ≤ (d k) ^ (1 - θ') ∧ ¬ d k ≤ K ^ (1 - θ')
+        let majorant := fun v : admissible =>
+          if d v.1.1 ≤ (d v.1.2) ^ (1 - θ) then
+            ENNReal.ofReal (T ^ τ * K ^ (-1 - 2 * θ) * (d v.1.2) ^ (-κ))
+          else if near v.1.2 then
+            ENNReal.ofReal (T ^ (-deltaLossOf ϰ) * (d v.1.1) ^ (-1 + a) *
+              K ^ (-1 : ℝ) * (d v.1.2) ^ κ)
+          else
+            ENNReal.ofReal ((d v.1.1) ^ (-1 + a) * K ^ (-1 - 2 * θ) * (d v.1.2) ^ (-κ))
+        (∑' v : admissible, majorant v) ≤ ENNReal.ofReal (C * T ^ τ * K ^ (-1 - 2 * θ)) := by
+  classical
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hϰ
+  let θ := thetaOf ϰ
+  let a := reg1Of ϰ
+  let κ := kappaOf ϰ
+  let θ' := thetaPrimeOf ϰ
+  let τ := (1 - lambda1Of ϰ) / 2
+  let δ := deltaLossOf ϰ
+  let lam := lambda1Of ϰ
+  let b := (1 - θ) * (1 - a) - κ
+  have hd₁ (m : ℕ) : 1 ≤ d m := one_le_pow₀ (by norm_num)
+  have hd (m : ℕ) : 0 < d m := zero_lt_one.trans_le (hd₁ m)
+  have hsmall {m : ℕ} (hm : 6 ≤ m) : ϰ ^ m ≤ lam / 16 :=
+    power_le_one_sixteenth hϰ.1.le hϰ.2.le hm
+  have hlam : lam ≤ 1 / 4 := by
+    change ϰ ^ 2 ≤ 1 / 4
+    exact (pow_le_pow_left₀ hϰ.1.le hϰ.2.le 2).trans_eq (by norm_num)
+  have hθ : 0 ≤ θ := pow_nonneg hϰ.1.le _
+  have ha : 0 ≤ a := pow_nonneg hϰ.1.le _
+  have hκ : 0 < κ := pow_pos hϰ.1 _
+  have hθ' : 0 ≤ θ' := pow_nonneg hϰ.1.le _
+  have hδ : 0 ≤ δ := pow_nonneg hϰ.1.le _
+  have hθs : θ ≤ lam / 16 := hsmall (by decide : 6 ≤ 16)
+  have has : a ≤ lam / 16 := hsmall (by decide : 6 ≤ 32)
+  have hκs : κ ≤ lam / 16 := hsmall (by decide : 6 ≤ 64)
+  have hθ's : θ' ≤ lam / 16 := hsmall (by decide : 6 ≤ 8)
+  have hδs : δ ≤ lam / 16 := hsmall (by decide : 6 ≤ 256)
+  have hτ : 0 ≤ τ := by dsimp [τ]; linarith only [hlam]
+  have hα : 0 < 1 - a := by linarith only [has, hlam]
+  have haLam : a ≤ lam := by linarith only [has, ha]
+  have hbLower : 1 - a - θ - κ ≤ b := by dsimp [b]; nlinarith only [mul_nonneg hθ ha]
+  have hbUpper : b ≤ 1 := by
+    have := mul_le_of_le_one_left hα.le (sub_le_self 1 hθ)
+    dsimp only [b]
+    linarith only [this, ha, hκ]
+  have hb : 0 < b := by linarith only [hbLower, has, hθs, hκs, hlam]
+  have hgap : -1 + 2 * δ - (1 - θ') * b ≤ -1 - 2 * θ - (1 - lam) := by
+    have := mul_le_of_le_one_right hθ' hbUpper
+    nlinarith only [this, hbLower, hδs, hθs, has, hκs, hθ's, hθ]
+  obtain ⟨A, hA, tailA⟩ := xStructure_tsum_dyadic_tail (show 0 < κ / 2 by positivity)
+  obtain ⟨B, hB, tailB⟩ := xStructure_tsum_dyadic_tail hα
+  obtain ⟨D, hD, tailD⟩ := xStructure_tsum_dyadic_tail hb
+  obtain ⟨E, hE, tailE⟩ := xStructure_tsum_dyadic_tail hκ
+  let C₂ := (128 : ℝ) ^ δ * (128 : ℝ) ^ τ
+  let C₃ := (128 : ℝ) ^ ((1 - a) / 2)
+  refine ⟨A * A + B * D * C₂ + B * E * C₃, by positivity, ?_⟩
+  intro T j hT hT' hK _ _ _ _ _ K admissible near majorant
+  have hK₁ : 1 ≤ K := hd₁ j
+  have hKpos : 0 < K := hd j
+  let X := lowDyadicScale T
+  have hX : 0 < X :=
+    lt_of_lt_of_le (by norm_num)
+      (isGreatest_dyadic_lowScale_bounds hT hT' (isGreatest_lowDyadicScale hT hT')).1
+  let P := T ^ τ * K ^ (-1 - 2 * θ)
+  let R := T ^ (-δ) * K ^ (-1 : ℝ)
+  let S := K ^ (-1 - 2 * θ)
+  have hP : 0 ≤ P := by positivity
+  have hS : 0 ≤ S := by positivity
+  -- The low–high restriction lets us spend half the N decay on summing M.
+  let r₁ := fun (k l : ℕ) =>
+    ENNReal.ofReal (P * (d k) ^ (-(κ / 2))) * ENNReal.ofReal ((d l) ^ (-(κ / 2)))
+  let r₂ := fun (k l : ℕ) =>
+    if K ^ (1 - θ') ≤ d k then
+      ENNReal.ofReal (R * (d k) ^ κ) *
+        (if (d k) ^ (1 - θ) ≤ d l then ENNReal.ofReal ((d l) ^ (-(1 - a))) else 0)
+    else 0
+  let r₃ := fun (k l : ℕ) =>
+    ENNReal.ofReal (S * (d k) ^ (-κ)) *
+      (if X ≤ d l then ENNReal.ofReal ((d l) ^ (-(1 - a))) else 0)
+  have hpt (v : admissible) : majorant v ≤
+      r₁ v.1.2 v.1.1 + r₂ v.1.2 v.1.1 + r₃ v.1.2 v.1.1 := by
+    dsimp only [majorant]
+    split_ifs with hlow hnear
+    · have hlk : d v.1.1 ≤ d v.1.2 := (trichotomy_sector_bounds (hd₁ _) hθ hlow).1
+      refine (show _ ≤ r₁ v.1.2 v.1.1 from ?_).trans (le_self_add.trans le_self_add)
+      dsimp only [r₁]
+      rw [← ENNReal.ofReal_mul (by positivity)]
+      apply ENNReal.ofReal_le_ofReal
+      change P * (d v.1.2) ^ (-κ) ≤ _
+      rw [show -κ = -(κ / 2) + -(κ / 2) by ring, Real.rpow_add (hd _), ← mul_assoc]
+      exact mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_nonpos (hd _) hlk
+          (neg_nonpos.mpr (div_nonneg hκ.le (by norm_num)))) (by positivity)
+    · refine (show _ ≤ r₂ v.1.2 v.1.1 from ?_).trans (le_add_self.trans le_self_add)
+      dsimp only [r₂]
+      rw [ite_eq_left (le_of_lt (lt_of_not_ge hnear.2)),
+        ite_eq_left (le_of_lt (lt_of_not_ge hlow)),
+        ← ENNReal.ofReal_mul (by positivity)]
+      apply ENNReal.ofReal_le_ofReal
+      rw [show -(1 - a) = -1 + a by ring]
+      change T ^ (-δ) * (d v.1.1) ^ (-1 + a) * K ^ (-1 : ℝ) * (d v.1.2) ^ κ ≤
+        T ^ (-δ) * K ^ (-1 : ℝ) * (d v.1.2) ^ κ * (d v.1.1) ^ (-1 + a)
+      apply le_of_eq
+      ring
+    · refine (show _ ≤ r₃ v.1.2 v.1.1 from ?_).trans le_add_self
+      dsimp only [r₃]
+      rw [ite_eq_left v.property.1, ← ENNReal.ofReal_mul (by positivity)]
+      apply ENNReal.ofReal_le_ofReal
+      rw [show -(1 - a) = -1 + a by ring]
+      change (d v.1.1) ^ (-1 + a) * K ^ (-1 - 2 * θ) * (d v.1.2) ^ (-κ) ≤
+        K ^ (-1 - 2 * θ) * (d v.1.2) ^ (-κ) * (d v.1.1) ^ (-1 + a)
+      apply le_of_eq
+      ring
+  have hfull {F : ℕ → ℕ → ℝ≥0∞} :
+      (∑' v : admissible, F v.1.2 v.1.1) ≤ ∑' k : ℕ, ∑' l : ℕ, F k l := by
+    rw [← tsum_prod]
+    exact tsum_comp_le_tsum_of_injective
+      (show Function.Injective (fun v : admissible => v.1.swap) from
+        fun _ _ he => Subtype.ext (Prod.swap_injective he)) (fun p => F p.1 p.2)
+  have htotal {s A : ℝ}
+      (h : (∑' m : ℕ, if (1 : ℝ) ≤ d m then ENNReal.ofReal ((d m) ^ (-s)) else 0) ≤
+        ENNReal.ofReal (A * (1 : ℝ) ^ (-s))) :
+      (∑' m : ℕ, ENNReal.ofReal ((d m) ^ (-s))) ≤ ENNReal.ofReal A := by
+    simpa only [hd₁, ite_true, Real.one_rpow, mul_one] using h
+  have hA₀ := htotal (tailA 1 one_pos)
+  have hE₀ := htotal (tailE 1 one_pos)
+  have hr₁ : (∑' k : ℕ, ∑' l : ℕ, r₁ k l) ≤ ENNReal.ofReal (A * A * P) := by
+    simp only [r₁, ENNReal.tsum_mul_left, ENNReal.tsum_mul_right,
+      ENNReal.ofReal_mul hP]
+    calc
+      _ ≤ ENNReal.ofReal P * ENNReal.ofReal A * ENNReal.ofReal A := by gcongr
+      _ = _ := by rw [← ENNReal.ofReal_mul hP, ← ENNReal.ofReal_mul (by positivity)]; ring_nf
+  have hr₂ : (∑' k : ℕ, ∑' l : ℕ, r₂ k l) ≤ ENNReal.ofReal (B * D * C₂ * P) := by
+    have hrow (k : ℕ) : (∑' l : ℕ, r₂ k l) ≤
+        if K ^ (1 - θ') ≤ d k then ENNReal.ofReal (B * R) * ENNReal.ofReal ((d k) ^ (-b))
+        else 0 := by
+      by_cases hk : K ^ (1 - θ') ≤ d k
+      · simp only [r₂, ite_eq_left hk, ENNReal.tsum_mul_left]
+        calc
+          _ ≤ ENNReal.ofReal (R * (d k) ^ κ) *
+              ENNReal.ofReal (B * ((d k) ^ (1 - θ)) ^ (-(1 - a))) := by
+            gcongr
+            exact tailB _ (by positivity)
+          _ = _ := by
+            rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+              ← Real.rpow_mul (hd k).le, show -b = κ + (1 - θ) * (-(1 - a)) by
+                dsimp only [b]; ring,
+              Real.rpow_add (hd k)]
+            congr 1
+            ring
+      · simp [r₂, hk]
+    have hfactor (k : ℕ) : (if K ^ (1 - θ') ≤ d k then
+        ENNReal.ofReal (B * R) * ENNReal.ofReal ((d k) ^ (-b)) else 0) =
+        ENNReal.ofReal (B * R) *
+          (if K ^ (1 - θ') ≤ d k then ENNReal.ofReal ((d k) ^ (-b)) else 0) := by
+      rw [mul_ite, mul_zero]
+    calc
+      _ ≤ ENNReal.ofReal (B * R) * ENNReal.ofReal (D * (K ^ (1 - θ')) ^ (-b)) := by
+        refine (tsum_le_tsum hrow).trans ?_
+        simp only [hfactor, ENNReal.tsum_mul_left]
+        gcongr
+        exact tailD _ (by positivity)
+      _ ≤ _ := by
+        rw [← ENNReal.ofReal_mul (by positivity)]
+        apply ENNReal.ofReal_le_ofReal
+        have htime : T ^ (-δ) ≤ (128 : ℝ) ^ δ * K ^ (2 * δ) :=
+          xStructure_cutoff_loss hT hT' hKpos hδ hK
+        have hburn := xStructure_rpow_neg_le hT hT' (show 0 ≤ 1 - lam by linarith) hK
+        change K ^ (-(1 - lam)) ≤ (128 : ℝ) ^ τ * T ^ τ at hburn
+        calc
+          _ = B * D * (T ^ (-δ) * K ^ (-1 - (1 - θ') * b)) := by
+            rw [← Real.rpow_mul hKpos.le, show -1 - (1 - θ') * b =
+              (-1 : ℝ) + (1 - θ') * (-b) by ring, Real.rpow_add hKpos]
+            dsimp only [R]
+            ring
+          _ ≤ B * D * ((128 : ℝ) ^ δ * K ^ (2 * δ) * K ^ (-1 - (1 - θ') * b)) := by gcongr
+          _ = B * D * ((128 : ℝ) ^ δ * K ^ (-1 + 2 * δ - (1 - θ') * b)) := by
+            rw [show -1 + 2 * δ - (1 - θ') * b = 2 * δ + (-1 - (1 - θ') * b) by ring,
+              Real.rpow_add hKpos, mul_assoc ((128 : ℝ) ^ δ)]
+          _ ≤ B * D * ((128 : ℝ) ^ δ * K ^ (-1 - 2 * θ - (1 - lam))) := by
+            exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+              (Real.rpow_le_rpow_of_exponent_le hK₁ hgap) (by positivity)) (by positivity)
+          _ = B * D * ((128 : ℝ) ^ δ * K ^ (-1 - 2 * θ) * K ^ (-(1 - lam))) := by
+            rw [sub_eq_add_neg, Real.rpow_add hKpos, mul_assoc ((128 : ℝ) ^ δ)]
+          _ ≤ B * D * ((128 : ℝ) ^ δ * K ^ (-1 - 2 * θ) * ((128 : ℝ) ^ τ * T ^ τ)) := by
+            gcongr
+          _ = _ := by dsimp only [C₂, P]; ring
+  have hr₃ : (∑' k : ℕ, ∑' l : ℕ, r₃ k l) ≤ ENNReal.ofReal (B * E * C₃ * P) := by
+    simp only [r₃, ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, ENNReal.ofReal_mul hS]
+    calc
+      _ ≤ ENNReal.ofReal S * ENNReal.ofReal E * ENNReal.ofReal (B * X ^ (-(1 - a))) := by
+        gcongr
+        exact tailB X hX
+      _ ≤ _ := by
+        rw [← ENNReal.ofReal_mul hS, ← ENNReal.ofReal_mul (by positivity)]
+        apply ENNReal.ofReal_le_ofReal
+        have hfloor := xStructure_rpow_neg_le hT hT' hα.le (le_refl X)
+        have hτ' : τ ≤ (1 - a) / 2 := by change (1 - lam) / 2 ≤ _; linarith only [haLam]
+        calc
+          _ ≤ S * E * (B * (C₃ * T ^ τ)) := by
+            gcongr
+            exact hfloor.trans (mul_le_mul_of_nonneg_left
+              (Real.rpow_le_rpow_of_exponent_ge hT (hT'.trans (by norm_num)) hτ') (by positivity))
+          _ = _ := by dsimp only [P, S]; ring
+  calc
+    _ ≤ ∑' v : admissible, (r₁ v.1.2 v.1.1 + r₂ v.1.2 v.1.1 + r₃ v.1.2 v.1.1) :=
+      tsum_le_tsum hpt
+    _ ≤ ENNReal.ofReal (A * A * P) + ENNReal.ofReal (B * D * C₂ * P) +
+        ENNReal.ofReal (B * E * C₃ * P) := by
+      simp only [tsum_add]
+      exact add_le_add (add_le_add (hfull.trans hr₁) (hfull.trans hr₂)) (hfull.trans hr₃)
+    _ = _ := by
+      rw [← ENNReal.ofReal_add (by positivity) (by positivity),
+        ← ENNReal.ofReal_add (by positivity) (by positivity)]
+      congr 1
+      dsimp only [P, θ, τ]
+      ring
+
+end Proofs
 
 end YangMillsGlobal
 

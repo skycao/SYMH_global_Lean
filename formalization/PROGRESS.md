@@ -213,6 +213,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §5 system estimates and §8 X-structure pieces (internal)
+
+Internal steps for #103 and #105, no anchor change.
+- #103, §5: the comparison of the continuity norm with pointwise jets
+  (`Deterministic/SystemNormTransfer.lean`); the L6852 connection bound and the L6880 regular
+  Higgs estimate (`SystemEstimates.lean`); uniform decay from a weak zero trace and the
+  little-`𝒞^{−κ}` Higgs trace from the linear traces (`SystemInitialTrace.lean`); the
+  zero-trace scalar terminal words (`RestartEstimates.lean`); and the horizon-restriction
+  lemmas that let consumers reapply the §5 result on `[0,t]` (`SystemRestriction.lean`).
+- #105, §8: the r1–r3 sector sums and the near-scale absorption (`ParacontrolledMap.lean`), and
+  the comparable-scale pieces and the non-comparable comparator of `local:lem-X-structure`
+  (`ParacontrolledStructure.lean`).
+[Proof audits](audits/2026-11-24-proof-audits-wave26.md)
+
 ### 2026-11-24 — Section 7 integral Duhamel commutator sealed
 
 The A-025 anchor `weighted_dyadicDuhamel_bilinear_commutator_le_v1`
