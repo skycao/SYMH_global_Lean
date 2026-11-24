@@ -262,6 +262,57 @@ theorem curvatureKernelTimeZeroTrace_eq_integral_comp (S : YMHSetting n 𝔤 V)
   filter_upwards [Ioo_mem_nhdsGT hm] with s hs
   exact (isCovHeatKernelCurv_bracket_comp S hB' hq hs.1 hs.2 hmt ht (torusProj η) x).symm
 
+/-- Internal (L5953–5973). On every strictly positive terminal slab, the actual time-zero
+column solves the curvature heat equation. Its value at the earlier endpoint supplies smooth
+data for the positive-time kernel, and the composition law identifies the resulting solution. -/
+theorem isClassicalSolOn_curvatureKernelTimeZeroTrace_column (S : YMHSetting n 𝔤 V)
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {a b : ℝ} (ha : 0 < a) (hab : a < b)
+    (hb : b ≤ T) (y : Torus2) (w : OneFormVal 𝔤) :
+    IsClassicalSolOn (fun r => covLapCurv S S.bracket (B r)) (Icc a b)
+      (fun r z => curvatureKernelTimeZeroTrace q r y z w) := by
+  obtain ⟨η, rfl⟩ := torusProj_surjective y
+  have hF : IsFundamentalSolOn (fun r => covLapCurv S S.bracket (B r)) T q := hq
+  have hCol : ContDiff ℝ (⊤ : ℕ∞) (fun z : Fin 2 → ℝ =>
+      curvatureKernelTimeZeroTrace q a (torusProj η) (torusProj z)) :=
+    (contDiff_curvatureKernelTimeZeroTrace S hB hq ⟨ha, hab.le.trans hb⟩).comp
+      (contDiff_const.prodMk contDiff_id)
+  let f (z : Torus2) := curvatureKernelTimeZeroTrace q a (torusProj η) z w
+  have hf : ContDiff ℝ (⊤ : ℕ∞) (f ∘ torusProj) :=
+    (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) w).contDiff.comp hCol
+  obtain ⟨u, hu, hua, hRep⟩ := hF.2 a ⟨ha, hab.trans_le hb⟩ f hf
+  have hEq (r : ℝ) (hr : r ∈ Icc a b) :
+      u r = fun z => curvatureKernelTimeZeroTrace q r (torusProj η) z w := by
+    rcases hr.1.eq_or_lt with h | har
+    · rw [← h]
+      exact hua
+    funext z
+    have hL : Continuous (fun v => q a v r z) := by
+      apply continuous_of_continuous_comp_torusProj
+      obtain ⟨ξ, rfl⟩ := torusProj_surjective z
+      exact (hF.1.comp_contDiff
+        (contDiff_const.prodMk (contDiff_id.prodMk (contDiff_const.prodMk contDiff_const)))
+        (fun _ => ⟨ha, har, hr.2.trans hb⟩)).continuous
+    have hR : Continuous (fun v => curvatureKernelTimeZeroTrace q a (torusProj η) v) :=
+      continuous_of_continuous_comp_torusProj hCol.continuous
+    have hi : Integrable (fun v => (q a v r z).comp
+        (curvatureKernelTimeZeroTrace q a (torusProj η) v)) volume :=
+      (hL.clm_comp hR).integrable_of_hasCompactSupport (.of_compactSpace _)
+    rw [hRep r ⟨har, hr.2.trans hb⟩ z,
+      curvatureKernelTimeZeroTrace_eq_integral_comp S hB hq ha har (hr.2.trans hb)]
+    simpa only [f, ContinuousLinearMap.comp_apply] using
+      (ContinuousLinearMap.integral_apply hi w).symm
+  have hSub : Icc a b ⊆ Icc a T := Icc_subset_Icc_right hb
+  refine ⟨hu.1.congr_mono (fun p hp => (congrFun (hEq p.1 hp.1) _).symm)
+    (Set.prod_mono hSub Subset.rfl), fun r hr z => ?_⟩
+  have hd := hu.2 r (interior_mono hSub hr) z
+  rw [interior_Icc] at hr
+  rw [hEq r (Ioo_subset_Icc_self hr)] at hd
+  have hNear : ∀ᶠ r' in 𝓝 r, r' ∈ Ioo a b := Ioo_mem_nhds hr.1 hr.2
+  exact hd.congr_of_eventuallyEq (hNear.mono fun r' hr' =>
+    (congrFun (hEq r' (Ioo_subset_Icc_self hr')) z).symm)
+
 /-- Internal (L5953–5973: weak `δ` limit of the base-zero column). Testing
 `x ↦ curvatureKernelTimeZeroTrace q t y x v` against fields `f t` converging uniformly to `f₀`
 converges to `⟪f₀ y, v⟫` as the terminal time `t` decreases to zero. -/
