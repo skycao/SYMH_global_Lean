@@ -113,7 +113,7 @@ theorem paracontrolled_estimate (S : YMHSetting n 𝔤 V)
                   solNorm (yAct S) B T (1 - reg1Of ϰ) (-1 + reg1Of ϰ - kappaOf ϰ) W *
                   (enhancedDataSize S B ϰ T D) ^ 2 :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section8.paracontrolled_estimate S b
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
