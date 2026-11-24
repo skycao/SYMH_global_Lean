@@ -4,6 +4,7 @@ public import YangMillsGlobal.YMFlow.FlatHeat.Parseval
 public import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-! # The flat heat multiplier on Fourier coefficients and the spectral energy drop -/
@@ -125,6 +126,60 @@ theorem hasSum_flatHeatEvolution_energy_drop (t : ℝ≥0) (f : C(Torus2, ℂ)) 
   · funext k
     ring
   · ring
+
+theorem norm_torusChar (k : Fin 2 → ℤ) (x : Torus2) : ‖torusChar k x‖ = 1 := by
+  simp only [torusChar, norm_mul, fourier_apply, Circle.norm_coe, mul_one]
+
+theorem torusChar_sub (k : Fin 2 → ℤ) (x y : Torus2) :
+    torusChar k (x - y) = torusChar k x * torusChar (-k) y := by
+  have h (n : ℤ) (a b : AddCircle (2 * Real.pi)) :
+      fourier n (a - b) = fourier n a * fourier (-n) b := by
+    simp only [fourier_apply, sub_eq_add_neg, zsmul_add, smul_neg, AddCircle.toCircle_add,
+      Circle.coe_mul, neg_smul]
+  simp only [torusChar, Pi.sub_apply, Pi.neg_apply, h]
+  ring
+
+/-- The absolutely convergent Fourier series of the flat heat evolution at positive time. -/
+theorem hasSum_flatHeatEvolution_torusFourier {t : ℝ≥0} (ht : (0 : ℝ) < t)
+    (f : C(Torus2, ℝ)) (x : Torus2) :
+    HasSum (fun k : Fin 2 → ℤ => (2 * Real.pi : ℂ)⁻¹ ^ 2 *
+        ((Real.exp (-(t : ℝ) * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2)) : ℂ) *
+          torusChar k x * torusFourierCoeff (fun y => (f y : ℂ)) k))
+      (flatHeatEvolution t f x : ℂ) := by
+  let w : (Fin 2 → ℤ) → ℂ := fun k =>
+    (Real.exp (-(t : ℝ) * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2)) : ℂ)
+  let F : (Fin 2 → ℤ) → Torus2 → ℂ := fun k y =>
+    (w k * torusChar k x) * (torusChar (-k) y * (f y : ℂ))
+  have hFi (k : Fin 2 → ℤ) : Integrable (F k) :=
+    (continuous_const.mul ((continuous_torusChar (-k)).mul
+      (Complex.continuous_ofReal.comp f.continuous))).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
+  have hFn (k : Fin 2 → ℤ) (y : Torus2) :
+      ‖F k y‖ = Real.exp (-(t : ℝ) * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2)) * ‖(f y : ℂ)‖ := by
+    simp only [F, w, norm_mul, norm_torusChar, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (Real.exp_pos _), mul_one, one_mul]
+  have hFs : Summable fun k => ∫ y, ‖F k y‖ := by
+    simp_rw [hFn, integral_const_mul]
+    exact (summable_torusHeatFourierWeight ht).mul_right _
+  have hpt (y : Torus2) :
+      ((torusHeatKernel t (x - y) • f y : ℝ) : ℂ) =
+        (2 * Real.pi : ℂ)⁻¹ ^ 2 * ∑' k, F k y := by
+    rw [smul_eq_mul, Complex.ofReal_mul, torusHeatKernel_eq_tsum_fourier ht (x - y),
+      mul_assoc, ← tsum_mul_right]
+    congr 1
+    refine tsum_congr fun k => ?_
+    change w k * torusChar k (x - y) * (f y : ℂ) = F k y
+    rw [torusChar_sub]
+    ring
+  have hint (k : Fin 2 → ℤ) :
+      ∫ y, F k y = w k * torusChar k x * torusFourierCoeff (fun y => (f y : ℂ)) k := by
+    rw [torusFourierCoeff]
+    exact integral_const_mul _ _
+  rw [flatHeatEvolution_apply_pos_kernel_sub ht, ← integral_complex_ofReal]
+  simp_rw [hpt]
+  rw [integral_const_mul]
+  simpa only [hint] using
+    (hasSum_integral_of_summable_integral_norm hFi hFs).mul_left ((2 * Real.pi : ℂ)⁻¹ ^ 2)
 
 end YangMillsGlobal
 
