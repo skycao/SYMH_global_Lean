@@ -244,6 +244,42 @@ theorem stationaryMehlerFTheta_hasDerivAt_time {s t : ℝ} (hst : s < t) (y x : 
   exact hasDerivAt_phasedModeSum Finset.univ (rotEigBasis T hT) (rotEigVal T hT)
     (fun i => inner ℝ (rotEigBasis T hT i) w) (fun i => rotBlock_rotEigBasis hT i) hst y x
 
+/-- Time translation: the phased column depends on the source/target times only through `t - s`. -/
+theorem stationaryMehlerFTheta_time_translate (s : ℝ) (y : Fin 2 → ℝ) (t : ℝ)
+    (x : Fin 2 → ℝ) :
+    stationaryMehlerFTheta T hT s y t x = stationaryMehlerFTheta T hT 0 y (t - s) x := by
+  simp only [stationaryMehlerFTheta, sub_zero]
+
+/-- Backward source-time equation for the adjoint column: for `s < t`,
+`∂_s (𝔰^{F,θ}(s,y;t,x))^† e = -(L_y)(𝔰^{F,θ}(s,·;t,x))^† e`, where `L_y` is the full
+stationary phased spatial operator acting on the adjoint field in `y`. -/
+theorem adjoint_stationaryMehlerFTheta_hasDerivAt_source {s t : ℝ} (hst : s < t)
+    (y x : Fin 2 → ℝ) (e : OneFormVal E) :
+    HasDerivAt (fun σ => ContinuousLinearMap.adjoint (stationaryMehlerFTheta T hT σ y t x) e)
+      (-(planeLapV (fun z => ContinuousLinearMap.adjoint (stationaryMehlerFTheta T hT s z t x) e) y
+        + (2 : ℝ) • rotBlock T (ContinuousLinearMap.adjoint (stationaryMehlerFTheta T hT s y t x) e)
+        + (planeSq y / 4) • diagBlock (T ∘ₗ T)
+            (ContinuousLinearMap.adjoint (stationaryMehlerFTheta T hT s y t x) e)
+        + diagBlock T (planeAngularV
+            (fun z => ContinuousLinearMap.adjoint (stationaryMehlerFTheta T hT s z t x) e) y)))
+      s := by
+  have hf := stationaryMehlerFTheta_hasDerivAt_time hT (s := 0) (t := t - s)
+    (sub_pos.2 hst) x y e
+  have hc : HasDerivAt (fun σ : ℝ => t - σ) (-1) s := (hasDerivAt_id s).const_sub t
+  have hcomp := hf.scomp s hc
+  have hfun : (fun σ => ContinuousLinearMap.adjoint (stationaryMehlerFTheta T hT σ y t x) e) =
+      (fun τ => stationaryMehlerFTheta T hT 0 x τ y e) ∘ (fun σ : ℝ => t - σ) :=
+    funext fun σ => by
+      simp only [Function.comp_apply, adjoint_stationaryMehlerFTheta,
+        stationaryMehlerFTheta_time_translate hT σ x t y]
+  have hfld (z : Fin 2 → ℝ) :
+      ContinuousLinearMap.adjoint (stationaryMehlerFTheta T hT s z t x) e =
+        stationaryMehlerFTheta T hT 0 x (t - s) z e := by
+    rw [adjoint_stationaryMehlerFTheta, stationaryMehlerFTheta_time_translate hT s x t z]
+  rw [hfun]
+  refine hcomp.congr_deriv ?_
+  simp only [hfld, neg_smul, one_smul]
+
 end YangMillsGlobal
 
 end
