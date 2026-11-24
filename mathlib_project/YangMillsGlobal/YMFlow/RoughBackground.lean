@@ -1,6 +1,8 @@
 module
 
 public import YangMillsGlobal.Frozen.Heat.CovLapCurv
+public import YangMillsGlobal.Frozen.Section5.BackgroundCovDivergence
+public import YangMillsGlobal.Frozen.Section5.BackgroundDeturckForce
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
@@ -29,27 +31,12 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- The covariant divergence of a one-form perturbation, with the sign used
-in the DeTurck term. -/
-@[expose] noncomputable def backgroundCovDivergence (S : YMHSetting n 𝔤 V)
-    (B u : Torus2 → OneFormVal 𝔤) (x : Torus2) : 𝔤 :=
-  ∑ j, covD S.bracket B j (fun y => u y j) x
-
 /-- The right-hand side at the perturbed connection in the background
 DeTurck gauge. The inner divergence uses the background connection. -/
 @[expose] noncomputable def backgroundDeturckRhs (S : YMHSetting n 𝔤 V)
     (B u : Torus2 → OneFormVal 𝔤) (x : Torus2) : OneFormVal 𝔤 :=
   -covDivCurvature S (B + u) x + WithLp.toLp 2 fun i =>
     covD S.bracket (B + u) i (backgroundCovDivergence S B u) x
-
-/-- The quadratic and cubic force after linearizing the background DeTurck
-equation. Each first derivative uses the background connection. -/
-@[expose] noncomputable def backgroundDeturckForce (S : YMHSetting n 𝔤 V)
-    (B u : Torus2 → OneFormVal 𝔤) (x : Torus2) : OneFormVal 𝔤 :=
-  WithLp.toLp 2 fun i => ∑ j,
-    ((2 : ℝ) • S.bracket (u x j) (covD S.bracket B j (fun y => u y i) x) -
-      S.bracket (u x j) (covD S.bracket B i (fun y => u y j) x) +
-      S.bracket (u x j) (S.bracket (u x j) (u x i)))
 
 private theorem covD_add_lifted (S : YMHSetting n 𝔤 V) (A : Torus2 → OneFormVal 𝔤)
     {f g : Torus2 → 𝔤} (hf : Differentiable ℝ (f ∘ torusProj))

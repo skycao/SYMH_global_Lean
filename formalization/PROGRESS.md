@@ -213,6 +213,19 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — Section 5 existence and uniqueness frozen
+
+The lead orchestrator froze the two A-026 anchors for `prop:Sdet-higgsdet-estimates` (TeX
+L6726–6739, R-041) and the eighteen A-027 definitions they use under `Frozen/Section5/`.
+`exists_deterministicSystemSol_with_estimates_v1` and the companion uniqueness theorem
+`deterministicSystemSol_eqOn_of_continuityNorm_lt_top_v1` are `DRAFT_SORRY`, with empty
+quarantined providers under `Proofs/Section5/`. The eighteen definitions are SEALED and imported
+by the root module. Their declaration texts moved unchanged, with narrower `variable` contexts, from `Deterministic/System.lean`,
+`Deterministic/ConnectionCorrection.lean` and `YMFlow/RoughBackground.lean`, which now import
+them publicly (A-017 precedent). The construction, continuation and uniqueness are proof
+obligations (`FINDINGS.md` F-§5); the internal steps continue on #103.
+[Freeze audit](audits/2026-11-24-freeze-section5.md)
+
 ### 2026-11-24 — §5 budget, linear norms, energy lift, large Higgs and remainder (internal)
 
 Internal steps for #103, no anchor change.
