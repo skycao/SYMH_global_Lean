@@ -43,23 +43,24 @@ architecture, naming, Lean experience, elaboration benchmarking, and publication
 On the outgoing node, Claude Code 2.1.329 requested bypass mode but reported
 `default` in the headless session's initialization record and denied a scratch write.
 A separate run with `--permission-mode acceptEdits --permission-prompts none` reported
-`acceptEdits` and wrote the same disposable file. Confirm the mode in your environment
-before assigning repository edits. Use each worker's own worktree and allow only the
-specific build command it needs.
+`acceptEdits` and wrote the same disposable file. Two proof workers then used that mode
+to edit their assigned Lean files. Their build requests still needed approval even
+with a scoped launcher, so the lead ran the locked node-local builds. Confirm the
+effective permissions in your environment before assigning edits or checks.
 [Claude Code permission modes](https://code.claude.com/docs/en/permission-modes)
 
 ## Projects in flight
 
-Snapshot at 13:17 UTC. Use live GitHub state and check the submitted heads before acting.
+Snapshot at 13:39 UTC. Use live GitHub state and check the submitted heads before acting.
 
 | Work | State at preparation | Next useful step |
 |---|---|---|
-| Landing queue | #497 landed on `050c3cf` after all checks. #501 combines #498, #499 and #500 on that base. Its 20 importing checks, build and axiom audit passed. | Check the full replay and landing report, then confirm the landed tree and issue handoffs. [#497](https://github.com/skycao/SYMH_global_Lean/pull/497) · [#501](https://github.com/skycao/SYMH_global_Lean/pull/501) |
+| Landing queue | #501 landed on `f8eb7ac` after all checks. Its tree is `92fbfda2145b3235a63484131b3c49c95931d764`. #505 combines the individually verified #503 and #504 on that base. | Check the combined importing probes and full landing gate for #505. [#501 landing report](https://github.com/skycao/SYMH_global_Lean/pull/501#issuecomment-7133013416) · [#505](https://github.com/skycao/SYMH_global_Lean/pull/505) |
 | Local theory #105 | The §7.3 per-pair estimates and seven sector sums from #494 landed in #497 along with the fixed-cutoff velocity recovery from #495. | Bring the five exact §7.3 candidates to the authors when reviewed, then use the pairs in the §7.3 assembly and the §8.5 self-map and contraction. [#105 handoff](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7132360418) |
 | Deterministic system #103 | #469 awaits clarification on the intended use of its weak trace. The internal terminal forcing and zero-trace estimates from #491 are on `main`. | Resolve the trace interpretation with the author, then recheck the exact revision. The actual nonlinear connection correction can use the landed estimates. [#469 review](https://github.com/skycao/SYMH_global_Lean/pull/469#issuecomment-7124015373) · [#103](https://github.com/skycao/SYMH_global_Lean/issues/103) |
-| Ordinary restart #100 | `admissible_timescale` landed in #492. #498 gives shorter positive horizons and the sharper Higgs loss. | Consume those estimates in the stopped iteration. The same-gauge preparation for the actual positive step has compiled in the follow-up worktree. [#100](https://github.com/skycao/SYMH_global_Lean/issues/100) · [#498](https://github.com/skycao/SYMH_global_Lean/pull/498) |
-| Stochastic enhancement #106 | #492 landed `explicit_integrals`. #497 landed the fixed-terminal rows and negative Hölder band summation. #499 connects the lollipop base with the cylindrical row. | Verify the tested cutoff assembly branch after #501. The actual projected band moments and continuous versions still supply the little Hölder regularity and uniform moment argument. [#106](https://github.com/skycao/SYMH_global_Lean/issues/106) · [Assembly branch](https://github.com/skycao/SYMH_global_Lean/tree/work/106-lollipop-tested-assembly) |
-| Heat comparison #108 | #497 landed the time-zero Gaussian trace and #500 adds the inverse-transported column and stationary Mehler gradient estimates. | The cutoff-annulus commutator and the weak diagonal trace in terminal space can proceed in parallel. The latter uses the canonical reversed-adjoint evolution on the shrinking smooth slab. [#108](https://github.com/skycao/SYMH_global_Lean/issues/108) · [#500](https://github.com/skycao/SYMH_global_Lean/pull/500) |
+| Ordinary restart #100 | `admissible_timescale` landed in #492. #501 landed #498's shorter positive horizons and sharper Higgs loss. #503 passed its exact check for the same-gauge preparation. | Consume the preparation in the stopped iteration. [#100 landing handoff](https://github.com/skycao/SYMH_global_Lean/issues/100#issuecomment-7133022989) · [#503](https://github.com/skycao/SYMH_global_Lean/pull/503) |
+| Stochastic enhancement #106 | #492 landed `explicit_integrals`. #497 landed the fixed-terminal rows and negative Hölder band summation. #501 landed #499's base identity. #504 contains the tested cutoff assembly. | The tested lag-band row has a focused-built and independently reviewed L² bound. It still needs the L¹ branch, the projection norm inputs, and the actual continuous cutoff paths. [#106 landing handoff](https://github.com/skycao/SYMH_global_Lean/issues/106#issuecomment-7133023420) · [#504](https://github.com/skycao/SYMH_global_Lean/pull/504) |
+| Heat comparison #108 | #497 landed the time-zero Gaussian trace. #501 landed #500's inverse-transported column and stationary Mehler gradient. The annular absorption and commutator helpers have passed the focused build, exact importing checks and independent review. | Use those helpers for the actual cutoff annulus. The draft terminal-variable diagonal trace uses the canonical reversed-adjoint evolution. Its first build reported API and elaboration errors, which are being repaired. [#108 landing handoff](https://github.com/skycao/SYMH_global_Lean/issues/108#issuecomment-7133023868) |
 | Rough backgrounds #102 | Available for self-assignment at this snapshot. | Use the landed order-two forced kernel estimates in the rough-to-smooth comparison, coordinating the common gauge with #103. [#102](https://github.com/skycao/SYMH_global_Lean/issues/102) |
 
 The current campaigns are on [#96](https://github.com/skycao/SYMH_global_Lean/issues/96).
