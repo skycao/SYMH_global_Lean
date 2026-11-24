@@ -237,6 +237,179 @@ private theorem exists_rpow_neg_mul_le_of_exponent_lt {C a b : ℝ}
       (mul_le_mul_of_nonneg_left hSmall hC.le) (Real.rpow_nonneg hT.le _)
     _ = _ := by rw [mul_inv_cancel₀ hC.ne', one_mul]
 
+/-- An admissible restart controls the rough Higgs datum by any power
+`T ^ (-β)` with `a < β`, on a sufficiently small horizon. The same
+initial gauge and flow also provide the smooth Higgs bound and initial-class
+membership (TeX L13429–13444). -/
+theorem YMHSetting.exists_rough_yangMills_loss_and_higgs_on_admissible_horizon_of_exponent_lt
+    (S : YMHSetting n 𝔤 V) {κ ϰ a C₀ α γ₀ β : ℝ}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hκw : κ < roughDataWeightOf ϰ)
+    (hw : roughDataWeightOf ϰ < 1) (ha : 0 < a) (he : 0 < (1 - κ) / 2 - 3 * a)
+    (hC₀ : 0 ≤ C₀) (hα : 0 < α) (hγ₀ : 0 < γ₀) (haβ : a < β) :
+    ∃ ε₁ : ℝ, 0 < ε₁ ∧ ∀ {ε δ r L T : ℝ}
+      {A : Torus2 → OneFormVal 𝔤} {Φ : C(Torus2, V)} {B : ℝ → Torus2 → OneFormVal 𝔤}
+      {u₀ : TestDual (OneFormVal 𝔤)} {H₀ : TestDual V},
+      IsSmoothYMFlowFrom S A B → u₀ ∈ negHolderSpace (-κ) → H₀ ∈ negHolderSpace (-κ) →
+      0 < ε → ε ≤ ε₁ → 1 ≤ L → 0 < T →
+      T ≤ (min (min (timeScale1 S ε δ r γ₀ A Φ) (timeScale2 S ε A))
+        (ENNReal.ofReal L⁻¹)).toReal →
+      globalCovHolderNormCurv S S.bracket κ (-κ) ε δ r γ₀ A u₀ ≤ ENNReal.ofReal (L ^ a) →
+      globalCovHolderNorm S ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ (-κ) ε δ r γ₀
+        A H₀ ≤ ENNReal.ofReal (L ^ a) →
+      ∃ u : ℝ → C(Torus2, OneFormVal 𝔤), ∃ g : ℝ → Torus2 → S.G,
+      ∃ B₀ : C(Torus2, OneFormVal 𝔤), ∃ A₀ : TestDual (OneFormVal 𝔤), ∃ H : TestDual V,
+        let B_g (t : ℝ) := S.matrixGaugeActionConn (g t) (B t + ⇑(u t))
+        (∀ x, g T x = 1) ∧ (∀ t ∈ Icc 0 T, IsHolderGauge S (1 - κ) (g t)) ∧
+        ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => gaugeMatrix S (g z.1) (torusProj z.2))
+          (Ioc 0 T ×ˢ univ) ∧
+        (∀ t ∈ Icc 0 T, Tendsto
+          (fun s => holderNormLtOne (1 - κ) (gaugeMatrix S (g s) - gaugeMatrix S (g t)))
+          (𝓝[Icc 0 T] t) (𝓝 0)) ∧
+        ⇑B₀ = B 0 ∧ IsGaugeActionConn S κ (g 0) (torusContinuousTestDual B₀ + u₀) A₀ ∧
+        IsInitialClassFlow S κ T A₀ B_g ∧
+        (∃ Y : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn (-κ) (Icc 0 T) Y ∧
+          Y 0 = torusContinuousTestDual B₀ + u₀ ∧
+          ∀ t ∈ Ioc 0 T, ∃ A_t : Torus2 → OneFormVal 𝔤,
+            IsSmoothGaugeActionConn S (g t)⁻¹ (B_g t) A_t ∧ IsRepresentedBy (Y t) A_t) ∧
+        lossFactor S C₀ ϰ T B_g ≤ ENNReal.ofReal (T ^ (-α)) ∧
+        IsGaugeActionHiggs S κ (g 0) H₀ H ∧
+        eLpNorm (fun x => S.ρ (g 0 x) (Φ x)) (ENNReal.ofReal r) volume ≤
+          ENNReal.ofReal (T ^ (-γ₀⁻¹)) ∧
+        covHolderNorm ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ (-κ) T B_g H ≤
+          ENNReal.ofReal (T ^ (-β)) ∧
+        ∀ {H₀' : TestDual V}, H₀' ∈ negHolderSpace (-κ) →
+          ∃ H' : TestDual V, IsGaugeActionHiggs S κ (g 0) H₀' H' ∧ InitialClass S κ T A₀ H' := by
+  obtain ⟨c₀, _, _, hc₀, hc₀₁, _, _, hSolve⟩ :=
+    S.exists_rough_yangMills_on_admissible_horizon_with_gauge_velocity hκ hκ'
+  obtain ⟨C_H, c_H, hC_H, hc_H, hTransfer⟩ :=
+    exists_covHolderNorm_gaugeHiggs_le_on_rough_flow S hκ hκ'
+  let c := min c₀ (c_H / 2)
+  have hc : 0 < c := lt_min hc₀ (by positivity)
+  obtain ⟨C, εJet, hC, hεJet, hJet⟩ :=
+    exists_restartHorizon_smallness_with_power_bound S hκ hκ' ha he hc
+  obtain ⟨εLoss, hεLoss, hLoss⟩ := exists_lossFactor_le_rpow_neg_of_admissible_comparison
+    S (a := a) hκ hκ' hκw hw (by linarith) hC₀ hα (zero_lt_one.trans_le hC)
+  let C_g := 108 * ‖S.bracket.toContinuousBilinearMap‖
+  have hC_g : 0 ≤ C_g := by dsimp only [C_g]; positivity
+  obtain ⟨a', ha', haa'⟩ : ∃ a' : ℝ, 0 < a' ∧ a + a' < β :=
+    ⟨(β - a) / 2, by linarith, by linarith⟩
+  obtain ⟨εGr, hεGr, hGr⟩ :=
+    IsSmoothYMFlowFrom.exists_gronwallPertLoss_toReal_le_rpow_neg_of_le_restartHorizon S hC_g ha'
+  let D := (2 + ‖S.bracket.toContinuousBilinearMap‖) * 2
+  have hD : 0 ≤ D := by dsimp only [D]; positivity
+  let C_R := C_H * (1 + 6 * D)
+  have hC_R : 0 < C_R := by dsimp only [C_R]; positivity
+  obtain ⟨εH, hεH, hHorizon⟩ := exists_rpow_neg_mul_le_of_exponent_lt hC_R haa'
+  refine ⟨min εJet (min εLoss (min εGr (min (1 / 2) εH))),
+    lt_min hεJet (lt_min hεLoss (lt_min hεGr (lt_min one_half_pos hεH))), ?_⟩
+  intro ε δ r L T A Φ B u₀ H₀ hB hu₀ hH₀ hε₀ hε hL hT hTH hAdm hHAdm
+  have hε' := hε.trans (min_le_right _ _)
+  have hε'' := hε'.trans (min_le_right _ _)
+  have hε''' := hε''.trans (min_le_right _ _)
+  have hεhalf := hε'''.trans (min_le_left _ _)
+  let K := C * T ^ (-(2 * a))
+  obtain ⟨hT₁, hWindow, hK, hBound, hSmall⟩ :=
+    hJet hB hu₀ hε₀ (hε.trans (min_le_left _ _)) hL hT hTH hAdm
+  have hK₀ : 0 ≤ K := zero_le_one.trans hK
+  have hSmall₀ := hSmall.trans (min_le_left c₀ (c_H / 2))
+  obtain ⟨_, u, g, B₀, Z, _, hu, hg, hEnd, hgVel, hHol, hCont, hYM, hB₀, hZ, hGauge, hRep,
+    hTrace, hJets, _, _, hCurv, _, _⟩ :=
+    hSolve hT hT₁ hWindow hu₀ le_rfl hK hBound hSmall₀
+  let B_g (t : ℝ) := S.matrixGaugeActionConn (g t) (B t + ⇑(u t))
+  let F (t : ℝ) := curvature S (B t)
+  let F_g (t : ℝ) := curvature S (B_g t)
+  let P := (gronwallPertLoss S C_g T B 2).toReal
+  let Q := 1 + (curvNorm S B F 0 T 1).toReal
+  let b := (1 - κ) / 2
+  have hQ : 1 ≤ Q := le_add_of_nonneg_right ENNReal.toReal_nonneg
+  have hQP : Q ≤ P := one_add_curvNorm_one_toReal_le_gronwallPertLoss S hT hC_g hWindow
+  have hZ₀ : 0 ≤ K * T ^ b := mul_nonneg hK₀ (Real.rpow_nonneg hT.le _)
+  have hZ₁ : K * T ^ b ≤ 1 := calc
+    _ ≤ P * (K * T ^ b) := le_mul_of_one_le_left hZ₀ (hQ.trans hQP)
+    _ = P * T ^ b * K := by ring
+    _ ≤ 1 := hSmall₀.trans hc₀₁
+  have hSmallH : Q * ((2 * K) * T ^ b) ≤ c_H := calc
+    _ ≤ P * ((2 * K) * T ^ b) := mul_le_mul_of_nonneg_right hQP (by positivity)
+    _ = 2 * (P * T ^ b * K) := by ring
+    _ ≤ 2 * (c_H / 2) :=
+      mul_le_mul_of_nonneg_left (hSmall.trans (min_le_right c₀ (c_H / 2))) (by norm_num)
+    _ = _ := by ring
+  have hTε : T ≤ ε := hTH.trans (AdmissibleRestart.restartHorizon_le_eps S δ r γ₀ L hε₀.le A Φ)
+  have hTmin : T ≤ (min (timeScale1 S ε δ r γ₀ A Φ) (timeScale2 S ε A)).toReal :=
+    hTH.trans (ENNReal.toReal_mono (AdmissibleRestart.min_timeScale_ne_top S ε δ r γ₀ A Φ)
+      (min_le_left _ _))
+  have hP : P ≤ T ^ (-a') := hGr hB hε₀ (hε''.trans (min_le_left _ _)) hεhalf hT hTH
+  have hTinv : T ≤ L⁻¹ :=
+    hTH.trans (AdmissibleRestart.toReal_min_ofReal_inv_le_inv _ (zero_le_one.trans hL))
+  have hCurvComp := curvNorm_curvature_zero_le_add_of_pointwise_le S hκ hκ' hT hD hK₀
+    hWindow (B' := B_g) (fun t ht x => by
+      have h := ((hCurv t ht).1 x).1
+      simpa only [D, K, mul_assoc] using h)
+  have hF01 : curvNorm S B F 0 T 0 ≤ curvNorm S B F 0 T 1 := curvNorm_mono_k S B F 0 T (by decide)
+  have hF12 : curvNorm S B F 0 T 1 ≤ curvNorm S B F 0 T 2 := curvNorm_mono_k S B F 0 T (by decide)
+  have hF₁ := ne_top_of_le_ne_top (curvNorm_ne_top_of_isYMFlowOn S hT hWindow) hF12
+  have hF₀ := ne_top_of_le_ne_top hF₁ hF01
+  have hFin :
+      curvNorm S B F 0 T 0 + ENNReal.ofReal (6 * D * K * T ^ b) ≠ ⊤ :=
+    ENNReal.add_ne_top.2 ⟨hF₀, ENNReal.ofReal_ne_top⟩
+  have hFg := ne_top_of_le_ne_top hFin hCurvComp
+  have hReal := ENNReal.toReal_mono hFin hCurvComp
+  rw [ENNReal.toReal_add hF₀ ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal (by positivity)] at hReal
+  have hPower : 1 ≤ T ^ (-a') := by
+    simpa only [Real.rpow_zero] using Real.rpow_le_rpow_of_exponent_ge hT hT₁ (neg_nonpos.mpr ha'.le)
+  have hFactor : 1 + (curvNorm S B_g F_g 0 T 0).toReal ≤ (1 + 6 * D) * T ^ (-a') := calc
+    _ ≤ Q + (6 * D) * (K * T ^ b) := by
+      dsimp only [Q, b]
+      linarith only [hReal, ENNReal.toReal_mono hF₁ hF01]
+    _ ≤ T ^ (-a') + (6 * D) * 1 :=
+      add_le_add (hQP.trans hP) (mul_le_mul_of_nonneg_left hZ₁ (by positivity))
+    _ ≤ _ := by nlinarith only [mul_nonneg (show 0 ≤ 6 * D by positivity) (sub_nonneg.mpr hPower)]
+  have hFlow : IsYMFlowFrom S κ T (Z 0) B_g := ⟨hT, hYM, Z, hZ, rfl, hRep⟩
+  have hInitial := isInitialClassFlow_of_rough_curvature_comparison S hκ hT₁ hK₀ hWindow hFlow
+    (fun t ht x => (hCurv t ht).1 x)
+  have hBoundLoss := hLoss (B₁ := B_g) hB hYM hε₀ (hε'.trans (min_le_left _ _)) hT hTε hTmin
+    (fun t ht x => (hCurv t ht).1 x)
+  have hM_le := (covHolderNorm_le_globalCovHolderNorm_of_restartHorizon S hB hTH H₀).trans hHAdm
+  have hM_fin := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hM_le
+  have hU (s : ℝ) (hs : s ∈ Ioc 0 T) (x : Torus2) : ‖u s x‖ ≤ (2 * K) * s ^ (-(κ / 2)) := by
+    rw [Real.rpow_neg hs.1.le, ← div_eq_mul_inv]
+    exact (le_div_iff₀ (Real.rpow_pos_of_pos hs.1 _)).2 (by rw [mul_comm]; exact (hJets s hs x).1)
+  have hDU (s : ℝ) (hs : s ∈ Ioc 0 T) (x : Torus2) (j : Fin 2) :
+      ‖covD S.bracket (B s) j (fun y => u s y j) x‖ ≤ (2 * K) * s ^ (-((1 + κ) / 2)) := by
+    rw [Real.rpow_neg hs.1.le, ← div_eq_mul_inv]
+    exact (le_div_iff₀ (Real.rpow_pos_of_pos hs.1 _)).2
+      (by rw [mul_comm]; exact (hJets s hs x).2.1 j j)
+  obtain ⟨H, hgH, _, hH⟩ := hTransfer hT hT₁ hWindow hu hHol hg
+    (hCont 0 ⟨le_rfl, hT.le⟩) hgVel hInitial hFg hH₀ hM_fin (by positivity) hU hDU hSmallH
+  have hH_bound := AdmissibleRestart.le_mul_rpow_neg_add_of_le_inv hT hTinv ha.le hC_R.le
+    (Real.rpow_nonneg hT.le (-a')) le_rfl
+    (ENNReal.toReal_le_of_le_ofReal (Real.rpow_nonneg (zero_le_one.trans hL) a) hM_le)
+    (H := C_H * (1 + (curvNorm S B_g F_g 0 T 0).toReal) *
+      (covHolderNorm ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ (-κ) T B H₀).toReal)
+    ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hFactor hC_H.le)
+      ENNReal.toReal_nonneg).trans_eq (by dsimp only [C_R]; ring))
+  have hTHiggs := hTε.trans (hε'''.trans (min_le_right _ _))
+  have hHiggs := hH.trans (ENNReal.ofReal_le_ofReal (hH_bound.trans (hHorizon hT hTHiggs)))
+  have hT₁fin : timeScale1 S ε δ r γ₀ A Φ ≠ ⊤ :=
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top
+      (AdmissibleRestart.timeScale1_le_ofReal_eps S ε δ r γ₀ A Φ)
+  have hTfirst := hTmin.trans (ENNReal.toReal_mono hT₁fin (min_le_left _ _))
+  have hSmooth := (eLpNorm_rho_apply_comp_of_isHolderGauge S (hHol 0 ⟨le_rfl, hT.le⟩)
+    Φ (ENNReal.ofReal r) volume).le.trans
+      (AdmissibleRestart.eLpNorm_le_of_le_timeScale1 S hγ₀ hT hTfirst)
+  refine ⟨u, g, B₀, Z 0, H, hEnd, hHol, hg, hCont, hB₀, hGauge, hInitial, ?_, hBoundLoss,
+    hgH, hSmooth, hHiggs, ?_⟩
+  · obtain ⟨Y, hY, hY₀, hRepY⟩ := hTrace
+    refine ⟨Y, hY, hY₀, fun t ht => ⟨B t + ⇑(u t), ?_, hRepY t ht⟩⟩
+    have hg_t : IsSmoothGauge S (g t) :=
+      contDiff_torusLift_slice (f := fun s => gaugeMatrix S (g s)) hg ht
+    have hAction := S.isSmoothGaugeActionConn_matrixGaugeActionConn (g t)⁻¹
+      (S.isSmoothGauge_inv hg_t) (B_g t)
+    simpa only [B_g, S.matrixGaugeActionConn_inv hg_t] using hAction
+  · intro H₀' hH₀'
+    exact hInitial.exists_initialClass_after_higgsGauge S hκ hκ' hT₁
+      (hHol 0 ⟨le_rfl, hT.le⟩) hH₀'
+
 /-- An admissible restart yields the curvature loss, both Higgs size bounds,
 and membership in the initial class using the same initial gauge and flow
 (TeX L13400–13444). -/
@@ -278,134 +451,8 @@ theorem YMHSetting.exists_rough_yangMills_loss_and_higgs_on_admissible_horizon
           ENNReal.ofReal (T ^ (-γ₀⁻¹)) ∧
         ∀ {H₀' : TestDual V}, H₀' ∈ negHolderSpace (-κ) →
           ∃ H' : TestDual V, IsGaugeActionHiggs S κ (g 0) H₀' H' ∧ InitialClass S κ T A₀ H' := by
-  obtain ⟨c₀, _, _, hc₀, hc₀₁, _, _, hSolve⟩ :=
-    S.exists_rough_yangMills_on_admissible_horizon_with_gauge_velocity hκ hκ'
-  obtain ⟨C_H, c_H, hC_H, hc_H, hTransfer⟩ :=
-    exists_covHolderNorm_gaugeHiggs_le_on_rough_flow S hκ hκ'
-  let c := min c₀ (c_H / 2)
-  have hc : 0 < c := lt_min hc₀ (by positivity)
-  obtain ⟨C, εJet, hC, hεJet, hJet⟩ :=
-    exists_restartHorizon_smallness_with_power_bound S hκ hκ' ha he hc
-  obtain ⟨εLoss, hεLoss, hLoss⟩ := exists_lossFactor_le_rpow_neg_of_admissible_comparison
-    S (a := a) hκ hκ' hκw hw (by linarith) hC₀ hα (zero_lt_one.trans_le hC)
-  let C_g := 108 * ‖S.bracket.toContinuousBilinearMap‖
-  have hC_g : 0 ≤ C_g := by dsimp only [C_g]; positivity
-  obtain ⟨εGr, hεGr, hGr⟩ :=
-    IsSmoothYMFlowFrom.exists_gronwallPertLoss_toReal_le_rpow_neg_of_le_restartHorizon S hC_g ha
-  let D := (2 + ‖S.bracket.toContinuousBilinearMap‖) * 2
-  have hD : 0 ≤ D := by dsimp only [D]; positivity
-  let C_R := C_H * (1 + 6 * D)
-  have hC_R : 0 < C_R := by dsimp only [C_R]; positivity
-  obtain ⟨εH, hεH, hHorizon⟩ := exists_rpow_neg_mul_le_of_exponent_lt hC_R haγ
-  refine ⟨min εJet (min εLoss (min εGr (min (1 / 2) εH))),
-    lt_min hεJet (lt_min hεLoss (lt_min hεGr (lt_min one_half_pos hεH))), ?_⟩
-  intro ε δ r L T A Φ B u₀ H₀ hB hu₀ hH₀ hε₀ hε hL hT hTH hAdm hHAdm
-  have hε' := hε.trans (min_le_right _ _)
-  have hε'' := hε'.trans (min_le_right _ _)
-  have hε''' := hε''.trans (min_le_right _ _)
-  have hεhalf := hε'''.trans (min_le_left _ _)
-  let K := C * T ^ (-(2 * a))
-  obtain ⟨hT₁, hWindow, hK, hBound, hSmall⟩ :=
-    hJet hB hu₀ hε₀ (hε.trans (min_le_left _ _)) hL hT hTH hAdm
-  have hK₀ : 0 ≤ K := zero_le_one.trans hK
-  have hSmall₀ := hSmall.trans (min_le_left c₀ (c_H / 2))
-  obtain ⟨_, u, g, B₀, Z, _, hu, hg, hEnd, hgVel, hHol, hCont, hYM, hB₀, hZ, hGauge, hRep,
-    hTrace, hJets, _, _, hCurv, _, _⟩ :=
-    hSolve hT hT₁ hWindow hu₀ le_rfl hK hBound hSmall₀
-  let B_g (t : ℝ) := S.matrixGaugeActionConn (g t) (B t + ⇑(u t))
-  let F (t : ℝ) := curvature S (B t)
-  let F_g (t : ℝ) := curvature S (B_g t)
-  let P := (gronwallPertLoss S C_g T B 2).toReal
-  let Q := 1 + (curvNorm S B F 0 T 1).toReal
-  let b := (1 - κ) / 2
-  have hQ : 1 ≤ Q := le_add_of_nonneg_right ENNReal.toReal_nonneg
-  have hQP : Q ≤ P := one_add_curvNorm_one_toReal_le_gronwallPertLoss S hT hC_g hWindow
-  have hZ₀ : 0 ≤ K * T ^ b := mul_nonneg hK₀ (Real.rpow_nonneg hT.le _)
-  have hZ₁ : K * T ^ b ≤ 1 := calc
-    _ ≤ P * (K * T ^ b) := le_mul_of_one_le_left hZ₀ (hQ.trans hQP)
-    _ = P * T ^ b * K := by ring
-    _ ≤ 1 := hSmall₀.trans hc₀₁
-  have hSmallH : Q * ((2 * K) * T ^ b) ≤ c_H := calc
-    _ ≤ P * ((2 * K) * T ^ b) := mul_le_mul_of_nonneg_right hQP (by positivity)
-    _ = 2 * (P * T ^ b * K) := by ring
-    _ ≤ 2 * (c_H / 2) :=
-      mul_le_mul_of_nonneg_left (hSmall.trans (min_le_right c₀ (c_H / 2))) (by norm_num)
-    _ = _ := by ring
-  have hTε : T ≤ ε := hTH.trans (AdmissibleRestart.restartHorizon_le_eps S δ r γ₀ L hε₀.le A Φ)
-  have hTmin : T ≤ (min (timeScale1 S ε δ r γ₀ A Φ) (timeScale2 S ε A)).toReal :=
-    hTH.trans (ENNReal.toReal_mono (AdmissibleRestart.min_timeScale_ne_top S ε δ r γ₀ A Φ)
-      (min_le_left _ _))
-  have hP : P ≤ T ^ (-a) := hGr hB hε₀ (hε''.trans (min_le_left _ _)) hεhalf hT hTH
-  have hTinv : T ≤ L⁻¹ :=
-    hTH.trans (AdmissibleRestart.toReal_min_ofReal_inv_le_inv _ (zero_le_one.trans hL))
-  have hCurvComp := curvNorm_curvature_zero_le_add_of_pointwise_le S hκ hκ' hT hD hK₀
-    hWindow (B' := B_g) (fun t ht x => by
-      have h := ((hCurv t ht).1 x).1
-      simpa only [D, K, mul_assoc] using h)
-  have hF01 : curvNorm S B F 0 T 0 ≤ curvNorm S B F 0 T 1 := curvNorm_mono_k S B F 0 T (by decide)
-  have hF12 : curvNorm S B F 0 T 1 ≤ curvNorm S B F 0 T 2 := curvNorm_mono_k S B F 0 T (by decide)
-  have hF₁ := ne_top_of_le_ne_top (curvNorm_ne_top_of_isYMFlowOn S hT hWindow) hF12
-  have hF₀ := ne_top_of_le_ne_top hF₁ hF01
-  have hFin :
-      curvNorm S B F 0 T 0 + ENNReal.ofReal (6 * D * K * T ^ b) ≠ ⊤ :=
-    ENNReal.add_ne_top.2 ⟨hF₀, ENNReal.ofReal_ne_top⟩
-  have hFg := ne_top_of_le_ne_top hFin hCurvComp
-  have hReal := ENNReal.toReal_mono hFin hCurvComp
-  rw [ENNReal.toReal_add hF₀ ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal (by positivity)] at hReal
-  have hPower : 1 ≤ T ^ (-a) := by
-    simpa only [Real.rpow_zero] using Real.rpow_le_rpow_of_exponent_ge hT hT₁ (neg_nonpos.mpr ha.le)
-  have hFactor : 1 + (curvNorm S B_g F_g 0 T 0).toReal ≤ (1 + 6 * D) * T ^ (-a) := calc
-    _ ≤ Q + (6 * D) * (K * T ^ b) := by
-      dsimp only [Q, b]
-      linarith only [hReal, ENNReal.toReal_mono hF₁ hF01]
-    _ ≤ T ^ (-a) + (6 * D) * 1 :=
-      add_le_add (hQP.trans hP) (mul_le_mul_of_nonneg_left hZ₁ (by positivity))
-    _ ≤ _ := by nlinarith only [mul_nonneg (show 0 ≤ 6 * D by positivity) (sub_nonneg.mpr hPower)]
-  have hFlow : IsYMFlowFrom S κ T (Z 0) B_g := ⟨hT, hYM, Z, hZ, rfl, hRep⟩
-  have hInitial := isInitialClassFlow_of_rough_curvature_comparison S hκ hT₁ hK₀ hWindow hFlow
-    (fun t ht x => (hCurv t ht).1 x)
-  have hBoundLoss := hLoss (B₁ := B_g) hB hYM hε₀ (hε'.trans (min_le_left _ _)) hT hTε hTmin
-    (fun t ht x => (hCurv t ht).1 x)
-  have hM_le := (covHolderNorm_le_globalCovHolderNorm_of_restartHorizon S hB hTH H₀).trans hHAdm
-  have hM_fin := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hM_le
-  have hU (s : ℝ) (hs : s ∈ Ioc 0 T) (x : Torus2) : ‖u s x‖ ≤ (2 * K) * s ^ (-(κ / 2)) := by
-    rw [Real.rpow_neg hs.1.le, ← div_eq_mul_inv]
-    exact (le_div_iff₀ (Real.rpow_pos_of_pos hs.1 _)).2 (by rw [mul_comm]; exact (hJets s hs x).1)
-  have hDU (s : ℝ) (hs : s ∈ Ioc 0 T) (x : Torus2) (j : Fin 2) :
-      ‖covD S.bracket (B s) j (fun y => u s y j) x‖ ≤ (2 * K) * s ^ (-((1 + κ) / 2)) := by
-    rw [Real.rpow_neg hs.1.le, ← div_eq_mul_inv]
-    exact (le_div_iff₀ (Real.rpow_pos_of_pos hs.1 _)).2
-      (by rw [mul_comm]; exact (hJets s hs x).2.1 j j)
-  obtain ⟨H, hgH, _, hH⟩ := hTransfer hT hT₁ hWindow hu hHol hg
-    (hCont 0 ⟨le_rfl, hT.le⟩) hgVel hInitial hFg hH₀ hM_fin (by positivity) hU hDU hSmallH
-  have hH_bound := AdmissibleRestart.le_mul_rpow_neg_two_mul hT hTinv ha.le hC_R.le
-    (Real.rpow_nonneg hT.le (-a)) le_rfl
-    (ENNReal.toReal_le_of_le_ofReal (Real.rpow_nonneg (zero_le_one.trans hL) a) hM_le)
-    (H := C_H * (1 + (curvNorm S B_g F_g 0 T 0).toReal) *
-      (covHolderNorm ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ (-κ) T B H₀).toReal)
-    ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hFactor hC_H.le)
-      ENNReal.toReal_nonneg).trans_eq (by dsimp only [C_R]; ring))
-  have hTHiggs := hTε.trans (hε'''.trans (min_le_right _ _))
-  have hHiggs := hH.trans (ENNReal.ofReal_le_ofReal (hH_bound.trans (hHorizon hT hTHiggs)))
-  have hT₁fin : timeScale1 S ε δ r γ₀ A Φ ≠ ⊤ :=
-    ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-      (AdmissibleRestart.timeScale1_le_ofReal_eps S ε δ r γ₀ A Φ)
-  have hTfirst := hTmin.trans (ENNReal.toReal_mono hT₁fin (min_le_left _ _))
-  have hSmooth := (eLpNorm_rho_apply_comp_of_isHolderGauge S (hHol 0 ⟨le_rfl, hT.le⟩)
-    Φ (ENNReal.ofReal r) volume).le.trans
-      (AdmissibleRestart.eLpNorm_le_of_le_timeScale1 S hγ₀ hT hTfirst)
-  refine ⟨u, g, B₀, Z 0, H, hEnd, hHol, hg, hCont, hB₀, hGauge, hInitial, ?_, hBoundLoss,
-    hgH, hSmooth, hHiggs, ?_⟩
-  · obtain ⟨Y, hY, hY₀, hRepY⟩ := hTrace
-    refine ⟨Y, hY, hY₀, fun t ht => ⟨B t + ⇑(u t), ?_, hRepY t ht⟩⟩
-    have hg_t : IsSmoothGauge S (g t) :=
-      contDiff_torusLift_slice (f := fun s => gaugeMatrix S (g s)) hg ht
-    have hAction := S.isSmoothGaugeActionConn_matrixGaugeActionConn (g t)⁻¹
-      (S.isSmoothGauge_inv hg_t) (B_g t)
-    simpa only [B_g, S.matrixGaugeActionConn_inv hg_t] using hAction
-  · intro H₀' hH₀'
-    exact hInitial.exists_initialClass_after_higgsGauge S hκ hκ' hT₁
-      (hHol 0 ⟨le_rfl, hT.le⟩) hH₀'
+  exact S.exists_rough_yangMills_loss_and_higgs_on_admissible_horizon_of_exponent_lt
+    hκ hκ' hκw hw ha he hC₀ hα hγ₀ (by linarith)
 
 /-- A propagation on a nonnegative horizon has little negative Hölder initial data
 by its represented trace at time zero. -/
