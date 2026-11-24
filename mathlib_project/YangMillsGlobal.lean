@@ -177,6 +177,14 @@ public import YangMillsGlobal.Frozen.Section7.WeightedCovariantSchauderOne
 public import YangMillsGlobal.Frozen.Section7.WeightedCovariantSchauderTwo
 public import YangMillsGlobal.Frozen.Section7.WeightedCovariantSchauderThree
 public import YangMillsGlobal.Frozen.Section7.WeightedCovariantSchauderFour
+public import YangMillsGlobal.Frozen.Section7.ProductEstimate
+public import YangMillsGlobal.Frozen.Section7.ProductEstimateNegativeRegularity
+public import YangMillsGlobal.Frozen.Section7.LowHighEstimateOne
+public import YangMillsGlobal.Frozen.Section7.LowHighEstimateTwo
+public import YangMillsGlobal.Frozen.Section7.HighHighEstimateOne
+public import YangMillsGlobal.Frozen.Section7.HighHighEstimateTwo
+public import YangMillsGlobal.Frozen.Section7.HighLowEstimate
+public import YangMillsGlobal.Frozen.Section7.WeightedDyadicDuhamelCovDCommutator
 public import YangMillsGlobal.Frozen.Section8.DuhamelApproximationNoF
 public import YangMillsGlobal.Frozen.Section8.TrichotomyTwo
 public import YangMillsGlobal.Frozen.Section8.TrichotomyThree
