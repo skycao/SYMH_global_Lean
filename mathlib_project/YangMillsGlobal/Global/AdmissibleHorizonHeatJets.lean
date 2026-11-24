@@ -7,7 +7,10 @@ public import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 public import YangMillsGlobal.YMFlow.RoughBackgroundPrescribedHorizon
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -865,6 +868,154 @@ theorem IsSmoothYMFlowFrom.mul_integral_sq_iSup_norm_curvature_le_of_le_min_time
       (AdmissibleRestart.timeScale1_le_ofReal_eps S ε₀ δ r γ₀ A Φ)) (min_le_left _ _)))
     (hHT.trans (ENNReal.toReal_mono (ne_top_of_le_ne_top ENNReal.one_ne_top
       (timeScale2_le_one_of_isSmoothYMFlowFrom S ε₀ hB)) (min_le_right _ _)))
+
+/-- Cauchy–Schwarz for two nonnegative continuous functions on the restart interval. -/
+private theorem intervalIntegral_mul_le_sqrt_sq_restart {T : ℝ} (hT : 0 ≤ T) {f g : ℝ → ℝ}
+    (hf : ContinuousOn f (Icc 0 T)) (hg : ContinuousOn g (Icc 0 T))
+    (hf₀ : ∀ r ∈ Icc 0 T, 0 ≤ f r) (hg₀ : ∀ r ∈ Icc 0 T, 0 ≤ g r) :
+    (∫ r in 0..T, f r * g r) ≤
+      Real.sqrt (∫ r in 0..T, f r ^ 2) * Real.sqrt (∫ r in 0..T, g r ^ 2) := by
+  let μ := (volume : Measure ℝ).restrict (Ioc 0 T)
+  have haef : 0 ≤ᵐ[μ] f := ae_restrict_of_forall_mem measurableSet_Ioc fun r hr =>
+    hf₀ r (Ioc_subset_Icc_self hr)
+  have haeg : 0 ≤ᵐ[μ] g := ae_restrict_of_forall_mem measurableSet_Ioc fun r hr =>
+    hg₀ r (Ioc_subset_Icc_self hr)
+  have hMem (w : ℝ → ℝ) (hw : ContinuousOn w (Icc 0 T)) : MemLp w 2 μ :=
+    (memLp_two_iff_integrable_sq ((hw.mono Ioc_subset_Icc_self).aestronglyMeasurable
+      measurableSet_Ioc)).2 ((hw.pow 2).intervalIntegrable_of_Icc hT).1
+  have h := integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two haef haeg
+    (by simpa using hMem f hf) (by simpa using hMem g hg)
+  simpa only [μ, intervalIntegral.integral_of_le hT, Real.sqrt_eq_rpow, Real.rpow_two] using h
+
+/-- Internal bridge: on a smooth closed slab, the order-zero frozen curvature norm
+`𝓕_{[0,H],0}(F_B)` is at most twice `(H ∫₀^H ‖F_B(t)‖²_{L^∞} dt)^{1/2}` (the first `≲` of
+TeX L13329–13333: weight `t^{1/2} ≤ H^{1/2}` on the `L²` term, Hölder with `1` on the `L¹`
+term). -/
+theorem curvNorm_curvature_zero_le_two_mul_sqrt_mul_integral_sq_iSup_norm
+    (S : YMHSetting n 𝔤 V) {H : ℝ} (hH : 0 < H) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 H) B) :
+    curvNorm S B (fun t => curvature S (B t)) 0 H 0 ≤
+      2 * ENNReal.ofReal (Real.sqrt (H * ∫ t in (0 : ℝ)..H,
+        (⨆ x : Torus2, ‖curvature S (B t) x 0 1‖) ^ 2)) := by
+  let M (t : ℝ) := ⨆ x : Torus2, ‖curvature S (B t) x 0 1‖
+  let J := ∫ t in (0 : ℝ)..H, M t ^ 2
+  have hMc : ContinuousOn M (Icc 0 H) := IsYMFlowOn.continuousOn_iSup_norm_curvature S hH hB
+  have hM₀ (t : ℝ) : 0 ≤ M t := Real.iSup_nonneg fun _ => norm_nonneg _
+  have hle : ∀ t ∈ Icc (0 : ℝ) H, ∀ x, ‖curvature S (B t) x 0 1‖ ≤ M t :=
+    (curvatureJet_norm_le_iSup_of_isYMFlowOn S hH hB).1
+  have hJ : 0 ≤ J := intervalIntegral.integral_nonneg hH.le fun t _ => sq_nonneg _
+  have hsup (t : ℝ) (ht : t ∈ Icc (0 : ℝ) H) :
+      (⨆ x : Torus2, ENNReal.ofReal (twoFormNorm
+        (twoFormDerivativeWord S B (fun s => curvature S (B s)) [] t x))) ≤
+        ENNReal.ofReal (M t) :=
+    iSup_le fun x => by
+      change ENNReal.ofReal (twoFormNorm (curvature S (B t) x)) ≤ _
+      rw [twoFormNorm_curvature_eq_norm]
+      exact ENNReal.ofReal_le_ofReal (hle t ht x)
+  have hlint (f : ℝ → ℝ) (hf : ContinuousOn f (Icc 0 H))
+      (hf₀ : ∀ t ∈ Icc (0 : ℝ) H, 0 ≤ f t) :
+      ∫⁻ t in Icc 0 H, ENNReal.ofReal (f t) =
+        ENNReal.ofReal (∫ t in (0 : ℝ)..H, f t) := by
+    rw [intervalIntegral.integral_of_le hH.le, ← integral_Icc_eq_integral_Ioc,
+      ofReal_integral_eq_lintegral_ofReal hf.integrableOn_Icc
+        (ae_restrict_of_forall_mem measurableSet_Icc hf₀)]
+  have hP2 : ∀ t ∈ Icc (0 : ℝ) H,
+      weightedTwoFormSup S B (fun s => curvature S (B s)) [] (1 / 2) 0 t ^ (2 : ℝ) ≤
+        ENNReal.ofReal (H * M t ^ 2) := by
+    intro t ht
+    have h1 : weightedTwoFormSup S B (fun s => curvature S (B s)) [] (1 / 2) 0 t ≤
+        ENNReal.ofReal (Real.sqrt H * M t) := by
+      unfold weightedTwoFormSup
+      rw [ENNReal.ofReal_mul (Real.sqrt_nonneg H), sub_zero, ← Real.sqrt_eq_rpow]
+      exact mul_le_mul' (ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ht.2)) (hsup t ht)
+    calc _ ≤ ENNReal.ofReal (Real.sqrt H * M t) ^ (2 : ℝ) :=
+          ENNReal.rpow_le_rpow h1 (by norm_num)
+      _ = ENNReal.ofReal (H * M t ^ 2) := by
+          rw [ENNReal.rpow_two, ← ENNReal.ofReal_pow (mul_nonneg (Real.sqrt_nonneg H) (hM₀ t)),
+            mul_pow, Real.sq_sqrt hH.le]
+  have hI2 : (∫⁻ t in Icc 0 H,
+      weightedTwoFormSup S B (fun s => curvature S (B s)) [] (1 / 2) 0 t ^ (2 : ℝ)) ≤
+        ENNReal.ofReal (H * J) :=
+    calc _ ≤ ∫⁻ t in Icc 0 H, ENNReal.ofReal (H * M t ^ 2) :=
+          setLIntegral_mono' measurableSet_Icc hP2
+      _ = ENNReal.ofReal (∫ t in (0 : ℝ)..H, H * M t ^ 2) :=
+          hlint (fun t => H * M t ^ 2) (continuousOn_const.mul (hMc.pow 2))
+            fun t _ => mul_nonneg hH.le (sq_nonneg _)
+      _ = ENNReal.ofReal (H * J) := by rw [intervalIntegral.integral_const_mul]
+  have hP0 : ∀ t ∈ Icc (0 : ℝ) H,
+      weightedTwoFormSup S B (fun s => curvature S (B s)) [] 0 0 t ≤ ENNReal.ofReal (M t) := by
+    intro t ht
+    unfold weightedTwoFormSup
+    rw [Real.rpow_zero, ENNReal.ofReal_one, one_mul]
+    exact hsup t ht
+  have hI0 : (∫⁻ t in Icc 0 H, weightedTwoFormSup S B (fun s => curvature S (B s)) [] 0 0 t) ≤
+      ENNReal.ofReal (∫ t in (0 : ℝ)..H, M t) :=
+    (setLIntegral_mono' measurableSet_Icc hP0).trans_eq (hlint M hMc fun t _ => hM₀ t)
+  have hCS : (∫ t in (0 : ℝ)..H, M t) ≤ Real.sqrt (H * J) := by
+    have h := intervalIntegral_mul_le_sqrt_sq_restart hH.le hMc
+      (g := fun _ => (1 : ℝ)) continuousOn_const (fun t _ => hM₀ t) (fun _ _ => zero_le_one)
+    simp only [mul_one, one_pow, intervalIntegral.integral_const, sub_zero, smul_eq_mul] at h
+    rw [Real.sqrt_mul hH.le, mul_comm (Real.sqrt H)]
+    exact h
+  simp only [curvNorm, Finset.sum_range_one, covariantDerivativeWords,
+    List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, Nat.cast_zero,
+    zero_add, zero_div]
+  calc _ ≤ ENNReal.ofReal (H * J) ^ (1 / 2 : ℝ) + ENNReal.ofReal (∫ t in (0 : ℝ)..H, M t) :=
+        add_le_add (ENNReal.rpow_le_rpow hI2 (by norm_num)) hI0
+    _ ≤ ENNReal.ofReal (Real.sqrt (H * J)) + ENNReal.ofReal (Real.sqrt (H * J)) := by
+        refine add_le_add (le_of_eq ?_) (ENNReal.ofReal_le_ofReal hCS)
+        rw [Real.sqrt_eq_rpow, ENNReal.ofReal_rpow_of_nonneg (mul_nonneg hH.le hJ) (by norm_num)]
+    _ = _ := (two_mul _).symm
+
+/-- Order-zero curvature smallness on a positive horizon bounded by both restart time scales:
+`𝓕_{H,0}(F_B) ≤ 6 √ε₀ |log H|` (TeX L13329–13333, from `e:tau_smallness`). -/
+theorem IsSmoothYMFlowFrom.curvNorm_curvature_zero_le_of_le_min_timeScale
+    (S : YMHSetting n 𝔤 V) {ε₀ : ℝ} (δ r γ₀ : ℝ)
+    {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsSmoothYMFlowFrom S A B) (hε₀ : 0 < ε₀) (hεhalf : ε₀ ≤ 1 / 2) {H : ℝ} (hH : 0 < H)
+    (hHT : H ≤ (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A)).toReal) :
+    curvNorm S B (fun t => curvature S (B t)) 0 H 0 ≤
+      ENNReal.ofReal (6 * Real.sqrt ε₀ * |Real.log H|) := by
+  have hBH : IsYMFlowOn S (Icc 0 H) B :=
+    ⟨hB.1.1.mono (prod_mono Icc_subset_Ici_self Subset.rfl),
+      fun s hs => hB.1.2 s (interior_mono Icc_subset_Ici_self hs)⟩
+  have hsmall :=
+    hB.mul_integral_sq_iSup_norm_curvature_le_of_le_min_timeScale S δ r γ₀ hε₀ hεhalf hH hHT
+  refine (curvNorm_curvature_zero_le_two_mul_sqrt_mul_integral_sq_iSup_norm S hH hBH).trans ?_
+  have hπ : 3 / (2 * Real.pi) ^ 2 ≤ 1 / 12 := by
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+    have hSq := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 3) Real.pi_gt_three.le 2
+    nlinarith only [hSq]
+  have hX : 0 ≤ ε₀ * |Real.log H| ^ 2 := mul_nonneg hε₀.le (sq_nonneg _)
+  have hK : 3 / (2 * Real.pi) ^ 2 * (106 * ε₀ * |Real.log H| ^ 2) ≤
+      (3 * Real.sqrt ε₀ * |Real.log H|) ^ 2 :=
+    calc _ ≤ 1 / 12 * (106 * ε₀ * |Real.log H| ^ 2) :=
+          mul_le_mul_of_nonneg_right hπ (by positivity)
+      _ = 106 / 12 * (ε₀ * |Real.log H| ^ 2) := by ring
+      _ ≤ 9 * (ε₀ * |Real.log H| ^ 2) := mul_le_mul_of_nonneg_right (by norm_num) hX
+      _ = (3 * Real.sqrt ε₀ * |Real.log H|) ^ 2 := by
+          rw [mul_pow, mul_pow, Real.sq_sqrt hε₀.le]; ring
+  have hroot : Real.sqrt (H * ∫ t in (0 : ℝ)..H,
+      (⨆ x : Torus2, ‖curvature S (B t) x 0 1‖) ^ 2) ≤ 3 * Real.sqrt ε₀ * |Real.log H| :=
+    (Real.sqrt_le_sqrt (hsmall.trans hK)).trans_eq
+      (Real.sqrt_sq (mul_nonneg (mul_nonneg (by norm_num) (Real.sqrt_nonneg _)) (abs_nonneg _)))
+  rw [show (6 : ℝ) * Real.sqrt ε₀ * |Real.log H| = 2 * (3 * Real.sqrt ε₀ * |Real.log H|) by ring,
+    ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2), ENNReal.ofReal_ofNat]
+  exact mul_le_mul_right (ENNReal.ofReal_le_ofReal hroot) 2
+
+/-- The same order-zero bound on any positive horizon below the admissible restart horizon
+`T^{(L)}(A, Φ)` (TeX L13387). -/
+theorem IsSmoothYMFlowFrom.curvNorm_curvature_zero_le_of_le_restartHorizon
+    (S : YMHSetting n 𝔤 V) {ε₀ : ℝ} (δ r γ₀ L : ℝ)
+    {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsSmoothYMFlowFrom S A B) (hε₀ : 0 < ε₀) (hεhalf : ε₀ ≤ 1 / 2) {H : ℝ} (hH : 0 < H)
+    (hHL : H ≤ (min (min (timeScale1 S ε₀ δ r γ₀ A Φ) (timeScale2 S ε₀ A))
+      (ENNReal.ofReal L⁻¹)).toReal) :
+    curvNorm S B (fun t => curvature S (B t)) 0 H 0 ≤
+      ENNReal.ofReal (6 * Real.sqrt ε₀ * |Real.log H|) :=
+  hB.curvNorm_curvature_zero_le_of_le_min_timeScale S δ r γ₀ hε₀ hεhalf hH
+    (hHL.trans (ENNReal.toReal_mono (AdmissibleRestart.min_timeScale_ne_top S ε₀ δ r γ₀ A Φ)
+      (min_le_left _ _)))
 
 end YangMillsGlobal
 
