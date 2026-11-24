@@ -232,8 +232,8 @@ sealed exports, never a provider.
   `Wsum` as a genuine sum from the finite norm and expands the capped sectors by an exact
   `HasSum` identity, with a constant uniform in the cap `J`.
 - Nine reviewed internal statements of scan S28-F support the two assemblies.
-`paracontrolled_estimate_v1` remains `DRAFT_SORRY`; its internal steps are in progress in the
-three new `LocalTheory/Paracontrolled{Tensors,Reconstruction,Estimate}.lean` files.
+`paracontrolled_estimate_v1` remains `DRAFT_SORRY`; its internal steps are in progress on #105
+(the three files allocated there have not landed yet).
 [Proof audit](audits/2026-11-24-proof-audits-section8-structure.md) ·
 [Seal audit](audits/2026-11-24-seal-section8-structure.md)
 
