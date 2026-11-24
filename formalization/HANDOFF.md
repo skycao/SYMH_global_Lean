@@ -1,10 +1,14 @@
 # Handoff (read this first in a new session)
 
-Updated: 2026-11-21 (Codex orchestrator, Penn cluster). Read together with
+Updated 2026-11-24. Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
-**Lead orchestrator: Codex, designated by Sky Cao in the session on 2026-11-20.**
-Claude served as lead from 2026-11-14. **Stream orchestrators (R-025, R-026;
+**Lead orchestrator for the next phase — Bjoern Bringmann (`bbringmann`).**
+Sky Cao selected Bjoern and asked the outgoing Codex lead to finish the #509
+landing before passing the queue. #509 landed at 16:12 UTC on 2026-11-24.
+The [cutover record](ORCHESTRATOR-HANDOFF.md) has the tested revisions, open
+proof work, and skills setup. Codex served as lead from 2026-11-20 and Claude
+served as lead from 2026-11-14. **Stream orchestrators (R-025, R-026;
 landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream B was orchestrated by
 Bjoern Bringmann (`bbringmann`) from 2026-11-18 and released by him on 2026-11-19
 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-6997731196),
