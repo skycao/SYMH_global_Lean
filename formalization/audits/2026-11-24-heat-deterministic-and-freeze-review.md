@@ -24,6 +24,13 @@ translated Gronwall comparison. Several estimates take size bounds as
 premises and serve as internal steps of the deterministic conclusions.
 The imports are independent of the system definitions in #469.
 
+An independent review of #491's update at
+`55eb47a6df9eb10703a534b22881a566b12f68a7` also passed. The one new
+module proves lower-endpoint monotonicity of the forcing norm and the
+connection terminal words of orders zero through two. The proof restarts
+at positive times before taking the zero-trace limit. Finiteness of the
+Gronwall loss permits the final limit of the homogeneous contribution.
+
 The statement review compared all four registrations with the packets in
 A-022 and A-023. It checked the nesting of constants and time horizons,
 the shared flow and gauge witnesses, and the order of the selection of

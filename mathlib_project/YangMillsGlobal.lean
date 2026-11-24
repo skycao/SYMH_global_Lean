@@ -1,6 +1,7 @@
 module
 
 public import YangMillsGlobal.Deterministic.DecreaseEnergy
+public import YangMillsGlobal.Deterministic.ConnectionTerminalWords
 public import YangMillsGlobal.Deterministic.HiggsEvolution
 public import YangMillsGlobal.Deterministic.RestartEstimates
 public import YangMillsGlobal.Deterministic.RestartJetComparison
