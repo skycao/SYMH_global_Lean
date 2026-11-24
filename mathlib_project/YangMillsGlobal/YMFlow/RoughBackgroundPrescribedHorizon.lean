@@ -12,6 +12,7 @@ import YangMillsGlobal.InvNorm.GaugeInvariance
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.YMFlow.DeTurck.RoughDifference
 import YangMillsGlobal.YMFlow.FlowCalculus
+import YangMillsGlobal.YMFlow.Gauge.BackgroundGaugeYangMills
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
 import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 import YangMillsGlobal.YMFlow.RoughBackgroundLateHessianLimit
@@ -200,6 +201,9 @@ theorem YMHSetting.exists_rough_yangMills_on_admissible_horizon_with_gauge_veloc
       IsYMFlowOn S (Ioc 0 T) B_g ∧ ⇑B₀ = B 0 ∧ IsContNegHolderOn (-κ) (Icc 0 T) Z ∧
       IsGaugeActionConn S κ (g 0) (torusContinuousTestDual B₀ + u₀) (Z 0) ∧
       (∀ t ∈ Ioc 0 T, IsRepresentedBy (Z t) (B_g t)) ∧
+      (∃ Y : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn (-κ) (Icc 0 T) Y ∧
+        Y 0 = torusContinuousTestDual B₀ + u₀ ∧
+        ∀ t ∈ Ioc 0 T, IsRepresentedBy (Y t) (B t + ⇑(u t))) ∧
       (∀ t ∈ Ioc 0 T, ∀ x : Torus2,
         t ^ (κ / 2) * ‖u t x‖ ≤ 2 * K ∧
         (∀ i j : Fin 2,
@@ -343,8 +347,15 @@ theorem YMHSetting.exists_rough_yangMills_on_admissible_horizon_with_gauge_veloc
           (PiLp.norm_apply_le H k)) (Real.rpow_nonneg htpos.le _)).trans
             (weighted_norm_le_two_mul_of_sub _ _ (Real.rpow_nonneg htpos.le _)
               (hJets t ht x).2.2 (hSub.trans hRK))
+  have hTrace : ∃ Y : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn (-κ) (Icc 0 T) Y ∧
+      Y 0 = torusContinuousTestDual B₀ + u₀ ∧
+      ∀ t ∈ Ioc 0 T, IsRepresentedBy (Y t) (B t + ⇑(u t)) := by
+    obtain ⟨Y, hY, hY₀, hRepY⟩ := YMHSetting.exists_backgroundSum_negHolderTrace hT hκ hB.1 hu
+      hB₀ hW (fun t ht => (hMild t ht).1)
+    refine ⟨Y, hY, ?_, hRepY⟩
+    rw [hY₀, hW₀, add_comm]
   refine ⟨v, u, g, B₀, Z, hv, hu, hg, hEnd, hODE, hHolder, hCont, hYM, hB₀, hZ, hGauge, hRep,
-    hU, hRem, ?_, hCurv, ?_, ?_⟩
+    hTrace, hU, hRem, ?_, hCurv, ?_, ?_⟩
   · intro t₀ ht₀
     have ht₀pos : 0 < t₀ := ht₀.1
     let R (s : ℝ) := 12 * (Cstar * (gronwallPertLoss S C₀ T B 2).toReal) *
@@ -468,7 +479,7 @@ theorem YMHSetting.exists_rough_yangMills_on_admissible_horizon
   refine ⟨c₀, Cstar, Cenergy, hc₀, hc₁, hCstar, hCenergy, ?_⟩
   intro T hT hT₁ B hB u₀ hu₀ C₀ K hC₀ hK hNorm hSmall
   obtain ⟨v, u, g, B₀, Z, hv, hu, hg, hEnd, _hVelocity, hHolder, hCont, hYM, hB₀, hZ,
-    hGauge, hRep, _hJets, hRem, hRemNorm, hCurv, hDirs, hEnergy⟩ :=
+    hGauge, hRep, _hTrace, _hJets, hRem, hRemNorm, hCurv, hDirs, hEnergy⟩ :=
     hSolve hT hT₁ hB hu₀ hC₀ hK hNorm hSmall
   exact ⟨v, u, g, B₀, Z, hv, hu, hg, hEnd, hHolder, hCont, hYM, hB₀, hZ,
     hGauge, hRep, hRem, hRemNorm, hCurv, hDirs, hEnergy⟩

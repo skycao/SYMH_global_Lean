@@ -1,5 +1,6 @@
 module
 
+public import YangMillsGlobal.Frozen.Gauge.IsSmoothGaugeActionConn
 public import YangMillsGlobal.Frozen.Initial.CovHolderNorm
 public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNorm
 public import YangMillsGlobal.Global.AdmissibleRoughLoss
@@ -14,6 +15,7 @@ import YangMillsGlobal.Heat.CovariantKernelExistence
 import YangMillsGlobal.Heat.CovariantRoughPropagation
 import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.InvNorm.HolderGaugeOperations
+import YangMillsGlobal.InvNorm.RelativeGaugeTemporal
 import YangMillsGlobal.YMFlow.GlobalSmooth
 import YangMillsGlobal.YMFlow.RoughBackgroundAdmissibleCurvatureNorm
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
@@ -264,6 +266,10 @@ theorem YMHSetting.exists_rough_yangMills_loss_and_higgs_on_admissible_horizon
           (𝓝[Icc 0 T] t) (𝓝 0)) ∧
         ⇑B₀ = B 0 ∧ IsGaugeActionConn S κ (g 0) (torusContinuousTestDual B₀ + u₀) A₀ ∧
         IsInitialClassFlow S κ T A₀ B_g ∧
+        (∃ Y : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn (-κ) (Icc 0 T) Y ∧
+          Y 0 = torusContinuousTestDual B₀ + u₀ ∧
+          ∀ t ∈ Ioc 0 T, ∃ A_t : Torus2 → OneFormVal 𝔤,
+            IsSmoothGaugeActionConn S (g t)⁻¹ (B_g t) A_t ∧ IsRepresentedBy (Y t) A_t) ∧
         lossFactor S C₀ ϰ T B_g ≤ ENNReal.ofReal (T ^ (-α)) ∧
         IsGaugeActionHiggs S κ (g 0) H₀ H ∧
         eLpNorm (fun x => S.ρ (g 0 x) (Φ x)) (ENNReal.ofReal r) volume ≤
@@ -304,7 +310,7 @@ theorem YMHSetting.exists_rough_yangMills_loss_and_higgs_on_admissible_horizon
   have hK₀ : 0 ≤ K := zero_le_one.trans hK
   have hSmall₀ := hSmall.trans (min_le_left c₀ (c_H / 2))
   obtain ⟨_, u, g, B₀, Z, _, hu, hg, hEnd, hgVel, hHol, hCont, hYM, hB₀, hZ, hGauge, hRep,
-    hJets, _, _, hCurv, _, _⟩ :=
+    hTrace, hJets, _, _, hCurv, _, _⟩ :=
     hSolve hT hT₁ hWindow hu₀ le_rfl hK hBound hSmall₀
   let B_g (t : ℝ) := S.matrixGaugeActionConn (g t) (B t + ⇑(u t))
   let F (t : ℝ) := curvature S (B t)
@@ -388,11 +394,57 @@ theorem YMHSetting.exists_rough_yangMills_loss_and_higgs_on_admissible_horizon
   have hSmooth := (eLpNorm_rho_apply_comp_of_isHolderGauge S (hHol 0 ⟨le_rfl, hT.le⟩)
     Φ (ENNReal.ofReal r) volume).le.trans
       (AdmissibleRestart.eLpNorm_le_of_le_timeScale1 S hγ₀ hT hTfirst)
-  refine ⟨u, g, B₀, Z 0, H, hEnd, hHol, hg, hCont, hB₀, hGauge, hInitial, hBoundLoss, hgH,
-    hSmooth, hHiggs, ?_⟩
-  intro H₀' hH₀'
-  exact hInitial.exists_initialClass_after_higgsGauge S hκ hκ' hT₁
-    (hHol 0 ⟨le_rfl, hT.le⟩) hH₀'
+  refine ⟨u, g, B₀, Z 0, H, hEnd, hHol, hg, hCont, hB₀, hGauge, hInitial, ?_, hBoundLoss,
+    hgH, hSmooth, hHiggs, ?_⟩
+  · obtain ⟨Y, hY, hY₀, hRepY⟩ := hTrace
+    refine ⟨Y, hY, hY₀, fun t ht => ⟨B t + ⇑(u t), ?_, hRepY t ht⟩⟩
+    have hg_t : IsSmoothGauge S (g t) :=
+      contDiff_torusLift_slice (f := fun s => gaugeMatrix S (g s)) hg ht
+    have hAction := S.isSmoothGaugeActionConn_matrixGaugeActionConn (g t)⁻¹
+      (S.isSmoothGauge_inv hg_t) (B_g t)
+    simpa only [B_g, S.matrixGaugeActionConn_inv hg_t] using hAction
+  · intro H₀' hH₀'
+    exact hInitial.exists_initialClass_after_higgsGauge S hκ hκ' hT₁
+      (hHol 0 ⟨le_rfl, hT.le⟩) hH₀'
+
+/-- A propagation on a nonnegative horizon has little negative Hölder initial data
+by its represented trace at time zero. -/
+theorem IsPropagationFrom.mem_negHolderSpace_of_nonneg_horizon
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {L : ℝ → (Torus2 → E) → Torus2 → E} {κ T : ℝ} {v₀ : TestDual E}
+    {v : ℝ → Torus2 → E} (h : IsPropagationFrom L κ T v₀ v) (hT : 0 ≤ T) :
+    v₀ ∈ negHolderSpace (-κ) := by
+  obtain ⟨W, hW, hW₀, _⟩ := h.2.1
+  exact hW₀ ▸ hW.1 0 ⟨le_rfl, hT⟩
+
+/-- Finiteness of the global scalar covariant norm supplies the corresponding
+little negative Hölder membership of the initial datum. -/
+theorem mem_negHolderSpace_of_globalCovHolderNorm_ne_top
+    (S : YMHSetting n 𝔤 V) {κ α ε δ r γ₀ : ℝ} {A : Torus2 → OneFormVal 𝔤}
+    {v₀ : TestDual V}
+    (h : globalCovHolderNorm S ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar)
+      κ α ε δ r γ₀ A v₀ ≠ ⊤) :
+    v₀ ∈ negHolderSpace (-κ) := by
+  by_contra hn
+  apply h
+  unfold globalCovHolderNorm covHolderNorm
+  refine iInf_eq_top.2 fun B => iInf_eq_top.2 fun _ => iInf_eq_top.2 fun v =>
+    iInf_eq_top.2 fun hv => ?_
+  exact (hn (IsPropagationFrom.mem_negHolderSpace_of_nonneg_horizon hv ENNReal.toReal_nonneg)).elim
+
+/-- Finiteness of the global covariant curvature norm supplies the corresponding
+little negative Hölder membership of the initial one-form. -/
+theorem mem_negHolderSpace_of_globalCovHolderNormCurv_ne_top
+    (S : YMHSetting n 𝔤 V) {κ α ε δ r γ₀ : ℝ} {A : Torus2 → OneFormVal 𝔤}
+    {u₀ : TestDual (OneFormVal 𝔤)}
+    (h : globalCovHolderNormCurv S S.bracket κ α ε δ r γ₀ A u₀ ≠ ⊤) :
+    u₀ ∈ negHolderSpace (-κ) := by
+  by_contra hn
+  apply h
+  unfold globalCovHolderNormCurv covHolderNormCurv
+  refine iInf_eq_top.2 fun B => iInf_eq_top.2 fun _ => iInf_eq_top.2 fun u =>
+    iInf_eq_top.2 fun hu => ?_
+  exact (hn (IsPropagationFrom.mem_negHolderSpace_of_nonneg_horizon hu ENNReal.toReal_nonneg)).elim
 
 end YangMillsGlobal
 

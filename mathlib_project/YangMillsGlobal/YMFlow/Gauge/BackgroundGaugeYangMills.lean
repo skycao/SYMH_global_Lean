@@ -222,29 +222,39 @@ private theorem mem_negHolderSpace_add_smooth
         negHolderNorm (-κ) (Y + torusContinuousTestDual b - (v j + torusContinuousTestDual b))
       rw [add_sub_add_right_eq_sub]
 
-private theorem exists_backgroundSum_negHolderTrace {T κ : ℝ} (hT : 0 < T) (hκ : 0 < κ)
+/-- Adding a smooth closed-slab background to a represented perturbation
+preserves the sum of their initial negative Hölder traces. -/
+theorem exists_backgroundSum_negHolderTrace {T κ : ℝ} (hT : 0 < T) (hκ : 0 < κ)
     {B u : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
       (Icc 0 T ×ˢ univ))
     (hu : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
       (Ioc 0 T ×ˢ univ))
+    {B₀ : C(Torus2, OneFormVal 𝔤)} (hB₀ : ⇑B₀ = B 0)
     {W : ℝ → TestDual (OneFormVal 𝔤)}
     (hW : IsContNegHolderOn (-κ) (Icc 0 T) W)
     (hRep : ∀ t ∈ Ioc 0 T, IsRepresentedBy (W t) (u t)) :
     ∃ U : ℝ → TestDual (OneFormVal 𝔤), IsContNegHolderOn (-κ) (Icc 0 T) U ∧
-      U 0 = W 0 + torusContinuousTestDual (roughDeTurckPathSlice B 0) ∧
+      U 0 = W 0 + torusContinuousTestDual B₀ ∧
       ∀ t ∈ Ioc 0 T, IsRepresentedBy (U t) (B t + u t) := by
   have : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ _
   have hα : -κ < 0 := neg_lt_zero.mpr hκ
   let F := roughDeTurckPathSlice B
   let P := torusContinuousTestDual (E := OneFormVal 𝔤)
   let U (t : ℝ) := W t + P (F t)
+  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT.le⟩
+  have hF₀ : F 0 = B₀ :=
+    ContinuousMap.ext fun x => congrFun
+      ((coe_roughDeTurckPathSlice_of_slab h0 hB).trans hB₀.symm) x
+  have hU₀ : U 0 = W 0 + torusContinuousTestDual B₀ := by
+    dsimp only [U, P]
+    rw [hF₀]
   have hPos (t : ℝ) (ht : t ∈ Ioc 0 T) : U t = P (roughDeTurckPathSlice u t + F t) := by
     have hRepU := isRepresentedBy_torusContinuousTestDual (roughDeTurckPathSlice u t)
     rw [coe_roughDeTurckPathSlice_of_slab ht hu] at hRepU
     change W t + P (F t) = _
     rw [(hRep t ht).testDual_eq hRepU, map_add]
-  refine ⟨U, ⟨?_, ?_⟩, rfl, ?_⟩
+  refine ⟨U, ⟨?_, ?_⟩, hU₀, ?_⟩
   · intro t ht
     rcases ht.1.eq_or_lt with h0 | ht0
     · subst t
@@ -383,8 +393,9 @@ theorem exists_backgroundGaugeAction_negHolderTrace {κ T : ℝ}
       (Ioc 0 T ×ˢ univ) := (hB.mono (prod_mono_left Ioc_subset_Icc_self)).add hu
   have hA : ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => A z.1 (torusProj z.2))
       (Ioc 0 T ×ˢ univ) := S.contDiffOn_matrixGaugeActionConn_Ioc (g := g) (U := U) hg hU
-  obtain ⟨V, hV, hV₀, hRepV⟩ := exists_backgroundSum_negHolderTrace hT hκ hB hu hW hRep
   have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT.le⟩
+  have hB₀ := coe_roughDeTurckPathSlice_of_slab h0 hB
+  obtain ⟨V, hV, hV₀, hRepV⟩ := exists_backgroundSum_negHolderTrace hT hκ hB hu hB₀ hW hRep
   obtain ⟨Y, hAction, _⟩ := existsUnique_isGaugeActionConn_of_multiplier S hg₀ (hV.1 0 h0)
   have hAt : Tendsto
       (fun s => holderNormLtOne (1 - κ) (gaugeMatrix S (g 0) - gaugeMatrix S (g s)))
@@ -404,7 +415,7 @@ theorem exists_backgroundGaugeAction_negHolderTrace {κ T : ℝ}
     rw [← coe_roughDeTurckPathSlice_of_slab ht hA]
     exact isRepresentedBy_torusContinuousTestDual (roughDeTurckPathSlice A t)
   obtain ⟨Z, hZ, hZ₀, hRepZ⟩ := isContNegHolderOn_of_smooth_slab_and_trace hT hκ hA hZlim
-  refine ⟨roughDeTurckPathSlice B 0, coe_roughDeTurckPathSlice_of_slab h0 hB, Z, hZ, ?_, hRepZ⟩
+  refine ⟨roughDeTurckPathSlice B 0, hB₀, Z, hZ, ?_, hRepZ⟩
   rw [hZ₀, add_comm, ← hV₀]
   exact hAction
 
