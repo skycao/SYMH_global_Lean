@@ -34,7 +34,8 @@ open Filter MeasureTheory Set
 open scoped BigOperators ContDiff ENNReal Topology
 open scoped Interval
 
-private theorem forcedWord_integral_continuousOn {a c : ℝ} {f : ℝ → Torus2 → ℝ}
+/-- Internal. Continuity of a row integral on a compact slab. -/
+theorem forcedWord_integral_continuousOn_internal {a c : ℝ} {f : ℝ → Torus2 → ℝ}
     (h : Continuous (fun p : Icc a c × Torus2 => f p.1 p.2)) :
     ContinuousOn (fun r => ∫ y, f r y) (Icc a c) := by
   rw [continuousOn_iff_continuous_domRestrict]
@@ -207,7 +208,8 @@ private theorem forcedWord_lintegral_le_of_cutoff {a b : ℝ} {D : ℝ → ℝ�
   · exact (fun i j => ⟨max i j, Ioo_subset_Ioo_right (hmon.monotone (le_max_left i j)),
       Ioo_subset_Ioo_right (hmon.monotone (le_max_right i j))⟩)
 
-private theorem forcedWord_word_bounds
+/-- Internal. Pass from cutoffs to row energy and the terminal point. -/
+theorem forcedWord_word_bounds_internal
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {B : ℝ → Torus2 → OneFormVal 𝔤}
     {v : ℝ → Torus2 → E} {a b : ℝ} (hab : a < b) (x : Torus2) (k : ℕ)
     (hv : Continuous (fun p : Icc a b × Torus2 => v p.1 p.2))
@@ -275,7 +277,7 @@ private theorem forcedWord_word_bounds
     have hKc := continuous_torusLift_slab (f := K)
       (lateHeatRow_backwardWeight (a := a) hc.2 x).1.continuousOn
     have hdc : ContinuousOn d (Icc a c) := ((continuousOn_id.sub continuousOn_const).pow k).mul
-      (forcedWord_integral_continuousOn (hKc.mul
+      (forcedWord_integral_continuousOn_internal (hKc.mul
         (continuous_finsetSum _ (fun j _ => (hDc j).norm.pow 2))))
     have hi : IntegrableOn d (Ioo a c) volume :=
       hdc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
@@ -301,7 +303,8 @@ private theorem forcedWord_word_bounds
       ← div_eq_mul_one_div] at hb
     exact ENNReal.ofReal_le_ofReal hb
 
-private theorem terminalForcingNorm_mono_right
+/-- Internal. Monotonicity of the forcing norm on shorter slabs and words. -/
+theorem terminalForcingNorm_mono_right_internal
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (B : ℝ → Torus2 → OneFormVal 𝔤) (G : ℝ → Torus2 → E)
     {a d b : ℝ} (hdb : d ≤ b) {j k : ℕ} (hjk : j ≤ k) :
@@ -327,7 +330,8 @@ private theorem terminalForcingNorm_mono_right
     ENNReal.ofReal (((e : ℝ) - r) ^ (-(1 / 2 : ℝ))) * f l w r)
     ⟨(e : ℝ), e.property.1, e.property.2.trans hdb⟩
 
-private theorem ofReal_sqrt_cutoff_dissipation_le
+/-- Internal. A single cutoff dissipation is bounded by the row energy. -/
+theorem ofReal_sqrt_cutoff_dissipation_le_internal
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {B : ℝ → Torus2 → OneFormVal 𝔤}
     {u : ℝ → Torus2 → E} {a c b : ℝ} (hac : a < c) (hcb : c < b) (x : Torus2)
     {k : ℕ} {w : List (Fin 2)} (hw : w ∈ covariantDerivativeWords k) (i : Fin 2)
@@ -421,14 +425,15 @@ variable {n : ℕ} {𝔤 E V : Type*}
 private noncomputable abbrev forcedWordLift {W : Type*} (u : ℝ → Torus2 → W)
     (p : ℝ × (Fin 2 → ℝ)) : W := u p.1 (torusProj p.2)
 
-private theorem forcedWord_cutoff
+/-- Internal. Close the weighted energy estimate for a word with one forcing flux. -/
+theorem forcedWord_cutoff_internal
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
     {a c b : ℝ} (hac : a < c) (hcb : c < b) (x : Torus2) (j : ℕ) (i : Fin 2)
     {B : ℝ → Torus2 → OneFormVal 𝔤} {v R H : ℝ → Torus2 → E}
-    (hB : ContDiffOn ℝ 1 (forcedWordLift B) (Icc a c ×ˢ univ))
-    (hR : ContinuousOn (forcedWordLift R) (Icc a c ×ˢ univ))
-    (hH : ContDiffOn ℝ 1 (forcedWordLift H) (Icc a c ×ˢ univ))
+    (hB : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2)) (Icc a c ×ˢ univ))
+    (hR : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => R q.1 (torusProj q.2)) (Icc a c ×ˢ univ))
+    (hH : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => H q.1 (torusProj q.2)) (Icc a c ×ˢ univ))
     (hv : IsClassicalSolOn (fun r f y => covLap act (B r) f y + R r y +
       ∑ l, covD act (B r) l (if l = i then H r else 0) y) (Icc a c) v)
     {f p : ℝ → ℝ} (hf : ContinuousOn f (Icc a c)) (hp : ContinuousOn p (Icc a c))
@@ -468,14 +473,17 @@ private theorem forcedWord_cutoff
     (contDiffOn_covD_torusLift act hac (m := 1) hB (hv.1.of_le (by simp)) l).continuousOn
   have hKpC := continuous_torusLift_slab (f := fun r => torusPartial i (K r))
     (contDiffOn_torusPartial_lift (f := K) hac (m := 1) (hK.of_le (by norm_num)) i).continuousOn
-  have hQC : ContinuousOn Q (Icc a c) := forcedWord_integral_continuousOn (hKc.mul (hvC.norm.pow 2))
-  have hAC : ContinuousOn A (Icc a c) := forcedWord_integral_continuousOn (hKc.mul (hRC.inner hvC))
-  have hIC : ContinuousOn I (Icc a c) := forcedWord_integral_continuousOn
+  have hQC : ContinuousOn Q (Icc a c) :=
+    forcedWord_integral_continuousOn_internal (hKc.mul (hvC.norm.pow 2))
+  have hAC : ContinuousOn A (Icc a c) :=
+    forcedWord_integral_continuousOn_internal (hKc.mul (hRC.inner hvC))
+  have hIC : ContinuousOn I (Icc a c) := forcedWord_integral_continuousOn_internal
     ((hKc.mul (hHC.inner (hDC i))).add (hKpC.mul (hHC.inner hvC)))
   have hW : Continuous W := (continuous_sub_right a).pow _
   have he : ContinuousOn e (Icc a c) := hW.continuousOn.mul hQC
-  have hd : ContinuousOn d (Icc a c) := hW.continuousOn.mul (forcedWord_integral_continuousOn
-    (hKc.mul (continuous_finsetSum _ fun l _ => (hDC l).norm.pow 2)))
+  have hd : ContinuousOn d (Icc a c) := hW.continuousOn.mul
+    (forcedWord_integral_continuousOn_internal
+      (hKc.mul (continuous_finsetSum _ fun l _ => (hDC l).norm.pow 2)))
   have hqc₀ : ContinuousOn (fun r => (r - a) ^ j * Q r) (Icc a c) :=
     ((continuous_sub_right a).pow j).continuousOn.mul hQC
   have hqc₁ : ContinuousOn q₀ (Icc a c) := (hqc₀.const_mul _).div_const _
@@ -586,7 +594,8 @@ private theorem forcedWord_cutoff
   have h := hstep hwork' hbalance c (right_mem_Icc.mpr hac.le)
   convert h using 2 <;> ring
 
-private theorem norm_scalarHeatWordForcing_le_curvatureRates
+/-- Internal. Bound the scalar commutator by curvature rates. -/
+theorem norm_scalarHeatWordForcing_le_curvatureRates_internal
     (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (A : Torus2 → OneFormVal 𝔤) (u : Torus2 → E) (x : Torus2)
     (w : List (Fin 2)) {k : ℕ} (hw : w.length = k) :
@@ -616,7 +625,8 @@ private theorem norm_scalarHeatWordForcing_le_curvatureRates
       simp only [List.map_const', List.sum_replicate, nsmul_eq_mul]
     _ ≤ (2 : ℝ) ^ k * M := mul_le_mul_of_nonneg_right hLen (Finset.sum_nonneg fun j _ => hc j)
 
-private theorem forcedWord_count (j : ℕ) : (covariantDerivativeWords j).length = 2 ^ j := by
+/-- Internal. Count the ordered words of a given length. -/
+theorem forcedWord_count_internal (j : ℕ) : (covariantDerivativeWords j).length = 2 ^ j := by
   induction j with
   | zero => rfl
   | succ j ih =>
@@ -628,7 +638,8 @@ private theorem forcedWord_count (j : ℕ) : (covariantDerivativeWords j).length
     rw [covariantDerivativeWords, h, ih, pow_succ, Nat.mul_comm]
 
 omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
-private theorem forcedWord_sqrt_energy_le_sum (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+/-- Internal. Bound the square root of word energy by the sum of norms. -/
+theorem forcedWord_sqrt_energy_le_sum_internal (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (B : Torus2 → OneFormVal 𝔤) (u : Torus2 → E) (j : ℕ) (y : Torus2) :
     Real.sqrt (covariantWordEnergy act B u j y) ≤
       ((covariantDerivativeWords j).map fun w => ‖covariantDerivativeWord act B u w y‖).sum := by
@@ -650,7 +661,8 @@ private theorem forcedWord_sqrt_energy_le_sum (act : 𝔤 →ₗ[ℝ] E →ₗ[�
       nlinarith only [hi, mul_nonneg (norm_nonneg (covariantDerivativeWord act B u w y)) hM]⟩
 
 omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
-private theorem forcedWord_row_work
+/-- Internal. Bound the weighted work by the row Cauchy–Schwarz inequality. -/
+theorem forcedWord_row_work_internal
     {K : Torus2 → ℝ} {u R : Torus2 → E} {q : Torus2 → ℝ} {A B : ℝ}
     (hK : Continuous K) (hKn : ∀ y, 0 ≤ K y)
     (hu : Continuous u) (hR : Continuous R) (hq : Continuous q)
@@ -690,7 +702,8 @@ private theorem forcedWord_row_work
       exact add_le_add (mul_le_mul_of_nonneg_left h₁ hA) (mul_le_mul_of_nonneg_left h₂ hB)
 
 omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
-private theorem forcedWord_cutoff_aggregate
+/-- Internal. Bound the sum of word dissipations on a cutoff slab. -/
+theorem forcedWord_cutoff_aggregate_internal
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {B : ℝ → Torus2 → OneFormVal 𝔤}
     {u : ℝ → Torus2 → E} {a c b : ℝ} (hac : a < c) (hcb : c < b) (x : Torus2)
     {j : ℕ} (hj : j ≤ 1) {L : ℝ} (hL : 0 ≤ L)
@@ -708,7 +721,7 @@ private theorem forcedWord_cutoff_aggregate
     (lateHeatRow_backwardWeight (a := a) hcb x).1.continuousOn
   have hC (w : List (Fin 2)) : ContinuousOn (H w) (Icc a c) :=
     ((continuous_sub_right a).pow j).continuousOn.mul
-      (forcedWord_integral_continuousOn (hK.mul ((huc w).norm.pow 2)))
+      (forcedWord_integral_continuousOn_internal (hK.mul ((huc w).norm.pow 2)))
   have hS (r : ℝ) (hr : r ∈ Icc a c) :
       (r - a) ^ j * (∫ y, K r y * covariantWordEnergy act (B r) (u r) (j + 1) y) =
         (W.map (fun w => H w r)).sum := by
@@ -753,11 +766,12 @@ private theorem forcedWord_cutoff_aggregate
     | cons i w =>
       have hw' : w ∈ covariantDerivativeWords j :=
         mem_covariantDerivativeWords_iff.mpr (by simpa using hlen)
-      have hD := (ofReal_sqrt_cutoff_dissipation_le act hac hcb x hw' i (huc _)).trans hprev
+      have hD :=
+        (ofReal_sqrt_cutoff_dissipation_le_internal act hac hcb x hw' i (huc _)).trans hprev
       exact (Real.sqrt_le_iff.mp ((ENNReal.ofReal_le_ofReal_iff hL).mp hD)).2
   have hlen : W.length ≤ 4 := by
     dsimp only [W]
-    rw [forcedWord_count]
+    rw [forcedWord_count_internal]
     interval_cases j <;> decide
   apply Real.sqrt_le_iff.mpr
   refine ⟨by positivity, ?_⟩
@@ -775,7 +789,8 @@ private theorem forcedWord_cutoff_aggregate
       simpa only [mul_pow, show (2 : ℝ) ^ 2 = 4 by norm_num] using
         mul_le_mul_of_nonneg_right hlen' (sq_nonneg L)
 
-private theorem forcedWord_Cauchy_on_cutoff {a c : ℝ} (hac : a < c) {f g : ℝ → ℝ}
+/-- Internal. Apply time Cauchy–Schwarz on a cutoff slab. -/
+theorem forcedWord_Cauchy_on_cutoff_internal {a c : ℝ} (hac : a < c) {f g : ℝ → ℝ}
     (hf : ContinuousOn f (Icc a c)) (hg : ContinuousOn g (Icc a c))
     (hfn : ∀ r ∈ Icc a c, 0 ≤ f r) (hgn : ∀ r ∈ Icc a c, 0 ≤ g r) :
     (∫ r in a..c, f r * g r) ≤
@@ -833,13 +848,13 @@ private theorem forcedWord_scalar_residual
   have hEc (k : ℕ) : Continuous (fun z : Icc a c × Torus2 =>
       covariantWordEnergy act (B z.1) (u z.1) k z.2) :=
     backwardWord_continuous_list _ (fun w _ => (huc w).norm.pow 2)
-  have hQc : ContinuousOn Q (Icc a c) := forcedWord_integral_continuousOn (hK.mul (hEc _))
+  have hQc : ContinuousOn Q (Icc a c) := forcedWord_integral_continuousOn_internal (hK.mul (hEc _))
   have hZc : ContinuousOn Z (Icc a c) :=
     Real.continuous_sqrt.comp_continuousOn (((continuous_sub_right a).pow j).continuousOn.mul hQc)
   have hp₀c : ContinuousOn p₀ (Icc a c) := (hs.mul (hfc 0)).continuousOn.mul hZc
   have hp₁c : Continuous p₁ := (hs.mul (hfc 1)).const_mul _
   have hp₀ : (∫ r in a..c, p₀ r) ≤ 2 * F * L := by
-    have h := forcedWord_Cauchy_on_cutoff hac (hs.mul (hfc 0)).continuousOn hZc
+    have h := forcedWord_Cauchy_on_cutoff_internal hac (hs.mul (hfc 0)).continuousOn hZc
       (fun r _ => mul_nonneg (Real.sqrt_nonneg _) (hfn 0 r)) (fun _ _ => Real.sqrt_nonneg _)
     have he₀ : (∫ r in a..c, (s r * f 0 r) ^ 2) = ∫ r in a..c, (r - a) * f 0 r ^ 2 := by
       apply intervalIntegral.integral_congr
@@ -858,7 +873,7 @@ private theorem forcedWord_scalar_residual
     simp only [Pi.mul_apply] at h
     rw [he₀, he₁] at h
     exact h.trans ((mul_le_mul hf₀
-      (forcedWord_cutoff_aggregate act hac hcb x hj hL huc hprev)
+      (forcedWord_cutoff_aggregate_internal act hac hcb x hj hL huc hprev)
       (Real.sqrt_nonneg _) hF).trans_eq (by ring))
   have hp₁ : (∫ r in a..c, p₁ r) ≤ F * L := by
     dsimp only [p₁]
@@ -893,7 +908,7 @@ private theorem forcedWord_scalar_residual
     have hN : 0 ≤ N := by dsimp [N]; positivity
     have hR (y : Torus2) : ‖scalarHeatWordForcing S act (B r) (u r) w y‖ ≤
         (M * f 0 r) * X (j + 1) y + M * χ * f 1 r * (L / s r ^ j) := by
-      refine (norm_scalarHeatWordForcing_le_curvatureRates S act (B r) (u r) y w
+      refine (norm_scalarHeatWordForcing_le_curvatureRates_internal S act (B r) (u r) y w
         (mem_covariantDerivativeWords_iff.mp hw)).trans ?_
       have h₀ := mul_le_mul_of_nonneg_right (hrate 0 r (Ioo_subset_Icc_self hr) y) (hXn (j+1) y)
       have h₁ := mul_le_mul (hrate 1 r (Ioo_subset_Icc_self hr) y) (hU y) (hXn j y)
@@ -910,7 +925,7 @@ private theorem forcedWord_scalar_residual
         nlinarith only [h₀, mul_nonneg (mul_nonneg hN (hfn 0 r)) (hXn 1 y)]
       · norm_num [χ, M, Finset.sum_range_succ] at h₀ h₁ ⊢
         nlinarith only [h₀, h₁]
-    have h := forcedWord_row_work (K := K r) (u := v r) (q := X (j + 1))
+    have h := forcedWord_row_work_internal (K := K r) (u := v r) (q := X (j + 1))
       (hK.comp hz) hKn ((huc w).comp hz) (hRc.comp hz) (hX _)
       (mul_nonneg hM (hfn 0 r))
       (mul_nonneg (mul_nonneg (mul_nonneg hM hχ) (hfn 1 r))
@@ -1008,7 +1023,7 @@ theorem exists_terminal_flatHeatRow_forced_covariantWord_le
       gcongr
       · exact (curvNorm_mono_interval S B F le_rfl hr (j - 1)).trans
           (curvNorm_mono_k S B F a b (Nat.sub_le _ _))
-      · exact terminalForcingNorm_mono_right act B G hr (Nat.le_succ _)
+      · exact terminalForcingNorm_mono_right_internal act B G hr (Nat.le_succ _)
     have hEprev : heatRowWordEnergy act B u a b x j ≤ ENNReal.ofReal L :=
       ((hPrev ha hab hB hG hu h0 x).1).trans (hbudget le_rfl)
     have hpoint (r : ℝ) (hr : r ∈ Ioo a b) (y : Torus2) :
@@ -1022,7 +1037,7 @@ theorem exists_terminal_flatHeatRow_forced_covariantWord_le
         ⟨hu.1.mono hsub, fun t ht => hu.2 t (hIn ht)⟩
       have hp := ((hPrev ha hr.1 hBr (hG.mono hsub) hur h0 y).2).trans (hbudget hr.2.le)
       apply le_trans (mul_le_mul_of_nonneg_left
-        (forcedWord_sqrt_energy_le_sum act (B r) (u r) j y) (by positivity))
+        (forcedWord_sqrt_energy_le_sum_internal act (B r) (u r) j y) (by positivity))
       rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (sub_nonneg.mpr hr.1.le),
         show (1 / 2 : ℝ) * (j : ℝ) = (j : ℝ) / 2 by ring]
       exact (ENNReal.ofReal_le_ofReal_iff hL).mp hp
@@ -1069,7 +1084,8 @@ theorem exists_terminal_flatHeatRow_forced_covariantWord_le
           have hvc : IsClassicalSolOn (fun r f y => covLap act (B r) f y + R r y +
               ∑ l, covD act (B r) l (if l = i then H r else 0) y) (Icc a c) v :=
             ⟨hv.1.mono hsub, fun t ht => hv.2 t (interior_mono (Icc_subset_Icc_right hc.2.le) ht)⟩
-          have hQ := (ofReal_sqrt_cutoff_dissipation_le act hc.1 hc.2 x hw' i (huc _)).trans hEprev
+          have hQ :=
+            (ofReal_sqrt_cutoff_dissipation_le_internal act hc.1 hc.2 x hw' i (huc _)).trans hEprev
           have hF2c : Real.sqrt (∫ r in a..c, (r - a) * f 0 r ^ 2) ≤ A.toReal :=
             (Real.sqrt_le_sqrt (difference_prefix_le_internal hc.1.le hc.2.le
               (((continuous_sub_right a).mul ((hfc 0).pow 2)).continuousOn)
@@ -1084,7 +1100,7 @@ theorem exists_terminal_flatHeatRow_forced_covariantWord_le
             hw huc hRc hL ENNReal.toReal_nonneg hEprev
             (fun r hr => hpoint r ⟨hr.1, hr.2.trans hc.2⟩)
             f hfc hfn (fun i r hr => hrate i r ⟨hr.1, hr.2.trans hc.2.le⟩) hF2c hF1c
-          have hcut := forcedWord_cutoff act hskew hc.1 hc.2 x j i
+          have hcut := forcedWord_cutoff_internal act hskew hc.1 hc.2 x j i
             ((hB.1.of_le (by simp)).mono hsub) (hR.mono hsub)
             ((hH.of_le (by simp)).mono hsub) hvc hgc.continuousOn hpc (fun r _ => hgn r) hpn
             (fun r hr => hg r ⟨hr.1, hr.2.trans hc.2.le⟩) hL ENNReal.toReal_nonneg (by positivity)
@@ -1109,13 +1125,13 @@ theorem exists_terminal_flatHeatRow_forced_covariantWord_le
             dsimp only [T]
             linarith only [h₁, h₃]
           exact ⟨hcut.1.trans ht, hcut.2.trans ht⟩
-        exact forcedWord_word_bounds act hab x (j + 1)
+        exact forcedWord_word_bounds_internal act hab x (j + 1)
           (continuous_torusLift_slab (f := v) (hU _).continuousOn)
           (fun l => continuous_torusLift_slab
             (f := fun r => covariantDerivativeWord act (B r) (u r) (l :: i :: w))
             (hU _).continuousOn) hT (fun c hc => (hcut c hc).1) (fun c hc => (hcut c hc).2)
     have hcount : (covariantDerivativeWords (j + 1)).length ≤ 4 := by
-      rw [forcedWord_count]
+      rw [forcedWord_count_internal]
       interval_cases j <;> decide
     have hsum {f : List (Fin 2) → ℝ≥0∞} (hf : ∀ w ∈ covariantDerivativeWords (j + 1),
         f w ≤ ENNReal.ofReal (2 * T)) : ((covariantDerivativeWords (j + 1)).map f).sum ≤
