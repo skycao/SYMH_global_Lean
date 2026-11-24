@@ -213,6 +213,65 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — Section 8 enhanced data and X-structure frozen
+
+The lead orchestrator froze the A-028 packet for #105 (R-042) under `Frozen/Section8/`. The ten
+definitions of `local:def-enhanced-data-set` (TeX L9252–9349) and `local:prop-paracontrolled`
+(L10078–10082) are SEALED and imported by the root module: the enhanced ansatz, derivative and
+data carriers, the linear blocks, the covariance tensor, the constructor at `ε = 2^{-m}`, the
+equivariant tensor projections with their seminorm, and the size and distance. The theorems
+`paracontrolled_structure_localized_v1` and `paracontrolled_structure_v1`
+(`local:lem-X-structure`, L10313–10328) and `paracontrolled_estimate_v1`
+(`local:prop-paracontrolled`, L10078–10092) are `DRAFT_SORRY`, with empty quarantined providers
+under `Proofs/Section8/`. The interface is shared with #106, whose consumer check found no change
+needed. The internal steps continue on #105 (`LocalTheory/ParacontrolledMap.lean`,
+`LocalTheory/ParacontrolledStructure.lean`).
+[Freeze audit](audits/2026-11-24-freeze-section8.md)
+
+### 2026-11-24 — Section 5 existence and uniqueness frozen
+
+The lead orchestrator froze the two A-026 anchors for `prop:Sdet-higgsdet-estimates` (TeX
+L6726–6739, R-041) and the eighteen A-027 definitions they use under `Frozen/Section5/`.
+`exists_deterministicSystemSol_with_estimates_v1` and the companion uniqueness theorem
+`deterministicSystemSol_eqOn_of_continuityNorm_lt_top_v1` are `DRAFT_SORRY`, with empty
+quarantined providers under `Proofs/Section5/`. The eighteen definitions are SEALED and imported
+by the root module. Their declaration texts moved unchanged, with narrower `variable` contexts, from `Deterministic/System.lean`,
+`Deterministic/ConnectionCorrection.lean` and `YMFlow/RoughBackground.lean`, which now import
+them publicly (A-017 precedent). The construction, continuation and uniqueness are proof
+obligations (`FINDINGS.md` F-§5); the internal steps continue on #103.
+[Freeze audit](audits/2026-11-24-freeze-section5.md)
+
+### 2026-11-24 — §5 budget, linear norms, energy lift, large Higgs and remainder (internal)
+
+Internal steps for #103, no anchor change.
+- `Deterministic/SystemEstimates.lean`: the finite background losses, the rough and regular
+  linear-norm comparisons (L6837–6844, L6898–6901) and their additivity, continuity of the
+  scaled running norms, and the conditional energy lift (L6735–6736, L6967–6991).
+- `LargeHiggsTraceEstimates.lean`: the large-Higgs bounds and norm drops from the strong Lʳ trace
+  (L6994–7045).
+- `HiggsRemainderEstimates.lean`: the remainder equation with its weak zero trace (L7054–7057)
+  and the current replacement (L7115–7135). The current replacement is a CONDITIONAL internal
+  lemma whose hypotheses are estimates of the §5 proposition, not the source result.
+
+Normalization remark from the E2 audit: `Torus2` has volume 4π², so the TeX step
+‖h₀‖ᵣ^{−2} ≤ ‖h₀‖ₚ^{−2} (normalized measure) carries a factor (4π²)^{1/p−1/r}. The Lean statement
+absorbs it into its budget Λ.
+[Proof audits](audits/2026-11-24-proof-audits-wave27.md)
+
+### 2026-11-24 — §5 system estimates and §8 X-structure pieces (internal)
+
+Internal steps for #103 and #105, no anchor change.
+- #103, §5: the comparison of the continuity norm with pointwise jets
+  (`Deterministic/SystemNormTransfer.lean`); the L6852 connection bound and the L6880 regular
+  Higgs estimate (`SystemEstimates.lean`); uniform decay from a weak zero trace and the
+  little-`𝒞^{−κ}` Higgs trace from the linear traces (`SystemInitialTrace.lean`); the
+  zero-trace scalar terminal words (`RestartEstimates.lean`); and the horizon-restriction
+  lemmas that let consumers reapply the §5 result on `[0,t]` (`SystemRestriction.lean`).
+- #105, §8: the r1–r3 sector sums and the near-scale absorption (`ParacontrolledMap.lean`), and
+  the comparable-scale pieces and the non-comparable comparator of `local:lem-X-structure`
+  (`ParacontrolledStructure.lean`).
+[Proof audits](audits/2026-11-24-proof-audits-wave26.md)
+
 ### 2026-11-24 — Section 7 integral Duhamel commutator sealed
 
 The A-025 anchor `weighted_dyadicDuhamel_bilinear_commutator_le_v1`

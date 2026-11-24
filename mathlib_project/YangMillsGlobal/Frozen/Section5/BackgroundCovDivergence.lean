@@ -1,0 +1,23 @@
+-- Frozen definition anchor `backgroundCovDivergence_v1` (see frozen-anchors.json). Do not edit.
+module
+
+public import YangMillsGlobal.Frozen.Setting.CovD
+public import YangMillsGlobal.Frozen.Setting.YMHSetting
+
+public section
+
+namespace YangMillsGlobal
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The covariant divergence of a one-form perturbation, with the sign used
+in the DeTurck term. -/
+@[expose] noncomputable def backgroundCovDivergence (S : YMHSetting n 𝔤 V)
+    (B u : Torus2 → OneFormVal 𝔤) (x : Torus2) : 𝔤 :=
+  ∑ j, covD S.bracket B j (fun y => u y j) x
+
+end YangMillsGlobal
+
+end
