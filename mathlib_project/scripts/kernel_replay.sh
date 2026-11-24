@@ -16,6 +16,12 @@
 #    unproved results — gets the per-module replay: its own constants against its
 #    imports. (One leanchecker process per module: several modules in one process
 #    segfault, rc 139, on v4.36.0-rc2, as does prefix mode on the root.)
+# 5. KERNEL_REPLAY_JOBS=N (default 1) runs these same replays with at most N leanchecker
+#    processes at once (the fresh root replay alongside the per-module ones); N = 1 is
+#    the sequential order. Keep N within the machine's Lean cap (CLAUDE.local.md).
+#
+# Since 2026-11-24 the root module imports every production module except the DRAFT_SORRY
+# anchors and their providers, so the per-module set is just those quarantined modules.
 #
 # `--full` is accepted for compatibility; since R-019 every run is the full check.
 # History: until R-019, the default mode replayed every module per-module (one process,
@@ -57,10 +63,51 @@ reach=$(awk '/^PROJECT /{print $2}' <<<"$closure")
 if ! grep -qx YangMillsGlobal <<<"$reach"; then echo "kernel replay FAILED: root module not in its closure"; exit 1; fi
 grep '^ROOT-CLOSURE OK' <<<"$closure"
 
-replay --fresh YangMillsGlobal
 mods=$(find YangMillsGlobal -name '*.lean' | sed 's/\.lean$//; s#/#.#g' | sort -u)
-for m in $(grep -vxF -f <(printf '%s\n' "$reach") <<<"$mods"); do
-  replay "" "$m"
-done
+outside=$(grep -vxF -f <(printf '%s\n' "$reach") <<<"$mods" || true)
+njobs=${KERNEL_REPLAY_JOBS:-1}
+case "$njobs" in
+  ''|*[!0-9]*|0) echo "kernel replay FAILED: KERNEL_REPLAY_JOBS must be a positive integer"; exit 2 ;;
+esac
+if [ "$njobs" -eq 1 ]; then
+  replay --fresh YangMillsGlobal
+  for m in $outside; do
+    replay "" "$m"
+  done
+else
+  # Same replays, at most $njobs leanchecker processes at once: the fresh root replay
+  # runs alongside the per-module replays. Results are reported in the usual order.
+  tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+  run_one() {  # run_one <flag> <module> <result prefix>
+    if nice -n 5 lake env leanchecker $1 "$2" > "$3.out" 2>&1; then
+      echo ok > "$3.st"
+    else
+      echo fail > "$3.st"
+    fi
+  }
+  report() {  # report <flag> <module> <result prefix>
+    if [ "$(cat "$3.st" 2>/dev/null)" = ok ]; then
+      echo "replayed $2 ${1:-(per-module)}"
+    else
+      echo "kernel replay FAILED for $2 (flag='$1'):"; cat "$3.out" 2>/dev/null; fail=1
+    fi
+    n=$((n+1))
+  }
+  run_one --fresh YangMillsGlobal "$tmp/root" &
+  i=0
+  for m in $outside; do
+    while [ "$(jobs -rp | wc -l)" -ge "$njobs" ]; do sleep 1; done
+    printf '%s\n' "$m" > "$tmp/m$i.name"
+    run_one "" "$m" "$tmp/m$i" &
+    i=$((i+1))
+  done
+  wait
+  report --fresh YangMillsGlobal "$tmp/root"
+  j=0
+  while [ "$j" -lt "$i" ]; do
+    report "" "$(cat "$tmp/m$j.name")" "$tmp/m$j"
+    j=$((j+1))
+  done
+fi
 echo "replayed $n module runs ($(wc -l <<<"$reach" | tr -d ' ') root-closure modules in the fresh replay)"
 [ $fail -eq 0 ] && echo "KERNEL-REPLAY OK" || exit 1
