@@ -301,7 +301,8 @@ theorem intervalIntegrable_and_norm_curvatureKernelDuhamel_le
       change _ * I = I * _ * _
       ring
 
-private theorem integral_inner_covLap_comm_difference (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+/-- Covariant integration by parts makes the Laplacian symmetric on smooth fields. -/
+theorem integral_inner_covLap_comm_difference (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
     {A : Torus2 → OneFormVal 𝔨} {u v : Torus2 → E}
     (hA : ContDiff ℝ 1 (A ∘ torusProj)) (hu : ContDiff ℝ 2 (u ∘ torusProj))
@@ -330,7 +331,8 @@ private theorem integral_inner_covLap_comm_difference (act : 𝔨 →ₗ[ℝ] E 
       (hcU.inner (hDD hv j)).integrable_of_hasCompactSupport (.of_compactSpace _))]
   exact Finset.sum_congr rfl (fun j _ => hPart j)
 
-private theorem continuous_covLap_difference_slab (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
+/-- The covariant Laplacian is jointly continuous on a closed smooth time slab. -/
+theorem continuous_covLap_difference_slab (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E)
     {a b : ℝ} (hab : a < b) {B : ℝ → Torus2 → OneFormVal 𝔨} {u : ℝ → Torus2 → E}
     (hB : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
       (Icc a b ×ˢ univ))
@@ -347,7 +349,8 @@ private theorem continuous_covLap_difference_slab (act : 𝔨 →ₗ[ℝ] E →�
       (by simpa only [zero_add] using hD j) j).continuousOn
   exact continuous_finsetSum _ (fun j _ => hTerm j)
 
-private theorem curvature_difference_integral_derivative {I : Set ℝ} [CompactSpace I]
+/-- Differentiate a torus integral with a jointly continuous time derivative on a compact slab. -/
+theorem curvature_difference_integral_derivative {I : Set ℝ} [CompactSpace I]
     {f df : ℝ → Torus2 → ℝ}
     (hf : Continuous (fun q : I × Torus2 => f q.1 q.2))
     (hdf : Continuous (fun q : I × Torus2 => df q.1 q.2))

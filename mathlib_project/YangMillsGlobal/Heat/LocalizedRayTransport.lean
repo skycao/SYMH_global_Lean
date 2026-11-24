@@ -952,7 +952,7 @@ theorem covD_covD_localizedRayTransportField
 open Filter
 
 /-- The amplitude cutoff `θ ↦ χ (centredCellLift y θ - y)`, lifted to the plane, is smooth. -/
-private theorem contDiff_centredCellLiftCutoff_torusProj (y : Fin 2 → ℝ)
+theorem contDiff_centredCellLiftCutoff_torusProj (y : Fin 2 → ℝ)
     {χ : (Fin 2 → ℝ) → ℝ} (hχs : ContDiff ℝ (⊤ : ℕ∞) χ)
     (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10)) :
     ContDiff ℝ (⊤ : ℕ∞) (fun x : Fin 2 → ℝ => χ (centredCellLift y (torusProj x) - y)) := by
