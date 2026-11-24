@@ -26,6 +26,62 @@ variable {𝔤 E : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
+/-- The isometric transport and the cutoff bound control the parametrix by the
+positive mass-one kernel times the norm of the initial vector. -/
+theorem norm_localizedRayParametrix_le
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ)) {ψ χ : (Fin 2 → ℝ) → ℝ}
+    (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1) (hχ₁ : ∀ δ, |χ δ| ≤ 1)
+    (y : Fin 2 → ℝ) (e : E) {r : ℝ} (hr : r ∈ Ioc s T) (x : Torus2) :
+    ‖localizedRayParametrix act hSkew hB ψ χ y e r x‖ ≤
+      torusHeatKernel (r - s) (x - torusProj y) * ‖e‖ := by
+  let δ := centredCellLift y x - y
+  let K := torusHeatKernel (r - s) (x - torusProj y)
+  have hK : 0 ≤ K := (torusHeatKernel_pos (sub_pos.2 hr.1) _).le
+  change ‖(K * χ δ) • localizedRayTransportField act hSkew hB ψ y (r - s) e x‖ ≤ K * ‖e‖
+  by_cases hχ : χ δ = 0
+  · simpa only [hχ, mul_zero, zero_smul, norm_zero] using mul_nonneg hK (norm_nonneg e)
+  have hψ := (hψχ.filter_mono (nhds_le_nhdsSet (subset_tsupport χ hχ))).self_of_nhds
+  have hLag : r - s ∈ Icc 0 (T - s) :=
+    ⟨sub_nonneg.2 hr.1.le, sub_le_sub_right hr.2 _⟩
+  have hIso : ‖localizedRayTransportField act hSkew hB ψ y (r - s) e x‖ = ‖e‖ := by
+    change ‖ψ δ • transportAlongRay act hSkew hB y (r - s) δ 1 e‖ = ‖e‖
+    rw [hψ, one_smul]
+    exact norm_transportAlongRay_apply act hSkew hB y δ hLag ⟨zero_le_one, le_rfl⟩ e
+  rw [norm_smul, hIso, Real.norm_eq_abs, abs_mul, abs_of_nonneg hK]
+  exact mul_le_mul_of_nonneg_right ((mul_le_mul_of_nonneg_left (hχ₁ δ) hK).trans_eq (mul_one _))
+    (norm_nonneg e)
+
+/-- The mass bound is uniform up to the source time. -/
+theorem integral_norm_localizedRayParametrix_le
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
+    (hB : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ)) {ψ χ : (Fin 2 → ℝ) → ℝ}
+    (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1) (hχ₁ : ∀ δ, |χ δ| ≤ 1)
+    (y : Fin 2 → ℝ) (e : E) {r : ℝ} (hr : r ∈ Ioc s T) :
+    (∫ x, ‖localizedRayParametrix act hSkew hB ψ χ y e r x‖) ≤ ‖e‖ := by
+  let K (x : Torus2) := torusHeatKernel (r - s) (x - torusProj y)
+  have hLag : 0 < r - s := sub_pos.2 hr.1
+  have hCont : Continuous K := (continuous_torusHeatKernel hLag).comp
+    (continuous_id.sub continuous_const)
+  have hInt : Integrable (fun x => K x * ‖e‖) volume :=
+    (hCont.mul continuous_const).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
+  calc
+    _ ≤ ∫ x, K x * ‖e‖ := integral_mono_of_nonneg
+      (Eventually.of_forall fun _ => norm_nonneg _) hInt
+      (Eventually.of_forall (norm_localizedRayParametrix_le act hSkew hB hψχ hχ₁ y e hr))
+    _ = ‖e‖ := by
+      rw [integral_mul_const]
+      change (∫ x, torusHeatKernel (r - s) (x - torusProj y)) * ‖e‖ = ‖e‖
+      rw [integral_sub_right_eq_self (torusHeatKernel (r - s)) (torusProj y),
+        integral_torusHeatKernel hLag, one_mul]
+
 /-- On the closed background slab, the change in an actual transported vector
 is bounded by the ray displacement times its initial norm. The bound is uniform
 in the lag, up to and including the source time. -/
@@ -255,6 +311,68 @@ theorem tendsto_integral_inner_localizedRayParametrix_source
         hConst.mul (tendsto_flatHeatDistanceMoment_zero.comp hLag)
   simpa only [Pi.add_apply, sub_add_cancel, zero_add, F, g, ContinuousMap.coe_mk] using
     hError.add hG
+
+/-- The weak source trace remains valid for a test field continuous in the
+uniform norm as the lag goes to zero. -/
+theorem tendsto_integral_inner_localizedRayParametrix_source_of_continuous_test
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ} (hsT : s < T)
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
+      (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ) (e : E) {c ρ : ℝ} (hc : 0 < c)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+    (hχs : ContDiff ℝ (⊤ : ℕ∞) χ) (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+    (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1)
+    (hNear : ∀ δ, ‖δ‖ < c → χ δ = 1) (hχ₁ : ∀ δ, |χ δ| ≤ 1)
+    {f : ℝ → C(Torus2, E)} (hf : ContinuousAt f 0) :
+    Tendsto (fun lag : ℝ => ∫ x, inner ℝ (f lag x)
+      (localizedRayParametrix act hSkew hB.continuousOn ψ χ y e (s + lag) x))
+      (𝓝[>] 0) (𝓝 (inner ℝ (f 0 (torusProj y)) e)) := by
+  let U := localizedRayParametrix act hSkew hB.continuousOn ψ χ y e
+  let F (lag : ℝ) := ∫ x, inner ℝ (f lag x) (U (s + lag) x)
+  let G (lag : ℝ) := ∫ x, inner ℝ (f 0 x) (U (s + lag) x)
+  have hFixed : Tendsto G (𝓝[>] 0) (𝓝 (inner ℝ (f 0 (torusProj y)) e)) :=
+    tendsto_integral_inner_localizedRayParametrix_source act hSkew hsT hB y e hc hψ hρ hψρ
+      hχs hχ hψχ hNear hχ₁ (f 0)
+  have hSmooth := contDiffOn_localizedRayParametrix_torusProj act hSkew hB y e hψ hρ hψρ hχs hχ
+  have hDiff (lag : ℝ) (hlag : lag ∈ Ioo 0 (T - s)) :
+      ‖F lag - G lag‖ ≤ ‖f lag - f 0‖ * ‖e‖ := by
+    have hTime : s + lag ∈ Ioo s T := ⟨by linarith [hlag.1], by linarith [hlag.2]⟩
+    have hU : Continuous (U (s + lag)) := continuous_of_continuous_comp_torusProj
+      (contDiff_torusLift_slice (f := U) hSmooth hTime).continuous
+    have hPair (g : C(Torus2, E)) :
+        Integrable (fun x => inner ℝ (g x) (U (s + lag) x)) volume :=
+      (g.continuous.inner hU).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    have hEq : F lag - G lag = ∫ x, inner ℝ ((f lag - f 0) x) (U (s + lag) x) := by
+      dsimp only [F, G]
+      rw [← integral_sub (hPair (f lag)) (hPair (f 0))]
+      congr 1
+      ext x
+      exact (inner_sub_left (f lag x) (f 0 x) (U (s + lag) x)).symm
+    have hInt : Integrable (fun x => ‖f lag - f 0‖ * ‖U (s + lag) x‖) volume :=
+      (continuous_const.mul hU.norm).integrable_of_hasCompactSupport
+        (HasCompactSupport.of_compactSpace _)
+    rw [hEq]
+    calc
+      _ ≤ ∫ x, ‖f lag - f 0‖ * ‖U (s + lag) x‖ := norm_integral_le_of_norm_le hInt
+        (Eventually.of_forall fun x => (norm_inner_le_norm _ _).trans
+          (mul_le_mul_of_nonneg_right (ContinuousMap.norm_coe_le_norm (f lag - f 0) x)
+            (norm_nonneg _)))
+      _ ≤ _ := by
+        rw [integral_const_mul]
+        exact mul_le_mul_of_nonneg_left
+          (integral_norm_localizedRayParametrix_le act hSkew hB.continuousOn hψχ hχ₁ y e
+            (Ioo_subset_Ioc_self hTime)) (norm_nonneg _)
+  have hNorm : Tendsto (fun lag => ‖f lag - f 0‖) (𝓝[>] 0) (𝓝 0) := by
+    have hConst : Tendsto (fun _ : ℝ => f 0) (𝓝 0) (𝓝 (f 0)) := tendsto_const_nhds
+    have h := (hf.tendsto.sub hConst).norm
+    simpa only [sub_self, norm_zero] using h.mono_left nhdsWithin_le_nhds
+  have hMoving : Tendsto (fun lag => F lag - G lag) (𝓝[>] 0) (𝓝 0) := by
+    apply squeeze_zero_norm'
+    · filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hsT)] with lag hlag using hDiff lag hlag
+    · simpa only [zero_mul] using hNorm.mul_const ‖e‖
+  simpa only [Pi.add_apply, sub_add_cancel, zero_add, F] using hMoving.add hFixed
 
 end YangMillsGlobal
 

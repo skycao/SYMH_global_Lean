@@ -507,7 +507,8 @@ theorem integral_curvature_kernel_duhamel_on_smooth_data_before_terminal
   rw [hrep r ⟨hr.1, hr.2.le.trans (hat.le.trans ht)⟩ z]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem exists_continuousMap_difference_extension
+/-- A continuous field on a closed slab extends as a continuous path of continuous maps. -/
+theorem exists_continuousMap_difference_extension
     {a b : ℝ} (hab : a ≤ b) {u : ℝ → Torus2 → E}
     (hu : Continuous (fun q : Icc a b × Torus2 => u q.1 q.2)) :
     ∃ U : ℝ → C(Torus2, E), Continuous U ∧ ∀ r ∈ Icc a b, ∀ z, U r z = u r z := by
