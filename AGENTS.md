@@ -106,7 +106,12 @@ the model explicitly.
 
 ## Landing gate
 
-From `mathlib_project/`: `scripts/check_all.sh` (forbidden-construct lint,
+Use the handoff document review in [CONTRIBUTING.md §4](CONTRIBUTING.md#4-merging-and-landing)
+when the entire combined diff changes only `formalization/HANDOFF.md` and/or
+`formalization/ORCHESTRATOR-HANDOFF.md`. The Lean landing gate is optional for that diff.
+
+For landings requiring a Lean gate, run `scripts/check_all.sh` from `mathlib_project/`
+(forbidden-construct lint,
 module check, frozen-anchor guard, library build, axiom audit, kernel replay
 with `leanchecker`). Every step must print its success marker. The kernel replay
 (R-019) runs one `leanchecker --fresh` replay of the root module's import closure
