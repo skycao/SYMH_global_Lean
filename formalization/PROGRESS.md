@@ -213,6 +213,21 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — Section 8 enhanced data and X-structure frozen
+
+The lead orchestrator froze the A-028 packet for #105 (R-042) under `Frozen/Section8/`. The ten
+definitions of `local:def-enhanced-data-set` (TeX L9252–9349) and `local:prop-paracontrolled`
+(L10078–10082) are SEALED and imported by the root module: the enhanced ansatz, derivative and
+data carriers, the linear blocks, the covariance tensor, the constructor at `ε = 2^{-m}`, the
+equivariant tensor projections with their seminorm, and the size and distance. The theorems
+`paracontrolled_structure_localized_v1` and `paracontrolled_structure_v1`
+(`local:lem-X-structure`, L10313–10328) and `paracontrolled_estimate_v1`
+(`local:prop-paracontrolled`, L10078–10092) are `DRAFT_SORRY`, with empty quarantined providers
+under `Proofs/Section8/`. The interface is shared with #106, whose consumer check found no change
+needed. The internal steps continue on #105 (`LocalTheory/ParacontrolledMap.lean`,
+`LocalTheory/ParacontrolledStructure.lean`).
+[Freeze audit](audits/2026-11-24-freeze-section8.md)
+
 ### 2026-11-24 — Section 5 existence and uniqueness frozen
 
 The lead orchestrator froze the two A-026 anchors for `prop:Sdet-higgsdet-estimates` (TeX
