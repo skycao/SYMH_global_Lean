@@ -20,7 +20,7 @@ open scoped ENNReal NNReal Topology
 
 namespace YangMillsGlobal
 
-local instance : Fact (0 < 2 * Real.pi) := ⟨mul_pos (by norm_num) Real.pi_pos⟩
+private local instance : Fact (0 < 2 * Real.pi) := ⟨mul_pos (by norm_num) Real.pi_pos⟩
 
 private theorem torusProj_sub (x y : Fin 2 → ℝ) :
     torusProj (x - y) = torusProj x - torusProj y := by
