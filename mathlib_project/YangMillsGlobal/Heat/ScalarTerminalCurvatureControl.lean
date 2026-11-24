@@ -9,7 +9,8 @@ import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 
 The terminal-word energy estimate uses the independent curvature component
 in dimension two. The source bound at L4339–4346 measures the ordered
-derivatives in the two-form norm.
+derivatives in the two-form norm. The closed-source terminal-word Gaussian
+estimate extends this bound to the smooth source trace (L4333–4346 and L4859).
 -/
 
 public section
@@ -294,7 +295,8 @@ theorem exists_ofReal_norm_covariantDerivativeKernelWord_isCovHeatKernel_le_curv
     calc
       _ ≤ (ENNReal.ofReal c * M) ^ k := pow_le_pow_left' hControl k
       _ = ENNReal.ofReal (c ^ k) * M ^ k := by rw [mul_pow, ENNReal.ofReal_pow hc]
-      _ ≤ _ := mul_le_mul_of_nonneg_right (ENNReal.ofReal_le_ofReal (le_max_right 1 (c ^ k))) zero_le
+      _ ≤ _ := mul_le_mul_of_nonneg_right (ENNReal.ofReal_le_ofReal (le_max_right 1 (c ^ k)))
+        zero_le
   have hGain : 1 + ENNReal.ofReal N ^ k ≤ ENNReal.ofReal D * (1 + M ^ k) := by
     rw [mul_add, mul_one]
     exact add_le_add hOne hPow
@@ -303,6 +305,106 @@ theorem exists_ofReal_norm_covariantDerivativeKernelWord_isCovHeatKernel_le_curv
     _ ≤ ENNReal.ofReal C * (ENNReal.ofReal D * (1 + M ^ k)) *
         ENNReal.ofReal G := by gcongr
     _ = _ := by rw [← mul_assoc (ENNReal.ofReal C), ← ENNReal.ofReal_mul hC.le]
+
+namespace Proofs
+
+variable {𝔤 : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+
+private theorem continuousOn_scalarClosedSource_terminalKernelWord
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {a : ℝ} (ha : 0 < a)
+    {A : Torus2 → OneFormVal 𝔤} (hA : ContDiff ℝ (⊤ : ℕ∞) (A ∘ torusProj))
+    {K : ℝ → Torus2 → Torus2 → E →L[ℝ] E}
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun q : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) => K q.1 (torusProj q.2.1) (torusProj q.2.2))
+      (Icc 0 a ×ˢ univ)) (y x : Torus2) (w : List (Fin 2)) :
+    ContinuousOn (fun r => covariantDerivativeKernelWord act A (K r y) w x) (Icc 0 a) := by
+  obtain ⟨η, rfl⟩ := torusProj_surjective y
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  have hSlice : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun q : ℝ × (Fin 2 → ℝ) => K q.1 (torusProj η) (torusProj q.2)) (Icc 0 a ×ˢ univ) :=
+    hK.comp (contDiff_fst.prodMk (contDiff_const.prodMk contDiff_snd)).contDiffOn
+      (fun _ hq => ⟨hq.1, mem_univ _⟩)
+  have hBackground : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun q : ℝ × (Fin 2 → ℝ) => A (torusProj q.2)) (Icc 0 a ×ˢ univ) :=
+    (hA.comp contDiff_snd).contDiffOn
+  apply continuousOn_clm_apply.mpr
+  intro v
+  let u (r : ℝ) (z : Torus2) := K r (torusProj η) z v
+  have hu : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Icc 0 a ×ˢ univ) := hSlice.clm_apply contDiffOn_const
+  have hWord := contDiffOn_covariantDerivativeWord act ha (B := fun _ => A) (u := u)
+    hBackground hu w
+  refine (hWord.continuousOn.comp (continuous_id.prodMk (continuous_const (y := ξ))).continuousOn
+    (fun _ hr => ⟨hr, mem_univ _⟩)).congr ?_
+  intro r hr
+  exact covariantDerivativeKernelWord_apply_of_contDiff act hA
+    (contDiff_torusLift_slice (f := fun r => K r (torusProj η)) hSlice hr) w (torusProj ξ) v
+
+/-- Internal (L4333–4346 and L4859). Use `exists_covHeatKernel_closed_source_joint`
+and pass the positive-source Gaussian to the trace of each smooth terminal word.
+Compare the curvature norms by `curvNorm_mono_interval` before the limit. -/
+theorem exists_covHeatKernel_closed_source_terminalWord_gaussian
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hLie : ∀ X Y v, act (S.bracket X Y) v = act X (act Y v) - act Y (act X v))
+    (k : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {a b T : ℝ}, 0 < a → a < b → b ≤ T → b ≤ 1 →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T) B →
+      ∀ {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}, IsCovHeatKernel act T B p →
+        ∀ K : ℝ → Torus2 → Torus2 → E →L[ℝ] E,
+          ContDiffOn ℝ (⊤ : ℕ∞)
+            (fun q : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+              K q.1 (torusProj q.2.1) (torusProj q.2.2)) (Icc 0 a ×ˢ univ) →
+          (∀ r ∈ Ioc 0 a, ∀ y x, K r y x = p r y b x) →
+          ∀ (y x : Torus2) (w : List (Fin 2)), w.length = k →
+            ENNReal.ofReal ‖covariantDerivativeKernelWord act (B b) (K 0 y) w x‖ ≤
+              ENNReal.ofReal C *
+                (1 + curvNorm S B (fun r => curvature S (B r)) 0 b (k - 1) ^ k) *
+                ENNReal.ofReal (Real.exp (-(dist x y) ^ 2 / (16 * b)) /
+                  Real.sqrt b ^ (k + 2)) := by
+  obtain ⟨C, hC, hBound⟩ :=
+    exists_ofReal_norm_covariantDerivativeKernelWord_isCovHeatKernel_le_curvNorm_gaussian S act k
+  refine ⟨C, hC, ?_⟩
+  intro a b T ha hab hbT hb₁ B hB p hp K hK hAgree y x w hw
+  have hb : 0 < b := ha.trans hab
+  have hB' : IsYMFlowOn S (Ioc 0 T) B :=
+    ⟨hB.1.mono (prod_mono Ioc_subset_Icc_self subset_rfl),
+      fun r hr => hB.2 r (interior_mono Ioc_subset_Icc_self hr)⟩
+  have hA : ContDiff ℝ (⊤ : ℕ∞) (B b ∘ torusProj) :=
+    contDiff_torusLift_slice (f := B) hB.1 ⟨hb.le, hbT⟩
+  have hWord := continuousOn_scalarClosedSource_terminalKernelWord act ha hA hK y x w
+  have hLeft := (hWord 0 ⟨le_rfl, ha.le⟩).tendsto.mono_left
+    (nhdsWithin_mono _ Ioc_subset_Icc_self)
+  let G (d : ℝ) := Real.exp (-(dist x y) ^ 2 / (16 * d)) / Real.sqrt d ^ (k + 2)
+  let M := ENNReal.ofReal C * (1 + curvNorm S B (fun r => curvature S (B r)) 0 b (k - 1) ^ k)
+  have hLag : Tendsto (fun r : ℝ => b - r) (𝓝[Ioc 0 a] 0) (𝓝 b) := by
+    have h : Continuous (fun r : ℝ => b - r) := continuous_const.sub continuous_id
+    simpa only [sub_zero] using (h.continuousAt (x := 0)).continuousWithinAt.tendsto
+  have hG : ContinuousAt G b := by
+    have hDenom : ContinuousAt (fun d : ℝ => 16 * d) b := continuousAt_const.mul continuousAt_id
+    exact (Real.continuous_exp.continuousAt.comp
+      (continuousAt_const.div hDenom (by positivity))).div
+      (Real.continuous_sqrt.continuousAt.pow _) (by positivity)
+  have hGpos : 0 < G b := div_pos (Real.exp_pos _) (pow_pos (Real.sqrt_pos.2 hb) _)
+  have hRight := ENNReal.Tendsto.const_mul (a := M)
+    ((ENNReal.continuous_ofReal.tendsto (G b)).comp (hG.tendsto.comp hLag))
+    (Or.inl (ENNReal.ofReal_pos.mpr hGpos).ne')
+  have hNear : NeBot (𝓝[Ioc 0 a] (0 : ℝ)) := by
+    rw [nhdsWithin_Ioc_eq_nhdsGT ha]
+    infer_instance
+  change _ ≤ M * ENNReal.ofReal (G b)
+  refine le_of_tendsto_of_tendsto
+    ((ENNReal.continuous_ofReal.tendsto _).comp hLeft.norm) hRight ?_
+  filter_upwards [eventually_mem_nhdsWithin (s := Ioc 0 a)] with r hr
+  change ENNReal.ofReal ‖covariantDerivativeKernelWord act (B b) (K r y) w x‖ ≤
+    M * ENNReal.ofReal (G (b - r))
+  rw [show K r y = p r y b from funext (hAgree r hr y)]
+  have hCurv := curvNorm_mono_interval S B (fun r => curvature S (B r)) hr.1.le (le_refl b) (k - 1)
+  refine (hBound hLie hskew hB' hp hr.1 (hr.2.trans_lt hab) hbT
+    ((sub_le_self b hr.1.le).trans hb₁) y x w hw).trans ?_
+  exact mul_le_mul' (mul_le_mul' le_rfl (add_le_add le_rfl (pow_le_pow_left' hCurv k))) le_rfl
+
+end Proofs
 
 end YangMillsGlobal
 

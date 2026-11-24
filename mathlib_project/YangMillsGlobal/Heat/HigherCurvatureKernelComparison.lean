@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Frozen.Local.OneFormAct
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Heat.BackwardKernelEquation
+public import YangMillsGlobal.Heat.IteratedCovariantKernelComparison
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -23,6 +24,7 @@ import YangMillsGlobal.Prelim.GeometricIdentities
 import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.FlatHeat.Fourier
 import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
+import YangMillsGlobal.YMFlow.RoughBackgroundCovariantDuhamel
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantLateHessian
 import YangMillsGlobal.YMFlow.TorusCalculus
 
@@ -34,6 +36,8 @@ Gaussian bounds, following TeX L4350–4358 and L4530–4593.
 At positive order the preceding dissipation absorbs the same-order curvature work by Young's
 inequality. Scaling the time weights by the curvature norm then bounds the integrated residual
 rates by constants of the order. The zeroth-order curvature rate supplies the Gronwall factor.
+The terminal word bound extends to smooth closed source traces at time zero (TeX L4350–4354
+and L4859).
 -/
 
 public section
@@ -1099,6 +1103,117 @@ theorem exists_isCovHeatKernelCurv_terminalWord_gaussian (S : YMHSetting n 𝔤 
         (1 + M) ^ j * ENNReal.ofReal G
       rw [mul_pow, ← ENNReal.ofReal_pow hD₀.le, ENNReal.ofReal_mul hC.le]
       ac_rfl
+
+/-- Internal (L4350–4354 and L4859, terminal words for the adjoint carrier).
+Use `exists_curvatureKernel_closed_source_joint` together with
+`exists_isCovHeatKernelCurv_terminalWord_gaussian`. Compare the Gronwall factors
+before passing the bound to the closed source trace. -/
+theorem eventually_exists_curvatureKernel_closed_source_terminalWord_gaussian
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, ∃ c : ℝ, 0 < c ∧ ∀ k : ℕ,
+      ∃ C : ℝ, 0 < C ∧ ∀ {a b T : ℝ}, 0 < a → a < b → b ≤ T → b ≤ 1 →
+        ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T) B →
+        ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+          IsCovHeatKernelCurv S S.bracket T B q →
+          ∀ K : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤,
+            ContDiffOn ℝ (⊤ : ℕ∞)
+              (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+                K p.1 (torusProj p.2.1) (torusProj p.2.2)) (Icc 0 a ×ˢ univ) →
+            (∀ r ∈ Ioc 0 a, ∀ y x, K r y x = q r y b x) →
+            ∀ (y x : Torus2) (w : List (Fin 2)), w.length = k →
+              ENNReal.ofReal
+                  ‖covariantDerivativeKernelWord (oneFormAct S.bracket) (B b) (K 0 y) w x‖ ≤
+                ENNReal.ofReal C * gronwallFactor C₀ (fun r => curvature S (B r)) 0 b *
+                (1 + curvNorm S B (fun r => curvature S (B r)) 0 T k) ^ k *
+                ENNReal.ofReal (b ^ (-((k : ℝ) + 2) / 2) *
+                  Real.exp (-(c * dist x y ^ 2 / b))) := by
+  filter_upwards [exists_isCovHeatKernelCurv_terminalWord_gaussian S] with C₀ hC₀
+  obtain ⟨hC₀, c, hc, hbound⟩ := hC₀
+  refine ⟨c, hc, fun k => ?_⟩
+  obtain ⟨C, hC, hbound⟩ := hbound k
+  refine ⟨C, hC, ?_⟩
+  intro a b T ha hab hbT hb₁ B hB q hq K hK hAgree y x w hw
+  have hb := ha.trans hab
+  have hB' : IsYMFlowOn S (Ioc 0 T) B :=
+    ⟨hB.1.mono (Set.prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun r hr => hB.2 r (interior_mono Ioc_subset_Icc_self hr)⟩
+  let act := oneFormAct S.bracket
+  let F (r : ℝ) := curvature S (B r)
+  let P := (1 + curvNorm S B F 0 T k) ^ k
+  let G (d : ℝ) := d ^ (-((k : ℝ) + 2) / 2) * Real.exp (-(c * dist x y ^ 2 / d))
+  let R (r : ℝ) := ENNReal.ofReal C * gronwallFactor C₀ F 0 b * P * ENNReal.ofReal (G (b - r))
+  let L (r : ℝ) := covariantDerivativeKernelWord act (B b) (K r y) w x
+  have hRow (r : ℝ) (hr : r ∈ Ioc 0 a) : ENNReal.ofReal ‖L r‖ ≤ R r := by
+    have h := hbound hB' hq hr.1 (hr.2.trans_lt hab) hbT (by linarith [hr.1]) w hw y x
+    rw [mixedKernelRow_terminal_eq, ← ofReal_norm] at h
+    simp only [mixedLagGaussianBound, max_eq_left (Nat.zero_le k), Nat.add_zero, Nat.cast_zero,
+      neg_zero, zero_div, Real.rpow_zero, one_mul] at h
+    change ENNReal.ofReal ‖covariantDerivativeKernelWord act (B b) (K r y) w x‖ ≤ R r
+    rw [show K r y = q r y b from funext (hAgree r hr y)]
+    exact h.trans (mul_le_mul' (mul_le_mul' (mul_le_mul' le_rfl
+      (gronwallFactor_mono_interval hC₀ F hr.1.le le_rfl)) le_rfl) le_rfl)
+  have hLag : Tendsto (fun r : ℝ => b - r) (𝓝[Ioc 0 a] 0) (𝓝 b) := by
+    have h : Continuous (fun r : ℝ => b - r) := continuous_const.sub continuous_id
+    simpa only [sub_zero] using
+      (h.continuousAt (x := 0)).continuousWithinAt (s := Ioc 0 a).tendsto
+  have hExp : ContinuousAt (fun d : ℝ => -(c * dist x y ^ 2 / d)) b :=
+    (continuousAt_const.div continuousAt_id hb.ne').neg
+  have hG : ContinuousAt G b :=
+    (Real.continuousAt_rpow_const _ _ (Or.inl hb.ne')).mul
+      (Real.continuous_exp.continuousAt.comp hExp)
+  have hGb : 0 < G b := mul_pos (Real.rpow_pos_of_pos hb _) (Real.exp_pos _)
+  have hRlim : Tendsto R (𝓝[Ioc 0 a] 0) (𝓝 (R 0)) := by
+    simpa only [R, sub_zero, Function.comp_apply] using
+      ENNReal.Tendsto.const_mul (a := ENNReal.ofReal C * gronwallFactor C₀ F 0 b * P)
+        ((ENNReal.continuous_ofReal.tendsto (G b)).comp (hG.tendsto.comp hLag))
+        (Or.inl (ENNReal.ofReal_pos.mpr hGb).ne')
+  have hA : ContDiff ℝ (⊤ : ℕ∞) (B b ∘ torusProj) :=
+    contDiff_torusLift_slice (f := B) hB.1 ⟨hb.le, hbT⟩
+  obtain ⟨η, hη⟩ := torusProj_surjective y
+  have hSlice : ContDiffOn ℝ (⊤ : ℕ∞) (curvedWordLift (fun r => K r y))
+      (Icc 0 a ×ˢ univ) := by
+    rw [← hη]
+    exact hK.comp (contDiff_fst.prodMk (contDiff_const.prodMk contDiff_snd)).contDiffOn
+      (fun _ hp => ⟨hp.1, mem_univ _⟩)
+  have hApply (r : ℝ) (hr : r ∈ Icc 0 a) (v : OneFormVal 𝔤) :
+      L r v = covariantDerivativeWord act (B b) (fun z => K r y z v) w x :=
+    covariantDerivativeKernelWord_apply_of_contDiff act hA
+      (contDiff_torusLift_slice (f := fun r => K r y) hSlice hr) w x v
+  have hConst : ContDiffOn ℝ (⊤ : ℕ∞) (curvedWordLift (fun _ => B b))
+      (Icc 0 a ×ˢ univ) := (hA.comp contDiff_snd).contDiffOn
+  have hNear : NeBot (𝓝[Ioc 0 a] (0 : ℝ)) := by rw [nhdsWithin_Ioc_eq_nhdsGT ha]; infer_instance
+  have hColumn (v : OneFormVal 𝔤) : ENNReal.ofReal ‖L 0 v‖ ≤ R 0 * ENNReal.ofReal ‖v‖ := by
+    let u (r : ℝ) (z : Torus2) := K r y z v
+    have hu : ContDiffOn ℝ (⊤ : ℕ∞) (curvedWordLift u) (Icc 0 a ×ˢ univ) :=
+      hSlice.clm_apply contDiffOn_const
+    have hWord := contDiffOn_covariantDerivativeWord act ha (B := fun _ => B b) (u := u)
+      hConst hu w
+    obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+    have hCont : ContinuousOn (fun r => covariantDerivativeWord act (B b) (u r) w (torusProj ξ))
+        (Icc 0 a) := hWord.continuousOn.comp (continuous_id.prodMk continuous_const).continuousOn
+      (fun _ hr => ⟨hr, mem_univ _⟩)
+    have hLim := (hCont 0 ⟨le_rfl, ha.le⟩).tendsto.mono_left
+      (nhdsWithin_mono _ Ioc_subset_Icc_self)
+    rw [hApply 0 ⟨le_rfl, ha.le⟩ v]
+    refine le_of_tendsto_of_tendsto (ENNReal.continuous_ofReal.continuousAt.tendsto.comp hLim.norm)
+      (ENNReal.Tendsto.mul_const hRlim (Or.inr ENNReal.ofReal_ne_top)) ?_
+    filter_upwards [eventually_mem_nhdsWithin (s := Ioc 0 a)] with r hr
+    change ENNReal.ofReal ‖covariantDerivativeWord act (B b) (fun z => K r y z v) w
+      (torusProj ξ)‖ ≤ R r * ENNReal.ofReal ‖v‖
+    rw [← hApply r (Ioc_subset_Icc_self hr) v]
+    have h := ENNReal.ofReal_le_ofReal ((L r).le_opNorm v)
+    rw [ENNReal.ofReal_mul (norm_nonneg (L r))] at h
+    exact h.trans (mul_le_mul' (hRow r hr) le_rfl)
+  suffices ENNReal.ofReal ‖L 0‖ ≤ R 0 by simpa only [R, sub_zero] using this
+  by_cases hR : R 0 = ⊤
+  · rw [hR]
+    exact le_top
+  rw [← ENNReal.ofReal_toReal hR]
+  apply ENNReal.ofReal_le_ofReal
+  refine ContinuousLinearMap.opNorm_le_bound _ ENNReal.toReal_nonneg fun v => ?_
+  have hv := hColumn v
+  rw [← ENNReal.ofReal_toReal hR, ← ENNReal.ofReal_mul ENNReal.toReal_nonneg] at hv
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hv
 
 end YangMillsGlobal.Proofs
 
