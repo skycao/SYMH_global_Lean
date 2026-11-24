@@ -4,6 +4,7 @@ public import YangMillsGlobal.Stochastic.TestedFieldIdentification
 public import YangMillsGlobal.Stochastic.CylindricalKernelLollipopRows
 public import YangMillsGlobal.Stochastic.LinearObjectNegHolderSummation
 public import YangMillsGlobal.Heat.CurvaturePropagationKernelPairing
+public import YangMillsGlobal.Heat.RoughPropagation
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -134,6 +135,60 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- An actual continuous cutoff response with the lower-time path limit has the
+same test evaluations as the tested cutoff operator, on the original Wiener space. -/
+theorem IsInitialClassFlow.ae_torusContinuousTestDual_cutoff_eq_tested
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B) (hκ : κ < 1)
+    {b : ℝ≥0} (hb : 0 < b) (hbT : (b : ℝ) ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε)
+    {W : Ω → ℝ → TestDual (OneFormVal 𝔤)} (hW : IsCylindricalWiener 𝓕 P W)
+    {U : Ω → C(Torus2, OneFormVal 𝔤)}
+    (hU : Measurable fun p : Torus2 × Ω => U p.2 p.1)
+    (hPath : ∀ x, ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
+      (fun s y => rhoEps ρ ε ((b : ℝ) - s) • q s y b x) r b) (𝓝[>] (0 : ℝ)) (𝓝 (U ω x)))
+    {Λ : C(Torus2, OneFormVal 𝔤) →L[ℝ] Lp ℝ 2 P}
+    (hΛ : ∀ v : C(Torus2, OneFormVal 𝔤), ∃ G : cylindricalIntervalClosure (OneFormVal 𝔤),
+      (G : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalTimeWindow b (fun z => rhoEps ρ ε ((b : ℝ) - z.1) •
+          ∫ x : Torus2, (q z.1 z.2 b x).adjoint (v x)) ∧ Λ v = hW.cylindricalIntegration G)
+    (φ : testFunctions) :
+    (fun ω => torusContinuousTestDual (U ω) φ) =ᵐ[P] fun ω =>
+      ∑ i, (Λ (testComponentEmbedding (stdOrthonormalBasis ℝ (OneFormVal 𝔤) i) φ) : Ω → ℝ) ω •
+        stdOrthonormalBasis ℝ (OneFormVal 𝔤) i := by
+  let e := stdOrthonormalBasis ℝ (OneFormVal 𝔤)
+  let v i : C(Torus2, OneFormVal 𝔤) := testComponentEmbedding (e i) φ
+  have hComponent (i : Fin (Module.finrank ℝ (OneFormVal 𝔤))) :
+      (fun ω => inner ℝ (e i) (torusContinuousTestDual (U ω) φ)) =ᵐ[P] (Λ (v i) : Ω → ℝ) := by
+    obtain ⟨_, G, X, hX, _, hXlim, _, _, hTest, hG⟩ :=
+      hI.exists_tested_cutoffCurvatureResponse_sameWiener hκ hb hbT hq hρ hε hW (v i)
+    obtain ⟨G', hG', hΛ'⟩ := hΛ (v i)
+    have hEq : G = G' := Subtype.ext (Lp.ext (hG.trans hG'.symm))
+    rw [hEq, ← hΛ'] at hTest
+    have hSections (x : Torus2) : ∀ᵐ ω ∂P, U ω x = X (x, ω) := by
+      filter_upwards [hPath x, hXlim x] with ω hUω hXω
+      exact tendsto_nhds_unique hUω hXω
+    have hSpatial : ∀ᵐ ω ∂P, ∀ᵐ x ∂(volume : Measure Torus2), U ω x = X (x, ω) :=
+      (Measure.ae_ae_comm (p := fun x ω => U ω x = X (x, ω))
+        (measurableSet_eq_fun hU hX)).1 (ae_of_all _ hSections)
+    filter_upwards [hSpatial, hTest] with ω hSpatialω hTestω
+    have hInt : Integrable (fun x => (φ : Torus2 → ℝ) x • U ω x) :=
+      ((continuous_testFunction φ).smul (U ω).continuous).integrable_of_hasCompactSupport
+        (.of_compactSpace _)
+    change (innerSL ℝ (e i)) (∫ x, (φ : Torus2 → ℝ) x • U ω x) = _
+    rw [← (innerSL ℝ (e i)).integral_comp_comm hInt, ← hTestω]
+    refine integral_congr_ae (hSpatialω.mono fun x hx => ?_)
+    change inner ℝ (e i) ((φ : Torus2 → ℝ) x • U ω x) =
+      inner ℝ (testComponentEmbedding (e i) φ x) (X (x, ω))
+    rw [hx, testComponentEmbedding_apply, real_inner_smul_left, real_inner_smul_right]
+  filter_upwards [ae_all_iff.2 hComponent] with ω hω
+  calc torusContinuousTestDual (U ω) φ
+      = ∑ i, inner ℝ (e i) (torusContinuousTestDual (U ω) φ) • e i := (e.sum_repr' _).symm
+    _ = _ := Finset.sum_congr rfl fun i _ => congrArg (fun c : ℝ => c • e i) (hω i)
 
 /-- The rough initial class gives the actual `L¹_t L^∞_x` curvature norm as a
 finite Bochner integral at time zero. -/
