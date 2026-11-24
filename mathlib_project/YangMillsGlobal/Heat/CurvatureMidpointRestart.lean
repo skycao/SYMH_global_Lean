@@ -2,7 +2,9 @@ module
 
 public import YangMillsGlobal.Heat.ScalarTerminalCurvatureControl
 
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Data.Nat.Factorial.Basic
+import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
@@ -218,6 +220,34 @@ private theorem lintegral_half_le (f : ℝ → ℝ≥0∞) {T : ℝ} (hT : 0 ≤
         abs_of_nonneg (by norm_num : 0 ≤ (2 : ℝ)), ENNReal.ofReal_ofNat, smul_eq_mul]
     _ ≤ _ := mul_le_mul_right (lintegral_mono_set (Ioc_subset_Ioc_right (half_le_self hT))) 2
 
+private theorem continuousOn_curvature_sup_and_bound (S : YMHSetting n 𝔤 V) {T : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B) :
+    ContinuousOn (fun t => ⨆ x : Torus2, ‖curvature S (B t) x 0 1‖) (Ioc 0 T) ∧
+      ∀ t ∈ Ioc 0 T, ∀ x : Torus2,
+        ‖curvature S (B t) x 0 1‖ ≤ ⨆ z : Torus2, ‖curvature S (B t) z 0 1‖ := by
+  let f (t : ℝ) := ⨆ x : Torus2, ‖curvature S (B t) x 0 1‖
+  have hLocal (t : ℝ) (ht : t ∈ Ioc 0 T) :
+      ContinuousWithinAt f (Ioc 0 T) t ∧ ∀ x : Torus2, ‖curvature S (B t) x 0 1‖ ≤ f t := by
+    have hs : 0 < t / 2 := half_pos ht.1
+    have hst : t / 2 < t := half_lt_self ht.1
+    have hSub : Icc (t / 2) T ⊆ Ioc 0 T := fun r hr => ⟨hs.trans_le hr.1, hr.2⟩
+    let Q : C(Icc (t / 2) T × Torus2, 𝔤) :=
+      ⟨_, continuous_torusLift_slab (f := fun r x => curvature S (B r) x 0 1)
+        (contDiffOn_curvature S (hst.trans_le ht.2) (m := (⊤ : ℕ∞))
+          (hB.1.mono (prod_mono hSub Subset.rfl))).continuousOn⟩
+    have hF (r : Icc (t / 2) T) : ‖Q.curry r‖ = f r :=
+      ContinuousMap.norm_eq_iSup_norm (Q.curry r)
+    have hC : ContinuousOn f (Icc (t / 2) T) := by
+      rw [continuousOn_iff_continuous_domRestrict]
+      exact Q.curry.continuous.norm.congr hF
+    refine ⟨(hC t ⟨hst.le, ht.2⟩).mono_of_mem_nhdsWithin ?_, fun x => ?_⟩
+    · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ici_mem_nhds hst)] with r hr hr'
+      exact ⟨hr', hr.2⟩
+    · let r : Icc (t / 2) T := ⟨t, hst.le, ht.2⟩
+      rw [← hF r]
+      exact (Q.curry r).norm_coe_le_norm x
+  exact ⟨fun t ht => (hLocal t ht).1, fun t ht => (hLocal t ht).2⟩
+
 /-- Each additional derivative level in the frozen curvature norm is controlled by
 the previous norm and the order-zero norm (TeX L4467–4471). -/
 theorem exists_curvNorm_curvature_succ_le (S : YMHSetting n 𝔤 V) (k : ℕ) :
@@ -245,22 +275,7 @@ theorem exists_curvNorm_curvature_succ_le (S : YMHSetting n 𝔤 V) (k : ℕ) :
     simp only [Finset.sum_range_one, Nat.cast_zero, zero_add, zero_div, covariantDerivativeWords,
       List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
     rfl
-  have hf : ContinuousOn f (Ioc 0 T) := by
-    intro t ht
-    have hs : 0 < t / 2 := half_pos ht.1
-    have hst : t / 2 < t := half_lt_self ht.1
-    have hSub : Icc (t / 2) T ⊆ Ioc 0 T := fun r hr => ⟨hs.trans_le hr.1, hr.2⟩
-    let Q : C(Icc (t / 2) T × Torus2, 𝔤) :=
-      ⟨_, continuous_torusLift_slab (f := fun r x => G r x 0 1)
-        (contDiffOn_curvature S (hst.trans_le ht.2) (m := (⊤ : ℕ∞))
-          (hB.1.mono (prod_mono hSub Subset.rfl))).continuousOn⟩
-    have hLocal : ContinuousOn f (Icc (t / 2) T) := by
-      rw [continuousOn_iff_continuous_domRestrict]
-      refine Q.curry.continuous.norm.congr fun r => ?_
-      exact ContinuousMap.norm_eq_iSup_norm (Q.curry r)
-    refine (hLocal t ⟨hst.le, ht.2⟩).mono_of_mem_nhdsWithin ?_
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ici_mem_nhds hst)] with r hr hr'
-    exact ⟨hr', hr.2⟩
+  have hf : ContinuousOn f (Ioc 0 T) := (continuousOn_curvature_sup_and_bound S hB).1
   have hf₂ : ContinuousOn f₂ (Ioc 0 T) := continuousOn_id.mul (hf.pow 2)
   have h0 (t : ℝ) : 0 ≤ f t := Real.iSup_nonneg fun _ => norm_nonneg _
   have hMeas {a : ℝ → ℝ} (ha : ContinuousOn a (Ioc 0 T)) :
@@ -468,5 +483,254 @@ theorem exists_curvNorm_curvature_le_factorial (S : YMHSetting n 𝔤 V) (k : �
   rw [mul_assoc, ENNReal.ofReal_mul hD.le, ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2),
     ENNReal.ofReal_ofNat, mul_assoc]
   exact mul_le_mul_right hBound _
+
+private theorem covariantDerivativeWord_const_smul {𝔨 E : Type*} [NormedAddCommGroup 𝔨]
+    [InnerProductSpace ℝ 𝔨] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (act : 𝔨 →ₗ[ℝ] E →ₗ[ℝ] E) (A : Torus2 → OneFormVal 𝔨) (c : ℝ) (u : Torus2 → E)
+    (word : List (Fin 2)) :
+    covariantDerivativeWord act A (fun z => c • u z) word =
+      fun z => c • covariantDerivativeWord act A u word z := by
+  induction word with
+  | nil => rfl
+  | cons i word ih =>
+    funext x
+    simp only [covariantDerivativeWord, ih, covD, torusPartial,
+      deriv_fun_const_smul_field, map_smul, smul_add]
+
+private theorem twoFormNorm_const_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (c : ℝ) (Q : Fin 2 → Fin 2 → E) :
+    twoFormNorm (fun i j => c • Q i j) = |c| * twoFormNorm Q := by
+  have h : (1 / 2 : ℝ) * ∑ i : Fin 2, ∑ j : Fin 2, ‖c • Q i j‖ ^ 2 =
+      |c| ^ 2 * ((1 / 2) * ∑ i : Fin 2, ∑ j : Fin 2, ‖Q i j‖ ^ 2) := by
+    simp only [norm_smul, Real.norm_eq_abs, mul_pow, Fin.sum_univ_two]
+    ring
+  rw [twoFormNorm, twoFormNorm, h, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (abs_nonneg _)]
+
+/-- A scalar time weight factors out of the frozen spatial supremum. -/
+private theorem weightedTwoFormSup_rpow_smul_curvature (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (p : ℝ) (word : List (Fin 2)) (c : ℝ) {t : ℝ}
+    (ht : 0 ≤ t) :
+    weightedTwoFormSup S B (fun t x i j => t ^ p • curvature S (B t) x i j) word c 0 t =
+      ENNReal.ofReal (t ^ p) *
+        weightedTwoFormSup S B (fun t => curvature S (B t)) word c 0 t := by
+  have hp : 0 ≤ t ^ p := Real.rpow_nonneg ht p
+  have hword (x : Torus2) :
+      twoFormDerivativeWord S B (fun t x i j => t ^ p • curvature S (B t) x i j) word t x =
+        fun i j => t ^ p • twoFormDerivativeWord S B (fun t => curvature S (B t)) word t x i j := by
+    funext i j
+    exact congrFun (covariantDerivativeWord_const_smul S.bracket (B t) (t ^ p)
+      (fun z => curvature S (B t) z i j) word) x
+  simp only [weightedTwoFormSup, hword, twoFormNorm_const_smul, abs_of_nonneg hp,
+    ENNReal.ofReal_mul hp, ENNReal.mul_iSup]
+  ac_rfl
+
+private theorem lintegral_Ioc_sq_rpow_weight {w T : ℝ} (hw : 0 < w) (hT : 0 ≤ T) :
+    (∫⁻ t in Ioc 0 T, ENNReal.ofReal (t ^ (-(1 - w) / 2)) ^ (2 : ℝ)) =
+      ENNReal.ofReal (T ^ w / w) := by
+  have hp : -1 < w - 1 := by linarith
+  have hpt : ∀ t ∈ Ioc (0 : ℝ) T,
+      ENNReal.ofReal (t ^ (-(1 - w) / 2)) ^ (2 : ℝ) = ENNReal.ofReal (t ^ (w - 1)) := by
+    intro t ht
+    rw [ENNReal.rpow_two, ← ENNReal.ofReal_pow (Real.rpow_nonneg ht.1.le _),
+      ← Real.rpow_mul_natCast ht.1.le]
+    congr 2
+    push_cast
+    ring
+  rw [setLIntegral_congr_fun measurableSet_Ioc hpt,
+    ← ofReal_integral_eq_lintegral_ofReal
+      ((intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := T) hp).1)
+      (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht => Real.rpow_nonneg ht.1.le _),
+    ← intervalIntegral.integral_of_le hT, integral_rpow (Or.inl hp),
+    show w - 1 + 1 = w by ring, Real.zero_rpow hw.ne', sub_zero]
+
+/-- Integrate the two time weights of one curvature word against its spatial profile. -/
+private theorem weightedProfile_pair_le {T w : ℝ} (hT : 0 < T) (hw : 0 < w)
+    {f u v : ℝ → ℝ≥0∞} (hf : AEMeasurable f (volume.restrict (Ioc 0 T))) (K : ℝ≥0∞)
+    (hu : ∀ t ∈ Ioc 0 T, u t ≤ K * (ENNReal.ofReal (t ^ (-(1 - w) / 2)) * f t))
+    (hv : ∀ t ∈ Ioc 0 T, v t ≤ K * (ENNReal.ofReal (T ^ (w / 2)) * f t)) :
+    (∫⁻ t in Ioc 0 T, v t ^ (2 : ℝ)) ^ (1 / 2 : ℝ) + ∫⁻ t in Ioc 0 T, u t ≤
+      K * (ENNReal.ofReal (T ^ (w / 2)) + ENNReal.ofReal (Real.sqrt (T ^ w / w))) *
+        (∫⁻ t in Ioc 0 T, f t ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
+  let A := ENNReal.ofReal (T ^ (w / 2))
+  let R := ENNReal.ofReal (Real.sqrt (T ^ w / w))
+  let V := ∫⁻ t in Ioc 0 T, f t ^ (2 : ℝ)
+  let Z := V ^ (1 / 2 : ℝ)
+  let q (t : ℝ) := ENNReal.ofReal (t ^ (-(1 - w) / 2))
+  have hq : Measurable q := (measurable_id.pow_const _).ennreal_ofReal
+  have hR : (∫⁻ t in Ioc 0 T, q t ^ (2 : ℝ)) ^ (1 / 2 : ℝ) = R := by
+    rw [lintegral_Ioc_sq_rpow_weight hw hT.le]
+    dsimp only [R]
+    rw [Real.sqrt_eq_rpow, ENNReal.ofReal_rpow_of_nonneg
+      (div_nonneg (Real.rpow_nonneg hT.le _) hw.le) (by norm_num)]
+  have h₁ : (∫⁻ t in Ioc 0 T, u t) ≤ K * R * Z := by
+    calc
+      _ ≤ ∫⁻ t in Ioc 0 T, K * (q t * f t) := setLIntegral_mono' measurableSet_Ioc hu
+      _ = K * ∫⁻ t in Ioc 0 T, q t * f t :=
+        lintegral_const_mul'' K (hq.aemeasurable.mul hf)
+      _ ≤ K * ((∫⁻ t in Ioc 0 T, q t ^ (2 : ℝ)) ^ (1 / 2 : ℝ) * Z) :=
+        mul_le_mul_right
+          (ENNReal.lintegral_mul_le_Lp_mul_Lq _ Real.HolderConjugate.two_two
+            hq.aemeasurable hf) K
+      _ = _ := by rw [hR, mul_assoc]
+  have h₂raw : (∫⁻ t in Ioc 0 T, v t ^ (2 : ℝ)) ≤ (K * A) ^ 2 * V := by
+    calc
+      _ ≤ ∫⁻ t in Ioc 0 T, (K * A) ^ 2 * f t ^ (2 : ℝ) := by
+        refine setLIntegral_mono' measurableSet_Ioc fun t ht => ?_
+        simpa only [ENNReal.rpow_two, ← mul_assoc, mul_pow] using pow_le_pow_left' (hv t ht) 2
+      _ = _ := lintegral_const_mul'' _ (by simpa only [ENNReal.rpow_two] using hf.pow_const 2)
+  have h₂ : (∫⁻ t in Ioc 0 T, v t ^ (2 : ℝ)) ^ (1 / 2 : ℝ) ≤ K * A * Z := by
+    refine (ENNReal.rpow_le_rpow h₂raw (by norm_num)).trans_eq ?_
+    rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_natCast_mul]
+    norm_num [Z]
+  exact (add_le_add h₂ h₁).trans_eq (by change _ = K * (A + R) * Z; ring)
+
+/-- The time-weighted order-one curvature norm is controlled by the unweighted
+curvature profile and order-zero curvature norm (TeX L13335–13351). -/
+theorem exists_rpow_mul_curvNorm_weighted_curvature_one_le (S : YMHSetting n 𝔤 V) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {w T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      0 < w → 0 < T → T ≤ 1 → IsYMFlowOn S (Ioc 0 T) B →
+      ENNReal.ofReal (T ^ ((1 - w) / 2)) *
+          curvNorm S B (fun t x i j => (t ^ (-(1 - w) / 2)) • curvature S (B t) x i j) 0 T 1 ≤
+        ENNReal.ofReal ((1 + (Real.sqrt w)⁻¹) * C) *
+          (1 + curvNorm S B (fun t => curvature S (B t)) 0 T 0) *
+          ENNReal.ofReal (Real.sqrt T) *
+          (∫⁻ t in Ioc 0 T, ENNReal.ofReal (⨆ x : Torus2, ‖curvature S (B t) x 0 1‖) ^
+            (2 : ℝ)) ^ (1 / 2 : ℝ) := by
+  obtain ⟨C₁, hC₁, hMid⟩ := exists_ofReal_sqrt_pow_mul_twoFormNorm_curvature_midpoint_le S 1
+  let C := 1 + 2 * C₁ * Real.sqrt 2
+  refine ⟨C, by dsimp only [C]; positivity, ?_⟩
+  intro w T B hw hT hT₁ hB
+  let G := fun t => curvature S (B t)
+  let p := -(1 - w) / 2
+  let G' := fun t x i j => t ^ p • G t x i j
+  let W (word : List (Fin 2)) (c : ℝ) := weightedTwoFormSup S B G word c 0
+  let W' (word : List (Fin 2)) (c : ℝ) := weightedTwoFormSup S B G' word c 0
+  let f (t : ℝ) : ℝ := ⨆ x : Torus2, ‖G t x 0 1‖
+  let g (t : ℝ) : ℝ≥0∞ := ENNReal.ofReal (f t)
+  let q (t : ℝ) : ℝ≥0∞ := ENNReal.ofReal (t ^ p)
+  let A := ENNReal.ofReal (T ^ (w / 2))
+  let R := ENNReal.ofReal (Real.sqrt (T ^ w / w))
+  let Z := (∫⁻ t in Ioc 0 T, g t ^ (2 : ℝ)) ^ (1 / 2 : ℝ)
+  let X := curvNorm S B G 0 T 0
+  let K := ENNReal.ofReal C₁ * (1 + X)
+  obtain ⟨hf, hfBound⟩ := continuousOn_curvature_sup_and_bound S hB
+  have hg : AEMeasurable g (volume.restrict (Ioc 0 T)) :=
+    (ENNReal.continuous_ofReal.comp_continuousOn hf).aemeasurable measurableSet_Ioc
+  have hgHalf : AEMeasurable (fun t => g (t / 2)) (volume.restrict (Ioc 0 T)) :=
+    (ENNReal.continuous_ofReal.comp_continuousOn
+      (continuousOn_comp_half hf)).aemeasurable measurableSet_Ioc
+  have hScalePt (t : ℝ) (ht : t ∈ Ioc 0 T) :
+      q t * ENNReal.ofReal (t ^ (1 / 2 : ℝ)) ≤ A := by
+    dsimp only [q, A]
+    rw [← ENNReal.ofReal_mul (Real.rpow_nonneg ht.1.le _), ← Real.rpow_add ht.1,
+      show p + 1 / 2 = w / 2 by dsimp only [p]; ring]
+    exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow ht.1.le ht.2 (by positivity))
+  have hHalfWeight (word : List (Fin 2)) (c : ℝ) (t : ℝ) (ht : t ∈ Ioc 0 T) :
+      W word (1 / 2 + c) t = ENNReal.ofReal (t ^ (1 / 2 : ℝ)) * W word c t := by
+    simp only [W, weightedTwoFormSup, sub_zero, Real.rpow_add ht.1,
+      ENNReal.ofReal_mul (Real.rpow_nonneg ht.1.le _), mul_assoc]
+  let term (word : List (Fin 2)) (c : ℝ) : ℝ≥0∞ :=
+    (∫⁻ t in Ioc 0 T, W' word (1 / 2 + c) t ^ (2 : ℝ)) ^ (1 / 2 : ℝ) +
+      ∫⁻ t in Ioc 0 T, W' word c t
+  have hWord (word : List (Fin 2)) (c : ℝ) {F : ℝ → ℝ≥0∞}
+      (hF : AEMeasurable F (volume.restrict (Ioc 0 T))) (D : ℝ≥0∞)
+      (hPoint : ∀ t ∈ Ioc 0 T, W word c t ≤ D * F t) :
+      term word c ≤ D * (A + R) * (∫⁻ t in Ioc 0 T, F t ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
+    apply weightedProfile_pair_le hT hw hF D
+    · intro t ht
+      change W' word c t ≤ D * (q t * F t)
+      rw [show W' word c t = q t * W word c t from
+        weightedTwoFormSup_rpow_smul_curvature S B p word c ht.1.le]
+      exact (mul_le_mul_right (hPoint t ht) _).trans_eq (by ring)
+    · intro t ht
+      change W' word (1 / 2 + c) t ≤ D * (A * F t)
+      rw [show W' word (1 / 2 + c) t = q t * W word (1 / 2 + c) t from
+        weightedTwoFormSup_rpow_smul_curvature S B p word _ ht.1.le, hHalfWeight word c t ht]
+      calc
+        _ ≤ q t * (ENNReal.ofReal (t ^ (1 / 2 : ℝ)) * (D * F t)) := by
+          gcongr
+          exact hPoint t ht
+        _ = (q t * ENNReal.ofReal (t ^ (1 / 2 : ℝ))) * (D * F t) := by ring
+        _ ≤ A * (D * F t) := mul_le_mul_left (hScalePt t ht) _
+        _ = _ := by ring
+  have hZeroWord : term [] 0 ≤ (A + R) * Z := by
+    have hPoint (t : ℝ) (ht : t ∈ Ioc 0 T) : W [] 0 t ≤ 1 * g t := by
+      simp only [W, G, weightedTwoFormSup, Real.rpow_zero, ENNReal.ofReal_one, one_mul,
+        twoFormNorm_twoFormDerivativeWord_curvature, covariantDerivativeWord]
+      exact iSup_le fun z => ENNReal.ofReal_le_ofReal (hfBound t ht z)
+    simpa only [one_mul, Z] using hWord [] 0 hg 1 hPoint
+  have hSqrtTwo : (2 : ℝ≥0∞) ^ (1 / 2 : ℝ) = ENNReal.ofReal (Real.sqrt 2) := by
+    calc
+      _ = ENNReal.ofReal (2 : ℝ) ^ (1 / 2 : ℝ) := by rw [ENNReal.ofReal_ofNat]
+      _ = _ := by
+        rw [ENNReal.ofReal_rpow_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)
+          (by norm_num : (0 : ℝ) ≤ 1 / 2), Real.sqrt_eq_rpow]
+  have hHalf : (∫⁻ t in Ioc 0 T, g (t / 2) ^ (2 : ℝ)) ^ (1 / 2 : ℝ) ≤
+      ENNReal.ofReal (Real.sqrt 2) * Z := by
+    refine (ENNReal.rpow_le_rpow
+      (lintegral_half_le (fun r => g r ^ (2 : ℝ)) hT.le)
+      (by norm_num : (0 : ℝ) ≤ 1 / 2)).trans_eq ?_
+    rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hSqrtTwo]
+  have hFirstWord (i : Fin 2) : term [i] (1 / 2) ≤
+      K * (A + R) * (ENNReal.ofReal (Real.sqrt 2) * Z) := by
+    have hPoint (t : ℝ) (ht : t ∈ Ioc 0 T) : W [i] (1 / 2) t ≤ K * g (t / 2) := by
+      dsimp only [W, weightedTwoFormSup]
+      rw [sub_zero, ← Real.sqrt_eq_rpow, ENNReal.mul_iSup]
+      refine iSup_le fun x => ?_
+      rw [← ENNReal.ofReal_mul (Real.sqrt_nonneg t)]
+      simpa only [pow_one, Nat.sub_self] using hMid hT₁ hB t ht [i] rfl x
+    exact (hWord [i] (1 / 2) hgHalf K hPoint).trans (mul_le_mul_right hHalf _)
+  have hExpand : curvNorm S B G' 0 T 1 = term [] 0 + (term [0] (1 / 2) + term [1] (1 / 2)) := by
+    rw [curvNorm_eq_Ioc]
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.cast_zero, Nat.cast_one,
+      zero_div,
+      covariantDerivativeWords, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+      List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+      add_zero, term, W', show (1 + 1 : ℝ) / 2 = 1 by norm_num,
+      show (1 / 2 + 1 / 2 : ℝ) = 1 by norm_num]
+  have hNorm : curvNorm S B G' 0 T 1 ≤ ENNReal.ofReal C * (1 + X) * (A + R) * Z := by
+    rw [hExpand]
+    have hOne : (1 : ℝ≥0∞) ≤ 1 + X := le_self_add
+    calc
+      _ ≤ (A + R) * Z +
+          (K * (A + R) * (ENNReal.ofReal (Real.sqrt 2) * Z) +
+            K * (A + R) * (ENNReal.ofReal (Real.sqrt 2) * Z)) :=
+        add_le_add hZeroWord (add_le_add (hFirstWord 0) (hFirstWord 1))
+      _ ≤ (1 + X) * (A + R) * Z +
+          (K * (A + R) * (ENNReal.ofReal (Real.sqrt 2) * Z) +
+            K * (A + R) * (ENNReal.ofReal (Real.sqrt 2) * Z)) := by
+        gcongr
+        simpa only [one_mul] using mul_le_mul_left hOne (A + R)
+      _ = _ := by
+        dsimp only [C, K]
+        rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one,
+          ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2),
+          ENNReal.ofReal_ofNat]
+        ring
+  let a := ENNReal.ofReal (T ^ ((1 - w) / 2))
+  have hTimeScale : a * (A + R) =
+      ENNReal.ofReal (1 + (Real.sqrt w)⁻¹) * ENNReal.ofReal (Real.sqrt T) := by
+    have hRoot : Real.sqrt (T ^ w) = T ^ (w / 2) := by
+      rw [Real.sqrt_eq_rpow, ← Real.rpow_mul hT.le]
+      congr 1
+      ring
+    have hTmul : T ^ ((1 - w) / 2) * T ^ (w / 2) = Real.sqrt T := by
+      rw [← Real.rpow_add hT, Real.sqrt_eq_rpow]
+      congr 1
+      ring
+    dsimp only [a, A, R]
+    rw [← ENNReal.ofReal_add (Real.rpow_nonneg hT.le _) (Real.sqrt_nonneg _),
+      ← ENNReal.ofReal_mul (Real.rpow_nonneg hT.le _), ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    rw [Real.sqrt_div (Real.rpow_nonneg hT.le _) w, hRoot, mul_add,
+      div_eq_mul_inv (T ^ (w / 2)) (Real.sqrt w),
+      ← mul_assoc, hTmul]
+    ring
+  change a * curvNorm S B G' 0 T 1 ≤ _
+  refine (mul_le_mul_right hNorm a).trans_eq ?_
+  rw [show a * (ENNReal.ofReal C * (1 + X) * (A + R) * Z) =
+    ENNReal.ofReal C * (1 + X) * (a * (A + R)) * Z by ring, hTimeScale,
+    ENNReal.ofReal_mul (by positivity : 0 ≤ 1 + (Real.sqrt w)⁻¹)]
+  ring
 
 end YangMillsGlobal
