@@ -461,11 +461,15 @@ private theorem norm_reverseCovariantGradientForce_le (S : YMHSetting n 𝔨 V)
   rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
   exact (mul_le_mul_of_nonneg_left h (by norm_num)).trans_eq (by ring)
 
-private theorem backward_curvature_contDiff_one
+/-- The lifted curvature components of a twice differentiable connection
+are continuously differentiable on the closed slab. -/
+theorem backward_curvature_contDiff_one
     (S : YMHSetting n 𝔨 V) {a b : ℝ} (hab : a < b)
-    {A : ℝ → Torus2 → OneFormVal 𝔨} (hA : ContDiffOn ℝ 2 (backwardLift A) (Icc a b ×ˢ univ))
+    {A : ℝ → Torus2 → OneFormVal 𝔨}
+    (hA : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2)) (Icc a b ×ˢ univ))
     (i j : Fin 2) :
-    ContDiffOn ℝ 1 (backwardLift (fun t y => curvature S (A t) y i j)) (Icc a b ×ˢ univ) := by
+    ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => curvature S (A q.1) (torusProj q.2) i j)
+      (Icc a b ×ˢ univ) := by
   have hAi (k : Fin 2) : ContDiffOn ℝ 2 (backwardLift (fun t y => A t y k))
       (Icc a b ×ˢ univ) :=
     (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔨) k).contDiff.comp_contDiffOn hA
@@ -475,9 +479,12 @@ private theorem backward_curvature_contDiff_one
     ((S.bracket.toContinuousBilinearMap.contDiff.comp_contDiffOn
       ((hAi i).of_le one_le_two)).clm_apply ((hAi j).of_le one_le_two))
 
-private theorem continuous_backward_divergence
+/-- The covariant curvature divergence is continuous on the closed slab of
+a twice differentiable connection. -/
+theorem continuous_backward_divergence
     (S : YMHSetting n 𝔨 V) {a b : ℝ} (hab : a < b)
-    {A : ℝ → Torus2 → OneFormVal 𝔨} (hA : ContDiffOn ℝ 2 (backwardLift A) (Icc a b ×ˢ univ)) :
+    {A : ℝ → Torus2 → OneFormVal 𝔨}
+    (hA : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => A q.1 (torusProj q.2)) (Icc a b ×ˢ univ)) :
     Continuous (fun p : Icc a b × Torus2 => covDivCurvature S (A p.1) p.2) := by
   let F (r : ℝ) (y : Torus2) := curvature S (A r) y 0 1
   have hF : ContDiffOn ℝ 1 (backwardLift F) (Icc a b ×ˢ univ) :=
@@ -506,7 +513,9 @@ private theorem continuous_backward_divergence
       funext (fun p => covDivCurvature_apply_one S (A p.1) p.2)]
     exact (hD 0).neg
 
-private theorem continuousOn_sup_norm_and_bound {W : Type*} [NormedAddCommGroup W]
+/-- The spatial norm supremum of a continuous field on the closed slab is a
+continuous upper bound on its time slices. -/
+theorem continuousOn_sup_norm_and_bound {W : Type*} [NormedAddCommGroup W]
     {f : ℝ → Torus2 → W} {a b : ℝ}
     (hf : Continuous (fun p : Icc a b × Torus2 => f p.1 p.2)) :
     ContinuousOn (fun r => ⨆ y : Torus2, ‖f r y‖) (Icc a b) ∧

@@ -426,6 +426,130 @@ theorem exists_parametrix_timeSpace_convolution_weights_le :
     apply le_of_eq
     ring
 
+private theorem continuousOn_parametrix_outer_kernel (T : ℝ) (x : Torus2) :
+    ContinuousOn (fun p : ℝ × Torus2 => torusHeatKernel (T - p.1) (x - p.2))
+      (Ioo (0 : ℝ) T ×ˢ univ) := by
+  let J := Ioo (0 : ℝ) T ×ˢ (univ : Set Torus2)
+  let K := fun p : ℝ × Torus2 => torusHeatKernel p.1 p.2
+  let U : Set (ℝ × Torus2) := Ioi (0 : ℝ) ×ˢ univ
+  let outer : ℝ × Torus2 → ℝ × Torus2 := fun p => (T - p.1, x - p.2)
+  have hK : ContinuousOn K U := continuousOn_torusHeatKernel_positiveLag
+  have hOuter : Continuous outer := (continuous_const.sub continuous_fst).prodMk
+    (continuous_const.sub continuous_snd)
+  have ho : MapsTo outer J U := fun _ hp => ⟨sub_pos.2 hp.1.2, mem_univ _⟩
+  exact hK.comp hOuter.continuousOn ho
+
+private theorem continuousOn_parametrix_separated_weight (k : ℕ) (T : ℝ) (y : Torus2) :
+    ContinuousOn (fun p : ℝ × Torus2 =>
+      p.1 ^ k * Real.exp (-‖p.2 - y‖ ^ 2 / (16 * p.1))) (Ioo (0 : ℝ) T ×ˢ univ) := by
+  have hD : Continuous (fun p : ℝ × Torus2 => ‖p.2 - y‖ ^ 2) :=
+    ((continuous_snd.sub continuous_const).norm).pow 2
+  have hDiv : ContinuousOn (fun p : ℝ × Torus2 => -‖p.2 - y‖ ^ 2 / (16 * p.1))
+      (Ioo (0 : ℝ) T ×ˢ univ) :=
+    hD.neg.continuousOn.div (continuous_const.mul continuous_fst).continuousOn
+      (fun _ hp => (mul_pos (by norm_num) hp.1.1).ne')
+  exact (continuous_fst.pow k).continuousOn.mul (Real.continuous_exp.comp_continuousOn hDiv)
+
+/-- Row bound: one spatial slice of the separated Gaussian-weighted convolution. -/
+private theorem exists_parametrix_separated_row_le (k : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {T t : ℝ}, 0 < T → T ≤ 1 → 0 < t → t < T → ∀ (x y : Torus2),
+      (∫ z, torusHeatKernel (T - t) (x - z) *
+          (t ^ k * Real.exp (-‖z - y‖ ^ 2 / (16 * t)))) ≤
+        C * T ^ k * Real.exp (-‖x - y‖ ^ 2 / (64 * T)) := by
+  obtain ⟨A, hA, hWeight⟩ := exists_torusHeatKernel_mul_displacement_weight_le
+  obtain ⟨B, hB, hBroad⟩ := exists_torusHeatKernel_eight_mul_le_gaussian
+  refine ⟨32 * Real.pi * A * B, by positivity, ?_⟩
+  intro T t hT hT₁ ht htT x y
+  let s := T - t
+  let E := Real.exp (-‖x - y‖ ^ 2 / (64 * T))
+  let F := fun z : Torus2 =>
+    torusHeatKernel s (x - z) * (t ^ k * Real.exp (-‖z - y‖ ^ 2 / (16 * t)))
+  let G := fun z : Torus2 => (32 * Real.pi * A * T ^ (k + 1)) *
+    (torusHeatKernel (8 * s) (x - z) * torusHeatKernel (8 * t) (z - y))
+  have hs : 0 < s := sub_pos.2 htT
+  have hs₁ : s ≤ 1 := by dsimp only [s]; linarith
+  have hF : Continuous F :=
+    ((continuous_torusHeatKernel hs).comp (continuous_const.sub continuous_id)).mul
+      (continuous_const.mul (Real.continuous_exp.comp
+        (((continuous_id.sub continuous_const).norm.pow 2).neg.div_const _)))
+  have hG : Continuous G := continuous_const.mul
+    (((continuous_torusHeatKernel (show 0 < 8 * s by positivity)).comp
+      (continuous_const.sub continuous_id)).mul
+      ((continuous_torusHeatKernel (show 0 < 8 * t by positivity)).comp
+        (continuous_id.sub continuous_const)))
+  have hOuter (z : Torus2) : torusHeatKernel s (x - z) ≤ A * torusHeatKernel (8 * s) (x - z) := by
+    have hOne : 1 ≤ (1 + ‖x - z‖ / Real.sqrt s) ^ 2 := by
+      have hSD : 0 ≤ ‖x - z‖ / Real.sqrt s := by positivity
+      nlinarith only [hSD, sq_nonneg (‖x - z‖ / Real.sqrt s)]
+    exact (le_mul_of_one_le_right (torusHeatKernel_pos hs _).le hOne).trans
+      (hWeight hs hs₁ (x - z))
+  have hGauss (z : Torus2) :
+      Real.exp (-‖z - y‖ ^ 2 / (16 * t)) ≤ 32 * Real.pi * t * torusHeatKernel (8 * t) (z - y) := by
+    have h := gaussian_le_torusHeatKernel (show 0 < 8 * t by positivity) (z - y)
+    rw [show -(‖z - y‖ ^ 2) / (2 * (8 * t)) = -‖z - y‖ ^ 2 / (16 * t) by ring,
+      inv_mul_le_iff₀ (by positivity)] at h
+    calc
+      _ ≤ _ := h
+      _ = _ := by ring
+  have hpow : t ^ (k + 1) ≤ T ^ (k + 1) := pow_le_pow_left₀ ht.le htT.le _
+  have hbound (z : Torus2) : F z ≤ G z := by
+    have hK8s := torusHeatKernel_pos (show 0 < 8 * s by positivity) (x - z)
+    have hK8t := torusHeatKernel_pos (show 0 < 8 * t by positivity) (z - y)
+    calc
+      F z ≤ (A * torusHeatKernel (8 * s) (x - z)) *
+          (t ^ k * (32 * Real.pi * t * torusHeatKernel (8 * t) (z - y))) :=
+        mul_le_mul (hOuter z) (mul_le_mul_of_nonneg_left (hGauss z) (by positivity))
+          (by positivity) (mul_nonneg hA.le hK8s.le)
+      _ = (32 * Real.pi * A * t ^ (k + 1)) *
+          (torusHeatKernel (8 * s) (x - z) * torusHeatKernel (8 * t) (z - y)) := by ring
+      _ ≤ G z := mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hpow (by positivity)) (mul_nonneg hK8s.le hK8t.le)
+  calc
+    (∫ z, F z) ≤ ∫ z, G z :=
+      integral_mono (hF.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
+        (hG.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)) hbound
+    _ = (32 * Real.pi * A * T ^ (k + 1)) * torusHeatKernel (8 * T) (x - y) := by
+      dsimp only [G]
+      rw [integral_const_mul, integral_torusHeatKernel_sub_mul_sub (by positivity)
+        (by positivity), show 8 * s + 8 * t = 8 * T by dsimp only [s]; ring]
+    _ ≤ (32 * Real.pi * A * T ^ (k + 1)) * (B * E / T) :=
+      mul_le_mul_of_nonneg_left (hBroad hT hT₁ (x - y)) (by positivity)
+    _ = 32 * Real.pi * A * B * T ^ k * E := by
+      field_simp [hT.ne']
+      ring
+
+/-- Separated Gaussian space-time convolution: the heat kernel on the lag `T - r`
+against `r ^ k * exp (-‖z - y‖² / (16 r))` is integrable on `(0,T) × Torus2`
+and gains `T ^ (k+1)`, keeping Gaussian decay in `x - y`. -/
+theorem exists_parametrix_timeSpace_separated_gaussian_le (k : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {T : ℝ}, 0 < T → T ≤ 1 → ∀ (x y : Torus2),
+      let μ := ((volume : Measure ℝ).restrict (Ioo 0 T)).prod (volume : Measure Torus2)
+      let F := fun p : ℝ × Torus2 => torusHeatKernel (T - p.1) (x - p.2) *
+        (p.1 ^ k * Real.exp (-‖p.2 - y‖ ^ 2 / (16 * p.1)))
+      Integrable F μ ∧
+        (∫ p, F p ∂μ) ≤ C * T ^ (k + 1) * Real.exp (-‖x - y‖ ^ 2 / (64 * T)) := by
+  obtain ⟨C, hC, hRow⟩ := exists_parametrix_separated_row_le k
+  refine ⟨C, hC, ?_⟩
+  intro T hT hT₁ x y μ F
+  let c := C * T ^ k * Real.exp (-‖x - y‖ ^ 2 / (64 * T))
+  have hFc : ContinuousOn F (Ioo (0 : ℝ) T ×ˢ univ) :=
+    (continuousOn_parametrix_outer_kernel T x).mul
+      (continuousOn_parametrix_separated_weight k T y)
+  have hConst : IntegrableOn (fun _ : ℝ => c) (Ioo (0 : ℝ) T) volume :=
+    integrableOn_const (by simp [Real.volume_Ioo])
+  obtain ⟨hInt, hBd⟩ := integral_parametrix_prod_le_of_row_le (F := F) hFc hConst
+    (fun t ht z => mul_nonneg (torusHeatKernel_pos (sub_pos.2 ht.2) _).le
+      (mul_nonneg (pow_nonneg ht.1.le k) (Real.exp_nonneg _)))
+    (fun _ ht => hRow hT hT₁ ht.1 ht.2 x y)
+  refine ⟨hInt, hBd.trans ?_⟩
+  calc
+    _ = T * c := by simp [Real.volume_real_Ioo_of_le hT.le, smul_eq_mul]
+    _ ≤ C * T ^ (k + 1) * Real.exp (-‖x - y‖ ^ 2 / (64 * T)) := by
+      apply le_of_eq
+      dsimp only [c]
+      rw [pow_succ]
+      ring
+
 end YangMillsGlobal
 
 end
