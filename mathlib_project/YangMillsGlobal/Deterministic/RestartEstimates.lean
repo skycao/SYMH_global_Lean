@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import YangMillsGlobal.Deterministic.System
 public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
 public import YangMillsGlobal.Frozen.CurvNorm.CurvNorm
 public import YangMillsGlobal.Frozen.Heat.CovLap
@@ -23,6 +24,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.Order.ProjIcc
+import YangMillsGlobal.Deterministic.ConnectionTerminalWords
 import YangMillsGlobal.Deterministic.HiggsEvolution
 import YangMillsGlobal.Heat.BackwardKernelEquation
 import YangMillsGlobal.Heat.CovariantIntegralCalculus
@@ -39,6 +41,7 @@ import YangMillsGlobal.Heat.PositiveTimeL1Smoothing
 import YangMillsGlobal.Heat.RoughStartScalarDomination
 import YangMillsGlobal.Heat.RoughStartScalarRestart
 import YangMillsGlobal.Heat.RoughStartSpatialSmoothing
+import YangMillsGlobal.Heat.ScalarTerminalCurvatureControl
 import YangMillsGlobal.Heat.SourceDerivativeDuhamelLpBound
 import YangMillsGlobal.Heat.TerminalForcedWordEstimates
 import YangMillsGlobal.LocalTheory.CurvaturePointwise
@@ -1220,5 +1223,197 @@ theorem exists_eLpNorm_four_regularHiggs_transport_le (S : YMHSetting n 𝔤 V) 
   congr 1
   dsimp only [A]
   ring
+
+namespace Proofs
+
+/-- Internal (L6894–6915, L7059–7063). Subtract a homogeneous positive-slab restart
+and apply the closed-slab terminal words before taking the uniform zero-trace limit. -/
+theorem exists_scalar_zeroTrace_terminal_words_le (S : YMHSetting n 𝔤 V) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {T : ℝ}, 0 < T → T ≤ 1 →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {u G : ℝ → Torus2 → V},
+      IsYMFlowOn S (Ioc 0 T) B →
+      IsClassicalSolOn (fun t f x => covLap (higgsAct S) (B t) f x + G t x) (Ioc 0 T) u →
+      ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => G z.1 (torusProj z.2))
+        (Ioc 0 T ×ˢ univ) →
+      HasUniformZeroInitialTrace T u →
+      curvNorm S B (fun t => curvature S (B t)) 0 T 1 < ⊤ →
+      ∀ b ∈ Ioc 0 T, ∀ m : ℕ, m ∈ ({1, 2} : Finset ℕ) → ∀ k : ℕ, k ≤ m →
+      ∀ x : Torus2,
+        ENNReal.ofReal (b ^ ((k : ℝ) / 2) *
+          deterministicForceJetSize (higgsAct S) (B b) (u b) x k) ≤
+          ENNReal.ofReal K *
+            (1 + curvNorm S B (fun t => curvature S (B t)) 0 T (m - 1)) ^ m *
+            terminalForcingNorm (higgsAct S) B G 0 b m := by
+  obtain ⟨K, hK, hForced⟩ := exists_scalar_zeroData_terminal_words_le S
+  refine ⟨K, hK, ?_⟩
+  intro T hT hT₁ B u G hB hu hG hTrace hCurv b hb m hm k hkm x
+  let act := higgsAct S
+  let F := fun t => curvature S (B t)
+  let R := ENNReal.ofReal K * (1 + curvNorm S B F 0 T (m - 1)) ^ m *
+    terminalForcingNorm act B G 0 b m
+  let U (a : ℝ) := ⨆ y : Torus2, ‖u a y‖ₑ
+  let p : ℝ := (k : ℝ) / 2
+  obtain ⟨q, hq⟩ := (existsUnique_isCovHeatKernel_of_liftedEvolution S hT hB).1
+  obtain ⟨C, _, hGaussian⟩ :=
+    exists_ofReal_norm_covariantDerivativeKernelWord_isCovHeatKernel_le_curvNorm_gaussian S act k
+  -- For a ≤ b / 2, the restart lag is at least b / 2.
+  let M := ENNReal.ofReal C * (1 + curvNorm S B F 0 T 1 ^ k) *
+    ENNReal.ofReal (1 / Real.sqrt (b / 2) ^ (k + 2))
+  let J := ENNReal.ofReal (b ^ p) * ((covariantDerivativeWords k).length : ℝ≥0∞) *
+    M * volume (univ : Set Torus2)
+  have hM : M ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+    (ENNReal.add_ne_top.mpr ⟨ENNReal.one_ne_top, ENNReal.pow_ne_top hCurv.ne⟩))
+    ENNReal.ofReal_ne_top
+  have hJ : J ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.mul_ne_top
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.natCast_ne_top _)) hM) (measure_ne_top _ _)
+  have hTrace' : Tendsto U (𝓝[Ioc 0 (b / 2)] (0 : ℝ)) (𝓝 0) :=
+    hTrace.mono_left (nhdsWithin_mono _ (Ioc_subset_Ioc_right
+      ((half_lt_self hb.1).le.trans hb.2)))
+  have hLeft : Tendsto (fun a : ℝ => ENNReal.ofReal ((b - a) ^ p *
+      deterministicForceJetSize act (B b) (u b) x k)) (𝓝[Ioc 0 (b / 2)] 0)
+      (𝓝 (ENNReal.ofReal (b ^ p * deterministicForceJetSize act (B b) (u b) x k))) := by
+    have hlag : ContinuousAt (fun a : ℝ => b - a) 0 := continuousAt_const.sub continuousAt_id
+    have hweight := hlag.rpow_const (p := p) (Or.inl (by simpa using hb.1.ne'))
+    simpa only [sub_zero] using ENNReal.tendsto_ofReal
+      (hweight.mul_const (deterministicForceJetSize act (B b) (u b) x k)).continuousWithinAt
+  have hRight : Tendsto (fun a => R + J * U a) (𝓝[Ioc 0 (b / 2)] 0) (𝓝 R) := by
+    simpa only [mul_zero, add_zero] using
+      (tendsto_const_nhds (x := R)).add (ENNReal.Tendsto.const_mul hTrace' (Or.inr hJ))
+  have : NeBot (𝓝[Ioc 0 (b / 2)] (0 : ℝ)) := by
+    apply mem_closure_iff_nhdsWithin_neBot.mp
+    rw [closure_Ioc (half_pos hb.1).ne]
+    exact left_mem_Icc.mpr (half_pos hb.1).le
+  refine le_of_tendsto_of_tendsto hLeft hRight (Filter.Eventually.mono self_mem_nhdsWithin ?_)
+  intro a ha
+  have hab : a < b := ha.2.trans_lt (half_lt_self hb.1)
+  have hSub : Icc a b ⊆ Ioc 0 T := fun _ ht => ⟨ha.1.trans_le ht.1, ht.2.trans hb.2⟩
+  have hSlab : IsYMFlowOn S (Icc a b) B :=
+    ⟨hB.1.mono (prod_mono_left hSub), fun r hr => hB.2 r (interior_mono hSub hr)⟩
+  have hInit := contDiff_torusLift_slice (f := u) hu.1 ⟨ha.1, hab.le.trans hb.2⟩
+  obtain ⟨v, hv, hvInit, hvRep⟩ := hq.2 a ⟨ha.1, hab.trans_le hb.2⟩ (u a) hInit
+  -- Subtract the homogeneous restart to obtain a forced solution with zero data at a.
+  let w := u - v
+  have hw : IsClassicalSolOn (fun r f y => covLap act (B r) f y + G r y) (Icc a b) w := by
+    have hSubV : Icc a b ⊆ Icc a T := Icc_subset_Icc_right hb.2
+    refine ⟨(hu.1.mono (prod_mono_left hSub)).sub (hv.1.mono (prod_mono_left hSubV)),
+      fun r hr y => ?_⟩
+    have hrU := hSub (interior_subset hr)
+    have hrV := hSubV (interior_subset hr)
+    change HasDerivAt (fun t => u t y - v t y) (covLap act (B r) (u r - v r) y + G r y) r
+    rw [covLap_sub_of_contDiff act
+      ((contDiff_torusLift_slice (f := B) hB.1 hrU).of_le (by simp))
+      ((contDiff_torusLift_slice (f := u) hu.1 hrU).of_le (by simp))
+      ((contDiff_torusLift_slice (f := v) hv.1 hrV).of_le (by simp)), Pi.sub_apply,
+      sub_add_eq_add_sub]
+    exact (hu.2 r (interior_mono hSub hr) y).sub (hv.2 r (interior_mono hSubV hr) y)
+  have hw₀ : w a = 0 := by simp [w, hvInit]
+  have hBoundW : ENNReal.ofReal ((b - a) ^ p * deterministicForceJetSize act (B b) (w b) x k)
+      ≤ R := by
+    refine (hForced ha.1.le hab hSlab (hG.mono (prod_mono_left hSub)) hw hw₀ m hm k hkm x).trans ?_
+    exact mul_le_mul' (mul_le_mul' le_rfl (pow_le_pow_left'
+      (add_le_add le_rfl (curvNorm_mono_interval S B F ha.1.le hb.2 (m - 1))) m))
+      (terminalForcingNorm_antitone_left_internal act B G ha.1.le m)
+  have hBslice := contDiff_torusLift_slice (f := B) hB.1 hb
+  have hUslice := contDiff_torusLift_slice (f := u) hu.1 hb
+  have hVslice := contDiff_torusLift_slice (f := v) hv.1 ⟨hab.le, hb.2⟩
+  have hqLift : ContDiff ℝ (⊤ : ℕ∞) (fun z : (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+      q a (torusProj z.1) b (torusProj z.2)) :=
+    hq.1.comp_contDiff
+      (contDiff_const.prodMk (contDiff_fst.prodMk (contDiff_const.prodMk contDiff_snd)))
+      (fun _ => ⟨ha.1, hab, hb.2⟩)
+  have hRep (l : List (Fin 2)) : covariantDerivativeWord act (B b) (v b) l x =
+      ∫ y, covariantDerivativeKernelWord act (B b) (q a y b) l x (u a y) := by
+    rw [funext (hvRep b ⟨hab, hb.2⟩), covariantDerivativeWord_integral_of_joint_contDiff act hBslice
+      (F := fun y z => q a y b z (u a y)) (hqLift.clm_apply (hInit.comp contDiff_fst)) l x]
+    refine integral_congr_ae (ae_of_all _ fun y => ?_)
+    obtain ⟨ξ, rfl⟩ := torusProj_surjective y
+    exact (covariantDerivativeKernelWord_apply_of_contDiff act hBslice
+      (hqLift.comp (contDiff_const.prodMk contDiff_id)) l x (u a (torusProj ξ))).symm
+  have hm₂ : m ≤ 2 := by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    omega
+  have hControl : curvNorm S B F a b (k - 1) ≤ curvNorm S B F 0 T 1 :=
+    (curvNorm_mono_interval S B F ha.1.le hb.2 _).trans
+      (curvNorm_mono_k S B F 0 T (by omega))
+  have hVWord (l : List (Fin 2)) (hl : l ∈ covariantDerivativeWords k) :
+      ‖covariantDerivativeWord act (B b) (v b) l x‖ₑ ≤
+        M * U a * volume (univ : Set Torus2) := by
+    rw [hRep l]
+    refine (enorm_integral_le_lintegral_enorm _).trans ?_
+    rw [← lintegral_const]
+    refine lintegral_mono fun y => ?_
+    let A := covariantDerivativeKernelWord act (B b) (q a y b) l x
+    have hOp : ‖A (u a y)‖ₑ ≤ ‖A‖ₑ * ‖u a y‖ₑ := by
+      simpa only [← ofReal_norm, ENNReal.ofReal_mul (norm_nonneg A)] using
+        ENNReal.ofReal_le_ofReal (A.le_opNorm (u a y))
+    have hLag : b - a ≤ 1 := (sub_le_self _ ha.1.le).trans (hb.2.trans hT₁)
+    have hGauss : Real.exp (-(dist x y) ^ 2 / (16 * (b - a))) /
+        Real.sqrt (b - a) ^ (k + 2) ≤ 1 / Real.sqrt (b / 2) ^ (k + 2) := by
+      have hExp := Real.exp_le_one_iff.mpr (div_nonpos_of_nonpos_of_nonneg
+        (neg_nonpos.mpr (sq_nonneg (dist x y))) (by positivity : 0 ≤ 16 * (b - a)))
+      exact (div_le_div_of_nonneg_right hExp (by positivity)).trans
+        (div_le_div_of_nonneg_left zero_le_one (pow_pos (Real.sqrt_pos.2 (half_pos hb.1)) _)
+          (pow_le_pow_left₀ (Real.sqrt_nonneg _) (Real.sqrt_le_sqrt (by linarith [ha.2])) _))
+    have hKer := hGaussian S.ρStar_act S.inner_rhoStar_left hB hq ha.1 hab hb.2 hLag y x l
+      (mem_covariantDerivativeWords_iff.mp hl)
+    have hMaj : ‖A‖ₑ ≤ M := by
+      rw [← ofReal_norm]
+      exact hKer.trans (mul_le_mul' (mul_le_mul' le_rfl
+        (add_le_add le_rfl (pow_le_pow_left' hControl k))) (ENNReal.ofReal_le_ofReal hGauss))
+    exact hOp.trans (mul_le_mul' hMaj (le_iSup (fun y => ‖u a y‖ₑ) y))
+  have hNonneg (f : Torus2 → V) : 0 ≤ deterministicForceJetSize act (B b) f x k := by
+    exact List.sum_nonneg fun _ hz => by
+      obtain ⟨_, _, rfl⟩ := List.mem_map.mp hz
+      exact norm_nonneg _
+  have hVJet : ENNReal.ofReal ((b - a) ^ p * deterministicForceJetSize act (B b) (v b) x k)
+      ≤ J * U a := by
+    have hSum (words : List (List (Fin 2))) :
+        ENNReal.ofReal (words.map (fun l => ‖covariantDerivativeWord act (B b) (v b) l x‖)).sum =
+          (words.map (fun l => ‖covariantDerivativeWord act (B b) (v b) l x‖ₑ)).sum := by
+      induction words with
+      | nil => simp
+      | cons l ls ih =>
+        simp only [List.map_cons, List.sum_cons]
+        rw [ENNReal.ofReal_add (norm_nonneg _) (List.sum_nonneg fun _ hz => by
+          obtain ⟨_, _, rfl⟩ := List.mem_map.mp hz
+          exact norm_nonneg _), ih, ofReal_norm]
+    rw [ENNReal.ofReal_mul (Real.rpow_nonneg (sub_nonneg.mpr hab.le) _),
+      deterministicForceJetSize, hSum]
+    calc
+      _ ≤ ENNReal.ofReal (b ^ p) * ((covariantDerivativeWords k).map
+          (fun _ => M * U a * volume (univ : Set Torus2))).sum := by
+        exact mul_le_mul' (ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow
+          (sub_nonneg.mpr hab.le) (sub_le_self _ ha.1.le) (by dsimp [p]; positivity)))
+          (List.sum_le_sum hVWord)
+      _ = _ := by simp only [J, List.map_const', List.sum_replicate, nsmul_eq_mul]; ac_rfl
+  have hSmooth {f : Torus2 → V} (hf : ContDiff ℝ (⊤ : ℕ∞) (f ∘ torusProj))
+      (l : List (Fin 2)) :
+      ContDiff ℝ (⊤ : ℕ∞) (covariantDerivativeWord act (B b) f l ∘ torusProj) := by
+    induction l with
+    | nil => exact hf
+    | cons i l ih => exact contDiff_covD_comp_torusProj act hBslice (by simpa using ih) i
+  have hWordSub (l : List (Fin 2)) : covariantDerivativeWord act (B b) (w b) l =
+      covariantDerivativeWord act (B b) (u b) l - covariantDerivativeWord act (B b) (v b) l := by
+    induction l with
+    | nil => rfl
+    | cons i l ih =>
+      simp only [covariantDerivativeWord, ih]
+      rw [covD_sub_of_contDiff act (B b) ((hSmooth hUslice l).of_le (by simp))
+        ((hSmooth hVslice l).of_le (by simp))]
+  have hJet : deterministicForceJetSize act (B b) (u b) x k ≤
+      deterministicForceJetSize act (B b) (w b) x k +
+        deterministicForceJetSize act (B b) (v b) x k := by
+    unfold deterministicForceJetSize
+    rw [← List.sum_map_add]
+    refine List.sum_le_sum fun l _ => ?_
+    rw [hWordSub, Pi.sub_apply]
+    simpa only [add_comm] using norm_le_insert'
+      (covariantDerivativeWord act (B b) (u b) l x) (covariantDerivativeWord act (B b) (v b) l x)
+  have hWeight : 0 ≤ (b - a) ^ p := Real.rpow_nonneg (sub_nonneg.mpr hab.le) _
+  refine (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hJet hWeight)).trans ?_
+  rw [mul_add, ENNReal.ofReal_add (mul_nonneg hWeight (hNonneg _)) (mul_nonneg hWeight (hNonneg _))]
+  exact add_le_add hBoundW hVJet
+
+end Proofs
 
 end YangMillsGlobal
