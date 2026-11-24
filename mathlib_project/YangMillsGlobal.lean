@@ -174,6 +174,9 @@ public import YangMillsGlobal.Frozen.Section7.WeightedCovariantSchauderFour
 public import YangMillsGlobal.Frozen.Section8.DuhamelApproximationNoF
 public import YangMillsGlobal.Frozen.Section8.TrichotomyTwo
 public import YangMillsGlobal.Frozen.Section8.TrichotomyThree
+public import YangMillsGlobal.Frozen.Section9.CircleHeatKernel
+public import YangMillsGlobal.Frozen.Section9.TorusHeatKernel
+public import YangMillsGlobal.Frozen.Section9.ExplicitIntegrals
 public import YangMillsGlobal.Frozen.Section10.RemarkCurlSquareExpectationSmoothB
 public import YangMillsGlobal.Frozen.Section10.CurlSquareExpectationSmoothB
 public import YangMillsGlobal.Frozen.Section10.UhEstimateLem
@@ -184,6 +187,7 @@ public import YangMillsGlobal.Frozen.Section10.PhiCrossTermEstimate
 public import YangMillsGlobal.Frozen.Section10.DecayMechanismFluctuations
 public import YangMillsGlobal.Frozen.Section10.CurlSquareFluctuations
 public import YangMillsGlobal.Frozen.Section10.CenteredCurlSquareFluctuations
+public import YangMillsGlobal.Frozen.Section11.AdmissibleTimescale
 
 /-!
 # Formalization of "Yang–Mills–Higgs: global" (`Yang-Mills_Global.tex`)
