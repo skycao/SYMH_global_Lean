@@ -2,6 +2,9 @@ module
 
 public import YangMillsGlobal.Heat.LocalizedRayTransport
 
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Tactic.Linarith
+import Mathlib.Topology.Maps.Basic
 import YangMillsGlobal.Heat.Monotonicity
 import YangMillsGlobal.Heat.TorusHeatKernelAnnulus
 import YangMillsGlobal.YMFlow.FlatHeat.TorusTranslation
@@ -58,6 +61,47 @@ theorem mem_Icc_of_ne_zero_centredCellLiftCutoff_derivatives
     rw [norm_centredCellLift_sub] at hle
     exact (not_lt_of_ge hle) hz
 
+/-- A nonzero derivative of the torus cutoff lies over the support of the
+original cutoff in the interior of the centered period cell. -/
+theorem centredCellLift_sub_mem_tsupport_of_ne_zero_cutoffDerivatives
+    (y : Fin 2 → ℝ) {χ : (Fin 2 → ℝ) → ℝ}
+    (hSupp : tsupport χ ⊆ Metric.closedBall 0 (1 / 10)) (x : Torus2) :
+    let cutoff : Torus2 → ℝ := fun z => χ (centredCellLift y z - y)
+    let δ := centredCellLift y x - y
+    ((∃ j : Fin 2, torusPartial j cutoff x ≠ 0) ∨ flatLap cutoff x ≠ 0) →
+      δ ∈ tsupport χ ∧ (∀ j, |δ j| < Real.pi) ∧ torusProj (y + δ) = x := by
+  intro cutoff δ hne
+  have hNear (z : Fin 2 → ℝ) (hz : ‖z‖ < 0) : χ z = 1 :=
+    ((not_lt_of_ge (norm_nonneg z)) hz).elim
+  have hClose : ‖δ‖ ≤ 1 / 10 := (norm_centredCellLift_sub y x).trans_le
+    (mem_Icc_of_ne_zero_centredCellLiftCutoff_derivatives y hNear hSupp x hne).2
+  have hCell (j : Fin 2) : |δ j| < Real.pi := calc
+    _ = ‖δ j‖ := (Real.norm_eq_abs _).symm
+    _ ≤ ‖δ‖ := norm_le_pi_norm δ j
+    _ ≤ 1 / 10 := hClose
+    _ < Real.pi := by linarith [Real.pi_gt_three]
+  have hProj : torusProj (y + δ) = x := by
+    dsimp only [δ]
+    rw [add_sub_cancel, torusProj_centredCellLift]
+  refine ⟨?_, hCell, hProj⟩
+  by_contra hOut
+  have hz := notMem_tsupport_iff_eventuallyEq.1 hOut
+  have hsub : Tendsto (fun z : Fin 2 → ℝ => z - y) (𝓝 (y + δ)) (𝓝 δ) := by
+    simpa only [add_sub_cancel_left] using (continuous_sub_right y).tendsto (y + δ)
+  have hmap : Filter.map torusProj (𝓝 (y + δ)) = 𝓝 x := by
+    rw [← hProj]
+    exact torusProj_isOpenQuotientMap.isOpenMap.map_nhds_eq
+      torusProj_isOpenQuotientMap.continuous.continuousAt
+  have hZero : cutoff =ᶠ[𝓝 x] fun _ => 0 := by
+    rw [← hmap]
+    apply Filter.eventually_map.2
+    filter_upwards [eventually_centredCellLift_torusProj hCell, hsub.eventually hz] with z hz hz₀
+    simpa only [cutoff, hz, Pi.zero_apply] using hz₀
+  obtain ⟨hGrad, hLap⟩ := cutoffDerivatives_eq_zero_of_eventuallyEq_const hZero
+  rcases hne with ⟨j, hj⟩ | hl
+  · exact hj (hGrad j)
+  · exact hl hLap
+
 /-- Each scalar coefficient containing a cutoff derivative in the actual
 residual has the short-time power gain, with its size proportional to that
 derivative of the cutoff (TeX L5257–5265). -/
@@ -100,7 +144,8 @@ theorem exists_abs_parametrix_cutoffDerivative_coefficients_le
       exact (norm_le_pi_norm δ j).trans ((norm_centredCellLift_sub y x).trans_le hclose)
     have h := hD ht ht₁ δ j hz (by rwa [hproj])
     rw [hproj] at h
-    have hTranslate : torusPartial j H x = torusPartial j (torusHeatKernel t) (x - torusProj y) := by
+    have hTranslate :
+        torusPartial j H x = torusPartial j (torusHeatKernel t) (x - torusProj y) := by
       simpa only [H, sub_eq_add_neg] using
         torusPartial_translate (torusHeatKernel t) (-torusProj y) x j
     rw [abs_mul, hTranslate]
