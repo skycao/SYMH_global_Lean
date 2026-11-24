@@ -35,7 +35,8 @@ private theorem rhoEps_eq_div_lag (ρ : ℝ → ℝ) (ε τ : ℝ) :
   unfold rhoEps
   rw [show (-2 : ℤ) = -(2 : ℤ) from rfl, zpow_neg, zpow_ofNat, div_eq_mul_inv, mul_comm]
 
-private theorem rhoEps_mem_Icc_of_nonneg_lag {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+/-- The rescaled cutoff takes values in `[0, 1]` at nonnegative lags. -/
+theorem rhoEps_mem_Icc_of_nonneg_lag {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
     {ε τ : ℝ} (hτ : 0 ≤ τ) :
     rhoEps ρ ε τ ∈ Icc (0 : ℝ) 1 := by
   rw [rhoEps_eq_div_lag]
