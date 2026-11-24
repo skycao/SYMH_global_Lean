@@ -213,6 +213,19 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — Section 7.3 products and Section 7 Duhamel commutators frozen
+
+The lead orchestrator (Bjoern Bringmann's session, from the #513 handoff) froze the seven
+A-024 §7.3 anchors (TeX L8842–9180, R-039) and the two A-025 commutator anchors (L8736–8742,
+L8793–8798, R-040) under `Frozen/Section7/`. The seven §7.3 anchors and the derivative
+commutator are SEALED. Their thin providers under `Proofs/Section7/` use the
+`LocalTheory/ProductEstimates.lean` proofs from #509 and the derivative-commutator proof with
+the A7 case analysis. The integral commutator `weighted_dyadicDuhamel_bilinear_commutator_le_v1`
+is `DRAFT_SORRY`, with an empty quarantined provider. Its internal steps are in progress on #105:
+the a priori bound, the frozen-cutoff bounds, the finite-regularity Duhamel representation and
+the smooth slab approximation, then the integral identity and the core.
+[Seal audit](audits/2026-11-24-seal-section7-products-commutators.md)
+
 ### 2026-11-24 — Admissible time scale and explicit flat covariance integrals
 
 A-022 registers the periodized circle and flat torus kernel definitions and
