@@ -119,26 +119,28 @@ theorem exists_negHolderSpace_mulContinuousField_limit {κ : ℝ} {β : ℝ≥0}
 /-- Joint convergence follows from uniform Hölder multiplier bounds and
 uniform convergence of the operator fields. The fixed multiplier limit may
 be computed using any continuous approximation of the same input. -/
-theorem tendsto_negHolderNorm_mulContinuousField_of_approximation
+theorem tendsto_negHolderNorm_mulContinuousField_of_approximation_filter
     {κ : ℝ} {β : ℝ≥0} (hκ : 0 < κ) (hκβ : κ < β) (hβ : (β : ℝ) < 1)
-    (M₀ : C(Torus2, E →L[ℝ] F)) (M : ℕ → C(Torus2, E →L[ℝ] F))
-    (hM : Tendsto M atTop (𝓝 M₀)) {B : ℝ} {L : ℝ≥0}
-    (hMBound : ∀ᶠ n in atTop, (∀ x, ‖M n x‖ ≤ B) ∧ HolderWith L β (M n))
-    (f g : ℕ → C(Torus2, E)) (uSeq wSeq : ℕ → TestDual E)
+    {ι : Type*} {l : Filter ι}
+    (M₀ : C(Torus2, E →L[ℝ] F)) (M : ι → C(Torus2, E →L[ℝ] F))
+    (hM : Tendsto M l (𝓝 M₀)) {B : ℝ} {L : ℝ≥0}
+    (hMBound : ∀ᶠ n in l, (∀ x, ‖M n x‖ ≤ B) ∧ HolderWith L β (M n))
+    (f : ℕ → C(Torus2, E)) (g : ι → C(Torus2, E))
+    (uSeq : ℕ → TestDual E) (wSeq : ι → TestDual E)
     {u : TestDual E} {v : TestDual F} (hu : IsDistribution u) (hv : IsDistribution v)
     (hRepF : ∀ n, IsRepresentedBy (uSeq n) (f n))
     (hRepG : ∀ n, IsRepresentedBy (wSeq n) (g n))
     (hF : Tendsto (fun n => negHolderNorm (-κ) (uSeq n - u)) atTop (𝓝 0))
-    (hG : Tendsto (fun n => negHolderNorm (-κ) (wSeq n - u)) atTop (𝓝 0))
+    (hG : Tendsto (fun n => negHolderNorm (-κ) (wSeq n - u)) l (𝓝 0))
     (hV : Tendsto (fun n => negHolderNorm (-κ)
       (continuousFieldDual (mulContinuousField M₀ M₀.continuous (f n)) - v)) atTop (𝓝 0)) :
     Tendsto (fun n => negHolderNorm (-κ)
       (continuousFieldDual (mulContinuousField (M n) (M n).continuous (g n)) - v))
-      atTop (𝓝 0) := by
+      l (𝓝 0) := by
   have hα : -κ < 0 := neg_lt_zero.mpr hκ
   have hdF (n : ℕ) : IsDistribution (uSeq n) :=
     (hRepF n).isDistribution (integrable_of_continuous_torus (f n).continuous)
-  have hdG (n : ℕ) : IsDistribution (wSeq n) :=
+  have hdG (n : ι) : IsDistribution (wSeq n) :=
     (hRepG n).isDistribution (integrable_of_continuous_torus (g n).continuous)
   obtain ⟨C, _, hEstimate⟩ := exists_negHolderNorm_holderMultiplier_le
     (E := E) (F := F) hκ hκβ hβ
@@ -146,7 +148,7 @@ theorem tendsto_negHolderNorm_mulContinuousField_of_approximation
   have hK : K ≠ ⊤ := ENNReal.ofReal_ne_top
   have hF' : Tendsto (fun n => K * negHolderNorm (-κ) (uSeq n - u)) atTop (𝓝 0) := by
     simpa only [mul_zero] using ENNReal.Tendsto.const_mul hF (Or.inr hK)
-  have hG' : Tendsto (fun n => K * negHolderNorm (-κ) (wSeq n - u)) atTop (𝓝 0) := by
+  have hG' : Tendsto (fun n => K * negHolderNorm (-κ) (wSeq n - u)) l (𝓝 0) := by
     simpa only [mul_zero] using ENNReal.Tendsto.const_mul hG (Or.inr hK)
   refine ENNReal.tendsto_nhds_zero.mpr fun ε hε => ?_
   obtain ⟨δ, _, hδ, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.mp hε
@@ -155,10 +157,10 @@ theorem tendsto_negHolderNorm_mulContinuousField_of_approximation
   obtain ⟨j, hjF, hjV⟩ := ((ENNReal.tendsto_nhds_zero.mp hF' _ hQuarter).and
     (ENNReal.tendsto_nhds_zero.mp hV _ hQuarter)).exists
   let A₀ := mulContinuousField M₀ M₀.continuous (f j)
-  let A (n : ℕ) := mulContinuousField (M n) (M n).continuous (f j)
-  have hA : Tendsto A atTop (𝓝 A₀) := by
+  let A (n : ι) := mulContinuousField (M n) (M n).continuous (f j)
+  have hA : Tendsto A l (𝓝 A₀) := by
     apply tendsto_iff_norm_sub_tendsto_zero.mpr
-    have hNorm (n : ℕ) : ‖A n - A₀‖ ≤ ‖M n - M₀‖ * ‖f j‖ := by
+    have hNorm (n : ι) : ‖A n - A₀‖ ≤ ‖M n - M₀‖ * ‖f j‖ := by
       refine (ContinuousMap.norm_le _ (by positivity)).mpr fun x => ?_
       change ‖(M n x - M₀ x) (f j x)‖ ≤ ‖M n - M₀‖ * ‖f j‖
       exact ((M n x - M₀ x).le_opNorm _).trans
@@ -206,6 +208,27 @@ theorem tendsto_negHolderNorm_mulContinuousField_of_approximation
       congr 1
       ring
     _ ≤ ε := hδε.le
+
+/-- Sequential form of continuity of bounded, converging Hölder multipliers
+on continuous approximations to a little negative Hölder datum. -/
+theorem tendsto_negHolderNorm_mulContinuousField_of_approximation
+    {κ : ℝ} {β : ℝ≥0} (hκ : 0 < κ) (hκβ : κ < β) (hβ : (β : ℝ) < 1)
+    (M₀ : C(Torus2, E →L[ℝ] F)) (M : ℕ → C(Torus2, E →L[ℝ] F))
+    (hM : Tendsto M atTop (𝓝 M₀)) {B : ℝ} {L : ℝ≥0}
+    (hMBound : ∀ᶠ n in atTop, (∀ x, ‖M n x‖ ≤ B) ∧ HolderWith L β (M n))
+    (f g : ℕ → C(Torus2, E)) (uSeq wSeq : ℕ → TestDual E)
+    {u : TestDual E} {v : TestDual F} (hu : IsDistribution u) (hv : IsDistribution v)
+    (hRepF : ∀ n, IsRepresentedBy (uSeq n) (f n))
+    (hRepG : ∀ n, IsRepresentedBy (wSeq n) (g n))
+    (hF : Tendsto (fun n => negHolderNorm (-κ) (uSeq n - u)) atTop (𝓝 0))
+    (hG : Tendsto (fun n => negHolderNorm (-κ) (wSeq n - u)) atTop (𝓝 0))
+    (hV : Tendsto (fun n => negHolderNorm (-κ)
+      (continuousFieldDual (mulContinuousField M₀ M₀.continuous (f n)) - v)) atTop (𝓝 0)) :
+    Tendsto (fun n => negHolderNorm (-κ)
+      (continuousFieldDual (mulContinuousField (M n) (M n).continuous (g n)) - v))
+      atTop (𝓝 0) :=
+  tendsto_negHolderNorm_mulContinuousField_of_approximation_filter hκ hκβ hβ M₀ M hM hMBound
+    f g uSeq wSeq hu hv hRepF hRepG hF hG hV
 
 end YangMillsGlobal
 

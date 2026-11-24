@@ -1,8 +1,8 @@
 module
 
 public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionHiggs
-import YangMillsGlobal.Gauge.HolderMultiplierExtension
-import YangMillsGlobal.Gauge.MatrixRepresentation
+public import YangMillsGlobal.Gauge.HolderMultiplierExtension
+public import YangMillsGlobal.Gauge.MatrixRepresentation
 
 /-! # The rough Higgs gauge action as a limit of the smooth actions -/
 
@@ -160,6 +160,71 @@ theorem exists_isGaugeActionHiggs_and_mem_negHolderSpace (S : YMHSetting n 𝔤 
   have hAction := isGaugeActionHiggs_of_fixed_multiplier_limit S hg
     ⟨hΦd, ΦSeq, uΦ, hΦSeq, hΦlim⟩ hv.1 hM f uΦ hRepF hΦlim hV
   exact ⟨v, hAction, hv⟩
+
+/-- A converging gauge and a converging continuous Higgs field act jointly
+continuously in the little negative Hölder topology. -/
+theorem tendsto_negHolderNorm_gaugeActionHiggs_of_tendsto
+    (S : YMHSetting n 𝔤 V) {ι : Type*} {l : Filter ι} {κ : ℝ}
+    {g : Torus2 → S.G} {Φ Ψ : TestDual V} (hAct : IsGaugeActionHiggs S κ g Φ Ψ)
+    (G : ι → Torus2 → S.G) (hGc : ∀ i, Continuous (fun x => S.representationOperator (G i x)))
+    (hG : Tendsto (fun i => holderNormLtOne (1 - κ) (gaugeMatrix S g - gaugeMatrix S (G i)))
+      l (𝓝 0))
+    (w : ι → C(Torus2, V)) (W : ι → TestDual V) (hW : ∀ i, IsRepresentedBy (W i) (w i))
+    (hWlim : Tendsto (fun i => negHolderNorm (-κ) (W i - Φ)) l (𝓝 0)) :
+    Tendsto (fun i => negHolderNorm (-κ)
+      (continuousFieldDual (mulContinuousField (fun x => S.representationOperator (G i x))
+        (hGc i) (w i)) - Ψ)) l (𝓝 0) := by
+  let : CompleteSpace V := FiniteDimensional.complete ℝ V
+  have hg := hAct.1
+  have hκ : 0 < κ := by linarith [hg.2.1]
+  have hκβ : κ < 1 - κ := by linarith [hg.1]
+  have hβ : 0 < 1 - κ := hκ.trans hκβ
+  let β := (1 - κ).toNNReal
+  have hβcast : (β : ℝ) = 1 - κ := Real.coe_toNNReal _ hβ.le
+  have hκβ' : κ < β := by rw [hβcast]; exact hκβ
+  have hβ₁ : (β : ℝ) < 1 := by rw [hβcast]; exact hg.2.1
+  obtain ⟨L, hHold, hLate⟩ := S.exists_eventually_holderWith_representationOperator_of_tendsto hg G hG
+  have hMc : Continuous (fun x => S.representationOperator (g x)) :=
+    hHold.continuous (NNReal.coe_pos.mp (hβcast.symm ▸ hβ))
+  let M₀ : C(Torus2, V →L[ℝ] V) := ⟨_, hMc⟩
+  let M (i : ι) : C(Torus2, V →L[ℝ] V) := ⟨_, hGc i⟩
+  have hMt : Tendsto M l (𝓝 M₀) :=
+    S.tendsto_representationOperatorField_of_holderNormLtOne_filter hβ hg.2.1 G hMc hGc hG
+  have hMb : ∀ᶠ i in l, (∀ x, ‖M i x‖ ≤ (1 : ℝ)) ∧ HolderWith L β (M i) :=
+    hLate.mono fun i hi => ⟨fun x => S.norm_representationOperator_le _, hi⟩
+  obtain ⟨hΦd, Φseq, U, hU, hUlim⟩ := hAct.2.1
+  let f (k : ℕ) : C(Torus2, V) := ⟨Φseq k,
+    torusProj_isOpenQuotientMap.continuous_comp_iff.mp (hU k).1.continuous⟩
+  have hF (k : ℕ) : IsRepresentedBy (U k) (f k) := (hU k).2
+  have hFlim := tendsto_negHolderNorm_reverse hUlim
+  obtain ⟨v, hv, hV⟩ := exists_negHolderSpace_mulContinuousField_limit hκ hκβ' hβ₁
+    hMc (B := 1) (fun x => S.norm_representationOperator_le _) hHold hΦd f U hF hFlim
+  have hvAct := isGaugeActionHiggs_of_fixed_multiplier_limit S hg hAct.2.1 hv.1
+    hMc f U hF hUlim hV
+  have heq := isGaugeActionHiggs_unique_of_distributions S hv.1 hvAct hAct
+  rw [heq]
+  exact tendsto_negHolderNorm_mulContinuousField_of_approximation_filter hκ hκβ' hβ₁
+    M₀ M hMt hMb f w U W hΦd hv.1 hF hW hFlim hWlim hV
+
+/-- The identity gauge acts as the identity on the little negative Hölder
+space, by the fixed multiplier characterization. -/
+theorem isGaugeActionHiggs_one (S : YMHSetting n 𝔤 V) {κ : ℝ} {Φ : TestDual V}
+    (hg : IsHolderGauge S (1 - κ) (fun _ => 1)) (hΦ : Φ ∈ negHolderSpace (-κ)) :
+    IsGaugeActionHiggs S κ (fun _ => 1) Φ Φ := by
+  let : CompleteSpace V := FiniteDimensional.complete ℝ V
+  obtain ⟨hΦd, Φseq, U, hU, hUlim⟩ := hΦ
+  let f (k : ℕ) : C(Torus2, V) := ⟨Φseq k,
+    torusProj_isOpenQuotientMap.continuous_comp_iff.mp (hU k).1.continuous⟩
+  have hF (k : ℕ) : IsRepresentedBy (U k) (f k) := (hU k).2
+  have hM : Continuous (fun _ : Torus2 => S.representationOperator 1) := continuous_const
+  refine isGaugeActionHiggs_of_fixed_multiplier_limit S hg ⟨hΦd, Φseq, U, hU, hUlim⟩ hΦd
+    hM f U hF hUlim ?_
+  refine (tendsto_negHolderNorm_reverse hUlim).congr fun k => ?_
+  have heq : mulContinuousField (fun _ : Torus2 => S.representationOperator 1) hM (f k) = f k := by
+    ext x
+    change S.representationOperator 1 (f k x) = f k x
+    simp [S.representationOperator_one]
+  rw [heq, (isRepresentedBy_continuousFieldDual (f k)).testDual_eq (hF k)]
 
 /-- The frozen little Hölder Higgs gauge action exists and is unique. -/
 theorem existsUnique_isGaugeActionHiggs_of_multiplier (S : YMHSetting n 𝔤 V)
