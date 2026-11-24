@@ -1,6 +1,7 @@
 module
 
 public import YangMillsGlobal.LocalTheory.SolutionNorms
+public import YangMillsGlobal.LocalTheory.SchauderInterfaces
 public import YangMillsGlobal.Frozen.Local.SolNorm
 public import YangMillsGlobal.Frozen.Local.NlNorm
 public import YangMillsGlobal.Frozen.Local.DyadicCutoffClass
@@ -1072,5 +1073,120 @@ theorem solBlockNorm_tsum_dyadicDuhamel_le {ι : Type*}
         (integrableOn_of_nlBlockNorm_ne_top (hi i))).symm
 
 end NlSeries
+
+namespace Proofs
+
+variable {𝔤 E : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- TeX L8649–8650 and L8653–8657. Restrict the a.e. equality to each row's slab.
+The row integrability guards agree, and the Bochner integrals agree at every output point. -/
+theorem nlBlockNorm_congr_ae_cylinder
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : SchauderCylinderField (OneFormVal 𝔤))
+    (K : OperatorKernel E) (χ : ℝ → ℝ) {T : ℝ} (α ν N : ℝ)
+    {f g : SchauderCylinderField E}
+    (hfg : Function.uncurry f =ᵐ[schauderCylinder T] Function.uncurry g) :
+    nlBlockNorm act B K χ T α ν N f = nlBlockNorm act B K χ T α ν N g := by
+  let row (u : SchauderCylinderField E) (t : ℝ) (x : Torus2) (z : ℝ × Torus2) :=
+    dyadicKernel K χ N t x z.1 z.2 (u z.1 z.2)
+  have hrow (t : ℝ) (ht : t ∈ Ioc (0 : ℝ) T) (x : Torus2) :
+      row f t x =ᵐ[volume.restrict (Ioo 0 t ×ˢ univ)] row g t x := by
+    have hμ : (volume : Measure (ℝ × Torus2)).restrict (Ioo 0 t ×ˢ univ) ≤
+        schauderCylinder T := by
+      rw [schauderCylinder, Measure.restrict_prod_eq_prod_univ, ← Measure.volume_eq_prod]
+      exact Measure.restrict_mono_set _
+        (prod_mono (Ioo_subset_Ioc_self.trans (Ioc_subset_Ioc_right ht.2)) Subset.rfl)
+    filter_upwards [hfg.filter_mono (ae_mono hμ)] with z hz
+    exact congrArg (dyadicKernel K χ N t x z.1 z.2) hz
+  let guard (u : SchauderCylinderField E) : Prop :=
+    ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2, IntegrableOn (row u t x) (Ioo 0 t ×ˢ univ)
+  have hguard : guard f ↔ guard g :=
+    forall_congr' fun t => forall_congr' fun ht => forall_congr' fun x =>
+      integrable_congr (hrow t ht x)
+  unfold nlBlockNorm
+  by_cases hf : guard f
+  · rw [ite_eq_left hf, ite_eq_left (hguard.mp hf)]
+    apply solBlockNorm_congr_Ioc
+    intro t ht
+    funext x
+    exact integral_congr_ae (hrow t ht x)
+  · rw [ite_eq_right hf, ite_eq_right (mt hguard.mpr hf)]
+
+variable [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E]
+
+/-- TeX L8653–8666. Split the integrable row with the time partition, discard scales
+below the floor, and pass the summable unweighted block norms through the word series. -/
+theorem hasSum_spaceTimeDerivativeWord_dyadicDuhamel_input_partition
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : SchauderCylinderField (OneFormVal 𝔤))
+    (K : OperatorKernel E) {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
+    {T N : ℝ} (hT : 0 < T) (hT' : T ≤ 1 / 128) (hN : 0 < N)
+    (hB : ∀ t ∈ Ioc (0 : ℝ) T, ∃ C : ℝ, ∀ y : Torus2, ‖B t y‖ ≤ C)
+    (hrows : DyadicRowsPreserveL1 K χ T N)
+    (f : SchauderCylinderField E) (hf : Integrable (Function.uncurry f) (schauderCylinder T))
+    (hsum : (∑' j : ℕ, nlBlockNorm act B K χ T 0 0 N
+      (fun s y => dyadicCutoffN χ ((2 : ℝ) ^ j) s • f s y)) < ⊤) :
+    IsParabolicC10On act B T (dyadicDuhamel K χ N f) ∧
+      ∀ (w : List (Option (Fin 2))), parabolicOrder w ≤ 10 →
+        ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+          HasSum (fun j : ℕ => spaceTimeDerivativeWord act B T
+              (dyadicDuhamel K χ N (fun s y => dyadicCutoffN χ ((2 : ℝ) ^ j) s • f s y))
+              w t x)
+            (spaceTimeDerivativeWord act B T (dyadicDuhamel K χ N f) w t x) := by
+  let input (j : ℕ) : SchauderCylinderField E :=
+    fun s y => dyadicCutoffN χ ((2 : ℝ) ^ j) s • f s y
+  let φ (j : ℕ) := dyadicDuhamel K χ N (input j)
+  let J : Set ℕ := {j | lowDyadicScale T ≤ (2 : ℝ) ^ j}
+  have hzero {j : ℕ} (hj : j ∉ J) : ∀ t ∈ Ioc (0 : ℝ) T,
+      φ j t = (0 : SchauderCylinderField E) t := by
+    have hj' : (2 : ℝ) ^ j < lowDyadicScale T := lt_of_not_ge hj
+    intro t ht
+    funext x
+    change dyadicDuhamel K χ N (input j) t x = 0
+    unfold dyadicDuhamel
+    calc
+      _ = ∫ _ in Ioo 0 t ×ˢ (univ : Set Torus2), (0 : E) := by
+        refine setIntegral_congr_fun (measurableSet_Ioo.prod MeasurableSet.univ) fun z hz => ?_
+        have hs : z.1 ≤ T := hz.1.2.le.trans ht.2
+        simp only [input, dyadicCutoffN_eq_zero_of_lt_lowDyadicScale hχ hT hT' hs hj',
+          zero_smul, map_zero]
+      _ = 0 := integral_zero _ _
+  have hEq : ∀ t ∈ Ioc (0 : ℝ) T,
+      (fun x => ∑' j : J, φ j t x) = dyadicDuhamel K χ N f t := by
+    intro t ht
+    funext x
+    have hrow := (hasSum_dyadicDuhamel_cutoff_smul K χ N hχ
+      (ht.2.trans (hT'.trans (by norm_num))) (hrows f hf t ht x)).2
+    have hsupport : Function.support (fun j => φ j t x) ⊆ J := by
+      intro j hj
+      by_contra hnot
+      exact (Function.mem_support.mp hj) (congrFun (hzero hnot t ht) x)
+    exact ((hasSum_subtype_iff_of_support_subset hsupport).2 hrow).tsum_eq
+  let blockNorm (j : ℕ) := nlBlockNorm act B K χ T 0 0 N (input j)
+  have hNorm (j : ℕ) : blockNorm j = solBlockNorm act B T (0 + 2) 0 N (φ j) :=
+    nlBlockNorm_eq_of_integrableOn K χ 0 0 N
+      (integrableOn_of_nlBlockNorm_ne_top (ne_top_of_tsum_ne_top hsum.ne j))
+  have hSol : (∑' j : J, solBlockNorm act B T (0 + 2) 0 N (φ j)) < ⊤ := by
+    calc
+      _ = ∑' j : J, blockNorm j := tsum_congr fun j => (hNorm j).symm
+      _ ≤ ∑' j : ℕ, blockNorm j :=
+        tsum_comp_le_tsum_of_injective Subtype.val_injective blockNorm
+      _ < ⊤ := hsum
+  have hφ (j : J) : IsParabolicC10On act B T (φ j) :=
+    isParabolicC10On_of_solBlockNorm_ne_top (ne_top_of_tsum_ne_top hSol.ne j)
+  have hwords := tsum_weightedWordSup_ne_top_of_tsum_solBlockNorm_ne_top hN hSol.ne
+  refine ⟨(isParabolicC10On_congr_Ioc hEq).mp (isParabolicC10On_tsum 0 hB hφ hwords), ?_⟩
+  intro w hw t ht x
+  have hsupport : Function.support (fun j => spaceTimeDerivativeWord act B T (φ j) w t x) ⊆
+      J := by
+    intro j hj
+    by_contra hnot
+    apply Function.mem_support.mp hj
+    rw [spaceTimeDerivativeWord_congr_Ioc (hzero hnot) w t ht, spaceTimeDerivativeWord_zero]
+    rfl
+  have hword := hasSum_spaceTimeDerivativeWord_tsum 0 hB hφ hwords hw t ht x
+  rw [spaceTimeDerivativeWord_congr_Ioc hEq w t ht] at hword
+  exact (hasSum_subtype_iff_of_support_subset hsupport).mp hword
+
+end Proofs
 
 end YangMillsGlobal
