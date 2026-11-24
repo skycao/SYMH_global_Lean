@@ -166,6 +166,22 @@ private theorem norm_integral_inner_stationaryMehlerFTheta_sub_le
         _ = _ := by ring
     _ = _ := by rw [integral_const_mul, hIntg, mul_one]
 
+/-- The phased backward column has a uniform pairing bound for a bounded
+compactly supported test field. -/
+theorem norm_integral_inner_stationaryMehlerFTheta_adjoint_le
+    {s t : ℝ} (hst : s < t) (x : Fin 2 → ℝ) (e : OneFormVal E)
+    {φ : (Fin 2 → ℝ) → OneFormVal E} (hφ : Continuous φ) (hφc : HasCompactSupport φ)
+    {η : ℝ} (hη : ∀ z, ‖φ z‖ ≤ η) :
+    ‖∫ z, inner ℝ (φ z) ((stationaryMehlerFTheta T hT s z t x).adjoint e)‖ ≤
+      η * (Real.exp (2 * ‖LinearMap.toContinuousLinearMap T‖ * (t - s)) * ‖e‖) := by
+  let ψ : (Fin 2 → ℝ) → OneFormVal E := 0
+  have hψ : Continuous ψ := continuous_const
+  have hψc : HasCompactSupport ψ := HasCompactSupport.zero
+  have hDiff (z : Fin 2 → ℝ) : ‖φ z - ψ z‖ ≤ η := by
+    simpa only [ψ, Pi.zero_apply, sub_zero] using hη z
+  have h := norm_integral_inner_stationaryMehlerFTheta_sub_le hT hst x e hφ hψ hφc hψc hDiff
+  simpa only [ψ, Pi.zero_apply, inner_zero_left, integral_zero, sub_zero] using h
+
 /-- Weak terminal trace of the actual phased kernel against jointly continuous
 time slices with common compact spatial support on a closed slab. -/
 theorem tendsto_integral_inner_stationaryMehlerFTheta_adjoint
