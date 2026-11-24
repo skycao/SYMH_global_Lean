@@ -6,6 +6,8 @@ public import YangMillsGlobal.Frozen.Analysis.TrigSin
 public import YangMillsGlobal.Gauge.NegHolderCompleteness
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+public import YangMillsGlobal.Stochastic.CylindricalKernelDyadicSmoothing
+public import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 
 import YangMillsGlobal.Gauge.GaugeActionApproximation
 import YangMillsGlobal.Gauge.FourierDensity
@@ -34,6 +36,52 @@ namespace YangMillsGlobal
 section Deterministic
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- The heat-flow negative Hölder norm of a continuous cutoff response can be
+estimated at dyadic smoothing times. The mass-one semigroup controls every
+intermediate time with a factor `2^(κ/2)` in the weight (TeX L11558–11571). -/
+theorem negHolderNorm_torusContinuousTestDual_le_dyadic_heatEvolution
+    {κ : ℝ} (hκ : 0 < κ) (f : C(Torus2, E)) :
+    negHolderNorm (-κ) (torusContinuousTestDual f) ≤
+      ENNReal.ofReal ((2 : ℝ) ^ (κ / 2)) *
+        ⨆ n : ℕ, ENNReal.ofReal (cylindricalDyadicRadius 1 n ^ (κ / 2)) *
+          ‖flatHeatEvolution (Real.toNNReal (cylindricalDyadicRadius 1 n)) f‖ₑ := by
+  rw [negHolderNorm, ite_eq_left ⟨neg_lt_zero.mpr hκ, isDistribution_torusContinuousTestDual f⟩]
+  refine iSup₂_le fun t ht => iSup_le fun x => ?_
+  rw [neg_neg, ← flatHeatEvolution_eq_heatFlow ht.1 f (isRepresentedBy_torusContinuousTestDual f)]
+  have htCover : (t, (0 : ℝ)) ∈ ⋃ n, cylindricalDyadicBand 1 0 n := by
+    rw [← Ioc_prod_Icc_eq_iUnion_cylindricalDyadicBand one_pos]
+    exact ⟨ht, le_rfl, le_rfl⟩
+  obtain ⟨n, hn⟩ := mem_iUnion.mp htCover
+  let r := cylindricalDyadicRadius 1 n
+  have hr : 0 < r := cylindricalDyadicRadius_pos one_pos n
+  have hrt : r ≤ t := hn.1.1
+  have htr : t ≤ 2 * r := hn.1.2
+  have hTime : Real.toNNReal t = Real.toNNReal (t - r) + Real.toNNReal r := by
+    apply NNReal.eq
+    rw [NNReal.coe_add, Real.coe_toNNReal _ ht.1.le,
+      Real.coe_toNNReal _ (sub_nonneg.mpr hrt), Real.coe_toNNReal _ hr.le, sub_add_cancel]
+  have hNorm : ‖flatHeatEvolution (Real.toNNReal t) f‖ ≤
+      ‖flatHeatEvolution (Real.toNNReal r) f‖ := by
+    let g := flatHeatEvolution (Real.toNNReal r) f
+    rw [hTime, flatHeatEvolution_add]
+    exact ((flatHeatEvolution (Real.toNNReal (t - r))).le_opNorm g).trans
+      (mul_le_of_le_one_left (norm_nonneg g) (norm_flatHeatEvolution_le_one _))
+  have hWeight : t ^ (κ / 2) ≤ (2 : ℝ) ^ (κ / 2) * r ^ (κ / 2) :=
+    (Real.rpow_le_rpow ht.1.le htr (by positivity)).trans_eq (Real.mul_rpow zero_le_two hr.le)
+  calc
+    _ ≤ ENNReal.ofReal (t ^ (κ / 2)) *
+        ENNReal.ofReal ‖flatHeatEvolution (Real.toNNReal r) f‖ := by
+      rw [← ofReal_norm]
+      exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal
+        (((flatHeatEvolution (Real.toNNReal t) f).norm_coe_le_norm x).trans hNorm))
+    _ ≤ ENNReal.ofReal ((2 : ℝ) ^ (κ / 2)) *
+        (ENNReal.ofReal (r ^ (κ / 2)) * ‖flatHeatEvolution (Real.toNNReal r) f‖ₑ) := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg zero_le_two _), ← ofReal_norm]
+      exact mul_le_mul' (ENNReal.ofReal_le_ofReal hWeight) le_rfl
+    _ ≤ _ := mul_le_mul_right (le_iSup
+      (fun j : ℕ => ENNReal.ofReal (cylindricalDyadicRadius 1 j ^ (κ / 2)) *
+        ‖flatHeatEvolution (Real.toNNReal (cylindricalDyadicRadius 1 j)) f‖ₑ) n) _
 
 private noncomputable def supNegHolderOn (κ : ℝ) (I : Set ℝ) (f : ℝ → TestDual E) : ℝ≥0∞ :=
   ⨆ t ∈ I, negHolderNorm (-κ) (f t)
