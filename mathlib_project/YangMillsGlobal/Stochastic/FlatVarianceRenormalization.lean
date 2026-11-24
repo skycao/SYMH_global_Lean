@@ -7,6 +7,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 
 import YangMillsGlobal.Heat.KernelRowBounds
 import YangMillsGlobal.Stochastic.CylindricalCutoffComparison
+import YangMillsGlobal.YMFlow.FlatHeat.GradientCovariance
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
@@ -119,16 +120,17 @@ theorem tendsto_sigmaSq_tail {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {t
 namespace Proofs
 
 /-- The flat torus diagonal at twice the lag equals the planar squared-row value
-`(8πr)⁻¹` up to an `O(r¹⁰)` periodic-image defect (`eq:resonance-torus-to-plane`). -/
-theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le :
+`(8πr)⁻¹` up to a periodic-image defect of arbitrary polynomial order
+(`eq:resonance-torus-to-plane`). -/
+theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le_pow (k : ℕ) :
     ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 →
-      |torusHeatKernel (2 * r) 0 - (8 * Real.pi * r)⁻¹| ≤ C * r ^ 10 := by
+      |torusHeatKernel (2 * r) 0 - (8 * Real.pi * r)⁻¹| ≤ C * r ^ k := by
   have hsum : Summable fun n : ℤ => Real.exp (-|(n : ℝ)|) := by
     rw [summable_int_iff_summable_nat_and_neg]
     simpa using Real.summable_exp_neg_nat
   obtain ⟨A, hA⟩ := hsum
   have hA0 : 0 ≤ A := hA.nonneg fun _ => (Real.exp_pos _).le
-  set K := (Nat.factorial 11 : ℝ)
+  set K := (Nat.factorial (k + 1) : ℝ)
   have hK : 0 < K := by positivity
   refine ⟨K * A * (A + 2) / (8 * Real.pi) + 1,
     add_pos_of_nonneg_of_pos
@@ -139,11 +141,11 @@ theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le :
   set E := Real.exp (-r⁻¹)
   have hE1 : E ≤ 1 :=
     (Real.exp_le_exp.mpr (neg_nonpos.mpr (inv_nonneg.mpr hr.le))).trans_eq Real.exp_zero
-  have hexp : E ≤ K * r ^ 11 := by
-    have h := Real.pow_div_factorial_le_exp r⁻¹ (inv_nonneg.2 hr.le) 11
+  have hexp : E ≤ K * r ^ (k + 1) := by
+    have h := Real.pow_div_factorial_le_exp r⁻¹ (inv_nonneg.2 hr.le) (k + 1)
     calc Real.exp (-r⁻¹) = (Real.exp r⁻¹)⁻¹ := Real.exp_neg _
-      _ ≤ (r⁻¹ ^ 11 / (Nat.factorial 11 : ℝ))⁻¹ := inv_anti₀ (by positivity) h
-      _ = (Nat.factorial 11 : ℝ) * r ^ 11 := by rw [inv_div, inv_pow, div_inv_eq_mul]
+      _ ≤ (r⁻¹ ^ (k + 1) / (Nat.factorial (k + 1) : ℝ))⁻¹ := inv_anti₀ (by positivity) h
+      _ = (Nat.factorial (k + 1) : ℝ) * r ^ (k + 1) := by rw [inv_div, inv_pow, div_inv_eq_mul]
   let g (n : ℤ) := Real.exp (-((n : ℝ) * (2 * Real.pi)) ^ 2 / (4 * (2 * r)))
   have hg0 : g 0 = 1 := by simp [g]
   have hpi : (9 : ℝ) ≤ Real.pi ^ 2 := by nlinarith [Real.pi_gt_three]
@@ -192,7 +194,7 @@ theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le :
   rw [hT]
   generalize ∑' n, g n = S at hS1 hS2 ⊢
   have hP : 0 < (8 * Real.pi * r)⁻¹ := by positivity
-  have hD : S - 1 ≤ K * r ^ 11 * A :=
+  have hD : S - 1 ≤ K * r ^ (k + 1) * A :=
     (by linarith : S - 1 ≤ E * A).trans (mul_le_mul_of_nonneg_right hexp hA0)
   have hD2 : S + 1 ≤ A + 2 := by
     have : E * A ≤ A := mul_le_of_le_one_left hA0 hE1
@@ -201,13 +203,101 @@ theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le :
       (S - 1) * (S + 1) * (8 * Real.pi * r)⁻¹ by ring,
     abs_of_nonneg (mul_nonneg (mul_nonneg (by linarith) (by linarith)) hP.le)]
   calc (S - 1) * (S + 1) * (8 * Real.pi * r)⁻¹
-      ≤ (K * r ^ 11 * A) * (A + 2) * (8 * Real.pi * r)⁻¹ :=
+      ≤ (K * r ^ (k + 1) * A) * (A + 2) * (8 * Real.pi * r)⁻¹ :=
         mul_le_mul_of_nonneg_right
           (mul_le_mul hD hD2 (by linarith) (mul_nonneg (by positivity) hA0)) hP.le
-    _ = K * A * (A + 2) / (8 * Real.pi) * r ^ 10 * (r * r⁻¹) := by ring
-    _ = K * A * (A + 2) / (8 * Real.pi) * r ^ 10 := by rw [mul_inv_cancel₀ hr.ne', mul_one]
-    _ ≤ (K * A * (A + 2) / (8 * Real.pi) + 1) * r ^ 10 :=
+    _ = K * A * (A + 2) / (8 * Real.pi) * r ^ k * (r * r⁻¹) := by rw [pow_succ]; ring
+    _ = K * A * (A + 2) / (8 * Real.pi) * r ^ k := by rw [mul_inv_cancel₀ hr.ne', mul_one]
+    _ ≤ (K * A * (A + 2) / (8 * Real.pi) + 1) * r ^ k :=
         mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity)
+
+/-- The flat torus diagonal defect at the tenth power of the lag. -/
+theorem exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le :
+    ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 →
+      |torusHeatKernel (2 * r) 0 - (8 * Real.pi * r)⁻¹| ≤ C * r ^ 10 :=
+  exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le_pow 10
+
+/-- The diagonal gradient covariance coefficient `-g''_{2r}(0) g_{2r}(0)` is the planar
+value `(32πr²)⁻¹` up to an `O(r¹⁰)` periodic-image defect. -/
+private theorem exists_abs_neg_iteratedDeriv_two_mul_circleHeatKernel_two_mul_zero_sub_le :
+    ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 / 2 →
+      |-(iteratedDeriv 2
+            (fun u : ℝ => circleHeatKernel (2 * r) (u : AddCircle (2 * Real.pi))) 0 *
+          circleHeatKernel (2 * r) 0) - (32 * Real.pi * r ^ 2)⁻¹| ≤ C * r ^ 10 := by
+  obtain ⟨C₁, hC₁, h₁⟩ := exists_abs_iteratedDeriv_two_circleHeatKernel_zero_add_le 11
+  obtain ⟨C₂, hC₂, h₂⟩ := Proofs.exists_abs_torusHeatKernel_two_mul_zero_sub_inv_le_pow 11
+  refine ⟨C₂ + 2 ^ 11 * C₁ * (1 + C₂) + 1, by positivity, fun r hr hr2 => ?_⟩
+  have hr1 : r ≤ 1 := by linarith
+  have hτ : 0 < 2 * r := by positivity
+  have hτ1 : 2 * r ≤ 1 := by linarith
+  have hT : torusHeatKernel (2 * r) 0 =
+      circleHeatKernel (2 * r) 0 * circleHeatKernel (2 * r) 0 := by
+    rw [torusHeatKernel, Fin.prod_univ_two]
+    rfl
+  have hA := h₁ (2 * r) hτ hτ1
+  have hB := h₂ r hr hr1
+  rw [hT] at hB
+  have hg : 0 < circleHeatKernel (2 * r) 0 := circleHeatKernel_pos (2 * r) hτ 0
+  generalize iteratedDeriv 2
+    (fun u : ℝ => circleHeatKernel (2 * r) (u : AddCircle (2 * Real.pi))) 0 = d at hA ⊢
+  generalize circleHeatKernel (2 * r) 0 = g at hA hB hg ⊢
+  -- hA : |d + g / (2 * (2 * r))| ≤ C₁ * (2 * r) ^ 11 * g
+  -- hB : |g * g - (8 * Real.pi * r)⁻¹| ≤ C₂ * r ^ 11
+  have hid : -(d * g) - (32 * Real.pi * r ^ 2)⁻¹ =
+      (g * g - (8 * Real.pi * r)⁻¹) / (4 * r) - (d + g / (2 * (2 * r))) * g := by
+    ring
+  have hπ : (8 * Real.pi * r)⁻¹ ≤ r⁻¹ :=
+    inv_anti₀ hr (by nlinarith [Real.pi_gt_three])
+  have hgg : g * g ≤ r⁻¹ + C₂ * r ^ 11 := by
+    have := (abs_le.mp hB).2
+    linarith
+  have hE1 : |(g * g - (8 * Real.pi * r)⁻¹) / (4 * r)| ≤ C₂ * r ^ 10 := by
+    rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 4 * r), div_le_iff₀ (by positivity)]
+    refine hB.trans ?_
+    nlinarith [mul_nonneg hC₂.le (pow_pos hr 11).le]
+  have hE2 : |(d + g / (2 * (2 * r))) * g| ≤ 2 ^ 11 * C₁ * (1 + C₂) * r ^ 10 := by
+    rw [abs_mul, abs_of_pos hg]
+    calc |d + g / (2 * (2 * r))| * g ≤ C₁ * (2 * r) ^ 11 * g * g :=
+          mul_le_mul_of_nonneg_right hA hg.le
+      _ = 2 ^ 11 * C₁ * r ^ 11 * (g * g) := by ring
+      _ ≤ 2 ^ 11 * C₁ * r ^ 11 * (r⁻¹ + C₂ * r ^ 11) :=
+          mul_le_mul_of_nonneg_left hgg (by positivity)
+      _ = 2 ^ 11 * C₁ * (r ^ 10 * (r * r⁻¹) + C₂ * r ^ 22) := by ring
+      _ ≤ 2 ^ 11 * C₁ * (r ^ 10 * 1 + C₂ * r ^ 10) := by
+          rw [mul_inv_cancel₀ hr.ne']
+          have hPow : r ^ (22 : ℕ) ≤ r ^ (10 : ℕ) :=
+            pow_le_pow_of_le_one hr.le hr1 (by norm_num)
+          gcongr
+      _ = 2 ^ 11 * C₁ * (1 + C₂) * r ^ 10 := by ring
+  rw [hid]
+  calc _ ≤ |(g * g - (8 * Real.pi * r)⁻¹) / (4 * r)| + |(d + g / (2 * (2 * r))) * g| :=
+        abs_sub _ _
+    _ ≤ C₂ * r ^ 10 + 2 ^ 11 * C₁ * (1 + C₂) * r ^ 10 := add_le_add hE1 hE2
+    _ ≤ (C₂ + 2 ^ 11 * C₁ * (1 + C₂) + 1) * r ^ 10 := by nlinarith [pow_pos hr 10]
+
+/-- Each squared gradient row has the planar coefficient and an `O(r¹⁰)` error for
+`0 < r ≤ 1/2` (TeX L11078–11082). -/
+theorem exists_abs_integral_sq_torusPartial_torusHeatKernel_sub_sub_le :
+    ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 / 2 → ∀ (x : Torus2) (j : Fin 2),
+      |(∫ y, torusPartial j (torusHeatKernel r) (x - y) ^ 2) - (32 * Real.pi * r ^ 2)⁻¹| ≤
+        C * r ^ 10 := by
+  obtain ⟨C, hC, h⟩ := exists_abs_neg_iteratedDeriv_two_mul_circleHeatKernel_two_mul_zero_sub_le
+  exact ⟨C, hC, fun r hr hr2 x j => by
+    rw [integral_sq_torusPartial_torusHeatKernel_sub hr x j]; exact h r hr hr2⟩
+
+/-- The flat gradient covariance matrix has the planar diagonal coefficient and
+an `O(r¹⁰)` error for `0 < r ≤ 1/2` (TeX L11078–11082). -/
+theorem exists_abs_integral_torusPartial_mul_sub_ite_le :
+    ∃ C > 0, ∀ r : ℝ, 0 < r → r ≤ 1 / 2 → ∀ (x : Torus2) (k l : Fin 2),
+      |(∫ y, torusPartial k (torusHeatKernel r) (x - y) *
+          torusPartial l (torusHeatKernel r) (x - y)) -
+        (if k = l then (32 * Real.pi * r ^ 2)⁻¹ else 0)| ≤ C * r ^ 10 := by
+  obtain ⟨C, hC, h⟩ := exists_abs_neg_iteratedDeriv_two_mul_circleHeatKernel_two_mul_zero_sub_le
+  refine ⟨C, hC, fun r hr hr2 x k l => ?_⟩
+  rw [integral_torusPartial_torusHeatKernel_sub_mul_eq_ite hr x k l]
+  split_ifs
+  · exact h r hr hr2
+  · rw [neg_zero, sub_zero, abs_zero]; positivity
 
 /-- Row form: the squared flat row integral is `(8πr)⁻¹ + O(r¹⁰)`. -/
 theorem exists_abs_integral_torusHeatKernel_sub_sq_sub_inv_le :
