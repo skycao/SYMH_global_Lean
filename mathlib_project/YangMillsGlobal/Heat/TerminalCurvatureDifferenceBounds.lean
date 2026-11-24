@@ -8,15 +8,19 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import YangMillsGlobal.Heat.CovariantGradientLocalization
 import YangMillsGlobal.Heat.CurvatureGradientLocalization
+import YangMillsGlobal.Heat.CurvatureKernelWordEvolution
 import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.HigherBackwardKernelWords
 import YangMillsGlobal.Heat.HigherCovariantKernelGradients
 import YangMillsGlobal.Heat.IteratedCovariantKernelGradients
 import YangMillsGlobal.Heat.KernelCurvatureDifference
+import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Heat.PositiveTimeKernelRepresentation
+import YangMillsGlobal.Prelim.DiamagneticComparison
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantLateHessian
 
@@ -26,6 +30,8 @@ The coupled word-energy estimate on a restarted slab in `Yang-Mills_Global.tex` 
 the first- and second-order terminal bounds for the curved-minus-scalar kernel difference
 with a Gaussian factor (L4350–4359, L4607–4647), and the common-data weighted gradient
 comparison at order one (L4684–4707).
+The common-data weighted bound at order zero uses the forced diamagnetic comparison
+(L4684–4707).
 -/
 
 public section
@@ -927,6 +933,195 @@ theorem eventually_exists_weighted_covariantGradient_heatDifference_le
     _ = _ := by
       simp only [Fin.sum_univ_two, ← two_mul, K, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 4)]
       rw [show ENNReal.ofReal (4 : ℝ) = 2 * 2 by norm_num]
+      ac_rfl
+
+private theorem terminalDifference_zeroOrder_pointwise_le
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {t : ℝ} (ht : 0 < t) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
+      (Icc 0 t ×ˢ univ))
+    {p q : ℝ → Torus2 → OneFormVal E}
+    (hp : IsClassicalSolOn (fun r => covLapOneForm act (B r)) (Icc 0 t) p)
+    (hq : IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc 0 t) q)
+    (hpq : p 0 = q 0) (x : Torus2) :
+    let J := ∫ r in 0..t, curvatureKernelPotentialSup S act B r
+    ‖q t x - p t x‖ ≤ J * ((⨆ y : Torus2, ‖p 0 y‖) * Real.exp J) := by
+  intro J
+  obtain ⟨P, _, hP, hPs⟩ := kernel_bundle_classical ht.le hp
+  obtain ⟨Q, _, hQ, hQs⟩ := kernel_bundle_classical ht.le hq
+  let Pot (r : ℝ) (y : Torus2) := curvatureHeatPotential S act (B r) y
+  have hF : Continuous (fun z : Icc (0 : ℝ) t × Torus2 => curvature S (B z.1) z.2) := by
+    refine continuous_pi fun i => continuous_pi fun j => ?_
+    exact continuous_torusLift_slab (f := fun r y => curvature S (B r) y i j)
+      (contDiffOn_curvature_torusLift S ht (m := 0) (hB.of_le (by simp)) i j).continuousOn
+  have hPot : Continuous (fun z : Icc (0 : ℝ) t × Torus2 => Pot z.1 z.2) :=
+    ((curvatureHeatAction act).continuous.comp hF).const_smul (2 : ℝ)
+  obtain ⟨R, hR, hRval⟩ := exists_continuousMap_difference_extension ht.le (u := Pot) hPot
+  obtain ⟨G, hG, hGval⟩ := exists_continuousMap_difference_extension ht.le
+    (u := fun r y => Pot r y (q r y))
+    (hPot.clm_apply (continuous_torusLift_slab (f := q) hq.1.continuousOn))
+  dsimp only [Pot] at hRval hGval
+  have hB₁ (r : ℝ) (hr : r ∈ Icc 0 t) : ContDiff ℝ 1 (B r ∘ torusProj) :=
+    (contDiff_torusLift_slice (f := B) hB hr).of_le (by simp)
+  have hQ₂ (r : ℝ) (hr : r ∈ Icc 0 t) :
+      ContDiff ℝ 2 ((Q r : Torus2 → OneFormVal E) ∘ torusProj) :=
+    (contDiff_torusLift_slice (f := fun s y => Q s y) hQs.1 hr).of_le (by simp)
+  have hQheat (r : ℝ) (hr : r ∈ Ioo 0 t) (y : Torus2) :
+      HasDerivAt (fun s => Q s y)
+        (covLap (oneFormAct act) (B r) (Q r) y + R r y (Q r y)) r := by
+    have hr' := Ioo_subset_Icc_self hr
+    have h := hQs.2 r (by rwa [interior_Icc]) y
+    change HasDerivAt (fun s => Q s y) (covLapCurv S act (B r) (Q r) y) r at h
+    rw [covLapCurv_eq_covLap_oneFormAct_add_curvatureHeatPotential S act
+      (hB₁ r hr') (hQ₂ r hr'), ← hRval r hr' y] at h
+    exact h
+  have hInit : Q 0 = P 0 := by
+    ext y
+    rw [congrFun (hQ 0 ⟨le_rfl, ht.le⟩) y, congrFun (hP 0 ⟨le_rfl, ht.le⟩) y, hpq]
+  have hIntegral : (∫ r in 0..t, ‖R r‖) = J := by
+    refine intervalIntegral.integral_congr fun r hr => ?_
+    rw [uIcc_of_le ht.le] at hr
+    rw [ContinuousMap.norm_eq_iSup_norm, curvatureKernelPotentialSup]
+    simp only [hRval r hr]
+  let N : C(OneFormVal E, ℝ) := ⟨norm, continuous_norm⟩
+  let M := ‖P 0‖ * Real.exp J
+  have hQbound (r : ℝ) (hr : r ∈ Icc 0 t) (y : Torus2) : ‖Q r y‖ ≤ M := by
+    have hsub : Icc 0 r ⊆ Icc 0 t := Icc_subset_Icc_right hr.2
+    have h := norm_le_flatHeatEvolution_mul_exp_of_potential (oneFormAct act)
+      (oneFormAct_skew act hskew) (B := B) (u := Q) (R := R) hr.1
+      (fun s hs => hB₁ s (hsub (Ioo_subset_Icc_self hs)))
+      ((hQs.1.mono (prod_mono hsub Subset.rfl)).of_le (by simp)) hR.continuousOn
+      (fun s hs => hQheat s ⟨hs.1, hs.2.trans_le hr.2⟩) y
+    change ‖Q r y‖ ≤ flatHeatEvolution (Real.toNNReal (r - 0)) (N.comp (Q 0)) y *
+      Real.exp (∫ s in 0..r, ‖R s‖) at h
+    rw [hInit] at h
+    have hdata := pointwise_flatHeat_mono (Real.toNNReal (r - 0)) (f := N.comp (P 0))
+      (g := ContinuousMap.const Torus2 ‖P 0‖) (fun z => (P 0).norm_coe_le_norm z) y
+    rw [flatHeatEvolution_const, ContinuousMap.const_apply] at hdata
+    refine h.trans ((mul_le_mul_of_nonneg_right hdata (Real.exp_pos _).le).trans ?_)
+    apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+    rw [← hIntegral, Real.exp_le_exp]
+    exact intervalIntegral.integral_mono_interval le_rfl hr.1 hr.2
+      (ae_of_all _ fun s => norm_nonneg (R s)) (hR.norm.intervalIntegrable 0 t)
+  let D (r : ℝ) := Q r - P r
+  have hDheat (r : ℝ) (hr : r ∈ Ioo 0 t) (y : Torus2) :
+      HasDerivAt (fun s => D s y) (covLap (oneFormAct act) (B r) (D r) y + G r y) r := by
+    have hr' := Ioo_subset_Icc_self hr
+    have hP₂ : ContDiff ℝ 2 ((P r : Torus2 → OneFormVal E) ∘ torusProj) :=
+      (contDiff_torusLift_slice (f := fun s z => P s z) hPs.1 hr').of_le (by simp)
+    have hpd := hPs.2 r (by rwa [interior_Icc]) y
+    change HasDerivAt (fun s => P s y) (covLapOneForm act (B r) (P r) y) r at hpd
+    rw [← covLap_oneFormAct_eq_covLapOneForm act (hB₁ r hr') hP₂] at hpd
+    refine ((hQheat r hr y).sub hpd).congr_deriv ?_
+    change _ = covLap (oneFormAct act) (B r) ((Q r : Torus2 → OneFormVal E) - P r) y + G r y
+    rw [covLap_sub_of_contDiff (oneFormAct act) (hB₁ r hr') (hQ₂ r hr') hP₂, Pi.sub_apply,
+      hGval r hr' y, ← congrFun (hQ r hr') y, ← hRval r hr' y]
+    abel
+  have h := norm_le_flatHeatEvolution_add_of_skew (oneFormAct act)
+    (oneFormAct_skew act hskew) (B := B) (u := D) (G := G) ht.le
+    (fun r hr => hB₁ r (Ioo_subset_Icc_self hr))
+    ((hQs.1.sub hPs.1).of_le (by simp)) hG.continuousOn hDheat x
+  change ‖D t x‖ ≤ flatHeatEvolution (Real.toNNReal (t - 0)) (N.comp (D 0)) x +
+    ∫ r in 0..t, flatHeatEvolution (Real.toNNReal (t - r)) (N.comp (G r)) x at h
+  have hzero : N.comp (D 0) = 0 := by ext y; simp [N, D, hInit]
+  rw [hzero, map_zero, ContinuousMap.zero_apply, zero_add] at h
+  have hCont : ContinuousOn (fun r =>
+      flatHeatEvolution (Real.toNNReal (t - r)) (N.comp (G r)) x) (Icc 0 t) :=
+    ((continuous_eval_const x).comp (continuous_flatHeatEvolution_apply.comp
+      ((continuous_real_toNNReal.comp (continuous_const.sub continuous_id)).prodMk
+        (N.continuous_postcomp.comp hG)))).continuousOn
+  have hForce : (∫ r in 0..t, flatHeatEvolution (Real.toNNReal (t - r)) (N.comp (G r)) x) ≤
+      ∫ r in 0..t, ‖R r‖ * M := by
+    refine intervalIntegral.integral_mono_on ht.le (hCont.intervalIntegrable_of_Icc ht.le)
+      ((hR.norm.mul continuous_const).intervalIntegrable 0 t) fun r hr => ?_
+    have hflat := pointwise_flatHeat_mono (Real.toNNReal (t - r)) (f := N.comp (G r))
+      (g := ContinuousMap.const Torus2 (‖R r‖ * M)) (fun y => ?_) x
+    · rwa [flatHeatEvolution_const, ContinuousMap.const_apply] at hflat
+    · change ‖G r y‖ ≤ ‖R r‖ * M
+      rw [hGval r hr y, ← congrFun (hQ r hr) y, ← hRval r hr y]
+      exact ((R r y).le_opNorm (Q r y)).trans
+        (mul_le_mul ((R r).norm_coe_le_norm y) (hQbound r hr y) (norm_nonneg _) (norm_nonneg _))
+  rw [intervalIntegral.integral_mul_const, hIntegral] at hForce
+  change ‖Q t x - P t x‖ ≤ _ at h
+  rw [congrFun (hQ t ⟨ht.le, le_rfl⟩) x, congrFun (hP t ⟨ht.le, le_rfl⟩) x] at h
+  have hData : ‖P 0‖ = ⨆ y : Torus2, ‖p 0 y‖ := by
+    rw [ContinuousMap.norm_eq_iSup_norm, hP 0 ⟨le_rfl, ht.le⟩]
+  simpa only [M, hData] using h.trans hForce
+
+/-- Internal (L4684–4707, order zero). Use
+`norm_le_flatHeatEvolution_mul_exp_of_potential` on the curved solution and
+`norm_le_flatHeatEvolution_add_of_skew` on the difference with zero initial data.
+Flat heat mass one and the curvature-potential bound give the weighted estimate. -/
+theorem eventually_exists_weighted_heatDifference_zeroOrder_le
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) :
+    ∀ᶠ C₀ : ℝ in atTop, ∃ C : ℝ, 0 < C ∧ ∀ {T α : ℝ}, 0 < T → α ∈ Ico (0 : ℝ) 1 →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T) B →
+      ∀ {p q : ℝ → Torus2 → OneFormVal E},
+        IsClassicalSolOn (fun r => covLapOneForm act (B r)) (Icc 0 T) p →
+        IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc 0 T) q →
+        p 0 = q 0 →
+        let F := fun r => curvature S (B r)
+        let β := (1 - α) / 2
+        let Fweighted (r : ℝ) (y : Torus2) (i j : Fin 2) := r ^ (-β) • F r y i j
+        (⨆ t : Ioc 0 T, ⨆ x : Torus2,
+          ENNReal.ofReal ((t : ℝ) ^ (-β) * ‖q t x - p t x‖)) ≤
+          ENNReal.ofReal C * gronwallFactor C₀ F 0 T * curvNorm S B Fweighted 0 T 0 *
+            (⨆ y : Torus2, ENNReal.ofReal ‖p 0 y‖) := by
+  let K := 2 * ‖act.toContinuousBilinearMap‖
+  have hK : 0 ≤ K := mul_nonneg zero_le_two (ContinuousLinearMap.opNorm_nonneg _)
+  filter_upwards [eventually_ge_atTop K] with C₀ hC₀
+  refine ⟨K + 1, by linarith, ?_⟩
+  intro T α _hT hα B hB p q hp hq hpq F β Fweighted
+  have hβ : 0 ≤ β := by dsimp only [β]; linarith [hα.2]
+  refine iSup_le fun t => iSup_le fun x => ?_
+  have ht : 0 < (t : ℝ) := t.2.1
+  have hsub : Icc 0 (t : ℝ) ⊆ Icc 0 T := Icc_subset_Icc_right t.2.2
+  have hpt : IsClassicalSolOn (fun r => covLapOneForm act (B r)) (Icc 0 (t : ℝ)) p :=
+    ⟨hp.1.mono (prod_mono hsub Subset.rfl), fun r hr => hp.2 r (interior_mono hsub hr)⟩
+  have hqt : IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc 0 (t : ℝ)) q :=
+    ⟨hq.1.mono (prod_mono hsub Subset.rfl), fun r hr => hq.2 r (interior_mono hsub hr)⟩
+  let J := ∫ r in 0..t, curvatureKernelPotentialSup S act B r
+  let M := ⨆ y : Torus2, ‖p 0 y‖
+  let W := curvNorm S B Fweighted 0 T 0
+  have hpoint : ‖q t x - p t x‖ ≤ J * (M * Real.exp J) :=
+    terminalDifference_zeroOrder_pointwise_le S act hskew ht
+      (hB.1.mono (prod_mono hsub Subset.rfl)) hpt hqt hpq x
+  have hJ : 0 ≤ J := intervalIntegral.integral_nonneg ht.le fun r _ =>
+    Real.iSup_nonneg fun y => norm_nonneg (curvatureHeatPotential S act (B r) y)
+  have hM : 0 ≤ M := Real.iSup_nonneg fun y => norm_nonneg (p 0 y)
+  have hExp : ENNReal.ofReal (Real.exp J) ≤ gronwallFactor C₀ F 0 T := by
+    have he := ofReal_exp_curvatureHeatPotential_act_le_gronwallFactor S act B zero_le_one ht.le
+    rw [one_mul, one_mul] at he
+    exact he.trans ((gronwallFactor_mono_const hC₀ F 0 t).trans
+      (gronwallFactor_mono_interval (hK.trans hC₀) F le_rfl t.2.2))
+  have hI : ENNReal.ofReal J ≤ ENNReal.ofReal K * (ENNReal.ofReal ((t : ℝ) ^ β) * W) :=
+    (terminalDifference_potential_integral_le S act B ht.le).trans
+      (mul_le_mul' le_rfl ((twoFormL1LinfNorm_le_curvNorm S B F 0 t 0).trans
+        ((terminalDifference_curvNorm_transfer S B F hβ 0).trans
+          (mul_le_mul_right (curvNorm_mono_interval S B Fweighted le_rfl t.2.2 0) _))))
+  have hpow : 0 ≤ (t : ℝ) ^ (-β) := Real.rpow_nonneg ht.le _
+  have hweighted : ENNReal.ofReal ((t : ℝ) ^ (-β) * J) ≤ ENNReal.ofReal (K + 1) * W := by
+    rw [ENNReal.ofReal_mul hpow]
+    calc
+      _ ≤ ENNReal.ofReal ((t : ℝ) ^ (-β)) *
+          (ENNReal.ofReal K * (ENNReal.ofReal ((t : ℝ) ^ β) * W)) := mul_le_mul' le_rfl hI
+      _ = ENNReal.ofReal K * W := by
+        rw [mul_left_comm, ← mul_assoc (ENNReal.ofReal ((t : ℝ) ^ (-β))),
+          ← ENNReal.ofReal_mul hpow, ← Real.rpow_add ht, neg_add_cancel, Real.rpow_zero,
+          ENNReal.ofReal_one, one_mul]
+      _ ≤ _ := mul_le_mul' (ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right zero_le_one)) le_rfl
+  calc
+    _ ≤ ENNReal.ofReal ((t : ℝ) ^ (-β) * (J * (M * Real.exp J))) :=
+      ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hpoint hpow)
+    _ = ENNReal.ofReal ((t : ℝ) ^ (-β) * J) * (ENNReal.ofReal M * ENNReal.ofReal (Real.exp J)) := by
+      rw [← mul_assoc, ENNReal.ofReal_mul (mul_nonneg hpow hJ), ENNReal.ofReal_mul hM]
+    _ ≤ (ENNReal.ofReal (K + 1) * W) *
+        ((⨆ y : Torus2, ENNReal.ofReal ‖p 0 y‖) * gronwallFactor C₀ F 0 T) :=
+      mul_le_mul' hweighted (mul_le_mul' (ofReal_iSup_le_iSup_ofReal _) hExp)
+    _ = _ := by
+      dsimp only [W]
       ac_rfl
 
 end YangMillsGlobal.Proofs
