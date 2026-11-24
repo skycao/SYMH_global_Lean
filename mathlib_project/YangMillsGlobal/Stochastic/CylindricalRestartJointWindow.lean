@@ -130,7 +130,8 @@ private theorem kernelSmoothOnPositiveTails_restartZeroExtendedRegularizedKernel
     (hA.union_of_isOpen hB (isOpen_Ioo.prod isOpen_univ)
       (isOpen_Ioi.prod isOpen_univ)).mono hCover⟩
 
-private theorem noisePathIntegral_restartZeroExtendedRegularizedKernel
+/-- Zero extension beyond the terminal time leaves the regularized path integral unchanged. -/
+theorem noisePathIntegral_restartZeroExtendedRegularizedKernel
     (w : ℝ → TestDual Y) (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
     {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε r b : ℝ} (hε : 0 < ε) (hrb : r ≤ b)
     (x : Torus2) :
