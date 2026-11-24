@@ -43,7 +43,26 @@ STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 # `import`, `public import`, `meta import`, `public meta import`, each optionally `all`.
 IMPORT = re.compile(r"(?m)^[ \t]*(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?(\S+)[ \t]*$")
 MODULE_KEYWORD = re.compile(r"module(?![\w'.!?])")
-CHAR_LITERAL = re.compile(r"'(?:\\.|[^\\'\n])'")
+# A complete Lean character literal: one character, a one-character escape, `\xHH` or `\uHHHH`.
+CHAR_LITERAL = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^\\'\n])'")
+
+
+def opens_char_literal(text: str, index: int) -> bool:
+    """Whether a Lean character literal starts at `index` (same rule as `check_frozen_anchors`).
+
+    An apostrophe continues an identifier when the character before it is alphanumeric, `_` or
+    `'`; a run of `!`/`?` counts as part of that identifier only if the character before the run
+    does.
+    """
+    if text[index] != "'" or not CHAR_LITERAL.match(text, index):
+        return False
+    start = index
+    while start > 0 and text[start - 1] in "!?":
+        start -= 1
+    if start == 0:
+        return True
+    before = text[start - 1]
+    return not (before.isalnum() or before in "_'")
 # Lines an import-only aggregator may contain besides imports.
 SCAFFOLD_LINE = re.compile(
     r"[ \t]*(?:module|(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?\S+|"
@@ -121,8 +140,7 @@ def code_mask(text: str) -> str:
                 else:
                     index += 1
             blank(start, index)
-        elif (text[index] == "'" and CHAR_LITERAL.match(text, index)
-              and not (index and (text[index - 1].isalnum() or text[index - 1] in "_'!?"))):
+        elif opens_char_literal(text, index):
             index = CHAR_LITERAL.match(text, index).end()
         elif text[index] == '"':
             start, index = index, index + 1

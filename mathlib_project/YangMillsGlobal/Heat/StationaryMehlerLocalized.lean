@@ -168,6 +168,17 @@ theorem tendsto_integral_cutoff_stationaryMehlerF {χ : (Fin 2 → ℝ) → ℝ}
     (𝓝[>] (0 : ℝ)) (𝓝 (χ 0 • φ 0)) at h
   simpa only [stationaryMehlerFTheta_zero_pole, map_smul, hχ0, one_smul] using h
 
+/-- The real zero-pole kernel matrix 𝔰_X^F(t, x) is symmetric on `E²` (each spectral term
+`c ⟨bᵢ, ·⟩ bᵢ` is symmetric); this is for the unphased kernel only (cf. L5705–5723). -/
+theorem inner_stationaryMehlerF_comm (t : ℝ) (x : Fin 2 → ℝ) (u w : OneFormVal E) :
+    inner ℝ u (stationaryMehlerF T hT t x w) = inner ℝ (stationaryMehlerF T hT t x u) w := by
+  rw [stationaryMehlerF_apply, stationaryMehlerF_apply, inner_sum, sum_inner]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have h := real_inner_comm (rotEigBasis T hT i) u
+  simp only [inner_smul_right, inner_smul_left, RCLike.conj_to_real]
+  rw [h]
+  ring
+
 end YangMillsGlobal
 
 end

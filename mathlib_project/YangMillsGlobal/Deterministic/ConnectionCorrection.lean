@@ -7,6 +7,8 @@ public import YangMillsGlobal.Frozen.CurvNorm.GronwallFactor
 public import YangMillsGlobal.Frozen.Heat.CovLapCurv
 public import YangMillsGlobal.Frozen.Heat.IsClassicalSolOn
 public import YangMillsGlobal.Frozen.Renorm.Bil
+public import YangMillsGlobal.Frozen.Section5.DeterministicConnectionForce
+public import YangMillsGlobal.Frozen.Section5.DeterministicHiggsCurrent
 public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Frozen.Setting.TorusProj
@@ -493,19 +495,6 @@ theorem norm_backgroundDeturckForce_le (S : YMHSetting n 𝔤 V) {B u : Torus2 �
       rw [hrhs]
       gcongr
       exact le_add_of_nonneg_right hC
-
-/-- Internal (L6708, L6856, L7121). The one-form Higgs current.
-Use the contraction in `Deterministic/ConnectionCorrection.lean:63`. -/
-@[expose] noncomputable def deterministicHiggsCurrent (S : YMHSetting n 𝔤 V)
-    (A : Torus2 → OneFormVal 𝔤) (H : Torus2 → V) (x : Torus2) : OneFormVal 𝔤 :=
-  WithLp.toLp 2 (fun i : Fin 2 =>
-    bil S (H x ⊗ₜ[ℝ] covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) A i H x))
-
-/-- Internal (L6856–6858). The connection forcing is the existing DeTurck
-force (`YMFlow/RoughBackground.lean:47`) plus the current at B + C. -/
-@[expose] noncomputable def deterministicConnectionForce (S : YMHSetting n 𝔤 V)
-    (B C : Torus2 → OneFormVal 𝔤) (H : Torus2 → V) (x : Torus2) : OneFormVal 𝔤 :=
-  backgroundDeturckForce S B C x + deterministicHiggsCurrent S (B + C) H x
 
 /-- Internal (L6890–6896). Use the expanded Higgs polynomial of
 `LocalTheory/CovariantAnsatz.lean:370,410` with the counterterm and noise absent. -/

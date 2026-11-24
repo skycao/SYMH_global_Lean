@@ -94,3 +94,24 @@ kernel lemma states the derivative estimates for the curvature kernel.
 The proof of the curvature-free forms needs the corresponding
 `eq:pB-mixed-no-s` and `eq:pB-mixed-with-s` results as internal inputs.
 [Source discussion](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112451242)
+
+## F-§5 — Construction, continuation and uniqueness of the §5 pair
+
+**OPEN** (proof obligation). The proof of `prop:Sdet-higgsdet-estimates` (L6920–6991) is an a
+priori continuity argument for a pair assumed to exist on [0, T] with smooth data. It leaves two
+steps to the reader: the short-time construction on the rough background and its continuation
+to the prescribed T ("small adaptations", L6921), and the passage to rough data ("a standard
+limiting argument", L6742). The source also proves no uniqueness, although L6706 and L7415 call
+the pair "the solution" and L7210 and L7324 apply the proposition on [0, t] to the same pair.
+The Lean formalization is to prove the construction inside
+`exists_deterministicSystemSol_with_estimates`, and uniqueness in the class of finite continuity
+norms N_S(T) and N_h(T; κ) (L6828–6835) as the companion `deterministicSystemSol_eqOn_of_continuityNorm_lt_top` (R-041,
+A-026). No hypothesis is added to the source statement.
+
+## F-§5-vol — Torus volume in the Lᵖ comparison of the large Higgs norms
+
+**NOTED** (normalization). `Torus2` is `Fin 2 → AddCircle (2π)` with volume 4π², not 1. The
+step ‖h₀‖ᵣ^{−2} ≤ ‖h₀‖ₚ^{−2} in L6994–7027 assumes a normalized measure and carries a factor
+(4π²)^{1/p−1/r} here. The internal norm-drop lemma
+`Proofs.exists_largeHiggs_normDrops_of_lp_trace` absorbs it into its budget Λ. No statement
+changes.
