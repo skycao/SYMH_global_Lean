@@ -8,7 +8,14 @@ public import YangMillsGlobal.Frozen.Local.YAct
 public import YangMillsGlobal.Frozen.Local.YInl
 public import YangMillsGlobal.Frozen.Local.YInr
 public import YangMillsGlobal.Frozen.Local.YKernel
+public import YangMillsGlobal.LocalTheory.SchauderInterfaces
 public import YangMillsGlobal.LocalTheory.WeightedSpaces
+
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Measure.OpenPos
+import Mathlib.Topology.Instances.Real.Lemmas
+import YangMillsGlobal.YMFlow.TorusCalculus
 
 /-! # Finite norm algebra of the solution norms
 
@@ -1207,6 +1214,152 @@ theorem modSolBlockNorm_le_rpow_mul_modSolBlockNorm_of_le
     rw [← mul_assoc, ← hWeight (-a + α - (m : ℕ)) (-a + β - (m : ℕ)) (by ring)]
 
 end Norms
+
+namespace Proofs
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- TeX L8535–8555. Apply Fubini to the essential supremum bound on the
+cylinder and recover the spatial L-infinity bound for almost every time. -/
+theorem schauderAeSliceSup_le_jointSup {T : ℝ} (f : ℝ → Torus2 → E)
+    (hf : schauderJointSup T f < ⊤) :
+    ∀ᵐ t ∂(volume.restrict (Ioc (0 : ℝ) T)), eLpNorm (f t) ⊤ volume ≤ schauderJointSup T f := by
+  have hm : AEStronglyMeasurable (Function.uncurry f) (schauderCylinder T) :=
+    aestronglyMeasurable_of_eLpNorm_ne_top hf.ne
+  have hbound : ∀ᵐ z ∂schauderCylinder T, ‖Function.uncurry f z‖ₑ ≤ schauderJointSup T f :=
+    ae_le_eLpNormEssSup.mono fun _ hz => hz.trans eLpNormEssSup_le_eLpNorm_top
+  filter_upwards [hm.prodMk_left, Measure.ae_ae_of_ae_prod hbound] with t ht htbound
+  change AEStronglyMeasurable (f t) volume at ht
+  rw [eLpNorm_exponent_top ht]
+  exact eLpNormEssSup_le_of_ae_enorm_bound htbound
+
+omit [CompleteSpace E] in
+/-- TeX L8398–8399 and L8535–8555. Integrability gives almost everywhere measurable
+slices. Apply Fubini to the pointwise time supremum of their spatial norms. -/
+theorem schauderJointSup_le_timeReg_zero {T : ℝ} (f : ℝ → Torus2 → E)
+    (hf : Integrable (Function.uncurry f) (schauderCylinder T)) :
+    schauderJointSup T f ≤ timeRegLrENorm T 0 ⊤ f := by
+  let C := timeRegLrENorm T 0 ⊤ f
+  let g := hf.aestronglyMeasurable.mk (Function.uncurry f)
+  have hfg : Function.uncurry f =ᵐ[schauderCylinder T] g := hf.aestronglyMeasurable.ae_eq_mk
+  have hg : StronglyMeasurable g := hf.aestronglyMeasurable.stronglyMeasurable_mk
+  have hbound : MeasurableSet {z | ‖g z‖ₑ ≤ C} :=
+    measurableSet_le hg.enorm measurable_const
+  have hjoint : ∀ᵐ z ∂schauderCylinder T, ‖g z‖ₑ ≤ C := by
+    refine (Measure.ae_prod_iff_ae_ae hbound).2 ?_
+    filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) (s := Ioc 0 T)
+      measurableSet_Ioc, Measure.ae_ae_of_ae_prod hfg] with t ht heq
+    have hslice : eLpNorm (f t) ⊤ volume ≤ C := by
+      simp only [C, timeRegLrENorm, lt_self_iff_false, ite_false, ite_true]
+      exact le_iSup_of_le t (le_iSup_of_le (Ioc_subset_Icc_self ht) le_rfl)
+    filter_upwards [ae_le_eLpNormEssSup (f := f t) (μ := volume), heq] with x hx hfx
+    change f t x = g (t, x) at hfx
+    rw [← hfx]
+    exact hx.trans (eLpNormEssSup_le_eLpNorm_top.trans hslice)
+  change eLpNorm (Function.uncurry f) ⊤ (schauderCylinder T) ≤ C
+  rw [eLpNorm_congr_ae hfg, eLpNorm_exponent_top hg.aestronglyMeasurable]
+  exact eLpNormEssSup_le_of_ae_enorm_bound hjoint
+
+/-- TeX L3567–3576 and L8557–8577. A zero temporal norm forces zero slices
+at order zero. At negative order use the primitive at a countable dense
+set of times, continuity of almost every time primitive, and uniqueness of its density. -/
+theorem schauderAeZero_of_timeReg_eq_zero {T a : ℝ} {r : ℝ≥0∞} (hT : 0 < T)
+    (ha : -1 < a) (ha' : a ≤ 0) (hr : 1 ≤ r) {f : ℝ → Torus2 → E}
+    (hf : Integrable (Function.uncurry f) (schauderCylinder T))
+    (hzero : timeRegLrENorm T a r f = 0) :
+    Function.uncurry f =ᵐ[schauderCylinder T] 0 := by
+  let μ : Measure ℝ := volume.restrict (Ioc 0 T)
+  let g := hf.aestronglyMeasurable.mk (Function.uncurry f)
+  have hfg : Function.uncurry f =ᵐ[μ.prod volume] g := hf.aestronglyMeasurable.ae_eq_mk
+  have hg : StronglyMeasurable g := hf.aestronglyMeasurable.stronglyMeasurable_mk
+  have hgzero : MeasurableSet {z | g z = 0} := by
+    simpa only [preimage, mem_singleton_iff, enorm_eq_zero] using
+      hg.enorm (measurableSet_singleton 0)
+  have hr0 : r ≠ 0 := ne_of_gt (zero_lt_one.trans_le hr)
+  refine hfg.trans ((Measure.ae_prod_iff_ae_ae hgzero).2 ?_)
+  by_cases hneg : a ∈ Ioo (-1 : ℝ) 0
+  · have hint : ∀ᵐ x ∂(volume : Measure Torus2), IntegrableOn (fun s => f s x) (Ioc 0 T) :=
+      hf.prod_left_ae
+    let P (t : ℝ) (x : Torus2) := ∫ s in (0 : ℝ)..t, f s x
+    rw [timeRegLrENorm, ite_eq_left hneg.2, ite_eq_left ⟨hf.aestronglyMeasurable, hint⟩] at hzero
+    have hsup : (⨆ t ∈ Icc (0 : ℝ) T, eLpNorm (P t) r volume) = 0 := by
+      change timeHolderLrENorm T (1 + a) r P = 0 at hzero
+      exact (add_eq_zero.mp hzero).1
+    have hrat : ∀ᵐ x ∂(volume : Measure Torus2),
+        ∀ q : ℚ, (q : ℝ) ∈ Icc 0 T → P q x = 0 := by
+      refine eventually_countable_forall.2 fun q => ?_
+      by_cases hq : (q : ℝ) ∈ Icc 0 T
+      · have hle : eLpNorm (P q) r volume ≤ ⨆ t ∈ Icc (0 : ℝ) T, eLpNorm (P t) r volume :=
+          le_iSup_of_le (q : ℝ) (le_iSup_of_le hq le_rfl)
+        have hnorm : eLpNorm (P q) r volume = 0 := nonpos_iff_eq_zero.mp (hle.trans_eq hsup)
+        exact ((eLpNorm_eq_zero_iff hr0).1 hnorm).mono fun _ hx _ => hx
+      · exact Filter.Eventually.of_forall fun _ h => (hq h).elim
+    have hIcc : (Icc (0 : ℝ) T).Nontrivial :=
+      ⟨0, ⟨le_rfl, hT.le⟩, T, ⟨hT.le, le_rfl⟩, hT.ne⟩
+    have hdense : closure (Icc (0 : ℝ) T ∩ range Rat.cast) = Icc 0 T :=
+      (closure_ordConnected_inter_rat ordConnected_Icc hIcc).trans isClosed_Icc.closure_eq
+    have hswap : ∀ᵐ z ∂(volume : Measure Torus2).prod μ,
+        f z.2 z.1 = g (z.2, z.1) :=
+      Measure.measurePreserving_swap.quasiMeasurePreserving.ae hfg
+    apply (Measure.ae_ae_comm (p := fun t x => g (t, x) = 0) hgzero).2
+    filter_upwards [hint, hrat, Measure.ae_ae_of_ae_prod hswap] with x hxint hxrat hxeq
+    have hxinterval : IntervalIntegrable (fun s => f s x) volume 0 T :=
+      (intervalIntegrable_iff_integrableOn_Ioc_of_le hT.le).2 hxint
+    have hleft : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT.le⟩
+    have hcont : ContinuousOn (fun t => P t x) (Icc 0 T) := by
+      rw [← uIcc_of_le hT.le] at hleft ⊢
+      exact intervalIntegral.continuousOn_primitive_interval' hxinterval hleft
+    have hclosed : IsClosed {t ∈ Icc (0 : ℝ) T | P t x = 0} :=
+      isClosed_Icc.isClosed_eq hcont continuousOn_const
+    have hxzero : ∀ t ∈ Icc (0 : ℝ) T, P t x = 0 := by
+      intro t ht
+      have hsub : Icc (0 : ℝ) T ∩ range Rat.cast ⊆ {v ∈ Icc (0 : ℝ) T | P v x = 0} := by
+        rintro _ ⟨hq, q, rfl⟩
+        exact ⟨hq, hxrat q hq⟩
+      exact (closure_minimal hsub hclosed (hdense.symm ▸ ht)).2
+    -- The primitive is locally zero at interior times, so its derivative vanishes.
+    have hderiv := ae_restrict_of_ae (s := Ioc 0 T) hxinterval.ae_hasDerivAt_integral
+    have hne : ∀ᵐ t ∂μ, t ≠ T :=
+      ae_restrict_of_ae (by simp [ae_iff] : ∀ᵐ t ∂(volume : Measure ℝ), t ≠ T)
+    filter_upwards [hderiv, hne, ae_restrict_mem (μ := (volume : Measure ℝ)) (s := Ioc 0 T)
+      measurableSet_Ioc, hxeq] with t htderiv htne ht htx
+    have hloc : (fun v => P v x) =ᶠ[𝓝 t] fun _ => (0 : E) := by
+      filter_upwards [Ioo_mem_nhds ht.1 (lt_of_le_of_ne ht.2 htne)] with v hv
+      exact hxzero v (Ioo_subset_Icc_self hv)
+    rw [uIcc_of_le hT.le] at htderiv
+    have hd := htderiv (Ioc_subset_Icc_self ht) 0 hleft
+    exact htx.symm.trans (hd.unique ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq hloc))
+  · have ha0 : a = 0 := le_antisymm ha' (le_of_not_gt fun h => hneg ⟨ha, h⟩)
+    rw [ha0, timeRegLrENorm, ite_eq_right (lt_irrefl (0 : ℝ)), ite_eq_left rfl] at hzero
+    filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) (s := Ioc 0 T)
+      measurableSet_Ioc, Measure.ae_ae_of_ae_prod hfg] with t ht heq
+    have hle : eLpNorm (f t) r volume ≤ ⨆ s ∈ Icc (0 : ℝ) T, eLpNorm (f s) r volume :=
+      le_iSup_of_le t (le_iSup_of_le (Ioc_subset_Icc_self ht) le_rfl)
+    have hnorm : eLpNorm (f t) r volume = 0 := nonpos_iff_eq_zero.mp (hle.trans_eq hzero)
+    filter_upwards [heq, (eLpNorm_eq_zero_iff hr0).1 hnorm] with x hfx hx
+    exact hfx.symm.trans hx
+
+variable {𝔤 : Type*} [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
+
+omit [CompleteSpace E] in
+/-- TeX L8541–8546, L8570–8577 and L8392–8394. Fubini gives almost everywhere
+zero spatial slices. Spatial continuity and full support give pointwise
+zero on those slices, so the chosen covariant derivative is zero there. -/
+theorem schauderAeZero_spatialInput (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) {T : ℝ} {f : ℝ → Torus2 → E}
+    (hf : schauderSliceC1 T f) (hzero : Function.uncurry f =ᵐ[schauderCylinder T] 0) (i : Fin 2) :
+    Function.uncurry (schauderSpatialInput act B i f) =ᵐ[schauderCylinder T] 0 := by
+  have htimes : ∀ᵐ t ∂(volume.restrict (Ioc 0 T)), f t = 0 := by
+    filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) (s := Ioc 0 T)
+      measurableSet_Ioc, Measure.ae_ae_eq_curry_of_prod hzero] with t ht hslice
+    exact Measure.eq_of_ae_eq hslice
+      (continuous_of_continuous_comp_torusProj (hf t ht).continuous) continuous_zero
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae htimes] with z hz
+  change covD act (B z.1) i (f z.1) z.2 = 0
+  simp [hz, covD, torusPartial]
+
+end Proofs
 
 end YangMillsGlobal
 

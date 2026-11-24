@@ -22,6 +22,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
 import YangMillsGlobal.LocalTheory.SolutionNorms
 import YangMillsGlobal.LocalTheory.WeightedSpaces
@@ -976,6 +977,233 @@ theorem exists_timeRegLrENorm_weighted_input_cutoff_le
     _ = _ := by rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity)]; ring_nf
 
 end WeightedInputCutoff
+
+section SchauderPrimitiveParts
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+omit [CompleteSpace E] in
+private theorem schauder_integrableOn_apply_of_compact {X : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    {μ : Measure X} {K S : Set X} (hK : IsCompact K) (hS : MeasurableSet S) (hSK : S ⊆ K)
+    {A : X → E →L[ℝ] E} (hA : ContinuousOn A K) {F : X → E} (hF : IntegrableOn F S μ) :
+    IntegrableOn (fun x => A x (F x)) S μ := by
+  obtain ⟨C, hC⟩ := hK.bddAbove_image hA.norm
+  have hAm : AEStronglyMeasurable A (μ.restrict S) :=
+    hA.aestronglyMeasurable_of_subset_isCompact hK hS hSK
+  refine (hF.norm.const_mul C).mono'
+    ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable₂ hAm hF.1) ?_
+  filter_upwards [ae_restrict_mem hS (μ := μ)] with x hx
+  exact ((A x).le_opNorm (F x)).trans
+    (mul_le_mul_of_nonneg_right (hC ⟨x, hSK hx, rfl⟩) (norm_nonneg _))
+
+private theorem schauder_slice_primitive_parts {l b : ℝ} (hlb : l ≤ b)
+    {F : ℝ → E} (hF : IntegrableOn F (Ioc l b)) {K K' : ℝ → E →L[ℝ] E}
+    (hK' : ContinuousOn K' (Icc l b)) (hD : ∀ u ∈ Icc l b, HasDerivAt K (K' u) u)
+    (hKb : K b = 0) (c : E) :
+    (∫ u in Ioc l b, K u (F u)) =
+      -(K l c) - ∫ u in Ioc l b, K' u ((∫ v in l..u, F v) + c) := by
+  -- After swapping the triangle, the inner integral is a kernel increment.
+  let H : ℝ × ℝ → E := {p | p.2 ≤ p.1}.indicator (fun p => K' p.1 (F p.2))
+  have hH : Integrable H ((volume.restrict (Ioc l b)).prod (volume.restrict (Ioc l b))) := by
+    apply Integrable.indicator _ (measurableSet_le measurable_snd measurable_fst)
+    rw [Measure.prod_restrict]
+    apply schauder_integrableOn_apply_of_compact (isCompact_Icc.prod isCompact_Icc)
+      (measurableSet_Ioc.prod measurableSet_Ioc) (prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
+    · exact hK'.comp continuous_fst.continuousOn fun _ hp => hp.1
+    · rw [IntegrableOn, ← Measure.prod_restrict]
+      exact hF.comp_snd (volume.restrict (Ioc l b))
+  have hFTC {v : ℝ} (hv : v ∈ Icc l b) : (∫ u in Ioc v b, K' u) = K b - K v := by
+    rw [← intervalIntegral.integral_of_le hv.2]
+    have hsub : Icc v b ⊆ Icc l b := Icc_subset_Icc_left hv.1
+    apply intervalIntegral.integral_eq_sub_of_hasDerivAt
+    · rw [uIcc_of_le hv.2]
+      exact fun u hu => hD u (hsub hu)
+    · exact (hK'.mono hsub).intervalIntegrable_of_Icc hv.2
+  have hleft (u : ℝ) (hu : u ∈ Ioc l b) :
+      (∫ v in Ioc l b, H (u, v)) = K' u (∫ v in l..u, F v) := by
+    change (∫ v in Ioc l b, (Iic u).indicator (fun v => K' u (F v)) v) = _
+    rw [setIntegral_indicator measurableSet_Iic, Ioc_inter_Iic, inf_eq_right.mpr hu.2,
+      intervalIntegral.integral_of_le hu.1.le]
+    exact (K' u).integral_comp_comm (hF.mono_set (Ioc_subset_Ioc_right hu.2))
+  have hright (v : ℝ) (hv : v ∈ Ioc l b) :
+      (∫ u in Ioc l b, H (u, v)) = -(K v (F v)) := by
+    have hset : Ioc l b ∩ Ici v = Icc v b := by
+      ext u
+      exact ⟨fun h => ⟨h.2, h.1.2⟩, fun h => ⟨⟨hv.1.trans_le h.1, h.2⟩, h.1⟩⟩
+    change (∫ u in Ioc l b, (Ici v).indicator (fun u => K' u (F v)) u) = _
+    have hInt : IntegrableOn K' (Ioc v b) :=
+      (hK'.mono (Icc_subset_Icc_left hv.1.le)).integrableOn_Icc.mono_set Ioc_subset_Icc_self
+    rw [setIntegral_indicator measurableSet_Ici, hset, integral_Icc_eq_integral_Ioc,
+      ← ContinuousLinearMap.integral_apply hInt, hFTC (Ioc_subset_Icc_self hv), hKb]
+    simp
+  have htriangle : (∫ u in Ioc l b, K' u (∫ v in l..u, F v)) =
+      -(∫ v in Ioc l b, K v (F v)) := by
+    calc
+      _ = ∫ u in Ioc l b, ∫ v in Ioc l b, H (u, v) :=
+        (setIntegral_congr_fun measurableSet_Ioc hleft).symm
+      _ = ∫ v in Ioc l b, ∫ u in Ioc l b, H (u, v) := integral_integral_swap hH
+      _ = ∫ v in Ioc l b, -(K v (F v)) := setIntegral_congr_fun measurableSet_Ioc hright
+      _ = _ := integral_neg _
+  have hInt₁ : IntegrableOn (fun u => K' u (∫ v in l..u, F v)) (Ioc l b) :=
+    hH.integral_prod_left.congr ((ae_restrict_mem measurableSet_Ioc).mono hleft)
+  have hInt₂ : IntegrableOn (fun u => K' u c) (Ioc l b) :=
+    (hK'.clm_apply continuousOn_const).integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  have hconstant : (∫ u in Ioc l b, K' u c) = -(K l c) := by
+    have hInt : IntegrableOn K' (Ioc l b) := hK'.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+    rw [← ContinuousLinearMap.integral_apply hInt, hFTC ⟨le_rfl, hlb⟩, hKb]
+    simp
+  simp only [map_add]
+  rw [integral_add hInt₁ hInt₂, htriangle, hconstant]
+  abel
+
+/-- TeX L8557–8577. On truncated source intervals expand the primitive increment
+using intervalIntegral.integral_add_adjacent_intervals. Apply Fubini to the time
+triangle, then pass to the lower face using the integrated boundary limit. -/
+theorem schauderIntegral_primitive_parts {T t a : ℝ} (ht : 0 < t) (htT : t ≤ T)
+    (ha : a ∈ Icc (0 : ℝ) T) {f : ℝ → Torus2 → E}
+    (hf : Integrable (Function.uncurry f) (schauderCylinder T))
+    (G G' : ℝ → Torus2 → E →L[ℝ] E)
+    (hG : ContinuousOn (Function.uncurry G) (Ioo (0 : ℝ) t ×ˢ univ))
+    (hG' : ContinuousOn (Function.uncurry G') (Ioo (0 : ℝ) t ×ˢ univ))
+    (hderiv : ∀ s ∈ Ioo (0 : ℝ) t, ∀ y,
+      HasDerivAt (fun u => G u y) (G' s y) s)
+    (hupper : ∃ b ∈ Ioo (0 : ℝ) t, ∀ s ∈ Ico b t, ∀ y, G s y = 0)
+    (hleft : IntegrableOn (fun s => ∫ y, G s y (f s y)) (Ioo (0 : ℝ) t))
+    (hright : IntegrableOn (fun z : ℝ × Torus2 =>
+      G' z.1 z.2 (schauderPrimitive f z.1 z.2 - schauderPrimitive f a z.2))
+      (Ioo (0 : ℝ) t ×ˢ univ))
+    (hboundary : Tendsto (fun s => ∫ y, G s y (schauderPrimitive f s y - schauderPrimitive f a y))
+      (𝓝[>] (0 : ℝ)) (𝓝 0)) :
+    (∫ s in Ioo (0 : ℝ) t, ∫ y, G s y (f s y)) =
+      -(∫ z in Ioo (0 : ℝ) t ×ˢ univ,
+        G' z.1 z.2 (schauderPrimitive f z.1 z.2 - schauderPrimitive f a z.2)) := by
+  obtain ⟨b, hb, hzero⟩ := hupper
+  let P (s : ℝ) (y : Torus2) := schauderPrimitive f s y - schauderPrimitive f a y
+  let W (s : ℝ) (y : Torus2) := G s y (f s y)
+  let V (s : ℝ) (y : Torus2) := G' s y (P s y)
+  let L (s : ℝ) := ∫ y, W s y
+  let R (s : ℝ) := ∫ y, V s y
+  let B (s : ℝ) := ∫ y, G s y (P s y)
+  have hrestrict (S : Set ℝ) :
+      (volume.restrict S).prod (volume : Measure Torus2) = volume.restrict (S ×ˢ univ) := by
+    exact Measure.restrict_prod_eq_prod_univ (μ := (volume : Measure ℝ))
+      (ν := (volume : Measure Torus2)) S
+  have hVi : Integrable (Function.uncurry V)
+      ((volume.restrict (Ioo (0 : ℝ) t)).prod volume) := by
+    rwa [hrestrict]
+  have hRi : IntegrableOn R (Ioo (0 : ℝ) t) := hVi.integral_prod_left
+  have hPint {s : ℝ} (hs : s ∈ Icc (0 : ℝ) T) :
+      Integrable (fun y => schauderPrimitive f s y) volume := by
+    have hsInt := hf.mono_measure
+      (Measure.prod_mono (Measure.restrict_mono (Ioc_subset_Ioc_right hs.2) le_rfl) le_rfl)
+    simpa only [schauderPrimitive, intervalIntegral.integral_of_le hs.1] using!
+      hsInt.integral_prod_right
+  -- Apply the time identity on almost every spatial slice, then integrate in space.
+  have htruncated (l : ℝ) (hl : l ∈ Ioo 0 b) :
+      (∫ s in Ioc l b, L s) = -(B l) - ∫ s in Ioc l b, R s := by
+    have hslab : Icc l b ⊆ Ioo 0 t := fun _ hs => ⟨hl.1.trans_le hs.1, hs.2.trans_lt hb.2⟩
+    have hWl : Integrable (Function.uncurry W) ((volume.restrict (Ioc l b)).prod volume) := by
+      rw [hrestrict]
+      apply schauder_integrableOn_apply_of_compact (isCompact_Icc.prod isCompact_univ)
+        (measurableSet_Ioc.prod MeasurableSet.univ) (prod_mono Ioc_subset_Icc_self Subset.rfl)
+        (hG.mono (prod_mono hslab Subset.rfl))
+      rw [IntegrableOn, ← hrestrict]
+      exact hf.mono_measure (Measure.prod_mono
+        (Measure.restrict_mono (Ioc_subset_Ioc hl.1.le (hb.2.le.trans htT)) le_rfl) le_rfl)
+    have hVl : Integrable (Function.uncurry V) ((volume.restrict (Ioc l b)).prod volume) :=
+      hVi.mono_measure (Measure.prod_mono
+        (Measure.restrict_mono (Ioc_subset_Icc_self.trans hslab) le_rfl) le_rfl)
+    have hGslice : Continuous (G l) := by
+      rw [← continuousOn_univ]
+      exact hG.comp (continuous_const.prodMk continuous_id).continuousOn
+        (fun _ hy => ⟨hslab ⟨le_rfl, hl.2.le⟩, hy⟩)
+    have hPl : l ∈ Icc 0 T := ⟨hl.1.le, hl.2.le.trans (hb.2.le.trans htT)⟩
+    have hBl : Integrable (fun y => G l y (P l y)) volume := by
+      simpa only [IntegrableOn, Measure.restrict_univ] using!
+        schauder_integrableOn_apply_of_compact isCompact_univ MeasurableSet.univ Subset.rfl
+          hGslice.continuousOn (F := P l)
+          (integrableOn_univ.mpr ((hPint hPl).sub (hPint ha)))
+    have hslices : ∀ᵐ y ∂(volume : Measure Torus2),
+        (∫ s in Ioc l b, W s y) = -(G l y (P l y)) - ∫ s in Ioc l b, V s y := by
+      filter_upwards [hf.prod_left_ae] with y hy
+      have hT₀ : 0 ≤ T := ht.le.trans htT
+      have hI : IntervalIntegrable (fun s => f s y) volume 0 T :=
+        (intervalIntegrable_iff_integrableOn_Ioc_of_le hT₀).mpr hy
+      have hlocal {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) (hv : v ≤ T) :
+          IntervalIntegrable (fun s => f s y) volume u v := by
+        apply hI.mono_set
+        rw [uIcc_of_le huv, uIcc_of_le hT₀]
+        exact Icc_subset_Icc hu hv
+      have hG'local : ContinuousOn (fun s => G' s y) (Icc l b) :=
+        hG'.comp (continuous_id.prodMk continuous_const).continuousOn
+          (fun _ hs => ⟨hslab hs, mem_univ y⟩)
+      have hfSlice := (intervalIntegrable_iff_integrableOn_Ioc_of_le hl.2.le).mp
+        (hlocal hl.1.le hl.2.le (hb.2.le.trans htT))
+      have hFTC := schauder_slice_primitive_parts hl.2.le hfSlice
+        hG'local (fun s hs => hderiv s (hslab hs) y) (hzero b ⟨le_rfl, hb.2⟩ y) (P l y)
+      convert hFTC using 1
+      apply sub_right_inj.mpr
+      apply setIntegral_congr_fun measurableSet_Ioc
+      intro s hs
+      change G' s y (P s y) = G' s y ((∫ u in l..s, f u y) + P l y)
+      congr 1
+      have hI₁ := hlocal le_rfl hl.1.le hPl.2
+      have hI₂ := hlocal hl.1.le hs.1.le (hs.2.trans (hb.2.le.trans htT))
+      dsimp only [P, schauderPrimitive]
+      rw [← intervalIntegral.integral_add_adjacent_intervals hI₁ hI₂]
+      abel
+    change (∫ s in Ioc l b, ∫ y, W s y) = -(∫ y, G l y (P l y)) -
+      ∫ s in Ioc l b, ∫ y, V s y
+    rw [integral_integral_swap hWl, integral_integral_swap hVl, integral_congr_ae hslices]
+    have hVint : Integrable (fun y => ∫ s in Ioc l b, V s y) volume := hVl.integral_prod_right
+    have hBneg : Integrable (fun y => -(G l y (P l y))) volume := hBl.neg
+    exact (integral_sub hBneg hVint).trans (by rw [integral_neg])
+  -- Both integrands vanish beyond the upper cutoff, and the lower cutoff tends to zero.
+  have hs₀ : Ioc 0 b ⊆ Ioo 0 t := fun _ hs => ⟨hs.1, hs.2.trans_lt hb.2⟩
+  have hLfull : (∫ s in Ioo 0 t, L s) = ∫ s in Ioc 0 b, L s := by
+    apply setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioo hs₀
+    intro s hs
+    have hbs : b < s := lt_of_not_ge fun hle => hs.2 ⟨hs.1.1, hle⟩
+    have h : ∀ y, W s y = 0 := fun y => by
+      simp [W, hzero s ⟨hbs.le, hs.1.2⟩ y]
+    simp [L, h]
+  have hRfull : (∫ s in Ioo 0 t, R s) = ∫ s in Ioc 0 b, R s := by
+    apply setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioo hs₀
+    intro s hs
+    have hbs : b < s := lt_of_not_ge fun hle => hs.2 ⟨hs.1.1, hle⟩
+    have h (y : Torus2) : V s y = 0 := by
+      have hnear : ∀ᶠ u in 𝓝 s, u ∈ Ioo b t := Ioo_mem_nhds hbs hs.1.2
+      have hz : (fun u => G u y) =ᶠ[𝓝 s] (fun _ => (0 : E →L[ℝ] E)) :=
+        hnear.mono fun u hu => hzero u ⟨hu.1.le, hu.2⟩ y
+      have hd := (hasDerivAt_const s (0 : E →L[ℝ] E)).congr_of_eventuallyEq hz
+      simp [V, (hderiv s hs.1 y).unique hd]
+    simp [R, h]
+  have hlim {F : ℝ → E} (hF : IntegrableOn F (Ioo 0 t)) :
+      Tendsto (fun l => ∫ s in Ioc l b, F s) (𝓝[>] (0 : ℝ)) (𝓝 (∫ s in Ioc 0 b, F s)) := by
+    have hcover : AECover (volume.restrict (Ioc 0 b)) (𝓝[>] (0 : ℝ)) (fun l => Ioc l b) :=
+      aecover_Ioc_of_Ioc (tendsto_id.mono_left nhdsWithin_le_nhds) tendsto_const_nhds
+    have h := hcover.integral_tendsto_of_countably_generated (hF.mono_set hs₀)
+    apply h.congr'
+    filter_upwards [self_mem_nhdsWithin (s := Ioi (0 : ℝ))] with l hl
+    rw [Measure.restrict_restrict_of_subset (Ioc_subset_Ioc_left hl.le)]
+  have hEq : (fun l => ∫ s in Ioc l b, L s) =ᶠ[𝓝[>] (0 : ℝ)]
+      (fun l => -(B l) - ∫ s in Ioc l b, R s) := by
+    filter_upwards [self_mem_nhdsWithin (s := Ioi (0 : ℝ)),
+      (gt_mem_nhds hb.1).filter_mono nhdsWithin_le_nhds] with l hlo hhi
+    exact htruncated l ⟨hlo, hhi⟩
+  have hlimB : Tendsto B (𝓝[>] (0 : ℝ)) (𝓝 0) := hboundary
+  have hlimit := tendsto_nhds_unique_of_eventuallyEq (hlim hleft)
+    (hlimB.neg.sub (hlim hRi)) hEq
+  calc
+    (∫ s in Ioo (0 : ℝ) t, L s) = ∫ s in Ioc 0 b, L s := hLfull
+    _ = -(∫ s in Ioc 0 b, R s) := by simpa only [neg_zero, zero_sub] using hlimit
+    _ = -(∫ s in Ioo (0 : ℝ) t, R s) := congrArg Neg.neg hRfull.symm
+    _ = -(∫ z in Ioo (0 : ℝ) t ×ˢ univ, Function.uncurry V z) := by
+      rw [← hrestrict]
+      exact congrArg Neg.neg (integral_prod _ hVi).symm
+
+end SchauderPrimitiveParts
 
 end Proofs
 

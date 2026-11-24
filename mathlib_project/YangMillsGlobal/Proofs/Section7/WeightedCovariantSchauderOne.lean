@@ -1,15 +1,97 @@
 module
 
+public import YangMillsGlobal.Frozen.Analysis.TestDual
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernel
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
+public import YangMillsGlobal.Frozen.Initial.IsYMFlowFrom
+public import YangMillsGlobal.Frozen.Local.DyadicCutoffClass
+public import YangMillsGlobal.Frozen.Local.LossFactor
+public import YangMillsGlobal.LocalTheory.SchauderInterfaces
+
+import YangMillsGlobal.LocalTheory.WeightedSchauderAssembly
+
 /-!
 # Provider for the frozen anchor `weighted_covariant_schauder_one_v1`
 
-The proof will export `YangMillsGlobal.Proofs.Section7.weighted_covariant_schauder_one`.
+Exports `YangMillsGlobal.Proofs.Section7.weighted_covariant_schauder_one`.
 This provider is quarantined while the anchor is `DRAFT_SORRY`.
 -/
 
 public section
 
+open Filter MeasureTheory Set
+open scoped ENNReal NNReal Topology
+
 namespace YangMillsGlobal.Proofs.Section7
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- TeX L8625–8626 and L8648–8650. Use the joint endpoint estimate at each input order
+for the curvature-coupled and curvature-free Duhamel blocks. -/
+theorem weighted_covariant_schauder_one (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ in atTop, ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ∀ α η ν : ℝ, -2 < η → η ≤ 0 → -2 < ν → ν ≤ 0 →
+      ∀ χ ∈ dyadicCutoffClass, ∃ C : ℝ,
+        ∀ {T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤}
+          {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V} {j : ℕ}
+          {φ : ℝ → Torus2 → NoiseSpace 𝔤 V},
+          0 < T → T ≤ 1 / 128 → IsYMFlowFrom S (kappaOf ϰ) T A₀ B →
+          IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p →
+          lowDyadicScale T ≤ (2 : ℝ) ^ j →
+          (∀ q, IsCovHeatKernelCurv S S.bracket T B q →
+            ((0 : ℝ) < 2 + η →
+              ENNReal.ofReal (((2 : ℝ) ^ j) ^ (-α)) *
+                  nlBlockNorm (yAct S) B (yKernel q p) χ T α ν ((2 : ℝ) ^ j) φ ≤
+                ENNReal.ofReal C * lossFactor S C₀ ϰ T B *
+                  ENNReal.ofReal (max (((2 : ℝ) ^ j) ^ (ν - η)) (lowDyadicScale T ^ (ν - η))) *
+                  eLpNorm (fun z : ℝ × Torus2 => z.1 ^ (-η / 2) • φ z.1 z.2) ⊤
+                    ((volume.restrict (Ioc (0 : ℝ) T)).prod volume)) ∧
+            ((1 : ℝ) < 2 + η →
+              (∀ t ∈ Ioc (0 : ℝ) T, ContDiff ℝ 1 (fun ξ : Fin 2 → ℝ => φ t (torusProj ξ))) →
+              ∀ i : Fin 2,
+                Integrable (fun z : ℝ × Torus2 => covD (yAct S) (B z.1) i (φ z.1) z.2)
+                  ((volume.restrict (Ioc (0 : ℝ) T)).prod volume) →
+                ENNReal.ofReal (((2 : ℝ) ^ j) ^ (-α - 1)) *
+                    nlBlockNorm (yAct S) B (yKernel q p) χ T α ν ((2 : ℝ) ^ j)
+                      (fun t => covD (yAct S) (B t) i (φ t)) ≤
+                  ENNReal.ofReal C * lossFactor S C₀ ϰ T B *
+                    ENNReal.ofReal (max (((2 : ℝ) ^ j) ^ (ν - η)) (lowDyadicScale T ^ (ν - η))) *
+                    eLpNorm (fun z : ℝ × Torus2 => z.1 ^ (-η / 2) • φ z.1 z.2) ⊤
+                      ((volume.restrict (Ioc (0 : ℝ) T)).prod volume))) ∧
+          (∀ p', IsCovHeatKernel (oneFormAct S.bracket) T B p' →
+            ((0 : ℝ) < 2 + η →
+              ENNReal.ofReal (((2 : ℝ) ^ j) ^ (-α)) *
+                  nlBlockNorm (yAct S) B (yKernel p' p) χ T α ν ((2 : ℝ) ^ j) φ ≤
+                ENNReal.ofReal C * lossFactor S C₀ ϰ T B *
+                  ENNReal.ofReal (max (((2 : ℝ) ^ j) ^ (ν - η)) (lowDyadicScale T ^ (ν - η))) *
+                  eLpNorm (fun z : ℝ × Torus2 => z.1 ^ (-η / 2) • φ z.1 z.2) ⊤
+                    ((volume.restrict (Ioc (0 : ℝ) T)).prod volume)) ∧
+            ((1 : ℝ) < 2 + η →
+              (∀ t ∈ Ioc (0 : ℝ) T, ContDiff ℝ 1 (fun ξ : Fin 2 → ℝ => φ t (torusProj ξ))) →
+              ∀ i : Fin 2,
+                Integrable (fun z : ℝ × Torus2 => covD (yAct S) (B z.1) i (φ z.1) z.2)
+                  ((volume.restrict (Ioc (0 : ℝ) T)).prod volume) →
+                ENNReal.ofReal (((2 : ℝ) ^ j) ^ (-α - 1)) *
+                    nlBlockNorm (yAct S) B (yKernel p' p) χ T α ν ((2 : ℝ) ^ j)
+                      (fun t => covD (yAct S) (B t) i (φ t)) ≤
+                  ENNReal.ofReal C * lossFactor S C₀ ϰ T B *
+                    ENNReal.ofReal (max (((2 : ℝ) ^ j) ^ (ν - η)) (lowDyadicScale T ^ (ν - η))) *
+                    eLpNorm (fun z : ℝ × Torus2 => z.1 ^ (-η / 2) • φ z.1 z.2) ⊤
+                      ((volume.restrict (Ioc (0 : ℝ) T)).prod volume))) := by
+  filter_upwards [eventually_section7_dyadic_weighted_joint S] with C₀ hC₀
+  filter_upwards [hC₀] with ϰ hϰ
+  intro α η ν hη hη₀ hν hν₀ χ hχ
+  obtain ⟨C, _, hC⟩ := hϰ η ν hη hη₀ hν hν₀ χ hχ
+  refine ⟨C, ?_⟩
+  intro T A₀ B p j φ hT hT₀ hB hp hj
+  refine ⟨fun q hq => ?_, fun p' hp' => ?_⟩
+  · have H := hC hT hT₀ hB hp hj (.inl ⟨q, hq, rfl⟩)
+    exact ⟨fun hm => H α none φ hm trivial,
+      fun hm hs i hi => H α (some i) φ hm ⟨hs, hi⟩⟩
+  · have H := hC hT hT₀ hB hp hj (.inr ⟨p', hp', rfl⟩)
+    exact ⟨fun hm => H α none φ hm trivial,
+      fun hm hs i hi => H α (some i) φ hm ⟨hs, hi⟩⟩
 
 end YangMillsGlobal.Proofs.Section7
 
