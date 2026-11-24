@@ -97,7 +97,7 @@ theorem curl_square_expectation_smoothB (S : YMHSetting n 𝔤 V) :
             ∑ i : Fin 2, ENNReal.ofReal
               (twoFormNorm (covDTwoForm S.bracket (B s) i (curvature S (B s)) y)) ^ 2 :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section10.curl_square_expectation_smoothB S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

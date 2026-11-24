@@ -8,6 +8,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import YangMillsGlobal.Frozen.SYMHEps.IsSYMHEpsSol
 public import YangMillsGlobal.YMFlow.RoughBackground
+public import YangMillsGlobal.Frozen.Local.IsYEquivariant
+public import YangMillsGlobal.Frozen.Local.YAct
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -21,6 +23,12 @@ import YangMillsGlobal.Prelim.CovariantCommutators
 import YangMillsGlobal.Prelim.GeometricIdentities
 import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.FlowCalculus
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.SpecialFunctions.Exponential
+import YangMillsGlobal.Gauge.MatrixRepresentation
+import YangMillsGlobal.YMFlow.Gauge.ExpChart
 
 /-!
 # Covariant ansatz: lag cutoffs, dyadic scales, the equation for C and equivariant products
@@ -696,5 +704,139 @@ theorem sum_bilin_covD_eq_filter_add (act₁ : 𝔤 →ₗ[ℝ] E₁ →ₗ[ℝ]
   rw [covD_bilin_apply act₁ act₂ act₃ Q hQ A (hU p hs hP) (hW p hs hP), neg_add_cancel_left]
 
 end EquivariantProductRule
+
+section Equivariance
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+open scoped Matrix.Norms.Operator in
+/-- The exponential adjoint path starts at the identity and has bracket velocity at zero. -/
+private theorem gaugeExpAdjoint_line_at_zero (S : YMHSetting n 𝔤 V) (X Y : 𝔤) :
+    S.gaugeExpAdjoint (0 : 𝔤) Y = Y ∧
+      HasDerivAt (fun s : ℝ => S.gaugeExpAdjoint (s • X) Y) (S.bracket X Y) 0 := by
+  let matrixMetric : MetricSpace (GaugeMatrixSpace n) := inferInstance
+  let : TopologicalSpace (GaugeMatrixSpace n) :=
+    matrixMetric.toPseudoMetricSpace.toUniformSpace.toTopologicalSpace
+  let f (s : ℝ) := S.gaugeExpAdjoint (s • X) Y
+  let e (s : ℝ) := S.gaugeExpMatrix (s • X)
+  have hLine : HasDerivAt (fun s : ℝ => s • X) X 0 := by
+    simpa only [id, one_smul] using (hasDerivAt_id (0 : ℝ)).smul_const X
+  have he : HasDerivAt e (S.ι X) 0 := by
+    have hd := (S.contDiff_gaugeExpMatrix.differentiable (by simp) 0).hasFDerivAt
+    have h := S.iota_gaugeExpRightLogDifferential 0 X
+    rw [S.gaugeExpRightLogDifferential_zero, ContinuousLinearMap.id_apply,
+      YMHSetting.gaugeExpMatrix, map_zero, NormedSpace.exp_zero, Matrix.transpose_one,
+      mul_one] at h
+    exact (hd.comp_hasDerivAt_of_eq 0 hLine (zero_smul ℝ X).symm).congr_deriv h.symm
+  have he₀ : e 0 = 1 := by simp [e, YMHSetting.gaugeExpMatrix]
+  have hConj : (fun s => S.ι (f s) * e s) = fun s => e s * S.ι Y := by
+    funext s
+    let g := S.gaugeExpElement (s • X)
+    change S.ι (S.gaugeExpAdjoint (s • X) Y) * e s = e s * S.ι Y
+    have hg : S.matrixOf g = e s := S.coe_gaugeExpElement (s • X)
+    rw [← hg, S.gaugeExpAdjoint_eq, S.iota_matrixAdjointOperator]
+    change S.matrixOf g * S.ι Y * S.matrixOf g⁻¹ * S.matrixOf g = S.matrixOf g * S.ι Y
+    rw [mul_assoc (S.matrixOf g * S.ι Y), ← S.matrixOf_mul, inv_mul_cancel,
+      S.matrixOf_one, mul_one]
+  have hf₀ : f 0 = Y := by
+    apply S.ι_injective
+    simpa only [he₀, mul_one, one_mul] using congrFun hConj 0
+  have hf : DifferentiableAt ℝ f 0 :=
+    ((S.contDiff_gaugeExpAdjoint.differentiable (by simp) _).comp 0
+      hLine.differentiableAt).clm_apply (differentiableAt_const Y)
+  have hιf := S.ι.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt 0 hf.hasDerivAt
+  have hRight := he.mul_const (S.ι Y)
+  rw [← hConj] at hRight
+  have h := (hιf.mul he).unique hRight
+  change S.ι (deriv f 0) * e 0 + S.ι (f 0) * S.ι X = S.ι X * S.ι Y at h
+  rw [he₀, hf₀, mul_one, ← eq_sub_iff_add_eq] at h
+  exact ⟨by simpa only [f, zero_smul] using hf₀,
+    hf.hasDerivAt.congr_deriv (S.ι_injective (h.trans (S.ι_bracket X Y).symm))⟩
+
+/-- The gauge exponential gives a path through each noise vector with velocity `yAct`. -/
+private theorem exists_yRepRelated_exp_line (S : YMHSetting n 𝔤 V) (X : 𝔤) (u : NoiseSpace 𝔤 V) :
+    ∃ f : ℝ → NoiseSpace 𝔤 V, f 0 = u ∧ HasDerivAt f (yAct S X u) 0 ∧
+      ∀ s : ℝ, IsYRepRelated S (S.gaugeExpElement (s • X)) u (f s) := by
+  let γ (s : ℝ) := S.gaugeExpElement (s • X)
+  let a (s : ℝ) (j : Fin 2) := S.gaugeExpAdjoint (s • X) (u.fst j)
+  let b (s : ℝ) := S.ρ (γ s) u.snd
+  have hρ (s : ℝ) : (S.ρ (γ s) : V →L[ℝ] V) = NormedSpace.exp (s • S.ρStar X) :=
+    S.ρ_exp X s (γ s) (by simpa only [YMHSetting.gaugeExpMatrix, map_smul] using
+      S.coe_gaugeExpElement (s • X))
+  have hb : HasDerivAt b (S.ρStar X u.snd) 0 := by
+    have hExp : HasDerivAt (fun s : ℝ => NormedSpace.exp (s • S.ρStar X)) (S.ρStar X) 0 := by
+      simpa only [zero_smul, NormedSpace.exp_zero, one_mul] using
+        hasDerivAt_exp_smul_const (S.ρStar X) (0 : ℝ)
+    change HasDerivAt (fun s => (S.ρ (γ s) : V →L[ℝ] V) u.snd) _ _
+    simpa only [← hρ, map_zero, add_zero] using
+      hExp.clm_apply (hasDerivAt_const (0 : ℝ) u.snd)
+  have ha : HasDerivAt a (fun j => S.bracket X (u.fst j)) 0 :=
+    hasDerivAt_pi.mpr fun j => (gaugeExpAdjoint_line_at_zero S X (u.fst j)).2
+  let toOneForm := (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 2 => 𝔤)).symm
+  let toNoise := (WithLp.prodContinuousLinearEquiv 2 ℝ (OneFormVal 𝔤) V).symm
+  have hOneForm := toOneForm.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt 0 ha
+  refine ⟨fun s => toNoise (toOneForm (a s), b s), ?_, ?_, ?_⟩
+  · apply WithLp.ofLp_injective 2
+    refine Prod.ext (PiLp.ext fun j => ?_) ?_
+    · change a 0 j = u.fst j
+      simpa only [a, zero_smul] using (gaugeExpAdjoint_line_at_zero S X (u.fst j)).1
+    · change b 0 = u.snd
+      simp only [b, γ, zero_smul, S.gaugeExpElement_zero, map_one]
+      rfl
+  · exact toNoise.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt 0 (hOneForm.prodMk hb)
+  · intro s
+    exact ⟨fun j => S.iota_matrixAdjointOperator (γ s) (u.fst j), rfl⟩
+
+/-- Injectivity of `ι` makes the relational gauge action single-valued. -/
+private theorem yRepRelated_target_eq (S : YMHSetting n 𝔤 V) {γ : S.G}
+    {u v w : NoiseSpace 𝔤 V} (hv : IsYRepRelated S γ u v) (hw : IsYRepRelated S γ u w) :
+    v = w :=
+  WithLp.ofLp_injective 2 (Prod.ext (PiLp.ext fun j => S.ι_injective ((hv.1 j).trans (hw.1 j).symm))
+    (hv.2.trans hw.2.symm))
+
+/-- Internal: the infinitesimal form of the equivariance hypothesis on `L` in the frozen third
+trichotomy estimate. The hypothesis `hL` is that hypothesis verbatim.
+
+The proof builds, for `γ_s = S.gaugeExpElement (s • X)`, a `u_s` with `IsYRepRelated S γ_s u u_s`
+(`gaugeExpAdjoint`, `ρ_exp`). Then `hL` and `ι_injective` give `L u_s = ρ_Y(γ_s) (L u)`, and
+the claim follows by differentiating at `s = 0` (`ι_bracket`, `ρ_exp`). -/
+theorem yAct_commute_linear_of_rep (S : YMHSetting n 𝔤 V)
+    (L : NoiseSpace 𝔤 V →ₗ[ℝ] NoiseSpace 𝔤 V)
+    (hL : ∀ (γ : S.G) (u u' : NoiseSpace 𝔤 V), IsYRepRelated S γ u u' →
+      IsYRepRelated S γ (L u) (L u')) (X : 𝔤) (u : NoiseSpace 𝔤 V) :
+    yAct S X (L u) = L (yAct S X u) := by
+  obtain ⟨f, _, hf, hRep⟩ := exists_yRepRelated_exp_line S X u
+  obtain ⟨g, _, hg, hRepL⟩ := exists_yRepRelated_exp_line S X (L u)
+  have hEq : (fun s => L (f s)) = g := funext fun s =>
+    yRepRelated_target_eq S (hL _ _ _ (hRep s)) (hRepL s)
+  have hLf : HasDerivAt (fun s => L (f s)) (L (yAct S X u)) 0 :=
+    L.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt 0 hf
+  rw [hEq] at hLf
+  exact hg.unique hLf
+
+/-- Internal: the infinitesimal form of the equivariance hypothesis on `Q` in the frozen second
+trichotomy estimate.
+
+The derivation is the one for `yAct_commute_linear_of_rep`, applied to the bilinear `Q`. The
+conclusion is the `hQ` premise of `covD_bilin_apply` (after `LinearMap.toContinuousLinearMap`). -/
+theorem yAct_bilin_of_equivariant (S : YMHSetting n 𝔤 V)
+    (Q : NoiseSpace 𝔤 V →ₗ[ℝ] NoiseSpace 𝔤 V →ₗ[ℝ] NoiseSpace 𝔤 V)
+    (hQ : IsYEquivariant S Q) (X : 𝔤) (u v : NoiseSpace 𝔤 V) :
+    yAct S X (Q u v) = Q (yAct S X u) v + Q u (yAct S X v) := by
+  obtain ⟨f, hf₀, hf, hRepU⟩ := exists_yRepRelated_exp_line S X u
+  obtain ⟨g, hg₀, hg, hRepV⟩ := exists_yRepRelated_exp_line S X v
+  obtain ⟨k, _, hk, hRepQ⟩ := exists_yRepRelated_exp_line S X (Q u v)
+  have hEq : (fun s => Q (f s) (g s)) = k := funext fun s =>
+    yRepRelated_target_eq S (hQ _ _ _ _ _ (hRepU s) (hRepV s)) (hRepQ s)
+  have hQg : HasDerivAt (fun s => Q (f s) (g s))
+      (Q (yAct S X u) v + Q u (yAct S X v)) 0 := by
+    simpa [hf₀, hg₀, add_comm] using
+      (Q.toContinuousBilinearMap.hasFDerivAt_of_bilinear hf.hasFDerivAt hg.hasFDerivAt).hasDerivAt
+  rw [hEq] at hQg
+  exact hk.unique hQg
+
+end Equivariance
 
 end YangMillsGlobal

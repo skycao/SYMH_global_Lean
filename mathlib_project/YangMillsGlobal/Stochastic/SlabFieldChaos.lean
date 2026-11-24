@@ -6,6 +6,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Function.SimpleFuncDense
 import Mathlib.Topology.LocalAtTarget
+import YangMillsGlobal.Stochastic.CylindricalDyadicReconstruction
 import YangMillsGlobal.Stochastic.CylindricalKernelGaussianBounds
 import YangMillsGlobal.Stochastic.CylindricalKernelMeasurability
 import YangMillsGlobal.Stochastic.CylindricalKernelMovingTerminalTorus
@@ -901,5 +902,109 @@ theorem IsCylindricalWiener.exists_continuous_slabField
   · exact fun ω => (hAc ω).comp (continuous_const.prodMk continuous_id)
 
 end SlabFieldSemigroup
+
+section SlabFieldLinearity
+
+variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+  {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
+  {W : Ω → ℝ → TestDual Y} [IsProbabilityMeasure P]
+
+private theorem noisePathIntegral_congr_on_slab_Icc
+    (w : ℝ → TestDual Y) {K J : ℝ → Torus2 → Y →L[ℝ] Y} {r t : ℝ}
+    (hrt : r ≤ t) (h : EqOn K J (Icc r t)) :
+    noisePathIntegral w K r t = noisePathIntegral w J r t := by
+  have hh (s : ℝ) (hs : s ∈ Ioo r t) :
+      (fun y => deriv (fun u => K u y) s) = fun y => deriv (fun u => J u y) s := by
+    funext y
+    have hn : ∀ᶠ u in 𝓝 s, u ∈ Ioo r t := isOpen_Ioo.mem_nhds hs
+    have he : (fun u => K u y) =ᶠ[𝓝 s] fun u => J u y :=
+      hn.mono fun u hu => congrFun (h ⟨hu.1.le, hu.2.le⟩) y
+    exact he.deriv_eq
+  have hi : (∫ s in r..t, pairKernel (w s) (fun y => deriv (fun u => K u y) s)) =
+      ∫ s in r..t, pairKernel (w s) (fun y => deriv (fun u => J u y) s) :=
+    intervalIntegral.integral_congr_Ioo_of_le hrt fun s hs => congrArg (pairKernel (w s)) (hh s hs)
+  have ht : K t = J t := h ⟨hrt, le_rfl⟩
+  have hr : K r = J r := h ⟨le_rfl, hrt⟩
+  unfold noisePathIntegral
+  rw [ht, hr, hi]
+
+/-- Internal (U-B2; L12450–12459 Q1 mode, no jump: the a.s. pathwise slab limit is linear in
+the kernel). Let `Kᵢ` be smooth on the tails of `(a, σ]`, `J = Σᵢ Λᵢ ∘ Kᵢ` on `(a, σ]`, and
+`∫_r^σ Kᵢ ξ → Lᵢ` a.s. as `r ↓ a`. Then a.s. `∫_r^σ J ξ → Σᵢ Λᵢ Lᵢ`. Route: for `r ∈ (a, σ]`,
+the open set `⋂ᵢ Uᵢ` of the `KernelSmoothOnTailsFrom` witnesses (finite, `isOpen_iInter_of_finite`),
+the private `noisePathIntegral_congr_of_eqOn_Icc` (copy) with `hJ` on `Icc r σ ⊆ Ioc a σ`, and
+`IsCylindricalWiener.noisePathIntegral_sum_clm_comp`, for every `ω`; on `⋂ᵢ` of the a.s. events
+(`ae_all_iff`, finite `ι`), `tendsto_finsetSum` of `(Λ i).continuous.tendsto` composed, and
+`Tendsto.congr'` with `self_mem_nhdsWithin`-eventual `r ∈ (a, σ]`. -/
+theorem IsCylindricalWiener.ae_tendsto_noisePathIntegral_slab_sum_clm
+    (hW : IsCylindricalWiener 𝓕 P W) {a : ℝ} {σ : ℝ≥0} (ha : 0 ≤ a) (haσ : a < (σ : ℝ))
+    {ι : Type*} [Fintype ι] (Λ : ι → Y →L[ℝ] Y) {K : ι → ℝ → Torus2 → Y →L[ℝ] Y}
+    (hSmooth : ∀ i, KernelSmoothOnTailsFrom (K i) a σ)
+    {J : ℝ → Torus2 → Y →L[ℝ] Y}
+    (hJ : ∀ s ∈ Ioc a (σ : ℝ), ∀ y, J s y = ∑ i, (Λ i).comp (K i s y))
+    {L : ι → Ω → Y}
+    (hL : ∀ i, ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) (K i) r σ) (𝓝[>] a) (𝓝 (L i ω))) :
+    ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω) J r σ) (𝓝[>] a)
+      (𝓝 (∑ i, Λ i (L i ω))) := by
+  obtain ⟨N, hSubset, hN, hNull⟩ := exists_measurable_superset_of_null (ae_iff.1 (ae_all_iff.2 hL))
+  have hGood : Nᶜ ∈ ae P :=
+    (mem_ae_iff_prob_eq_one hN.compl).2 ((prob_compl_eq_one_iff hN).2 hNull)
+  filter_upwards [hGood] with ω hωNotMem
+  have hω := not_not.mp (mt (@hSubset ω) hωNotMem)
+  have hSum : Tendsto (fun r => ∑ i, Λ i (noisePathIntegral (W ω) (K i) r σ))
+      (𝓝[>] a) (𝓝 (∑ i, Λ i (L i ω))) :=
+    tendsto_finsetSum Finset.univ fun i _ => ((Λ i).continuous.tendsto (L i ω)).comp (hω i)
+  refine Tendsto.congr' ?_ hSum
+  filter_upwards [Ioc_mem_nhdsGT haσ] with r hr
+  choose U hOpen hCover hDiff using fun i => hSmooth i r hr
+  let rNonneg : ℝ≥0 := ⟨r, ha.trans hr.1.le⟩
+  have hTail : Icc r (σ : ℝ) ⊆ ⋂ i, U i :=
+    fun _ hs => mem_iInter.2 fun i => hCover i hs
+  calc
+    _ = noisePathIntegral (W ω) (fun s y => ∑ i, (Λ i).comp (K i s y)) r σ :=
+      (hW.noisePathIntegral_sum_clm_comp ω Λ K (isOpen_iInter_of_finite hOpen)
+        (r := rNonneg) (t := σ) (NNReal.coe_le_coe.mp hr.2) hTail
+        (fun i => (hDiff i).mono fun _ hz => ⟨mem_iInter.1 hz.1 i, hz.2⟩)).symm
+    _ = _ := (noisePathIntegral_congr_on_slab_Icc (W ω) hr.2
+      (fun s hs => funext (hJ s ⟨hr.1.trans_le hs.1, hs.2⟩))).symm
+
+/-- Internal (U-C3; Q1 mode, no jump, W5: every family of versions). As U-C2 for the a.s.
+pathwise slab limits: at every `x`, a.s. `V(x, ·) = Σᵢ Λᵢ Uᵢ(x, ·)`; `vol ⊗ P`-a.e.; and on one
+full-measure `ω`-event for a.e. `x`. Route: U-B2 at every `x` and `tendsto_nhds_unique` (the
+filter `𝓝[>] a` is `NeBot`); then Tonelli as in `ae_eq_of_pathwise_tendsto_slabField`
+(`Stochastic/SlabFieldChaos`) and the `ω`-first form as in U-C2. -/
+theorem IsCylindricalWiener.ae_eq_sum_clm_slabField
+    (hW : IsCylindricalWiener 𝓕 P W) {a : ℝ} {σ : ℝ≥0} (ha : 0 ≤ a) (haσ : a < (σ : ℝ))
+    {ι : Type*} [Fintype ι] (Λ : ι → Y →L[ℝ] Y) {K : ι → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
+    (hSmooth : ∀ i x, KernelSmoothOnTailsFrom (K i x) a σ)
+    {J : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
+    (hJ : ∀ x, ∀ s ∈ Ioc a (σ : ℝ), ∀ y, J x s y = ∑ i, (Λ i).comp (K i x s y))
+    {U : ι → Torus2 × Ω → Y} {V : Torus2 × Ω → Y}
+    (hU : ∀ i, AEStronglyMeasurable (U i) ((volume : Measure Torus2).prod P))
+    (hV : AEStronglyMeasurable V ((volume : Measure Torus2).prod P))
+    (hUlim : ∀ i x, ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) (K i x) r σ) (𝓝[>] a) (𝓝 (U i (x, ω))))
+    (hVlim : ∀ x, ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) (J x) r σ) (𝓝[>] a) (𝓝 (V (x, ω)))) :
+    (∀ x, ∀ᵐ ω ∂P, V (x, ω) = ∑ i, Λ i (U i (x, ω))) ∧
+      V =ᵐ[(volume : Measure Torus2).prod P] (fun z => ∑ i, Λ i (U i z)) ∧
+      ∀ᵐ ω ∂P, ∀ᵐ x ∂(volume : Measure Torus2), V (x, ω) = ∑ i, Λ i (U i (x, ω)) := by
+  let S (z : Torus2 × Ω) := ∑ i, Λ i (U i z)
+  have hS : AEStronglyMeasurable S ((volume : Measure Torus2).prod P) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ =>
+      (Λ i).continuous.comp_aestronglyMeasurable (hU i)
+  have hSlim (x : Torus2) : ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω) (J x) r σ) (𝓝[>] a) (𝓝 (S (x, ω))) :=
+    hW.ae_tendsto_noisePathIntegral_slab_sum_clm ha haσ Λ (fun i => hSmooth i x)
+      (hJ x) (fun i => hUlim i x)
+  have hsection (x : Torus2) : (fun ω => V (x, ω)) =ᵐ[P] fun ω => S (x, ω) := by
+    filter_upwards [hVlim x, hSlim x] with ω hVω hSω
+    exact tendsto_nhds_unique hVω hSω
+  have heq := ae_eq_of_pathwise_tendsto_slabField hV hS hVlim hSlim
+  have hswap := Measure.measurePreserving_swap (μ := P) (ν := (volume : Measure Torus2))
+  exact ⟨hsection, heq, Measure.ae_ae_of_ae_prod (hswap.quasiMeasurePreserving.ae heq)⟩
+
+end SlabFieldLinearity
 
 end YangMillsGlobal

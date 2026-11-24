@@ -101,7 +101,7 @@ theorem phi_cross_term_estimate (S : YMHSetting n 𝔤 V) :
           ENNReal.ofReal (C * p ^ (1 / 2 : ℝ) * (σ - a) ^ (1 / 2 : ℝ)) *
             eLpNorm (φ (t - σ)) 6 volume ^ 3 :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section10.phi_cross_term_estimate S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

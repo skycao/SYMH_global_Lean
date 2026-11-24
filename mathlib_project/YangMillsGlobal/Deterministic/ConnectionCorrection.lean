@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWord
+public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWords
 public import YangMillsGlobal.Frozen.CurvNorm.GronwallFactor
 public import YangMillsGlobal.Frozen.Heat.CovLapCurv
 public import YangMillsGlobal.Frozen.Heat.IsClassicalSolOn
@@ -11,12 +13,21 @@ public import YangMillsGlobal.Frozen.Setting.TorusProj
 public import YangMillsGlobal.Heat.CurvatureKernelBounds
 public import YangMillsGlobal.YMFlow.RoughBackground
 
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import YangMillsGlobal.Deterministic.HiggsEvolution
+import YangMillsGlobal.Frozen.Renorm.InnerBil
 import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.ForcedCurvatureEnergy
 import YangMillsGlobal.Heat.HigherCovariantCommutation
+import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Prelim.CovariantCommutators
 import YangMillsGlobal.Prelim.GeometricIdentities
+import YangMillsGlobal.SYMHEps.CoefficientGrowth
+import YangMillsGlobal.YMFlow.AdmissibleTimeScale
 import YangMillsGlobal.YMFlow.Bracket
 
 /-! # Pointwise expansion of the Higgs current and the `(S, H)` bootstrap cores
@@ -480,5 +491,738 @@ theorem norm_backgroundDeturckForce_le (S : YMHSetting n 𝔤 V) {B u : Torus2 �
       rw [hrhs]
       gcongr
       exact le_add_of_nonneg_right hC
+
+/-- Internal (L6708, L6856, L7121). The one-form Higgs current.
+Use the contraction in `Deterministic/ConnectionCorrection.lean:63`. -/
+@[expose] noncomputable def deterministicHiggsCurrent (S : YMHSetting n 𝔤 V)
+    (A : Torus2 → OneFormVal 𝔤) (H : Torus2 → V) (x : Torus2) : OneFormVal 𝔤 :=
+  WithLp.toLp 2 (fun i : Fin 2 =>
+    bil S (H x ⊗ₜ[ℝ] covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) A i H x))
+
+/-- Internal (L6856–6858). The connection forcing is the existing DeTurck
+force (`YMFlow/RoughBackground.lean:47`) plus the current at B + C. -/
+@[expose] noncomputable def deterministicConnectionForce (S : YMHSetting n 𝔤 V)
+    (B C : Torus2 → OneFormVal 𝔤) (H : Torus2 → V) (x : Torus2) : OneFormVal 𝔤 :=
+  backgroundDeturckForce S B C x + deterministicHiggsCurrent S (B + C) H x
+
+/-- Internal (L6890–6896). Use the expanded Higgs polynomial of
+`LocalTheory/CovariantAnsatz.lean:370,410` with the counterterm and noise absent. -/
+@[expose] noncomputable def deterministicHiggsForce (S : YMHSetting n 𝔤 V)
+    (B C : Torus2 → OneFormVal 𝔤) (H : Torus2 → V) (x : Torus2) : V :=
+  (∑ j : Fin 2, (2 : ℝ) • S.ρStar (C x j)
+    (covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) B j H x)) +
+    (∑ j : Fin 2, S.ρStar (C x j) (S.ρStar (C x j) (H x))) - ‖H x‖ ^ 2 • H x
+
+/-- Internal (L2540–2545, L6866, L6908). Sum the norms of the ordered words at
+one point using `Frozen/CurvNorm/CovariantDerivativeWords.lean:11` and
+`Frozen/CurvNorm/CovariantDerivativeWord.lean:15`. Each summand is controlled
+by the corresponding spatial supremum. -/
+@[expose] noncomputable def deterministicForceJetSize {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : Torus2 → OneFormVal 𝔤)
+    (F : Torus2 → E) (x : Torus2) (j : ℕ) : ℝ :=
+  ((covariantDerivativeWords j).map (fun w =>
+    ‖covariantDerivativeWord act B F w x‖)).sum
+
+/-- Internal (L1108–1110, L6856–6872). Pair with an arbitrary Lie algebra
+element via `Frozen/Renorm/InnerBil.lean:27`. Move the bracket and the
+infinitesimal action across their inner products using
+`YMFlow/Bracket.lean:47` and `Heat/KernelUniqueness.lean:48`, then use the
+representation commutator `Prelim/CovariantCommutators.lean:46`. This is
+the equivariance premise of `LocalTheory/CovariantAnsatz.lean:561`. -/
+theorem bracket_bil_tmul_eq (S : YMHSetting n 𝔤 V) (X : 𝔤) (u v : V) :
+    S.bracket X (bil S (u ⊗ₜ[ℝ] v)) =
+      bil S (S.ρStar X u ⊗ₜ[ℝ] v) + bil S (u ⊗ₜ[ℝ] S.ρStar X v) := by
+  apply ext_inner_right ℝ
+  intro Z
+  have hComm : S.ρStar (S.bracket X Z) v =
+      S.ρStar X (S.ρStar Z v) - S.ρStar Z (S.ρStar X v) := S.ρStar_act X Z v
+  rw [S.inner_bracket_left, inner_add_left, inner_bil, inner_bil, inner_bil,
+    hComm, inner_sub_right, S.inner_rhoStar_left X u (S.ρStar Z v)]
+  ring
+
+open scoped Interval
+
+/-- Internal (L6864–6867, L6906–6908). Real time norm built from nonnegative
+order-zero and order-one spatial bounds. Apply the time bound per direction
+if the order-one mixed norm is written as a sum of word norms. Follow the assembly in
+`YMFlow/RoughBackgroundWeightedForce.lean:392,398`. The force bound below
+provides integrability for all five terms. -/
+@[expose] noncomputable def deterministicForceN2 (F : Fin 2 → ℝ → ℝ) (T : ℝ) : ℝ :=
+  let W (j : Fin 2) (s : ℝ) := s ^ ((((j : ℕ) : ℝ) + 1) / 2) * F j s
+  (∫ s in 0..T, F 0 s) + ∑ j : Fin 2,
+    (Real.sqrt (∫ s in 0..T, W j s ^ 2) +
+      ⨆ u : Icc (0 : ℝ) T, ∫ s in 0..(u : ℝ), ((u : ℝ) - s) ^ (-(1 / 2 : ℝ)) * W j s)
+
+private theorem deterministicForce_integral_le_sum {ι : Type*} (m : Finset ι)
+    {t : ℝ} (ht : 0 < t) {f : ℝ → ℝ} {g : ι → ℝ → ℝ}
+    (hf : ContinuousOn f (Ioo 0 t)) (hf₀ : ∀ s ∈ Ioo 0 t, 0 ≤ f s)
+    (hg : ∀ i ∈ m, IntervalIntegrable (g i) volume 0 t)
+    (hfg : ∀ s ∈ Ioo 0 t, f s ≤ ∑ i ∈ m, g i s) :
+    IntervalIntegrable f volume 0 t ∧ (∫ s in 0..t, f s) ≤ ∑ i ∈ m, ∫ s in 0..t, g i s := by
+  have hSum : IntervalIntegrable (fun s => ∑ i ∈ m, g i s) volume 0 t := by
+    exact (IntervalIntegrable.sum m hg).congr (fun s _ => Finset.sum_apply s m g)
+  have hInt : IntervalIntegrable f volume 0 t := by
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le ht.le] at hSum ⊢
+    apply hSum.mono' (hf.aestronglyMeasurable measurableSet_Ioo)
+    exact (ae_restrict_iff' measurableSet_Ioo).mpr (Eventually.of_forall fun s hs =>
+      (Real.norm_of_nonneg (hf₀ s hs)).symm ▸ hfg s hs)
+  exact ⟨hInt, (intervalIntegral.integral_mono_on_of_le_Ioo ht.le hInt hSum hfg).trans_eq
+    (intervalIntegral.integral_finsetSum hg)⟩
+
+private theorem deterministicForce_integral_power {p t : ℝ} (hp : 0 < p) :
+    IntervalIntegrable (fun s : ℝ => s ^ (p - 1)) volume 0 t ∧
+      (∫ s in 0..t, s ^ (p - 1)) = p⁻¹ * t ^ p := by
+  have hr : -1 < p - 1 := by linarith
+  refine ⟨intervalIntegral.intervalIntegrable_rpow' hr, ?_⟩
+  rw [integral_rpow (Or.inl hr), sub_add_cancel,
+    Real.zero_rpow hp.ne', sub_zero, div_eq_mul_inv, mul_comm]
+
+/-- Internal (L6864–6874, L6906–6915). Integrate finitely many source
+monomials. For the beta-type term specialize
+`YMFlow/AdmissibleTimeScale.lean:50` to a = 1/2 and weighted exponent b − 1/2.
+For the squared contribution the integrability condition is 2(b − 1/2) < 1.
+Use finite-sum Minkowski, then take u ≤ T under the positive exponent 1 − b.
+The two-envelope proof at `YMFlow/RoughBackgroundWeightedForce.lean:23,408`
+is a proof reference. -/
+theorem exists_deterministicForceN2_le_monomial_sum {ι : Type*}
+    (m : Finset ι) (b : ι → ℝ) (hb : ∀ i ∈ m, b i < 1) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {T : ℝ}, 0 < T → ∀ (a : ι → ℝ) (F : Fin 2 → ℝ → ℝ),
+      (∀ i ∈ m, 0 ≤ a i) →
+      (∀ j, ContinuousOn (F j) (Ioc 0 T)) →
+      (∀ j, ∀ s ∈ Ioc 0 T, 0 ≤ F j s ∧
+        F j s ≤ ∑ i ∈ m, a i * s ^ (-(b i + ((j : ℕ) : ℝ) / 2))) →
+      let W (j : Fin 2) (s : ℝ) := s ^ ((((j : ℕ) : ℝ) + 1) / 2) * F j s
+      let R := K * ∑ i ∈ m, a i * T ^ (1 - b i)
+      (IntervalIntegrable (F 0) volume 0 T ∧ (∫ s in 0..T, F 0 s) ≤ R) ∧
+      (∀ j, IntervalIntegrable (fun s => W j s ^ 2) volume 0 T ∧
+        Real.sqrt (∫ s in 0..T, W j s ^ 2) ≤ R ∧
+        ∀ u ∈ Icc 0 T,
+          IntervalIntegrable (fun s => (u - s) ^ (-(1 / 2 : ℝ)) * W j s) volume 0 u ∧
+          (∫ s in 0..u, (u - s) ^ (-(1 / 2 : ℝ)) * W j s) ≤ R) ∧
+      deterministicForceN2 F T ≤ 5 * R := by
+  classical
+  have hBetaExists (i : ι) (hi : i ∈ m) : ∃ c : ℝ, 0 ≤ c ∧ ∀ u : ℝ, 0 < u →
+      IntervalIntegrable (fun s => s ^ (1 / 2 - b i) * (u - s) ^ (-(1 / 2 : ℝ)))
+        volume 0 u ∧
+      (∫ s in 0..u, s ^ (1 / 2 - b i) * (u - s) ^ (-(1 / 2 : ℝ))) = c * u ^ (1 - b i) := by
+    simpa only [show -(b i - 1 / 2) = 1 / 2 - b i by ring,
+      show 1 - (1 / 2 : ℝ) - (b i - 1 / 2) = 1 - b i by ring] using
+      exists_volterraPower_integral (a := 1 / 2) (b := b i - 1 / 2) (by norm_num)
+        (by linarith only [hb i hi])
+  choose! cβ hcβ hBeta using hBetaExists
+  let c₀ (i : ι) : ℝ := (1 - b i)⁻¹
+  let c₂ (i : ι) : ℝ := Real.sqrt ((2 * (1 - b i))⁻¹)
+  let K : ℝ := 1 + ∑ i ∈ m, (c₀ i + c₂ i + cβ i)
+  have hp (i : ι) (hi : i ∈ m) : 0 < 1 - b i := sub_pos.mpr (hb i hi)
+  have hc₀ (i : ι) (hi : i ∈ m) : 0 ≤ c₀ i := inv_nonneg.mpr (hp i hi).le
+  have hc (i : ι) (hi : i ∈ m) : 0 ≤ c₀ i + c₂ i + cβ i :=
+    add_nonneg (add_nonneg (hc₀ i hi) (Real.sqrt_nonneg _)) (hcβ i hi)
+  have hK : 0 < K := by
+    dsimp only [K]
+    linarith only [Finset.sum_nonneg hc]
+  have hCoeffs (i : ι) (hi : i ∈ m) : c₀ i ≤ K ∧ c₂ i ≤ K ∧ cβ i ≤ K := by
+    have h := Finset.single_le_sum hc hi
+    dsimp only [K]
+    have h₂ : 0 ≤ c₂ i := Real.sqrt_nonneg _
+    exact ⟨by linarith only [h, h₂, hcβ i hi], by linarith only [h, hc₀ i hi, hcβ i hi],
+      by linarith only [h, hc₀ i hi, h₂]⟩
+  refine ⟨K, hK, ?_⟩
+  intro T hT a F ha hF hBound W R
+  let q (i : ι) : ℝ := a i * T ^ (1 - b i)
+  let w (i : ι) (s : ℝ) : ℝ := a i * s ^ (1 / 2 - b i)
+  have hq (i : ι) (hi : i ∈ m) : 0 ≤ q i :=
+    mul_nonneg (ha i hi) (Real.rpow_nonneg hT.le _)
+  have hR : 0 ≤ R := mul_nonneg hK.le (Finset.sum_nonneg hq)
+  have hScale {c : ι → ℝ} (h : ∀ i ∈ m, c i ≤ K) : ∑ i ∈ m, c i * q i ≤ R := by
+    change ∑ i ∈ m, c i * q i ≤ K * ∑ i ∈ m, q i
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun i hi => mul_le_mul_of_nonneg_right (h i hi) (hq i hi)
+  have hSub {u : ℝ} (hu : u ≤ T) : Ioo 0 u ⊆ Ioc 0 T :=
+    fun _ hs => ⟨hs.1, hs.2.le.trans hu⟩
+  have hWc (j : Fin 2) : ContinuousOn (W j) (Ioc 0 T) :=
+    (continuousOn_id.rpow_const (fun _ (hs : _ ∈ Ioc 0 T) => Or.inl hs.1.ne')).mul (hF j)
+  have hW₀ (j : Fin 2) (s : ℝ) (hs : s ∈ Ioc 0 T) : 0 ≤ W j s :=
+    mul_nonneg (Real.rpow_nonneg hs.1.le _) (hBound j s hs).1
+  have hW (j : Fin 2) (s : ℝ) (hs : s ∈ Ioc 0 T) : W j s ≤ ∑ i ∈ m, w i s := by
+    apply (mul_le_mul_of_nonneg_left (hBound j s hs).2 (Real.rpow_nonneg hs.1.le _)).trans_eq
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [mul_left_comm, ← Real.rpow_add hs.1]
+    congr 2
+    ring
+  have hL₀ : IntervalIntegrable (F 0) volume 0 T ∧ (∫ s in 0..T, F 0 s) ≤ R := by
+    have hPow (i : ι) (hi : i ∈ m) := deterministicForce_integral_power (t := T) (hp i hi)
+    have hExp (i : ι) : 1 - b i - 1 = -b i := by ring
+    have hMono (i : ι) (hi : i ∈ m) :
+        IntervalIntegrable (fun s => a i * s ^ (-b i)) volume 0 T := by
+      exact ((hExp i) ▸ (hPow i hi).1).const_mul (a i)
+    obtain ⟨hI, hLe⟩ := deterministicForce_integral_le_sum m hT ((hF 0).mono (hSub le_rfl))
+      (fun s hs => (hBound 0 s (hSub le_rfl hs)).1) hMono
+      (fun s hs => by simpa using (hBound 0 s (hSub le_rfl hs)).2)
+    refine ⟨hI, hLe.trans ((Finset.sum_congr rfl fun i hi => ?_).le.trans
+      (hScale fun i hi => (hCoeffs i hi).1))⟩
+    rw [intervalIntegral.integral_const_mul, ← hExp i, (hPow i hi).2]
+    exact mul_left_comm _ _ _
+  have hL₂ (j : Fin 2) : IntervalIntegrable (fun s => W j s ^ 2) volume 0 T ∧
+      Real.sqrt (∫ s in 0..T, W j s ^ 2) ≤ R := by
+    let μ : Measure ℝ := volume.restrict (Ioc 0 T)
+    have hLpNorm {f : ℝ → ℝ} (hf : AEStronglyMeasurable f μ) :
+        lpNorm f 2 μ = Real.sqrt (∫ s in 0..T, f s ^ 2) := by
+      rw [lpNorm_eq_integral_norm_rpow_toReal (by norm_num) (by simp) hf,
+        intervalIntegral.integral_of_le hT.le, Real.sqrt_eq_rpow]
+      norm_num [Real.rpow_two, Real.norm_eq_abs, sq_abs, μ, one_div]
+    have hMono (i : ι) (hi : i ∈ m) :
+        MemLp (w i) 2 μ ∧ lpNorm (w i) 2 μ = c₂ i * q i := by
+      have hf : AEStronglyMeasurable (w i) μ :=
+        (continuousOn_const.mul (continuousOn_id.rpow_const
+          (fun _ (hs : _ ∈ Ioc 0 T) => Or.inl hs.1.ne'))).aestronglyMeasurable measurableSet_Ioc
+      let g (s : ℝ) : ℝ := (a i) ^ 2 * s ^ (2 * (1 - b i) - 1)
+      have hEq (s : ℝ) (hs : 0 ≤ s) : (w i s) ^ 2 = g s := by
+        dsimp only [g]
+        rw [show 2 * (1 - b i) - 1 = (1 / 2 - b i) * 2 by ring,
+          Real.rpow_mul hs, Real.rpow_two, mul_pow]
+      have hp₂ : 0 < 2 * (1 - b i) := by linarith only [hp i hi]
+      obtain ⟨hInt, hEval⟩ := deterministicForce_integral_power (t := T) hp₂
+      have hIntW : IntervalIntegrable (fun s => (w i s) ^ 2) volume 0 T := by
+        apply (hInt.const_mul ((a i) ^ 2)).congr
+        rw [uIoc_of_le hT.le]
+        exact fun s hs => (hEq s hs.1.le).symm
+      refine ⟨(memLp_two_iff_integrable_sq hf).mpr hIntW.1, ?_⟩
+      have hIntEq : (∫ s in 0..T, (w i s) ^ 2) = ∫ s in 0..T, g s := by
+        apply intervalIntegral.integral_congr
+        rw [uIcc_of_le hT.le]
+        exact fun s hs => hEq s hs.1
+      have hTime : T ^ (2 * (1 - b i)) = (T ^ (1 - b i)) ^ 2 := by
+        rw [mul_comm, Real.rpow_mul hT.le, Real.rpow_two]
+      rw [hLpNorm hf, hIntEq]
+      dsimp only [g]
+      rw [intervalIntegral.integral_const_mul, hEval, hTime]
+      rw [show a i ^ 2 * ((2 * (1 - b i))⁻¹ * (T ^ (1 - b i)) ^ 2) =
+        (2 * (1 - b i))⁻¹ * (q i) ^ 2 by dsimp only [q]; ring]
+      rw [Real.sqrt_mul (inv_nonneg.mpr hp₂.le), Real.sqrt_sq (hq i hi)]
+    let g : ℝ → ℝ := ∑ i ∈ m, w i
+    have hg : MemLp g 2 μ := memLp_finsetSum' m fun i hi => (hMono i hi).1
+    have hMeas : AEStronglyMeasurable (W j) μ :=
+      (hWc j).aestronglyMeasurable measurableSet_Ioc
+    have hDom : ∀ᵐ s ∂μ, ‖W j s‖ ≤ g s :=
+      (ae_restrict_iff' measurableSet_Ioc).mpr (Eventually.of_forall fun s hs => by
+        rw [Real.norm_of_nonneg (hW₀ j s hs)]
+        simpa only [g, Finset.sum_apply] using hW j s hs)
+    have hMem : MemLp (W j) 2 μ := hg.mono' hMeas hDom
+    refine ⟨(intervalIntegrable_iff_integrableOn_Ioc_of_le hT.le).mpr
+      ((memLp_two_iff_integrable_sq hMeas).mp hMem), ?_⟩
+    rw [← hLpNorm hMeas]
+    calc
+      _ ≤ lpNorm g 2 μ :=
+        ENNReal.toReal_mono hg.eLpNorm_ne_top (eLpNorm_mono_ae_real hMeas hDom)
+      _ ≤ ∑ i ∈ m, lpNorm (w i) 2 μ := lpNorm_sum_le (fun i hi => (hMono i hi).1) (by norm_num)
+      _ = ∑ i ∈ m, c₂ i * q i := Finset.sum_congr rfl fun i hi => (hMono i hi).2
+      _ ≤ R := hScale fun i hi => (hCoeffs i hi).2.1
+  have hV (j : Fin 2) (u : ℝ) (hu : u ∈ Icc 0 T) :
+      IntervalIntegrable (fun s => (u - s) ^ (-(1 / 2 : ℝ)) * W j s) volume 0 u ∧
+        (∫ s in 0..u, (u - s) ^ (-(1 / 2 : ℝ)) * W j s) ≤ R := by
+    rcases hu.1.eq_or_lt with hu₀ | hu₀
+    · subst u
+      simpa only [IntervalIntegrable.refl, intervalIntegral.integral_same, true_and] using hR
+    let k (s : ℝ) : ℝ := (u - s) ^ (-(1 / 2 : ℝ))
+    have hk : ContinuousOn k (Ioo 0 u) := (continuousOn_const.sub continuousOn_id).rpow_const
+      (fun s hs => Or.inl (sub_ne_zero.mpr hs.2.ne'))
+    have hk₀ (s : ℝ) (hs : s ∈ Ioo 0 u) : 0 ≤ k s := Real.rpow_nonneg (sub_nonneg.mpr hs.2.le) _
+    have hMono (i : ι) (hi : i ∈ m) :
+        IntervalIntegrable (fun s => a i * (s ^ (1 / 2 - b i) * k s)) volume 0 u :=
+      ((hBeta i hi u hu₀).1).const_mul (a i)
+    have hDom (s : ℝ) (hs : s ∈ Ioo 0 u) :
+        k s * W j s ≤ ∑ i ∈ m, a i * (s ^ (1 / 2 - b i) * k s) := by
+      apply (mul_le_mul_of_nonneg_left (hW j s (hSub hu.2 hs)) (hk₀ s hs)).trans_eq
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by dsimp only [w]; ring
+    obtain ⟨hI, hLe⟩ := deterministicForce_integral_le_sum m hu₀ (hk.mul ((hWc j).mono (hSub hu.2)))
+      (fun s hs => mul_nonneg (hk₀ s hs) (hW₀ j s (hSub hu.2 hs))) hMono hDom
+    refine ⟨hI, hLe.trans ((Finset.sum_le_sum fun i hi => ?_).trans
+      (hScale fun i hi => (hCoeffs i hi).2.2))⟩
+    rw [intervalIntegral.integral_const_mul, (hBeta i hi u hu₀).2, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hu.1 hu.2 (hp i hi).le) (ha i hi)) (hcβ i hi)
+  refine ⟨hL₀, fun j => ⟨(hL₂ j).1, (hL₂ j).2, hV j⟩, ?_⟩
+  let : Nonempty (Icc (0 : ℝ) T) := ⟨⟨0, le_rfl, hT.le⟩⟩
+  have hSup (j : Fin 2) :
+      (⨆ u : Icc (0 : ℝ) T, ∫ s in 0..(u : ℝ), ((u : ℝ) - s) ^ (-(1 / 2 : ℝ)) * W j s) ≤ R :=
+    ciSup_le fun u => (hV j u u.property).2
+  change (∫ s in 0..T, F 0 s) + ∑ j : Fin 2,
+    (Real.sqrt (∫ s in 0..T, W j s ^ 2) +
+      ⨆ u : Icc (0 : ℝ) T, ∫ s in 0..(u : ℝ), ((u : ℝ) - s) ^ (-(1 / 2 : ℝ)) * W j s) ≤ 5 * R
+  rw [Fin.sum_univ_two]
+  linarith only [hL₀.2, (hL₂ 0).2, (hL₂ 1).2, hSup 0, hSup 1]
+
+/-- Internal (L6864–6874, L6906–6915). Substitute the connection monomials
+with exponents (1/2, 0, 1/2 + κ, κ) and the Higgs monomials with exponents
+(1/2 + κ/2, κ/2, 3κ/2) into the preceding integration bound. The smooth
+DeTurck prototype is `YMFlow/RoughBackgroundWeightedForce.lean:398,408`. -/
+theorem exists_deterministicForceN2_le_connection_higgs {κ : ℝ} (hκ : 0 < κ)
+    (hκ' : κ < 1 / 2) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {T M P : ℝ}, 0 < T → 0 ≤ M → 0 ≤ P →
+      ∀ (G F : Fin 2 → ℝ → ℝ),
+        (∀ j, ContinuousOn (G j) (Ioc 0 T)) →
+        (∀ j, ContinuousOn (F j) (Ioc 0 T)) →
+        (∀ j : Fin 2, ∀ s ∈ Ioc 0 T, let d := ((j : ℕ) : ℝ) / 2
+          0 ≤ G j s ∧ G j s ≤ M ^ 2 * s ^ (-(1 / 2 + d)) +
+            M ^ 3 * s ^ (-d) + P ^ 2 * s ^ (-(1 / 2 + κ + d)) +
+            M * P ^ 2 * s ^ (-(κ + d))) →
+        (∀ j : Fin 2, ∀ s ∈ Ioc 0 T, let d := ((j : ℕ) : ℝ) / 2
+          0 ≤ F j s ∧ F j s ≤ M * P * s ^ (-(1 / 2 + κ / 2 + d)) +
+            M ^ 2 * P * s ^ (-(κ / 2 + d)) + P ^ 3 * s ^ (-(3 * κ / 2 + d))) →
+        deterministicForceN2 G T ≤ K * (M ^ 2 * T ^ (1 / 2 : ℝ) + M ^ 3 * T +
+          P ^ 2 * T ^ (1 / 2 - κ) + M * P ^ 2 * T ^ (1 - κ)) ∧
+        deterministicForceN2 F T ≤ K * (M * P * T ^ ((1 - κ) / 2) +
+          M ^ 2 * P * T ^ (1 - κ / 2) + P ^ 3 * T ^ (1 - 3 * κ / 2)) := by
+  let bG : Fin 4 → ℝ := ![1 / 2, 0, 1 / 2 + κ, κ]
+  let bF : Fin 3 → ℝ := ![1 / 2 + κ / 2, κ / 2, 3 * κ / 2]
+  have hbG : ∀ i ∈ Finset.univ, bG i < 1 := by
+    intro i _
+    fin_cases i <;> simp [bG] <;> linarith
+  have hbF : ∀ i ∈ Finset.univ, bF i < 1 := by
+    intro i _
+    fin_cases i <;> simp [bF] <;> linarith
+  obtain ⟨KG, hKG, hConn⟩ := exists_deterministicForceN2_le_monomial_sum Finset.univ bG hbG
+  obtain ⟨KF, _, hHiggs⟩ := exists_deterministicForceN2_le_monomial_sum Finset.univ bF hbF
+  refine ⟨5 * max KG KF, mul_pos (by norm_num) (hKG.trans_le (le_max_left _ _)), ?_⟩
+  intro T M P hT hM hP G F hGc hFc hG hF
+  let aG : Fin 4 → ℝ := ![M ^ 2, M ^ 3, P ^ 2, M * P ^ 2]
+  let aF : Fin 3 → ℝ := ![M * P, M ^ 2 * P, P ^ 3]
+  have haG : ∀ i ∈ Finset.univ, 0 ≤ aG i := by
+    intro i _
+    fin_cases i
+    · exact sq_nonneg M
+    · exact pow_nonneg hM 3
+    · exact sq_nonneg P
+    · exact mul_nonneg hM (sq_nonneg P)
+  have haF : ∀ i ∈ Finset.univ, 0 ≤ aF i := by
+    intro i _
+    fin_cases i
+    · exact mul_nonneg hM hP
+    · exact mul_nonneg (sq_nonneg M) hP
+    · exact pow_nonneg hP 3
+  have hSumG (j : Fin 2) (s : ℝ) (hs : s ∈ Ioc 0 T) : 0 ≤ G j s ∧
+      G j s ≤ ∑ i : Fin 4, aG i * s ^ (-(bG i + ((j : ℕ) : ℝ) / 2)) := by
+    simpa [aG, bG, Fin.sum_univ_four, add_assoc] using hG j s hs
+  have hSumF (j : Fin 2) (s : ℝ) (hs : s ∈ Ioc 0 T) : 0 ≤ F j s ∧
+      F j s ≤ ∑ i : Fin 3, aF i * s ^ (-(bF i + ((j : ℕ) : ℝ) / 2)) := by
+    simpa [aF, bF, Fin.sum_univ_three, add_assoc] using hF j s hs
+  have hScale {ι : Type} (m : Finset ι) (b a : ι → ℝ) {K : ℝ} (hK : K ≤ max KG KF)
+      (ha : ∀ i ∈ m, 0 ≤ a i) :
+      5 * (K * ∑ i ∈ m, a i * T ^ (1 - b i)) ≤ 5 * max KG KF * ∑ i ∈ m, a i * T ^ (1 - b i) := by
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_right hK (Finset.sum_nonneg fun i hi =>
+        mul_nonneg (ha i hi) (Real.rpow_nonneg hT.le _))) (by norm_num)
+  have hConn' := (hConn hT aG G haG hGc hSumG).2.2 |>.trans
+    (hScale Finset.univ bG aG (le_max_left _ _) haG)
+  have hHiggs' := (hHiggs hT aF F haF hFc hSumF).2.2 |>.trans
+    (hScale Finset.univ bF aF (le_max_right _ _) haF)
+  constructor
+  · simpa [aG, bG, Fin.sum_univ_four, add_assoc, Real.rpow_one,
+      show (1 : ℝ) - 2⁻¹ = 2⁻¹ by norm_num,
+      show 1 - ((2 : ℝ)⁻¹ + κ) = 2⁻¹ - κ by ring] using hConn'
+  · simpa [aF, bF, Fin.sum_univ_three, add_assoc,
+      show 1 - ((2 : ℝ)⁻¹ + κ / 2) = (1 - κ) / 2 by ring] using hHiggs'
+
+/-- Internal (L7121–7134). Split the difference by
+`Deterministic/ConnectionCorrection.lean:63` and
+`SYMHEps/CoefficientGrowth.lean:227`. Use Cauchy–Schwarz in time for
+the term with the large-field derivative in L¹ and a weighted supremum
+for that term in weighted L². Expand the derivative of L + w around B
+for the other term. `Deterministic/HiggsEvolution.lean:775,875`
+supplies the two dissipation inputs when the large field is a solution. -/
+theorem exists_deterministicHiggsCurrent_sub_timeNorms_le (S : YMHSetting n 𝔤 V)
+    {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ K : ℝ, 0 < K ∧ ∀ {T : ℝ}, 0 < T →
+      ∀ {B C : ℝ → Torus2 → OneFormVal 𝔤} {u L w : ℝ → Torus2 → V},
+      (∀ f ∈ ({B, C} : Set (ℝ → Torus2 → OneFormVal 𝔤)),
+        ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2)) (Ioc 0 T ×ˢ univ)) →
+      (∀ f ∈ ({u, L, w} : Set (ℝ → Torus2 → V)),
+        ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2)) (Ioc 0 T ×ˢ univ)) →
+      ∀ {M P R W D : ℝ}, 0 ≤ M → 0 ≤ P → 0 ≤ R → 0 ≤ W → 0 ≤ D →
+      let A := B + C
+      let H := u + L + w
+      let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+      let diss (s : ℝ) := ∫ x, ∑ j : Fin 2, ‖covD act (A s) j (u s) x‖ ^ 2
+      IntervalIntegrable diss volume 0 T →
+      Real.sqrt (∫ s in 0..T, diss s) ≤ D →
+      (∀ s ∈ Ioc 0 T, ∀ x,
+        ‖C s x‖ ≤ M ∧ ‖H s x‖ ≤ P * s ^ (-(κ / 2)) ∧
+        ‖L s x‖ ≤ R * s ^ (-(κ / 2)) ∧ ‖w s x‖ ≤ W ∧
+        ∀ j : Fin 2, ‖covD act (B s) j (L s) x‖ ≤ R * s ^ (-((1 + κ) / 2)) ∧
+          ‖covD act (B s) j (w s) x‖ ≤ W * s ^ (-(1 / 2 : ℝ))) →
+      let E (s : ℝ) := Real.sqrt (∫ x, ‖deterministicHiggsCurrent S (A s) (H s) x -
+        deterministicHiggsCurrent S (A s) (u s) x‖ ^ 2)
+      let Q := K * (D * (R * T ^ ((1 - κ) / 2) + W * Real.sqrt T) +
+        P * (1 + Real.sqrt T * M) *
+          (R * T ^ (1 / 2 - κ) + W * T ^ ((1 - κ) / 2)))
+      IntervalIntegrable E volume 0 T ∧
+        IntervalIntegrable (fun s => s * E s ^ 2) volume 0 T ∧
+        (∫ s in 0..T, E s) ≤ Q ∧ Real.sqrt (∫ s in 0..T, s * E s ^ 2) ≤ Q := by
+  classical
+  have hPowers {b d : ℝ} (hb : b < 1) (hd : d < 1) :
+      ∃ k : ℝ, 0 < k ∧ ∀ {T r z : ℝ}, 0 < T → 0 ≤ r → 0 ≤ z →
+        let f (s : ℝ) := r * s ^ (-b) + z * s ^ (-d)
+        let bound := k * (r * T ^ (1 - b) + z * T ^ (1 - d))
+        (IntervalIntegrable f volume 0 T ∧ (∫ s in 0..T, f s) ≤ bound) ∧
+        IntervalIntegrable (fun s => (Real.sqrt s * f s) ^ 2) volume 0 T ∧
+        Real.sqrt (∫ s in 0..T, (Real.sqrt s * f s) ^ 2) ≤ bound := by
+    let exponents : Fin 2 → ℝ := ![b, d]
+    obtain ⟨k, hk, h⟩ := exists_deterministicForceN2_le_monomial_sum Finset.univ exponents
+      (by
+        intro i _
+        fin_cases i <;> assumption)
+    refine ⟨k, hk, ?_⟩
+    intro T r z hT hr hz f bound
+    let a : Fin 2 → ℝ := ![r, z]
+    let F (j : Fin 2) (s : ℝ) := ∑ i : Fin 2, a i * s ^ (-(exponents i + ((j : ℕ) : ℝ) / 2))
+    have ha (i : Fin 2) : 0 ≤ a i := by fin_cases i <;> assumption
+    have hF (j : Fin 2) : ContinuousOn (F j) (Ioc 0 T) :=
+      continuousOn_finsetSum _ fun i _ => continuousOn_const.mul
+        (continuousOn_id.rpow_const (fun _ hs => Or.inl hs.1.ne'))
+    have hbound (j : Fin 2) (s : ℝ) (hs : s ∈ Ioc 0 T) : 0 ≤ F j s :=
+      Finset.sum_nonneg fun i _ => mul_nonneg (ha i) (Real.rpow_nonneg hs.1.le _)
+    have h' := h hT a F (fun i _ => ha i) hF (fun j s hs => ⟨hbound j s hs, le_rfl⟩)
+    refine ⟨?_, ?_⟩
+    · simpa [F, f, bound, exponents, a, Fin.sum_univ_two] using h'.1
+    · have h₂ := h'.2.1 0
+      constructor
+      · simpa [F, f, exponents, a, Fin.sum_univ_two, Real.sqrt_eq_rpow] using h₂.1
+      · simpa [F, f, bound, exponents, a, Fin.sum_univ_two, Real.sqrt_eq_rpow] using h₂.2.1
+  obtain ⟨k₁, hk₁, hPowers₁⟩ := hPowers (b := (1 + κ) / 2) (d := 1 / 2) (by linarith)
+    (by norm_num)
+  obtain ⟨k₂, hk₂, hPowers₂⟩ := hPowers (b := 1 / 2 + κ) (d := (1 + κ) / 2)
+    (by linarith) (by linarith)
+  let c₀ := (1 + symhBilConst S) * (1 + symhRhoConst S)
+  let c := 2 * c₀
+  let v := Real.sqrt ((volume : Measure Torus2).real univ)
+  let c' := c * (1 + v)
+  let k := 1 + k₁ + k₂
+  have hc : 0 < c := by
+    dsimp [c, c₀]
+    have := symhBilConst_nonneg S
+    have := symhRhoConst_nonneg S
+    positivity
+  have hv : 0 ≤ v := Real.sqrt_nonneg _
+  have hc' : 0 < c' := by dsimp [c']; positivity
+  have hk : 0 < k := by dsimp [k]; positivity
+  refine ⟨c' * k, mul_pos hc' hk, ?_⟩
+  intro T hT B C u L w hBC hFields M P R W D hM hP hR hW hD A H act diss hDi hDiss hEnv E Q
+  let p (s : ℝ) := R * s ^ (-((1 + κ) / 2)) + W * s ^ (-(1 / 2 : ℝ))
+  let a (s : ℝ) := R * s ^ (-(κ / 2)) + W
+  let β := P * (1 + Real.sqrt T * M)
+  let g (s : ℝ) := β * (R * s ^ (-(1 / 2 + κ)) + W * s ^ (-((1 + κ) / 2)))
+  have hβ : 0 ≤ β := by dsimp [β]; positivity
+  have ha (s : ℝ) (hs : 0 < s) : 0 ≤ a s := by dsimp [a]; positivity
+  have hp (s : ℝ) (hs : 0 < s) : 0 ≤ p s := by dsimp [p]; positivity
+  have hg (s : ℝ) (hs : 0 < s) : 0 ≤ g s := by dsimp [g]; positivity
+  have hShift (s : ℝ) (hs : 0 < s) (b d r : ℝ) :
+      s ^ b * (r * s ^ d) = r * s ^ (b + d) := by
+    rw [mul_left_comm, ← Real.rpow_add hs]
+  have haEq (s : ℝ) (hs : 0 < s) : Real.sqrt s * p s = a s := by
+    simp only [p, a, Real.sqrt_eq_rpow, mul_add, hShift s hs,
+      show 1 / 2 + -((1 + κ) / 2) = -(κ / 2) by ring, add_neg_cancel,
+      Real.rpow_zero, mul_one]
+  have hgEq (s : ℝ) (hs : 0 < s) : g s = β * (s ^ (-(κ / 2)) * p s) := by
+    simp only [g, p, mul_add, hShift s hs,
+      show -(κ / 2) + -((1 + κ) / 2) = -(1 / 2 + κ) by ring,
+      show -(κ / 2) + -(1 / 2 : ℝ) = -((1 + κ) / 2) by ring]
+  let J (s : ℝ) (x : Torus2) :=
+    deterministicHiggsCurrent S (A s) (H s) x - deterministicHiggsCurrent S (A s) (u s) x
+  let grad (s : ℝ) (x : Torus2) := Real.sqrt (∑ j : Fin 2, ‖covD act (A s) j (u s) x‖ ^ 2)
+  have hA := (hBC B (by simp)).add (hBC C (by simp))
+  have hu := hFields u (by simp)
+  have hL := hFields L (by simp)
+  have hw := hFields w (by simp)
+  have hH := (hu.add hL).add hw
+  have hSlab {l : ℝ} (hl : 0 < l) (hlT : l < T) :
+      Continuous (fun q : Icc l T × Torus2 => J q.1 q.2) ∧
+      Continuous (fun q : Icc l T × Torus2 => grad q.1 q.2) := by
+    have hs : Icc l T ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioc 0 T ×ˢ univ :=
+      prod_mono (fun _ ht => ⟨hl.trans_le ht.1, ht.2⟩) Subset.rfl
+    have hDeriv {f : ℝ → Torus2 → V}
+        (hf : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2))
+          (Ioc 0 T ×ˢ univ)) (j : Fin 2) :
+        Continuous (fun q : Icc l T × Torus2 => covD act (A q.1) j (f q.1) q.2) :=
+      continuous_torusLift_slab (f := fun s => covD act (A s) j (f s))
+        (Proofs.contDiffOn_covD_torusLift act hlT (m := 0) (B := A) (u := f)
+          (contDiffOn_zero.mpr (hA.mono hs)) (by simpa using hf.mono hs) j).continuousOn
+    have hCurrent {f : ℝ → Torus2 → V}
+        (hf : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2))
+          (Ioc 0 T ×ˢ univ)) :
+        Continuous (fun q : Icc l T × Torus2 => deterministicHiggsCurrent S (A q.1) (f q.1) q.2) :=
+      (PiLp.continuous_toLp 2 (fun _ : Fin 2 => 𝔤)).comp (continuous_pi fun j =>
+        ((((TensorProduct.mk ℝ V V).compr₂ (bil S)).toContinuousBilinearMap.continuous.comp
+          (continuous_torusLift_slab (hf.continuousOn.mono hs))).clm_apply (hDeriv hf j)))
+    exact ⟨(hCurrent hH).sub (hCurrent hu), Real.continuous_sqrt.comp
+      (continuous_finsetSum _ fun j _ => (hDeriv hu j).norm.pow 2)⟩
+  have hEc : ContinuousOn E (Ioc 0 T) := by
+    apply continuousOn_of_locally_continuousOn
+    intro s hs
+    have hl : 0 < s / 2 := by linarith [hs.1]
+    have hlT : s / 2 < T := by linarith [hs.1, hs.2]
+    refine ⟨Ioi (s / 2), isOpen_Ioi, show s / 2 < s by linarith [hs.1], ?_⟩
+    have hInt : ContinuousOn E (Icc (s / 2) T) := Real.continuous_sqrt.comp_continuousOn
+      (continuousOn_torus_integral (f := fun r x => ‖J r x‖ ^ 2) ((hSlab hl hlT).1.norm.pow 2))
+    exact hInt.mono (fun _ (ht : _ ∈ Ioc 0 T ∩ Ioi (s / 2)) => ⟨ht.2.le, ht.1.2⟩)
+  have hLp2 {α : Type} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
+      (hf : AEStronglyMeasurable f μ) : lpNorm f 2 μ = Real.sqrt (∫ x, f x ^ 2 ∂μ) := by
+    rw [lpNorm_eq_integral_norm_rpow_toReal (by norm_num) (by simp) hf, Real.sqrt_eq_rpow]
+    norm_num [Real.rpow_two, Real.norm_eq_abs, sq_abs, one_div]
+  have hLpScale {α : Type} [MeasurableSpace α] {μ : Measure α} (f : α → ℝ) {b : ℝ}
+      (hb : 0 ≤ b) : lpNorm (fun x => b * f x) 2 μ = b * lpNorm f 2 μ := by
+    simpa only [Pi.smul_def, smul_eq_mul, coe_nnnorm, Real.norm_of_nonneg hb] using
+      lpNorm_const_smul (p := 2) b f μ
+  have hLpMono {α : Type} [MeasurableSpace α] {μ : Measure α} {f g : α → ℝ}
+      (hf : AEStronglyMeasurable f μ) (hg : MemLp g 2 μ) (h : ∀ᵐ x ∂μ, ‖f x‖ ≤ g x) :
+      lpNorm f 2 μ ≤ lpNorm g 2 μ :=
+    ENNReal.toReal_mono hg.eLpNorm_ne_top (eLpNorm_mono_ae_real hf h)
+  have hSpatial (s : ℝ) (hs : s ∈ Ioc 0 T) :
+      E s ≤ c' * (a s * Real.sqrt (diss s) + g s) := by
+    -- Kernel-check the spatial estimate separately from the time estimates.
+    as_aux_lemma =>
+      have hl : 0 < s / 2 := by linarith [hs.1]
+      have hlT : s / 2 < T := by linarith [hs.1, hs.2]
+      let t : Icc (s / 2) T := ⟨s, ⟨show s / 2 ≤ s by linarith [hs.1], hs.2⟩⟩
+      have hSlice : Continuous (fun x : Torus2 => (t, x)) := continuous_const.prodMk continuous_id
+      have hJc := (hSlab hl hlT).1.comp hSlice
+      have hgc := (hSlab hl hlT).2.comp hSlice
+      change Continuous (J s) at hJc
+      change Continuous (grad s) at hgc
+      have hDiff {f : ℝ → Torus2 → V}
+          (hf : ContDiffOn ℝ 1 (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2))
+            (Ioc 0 T ×ˢ univ)) : Differentiable ℝ (f s ∘ torusProj) :=
+        (contDiff_torusLift_slice hf hs).differentiable (by simp)
+      have hPoint (x : Torus2) : ‖J s x‖ ≤ c * (a s * grad s x + g s) := by
+        obtain ⟨hC, hHx, hLx, hwx, hGrad⟩ := hEnv s hs x
+        have hSum : ‖(L s + w s) x‖ ≤ a s := (norm_add_le _ _).trans (add_le_add hLx hwx)
+        have hShiftGrad (j : Fin 2) : ‖covD act (A s) j (L s + w s) x‖ ≤
+            (1 + symhRhoConst S) * (1 + Real.sqrt T * M) * p s := by
+          change ‖covD act (B s + C s) j (fun y => L s y + w s y) x‖ ≤ _
+          rw [covD_add_connection, Proofs.covD_add_of_differentiable act _ (hDiff hL) (hDiff hw)]
+          have hρ := norm_symhRhoStar_le S (C s x j) ((L s + w s) x)
+          have hCj := (PiLp.norm_apply_le (C s x) j).trans hC
+          have hρ₀ := symhRhoConst_nonneg S
+          have hPerturb : ‖act (C s x j) ((L s + w s) x)‖ ≤
+              symhRhoConst S * M * (Real.sqrt T * p s) := by
+            refine hρ.trans ?_
+            gcongr
+            exact hSum.trans ((haEq s hs.1).symm.le.trans
+              (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hs.2) (hp s hs.1)))
+          have hBase : ‖covD act (B s) j (L s) x + covD act (B s) j (w s) x‖ ≤ p s :=
+            (norm_add_le _ _).trans (add_le_add (hGrad j).1 (hGrad j).2)
+          refine (norm_add_le _ _).trans ((add_le_add hBase hPerturb).trans ?_)
+          have hMp := mul_nonneg (mul_nonneg (Real.sqrt_nonneg T) hM) (hp s hs.1)
+          have hρp := mul_nonneg hρ₀ (hp s hs.1)
+          nlinarith only [hMp, hρp]
+        have hSplit := bil_current_add_split S (A s) (w := L s + w s)
+          (hDiff hu) ((hDiff hL).add (hDiff hw)) x
+        have hAssoc : (u s + (L s + w s)) = H s := by
+          change u s + (L s + w s) = (u s + L s) + w s
+          abel
+        rw [hAssoc] at hSplit
+        have hComp (j : Fin 2) : ‖J s x j‖ ≤ c₀ * (a s * grad s x + g s) := by
+          have hEq := congrArg (fun F : OneFormVal 𝔤 => F j) hSplit
+          simp only [PiLp.add_apply] at hEq
+          have hj : ‖covD act (A s) j (u s) x‖ ≤ grad s x :=
+            Real.le_sqrt_of_sq_le (Finset.single_le_sum (fun i _ => sq_nonneg
+              ‖covD act (A s) i (u s) x‖) (Finset.mem_univ j))
+          have hb := symhBilConst_nonneg S
+          have hr := symhRhoConst_nonneg S
+          have h₁ := norm_symhBil_tmul_le S ((L s + w s) x) (covD act (A s) j (u s) x)
+          have h₂ := norm_symhBil_tmul_le S (H s x) (covD act (A s) j (L s + w s) x)
+          change ‖(deterministicHiggsCurrent S (A s) (H s) x -
+            deterministicHiggsCurrent S (A s) (u s) x) j‖ ≤ _
+          simp only [PiLp.sub_apply, deterministicHiggsCurrent]
+          rw [hEq, add_assoc, add_sub_cancel_left]
+          refine (norm_add_le _ _).trans ((add_le_add h₁ h₂).trans ?_)
+          calc
+            _ ≤ (1 + symhBilConst S) * a s * grad s x +
+                (1 + symhBilConst S) * (P * s ^ (-(κ / 2))) *
+                  ((1 + symhRhoConst S) * (1 + Real.sqrt T * M) * p s) := by
+              have := ha s hs.1
+              have := hShiftGrad j
+              have : 0 ≤ P * s ^ (-(κ / 2)) := (norm_nonneg _).trans hHx
+              have : symhBilConst S ≤ 1 + symhBilConst S := by linarith only
+              gcongr
+            _ ≤ _ := by
+              rw [hgEq s hs.1]
+              dsimp only [β, c₀]
+              have hExtra : 0 ≤ (1 + symhBilConst S) * symhRhoConst S * (a s * grad s x) :=
+                mul_nonneg (mul_nonneg (by linarith only [hb]) hr)
+                  (mul_nonneg (ha s hs.1) (Real.sqrt_nonneg _))
+              nlinarith only [hExtra]
+        apply le_of_pow_le_pow_left₀ (by decide : 2 ≠ 0)
+          (mul_nonneg hc.le (add_nonneg (mul_nonneg (ha s hs.1) (Real.sqrt_nonneg _)) (hg s hs.1)))
+        rw [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
+        have h₀ := pow_le_pow_left₀ (norm_nonneg _) (hComp 0) 2
+        have h₁ := pow_le_pow_left₀ (norm_nonneg _) (hComp 1) 2
+        dsimp only [c]
+        rw [mul_assoc, mul_pow]
+        linarith only [h₀, h₁, sq_nonneg (c₀ * (a s * grad s x + g s))]
+      let f (x : Torus2) := a s * grad s x
+      let b (x : Torus2) := g s
+      have hf : MemLp f 2 volume := (continuous_const.mul hgc).memLp_of_hasCompactSupport
+        (.of_compactSpace _)
+      have hb : MemLp b 2 volume := memLp_const _
+      have hGradNorm : lpNorm (grad s) 2 volume = Real.sqrt (diss s) := by
+        rw [hLp2 hgc.aestronglyMeasurable]
+        simp only [grad, diss, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+      have hConstNorm : lpNorm b 2 volume = g s * v := by
+        simp [b, v, lpNorm_const' (by norm_num : (2 : ENNReal) ≠ 0) (by simp),
+          Real.norm_of_nonneg (hg s hs.1), Real.sqrt_eq_rpow, one_div]
+      rw [show E s = lpNorm (fun x => ‖J s x‖) 2 volume from
+        (hLp2 hJc.norm.aestronglyMeasurable).symm]
+      calc
+        _ ≤ lpNorm (fun x => c * (f + b) x) 2 volume :=
+          hLpMono hJc.norm.aestronglyMeasurable ((hf.add hb).const_mul c)
+            (Eventually.of_forall fun x => by
+              simpa only [Real.norm_of_nonneg (norm_nonneg (J s x)), f, b, Pi.add_apply]
+                using hPoint x)
+        _ ≤ c * (lpNorm f 2 volume + lpNorm b 2 volume) := by
+          rw [hLpScale _ hc.le]
+          exact mul_le_mul_of_nonneg_left (lpNorm_add_le hf (by norm_num)) hc.le
+        _ ≤ _ := by
+          have hfNorm : lpNorm f 2 volume = a s * Real.sqrt (diss s) := by
+            change lpNorm (fun x => a s * grad s x) 2 volume = _
+            rw [hLpScale _ (ha s hs.1), hGradNorm]
+          rw [hConstNorm, hfNorm]
+          dsimp only [c']
+          rw [mul_assoc c (1 + v)]
+          apply mul_le_mul_of_nonneg_left _ hc.le
+          have := mul_nonneg hv (mul_nonneg (ha s hs.1) (Real.sqrt_nonneg (diss s)))
+          nlinarith only [this, hg s hs.1]
+  let μ := (volume : Measure ℝ).restrict (Ioc 0 T)
+  have hAE {F : ℝ → Prop} (h : ∀ s ∈ Ioc 0 T, F s) : ∀ᵐ s ∂μ, F s :=
+    (ae_restrict_iff' measurableSet_Ioc).mpr (Eventually.of_forall h)
+  have hMeas {f : ℝ → ℝ} (hf : ContinuousOn f (Ioc 0 T)) : AEStronglyMeasurable f μ :=
+    hf.aestronglyMeasurable measurableSet_Ioc
+  have hMem {f : ℝ → ℝ} (hf : AEStronglyMeasurable f μ)
+      (hi : IntervalIntegrable (fun s => f s ^ 2) volume 0 T) : MemLp f 2 μ :=
+    (memLp_two_iff_integrable_sq hf).mpr hi.1
+  have hTimeNorm {f : ℝ → ℝ} (hf : AEStronglyMeasurable f μ) :
+      lpNorm f 2 μ = Real.sqrt (∫ s in 0..T, f s ^ 2) := by
+    rw [hLp2 hf, intervalIntegral.integral_of_le hT.le]
+  have hSqrt : ContinuousOn (fun s : ℝ => Real.sqrt s) (Ioc 0 T) :=
+    Real.continuous_sqrt.continuousOn
+  have hPowCont (e : ℝ) : ContinuousOn (fun s : ℝ => s ^ e) (Ioc 0 T) :=
+    continuousOn_id.rpow_const (fun _ hs => Or.inl hs.1.ne')
+  have hap := hPowers₁ hT hR hW
+  have hgp := hPowers₂ hT (mul_nonneg hβ hR) (mul_nonneg hβ hW)
+  let X := R * T ^ ((1 - κ) / 2) + W * Real.sqrt T
+  let Y := β * (R * T ^ (1 / 2 - κ) + W * T ^ ((1 - κ) / 2))
+  have hA2 : IntervalIntegrable (fun s => a s ^ 2) volume 0 T ∧
+      Real.sqrt (∫ s in 0..T, a s ^ 2) ≤ k₁ * X := by
+    have hEq : ∀ᵐ s ∂μ, (Real.sqrt s * p s) ^ 2 = a s ^ 2 :=
+      hAE fun s hs => by rw [haEq s hs.1]
+    refine ⟨(intervalIntegrable_iff_integrableOn_Ioc_of_le hT.le).mpr
+      (hap.2.1.1.congr hEq), ?_⟩
+    rw [intervalIntegral.integral_of_le hT.le, ← integral_congr_ae hEq,
+      ← intervalIntegral.integral_of_le hT.le]
+    simpa [p, X, Real.sqrt_eq_rpow, show 1 - (1 + κ) / 2 = (1 - κ) / 2 by ring,
+      show 1 - (2 : ℝ)⁻¹ = 2⁻¹ by norm_num] using hap.2.2
+  have hG : (IntervalIntegrable g volume 0 T ∧ (∫ s in 0..T, g s) ≤ k₂ * Y) ∧
+      IntervalIntegrable (fun s => (Real.sqrt s * g s) ^ 2) volume 0 T ∧
+      Real.sqrt (∫ s in 0..T, (Real.sqrt s * g s) ^ 2) ≤ k₂ * Y := by
+    simpa only [g, Y, mul_add, mul_assoc, show 1 - (1 / 2 + κ) = 1 / 2 - κ by ring,
+      show 1 - (1 + κ) / 2 = (1 - κ) / 2 by ring] using hgp
+  let d (s : ℝ) := Real.sqrt (diss s)
+  let G (s : ℝ) := Real.sqrt s * g s
+  have hd₀ (s : ℝ) : 0 ≤ diss s := integral_nonneg fun _ => by positivity
+  have hd : MemLp d 2 μ := hMem (Real.continuous_sqrt.comp_aestronglyMeasurable
+    hDi.1.aestronglyMeasurable) (by simpa only [d, Real.sq_sqrt (hd₀ _)] using hDi)
+  have ha₂ : MemLp a 2 μ := hMem (hMeas ((continuousOn_const.mul (hPowCont (-(κ / 2)))).add
+    continuousOn_const)) hA2.1
+  have hG₂ : MemLp G 2 μ := hMem (hMeas (hSqrt.mul (continuousOn_const.mul
+    ((continuousOn_const.mul (hPowCont (-(1 / 2 + κ)))).add
+      (continuousOn_const.mul (hPowCont (-((1 + κ) / 2)))))))) hG.2.1
+  have hCS : (∫ s, a s * d s ∂μ) ≤ k₁ * X * D := by
+    have ht := integral_mul_le_Lp_mul_Lq_of_nonneg Real.HolderConjugate.two_two
+      (hAE fun s hs => ha s hs.1) (Eventually.of_forall fun _ => Real.sqrt_nonneg _)
+      (by simpa using ha₂) (by simpa using hd)
+    simp only [Real.rpow_two, ← Real.sqrt_eq_rpow, Real.sq_sqrt (hd₀ _), μ,
+      ← intervalIntegral.integral_of_le hT.le] at ht ⊢
+    exact ht.trans (mul_le_mul hA2.2 hDiss (Real.sqrt_nonneg _)
+      ((Real.sqrt_nonneg _).trans hA2.2))
+  have hProd : Integrable (fun s => a s * d s) μ :=
+    (ha₂.fun_mul hd : MemLp _ 1 μ).integrable le_rfl
+  have hL1 : Integrable E μ := ((hProd.add hG.1.1.1).const_mul c').mono'
+    (hMeas hEc) (hAE fun s hs => by
+      rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+      exact hSpatial s hs)
+  have hL1Bound : (∫ s in 0..T, E s) ≤ Q := by
+    rw [intervalIntegral.integral_of_le hT.le]
+    calc
+      _ ≤ ∫ s, c' * (a s * d s + g s) ∂μ :=
+        integral_mono_ae hL1 ((hProd.add hG.1.1.1).const_mul c') (hAE hSpatial)
+      _ ≤ c' * (k₁ * X * D + k₂ * Y) := by
+        rw [integral_const_mul, integral_add hProd hG.1.1.1]
+        exact mul_le_mul_of_nonneg_left (add_le_add hCS (by
+          simpa only [intervalIntegral.integral_of_le hT.le] using hG.1.2)) hc'.le
+      _ ≤ Q := by
+        change _ ≤ c' * k * (D * X + Y)
+        have hX : 0 ≤ X := by dsimp [X]; positivity
+        have hY : 0 ≤ Y := by dsimp [Y]; positivity
+        rw [mul_assoc c' k]
+        apply mul_le_mul_of_nonneg_left _ hc'.le
+        dsimp only [k]
+        nlinarith only [mul_nonneg (mul_nonneg (by linarith : 0 ≤ 1 + k₂) hX) hD,
+          mul_nonneg (by linarith : 0 ≤ 1 + k₁) hY]
+  have hSup (s : ℝ) (hs : s ∈ Ioc 0 T) : Real.sqrt s * a s ≤ X := by
+    have hEq : Real.sqrt s * a s = R * s ^ ((1 - κ) / 2) + W * Real.sqrt s := by
+      simp only [a, mul_add, Real.sqrt_eq_rpow, hShift s hs.1,
+        show 1 / 2 + -(κ / 2) = (1 - κ) / 2 by ring, mul_comm (s ^ (1 / 2 : ℝ)) W]
+    rw [hEq]
+    exact add_le_add (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hs.1.le hs.2 (by linarith)) hR)
+      (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hs.2) hW)
+  let F (s : ℝ) := Real.sqrt s * E s
+  let U (s : ℝ) := X * d s
+  have hFc : AEStronglyMeasurable F μ := hMeas (hSqrt.mul hEc)
+  have hU : MemLp U 2 μ := hd.const_mul X
+  have hDom : ∀ᵐ s ∂μ, ‖F s‖ ≤ c' * (U + G) s := hAE fun s hs => by
+    rw [show ‖F s‖ = Real.sqrt s * E s from Real.norm_of_nonneg (by dsimp [F, E]; positivity)]
+    refine (mul_le_mul_of_nonneg_left (hSpatial s hs) (Real.sqrt_nonneg s)).trans ?_
+    change Real.sqrt s * (c' * (a s * d s + g s)) ≤ c' * (X * d s + Real.sqrt s * g s)
+    calc
+      _ = c' * ((Real.sqrt s * a s) * d s + Real.sqrt s * g s) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (add_le_add
+        (mul_le_mul_of_nonneg_right (hSup s hs)
+          (show 0 ≤ d s from Real.sqrt_nonneg _)) le_rfl) hc'.le
+  have hF₂ : MemLp F 2 μ := ((hU.add hG₂).const_mul c').mono' hFc hDom
+  have hSq : ∀ s ∈ uIoc 0 T, F s ^ 2 = s * E s ^ 2 := by
+    rw [uIoc_of_le hT.le]
+    intro s hs
+    dsimp only [F]
+    rw [mul_pow, Real.sq_sqrt hs.1.le]
+  refine ⟨(intervalIntegrable_iff_integrableOn_Ioc_of_le hT.le).mpr hL1,
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT.le).mpr
+      ((memLp_two_iff_integrable_sq hFc).mp hF₂)).congr hSq,
+    hL1Bound, ?_⟩
+  rw [← intervalIntegral.integral_congr_ae_restrict (ae_restrict_iff' measurableSet_uIoc |>.mpr
+    (Eventually.of_forall hSq)), ← hTimeNorm hFc]
+  have hX : 0 ≤ X := by dsimp [X]; positivity
+  calc
+    _ ≤ lpNorm (fun s => c' * (U + G) s) 2 μ := hLpMono hFc ((hU.add hG₂).const_mul c') hDom
+    _ ≤ c' * (lpNorm U 2 μ + lpNorm G 2 μ) := by
+      rw [hLpScale _ hc'.le]
+      exact mul_le_mul_of_nonneg_left (lpNorm_add_le hU (by norm_num)) hc'.le
+    _ ≤ c' * (X * D + k₂ * Y) := by
+      rw [show lpNorm U 2 μ = X * lpNorm d 2 μ from hLpScale d hX,
+        hTimeNorm hd.aestronglyMeasurable, hTimeNorm hG₂.aestronglyMeasurable]
+      simp only [d, Real.sq_sqrt (hd₀ _)]
+      exact mul_le_mul_of_nonneg_left
+        (add_le_add (mul_le_mul_of_nonneg_left hDiss hX) hG.2.2) hc'.le
+    _ ≤ Q := by
+      change _ ≤ c' * k * (D * X + Y)
+      have hY : 0 ≤ Y := by dsimp [Y]; positivity
+      rw [mul_assoc c' k]
+      apply mul_le_mul_of_nonneg_left _ hc'.le
+      dsimp only [k]
+      nlinarith only [mul_nonneg (mul_nonneg (by linarith : 0 ≤ k₁ + k₂) hX) hD,
+        mul_nonneg (by linarith : 0 ≤ 1 + k₁) hY]
 
 end YangMillsGlobal

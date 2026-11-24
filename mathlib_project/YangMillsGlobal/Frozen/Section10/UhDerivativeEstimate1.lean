@@ -87,7 +87,7 @@ theorem uh_derivative_estimate1 (S : YMHSetting n 𝔤 V) :
               ENNReal.ofReal ((t - s) ^ (-(1 / 2) : ℝ)) *
                 (∫⁻ y, ‖h s y‖ₑ ^ 2) ^ (1 / 2 : ℝ)) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section10.uh_derivative_estimate1 S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

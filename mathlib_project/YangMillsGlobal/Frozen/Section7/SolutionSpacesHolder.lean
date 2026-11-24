@@ -69,7 +69,7 @@ theorem solution_spaces_hoelder {α η β c : ℝ} {m : ℕ} (hη : -2 < η) (h�
         ENNReal.ofReal C * ENNReal.ofReal (((2 : ℝ) ^ j) ^ (-α + β + m)) *
           solBlockNorm act B T α η ((2 : ℝ) ^ j) φ :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.solution_spaces_hoelder hη hη' hβ hβ' hm hc
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

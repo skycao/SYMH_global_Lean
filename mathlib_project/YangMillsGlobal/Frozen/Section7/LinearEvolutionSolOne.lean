@@ -52,7 +52,7 @@ theorem linear_evolution_sol_one (S : YMHSetting n 𝔤 V) :
               ENNReal.ofReal (T ^ (-(α + η) / 2 - 1 / rOf ϰ)) *
               eLpNorm h₀ (ENNReal.ofReal (rOf ϰ)) volume :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section7.linear_evolution_sol_one S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

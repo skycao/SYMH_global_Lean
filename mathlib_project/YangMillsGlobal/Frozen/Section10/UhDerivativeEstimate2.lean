@@ -81,7 +81,7 @@ theorem uh_derivative_estimate2 (S : YMHSetting n 𝔤 V) :
           gronwallFactor (2 * C₀) (fun r => curvature S (Bm r)) a σ *
           (1 + curvNorm S Bm (fun r => curvature S (Bm r)) a σ 0) ^ 3 :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section10.uh_derivative_estimate2 S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
