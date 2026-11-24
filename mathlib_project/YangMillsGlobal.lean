@@ -6,6 +6,9 @@ public import YangMillsGlobal.Deterministic.HiggsEvolution
 public import YangMillsGlobal.Deterministic.RestartEstimates
 public import YangMillsGlobal.Deterministic.RestartJetComparison
 public import YangMillsGlobal.Heat.ParallelTransport
+public import YangMillsGlobal.LocalTheory.ProductEstimateInputs
+public import YangMillsGlobal.LocalTheory.ProductEstimatePairs
+public import YangMillsGlobal.LocalTheory.ProductEstimateTemporalPairs
 public import YangMillsGlobal.Frozen.Prelim.Gronwall
 public import YangMillsGlobal.Frozen.Prelim.SupermartingaleZ
 public import YangMillsGlobal.Frozen.Analysis.CNorm
