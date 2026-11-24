@@ -97,7 +97,7 @@ The proof of the curvature-free forms needs the corresponding
 
 ## F-§5 — Construction, continuation and uniqueness of the §5 pair
 
-**OPEN** (proof obligation). The proof of `prop:Sdet-higgsdet-estimates` (L6920–6991) is an a
+**AUTHOR_RULED** under R-041; both proof obligations discharged (2026-11-24). The proof of `prop:Sdet-higgsdet-estimates` (L6920–6991) is an a
 priori continuity argument for a pair assumed to exist on [0, T] with smooth data. It leaves two
 steps to the reader: the short-time construction on the rough background and its continuation
 to the prescribed T ("small adaptations", L6921), and the passage to rough data ("a standard
@@ -107,9 +107,13 @@ The Lean formalization is to prove the construction inside
 `exists_deterministicSystemSol_with_estimates`, and uniqueness in the class of finite continuity
 norms N_S(T) and N_h(T; κ) (L6828–6835) as the companion `deterministicSystemSol_eqOn_of_continuityNorm_lt_top` (R-041,
 A-026). No hypothesis is added to the source statement. Uniqueness is proved: the companion is
-SEALED (2026-11-24). The existence anchor stays open. Its continuation step is proved internally
-(`Deterministic/SystemExistence.lean`), the short-time construction is in progress
-(`SystemShortTime*.lean`), and the limiting argument for rough data (L6742) is not yet started.
+SEALED (2026-11-24). Existence is proved as well, and the existence anchor is SEALED (2026-11-24).
+- The short-time construction is in `Deterministic/SystemShortTime{,Regularity,Forcing}.lean`.
+- The continuation is in `Deterministic/SystemExistence.lean`.
+- No limiting argument over nonlinear solutions is needed for rough data (L6742). The frozen
+  premise `IsHiggsDataSplit` provides an Lʳ part and a distribution, and the proof solves directly
+  with their covariant heat propagations. The propagation of the rough part is extracted from the
+  finite infimum in `covHolderNorm`.
 
 ## F-§5-vol — Torus volume in the Lᵖ comparison of the large Higgs norms
 

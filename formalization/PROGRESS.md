@@ -36,7 +36,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.Section10Draft.decay_mechanism_fluctuations` (`decay_mechanism_fluctuations_v1`) | `le:decay_mechanism_fluctuations` | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section10-wave9.md) |
 | `YangMillsGlobal.Section10Draft.curl_square_fluctuations` (`curl_square_fluctuations_v1`) | `le:curl_square_fluctuations` | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section10-wave9.md) |
 | `YangMillsGlobal.Section10Draft.centered_curl_square_fluctuations` (`centered_curl_square_fluctuations_v1`) | `le:curl_square_fluctuations#centered-curl` | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section10-wave9.md) |
-| `YangMillsGlobal.exists_deterministicSystemSol_with_estimates` (`exists_deterministicSystemSol_with_estimates_v1`) | `prop:Sdet-higgsdet-estimates`, L6726–6739 (R-041) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [freeze audit](audits/2026-11-24-freeze-section5.md) |
+| `YangMillsGlobal.exists_deterministicSystemSol_with_estimates` (`exists_deterministicSystemSol_with_estimates_v1`) | `prop:Sdet-higgsdet-estimates`, L6726–6739 (R-041) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section5-existence.md) |
 | `YangMillsGlobal.deterministicSystemSol_eqOn_of_continuityNorm_lt_top` (`deterministicSystemSol_eqOn_of_continuityNorm_lt_top_v1`) | companion of `prop:Sdet-higgsdet-estimates`, L6706–6711, L6828–6835 (R-041 (a)) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section5-uniqueness.md) |
 | `YangMillsGlobal.paracontrolled_structure_localized` (`paracontrolled_structure_localized_v1`) | `local:eq-structure-frequency-localized`, L10313–10328 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-structure.md) |
 | `YangMillsGlobal.paracontrolled_structure` (`paracontrolled_structure_v1`) | `local:eq-structure`, L10313–10321 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-structure.md) |
@@ -217,6 +217,36 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-24 — Section 5 existence sealed: `prop:Sdet-higgsdet-estimates` proved
+
+The A-026 anchor `exists_deterministicSystemSol_with_estimates_v1` (`prop:Sdet-higgsdet-estimates`,
+L6726–6739, R-041) is SEALED through its registered provider
+`Proofs/Section5/DeterministicSystemExistence.lean`. With the uniqueness companion (#533), both
+§5 anchors are PROVED.
+
+New internal steps:
+- `Deterministic/SystemShortTime.lean`, `SystemShortTimeRegularity.lean` and
+  `SystemShortTimeForcing.lean`: the short coupled solution at the rough initial face (L6921,
+  "small adaptations" in the source). Its ingredients are the weighted flat fixed point,
+  positive-slab regularity, the half-window second-jet bound and the uniform coupled-forcing
+  bound.
+- `SystemEstimates.lean` (appended): the uniform zero trace of the affine remainder.
+
+The provider fixes `C₀`, then `ϰ`, then `c₁` and `K = max` of the bootstrap and energy constants,
+before `T` and the data. From the smallness it builds the rough and regular linear propagations.
+It starts with the short-time branch and continues to `T` under the bootstrap's prefix bound. It
+then reads off the three estimates and the little-𝒞^{−κ} trace. The rough data are handled
+directly: no limiting argument over nonlinear solutions (L6742) is needed (FINDINGS F-§5).
+
+Audit notes:
+- The frozen hypothesis `IsDistribution Hrough₀` is unused, because the propagation implies it.
+- The finiteness of the total Higgs current norm, which the energy lemma also proves, is not
+  part of the frozen conclusion. The energy estimate is still not vacuous: its right side is
+  finite.
+
+[Proof audits](audits/2026-11-24-proof-audits-section5-existence.md) ·
+[Seal audit](audits/2026-11-24-seal-section5-existence.md)
 
 ### 2026-11-24 — Section 8 paracontrolled estimate sealed
 
