@@ -2,6 +2,7 @@ module
 
 public import YangMillsGlobal.Frozen.Initial.CovHolderNormCurv
 public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNormCurv
+public import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 public import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 public import YangMillsGlobal.YMFlow.RoughBackgroundPrescribedHorizon
 
@@ -15,7 +16,10 @@ import YangMillsGlobal.Frozen.Analysis.IsContNegHolderOn
 import YangMillsGlobal.Frozen.Heat.IsPropagationFrom
 import YangMillsGlobal.Global.Admissibility
 import YangMillsGlobal.Heat.CurvatureNormTransfer
+import YangMillsGlobal.Heat.HigherCovariantCommutation
+import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.SmoothData.EnergyIdentity
+import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.GlobalSmooth
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
 import YangMillsGlobal.YMFlow.RoughBackgroundLinearJetBounds
@@ -593,6 +597,151 @@ theorem IsSmoothYMFlowFrom.energy_le_add_abs_log_of_le_timeScale2
   rw [← IsSmoothYMFlowFrom.energy_identity S hB ht0.le]
   exact add_le_add le_rfl
     (IsSmoothYMFlowFrom.two_mul_dissipation_le_abs_log_of_le_timeScale2 S hB hε₀ ht0 ht)
+
+/-- The curvature contribution to `timeScale1` bounds the rescaled initial curvature
+size on every smaller horizon. This is the initial-data term of the admissible restart
+estimate (TeX L13304–13329). -/
+theorem mul_curvatureL2_le_two_mul_abs_log_of_le_timeScale1
+    (S : YMHSetting n 𝔤 V) {ε₀ : ℝ} (δ r γ₀ : ℝ)
+    {A : Torus2 → OneFormVal 𝔤} {Φ : Torus2 → V} {H : ℝ}
+    (hε₀ : 0 < ε₀) (hεhalf : ε₀ ≤ 1 / 2) (hH : 0 < H)
+    (hHT : H ≤ (timeScale1 S ε₀ δ r γ₀ A Φ).toReal) :
+    H * (eLpNorm (fun x => twoFormNorm (curvature S A x)) 2 volume).toReal ≤
+      2 * ε₀ * |Real.log H| := by
+  let E := eLpNorm (fun x => twoFormNorm (curvature S A x)) 2 volume
+  let D := E.toReal
+  change H * D ≤ 2 * ε₀ * |Real.log H|
+  have hHε : H ≤ ε₀ := hHT.trans <| by
+    simpa only [ENNReal.toReal_ofReal hε₀.le] using ENNReal.toReal_mono ENNReal.ofReal_ne_top
+      (AdmissibleRestart.timeScale1_le_ofReal_eps S ε₀ δ r γ₀ A Φ)
+  have hHhalf : H ≤ 1 / 2 := hHε.trans hεhalf
+  have hlogH : Real.log H ≤ 0 := Real.log_nonpos hH.le (by linarith)
+  rw [abs_of_nonpos hlogH]
+  rcases (show 0 ≤ D from ENNReal.toReal_nonneg).eq_or_lt with hzero | hD
+  · rw [← hzero, mul_zero]
+    exact mul_nonneg (by positivity) (neg_nonneg.mpr hlogH)
+  have hE : E ≠ 0 := fun he => hD.ne' (by simp [D, he])
+  have htime : timeScale1 S ε₀ δ r γ₀ A Φ ≤
+      ENNReal.ofReal (ε₀ * D⁻¹ * Real.log (max D 2)) := by
+    unfold timeScale1
+    refine (min_le_left _ _).trans ?_
+    change (if E = 0 then ⊤ else _) ≤ _
+    rw [ite_eq_right hE]
+  have hlogmax : 0 ≤ Real.log (max D 2) :=
+    Real.log_nonneg ((by norm_num : (1 : ℝ) ≤ 2).trans (le_max_right _ _))
+  have hHD : H * D ≤ ε₀ * Real.log (max D 2) := by
+    have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top htime
+    rw [ENNReal.toReal_ofReal (mul_nonneg (by positivity) hlogmax)] at h
+    calc
+      H * D ≤ (ε₀ * D⁻¹ * Real.log (max D 2)) * D :=
+        mul_le_mul_of_nonneg_right (hHT.trans h) hD.le
+      _ = ε₀ * Real.log (max D 2) := by field_simp
+  have hlog : Real.log (max D 2) ≤ 2 * -Real.log H := by
+    rcases le_total D 2 with hsmall | hlarge
+    · rw [max_eq_right hsmall]
+      have h := Real.log_le_log hH hHhalf
+      rw [one_div, Real.log_inv] at h
+      linarith
+    · rw [max_eq_left hlarge] at hHD ⊢
+      have hs : 0 < Real.sqrt D := Real.sqrt_pos.2 hD
+      have hsD : (Real.sqrt D) ^ 2 = D := Real.sq_sqrt hD.le
+      have hlogD : Real.log D ≤ 2 * Real.sqrt D := by
+        calc
+          Real.log D = 2 * Real.log (Real.sqrt D) := by
+            conv_lhs => rw [← hsD, Real.log_pow]
+            norm_num
+          _ ≤ 2 * Real.sqrt D := by linarith [Real.log_le_sub_one_of_pos hs]
+      have hmul : H * Real.sqrt D ≤ 2 * ε₀ := by
+        apply le_of_mul_le_mul_right _ hs
+        calc
+          H * Real.sqrt D * Real.sqrt D = H * D := by rw [mul_assoc, ← pow_two, hsD]
+          _ ≤ ε₀ * Real.log D := hHD
+          _ ≤ 2 * ε₀ * Real.sqrt D := by
+            nlinarith only [mul_le_mul_of_nonneg_left hlogD hε₀.le]
+      have hsH : Real.sqrt D ≤ H⁻¹ := by
+        rw [← one_div, le_div_iff₀ hH, mul_comm]
+        exact hmul.trans (by linarith)
+      have hDH : D ≤ (H⁻¹) ^ 2 := by
+        rw [← hsD]
+        exact pow_le_pow_left₀ hs.le hsH 2
+      simpa only [Real.log_pow, Real.log_inv, Nat.cast_ofNat] using Real.log_le_log hD hDH
+  exact hHD.trans (by nlinarith only [mul_le_mul_of_nonneg_left hlog hε₀.le])
+
+/-- With a smooth-flow witness, time one is in the first-crossing set of `timeScale2`. -/
+theorem timeScale2_le_one_of_isSmoothYMFlowFrom (S : YMHSetting n 𝔤 V) (ε₀ : ℝ)
+    {A : Torus2 → OneFormVal 𝔤} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsSmoothYMFlowFrom S A B) : timeScale2 S ε₀ A ≤ 1 := by
+  unfold timeScale2
+  refine iInf_le_of_le B (iInf_le_of_le hB ?_)
+  refine (iInf₂_le (1 : ℝ) ⟨one_pos, ?_⟩).trans_eq ENNReal.ofReal_one
+  rw [inv_one, Real.log_one, mul_zero, ENNReal.ofReal_zero]
+  exact zero_le
+
+/-- The ordinary flat heat flow on the initial curvature norm dominates the smooth
+Yang–Mills curvature. The continuous majorant formulation is convenient at time zero
+(TeX L3163–3167 and L3485). -/
+theorem IsSmoothYMFlowFrom.norm_curvature_le_flatHeatEvolution
+    (S : YMHSetting n 𝔤 V) {A : Torus2 → OneFormVal 𝔤}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsSmoothYMFlowFrom S A B)
+    {M : C(Torus2, ℝ)} (hM : ∀ y, ‖curvature S A y 0 1‖ ≤ M y)
+    {t : ℝ} (ht : 0 ≤ t) (x : Torus2) :
+    ‖curvature S (B t) x 0 1‖ ≤ flatHeatEvolution (Real.toNNReal t) M x := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simpa only [hB.2, Real.toNNReal_zero, flatHeatEvolution_zero, ContinuousLinearMap.id_apply]
+      using hM x
+  let F (r : ℝ) (y : Torus2) := curvature S (B r) y 0 1
+  have hBt : IsYMFlowOn S (Icc 0 t) B :=
+    ⟨hB.1.1.mono (prod_mono Icc_subset_Ici_self Subset.rfl),
+      fun r hr => hB.1.2 r (interior_mono Icc_subset_Ici_self hr)⟩
+  have hF : IsClassicalSolOn (fun r => covLap S.bracket (B r)) (Icc 0 t) F :=
+    ⟨Proofs.contDiffOn_curvature_torusLift S ht (m := (⊤ : ℕ∞)) hBt.1 0 1,
+      fun r hr y => hBt.hasDerivAt_curvature hr y⟩
+  obtain ⟨U, _, hU, hClass⟩ := Proofs.kernel_bundle_classical ht.le hF
+  have hBs (r : ℝ) (hr : r ∈ Ioo 0 t) : ContDiff ℝ 1 (B r ∘ torusProj) :=
+    (contDiff_torusLift_slice hBt.1 (Ioo_subset_Icc_self hr)).of_le (by simp)
+  have hc := Proofs.norm_le_flatHeatEvolution_of_isClassicalSolOn_covLap
+    S.bracket S.inner_bracket_left ht.le hBs hClass x
+  rw [congrFun (hU t ⟨ht.le, le_rfl⟩) x, sub_zero] at hc
+  refine hc.trans (Proofs.pointwise_flatHeat_mono _ (fun y => ?_) x)
+  change ‖U 0 y‖ ≤ M y
+  rw [congrFun (hU 0 ⟨le_rfl, ht.le⟩) y]
+  simpa only [F, hB.2] using hM y
+
+/-- The energy drop of flat heat applied to the initial curvature magnitude is bounded
+by the Yang–Mills dissipation threshold. The same continuous magnitude is used at time zero
+and as input to the flat evolution (TeX L3485 and L13326–13329). -/
+theorem IsSmoothYMFlowFrom.exists_flatHeat_curvature_magnitude_energy_le_add_abs_log
+    (S : YMHSetting n 𝔤 V) {ε₀ : ℝ} {A : Torus2 → OneFormVal 𝔤}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsSmoothYMFlowFrom S A B) (hε₀ : 0 ≤ ε₀) :
+    ∃ M : C(Torus2, ℝ), (∀ x, M x = twoFormNorm (curvature S A x)) ∧
+      ∀ t : ℝ, 0 < t → t ≤ (timeScale2 S ε₀ A).toReal →
+        eLpNorm M 2 volume ^ 2 ≤
+          eLpNorm (flatHeatEvolution (Real.toNNReal t) M) 2 volume ^ 2 +
+            ENNReal.ofReal (ε₀ * t⁻¹ * |Real.log t|) := by
+  have hCont (t : ℝ) (ht : 0 ≤ t) : Continuous (fun x => ‖curvature S (B t) x 0 1‖) := by
+    have hSlab : Icc 0 (t + 1) ⊆ Ici 0 := Icc_subset_Ici_self
+    have hSmooth := hB.1.1.mono (prod_mono hSlab Subset.rfl)
+    have hF := Proofs.contDiffOn_curvature_torusLift S (by linarith : 0 < t + 1)
+      (m := (⊤ : ℕ∞)) hSmooth 0 1
+    have hmem : t ∈ Icc (0 : ℝ) (t + 1) := ⟨ht, by linarith⟩
+    exact (continuous_of_continuous_comp_torusProj
+      (contDiff_torusLift_slice (f := fun r x => curvature S (B r) x 0 1) hF hmem).continuous).norm
+  let M : C(Torus2, ℝ) := ⟨fun x => ‖curvature S A x 0 1‖, by
+    simpa only [hB.2] using hCont 0 le_rfl⟩
+  have hM (x : Torus2) : M x = twoFormNorm (curvature S A x) :=
+    (twoFormNorm_curvature_eq_norm S A x).symm
+  refine ⟨M, hM, ?_⟩
+  intro t ht htime
+  have hinitial : (⇑M : Torus2 → ℝ) = fun x => twoFormNorm (curvature S A x) := funext hM
+  have hnorm : eLpNorm (fun x => twoFormNorm (curvature S (B t) x)) 2 volume ≤
+      eLpNorm (flatHeatEvolution (Real.toNNReal t) M) 2 volume := by
+    simp_rw [twoFormNorm_curvature_eq_norm]
+    refine eLpNorm_mono_real (hCont t ht.le).aestronglyMeasurable fun x => ?_
+    rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)]
+    exact hB.norm_curvature_le_flatHeatEvolution S (fun _ => le_rfl) ht.le x
+  rw [hinitial]
+  exact (hB.energy_le_add_abs_log_of_le_timeScale2 S hε₀ ht htime).trans
+    (add_le_add_left (pow_le_pow_left₀ zero_le hnorm 2) _)
 
 end YangMillsGlobal
 
