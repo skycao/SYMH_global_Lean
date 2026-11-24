@@ -40,24 +40,32 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
+/-- Internal (L12499–12517): the heat-weighted energy of the covariant curvature gradient,
+`∫_a^b ∫ p_{t-s}(x - y) Σ_i |∇_{B,i} F_B(s, y)|² dy ds`, as an extended real. -/
 noncomputable abbrev curlGradientHeatWeight (S : YMHSetting n 𝔤 V)
     (B : ℝ → Torus2 → OneFormVal 𝔤) (a b t : ℝ) (x : Torus2) : ℝ≥0∞ :=
   ∫⁻ s in Icc a b, ∫⁻ y, ENNReal.ofReal (torusHeatKernel (t - s) (x - y)) *
     ∑ i : Fin 2, ENNReal.ofReal (twoFormNorm
       (covDTwoForm S.bracket (B s) i (curvature S (B s)) y)) ^ 2
 
+/-- Internal (L12509–12517): the exponential growth factor
+`exp(4 ‖[·,·]‖ ∫_a^b sup_z |F_{B,01}(r, z)| dr)` of the correction terms. -/
 noncomputable abbrev curlCorrectionGrowth (S : YMHSetting n 𝔤 V)
     (B : ℝ → Torus2 → OneFormVal 𝔤) (a b : ℝ) : ℝ :=
   Real.exp (4 * ‖S.bracket.toContinuousBilinearMap‖ *
     ∫ r in a..b, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖)
 
+/-- Internal (L12509–12517): the time weight `(σ - a)^{4/3} (t - σ)^{-1/3}` of the early
+correction slab. -/
 noncomputable abbrev curlEarlyWeight (a σ t : ℝ) : ℝ :=
   (σ - a) ^ (4 / 3 : ℝ) * (t - σ) ^ (-(1 / 3) : ℝ)
 
+/-- Internal (L12509–12517): the time weight `(σ - a)^{1/2} (t - σ)^{1/2}` of the late
+correction slab. -/
 noncomputable abbrev curlLateWeight (a σ t : ℝ) : ℝ :=
   (σ - a) ^ (1 / 2 : ℝ) * (t - σ) ^ (1 / 2 : ℝ)
 
-/-- Internal (D1, L12492–12508). Propagate the scalar Duhamel solution from the
+/-- Internal (L12492–12508). Propagate the scalar Duhamel solution from the
 interior time `σ` once its forcing vanishes. Use
 `isClassicalSolOn_duhamel_isCovHeatKernel_bracket_shift` and
 `eq_integral_isCovHeatKernel_add_duhamel_of_isClassicalSolOn` in
@@ -120,8 +128,9 @@ private theorem setIntegral_fst_preimage_Ioc_eq_intervalIntegral {a b : ℝ} (ha
   exact (hFc.integrableOn_compact (isCompact_Icc.prod isCompact_univ)).mono_set
     (prod_mono Ioc_subset_Icc_self Subset.rfl)
 
-/-- Internal (D2, L12499–12508). The curl-forcing contribution has an absolute
-constant. The spatial curl of the test is zero after its support. Apply D1 and
+/-- Internal (L12499–12508). The curl-forcing contribution has an absolute
+constant. The spatial curl of the test is zero after its support. Apply
+`integral_isCovHeatKernel_bracket_shift_eq_propagation` and
 `exists_norm_sq_integral_isCovHeatKernel_curl_forcing_le` in shifted time, then
 use Fubini for the smooth compactly supported test. -/
 theorem norm_sq_curlForcing_duhamel_shift_le :
@@ -408,7 +417,7 @@ private theorem d3_late_slab {σ t A : ℝ} (hσt : σ < t)
       norm_num
       ring
 
-/-- Internal (D3, L12509–12517). Bound the two correction slabs after summing the
+/-- Internal (L12509–12517). Bound the two correction slabs after summing the
 spatial components. Use scalar diamagnetism, the bracket op norm, Cauchy–Schwarz
 against the heat weight and `twoFormNorm_covDTwoForm_curvature_eq_norm`. Apply
 `weighted_L2_mul_le_of_holder`, `exists_torusHeatKernel_sub_integral_rpow_le` and
@@ -662,9 +671,10 @@ theorem norm_correction_duhamel_shift_le (S : YMHSetting n 𝔤 V) :
     hclose (by linarith) (by dsimp [curlEarlyWeight]; positivity) hrow₁ hslab₁,
     hclose (by linarith) (by dsimp [curlLateWeight]; positivity) hrow₂ hslab₂⟩
 
-/-- Internal (D4, L12481–12517). The deterministic bound for the dense test class
+/-- Internal (L12481–12517). The deterministic bound for the dense test class
 in `integral_sq_norm_curl_shift_le_finrank_mul_of_duhamel_bound`. Combine
-`covariantCurl_duhamel_isCovHeatKernelCurv_shift_eq`, D2 and D3 and use the
+`covariantCurl_duhamel_isCovHeatKernelCurv_shift_eq`, `norm_sq_curlForcing_duhamel_shift_le`
+and `norm_correction_duhamel_shift_le` and use the
 three-term squared triangle bound. The two heat weights are finite at every
 terminal point. The flat-kernel identification is used only in the provider. -/
 theorem exists_norm_sq_covariantCurl_duhamel_shift_le (S : YMHSetting n 𝔤 V) :
