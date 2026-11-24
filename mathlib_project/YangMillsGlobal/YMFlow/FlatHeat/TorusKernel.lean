@@ -1,6 +1,7 @@
 module
 
 public import YangMillsGlobal.YMFlow.FlatHeat.CircleKernel
+public import YangMillsGlobal.Frozen.Section9.TorusHeatKernel
 
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
@@ -19,10 +20,6 @@ open MeasureTheory Set
 namespace YangMillsGlobal
 
 local instance : Fact (0 < 2 * Real.pi) := ⟨mul_pos (by norm_num) Real.pi_pos⟩
-
-/-- The product of the two mass-one periodic Gaussian factors. -/
-@[expose] noncomputable def torusHeatKernel (t : ℝ) (x : Torus2) : ℝ :=
-  ∏ j : Fin 2, circleHeatKernel t (x j)
 
 /-- The product kernel is strictly positive for positive elapsed time. -/
 theorem torusHeatKernel_pos {t : ℝ} (ht : 0 < t) (x : Torus2) :
