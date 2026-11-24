@@ -22,7 +22,7 @@ open scoped ContDiff ENNReal NNReal
 
 namespace YangMillsGlobal
 
-local instance : Fact (0 < 2 * Real.pi) := ⟨mul_pos (by norm_num) Real.pi_pos⟩
+private local instance : Fact (0 < 2 * Real.pi) := ⟨mul_pos (by norm_num) Real.pi_pos⟩
 
 private theorem exists_bound_torusHeatKernel_cutoffScale {δ T : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ≥0, ∀ τ ∈ Icc δ T, ∀ y, ‖torusHeatKernel τ y‖ ≤ (C : ℝ) := by

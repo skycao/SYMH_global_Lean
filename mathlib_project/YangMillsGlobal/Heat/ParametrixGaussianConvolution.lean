@@ -23,7 +23,7 @@ open Filter MeasureTheory Set
 
 namespace YangMillsGlobal
 
-local instance : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
+private local instance : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
 
 private theorem gaussian_le_circleHeatKernel {t : ℝ} (ht : 0 < t) (z : ℝ) :
     (Real.sqrt (4 * Real.pi * t))⁻¹ * Real.exp (-(z ^ 2) / (4 * t)) ≤
