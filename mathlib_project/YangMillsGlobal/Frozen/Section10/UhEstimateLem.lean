@@ -94,7 +94,7 @@ theorem uh_estimate_lem (S : YMHSetting n 𝔤 V) :
           ENNReal.ofReal C * gronwallFactor C₀ (fun r => curvature S (B r)) a t *
             (1 + curvNorm S B (fun r => curvature S (B r)) a t 0) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section10.uh_estimate_lem S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

@@ -105,7 +105,7 @@ theorem cross_term_expansion (S : YMHSetting n 𝔤 V) :
               (twoFormNorm (covDTwoForm S.bracket (B t) i (curvature S (B t)) x)) ^ 2) ^
               (1 / 2 : ℝ) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section10.cross_term_expansion S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

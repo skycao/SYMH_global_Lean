@@ -213,6 +213,18 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — Section 10 stochastic estimates and Section 6 restart support
+
+[PR #436](https://github.com/skycao/SYMH_global_Lean/pull/436) supplies the
+ten registered A-018 proofs for the forced response, smooth curl expectation,
+cross terms, and fluctuations. The seals preserve the frozen statements and
+make the estimates available to the downstream stochastic and global proofs.
+[Seal audit](audits/2026-11-24-seal-section10-wave9.md)
+
+[PR #437](https://github.com/skycao/SYMH_global_Lean/pull/437) supplies the
+deterministic restart, forcing, and energy-decrease support for #103. The
+connection correction jets can use its Higgs current and weighted time norms.
+
 ### 2026-11-24 — Section 7 linear evolution and solution norms
 
 The registered providers in [PR #433](https://github.com/skycao/SYMH_global_Lean/pull/433)

@@ -76,7 +76,9 @@ theorem remark_curl_square_expectation_smoothB (S : YMHSetting n 𝔤 V) {a σ t
         (∫ x, twoFormNorm (curvature S (B σ) x) ^ 2) -
         ∫ x, twoFormNorm (curvature S (B t) x) ^ 2 :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by
+    exact YangMillsGlobal.Proofs.Section10.remark_curl_square_expectation_smoothB
+      S haσ hσt hta hBm hBmB hB hp₀
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
