@@ -199,7 +199,9 @@ theorem exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_mul_covHolde
     (add_le_add (hComponent 1 0) (hComponent 1 1))).trans
       (hFour.le.trans (ENNReal.ofReal_le_ofReal hSecond))
 
-private theorem isPropagationFrom_of_horizon_le {E : Type*}
+/-- Restrict a propagation to a shorter positive-time horizon, retaining its
+initial trace and the original generator. -/
+theorem isPropagationFrom_of_horizon_le {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {L : ℝ → (Torus2 → E) → Torus2 → E} {κ T₁ T₂ : ℝ} {v₀ : TestDual E}
     {v : ℝ → Torus2 → E} (hT : T₁ ≤ T₂) (hv : IsPropagationFrom L κ T₂ v₀ v) :
@@ -214,7 +216,8 @@ private theorem isPropagationFrom_of_horizon_le {E : Type*}
       hw₀, fun r hr => hRep r (hIoc hr)⟩,
     C, fun r hr => hBound r (hIoc hr)⟩
 
-private theorem covHolderNormOf_le_of_horizon_le {E : Type*} [NormedAddCommGroup E]
+/-- The weighted covariant Hölder quantity decreases on a shorter horizon. -/
+theorem covHolderNormOf_le_of_horizon_le {E : Type*} [NormedAddCommGroup E]
     (D : ℝ → Fin 2 → (Torus2 → E) → Torus2 → E) (α : ℝ) {T₁ T₂ : ℝ}
     (hT : T₁ ≤ T₂) (v : ℝ → Torus2 → E) :
     covHolderNormOf D α T₁ v ≤ covHolderNormOf D α T₂ v := by

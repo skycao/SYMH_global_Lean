@@ -1,8 +1,10 @@
 module
 
+public import YangMillsGlobal.Heat.CovariantHolderNormBounds
 public import YangMillsGlobal.YMFlow.RoughBackgroundSmoothHeatComparison
 
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import YangMillsGlobal.Heat.CovariantSchauder
@@ -34,6 +36,7 @@ to the smooth background, as in TeX L6652–6654. -/
   (2 : ℝ) • ∑ j : Fin 2, covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B s) j
     (fun y => S.ρStar (u s y j) (w s y)) x + scalarHeat_lowerOrderForcing S B u w s x
 
+omit [FiniteDimensional ℝ V] in
 private theorem isClassicalSolOn_congr_Ioc {L : ℝ → (Torus2 → V) → Torus2 → V} {T : ℝ}
     {f g : ℝ → Torus2 → V} (hf : IsClassicalSolOn L (Ioc 0 T) f)
     (hEq : EqOn g f (Ioc 0 T)) : IsClassicalSolOn L (Ioc 0 T) g := by
@@ -403,6 +406,83 @@ theorem exists_norm_scalarHeat_midpointGradient_le (S : YMHSetting n 𝔤 V) :
     (mul_le_mul_of_nonneg_left hPref hC.le).trans_eq (by ring)
   exact h.trans (div_le_div_of_nonneg_right
     (mul_le_mul hFactor hGnorm (norm_nonneg _) (by positivity)) (Real.sqrt_nonneg _))
+
+/-- A bound on the weighted values of a scalar heat solution gives its full
+negative covariant Hölder bound, using the scalar kernel from the midpoint. -/
+theorem exists_covHolderNormOf_le_of_scalarHeat_weighted_value (S : YMHSetting n 𝔤 V)
+    {κ : ℝ} (hκ : κ ≤ 1) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      IsYMFlowOn S (Ioc 0 T) B →
+      ∀ {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V},
+      IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B p →
+      T ≤ 1 → curvNorm S B (fun s => curvature S (B s)) 0 T 0 ≠ ⊤ →
+      ∀ {v : ℝ → Torus2 → V} {M : ℝ}, 0 ≤ M →
+        IsClassicalSolOn (fun s => covLap ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B s))
+          (Ioc 0 T) v →
+        (∀ t ∈ Ioc 0 T, ∀ x, t ^ (κ / 2) * ‖v t x‖ ≤ M) →
+        covHolderNormOf (fun s i => covD ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) (B s) i)
+          (-κ) T v ≤
+          ENNReal.ofReal
+            (C * (1 + (curvNorm S B (fun s => curvature S (B s)) 0 T 0).toReal) * M) := by
+  obtain ⟨C, hC, hGrad⟩ := exists_norm_scalarHeat_midpointGradient_le S
+  let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+  refine ⟨1 + 4 * C, by positivity, ?_⟩
+  intro T B hB p hp hT₁ hFin v M hM hv hVal
+  let Q := 1 + (curvNorm S B (fun s => curvature S (B s)) 0 T 0).toReal
+  have hQ : 1 ≤ Q := le_add_of_nonneg_right ENNReal.toReal_nonneg
+  have hQ₀ : 0 ≤ Q := zero_le_one.trans hQ
+  let e := (1 + κ) / 2
+  let G := 2 * C * Q * M
+  have hG : 0 ≤ G := by dsimp only [G]; positivity
+  have hTwo : (2 : ℝ) ^ e ≤ 2 := by
+    simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le
+      (by norm_num : (1 : ℝ) ≤ 2) (show e ≤ 1 by dsimp only [e]; linarith only [hκ])
+  have hWeighted (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) :
+      t ^ e * ‖covariantGradient act (B t) (v t) x‖ ≤ G := by
+    let s := t / 2
+    have hs : 0 < s := half_pos ht.1
+    have hsT : s ∈ Ioc 0 T := ⟨hs, (half_lt_self ht.1).le.trans ht.2⟩
+    have hPow : 0 < s ^ (κ / 2) := Real.rpow_pos_of_pos hs _
+    have hSlice (y : Torus2) : ‖v s y‖ ≤ M / s ^ (κ / 2) := by
+      apply (le_div_iff₀ hPow).2
+      rw [mul_comm]
+      exact hVal s hsT y
+    have hBound := hGrad hB hp ht.1 ht.2 hT₁ hFin hv hSlice x
+    have hDen : s ^ (κ / 2) * Real.sqrt s = s ^ e := by
+      rw [Real.sqrt_eq_rpow, ← Real.rpow_add hs]
+      congr 1
+      dsimp only [e]
+      ring
+    have hPower : t ^ e = (2 : ℝ) ^ e * s ^ e := by
+      rw [← Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) hs.le]
+      congr 1
+      dsimp only [s]
+      ring
+    calc
+      _ ≤ t ^ e * (C * Q * (M / s ^ (κ / 2)) / Real.sqrt s) :=
+        mul_le_mul_of_nonneg_left hBound (Real.rpow_nonneg ht.1.le _)
+      _ = C * Q * M * (t ^ e / (s ^ (κ / 2) * Real.sqrt s)) := by
+        field_simp [hPow.ne', (Real.sqrt_pos.2 hs).ne']
+      _ = C * Q * M * (2 : ℝ) ^ e := by
+        rw [hDen, hPower]
+        field_simp [(Real.rpow_pos_of_pos hs e).ne']
+      _ ≤ G := (mul_le_mul_of_nonneg_left hTwo (by positivity : 0 ≤ C * Q * M)).trans_eq
+        (by dsimp only [G]; ring)
+  have hDir (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) (i : Fin 2) :
+      t ^ e * ‖covD act (B t) i (v t) x‖ ≤ G :=
+    (mul_le_mul_of_nonneg_left (PiLp.norm_apply_le (covariantGradient act (B t) (v t) x) i)
+      (Real.rpow_nonneg ht.1.le _)).trans (hWeighted t ht x)
+  refine (covHolderNormOf_le_of_weighted_value_derivative hVal hDir).trans (max_le ?_ ?_)
+  · apply ENNReal.ofReal_le_ofReal
+    have hC₁ : 1 ≤ 1 + 4 * C := by linarith
+    have hProd : 1 ≤ (1 + 4 * C) * Q := by
+      simpa only [one_mul] using mul_le_mul hC₁ hQ (by norm_num) (by positivity : 0 ≤ 1 + 4 * C)
+    simpa only [one_mul] using mul_le_mul_of_nonneg_right hProd hM
+  · rw [← ENNReal.ofReal_add hG hG]
+    apply ENNReal.ofReal_le_ofReal
+    calc
+      G + G = (4 * C) * Q * M := by dsimp only [G]; ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (by linarith) hQ₀) hM
 
 open scoped Matrix.Norms.Elementwise in
 /-- Supremum-norm comparison of the actual scalar propagations on the
