@@ -97,7 +97,8 @@ The proof of the curvature-free forms needs the corresponding
 
 ## F-§5 — Construction, continuation and uniqueness of the §5 pair
 
-**AUTHOR_RULED** under R-041; both proof obligations discharged (2026-11-24). The proof of `prop:Sdet-higgsdet-estimates` (L6920–6991) is an a
+**AUTHOR_RULED** under R-041; all proof obligations (existence and uniqueness) discharged
+(2026-11-24). The proof of `prop:Sdet-higgsdet-estimates` (L6920–6991) is an a
 priori continuity argument for a pair assumed to exist on [0, T] with smooth data. It leaves two
 steps to the reader: the short-time construction on the rough background and its continuation
 to the prescribed T ("small adaptations", L6921), and the passage to rough data ("a standard

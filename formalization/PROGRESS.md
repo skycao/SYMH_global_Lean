@@ -243,7 +243,7 @@ Audit notes:
 - The frozen hypothesis `IsDistribution Hrough₀` is unused, because the propagation implies it.
 - The finiteness of the total Higgs current norm, which the energy lemma also proves, is not
   part of the frozen conclusion. The energy estimate is still not vacuous: its right side is
-  finite.
+  finite for the constructed pair.
 
 [Proof audits](audits/2026-11-24-proof-audits-section5-existence.md) ·
 [Seal audit](audits/2026-11-24-seal-section5-existence.md)
