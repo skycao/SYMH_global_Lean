@@ -17,6 +17,9 @@ Internal helpers for #105, `Yang-Mills_Global.tex` L10610–10632 (`local:eq-mai
 the contraction argument of §8.5: the abstract fixed point, the ball of `local:eq-ball`
 (L10575–10588), the dyadic decomposition `local:eq-Duhamel-N` (L7896–7898), and the
 reconstruction and limit steps of `local:eq-main-R-estimate` (L10647–10665).
+These include absolute summability of reconstruction (L10659–10664, L10688–10696),
+preservation of the norm bound under norm convergence (L10647–10665), and the
+Cauchy estimate for cutoff fixed points (L10609–10610, L10696).
 -/
 
 public section
@@ -355,6 +358,30 @@ theorem le_inv_one_sub_mul_of_fixedPoints {X : Type*} (d : X → X → ℝ≥0�
     one_mul, tsub_le_iff_right]
   exact hle
 
+/-- Internal, TeX L10609–10610 and L10696. Uniform two-cutoff defects on the common
+ball imply that the fixed points are Cauchy. Use `le_inv_one_sub_mul_of_fixedPoints`
+and continuity of multiplication by the finite inverse gap. -/
+theorem tendsto_fixedPoints_dist_zero_of_uniform_defect {X : Type*} (d : X → X → ℝ≥0∞)
+    {s : Set X} (hsymm : ∀ x y, d x y = d y x) (htri : ∀ x y z, d x z ≤ d x y + d y z)
+    (hfin : ∀ x ∈ s, ∀ y ∈ s, d x y ≠ ⊤)
+    (Γ : ℕ → X → X) (u : ℕ → X) (hu : ∀ k, u k ∈ s)
+    (hfix : ∀ k, d (Γ k (u k)) (u k) = 0) {q : ℝ≥0} (hq : q < 1)
+    (hcontr : ∀ k, ∀ x ∈ s, ∀ y ∈ s, d (Γ k x) (Γ k y) ≤ q * d x y)
+    (defect : ℕ × ℕ → ℝ≥0∞) (hdefect : ∀ p : ℕ × ℕ, ∀ x ∈ s,
+      d (Γ p.1 x) (Γ p.2 x) ≤ defect p)
+    (hlim : Tendsto defect (atTop ×ˢ atTop) (𝓝 0)) :
+    Tendsto (fun p : ℕ × ℕ => d (u p.1) (u p.2)) (atTop ×ˢ atTop) (𝓝 0) := by
+  let c : ℝ≥0∞ := ((1 - q : ℝ≥0) : ℝ≥0∞)⁻¹
+  have hc : c ≠ ⊤ := ENNReal.inv_ne_top.mpr
+    (ENNReal.coe_ne_zero.mpr (tsub_pos_of_lt hq).ne')
+  have hmajor : Tendsto (fun p => c * defect p) (atTop ×ˢ atTop) (𝓝 0) := by
+    simpa only [mul_zero] using ENNReal.Tendsto.const_mul (a := c) hlim (Or.inr hc)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hmajor
+    (fun _ => bot_le) (fun p => ?_)
+  exact (le_inv_one_sub_mul_of_fixedPoints d hsymm htri hfin (Γ p.1) (Γ p.2) hq
+    (hcontr p.1) (hu p.1) (hu p.2) (hfix p.1) (hfix p.2)).trans
+      (mul_le_mul_right (hdefect p (u p.2) (hu p.2)) c)
+
 end AbstractContraction
 
 section SeqNorm
@@ -448,6 +475,41 @@ theorem iSup_enorm_tsum_le_rpow_mul_solNorm {lam : ℝ} (hlam : lam < 1) :
     _ = (∑' j : J, ENNReal.ofReal (weight j)) * solNorm act B T (1 - lam) 0 φ :=
       ENNReal.tsum_mul_right
     _ ≤ _ := mul_le_mul_left hseries _
+
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
+/-- Internal, TeX L10659–10664 and L10688–10696. The finite sequence norm gives
+absolute pointwise summability of the reconstruction. Use `weightedWordSup_le_solBlockNorm`,
+`solNorm_le_iff` and `sum_dyadic_ge_lowScale_rpow_le`. -/
+theorem summable_norm_reconstruction_of_solNorm_ne_top
+    {lam : ℝ} (hT : 0 < T) (hT' : T ≤ 1 / 128) (hlam : lam < 1)
+    (φ : ℕ → ℝ → Torus2 → E) (hφ : solNorm act B T (1 - lam) 0 φ ≠ ⊤)
+    {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) T) (x : Torus2) :
+    Summable fun j : {j : ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ j} => ‖φ j t x‖ := by
+  classical
+  let J : Set ℕ := {j | lowDyadicScale T ≤ (2 : ℝ) ^ j}
+  let weight (j : ℕ) := ((2 : ℝ) ^ j) ^ (-(1 - lam))
+  have hweight : Summable fun j : J => weight j := by
+    obtain ⟨C, _, hdyadic⟩ := sum_dyadic_ge_lowScale_rpow_le hlam
+    apply (summable_subtype_iff_indicator (s := J) (f := weight)).2
+    refine summable_of_sum_range_le (c := C * T ^ ((1 - lam) / 2))
+      (fun j => indicator_nonneg (fun _ _ => Real.rpow_nonneg (by positivity) _) j) fun L => ?_
+    simpa only [Set.indicator_apply, J, Set.mem_ofPred_eq, ← Finset.sum_filter, weight] using
+      hdyadic T hT _ (isGreatest_lowDyadicScale hT hT') L
+  refine Summable.of_nonneg_of_le (fun j : J => norm_nonneg _) ?_
+    (hweight.mul_right (solNorm act B T (1 - lam) 0 φ).toReal)
+  intro j
+  have hbase : 0 < (2 : ℝ) ^ (j : ℕ) := by positivity
+  have hpow := Real.rpow_pos_of_pos hbase (1 - lam)
+  have hscaled : ENNReal.ofReal (((2 : ℝ) ^ (j : ℕ)) ^ (1 - lam)) * ‖φ j t x‖ₑ ≤
+      solNorm act B T (1 - lam) 0 φ := by
+    simpa only [neg_zero, zero_div, Real.rpow_zero, ENNReal.ofReal_one, one_mul] using
+      weighted_enorm_le_solNorm (α := 1 - lam) (η := 0) (act := act) (B := B)
+        (φ := φ) j.property ht x
+  change ‖φ j t x‖ ≤ weight j * (solNorm act B T (1 - lam) 0 φ).toReal
+  rw [show weight j = (((2 : ℝ) ^ (j : ℕ)) ^ (1 - lam))⁻¹ from Real.rpow_neg hbase.le _,
+    mul_comm, ← div_eq_mul_inv, le_div_iff₀ hpow]
+  simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal hpow.le, toReal_enorm, mul_comm] using
+    ENNReal.toReal_mono hφ hscaled
 
 end SeqNorm
 
@@ -628,6 +690,24 @@ theorem solNorm_le_of_tendsto {κι : Type*} {l : Filter κι} [l.NeBot] (α η 
     (fun n => hφ n j hj) (hlim j hj) (hc j hj)).trans ?_
   exact liminf_le_of_frequently_le'
     (hbound.mono fun n hn => (solNorm_le_iff α η (φ n)).1 hn j hj).frequently
+
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
+/-- Internal, TeX L10647–10665. Pass an eventual uniform sequence bound to a
+limit in that norm. Use `solNorm_add_le` and order-closedness in `ℝ≥0∞`. -/
+theorem solNorm_le_of_solNorm_sub_tendsto_zero {ι : Type*} {l : Filter ι} [l.NeBot]
+    (α η : ℝ) {u : ι → ℕ → ℝ → Torus2 → E} {v : ℕ → ℝ → Torus2 → E} {R : ℝ≥0∞}
+    (hR : ∀ᶠ i in l, solNorm act B T α η (u i) ≤ R)
+    (hlim : Tendsto (fun i => solNorm act B T α η (v - u i)) l (𝓝 0)) :
+    solNorm act B T α η v ≤ R := by
+  have h := hlim.add (tendsto_const_nhds (x := R))
+  rw [zero_add] at h
+  apply le_of_tendsto_of_tendsto tendsto_const_nhds h
+  filter_upwards [hR] with i hi
+  calc
+    solNorm act B T α η v ≤ solNorm act B T α η (v - u i) + solNorm act B T α η (u i) := by
+      simpa only [sub_add_cancel] using
+        (solNorm_add_le (act := act) (B := B) (T := T) α η (v - u i) (u i))
+    _ ≤ _ := add_le_add le_rfl hi
 
 end SeqNormLimit
 
