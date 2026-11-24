@@ -215,6 +215,8 @@ public import YangMillsGlobal.Frozen.Section8.EnhancedDerivative
 public import YangMillsGlobal.Frozen.Section8.EquivariantTensorProjections
 public import YangMillsGlobal.Frozen.Section8.MakeEnhancedData
 public import YangMillsGlobal.Frozen.Section8.NoiseCovarianceTensor
+public import YangMillsGlobal.Frozen.Section8.ParacontrolledStructure
+public import YangMillsGlobal.Frozen.Section8.ParacontrolledStructureLocalized
 public import YangMillsGlobal.Frozen.Section8.TensorNlSeminorm
 public import YangMillsGlobal.Frozen.Section8.TrichotomyTwo
 public import YangMillsGlobal.Frozen.Section8.TrichotomyThree

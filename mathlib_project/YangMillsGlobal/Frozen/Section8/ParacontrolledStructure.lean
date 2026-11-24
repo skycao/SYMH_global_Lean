@@ -102,7 +102,7 @@ theorem paracontrolled_structure (S : YMHSetting n 𝔤 V) :
                   solNorm A B T (1 - reg1Of ϰ) η W *
                   modSolNorm A B ϰ T (-kappaOf ϰ) (fun k => if k ≤ J then g k else 0) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section8.paracontrolled_structure S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

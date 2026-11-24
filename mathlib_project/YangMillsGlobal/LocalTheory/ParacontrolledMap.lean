@@ -7,6 +7,7 @@ public import YangMillsGlobal.Frozen.Local.LowDyadicScale
 public import YangMillsGlobal.Frozen.Params.DeltaLossOf
 public import YangMillsGlobal.Frozen.Params.KappaOf
 public import YangMillsGlobal.Frozen.Params.Lambda1Of
+public import YangMillsGlobal.Frozen.Params.LambdaOf
 public import YangMillsGlobal.Frozen.Params.Reg1Of
 public import YangMillsGlobal.Frozen.Params.ThetaOf
 public import YangMillsGlobal.Frozen.Params.ThetaPrimeOf
@@ -857,6 +858,32 @@ theorem xStructure_sector_sums :
       congr 1
       dsimp only [P, θ, τ]
       ring
+
+/-- Internal (L10373–10388). Absorb the two separated-scale time prefactors. -/
+theorem xStructure_far_exponent_absorption :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ∃ C : ℝ, 0 < C ∧
+      ∀ {T : ℝ} {l : ℕ}, 0 < T → T ≤ 1 / 128 → lowDyadicScale T ≤ d l →
+        let τ := (1 - lambda1Of ϰ) / 2
+        T ^ ((1 : ℝ) / 2 - lambdaOf ϰ) ≤ T ^ τ ∧
+          (d l) ^ (-1 + reg1Of ϰ) ≤ C * T ^ τ := by
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hϰ
+  have hlam : lambda1Of ϰ ≤ 1 / 4 :=
+    (pow_le_pow_left₀ hϰ.1.le hϰ.2.le 2).trans_eq (by norm_num)
+  have hlam' : 2 * lambdaOf ϰ ≤ lambda1Of ϰ := by
+    change ϰ ^ 2 ≤ 1 / 4 at hlam
+    unfold lambdaOf lambda1Of
+    nlinarith [mul_nonneg (sq_nonneg ϰ) (sub_nonneg.mpr hlam)]
+  have ha : reg1Of ϰ ≤ lambda1Of ϰ :=
+    (power_le_one_sixteenth hϰ.1.le hϰ.2.le (by decide : 6 ≤ 32)).trans
+      (div_le_self (sq_nonneg ϰ) (by norm_num))
+  refine ⟨(128 : ℝ) ^ ((1 - reg1Of ϰ) / 2), by positivity, ?_⟩
+  intro T l hT hTmax hl τ
+  have hT₁ : T ≤ 1 := hTmax.trans (by norm_num)
+  refine ⟨Real.rpow_le_rpow_of_exponent_ge hT hT₁ (by dsimp [τ]; linarith), ?_⟩
+  rw [show -1 + reg1Of ϰ = -(1 - reg1Of ϰ) by ring]
+  exact (xStructure_rpow_neg_le hT hTmax (by linarith : 0 ≤ 1 - reg1Of ϰ) hl).trans
+    (mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow_of_exponent_ge hT hT₁ (by dsimp [τ]; linarith)) (by positivity))
 
 end Proofs
 
