@@ -5,6 +5,7 @@ public import YangMillsGlobal.YMFlow.FlatHeat.CircleKernel
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -28,6 +29,32 @@ theorem torusHeatKernel_pos {t : ℝ} (ht : 0 < t) (x : Torus2) :
     0 < torusHeatKernel t x := by
   rw [torusHeatKernel, Fin.prod_univ_two]
   exact mul_pos (circleHeatKernel_pos t ht _) (circleHeatKernel_pos t ht _)
+
+/-- The torus heat kernel equals the periodization of the two-dimensional Gaussian
+at every representative and every positive time (TeX L2579–2586). -/
+theorem torusHeatKernel_torusProj_eq_tsum {t : ℝ} (ht : 0 < t) (v : Fin 2 → ℝ) :
+    torusHeatKernel t (torusProj v) =
+      (4 * Real.pi * t)⁻¹ * ∑' n : Fin 2 → ℤ,
+        Real.exp (-(∑ j : Fin 2, (v j + (n j : ℝ) * (2 * Real.pi)) ^ 2) / (4 * t)) := by
+  have hNorm (x : ℝ) : Summable fun n : ℤ =>
+      ‖Real.exp (-((x + (n : ℝ) * (2 * Real.pi)) ^ 2) / (4 * t))‖ := by
+    simpa only [Real.norm_eq_abs, abs_of_nonneg (Real.exp_nonneg _)] using
+      summable_periodizedGaussian t x ht
+  rw [torusHeatKernel, Fin.prod_univ_two]
+  simp only [torusProj]
+  rw [circleHeatKernel_coe t _ ht, circleHeatKernel_coe t _ ht,
+    mul_mul_mul_comm, tsum_mul_tsum_of_summable_norm (hNorm (v 0)) (hNorm (v 1))]
+  congr 1
+  · rw [← mul_inv, Real.mul_self_sqrt (by positivity)]
+  · rw [← (finTwoArrowEquiv ℤ).symm.tsum_eq]
+    refine tsum_congr fun n => ?_
+    rw [← Real.exp_add, Fin.sum_univ_two]
+    congr 1
+    change -((v 0 + (n.1 : ℝ) * (2 * Real.pi)) ^ 2) / (4 * t) +
+      -((v 1 + (n.2 : ℝ) * (2 * Real.pi)) ^ 2) / (4 * t) =
+      -((v 0 + (n.1 : ℝ) * (2 * Real.pi)) ^ 2 +
+        (v 1 + (n.2 : ℝ) * (2 * Real.pi)) ^ 2) / (4 * t)
+    ring
 
 /-- Integration uses the unnormalized quotient volume on each circle. -/
 theorem integral_torusHeatKernel {t : ℝ} (ht : 0 < t) :

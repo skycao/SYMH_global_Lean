@@ -65,6 +65,12 @@ private theorem summable_gaussian_translates {a : ℝ} (ha : 0 < a) (x : ℝ) :
   (summable_exp_neg_abs_int.mul_left _).of_nonneg_of_le
     (fun _ => Real.exp_nonneg _) (gaussian_translate_bound ha (le_refl |x|))
 
+/-- The periodization series of the circle heat kernel converges at positive time. -/
+theorem summable_periodizedGaussian (t x : ℝ) (ht : 0 < t) :
+    Summable fun n : ℤ => Real.exp (-((x + (n : ℝ) * (2 * Real.pi)) ^ 2) / (4 * t)) := by
+  have h := summable_gaussian_translates (a := (4 * t)⁻¹) (by positivity) x
+  simpa only [neg_mul, ← div_eq_inv_mul, ← neg_div] using h
+
 theorem circleHeatKernel_coe :
     ∀ (t x : ℝ), 0 < t →
       circleHeatKernel t (x : AddCircle (2 * Real.pi)) =
@@ -105,9 +111,8 @@ theorem circleHeatKernel_pos :
   | H y =>
     rw [circleHeatKernel_coe t y ht]
     apply mul_pos (by positivity)
-    have h := summable_gaussian_translates (a := (4 * t)⁻¹) (by positivity) y
-    simp only [neg_mul, ← div_eq_inv_mul, ← neg_div] at h
-    exact h.tsum_pos (fun _ => Real.exp_nonneg _) 0 (Real.exp_pos _)
+    exact (summable_periodizedGaussian t y ht).tsum_pos
+      (fun _ => Real.exp_nonneg _) 0 (Real.exp_pos _)
 
 private theorem integral_periodized {g : ℝ → ℝ} (hg : Integrable g)
     (hc : Continuous g) {u : ℤ → ℝ} (hu : Summable u) (hu₀ : ∀ n, 0 ≤ u n)
