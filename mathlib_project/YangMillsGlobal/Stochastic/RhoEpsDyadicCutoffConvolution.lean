@@ -932,7 +932,7 @@ private theorem abs_weight_le_on_dyadicCutoff_support {χ w : ℝ → ℝ} (hχ 
   (hw s hs.1 (hs.2.trans ht1)).trans (mul_le_mul_of_nonneg_left
     (pow_le_pow_left₀ hs.1.le (le_of_dyadicCutoffN_ne_zero hχ hL h0) 10) hCw)
 
-private theorem intervalIntegrable_mul_dyadicCutoffN_weight {χ w A : ℝ → ℝ}
+theorem intervalIntegrable_mul_dyadicCutoffN_weight {χ w A : ℝ → ℝ}
     (hχ : χ ∈ dyadicCutoffClass)
     {Cw L t : ℝ} (hA : Continuous A) (hwc : ContinuousOn w (Ioi 0))
     (hw : ∀ r, 0 < r → r ≤ 1 / 2 → |w r| ≤ Cw * r ^ 10) (ht : 0 ≤ t) (ht1 : t ≤ 1 / 2) :
