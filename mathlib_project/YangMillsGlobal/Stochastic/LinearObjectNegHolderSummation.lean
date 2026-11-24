@@ -4,6 +4,7 @@ public import YangMillsGlobal.Frozen.Analysis.TendstoNegHolderUniformlyOn
 public import YangMillsGlobal.Frozen.Analysis.TrigCos
 public import YangMillsGlobal.Frozen.Analysis.TrigSin
 public import YangMillsGlobal.Gauge.NegHolderCompleteness
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
 import YangMillsGlobal.Gauge.GaugeActionApproximation
@@ -297,6 +298,36 @@ theorem ae_tendstoNegHolderUniformlyOn_of_dyadic_band_lintegral_le_geometric
     ((summable_geometric_of_lt_one hr0 hr).mul_left M)]
   exact ENNReal.ofReal_ne_top
 
+private theorem tendsto_negHolderNorm_sub_at_time
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {κ : ℝ} {I : Set ℝ} {F : ℕ → ℝ → TestDual E} {u : ℝ → TestDual E} {t : ℝ}
+    (ht : t ∈ I) (hUniform : TendstoNegHolderUniformlyOn (-κ) I F u atTop) :
+    Tendsto (fun n => negHolderNorm (-κ) (F n t - u t)) atTop (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hUniform
+    (fun _ => zero_le) fun n => negHolderNorm_le_supNegHolderOn (F n - u) ht
+
+private theorem tendsto_apply_of_negHolderUniformLimit
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2)
+    {I : Set ℝ} {F : ℕ → ℝ → TestDual E} {u : ℝ → TestDual E} {t : ℝ}
+    (ht : t ∈ I) (hUniform : TendstoNegHolderUniformlyOn (-κ) I F u atTop)
+    (φ : testFunctions) : Tendsto (fun n => F n t φ) atTop (𝓝 (u t φ)) := by
+  let d (n : ℕ) := negHolderNorm (-κ) (F n t - u t)
+  have hPoint : Tendsto d atTop (𝓝 0) := tendsto_negHolderNorm_sub_at_time ht hUniform
+  have hFinite : ∀ᶠ n in atTop, d n ≠ ⊤ :=
+    ((ENNReal.tendsto_nhds_zero.mp hPoint) 1 one_pos).mono fun n hn =>
+      ne_top_of_le_ne_top ENNReal.one_ne_top hn
+  have hReal : Tendsto (fun n => (d n).toReal) atTop (𝓝 0) := by
+    simpa only [Function.comp_def, ENNReal.toReal_zero] using
+      (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp hPoint
+  apply tendsto_iff_norm_sub_tendsto_zero.mpr
+  have hUpper := (hReal.const_mul negNormOrderConst).mul_const (cNorm 6 φ)
+  rw [mul_zero, zero_mul] at hUpper
+  refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ hUpper
+  filter_upwards [hFinite] with n hn
+  simpa only [d, LinearMap.sub_apply] using
+    norm_apply_le_negHolderNorm_mul_cNorm hκ hκ₂ hn φ
+
 /-- At a fixed time in the uniform convergence interval, convergence on the
 countable torus modes identifies the negative Hölder limit with the tested
 distribution. Little Hölder regularity then passes from the approximants. -/
@@ -310,24 +341,7 @@ theorem mem_negHolderSpace_of_uniformLimit_of_trig_tests
     (hCos : ∀ k, Tendsto (fun n => F n t (trigCos k)) atTop (𝓝 (ψ (trigCos k))))
     (hSin : ∀ k, Tendsto (fun n => F n t (trigSin k)) atTop (𝓝 (ψ (trigSin k)))) :
     u t = ψ ∧ ψ ∈ negHolderSpace (-κ) := by
-  let d (n : ℕ) := negHolderNorm (-κ) (F n t - u t)
-  have hPoint : Tendsto d atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hUniform
-      (fun _ => zero_le) fun n => negHolderNorm_le_supNegHolderOn (F n - u) ht
-  have hFinite : ∀ᶠ n in atTop, d n ≠ ⊤ :=
-    ((ENNReal.tendsto_nhds_zero.mp hPoint) 1 one_pos).mono fun n hn =>
-      ne_top_of_le_ne_top ENNReal.one_ne_top hn
-  have hReal : Tendsto (fun n => (d n).toReal) atTop (𝓝 0) := by
-    simpa only [Function.comp_def, ENNReal.toReal_zero] using
-      (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp hPoint
-  have hApply (φ : testFunctions) : Tendsto (fun n => F n t φ) atTop (𝓝 (u t φ)) := by
-    apply tendsto_iff_norm_sub_tendsto_zero.mpr
-    have hUpper := (hReal.const_mul negNormOrderConst).mul_const (cNorm 6 φ)
-    rw [mul_zero, zero_mul] at hUpper
-    refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ hUpper
-    filter_upwards [hFinite] with n hn
-    simpa only [d, LinearMap.sub_apply] using
-      norm_apply_le_negHolderNorm_mul_cNorm hκ hκ₂ hn φ
+  have hApply := tendsto_apply_of_negHolderUniformLimit hκ hκ₂ ht hUniform
   have hEq : u t = ψ := by
     apply sub_eq_zero.mp
     apply (hu.sub hψ).eq_zero_of_forall_trig_apply_zero
@@ -337,7 +351,41 @@ theorem mem_negHolderSpace_of_uniformLimit_of_trig_tests
       exact sub_eq_zero.mpr (tendsto_nhds_unique (hApply (trigSin k)) (hSin k))
   refine ⟨hEq, ?_⟩
   rw [← hEq]
-  exact mem_negHolderSpace_of_tendsto_negHolderNorm (neg_lt_zero.mpr hκ) hF hu hPoint
+  exact mem_negHolderSpace_of_tendsto_negHolderNorm (neg_lt_zero.mpr hκ) hF hu
+    (tendsto_negHolderNorm_sub_at_time ht hUniform)
+
+/-- On a finite measure space, convergence in measure of the countable torus tests
+is enough to identify an almost sure negative Hölder limit with the tested distribution. -/
+theorem ae_eq_and_mem_negHolderSpace_of_uniformLimit_of_trig_tests_in_measure
+    {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2) {I : Set ℝ} {t : ℝ} (ht : t ∈ I)
+    {F : ℕ → Ω → ℝ → TestDual E} {u : Ω → ℝ → TestDual E} {ψ : Ω → TestDual E}
+    (hF : ∀ᵐ ω ∂P, ∀ n, F n ω t ∈ negHolderSpace (-κ))
+    (hψ : ∀ᵐ ω ∂P, IsDistribution (ψ ω))
+    (hu : ∀ᵐ ω ∂P, IsDistribution (u ω t) ∧
+      TendstoNegHolderUniformlyOn (-κ) I (fun n => F n ω) (u ω) atTop)
+    (hCosMeas : ∀ k n, AEStronglyMeasurable (fun ω => F n ω t (trigCos k)) P)
+    (hSinMeas : ∀ k n, AEStronglyMeasurable (fun ω => F n ω t (trigSin k)) P)
+    (hCos : ∀ k, TendstoInMeasure P (fun n ω => F n ω t (trigCos k)) atTop
+      (fun ω => ψ ω (trigCos k)))
+    (hSin : ∀ k, TendstoInMeasure P (fun n ω => F n ω t (trigSin k)) atTop
+      (fun ω => ψ ω (trigSin k))) :
+    ∀ᵐ ω ∂P, u ω t = ψ ω ∧ ψ ω ∈ negHolderSpace (-κ) := by
+  have hTest (φ : testFunctions)
+      (hMeas : ∀ n, AEStronglyMeasurable (fun ω => F n ω t φ) P)
+      (hLimit : TendstoInMeasure P (fun n ω => F n ω t φ) atTop (fun ω => ψ ω φ)) :
+      ∀ᵐ ω ∂P, Tendsto (fun n => F n ω t φ) atTop (𝓝 (ψ ω φ)) := by
+    have hU := hu.mono fun ω h => tendsto_apply_of_negHolderUniformLimit hκ hκ₂ ht h.2 φ
+    have hEq := tendstoInMeasure_ae_unique (tendstoInMeasure_of_tendsto_ae hMeas hU) hLimit
+    filter_upwards [hU, hEq] with ω hω he
+    rwa [← he]
+  filter_upwards [hF, hψ, hu,
+    ae_all_iff.2 fun k => hTest (trigCos k) (hCosMeas k) (hCos k),
+    ae_all_iff.2 fun k => hTest (trigSin k) (hSinMeas k) (hSin k)]
+    with ω hFω hψω huω hcos hsin
+  exact mem_negHolderSpace_of_uniformLimit_of_trig_tests hκ hκ₂ ht hFω huω.1 huω.2
+    hψω hcos hsin
 
 end YangMillsGlobal
 

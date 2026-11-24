@@ -2,9 +2,15 @@ module
 
 public import YangMillsGlobal.Stochastic.TestedFieldIdentification
 public import YangMillsGlobal.Stochastic.CylindricalKernelLollipopRows
+public import YangMillsGlobal.Stochastic.LinearObjectNegHolderSummation
 public import YangMillsGlobal.Heat.CurvaturePropagationKernelPairing
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
+import Mathlib.Analysis.SpecificLimits.Basic
+import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.KernelComposition
+import YangMillsGlobal.SmoothData.EnergyIdentity
+import YangMillsGlobal.Stochastic.CylindricalKernelInitialRegulator
 import YangMillsGlobal.Stochastic.CylindricalPathIntegral
 import YangMillsGlobal.Stochastic.ShiftedLinearField
 import YangMillsGlobal.YMFlow.RoughBackgroundScalarDuhamel
@@ -49,6 +55,77 @@ theorem coe_sum_testComponentEmbedding_kernelEntry (K : Torus2 → Y →L[ℝ] Y
 
 end Deterministic
 
+section TestedCutoff
+
+variable {Ω Y ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y] [Fintype ι]
+
+/-- Operator-norm convergence of the tested responses gives convergence in measure
+of their vector evaluations on each test. This uses the same finite family of component
+representatives as the synthesized random distribution. -/
+theorem tendstoInMeasure_tested_dyadicCutoff_of_opNorm_le
+    (e : ι → Y) (φ : testFunctions)
+    {Λ : ℝ → C(Torus2, Y) →L[ℝ] Lp ℝ 2 P} {Λ₀ : C(Torus2, Y) →L[ℝ] Lp ℝ 2 P}
+    {C : ℝ} (hRate : ∀ ε, 0 < ε → ‖Λ ε - Λ₀‖ ≤ C * ε)
+    {F : ℕ → Ω → TestDual Y} {u : Ω → TestDual Y}
+    (hF : ∀ k, (fun ω => F k ω φ) =ᵐ[P] fun ω =>
+      ∑ i, (Λ ((1 / 2 : ℝ) ^ k) (testComponentEmbedding (e i) φ) : Ω → ℝ) ω • e i)
+    (hu : (fun ω => u ω φ) =ᵐ[P] fun ω =>
+      ∑ i, (Λ₀ (testComponentEmbedding (e i) φ) : Ω → ℝ) ω • e i) :
+    (∀ k, AEStronglyMeasurable (fun ω => F k ω φ) P) ∧
+      TendstoInMeasure P (fun k ω => F k ω φ) atTop (fun ω => u ω φ) := by
+  let L (i : ι) : ℝ →L[ℝ] Y := ContinuousLinearMap.toSpanSingleton ℝ (e i)
+  let lift (i : ι) : Lp ℝ 2 P →L[ℝ] Lp Y 2 P := (L i).compLpL 2 P
+  let f (A : C(Torus2, Y) →L[ℝ] Lp ℝ 2 P) : Lp Y 2 P :=
+    ∑ i, lift i (A (testComponentEmbedding (e i) φ))
+  have hRep (A : C(Torus2, Y) →L[ℝ] Lp ℝ 2 P) :
+      (f A : Ω → Y) =ᵐ[P] fun ω =>
+        ∑ i, (A (testComponentEmbedding (e i) φ) : Ω → ℝ) ω • e i := by
+    filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
+      (fun i => lift i (A (testComponentEmbedding (e i) φ))),
+      ae_all_iff.2 fun i => (L i).coeFn_compLpL (A (testComponentEmbedding (e i) φ))]
+      with ω hsum hcomp
+    exact hsum.trans (Finset.sum_congr rfl fun i _ => hcomp i)
+  have hΛ : Tendsto (fun k : ℕ => Λ ((1 / 2 : ℝ) ^ k)) atTop (𝓝 Λ₀) := by
+    apply tendsto_iff_norm_sub_tendsto_zero.mpr
+    have hScalar := (tendsto_pow_atTop_nhds_zero_of_lt_one
+      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)).const_mul C
+    rw [mul_zero] at hScalar
+    exact squeeze_zero (fun _ => norm_nonneg _) (fun k => hRate _ (by positivity)) hScalar
+  have hCont : Continuous f := continuous_finsetSum Finset.univ fun i _ =>
+    (lift i).continuous.comp
+      (ContinuousLinearMap.apply ℝ (Lp ℝ 2 P) (testComponentEmbedding (e i) φ)).continuous
+  have hEval (k : ℕ) := (hRep (Λ ((1 / 2 : ℝ) ^ k))).trans (hF k).symm
+  refine ⟨fun k => (Lp.aestronglyMeasurable _).congr (hEval k), ?_⟩
+  exact TendstoInMeasure.congr hEval ((hRep Λ₀).trans hu.symm)
+    (tendstoInMeasure_of_tendsto_Lp ((hCont.tendsto Λ₀).comp hΛ))
+
+/-- The tested dyadic cutoffs identify an almost sure uniform negative Hölder
+limit at a fixed base time and transfer little Hölder membership to the tested field. -/
+theorem ae_eq_and_mem_negHolderSpace_of_uniformLimit_of_tested_dyadicCutoff
+    [CompleteSpace Y] [IsFiniteMeasure P]
+    (e : ι → Y) {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2) {I : Set ℝ} {t : ℝ} (ht : t ∈ I)
+    {Λ : ℝ → C(Torus2, Y) →L[ℝ] Lp ℝ 2 P} {Λ₀ : C(Torus2, Y) →L[ℝ] Lp ℝ 2 P}
+    {C : ℝ} (hRate : ∀ ε, 0 < ε → ‖Λ ε - Λ₀‖ ≤ C * ε)
+    {F : ℕ → Ω → ℝ → TestDual Y} {u : Ω → ℝ → TestDual Y} {ψ : Ω → TestDual Y}
+    (hF : ∀ᵐ ω ∂P, ∀ k, F k ω t ∈ negHolderSpace (-κ))
+    (hu : ∀ᵐ ω ∂P, IsDistribution (u ω t) ∧
+      TendstoNegHolderUniformlyOn (-κ) I (fun k => F k ω) (u ω) atTop)
+    (hψ : ∀ᵐ ω ∂P, IsDistribution (ψ ω))
+    (hFCutoff : ∀ k φ, (fun ω => F k ω t φ) =ᵐ[P] fun ω =>
+      ∑ i, (Λ ((1 / 2 : ℝ) ^ k) (testComponentEmbedding (e i) φ) : Ω → ℝ) ω • e i)
+    (hψTested : ∀ φ, (fun ω => ψ ω φ) =ᵐ[P] fun ω =>
+      ∑ i, (Λ₀ (testComponentEmbedding (e i) φ) : Ω → ℝ) ω • e i) :
+    ∀ᵐ ω ∂P, u ω t = ψ ω ∧ ψ ω ∈ negHolderSpace (-κ) := by
+  have tests (φ : testFunctions) :=
+    tendstoInMeasure_tested_dyadicCutoff_of_opNorm_le e φ hRate
+      (fun k => hFCutoff k φ) (hψTested φ)
+  exact ae_eq_and_mem_negHolderSpace_of_uniformLimit_of_trig_tests_in_measure hκ hκ₂ ht
+    hF hψ hu (fun k => (tests (trigCos k)).1) (fun k => (tests (trigSin k)).1)
+    (fun k => (tests (trigCos k)).2) (fun k => (tests (trigSin k)).2)
+
+end TestedCutoff
+
 section LagZeroPairing
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
@@ -57,6 +134,52 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The rough initial class gives the actual `L¹_t L^∞_x` curvature norm as a
+finite Bochner integral at time zero. -/
+theorem IsInitialClassFlow.twoFormL1LinfNorm_eq_ofReal_integral_curvatureSup
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B) (hκ : κ < 1) :
+    twoFormL1LinfNorm (fun r => curvature S (B r)) 0 T =
+      ENNReal.ofReal (∫ r in (0 : ℝ)..T, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) := by
+  obtain ⟨_, hInt, _⟩ := hI.exists_integral_curvatureSup_le hκ
+  obtain ⟨C, hC⟩ := hI.2.1
+  have hT := hI.1.1.le
+  rw [twoFormL1LinfNorm_eq_Ioc, intervalIntegral.integral_of_le hT,
+    ofReal_integral_eq_lintegral_ofReal hInt.1
+      (ae_of_all _ fun _ => Real.iSup_nonneg fun _ => norm_nonneg _)]
+  apply lintegral_congr_ae
+  filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioc (a := (0 : ℝ)) (b := T))]
+    with r hr
+  simp_rw [twoFormNorm_curvature_eq_norm S (B r)]
+  have hPositive := Real.rpow_pos_of_pos hr.1 ((1 + κ) / 2)
+  have hBound : BddAbove (range fun z : Torus2 => ‖curvature S (B r) z 0 1‖) := by
+    refine ⟨C / r ^ ((1 + κ) / 2), ?_⟩
+    rintro _ ⟨z, rfl⟩
+    have hz := hC r hr z
+    rw [twoFormNorm_curvature_eq_norm] at hz
+    exact (le_div_iff₀ hPositive).2 ((mul_comm _ _).trans_le hz)
+  exact le_antisymm
+    (iSup_le fun z => ENNReal.ofReal_le_ofReal (le_ciSup hBound z))
+    (ofReal_iSup_le_iSup_ofReal _)
+
+/-- The unregularized curved-kernel rows on the original noise interval have
+`L²` classes in the cylindrical interval closure on a rough initial background. -/
+theorem IsInitialClassFlow.exists_cylindricalIntervalClosure_lollipop_base
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B) (hκ : κ < 1)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q) {t τ : ℝ}
+    (ht : 0 < t) (htτ : t < τ) (hτ : τ ≤ T) (hτ₂ : τ ≤ 2) (x : Torus2) :
+    ∃ F : Fin (Module.finrank ℝ (OneFormVal 𝔤)) → cylindricalIntervalClosure (OneFormVal 𝔤),
+      ∀ j, (F j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+        cylindricalKernelRowOn (fun s y => q s y τ x) j 0 t := by
+  have hH : twoFormL1LinfNorm (fun r => curvature S (B r)) 0 T ≠ ⊤ := by
+    rw [hI.twoFormL1LinfNorm_eq_ofReal_integral_curvatureSup hκ]
+    exact ENNReal.ofReal_ne_top
+  choose F hF using fun j => exists_mem_cylindricalIntervalClosure_row_curv_bracket
+    S hI.1.2.1 hH hq le_rfl ht htτ hτ (by simpa only [sub_zero] using hτ₂) x j
+  exact ⟨F, hF⟩
 
 /-- Internal (TeX L11638–11640 at lag zero): testing the base slice `t` of the actual curved
 kernel against `z ↦ (q t z τ x)† e_j` reproduces the row of the fixed terminal point `(τ,x)`
