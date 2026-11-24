@@ -170,6 +170,7 @@ public import YangMillsGlobal.Frozen.Section5.DeterministicContinuityNorm
 public import YangMillsGlobal.Frozen.Section5.DeterministicHiggsCurrent
 public import YangMillsGlobal.Frozen.Section5.DeterministicHiggsOperator
 public import YangMillsGlobal.Frozen.Section5.DeterministicSmallness
+public import YangMillsGlobal.Frozen.Section5.DeterministicSystemUniqueness
 public import YangMillsGlobal.Frozen.Section5.HasUniformZeroInitialTrace
 public import YangMillsGlobal.Frozen.Section5.HasWeakInitialTrace
 public import YangMillsGlobal.Frozen.Section5.HiggsAct
