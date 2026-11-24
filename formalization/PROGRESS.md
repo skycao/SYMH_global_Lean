@@ -213,6 +213,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — Section 7 integral Duhamel commutator sealed
+
+The A-025 anchor `weighted_dyadicDuhamel_bilinear_commutator_le_v1`
+(`kernel:lem-commutator-integral`, TeX L8736–8742) is SEALED through its registered provider.
+The provider derives the frozen Y form from the internal generic core with an explicit
+`0 ≤ C₀` in `LocalTheory/DuhamelBilinearCommutator.lean`. The core uses the frozen-cutoff
+value and gradient bounds and the a priori bound `‖G(s)‖ ≤ K s^{η/2}`
+(`LocalTheory/FrozenCutoffDuhamel.lean`), the integral identity and trace, the
+finite-regularity Duhamel representation (`YMFlow/RoughBackgroundScalarDuhamel.lean`), the
+public smooth slab approximation (`Heat/SlabSmoothApproximation.lean`), and the cutoff-heat
+exports and integrable-majorant iterated integral of `LocalTheory/DuhamelCommutator.lean`.
+[Proof audits](audits/2026-11-24-proof-audits-section7-integral-commutator.md) ·
+[Seal audit](audits/2026-11-24-seal-section7-integral-commutator.md)
+
 ### 2026-11-24 — Section 7.3 products and Section 7 Duhamel commutators frozen
 
 The lead orchestrator (Bjoern Bringmann's session, from the #513 handoff) froze the seven

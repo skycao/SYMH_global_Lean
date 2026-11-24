@@ -763,6 +763,40 @@ theorem eq_integral_isCovHeatKernel_add_duhamel_of_isClassicalSolOn_act
   change K s x = _
   simp only [hK s ⟨hr.trans hs.1, hs.2⟩ x, hGval s (Ioo_subset_Icc_self hs)]
 
+/-- Internal (L8764–8772). Use `scalarDuhamel_forcing_path_on_Icc` and
+`scalarDuhamel_positive_window` in `RoughBackgroundScalarDuhamel`; evaluate the
+continuous-map valued time integral at the terminal spatial point. -/
+theorem eq_integral_isCovHeatKernel_add_duhamel_of_hasDerivAt
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {a b T : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ≤ T)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
+    {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
+    {f : ℝ → Torus2 → E} (hf : ContinuousOn (Function.uncurry f) (Icc a b ×ˢ univ))
+    (u : ℝ → C(Torus2, E)) (hu : ContinuousOn u (Icc a b))
+    (hu₂ : ∀ s ∈ Ioo a b, ContDiff ℝ 2 (u s ∘ torusProj))
+    (huEq : ∀ s ∈ Ioo a b, ∃ v : C(Torus2, E), HasDerivAt u v s ∧
+      ∀ x, v x = covLap act (B s) (u s) x + f s x) (x : Torus2) :
+    u b x = (∫ y, p a y b x (u a y)) + ∫ s in a..b, ∫ y, p s y b x (f s y) := by
+  obtain ⟨G, K, hG, hGval, hKI, hK⟩ :=
+    scalarDuhamel_forcing_path_on_Icc S act hSkew ha.le hab hb hB hp (f := f) hf
+  have hEq (s : ℝ) (hs : s ∈ Ioo a b) : ∃ A : C(Torus2, E),
+      HasDerivAt u (A + G s) s ∧ ∀ y, A y = covLap act (B s) (u s) y := by
+    obtain ⟨v, hv, hvEq⟩ := huEq s hs
+    refine ⟨v - G s, by simpa only [sub_add_cancel] using hv, fun y => ?_⟩
+    rw [ContinuousMap.sub_apply, hvEq y, hGval s (Ioo_subset_Icc_self hs), add_sub_cancel_right]
+  let ev : C(Torus2, E) →L[ℝ] E := ContinuousMap.evalCLM ℝ x
+  have hRep := scalarDuhamel_positive_window S act hSkew ha hab hb hB hp u G K
+    hu hG.continuousOn hu₂ hEq hKI hK x
+  change u b x = (∫ y, p a y b x (u a y)) + ev (∫ s in a..b, K s) at hRep
+  rw [← ev.intervalIntegral_comp_comm hKI] at hRep
+  rw [hRep]
+  congr 1
+  apply intervalIntegral.integral_congr_Ioo_of_le hab.le
+  intro s hs
+  change K s x = _
+  simp only [hK s ⟨ha.trans hs.1, hs.2⟩ x, hGval s (Ioo_subset_Icc_self hs)]
+
 /-- Internal (S0; L12496–12499 and L12577–12600, the scalar variation of constants from an interior
 source time). For a flow on `(0, T]` (singular at `0` allowed), its bracket kernel `p`,
 `0 < r < b ≤ T`, `f` continuous on `[r, b] × 𝕋²` and `v` a classical solution of
