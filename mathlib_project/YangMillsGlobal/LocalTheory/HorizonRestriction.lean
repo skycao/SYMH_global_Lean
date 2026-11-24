@@ -16,10 +16,16 @@ public import YangMillsGlobal.Frozen.Local.NlNorm
 public import YangMillsGlobal.Frozen.Local.TimeHolderLrENorm
 public import YangMillsGlobal.Frozen.Local.SpaceTimeDerivativeWord
 public import YangMillsGlobal.Frozen.Local.WeightedWordSup
+public import YangMillsGlobal.LocalTheory.SchauderInterfaces
 
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.MeasureTheory.Integral.Prod
 import YangMillsGlobal.LocalTheory.SolutionNorms
 import YangMillsGlobal.LocalTheory.WeightedSpaces
+import YangMillsGlobal.Prelim.AnalyticEstimates
 
 /-! # Shorter horizons and Duhamel support
 
@@ -539,6 +545,439 @@ theorem isYMFlowFrom_mono_horizon (S : YMHSetting n 𝔤 V) {κ T T' : ℝ}
   · exact fun t ht => hrep t (hIoc ht)
 
 end ShortHorizon
+
+namespace Proofs
+
+section WeightedInputCutoff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+-- Hölder in time followed by Tonelli gives the uniform-bound form of integral Minkowski.
+omit [CompleteSpace E] in
+private theorem eLpNorm_integral_le_of_slice_bound {μ : Measure ℝ} [IsFiniteMeasure μ]
+    {r W : ℝ≥0∞} (hr : 1 ≤ r) {g : ℝ → Torus2 → E}
+    (hg : AEStronglyMeasurable (Function.uncurry g) (μ.prod volume))
+    (hW : ∀ᵐ t ∂μ, eLpNorm (g t) r volume ≤ W) :
+    eLpNorm (fun x => ∫ t, g t x ∂μ) r volume ≤ μ univ * W := by
+  have hI : AEStronglyMeasurable (fun x => ∫ t, g t x ∂μ) volume :=
+    hg.prod_swap.integral_prod_right'
+  by_cases htop : r = ⊤
+  · subst r
+    have hmk : ∀ᵐ z ∂μ.prod volume, ‖hg.mk (Function.uncurry g) z‖ₑ ≤ W := by
+      apply (Measure.ae_prod_iff_ae_ae (measurableSet_le hg.stronglyMeasurable_mk.enorm
+        measurable_const)).2
+      filter_upwards [hg.prodMk_left, hW, Measure.ae_ae_of_ae_prod hg.ae_eq_mk] with t ht hWt heq
+      change AEStronglyMeasurable (g t) volume at ht
+      rw [eLpNorm_exponent_top ht] at hWt
+      filter_upwards [heq, enorm_ae_le_eLpNormEssSup (g t) volume] with x hx hnorm
+      change ‖Function.uncurry g (t, x)‖ₑ ≤ _ at hnorm
+      rw [hx] at hnorm
+      exact hnorm.trans hWt
+    have hle : ∀ᵐ z ∂volume.prod μ, ‖g z.2 z.1‖ₑ ≤ W :=
+      Measure.measurePreserving_swap.quasiMeasurePreserving.ae (by
+        filter_upwards [hg.ae_eq_mk, hmk] with z hz hnorm
+        exact hz.symm ▸ hnorm)
+    rw [eLpNorm_exponent_top hI]
+    apply eLpNormEssSup_le_of_ae_enorm_bound
+    filter_upwards [Measure.ae_ae_of_ae_prod hle] with x hx
+    exact (enorm_integral_le_lintegral_enorm _).trans
+      ((lintegral_mono_ae hx).trans_eq (by rw [lintegral_const, mul_comm]))
+  have hr0 : r ≠ 0 := (zero_lt_one.trans_le hr).ne'
+  let p := r.toReal
+  have hp : 1 ≤ p := by simpa [p] using ENNReal.toReal_mono htop hr
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have hp' : 0 ≤ p - 1 := sub_nonneg.mpr hp
+  have hpow {X : Type} [MeasurableSpace X] {ν : Measure X} {f : X → E}
+      (hf : AEStronglyMeasurable f ν) : (eLpNorm f r ν) ^ p = ∫⁻ x, ‖f x‖ₑ ^ p ∂ν := by
+    rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hr0 htop hf, ← ENNReal.rpow_mul]
+    change (∫⁻ x, ‖f x‖ₑ ^ p ∂ν) ^ (1 / p * p) = _
+    rw [one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
+  have hpt : ∀ᵐ x ∂(volume : Measure Torus2), ‖∫ t, g t x ∂μ‖ₑ ^ p ≤
+      (∫⁻ t, ‖g t x‖ₑ ^ p ∂μ) * μ univ ^ (p - 1) := by
+    filter_upwards [hg.prod_swap.prodMk_left] with x hx
+    change AEStronglyMeasurable (fun t => g t x) μ at hx
+    have hle := (enorm_integral_le_lintegral_enorm (g · x)).trans
+      ((lintegral_enorm_le_eLpNorm_one (μ := μ)).trans
+        (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hr hx))
+    have h := ENNReal.rpow_le_rpow hle hp0.le
+    simpa only [ENNReal.toReal_one, div_one, ← show p = r.toReal from rfl,
+      ENNReal.mul_rpow_of_nonneg _ _ hp0.le,
+      hpow hx, ← ENNReal.rpow_mul, show (1 - 1 / p) * p = p - 1 by field_simp] using h
+  have hmeas : AEMeasurable (fun z : ℝ × Torus2 => ‖g z.1 z.2‖ₑ ^ p) (μ.prod volume) :=
+    hg.enorm.pow_const p
+  apply (ENNReal.rpow_le_rpow_iff hp0).mp
+  rw [hpow hI, ENNReal.mul_rpow_of_nonneg _ _ hp0.le]
+  calc
+    _ ≤ ∫⁻ x, (∫⁻ t, ‖g t x‖ₑ ^ p ∂μ) * μ univ ^ (p - 1) := lintegral_mono_ae hpt
+    _ = (∫⁻ t, ∫⁻ x, ‖g t x‖ₑ ^ p ∂volume ∂μ) * μ univ ^ (p - 1) := by
+      rw [lintegral_mul_const'' _ hmeas.lintegral_prod_left',
+        lintegral_lintegral_swap hmeas.prod_swap]
+    _ ≤ (W ^ p * μ univ) * μ univ ^ (p - 1) := by
+      apply mul_le_mul' ?_ le_rfl
+      rw [← lintegral_const]
+      apply lintegral_mono_ae
+      filter_upwards [hg.prodMk_left, hW] with t ht hWt
+      change AEStronglyMeasurable (g t) volume at ht
+      rw [← hpow ht]
+      exact ENNReal.rpow_le_rpow hWt hp0.le
+    _ = _ := by
+      have h := ENNReal.rpow_add_of_nonneg (x := μ univ) 1 (p - 1) zero_le_one hp'
+      rw [show 1 + (p - 1) = p by ring, ENNReal.rpow_one] at h
+      rw [mul_assoc, ← h, mul_comm]
+
+omit [CompleteSpace E] in
+private theorem eLpNorm_intervalIntegral_le_of_slice_bound {T a b : ℝ}
+    {r W : ℝ≥0∞} (hr : 1 ≤ r) {g : SchauderCylinderField E}
+    (hg : AEStronglyMeasurable (Function.uncurry g) (schauderCylinder T))
+    (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ T)
+    (hW : ∀ t ∈ Ioc a b, eLpNorm (g t) r volume ≤ W) :
+    eLpNorm (fun x => ∫ t in a..b, g t x) r volume ≤ ENNReal.ofReal (b - a) * W := by
+  rw [show (fun x => ∫ t in a..b, g t x) = fun x => ∫ t in Ioc a b, g t x by
+    funext x; exact intervalIntegral.integral_of_le hab]
+  simpa only [Measure.restrict_apply_univ, Real.volume_Ioc] using
+    eLpNorm_integral_le_of_slice_bound hr
+      (hg.mono_measure (Measure.prod_mono (Measure.restrict_mono (Ioc_subset_Ioc ha hb) le_rfl)
+        le_rfl)) ((ae_restrict_mem measurableSet_Ioc).mono hW)
+
+omit [CompleteSpace E] in
+private theorem cutoffPrimitive_aestronglyMeasurable {T a : ℝ} {g : SchauderCylinderField E}
+    (ha : 0 ≤ a) (hg : AEStronglyMeasurable (Function.uncurry g) (schauderCylinder T)) :
+    AEStronglyMeasurable (Function.uncurry (fun t x => ∫ u in Ioc a t, g u x))
+      (schauderCylinder T) := by
+  let G := hg.mk (Function.uncurry g)
+  let F : (ℝ × Torus2) × ℝ → E := {z | a < z.2 ∧ z.2 ≤ z.1.1}.indicator
+    (fun z => G (z.2, z.1.2))
+  have hFm : StronglyMeasurable F :=
+    (hg.stronglyMeasurable_mk.comp_measurable (measurable_snd.prodMk
+      (measurable_snd.comp measurable_fst))).indicator
+        ((measurableSet_lt measurable_const measurable_snd).inter
+          (measurableSet_le measurable_snd (measurable_fst.comp measurable_fst)))
+  have heq : ∀ᵐ x ∂(volume : Measure Torus2),
+      ∀ᵐ u ∂(volume.restrict (Ioc (0 : ℝ) T)), g u x = G (u, x) :=
+    Measure.ae_ae_of_ae_prod (Measure.measurePreserving_swap.quasiMeasurePreserving.ae hg.ae_eq_mk)
+  have ht : ∀ᵐ z ∂schauderCylinder T, z.1 ∈ Ioc (0 : ℝ) T :=
+    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)
+  have hG := hFm.integral_prod_right' (ν := volume.restrict (Ioc (0 : ℝ) T))
+  refine hG.aestronglyMeasurable.congr ?_
+  filter_upwards [ht, Measure.quasiMeasurePreserving_snd.ae heq] with z hz hzx
+  have hsub : Ioc a z.1 ⊆ Ioc 0 T := Ioc_subset_Ioc ha hz.2
+  change (∫ u, (Ioc a z.1).indicator (fun u => G (u, z.2)) u ∂volume.restrict (Ioc 0 T)) = _
+  rw [integral_indicator measurableSet_Ioc, Measure.restrict_restrict_of_subset hsub]
+  exact integral_congr_ae (ae_mono (Measure.restrict_mono hsub le_rfl) (hzx.mono fun _ h => h.symm))
+
+private theorem cutoff_primitive_increment_le {T L K q : ℝ} {r W : ℝ≥0∞}
+    (hr : 1 ≤ r) (hL : 0 < L) (hK : 0 ≤ K) (hq : 0 ≤ q)
+    {ψ : ℝ → ℝ} (hψ : ContDiff ℝ 1 ψ) (hψK : ∀ t, ‖ψ t‖ ≤ K)
+    (hdψK : ∀ t, ‖deriv ψ t‖ ≤ K) (hψ0 : ∀ t > 16, ψ t = 0)
+    {g : SchauderCylinderField E} (hg : Integrable (Function.uncurry g) (schauderCylinder T))
+    (hW : ∀ a ∈ Icc (0 : ℝ) T, ∀ b ∈ Icc a T,
+      eLpNorm (fun x => ∫ u in a..b, g u x) r volume ≤ ENNReal.ofReal ((b - a) ^ q) * W)
+    {s t : ℝ} (hs : s ∈ Icc (0 : ℝ) T) (ht : t ∈ Icc s T) :
+    eLpNorm (fun x => ∫ u in s..t, ψ (L * u) • g u x) r volume ≤
+      ENNReal.ofReal ((K + 16 * K) * (min (t - s) (16 / L)) ^ q) * W := by
+  let h (u : ℝ) := ψ (L * u)
+  have hh : ContDiff ℝ 1 h := hψ.comp (contDiff_const.mul contDiff_id)
+  have hdh (u : ℝ) : ‖deriv h u‖ ≤ L * K := by
+    have hd := (hψ.differentiable_one (L * u)).hasDerivAt.comp u
+      ((hasDerivAt_id u).const_mul L)
+    have heq : deriv h u = deriv ψ (L * u) * L := by simpa [h, Function.comp_def] using hd.deriv
+    rw [heq, norm_mul, Real.norm_of_nonneg hL.le, mul_comm]
+    exact mul_le_mul_of_nonneg_left (hdψK _) hL.le
+  have hz {v w : ℝ} (hv : 16 / L ≤ v) (hvw : v ≤ w) (x : Torus2) :
+      (∫ u in v..w, h u • g u x) = 0 := by
+    rw [intervalIntegral.integral_of_le hvw]
+    apply setIntegral_eq_zero_of_forall_eq_zero
+    intro u hu
+    have hu' := (div_lt_iff₀ hL).mp (hv.trans_lt hu.1)
+    simp [h, hψ0 _ (by rwa [mul_comm] at hu')]
+  by_cases hsL : s ≤ 16 / L
+  swap
+  · have heq : (fun x => ∫ u in s..t, h u • g u x) = 0 :=
+      funext (hz (le_of_not_ge hsL) ht.1)
+    change eLpNorm (fun x => ∫ u in s..t, h u • g u x) r volume ≤ _
+    rw [heq, eLpNorm_zero]
+    exact bot_le
+  let b := min t (16 / L)
+  have hsb : s ≤ b := le_min ht.1 hsL
+  have hbt : b ≤ t := min_le_left ..
+  have hlen : L * (b - s) ≤ 16 := by
+    rw [mul_comm, ← le_div_iff₀ hL]
+    exact (sub_le_self _ hs.1).trans (min_le_right ..)
+  have hclipped : b - s ≤ min (t - s) (16 / L) :=
+    le_min (sub_le_sub_right hbt _) ((sub_le_self _ hs.1).trans (min_le_right ..))
+  let G (u : ℝ) (x : Torus2) := ∫ v in Ioc s u, g v x
+  let J (u : ℝ) (x : Torus2) := deriv h u • G u x
+  have hGm : AEStronglyMeasurable (Function.uncurry J) (schauderCylinder T) := by
+    exact (hh.continuous_deriv_one.measurable.comp measurable_fst).aestronglyMeasurable.smul
+      (cutoffPrimitive_aestronglyMeasurable hs.1 hg.aestronglyMeasurable)
+  have hIbP : (fun x => ∫ u in s..t, h u • g u x) =ᵐ[volume]
+      h b • G b - (fun x => ∫ u in s..b, J u x) := by
+    filter_upwards [hg.prod_left_ae] with x hx
+    have hI {v w : ℝ} (hv : 0 ≤ v) (hvw : v ≤ w) (hw : w ≤ T) :
+        IntervalIntegrable (fun u => g u x) volume v w :=
+      (intervalIntegrable_iff_integrableOn_Ioc_of_le hvw).mpr
+        (hx.mono_measure (Measure.restrict_mono (Ioc_subset_Ioc hv hw) le_rfl))
+    have hcut {v w : ℝ} (hv : 0 ≤ v) (hvw : v ≤ w) (hw : w ≤ T) :
+        IntervalIntegrable (fun u => h u • g u x) volume v w :=
+      (hI hv hvw hw).continuousOn_smul hh.continuous.continuousOn
+    have hclip : (∫ u in s..t, h u • g u x) = ∫ u in s..b, h u • g u x := by
+      by_cases htL : t ≤ 16 / L
+      · simp [b, min_eq_left htL]
+      · rw [← intervalIntegral.integral_add_adjacent_intervals
+          (hcut hs.1 hsb (hbt.trans ht.2)) (hcut (hs.1.trans hsb) hbt ht.2),
+          hz (by simp [b, min_eq_right (le_of_not_ge htL)]) hbt x, add_zero]
+    rw [hclip, intervalIntegral_smul_eq_sub_intervalIntegral_deriv_smul_primitive hh
+      (hI hs.1 hsb (hbt.trans ht.2)) hsb]
+    change h b • (∫ u in s..b, g u x) - _ = h b • G b x - _
+    rw [intervalIntegral.integral_of_le hsb]
+    congr 1
+    apply intervalIntegral.integral_congr
+    intro u hu
+    rw [uIcc_of_le hsb] at hu
+    simp only [J, G, intervalIntegral.integral_of_le hu.1]
+  have hC (u : ℝ) (hu : u ∈ Icc s b) :
+      eLpNorm (G u) r volume ≤ ENNReal.ofReal ((b - s) ^ q) * W := by
+    have h := (hW s hs u ⟨hu.1, hu.2.trans (hbt.trans ht.2)⟩).trans
+      (mul_le_mul' (ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow
+        (sub_nonneg.mpr hu.1) (sub_le_sub_right hu.2 _) hq)) le_rfl)
+    simpa only [G, intervalIntegral.integral_of_le hu.1] using h
+  have hJ : ∀ u ∈ Ioc s b, eLpNorm (J u) r volume ≤
+      ENNReal.ofReal (L * K) * (ENNReal.ofReal ((b - s) ^ q) * W) := by
+    intro u hu
+    change eLpNorm (deriv h u • G u) r volume ≤ _
+    rw [eLpNorm_const_smul, ← ofReal_norm]
+    exact mul_le_mul' (ENNReal.ofReal_le_ofReal (hdh u)) (hC u (Ioc_subset_Icc_self hu))
+  have hterm : eLpNorm (h b • G b) r volume ≤
+      ENNReal.ofReal K * (ENNReal.ofReal ((b - s) ^ q) * W) := by
+    rw [eLpNorm_const_smul, ← ofReal_norm]
+    exact mul_le_mul' (ENNReal.ofReal_le_ofReal (hψK _)) (hC b ⟨hsb, le_rfl⟩)
+  change eLpNorm (fun x => ∫ u in s..t, h u • g u x) r volume ≤ _
+  rw [eLpNorm_congr_ae hIbP]
+  calc
+    _ ≤ eLpNorm (h b • G b) r volume + eLpNorm (fun x => ∫ u in s..b, J u x) r volume :=
+      eLpNorm_sub_le hr
+    _ ≤ ENNReal.ofReal K * (ENNReal.ofReal ((b - s) ^ q) * W) +
+        ENNReal.ofReal (b - s) * (ENNReal.ofReal (L * K) * (ENNReal.ofReal ((b - s) ^ q) * W)) :=
+      add_le_add hterm (eLpNorm_intervalIntegral_le_of_slice_bound hr hGm hs.1 hsb
+        (hbt.trans ht.2) hJ)
+    _ ≤ _ := by
+      rw [← mul_assoc (ENNReal.ofReal (b - s)), ← add_mul,
+        ← ENNReal.ofReal_mul (sub_nonneg.mpr hsb), ← ENNReal.ofReal_add hK (by positivity),
+        ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+      refine mul_le_mul' (ENNReal.ofReal_le_ofReal ?_) le_rfl
+      have hbound : K + (b - s) * (L * K) ≤ K + 16 * K := by
+        nlinarith [mul_le_mul_of_nonneg_right hlen hK]
+      exact mul_le_mul hbound (Real.rpow_le_rpow (sub_nonneg.mpr hsb) hclipped hq)
+        (Real.rpow_nonneg (sub_nonneg.mpr hsb) _) (by positivity)
+
+omit [CompleteSpace E] in
+private theorem cutoff_primitive_sub_ae {T s t : ℝ} {g : SchauderCylinderField E}
+    (hg : Integrable (Function.uncurry g) (schauderCylinder T))
+    (hs : 0 ≤ s) (hst : s ≤ t) (ht : t ≤ T) :
+    (fun x => (∫ u in (0 : ℝ)..t, g u x) - ∫ u in (0 : ℝ)..s, g u x) =ᵐ[volume]
+      fun x => ∫ u in s..t, g u x := by
+  filter_upwards [hg.prod_left_ae] with x hx
+  have hI {v : ℝ} (hv : 0 ≤ v) (hvT : v ≤ T) :
+      IntervalIntegrable (fun u => g u x) volume 0 v :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hv).mpr
+      (hx.mono_measure (Measure.restrict_mono (Ioc_subset_Ioc_right hvT) le_rfl))
+  exact intervalIntegral.integral_interval_sub_left (hI (hs.trans hst) ht) (hI hs (hst.trans ht))
+
+/-- TeX L3598–3624 and L8667–8673. Integrate the scaled cutoff against the primitive,
+bound its increments at short and long time separations, and use the slice norm at order zero. -/
+theorem exists_timeRegLrENorm_weighted_input_cutoff_le
+    {β β' η : ℝ} (hβ' : -2 < β') (hβ'β : β' ≤ β) (hβ : β ≤ 0) (hη : η ≤ 0)
+    {r : ℝ≥0∞} (hr : 1 ≤ r) {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {T : ℝ} (j : ℕ) (f : SchauderCylinderField E),
+      0 < T → T ≤ 1 →
+      Integrable (Function.uncurry f) (schauderCylinder T) →
+      timeRegLrENorm T (β' / 2) r (fun t x => dyadicCutoffN χ ((2 : ℝ) ^ j) t • f t x) ≤
+        ENNReal.ofReal (C * ((2 : ℝ) ^ j) ^ (β' - β - η)) *
+          timeRegLrENorm T (β / 2) r (schauderWeightedField η f) := by
+  let ψ (u : ℝ) := χ u * u ^ (η / 2)
+  have hχ0 {u : ℝ} (hu : u ∉ Icc (1 / 16 : ℝ) 16) : χ u = 0 :=
+    Function.notMem_support.mp (fun hn => hu (hχ.2.2.1 hn))
+  have hψ : ContDiff ℝ 1 ψ := by
+    rw [contDiff_iff_contDiffAt]
+    intro u
+    by_cases hu : u = 0
+    · subst u
+      apply (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
+      filter_upwards [gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 16)] with v hv
+      simp [ψ, hχ0 (fun hn => hv.not_ge hn.1)]
+    · exact (hχ.1.of_le (by simp)).contDiffAt.mul (Real.contDiffAt_rpow_const_of_ne hu)
+  have hψc : HasCompactSupport ψ := by
+    apply HasCompactSupport.of_support_subset_isCompact
+      (isCompact_Icc (a := (1 / 16 : ℝ)) (b := 16))
+    intro u hu
+    by_contra hn
+    exact hu (by simp [ψ, hχ0 hn])
+  obtain ⟨K₀, hK₀⟩ := hψ.continuous.bounded_above_of_compact_support hψc
+  obtain ⟨K₁, hK₁⟩ := hψ.continuous_deriv_one.bounded_above_of_compact_support hψc.deriv
+  let K := max 1 (max K₀ K₁)
+  have hK : 1 ≤ K := le_max_left ..
+  have hψK (u : ℝ) : ‖ψ u‖ ≤ K := (hK₀ u).trans ((le_max_left ..).trans (le_max_right ..))
+  have hdψK (u : ℝ) : ‖deriv ψ u‖ ≤ K :=
+    (hK₁ u).trans ((le_max_right ..).trans (le_max_right ..))
+  let p := 1 + β' / 2
+  let q := 1 + β / 2
+  have hp : 0 < p := by dsimp [p]; linarith
+  have hpq : p ≤ q := by dsimp [p, q]; linarith
+  let B := (K + 16 * K) * (16 : ℝ) ^ (q - p)
+  have hB : 0 < B := by dsimp [B]; positivity
+  refine ⟨2 * B, by positivity, ?_⟩
+  intro T j f hT hT₁ hf
+  let M := (2 : ℝ) ^ j
+  let L := M ^ 2
+  let A := M ^ (-η)
+  have hM : 0 < M := by dsimp [M]; positivity
+  have hL : 0 < L := pow_pos hM _
+  have hA : 0 < A := Real.rpow_pos_of_pos hM _
+  let g := schauderWeightedField η f
+  let k (t : ℝ) (x : Torus2) := ψ (L * t) • g t x
+  let W := timeRegLrENorm T (β / 2) r g
+  have hcut : (fun t x => dyadicCutoffN χ M t • f t x) = A • k := by
+    funext t x
+    change χ (L * t) • f t x = A • ((χ (L * t) * (L * t) ^ (η / 2)) •
+      (t ^ (-η / 2) • f t x))
+    by_cases ht : 0 < t
+    · have hAL : A * L ^ (η / 2) = 1 := by
+        dsimp [A, L]
+        rw [← Real.rpow_natCast_mul hM.le, ← Real.rpow_add hM]
+        rw [show -η + (2 : ℕ) * (η / 2) = 0 by push_cast; ring, Real.rpow_zero]
+      have htη : t ^ (η / 2) * t ^ (-η / 2) = 1 := by
+        rw [← Real.rpow_add ht, show η / 2 + -η / 2 = 0 by ring, Real.rpow_zero]
+      simp only [smul_smul]
+      congr 1
+      rw [Real.mul_rpow hL.le ht.le]
+      calc
+        χ (L * t) = χ (L * t) * ((A * L ^ (η / 2)) * (t ^ (η / 2) * t ^ (-η / 2))) := by
+          rw [hAL, htη, one_mul, mul_one]
+        _ = _ := by ring
+    · have hz : χ (L * t) = 0 := hχ0 (fun hn => by
+        have := mul_nonpos_of_nonneg_of_nonpos hL.le (le_of_not_gt ht)
+        linarith [hn.1])
+      simp [hz]
+  have hscale : A * (2 * B * L ^ (p - q)) = 2 * B * M ^ (β' - β - η) := by
+    dsimp [A, L]
+    rw [← Real.rpow_natCast_mul hM.le]
+    have heq : M ^ (-η) * M ^ ((2 : ℕ) * (p - q)) = M ^ (β' - β - η) := by
+      rw [← Real.rpow_add hM]
+      congr 1
+      dsimp [p, q]
+      ring
+    rw [← heq]
+    ring
+  change timeRegLrENorm T (β' / 2) r (fun t x => dyadicCutoffN χ M t • f t x) ≤
+    ENNReal.ofReal (2 * B * M ^ (β' - β - η)) * W
+  rw [hcut, timeRegLrENorm_smul, ← ofReal_norm, Real.norm_of_nonneg hA.le, ← hscale,
+    ENNReal.ofReal_mul hA.le, mul_assoc]
+  apply mul_le_mul' le_rfl
+  by_cases hp₀ : β' = 0
+  · have hq₀ : β = 0 := le_antisymm hβ (hp₀ ▸ hβ'β)
+    have hC : K ≤ 2 * B * L ^ (p - q) := by
+      simp [B, p, q, hp₀, hq₀]
+      linarith [hK]
+    simp only [hp₀, zero_div, timeRegLrENorm, lt_self_iff_false, ite_false, ite_true]
+    refine iSup₂_le fun t ht => ?_
+    change eLpNorm (ψ (L * t) • g t) r volume ≤ _
+    rw [eLpNorm_const_smul, ← ofReal_norm]
+    refine mul_le_mul' (ENNReal.ofReal_le_ofReal ((hψK _).trans hC)) ?_
+    simp only [W, hq₀, zero_div, timeRegLrENorm, lt_self_iff_false, ite_false, ite_true]
+    exact le_iSup₂ (f := fun t _ => eLpNorm (g t) r volume) t ht
+  have hneg : β' / 2 < 0 := by
+    have := hβ'β.trans hβ
+    exact div_neg_of_neg_of_pos (lt_of_le_of_ne this hp₀) (by norm_num)
+  have hg : Integrable (Function.uncurry g) (schauderCylinder T) := by
+    apply hf.bdd_smul 1
+    · exact ((Real.continuous_rpow_const (by linarith : 0 ≤ -η / 2)).comp
+        continuous_fst).aestronglyMeasurable
+    · filter_upwards [Measure.quasiMeasurePreserving_fst.ae
+        (ae_restrict_mem (μ := volume) (s := Ioc (0 : ℝ) T) measurableSet_Ioc)] with z hz
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg hz.1.le _)]
+      exact Real.rpow_le_one hz.1.le (hz.2.trans hT₁) (by linarith)
+  have hk : Integrable (Function.uncurry k) (schauderCylinder T) :=
+    hg.bdd_smul K ((hψ.continuous.comp (continuous_const.mul continuous_fst)).aestronglyMeasurable)
+      (Filter.Eventually.of_forall fun z => hψK (L * z.1))
+  let F (t : ℝ) (x : Torus2) := ∫ u in (0 : ℝ)..t, k u x
+  rw [timeRegLrENorm, ite_eq_left hneg, ite_eq_left ⟨hk.aestronglyMeasurable, hk.prod_left_ae⟩]
+  change timeHolderLrENorm T p r F ≤ _
+  have hW : ∀ s ∈ Icc (0 : ℝ) T, ∀ t ∈ Icc s T,
+      eLpNorm (fun x => ∫ u in s..t, g u x) r volume ≤ ENNReal.ofReal ((t - s) ^ q) * W := by
+    intro s hs t ht
+    by_cases hb : β = 0
+    · have hW₀ : W = ⨆ u ∈ Icc (0 : ℝ) T, eLpNorm (g u) r volume := by
+        simp [W, hb, timeRegLrENorm]
+      simpa only [q, hb, zero_div, add_zero, Real.rpow_one] using
+        eLpNorm_intervalIntegral_le_of_slice_bound hr hg.aestronglyMeasurable hs.1 ht.1 ht.2
+          (fun u hu => hW₀ ▸ le_iSup₂ (f := fun u _ => eLpNorm (g u) r volume) u
+            ⟨hs.1.trans hu.1.le, hu.2.trans ht.2⟩)
+    rcases ht.1.eq_or_lt with rfl | hst
+    · simp [intervalIntegral.integral_same]
+    have hb' : β / 2 < 0 := div_neg_of_neg_of_pos (lt_of_le_of_ne hβ hb) (by norm_num)
+    let G (t : ℝ) (x : Torus2) := ∫ u in (0 : ℝ)..t, g u x
+    have hW₁ : W = timeHolderLrENorm T q r G := by
+      change timeRegLrENorm T (β / 2) r g = _
+      rw [timeRegLrENorm, ite_eq_left hb', ite_eq_left ⟨hg.aestronglyMeasurable, hg.prod_left_ae⟩]
+    rw [← eLpNorm_congr_ae (cutoff_primitive_sub_ae hg hs.1 hst.le ht.2),
+      mul_comm (ENNReal.ofReal ((t - s) ^ q)) W]
+    change eLpNorm (G t - G s) r volume ≤ _
+    have hd : 0 < ENNReal.ofReal ((t - s) ^ q) :=
+      ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (sub_pos.mpr hst) q)
+    apply (ENNReal.div_le_iff_le_mul (Or.inl hd.ne') (Or.inl ENNReal.ofReal_ne_top)).mp
+    calc
+      _ ≤ ⨆ v ∈ Ioc s T, eLpNorm (G v - G s) r volume / ENNReal.ofReal ((v - s) ^ q) :=
+        le_iSup₂ (f := fun v _ => eLpNorm (G v - G s) r volume /
+          ENNReal.ofReal ((v - s) ^ q)) t ⟨hst, ht.2⟩
+      _ ≤ _ := hW₁.symm ▸ (le_iSup₂ (f := fun u _ => ⨆ v ∈ Ioc u T,
+        eLpNorm (G v - G u) r volume / ENNReal.ofReal ((v - u) ^ q)) s hs).trans le_add_self
+  have hF (s : ℝ) (hs : s ∈ Icc (0 : ℝ) T) (t : ℝ) (ht : t ∈ Icc s T) :
+      eLpNorm (F t - F s) r volume ≤
+        ENNReal.ofReal ((t - s) ^ p) * (ENNReal.ofReal (B * L ^ (p - q)) * W) := by
+    have heq : F t - F s =ᵐ[volume] (fun x => ∫ u in s..t, k u x) :=
+      cutoff_primitive_sub_ae hk hs.1 ht.1 ht.2
+    rw [eLpNorm_congr_ae heq]
+    refine (cutoff_primitive_increment_le hr hL (zero_le_one.trans hK) (hp.le.trans hpq) hψ
+      hψK hdψK (fun u hu => by simp [ψ, hχ0 (fun hn => hu.not_ge hn.2)]) hg hW hs ht).trans ?_
+    have hd : 0 ≤ t - s := sub_nonneg.mpr ht.1
+    have he : 0 ≤ min (t - s) (16 / L) := le_min hd (by positivity)
+    have hpow : (min (t - s) (16 / L)) ^ q ≤ (t - s) ^ p * (16 / L) ^ (q - p) := by
+      conv_lhs => rw [show q = p + (q - p) by ring]
+      rw [Real.rpow_add_of_nonneg he hp.le (sub_nonneg.mpr hpq)]
+      exact mul_le_mul (Real.rpow_le_rpow he (min_le_left ..) hp.le)
+        (Real.rpow_le_rpow he (min_le_right ..) (sub_nonneg.mpr hpq))
+        (by positivity) (by positivity)
+    rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg hd _)]
+    refine mul_le_mul' (ENNReal.ofReal_le_ofReal ?_) le_rfl
+    calc
+      _ ≤ (K + 16 * K) * ((t - s) ^ p * (16 / L) ^ (q - p)) := by gcongr
+      _ = _ := by
+        rw [Real.div_rpow (by norm_num : (0 : ℝ) ≤ 16) hL.le,
+          show p - q = -(q - p) by ring, Real.rpow_neg hL.le, div_eq_mul_inv]
+        dsimp [B]
+        ring
+  have hzero : F 0 = 0 := by funext x; simp [F]
+  unfold timeHolderLrENorm
+  calc
+    _ ≤ (ENNReal.ofReal (B * L ^ (p - q)) * W) + (ENNReal.ofReal (B * L ^ (p - q)) * W) := by
+      refine add_le_add (iSup₂_le fun t ht => ?_) (iSup₂_le fun s hs => iSup₂_le fun t ht => ?_)
+      · have h := hF 0 ⟨le_rfl, hT.le⟩ t ht
+        rw [hzero, sub_zero, sub_zero] at h
+        refine h.trans ?_
+        have hle := Real.rpow_le_one ht.1 (ht.2.trans hT₁) hp.le
+        simpa only [ENNReal.ofReal_one, one_mul] using
+          mul_le_mul' (ENNReal.ofReal_le_ofReal hle) (le_rfl :
+            ENNReal.ofReal (B * L ^ (p - q)) * W ≤ _)
+      · have hd : 0 < ENNReal.ofReal ((t - s) ^ p) :=
+          ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (sub_pos.mpr ht.1) p)
+        apply (ENNReal.div_le_iff_le_mul (Or.inl hd.ne') (Or.inl ENNReal.ofReal_ne_top)).mpr
+        rw [mul_comm _ (ENNReal.ofReal ((t - s) ^ p))]
+        exact hF s hs t (Ioc_subset_Icc_self ht)
+    _ = _ := by rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity)]; ring_nf
+
+end WeightedInputCutoff
+
+end Proofs
 
 end YangMillsGlobal
 
