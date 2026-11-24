@@ -2,6 +2,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import YangMillsGlobal.YMFlow.FlatHeat.SpectralEnergy
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.PSeries
@@ -14,7 +16,7 @@ import Mathlib.Tactic.FunProp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
-/-! # Finite Fourier estimates for the flat heat flow -/
+/-! # The endpoint Strichartz estimate for the flat heat flow -/
 
 public section
 
@@ -329,5 +331,174 @@ theorem sum_inv_sq_torus_frequencies_le (N : ℕ) (s : Finset (Fin 2 → ℤ))
     (hs : ∀ k ∈ s, 0 < max (k 0).natAbs (k 1).natAbs ∧ max (k 0).natAbs (k 1).natAbs ≤ N) :
     ∑ k ∈ s, (((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2))⁻¹ ≤ 8 * (1 + Real.log N) :=
   sum_inv_latticeLambda_le N s hs
+
+open Filter Set
+open scoped NNReal Topology
+
+private noncomputable def realCoeff (f : C(Torus2, ℝ)) (k : Fin 2 → ℤ) : ℂ :=
+  torusFourierCoeff (fun y => (f y : ℂ)) k
+
+private noncomputable def heatMajorantTerm (f : C(Torus2, ℝ)) (t : ℝ) (k : Fin 2 → ℤ) : ℝ :=
+  ‖realCoeff f k‖ * Real.exp (-(t * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2)))
+
+private theorem hasSum_sq_realCoeff (f : C(Torus2, ℝ)) :
+    HasSum (fun k => ‖realCoeff f k‖ ^ 2) ((2 * Real.pi) ^ 2 * ∫ x, f x ^ 2) := by
+  let fC : C(Torus2, ℂ) := ⟨fun y => (f y : ℂ), Complex.continuous_ofReal.comp f.continuous⟩
+  have h := hasSum_sq_torusFourierCoeff fC
+  have hn : (fun x => ‖fC x‖ ^ 2) = fun x => f x ^ 2 := funext fun x => by
+    change ‖(f x : ℂ)‖ ^ 2 = _; rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  rw [hn] at h
+  exact h
+
+private theorem norm_realCoeff_le (f : C(Torus2, ℝ)) (k) : ‖realCoeff f k‖ ≤ ∫ x, |f x| := by
+  unfold realCoeff torusFourierCoeff
+  refine (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae (ae_of_all _ fun x => ?_))
+  change ‖torusChar (-k) x * (f x : ℂ)‖ = |f x|
+  rw [norm_mul, norm_torusChar, one_mul, Complex.norm_real, Real.norm_eq_abs]
+
+private theorem summable_heatMajorantTerm (f : C(Torus2, ℝ)) {t : ℝ} (ht : 0 < t) :
+    Summable (heatMajorantTerm f t) := by
+  have hW : Summable (fun k : Fin 2 → ℤ => Real.exp (-(t * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2)))) := by
+    simpa only [neg_mul] using summable_torusHeatFourierWeight ht
+  exact Summable.of_nonneg_of_le (fun k => mul_nonneg (norm_nonneg _) (Real.exp_pos _).le)
+    (fun k => mul_le_mul_of_nonneg_right (norm_realCoeff_le f k) (Real.exp_pos _).le)
+    (hW.mul_left (∫ x, |f x|))
+
+private theorem abs_flatHeatEvolution_le_fourier_majorant (f : C(Torus2, ℝ))
+    (t : ℝ) (ht : 0 < t) (x : Torus2) :
+    |flatHeatEvolution (Real.toNNReal t) f x| ≤
+      ((2 * Real.pi) ^ 2)⁻¹ * ∑' k, heatMajorantTerm f t k := by
+  let a : ℝ := ((2 * Real.pi) ^ 2)⁻¹
+  let term (k : Fin 2 → ℤ) : ℂ := (2 * Real.pi : ℂ)⁻¹ ^ 2 *
+    ((Real.exp (-t * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2)) : ℂ) *
+      torusChar k x * realCoeff f k)
+  have ht' : 0 < ((Real.toNNReal t : ℝ≥0) : ℝ) := by
+    rwa [Real.coe_toNNReal t ht.le]
+  have hSeries : HasSum term (flatHeatEvolution (Real.toNNReal t) f x : ℂ) := by
+    simpa only [term, realCoeff, Real.coe_toNNReal t ht.le] using
+      hasSum_flatHeatEvolution_torusFourier ht' f x
+  have hTerm (k : Fin 2 → ℤ) : ‖term k‖ ≤ a * heatMajorantTerm f t k := by
+    have hScale : ‖(2 * Real.pi : ℂ)⁻¹ ^ 2‖ = a := by
+      have hCast : (2 * Real.pi : ℂ) = ((2 * Real.pi : ℝ) : ℂ) := by push_cast; rfl
+      rw [hCast, norm_pow, norm_inv, inv_pow, Complex.norm_real,
+        Real.norm_of_nonneg (by positivity)]
+    dsimp only [term]
+    simp only [norm_mul, hScale, norm_torusChar, mul_one, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (Real.exp_pos _)]
+    simp only [heatMajorantTerm, neg_mul]
+    rw [mul_comm (Real.exp _) ‖realCoeff f k‖]
+  rw [← Real.norm_eq_abs, ← Complex.norm_real, ← hSeries.tsum_eq]
+  exact tsum_of_norm_bounded ((summable_heatMajorantTerm f ht).hasSum.mul_left a) hTerm
+
+private theorem integral_sq_sum_heatMajorantTerm_le (f : C(Torus2, ℝ)) {T : ℝ}
+    (hT0 : 0 ≤ T) (hT1 : T ≤ 1) (s : Finset (Fin 2 → ℤ)) :
+    (∫ t in (0 : ℝ)..T, (∑ k ∈ s, heatMajorantTerm f t k) ^ 2)
+      ≤ 48 * ((2 * Real.pi) ^ 2 * ∫ x, f x ^ 2) := by
+  classical
+  set A := ‖realCoeff f 0‖
+  set s' := s.filter (fun k => k ≠ 0)
+  have hterm0 (t : ℝ) (k) : 0 ≤ heatMajorantTerm f t k :=
+    mul_nonneg (norm_nonneg _) (Real.exp_pos _).le
+  have hcont (u : Finset (Fin 2 → ℤ)) : Continuous fun t => ∑ k ∈ u, heatMajorantTerm f t k := by
+    unfold heatMajorantTerm
+    fun_prop
+  have hsplit (t : ℝ) : ∑ k ∈ s, heatMajorantTerm f t k ≤ A + ∑ k ∈ s', heatMajorantTerm f t k := by
+    rw [← Finset.sum_filter_add_sum_filter_not s (fun k => k = 0)]
+    refine add_le_add ?_ le_rfl
+    calc ∑ k ∈ s.filter (fun k => k = 0), heatMajorantTerm f t k
+        ≤ ∑ k ∈ ({0} : Finset _), heatMajorantTerm f t k :=
+          Finset.sum_le_sum_of_subset_of_nonneg
+            (fun k hk => Finset.mem_singleton.2 (Finset.mem_filter.1 hk).2)
+            (fun k _ _ => hterm0 t k)
+      _ = A := by simp [heatMajorantTerm, A]
+  have hpos : ∀ k ∈ s', 0 < max (k 0).natAbs (k 1).natAbs := by
+    intro k hk
+    have hk0 : k ≠ 0 := (Finset.mem_filter.1 hk).2
+    rcases Nat.eq_zero_or_pos (max (k 0).natAbs (k 1).natAbs) with h | h
+    · have h0 : k 0 = 0 := Int.natAbs_eq_zero.1 (by omega)
+      have h1 : k 1 = 0 := Int.natAbs_eq_zero.1 (by omega)
+      exact absurd (funext fun i => by fin_cases i <;> simp [h0, h1]) hk0
+    · exact h
+  have hP : (∫ t in (0 : ℝ)..T, (∑ k ∈ s', heatMajorantTerm f t k) ^ 2)
+      ≤ 24 * ∑ k ∈ s', ‖realCoeff f k‖ ^ 2 := by
+    simpa only [abs_norm, heatMajorantTerm] using
+      integral_sq_sum_abs_exp_le_torus_frequencies s' (fun k => ‖realCoeff f k‖) T hpos
+  have hpt : ∀ t ∈ Set.Icc (0:ℝ) T, (∑ k ∈ s, heatMajorantTerm f t k) ^ 2
+      ≤ 2 * A ^ 2 + 2 * (∑ k ∈ s', heatMajorantTerm f t k) ^ 2 := fun t _ => by
+    have h1 := pow_le_pow_left₀ (Finset.sum_nonneg fun k _ => hterm0 t k) (hsplit t) 2
+    have h2 := sq_nonneg (A - ∑ k ∈ s', heatMajorantTerm f t k)
+    nlinarith [h1, h2]
+  have hparse := ((hasSum_sq_realCoeff f).summable.sum_le_tsum (insert 0 s')
+    (fun k _ => sq_nonneg _)).trans_eq (hasSum_sq_realCoeff f).tsum_eq
+  rw [Finset.sum_insert (by simp [s'])] at hparse
+  have hT := mul_le_mul_of_nonneg_right hT1 (by positivity : 0 ≤ 2 * A ^ 2)
+  calc _ ≤ ∫ t in (0:ℝ)..T, (2 * A ^ 2 + 2 * (∑ k ∈ s', heatMajorantTerm f t k) ^ 2) :=
+        intervalIntegral.integral_mono_on hT0 (((hcont s).pow 2).intervalIntegrable 0 T)
+          ((continuous_const.add (continuous_const.mul ((hcont s').pow 2))).intervalIntegrable 0 T) hpt
+    _ = T * (2 * A ^ 2) + 2 * ∫ t in (0:ℝ)..T, (∑ k ∈ s', heatMajorantTerm f t k) ^ 2 := by
+        have hSq : IntervalIntegrable
+            (fun t => 2 * (∑ k ∈ s', heatMajorantTerm f t k) ^ 2) volume 0 T :=
+          (continuous_const.mul ((hcont s').pow 2)).intervalIntegrable 0 T
+        rw [intervalIntegral.integral_add intervalIntegrable_const hSq,
+          intervalIntegral.integral_const, intervalIntegral.integral_const_mul, sub_zero, smul_eq_mul]
+    _ ≤ _ := by nlinarith [hT, hP, hparse, sq_nonneg A]
+
+private theorem integral_sq_norm_flatHeatEvolution_le_of_pointwise (f : C(Torus2, ℝ))
+    {T : ℝ} (hT0 : 0 ≤ T) (hT1 : T ≤ 1)
+    (hpt : ∀ t : ℝ, 0 < t → ∀ x, |flatHeatEvolution (Real.toNNReal t) f x| ≤
+      ((2 * Real.pi) ^ 2)⁻¹ * ∑' k, heatMajorantTerm f t k) :
+    (∫ t in (0 : ℝ)..T, ‖flatHeatEvolution (Real.toNNReal t) f‖ ^ 2) ≤
+      ((2 * Real.pi) ^ 2)⁻¹ ^ 2 * (48 * ((2 * Real.pi) ^ 2 * ∫ x, f x ^ 2)) := by
+  set κ : ℝ := ((2 * Real.pi) ^ 2)⁻¹ ^ 2
+  have hκ : 0 ≤ κ := by positivity
+  set g : ℝ → ℝ := fun t => ‖flatHeatEvolution (Real.toNNReal t) f‖ ^ 2
+  have hg : Continuous g := ((continuous_flatHeatEvolution f).comp continuous_real_toNNReal).norm.pow 2
+  set S : Finset (Fin 2 → ℤ) → ℝ → ℝ := fun s t => ∑ k ∈ s, heatMajorantTerm f t k
+  have hS (s) : Continuous (S s) := by simp only [S, heatMajorantTerm]; fun_prop
+  have hdom {t : ℝ} (ht : 0 < t) : g t ≤ κ * (∑' k, heatMajorantTerm f t k) ^ 2 := by
+    have hB0 : 0 ≤ ((2 * Real.pi) ^ 2)⁻¹ * ∑' k, heatMajorantTerm f t k :=
+      mul_nonneg (by positivity) (tsum_nonneg fun k => mul_nonneg (norm_nonneg _) (Real.exp_pos _).le)
+    have hn := (ContinuousMap.norm_le (flatHeatEvolution (Real.toNNReal t) f) hB0).2 fun x => by
+      simpa only [Real.norm_eq_abs] using hpt t ht x
+    simpa only [κ, g, mul_pow] using pow_le_pow_left₀ (norm_nonneg _) hn 2
+  obtain ⟨u, hu⟩ : ∃ u : ℕ → Finset (Fin 2 → ℤ), Tendsto u atTop atTop := by
+    obtain ⟨e, he⟩ := exists_surjective_nat (Fin 2 → ℤ)
+    refine ⟨fun n => (Finset.range n).image e, tendsto_atTop_finset_of_monotone ?_ ?_⟩
+    · intro a b hab; exact Finset.image_subset_image (Finset.range_mono hab)
+    · intro x; obtain ⟨m, rfl⟩ := he x
+      exact ⟨m + 1, Finset.mem_image_of_mem e (Finset.mem_range.2 (Nat.lt_add_one m))⟩
+  set H : ℕ → ℝ → ℝ := fun n t => min (g t) (κ * S (u n) t ^ 2)
+  have hH (n) : Continuous (H n) := hg.min (continuous_const.mul ((hS (u n)).pow 2))
+  simp only [intervalIntegral.integral_of_le hT0]
+  have hlim : Tendsto (fun n => ∫ t in Set.Ioc 0 T, H n t) atTop (𝓝 (∫ t in Set.Ioc 0 T, g t)) := by
+    refine tendsto_integral_filter_of_dominated_convergence g
+      (Eventually.of_forall fun n => (hH n).aestronglyMeasurable)
+      (Eventually.of_forall fun n => ae_of_all _ fun t => ?_)
+      (hg.intervalIntegrable 0 T).1 ?_
+    · rw [Real.norm_of_nonneg (le_min (sq_nonneg _) (mul_nonneg hκ (sq_nonneg _)))]
+      exact min_le_left _ _
+    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
+      have hconv : Tendsto (fun n => S (u n) t) atTop (𝓝 (∑' k, heatMajorantTerm f t k)) :=
+        (show Tendsto (fun s : Finset (Fin 2 → ℤ) => ∑ k ∈ s, heatMajorantTerm f t k) atTop
+          (𝓝 (∑' k, heatMajorantTerm f t k)) from (summable_heatMajorantTerm f ht.1).hasSum).comp hu
+      have h := (tendsto_const_nhds : Tendsto (fun _ : ℕ => g t) atTop (𝓝 (g t))).min
+        ((hconv.pow 2).const_mul κ)
+      rwa [min_eq_left (hdom ht.1)] at h
+  refine le_of_tendsto_of_tendsto' hlim tendsto_const_nhds fun n => ?_
+  rw [← intervalIntegral.integral_of_le hT0]
+  calc ∫ t in (0:ℝ)..T, H n t ≤ ∫ t in (0:ℝ)..T, κ * S (u n) t ^ 2 :=
+        intervalIntegral.integral_mono_on hT0 ((hH n).intervalIntegrable 0 T)
+          ((continuous_const.mul ((hS (u n)).pow 2)).intervalIntegrable 0 T) fun t _ => min_le_right _ _
+    _ = κ * ∫ t in (0:ℝ)..T, S (u n) t ^ 2 := intervalIntegral.integral_const_mul _ _
+    _ ≤ _ := mul_le_mul_of_nonneg_left (integral_sq_sum_heatMajorantTerm_le f hT0 hT1 (u n)) hκ
+
+/-- The endpoint flat-heat estimate for the actual semigroup on continuous real data. -/
+theorem integral_sq_norm_flatHeatEvolution_le (f : C(Torus2, ℝ))
+    {T : ℝ} (hT0 : 0 ≤ T) (hT1 : T ≤ 1) :
+    (∫ t in (0 : ℝ)..T, ‖flatHeatEvolution (Real.toNNReal t) f‖ ^ 2) ≤
+      48 / (2 * Real.pi) ^ 2 * ∫ x, f x ^ 2 := by
+  refine (integral_sq_norm_flatHeatEvolution_le_of_pointwise f hT0 hT1
+    (abs_flatHeatEvolution_le_fourier_majorant f)).trans_eq ?_
+  field_simp [Real.pi_ne_zero]
 
 end YangMillsGlobal
