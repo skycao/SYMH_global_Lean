@@ -71,11 +71,20 @@ three have their statements complete and their tracking issues closed.
   `admissible_timescale_general_internal_thm`. Both source statements of #102 are therefore
   proved internally; their frozen text needs author approval.
   - Scope limits:
-    - Only the Higgs and the componentwise Ad cases are covered. The general representation of
-      L6344 is an author question.
+    - **Representations.** The curvature-free clause holds for every orthogonal representation
+      `W` (L6344): `eventually_exists_roughRepresentationSameGaugeComparison` instantiates the
+      Higgs clause at `YMHSetting.withRepresentation`
+      (`RoughBackgroundRepresentationComparison.lean`).
+    - **Curved clause.** It is proved for `W = 𝔤` with `Ad` only. Extending it to every `W` needs
+      a generalization of the curved-difference proof. Whether to state it that generally is an
+      author question.
     - The clauses start at time 0. TeX L13119 uses the lemma from a later time `s` with gauge
       `g(s)` at `p = 1`, `α = 0`, so a time-shifted variant will be needed there.
-- **Landing queue.** Empty. Waves 10–16 landed in #566–#571 and this PR.
+- **Landing queue.** Empty. Waves 10–22 landed in #566–#577 and this PR.
+- **Open author questions** are recorded on GitHub, to be answered one at a time:
+  - #103 Q1–Q7 ([record](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7161067582));
+  - #105 AQ1–AQ6 ([record](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7161068028));
+  - the #102 decisions ([status](https://github.com/skycao/SYMH_global_Lean/issues/102#issuecomment-7159575252)).
 
 ## Regularized SYMH uniqueness
 
