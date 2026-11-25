@@ -220,6 +220,30 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §8.4 tensor projections and §8.5 fixed-point ball (internal)
+
+Internal steps for #105 (scan S31-L Jobs B and C, independently reviewed), with no anchor change:
+- `LocalTheory/ParacontrolledForcing.lean` covers the projections of the sealed A-028 tensor
+  estimate for `local:cor-paracontrolled-specific` (L10487–10565):
+  - B0 bounds any equivariant projection by the tensor seminorm;
+  - B0′ is the A-028 estimate composed with one projection;
+  - Bx1–Bx4 are the covariances of an orthonormal basis of 𝒴;
+  - Bk1–Bk3 are the three counterterm identities −Cov^𝔤_𝔤, −Cov^𝔤_V and −Cov^V_𝔤;
+  - Bz1–Bz3 are the zero cross-covariances.
+
+  The four projected estimates B1–B4 follow separately.
+- `LocalTheory/LocalBall.lean` holds the typed five-component carrier of `local:eq-ball`
+  (L10575–10588), with internal definitions `LocalUnknowns`, `localUnknownsDist` (the printed
+  maximum of five norms), `IsLocalBlockSupported` and `localBall`. On top of these it proves:
+  - the pseudometric facts, and separation, which uses the normalisation at inadmissible scales;
+  - completeness;
+  - a Banach fixed point with genuine uniqueness;
+  - the Cauchy property from uniform defects, and the limit bound;
+  - uniform reconstruction in S^{1−λ,0} (C7a) and in L^∞ (C7), as L10647–10665 needs.
+
+Both modules are imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-paracontrolled-ball.md)
+
 ### 2026-11-24 — F-78a: §5 existence on a 2κ background; §8 smallness (internal)
 
 Internal steps for #105 and #103, with no anchor change:
