@@ -41,6 +41,8 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.paracontrolled_structure_localized` (`paracontrolled_structure_localized_v1`) | `local:eq-structure-frequency-localized`, L10313–10328 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-structure.md) |
 | `YangMillsGlobal.paracontrolled_structure` (`paracontrolled_structure_v1`) | `local:eq-structure`, L10313–10321 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-structure.md) |
 | `YangMillsGlobal.paracontrolled_estimate` (`paracontrolled_estimate_v1`) | `local:prop-paracontrolled`, L10078–10092 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-estimate.md) |
+| `YangMillsGlobal.Section78Draft.trichotomy_one` (`trichotomy_one_v1`) | `local:eq-trichotomy-e1`, L10129–10137 (R-043) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) |
+| `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
 | `YangMillsGlobal.Section7Draft.covariant_schauder_two` (`covariant_schauder_two_v1`) | `local:eq-covariant-Schauder-2`, L8385–8386 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
@@ -217,6 +219,22 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-24 — §8.4 e1 sealed; covariant local well-posedness frozen
+
+Following the author's approvals (A-029, R-043):
+- **e1.** `trichotomy_one_v1` (`local:eq-trichotomy-e1`, L10129–10137) is frozen in
+  `Frozen/Section8/TrichotomyOne.lean`, next to e2 and e3 in `Section78Draft`, under their split
+  group `local:lem-trichotomy` (R-037). It is SEALED at once: its thin provider
+  `Proofs/Section8/TrichotomyOne.lean` re-exports `Proofs.trichotomy_one_internal` (#539, audited).
+  All three trichotomy estimates of `local:lem-trichotomy` are now PROVED.
+- **Local well-posedness.** `covariant_local_wellposedness_v1` (`main:thm-covariant-local`,
+  L1795–1814) is frozen as `DRAFT_SORRY` in `Frozen/Main/CovariantLocalWellposedness.lean`, with an
+  empty quarantined provider. Its proof needs §8.5 (#105) and the stochastic enhancement (#106).
+- **§8.2.** The author chose option (a) for F-78a: keep Assumption B and extend the §5 results
+  internally to 2κ curvature weights. Its exact text comes separately.
+
+[Seal and freeze audit](audits/2026-11-24-seal-trichotomy-one.md)
 
 ### 2026-11-24 — §8.4 trichotomy e1 (internal, statement not yet approved)
 
