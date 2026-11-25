@@ -220,6 +220,7 @@ public import YangMillsGlobal.Frozen.Section8.ParacontrolledEstimate
 public import YangMillsGlobal.Frozen.Section8.ParacontrolledStructure
 public import YangMillsGlobal.Frozen.Section8.ParacontrolledStructureLocalized
 public import YangMillsGlobal.Frozen.Section8.TensorNlSeminorm
+public import YangMillsGlobal.Frozen.Section8.TrichotomyOne
 public import YangMillsGlobal.Frozen.Section8.TrichotomyTwo
 public import YangMillsGlobal.Frozen.Section8.TrichotomyThree
 public import YangMillsGlobal.Frozen.Section9.CircleHeatKernel
