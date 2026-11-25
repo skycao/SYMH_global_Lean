@@ -322,6 +322,7 @@ public import YangMillsGlobal.LocalTheory.ParacontrolledEstimate
 public import YangMillsGlobal.LocalTheory.ParacontrolledReconstruction
 public import YangMillsGlobal.LocalTheory.ParacontrolledStructure
 public import YangMillsGlobal.LocalTheory.ParacontrolledTensors
+public import YangMillsGlobal.LocalTheory.TrichotomyOne
 public import YangMillsGlobal.Noise.PartialHistory
 public import YangMillsGlobal.Prelim.PerturbedSupermartingale
 public import YangMillsGlobal.Prelim.StoppingTimeMoments

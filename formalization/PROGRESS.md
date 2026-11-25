@@ -218,6 +218,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §8.4 trichotomy e1 (internal, statement not yet approved)
+
+`LocalTheory/TrichotomyOne.lean` proves `Proofs.trichotomy_one_internal`, the e1 estimate of
+`local:lem-trichotomy` (TeX L10129–10137, proof L10151–10175), in both Duhamel forms. The
+statement is the draft `trichotomy_one` of scan S30-I. An independent statement review passed it
+as ready for the author, but the author has **not** approved it yet. This is therefore an
+internal theorem, not the source result, and it is not frozen.
+- Like the SEALED e3, it omits the auxiliary M and W_M, so it is stronger than the printed lemma.
+- The proof uses the SEALED §7 Schauder estimates (`covariant_schauder_one` and `_two`) and the
+  q0 exponent closure of the e2/e3 proofs.
+
+Once the author approves the exact text, the freeze adds a thin provider and seals the anchor.
+[Proof audit](audits/2026-11-24-proof-audit-trichotomy-one.md)
+
 ### 2026-11-24 — §5 remainder closing and large-Higgs uniqueness (internal)
 
 Internal steps for #103, with no anchor change. They serve the consumers that follow
