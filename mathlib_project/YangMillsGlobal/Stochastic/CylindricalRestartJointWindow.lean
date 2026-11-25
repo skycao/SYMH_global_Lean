@@ -23,7 +23,9 @@ variable {Y Ω : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [Finite
   [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
   {P : Measure Ω} [IsProbabilityMeasure P] {W : Ω → ℝ → TestDual Y}
 
-private theorem exists_continuous_unitBox_varyingWindows
+/-- Construct a continuous Wiener version over the unit box for intervals
+whose endpoints and regularized kernels vary with the parameter. -/
+theorem exists_continuous_unitBox_varyingWindows
     [MeasurableSpace Y] [BorelSpace Y] (hW : IsCylindricalWiener 𝓕 P W) (d : ℕ)
     {T : ℝ} (l u : (Fin d → unitInterval) → Icc (0 : ℝ) T)
     (hlu : ∀ x, (l x : ℝ) ≤ u x)
@@ -97,7 +99,9 @@ private theorem exists_continuous_unitBox_varyingWindows
     (s : ℝ) (y : Torus2) : Y →L[ℝ] Y :=
   if s < b then regularizedCovariantHeatKernel K ρ ε b x s y else 0
 
-private theorem kernelSmoothOnPositiveTails_restartZeroExtendedRegularizedKernel
+/-- The actual regularized restart kernel is smooth on positive source-time
+tails, including where it is extended by zero through the terminal time. -/
+theorem kernelSmoothOnPositiveTails_restartZeroExtendedRegularizedKernel
     {L : ℝ → (Torus2 → Y) → Torus2 → Y} {T : ℝ}
     {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsFundamentalSolOn L T K)
     {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε)
