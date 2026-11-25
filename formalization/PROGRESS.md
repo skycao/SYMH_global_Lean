@@ -227,6 +227,26 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — T6 fixed point (conditional on G7); T5 X and pair rows (internal)
+
+These are internal steps for #105, with no anchor change.
+
+**T6: fixed point.** `LocalTheory/LocalFixedPoint.lean` proves the fixed-point theorem T6 verbatim:
+`Proofs.localMap_existsUnique_fixedPoint_of_remainderRows`. It is conditional on the two G7
+hypotheses, the self-map and contraction rows, which wait on AQ1. It is never reported as the source
+result. The proof has four steps:
+1. One §8.2 witness bounds all seven norm pairs, for every propagation `v` (review F2). The bound is
+   `detBlockSize ≤ 14K·T^{−3δ}(A+R)`.
+2. A remainder bound.
+3. A joint exponent closure gives the self-map into the ball and a contraction ratio of `1/2`.
+4. Banach on the ball, whose finite radius discharges T4's `R ≠ ⊤`.
+
+**T5: data-difference rows.** `LocalTheory/LocalDataDifferenceRows.lean` proves the two-packet bounds
+for the X rows and G3–G6 under T5's premises. They are stated with the SEALED `enhancedDataDistance`
+and the factor `C·T^{−λ₁}·(1+ξ+ξ'+h+R)³`. Data differences are whole-entry differences (R-046 (4)).
+
+[Proof audits](audits/2026-11-25-proof-audits-wave7.md)
+
 ### 2026-11-25 — T4 assembly (conditional on G7); #103 S1 (internal)
 
 These are internal steps, with no anchor change.

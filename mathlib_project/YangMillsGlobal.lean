@@ -356,6 +356,8 @@ public import YangMillsGlobal.LocalTheory.LocalBall
 public import YangMillsGlobal.LocalTheory.LocalContraction
 public import YangMillsGlobal.LocalTheory.LocalContractionLinear
 public import YangMillsGlobal.LocalTheory.LocalContractionPower
+public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRows
+public import YangMillsGlobal.LocalTheory.LocalFixedPoint
 public import YangMillsGlobal.LocalTheory.LocalMap
 public import YangMillsGlobal.LocalTheory.LocalMapRows
 public import YangMillsGlobal.LocalTheory.LocalSelfMap
