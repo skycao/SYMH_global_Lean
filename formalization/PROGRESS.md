@@ -227,6 +227,28 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #105 AQ6: guards at each fixed point; the scalar coefficients (internal)
+
+These are internal steps, with no anchor change.
+
+`LocalTheory/LocalMainGuards.lean` prepares the AQ6 option, which adds the R-039 guards as
+conclusions of `local:prop-main`.
+- **The guard predicates.** `localMapGuards` and `localMapPairGuards` cover every place in
+  `localMap` where an integral or sum could take a junk value:
+  - the X and Y Duhamel integrals, through finite nonlinear norms;
+  - the five pair sums, through per-pair finiteness and absolute summability;
+  - the resonant sums;
+  - the block reconstructions of `W` and `Wd`.
+- **On the ball.** `localMap_guards_on_ball_blockwise` proves the guards on the whole finite-radius
+  ball from the T6 data. Each guard comes from the guard clause of a landed P-lemma.
+- **Strengthened T7.** `localMap_fixedPoints_tendsto_guarded_blockwise` is T7 with the guards at
+  each fixed point, with the same `K`. Its horizon is a minimum chosen before the data.
+
+`LocalTheory/LocalMainScalars.lean` proves that the integrands of `sigmaSq` and `cRho` are
+integrable for every mollifier and every `ε > 0`. Both scalars are therefore genuine integrals.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave18.md)
+
 ### 2026-11-25 — #105 AQ2 option (b): T7 for every solution pair (internal)
 
 These are internal steps, with no anchor change.
