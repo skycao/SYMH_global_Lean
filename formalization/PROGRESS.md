@@ -227,6 +227,37 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102 restart identification; #103 S6 long-horizon extension; T6/T7 refactor (internal)
+
+These are internal steps, with no anchor change.
+
+**#102 Job 7.** `YMFlow/RoughBackgroundRestartIdentification.lean` (L7220–7225) provides:
+- **Identification.** `restart_identification_of_roughAdmissibleWitness`: the rough construction
+  around the smooth background, applied to a continuous datum, is `g₀·A` on `Ioc 0 T` for a smooth
+  `g₀`. Here `A` is the smooth flow from the ungauged datum, and both flows are in the initial
+  class.
+- **Intertwining.** A fixed smooth gauge intertwines the three propagations and their first jets.
+- **Norm transport.** For gauge-related data, the S6 norms `NF`, `N` and `NV` are equal along `A`
+  and along `g₀·A`.
+- **Negative Hölder membership.** A finite norm gives membership of the datum in the little
+  negative Hölder space.
+
+**#103 S6.** `Deterministic/RestartHorizonExtension.lean` covers the long-horizon clause along a
+single smooth flow. Under S6's Grönwall hypothesis on `[0, T']`, each of `NF`, `N` and `NV` at
+horizon `T'` is at most `K T^{−κ/2}` times its value at horizon `T`. This is sharper than the
+printed `T^{−κ/2}(T')^{−δ}`, because the Grönwall budget is absorbed into the terminal weight
+(`δ ≤ κ/2`).
+
+The S6 assembly must use the `…_without_additional_loss` form. Using the `T^{−κ/2−δ}` form
+together with the short clause would give `T^{−κ/2−2δ}`.
+
+**#105, refactor.** T7 (`LocalMainProposition.lean`) now uses T6's witness and exponent lemmas
+from `LocalFixedPoint.lean`, which are made public as internal lemmas. This removes about 650
+duplicated lines: the two files go from 1885 to 1238 lines. Both main statements are unchanged;
+their `pp.all` types are byte-identical.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave12.md)
+
 ### 2026-11-25 — #103 S6 restart inputs; #102 adjoint one-form covariance (internal)
 
 These are internal steps, with no anchor change.

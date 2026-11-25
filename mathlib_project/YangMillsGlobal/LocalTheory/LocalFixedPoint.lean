@@ -40,11 +40,13 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-private theorem localFixedPoint_timePower_add {T : ℝ} (hT : 0 < T) (a b : ℝ) :
+/-- Internal. Split a sum of exponents in an extended nonnegative time weight. -/
+theorem localFixedPoint_timePower_add {T : ℝ} (hT : 0 < T) (a b : ℝ) :
     ENNReal.ofReal (T ^ (a + b)) = ENNReal.ofReal (T ^ a) * ENNReal.ofReal (T ^ b) := by
   rw [Real.rpow_add hT, ENNReal.ofReal_mul (Real.rpow_nonneg hT.le _)]
 
-private theorem localFixedPoint_timePower_le {T a b : ℝ} (hT : 0 < T) (hT₁ : T ≤ 1)
+/-- Internal. Time weights on `(0, 1]` decrease as the exponent increases. -/
+theorem localFixedPoint_timePower_le {T a b : ℝ} (hT : 0 < T) (hT₁ : T ≤ 1)
     (hab : b ≤ a) : ENNReal.ofReal (T ^ a) ≤ ENNReal.ofReal (T ^ b) :=
   ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_exponent_ge hT hT₁ hab)
 
@@ -58,7 +60,8 @@ private theorem localFixedPoint_timePower_small {e M a : ℝ} (he : 0 < e) (hM :
     (Real.rpow_inv_rpow (div_nonneg ha.le hM.le) he.ne')
   exact (mul_le_mul_of_nonneg_left hp hM.le).trans_eq (mul_div_cancel₀ a hM.ne')
 
-private theorem localFixedPoint_exponent_closure {g ϰ K Cs Cc : ℝ}
+/-- Internal. The time powers in the self-map and contraction bounds close for small times. -/
+theorem localFixedPoint_exponent_closure {g ϰ K Cs Cc : ℝ}
     (hϰ : 0 < ϰ) (hϰg : ϰ < g) (hgap : 4 * ϰ < 1 / 2 - g)
     (hl : lambda1Of ϰ ≤ ϰ / 16) (hd : 3 * deltaLossOf ϰ ≤ ϰ / 16)
     (hK : 0 ≤ K) (hCs : 0 < Cs) (hCc : 0 < Cc) :
@@ -238,7 +241,8 @@ private theorem localFixedPoint_exponent_closure {g ϰ K Cs Cc : ℝ}
         ring
       _ ≤ _ := hc'
 
-private theorem localFixedPoint_eventually_small {g : ℝ} (hg : 0 < g) (hg' : g < 1 / 2) :
+/-- Internal. The small-parameter range for the fixed-point estimates. -/
+theorem localFixedPoint_eventually_small {g : ℝ} (hg : 0 < g) (hg' : g < 1 / 2) :
     ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ), 0 < ϰ ∧ ϰ < 1 / 64 ∧ ϰ < g ∧
       4 * ϰ < 1 / 2 - g := by
   have h : (0 : ℝ) < min (1 / 64) (min g ((1 / 2 - g) / 4)) :=
@@ -248,7 +252,8 @@ private theorem localFixedPoint_eventually_small {g : ℝ} (hg : 0 < g) (hg' : g
   exact ⟨hϰ.1, h₁, h₂, by linarith⟩
 
 omit [FiniteDimensional ℝ 𝔤] in
-private theorem localFixedPoint_solNorm_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+/-- Internal. The sequence solution norm is monotone in regularity and time weight. -/
+theorem localFixedPoint_solNorm_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (B : ℝ → Torus2 → OneFormVal 𝔤) {T α α' η η' : ℝ}
     (hT : T ≤ 1) (hα : α ≤ α') (hη : η ≤ η') (φ : ℕ → ℝ → Torus2 → E) :
     solNorm act B T α η φ ≤ solNorm act B T α' η' φ := by
@@ -260,7 +265,29 @@ private theorem localFixedPoint_solNorm_le {E : Type*} [NormedAddCommGroup E] [N
       solBlockNorm_mono_eta α' _ _ hη hT
     _ ≤ _ := (solNorm_le_iff α' η' φ).mp le_rfl j hj
 
-private theorem localFixedPoint_remainder_smooth_le (S : YMHSetting n 𝔤 V)
+/-- Internal. Bound each quadratic block norm by the square of the enhanced data size. -/
+theorem localFixedPoint_quadratic_le (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤) (T ϰ : ℝ) (D : EnhancedData 𝔤 V) :
+    let α := 1 - 2 * kappaOf ϰ
+    let ξ := enhancedDataSize S B ϰ T D
+    solNorm (oneFormAct S.bracket) B T α 0 D.ansatz.quadraticConn ≤ ξ ^ 2 ∧
+      solNorm (oneFormAct S.bracket) B T α 0 D.ansatz.quadraticHiggsCurrent ≤ ξ ^ 2 ∧
+      solNorm (higgsAct S) B T α 0 D.ansatz.quadraticMixed ≤ ξ ^ 2 := by
+  intro α ξ
+  have hQuad (x : ℝ≥0∞) (hx : x ^ (1 / 2 : ℝ) ≤ ξ) : x ≤ ξ ^ 2 := by
+    have h := pow_le_pow_left' hx 2
+    rwa [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, Nat.cast_ofNat,
+      show (1 / 2 : ℝ) * 2 = 1 by norm_num, ENNReal.rpow_one] at h
+  refine ⟨hQuad _ ?_, hQuad _ ?_, hQuad _ ?_⟩ <;> dsimp [ξ, α, enhancedDataSize]
+  · exact (le_add_left le_rfl).trans (le_self_add.trans (le_self_add.trans
+      (le_self_add.trans (le_self_add.trans (le_self_add.trans le_self_add)))))
+  · exact (le_add_left le_rfl).trans (le_self_add.trans
+      (le_self_add.trans (le_self_add.trans (le_self_add.trans le_self_add))))
+  · exact (le_add_left le_rfl).trans
+      (le_self_add.trans (le_self_add.trans (le_self_add.trans le_self_add)))
+
+/-- Internal. Bound the remainder and smooth norms by the data size and distance to zero. -/
+theorem localFixedPoint_remainder_smooth_le (S : YMHSetting n 𝔤 V)
     (B : ℝ → Torus2 → OneFormVal 𝔤) {T ϰ : ℝ} (hT : T ≤ 1) (hϰ : 0 < ϰ)
     (hϰ' : ϰ < 1 / 64) (D : EnhancedData 𝔤 V) (u : LocalUnknowns 𝔤 V) :
     let ξ := enhancedDataSize S B ϰ T D
@@ -285,25 +312,10 @@ private theorem localFixedPoint_remainder_smooth_le (S : YMHSetting n 𝔤 V)
     rw [pow_two, ← mul_assoc]
     exact mul_le_of_le_one_left hreg (by linarith)
   have hqα : a ≤ 1 - 2 * kappaOf ϰ := by dsimp [a]; linarith
-  have hQuad (x : ℝ≥0∞) (hx : x ^ (1 / 2 : ℝ) ≤ ξ) : x ≤ ξ ^ 2 := by
-    have h := pow_le_pow_left' hx 2
-    rwa [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, Nat.cast_ofNat,
-      show (1 / 2 : ℝ) * 2 = 1 by norm_num, ENNReal.rpow_one] at h
-  have hq₁ : solNorm A B T a η D.ansatz.quadraticConn ≤ ξ ^ 2 :=
-    (localFixedPoint_solNorm_le A B hT hqα hη _).trans (hQuad _ (by
-      dsimp [ξ, enhancedDataSize, A]
-      exact (le_add_left le_rfl).trans (le_self_add.trans (le_self_add.trans
-        (le_self_add.trans (le_self_add.trans (le_self_add.trans le_self_add)))))))
-  have hq₂ : solNorm A B T a η D.ansatz.quadraticHiggsCurrent ≤ ξ ^ 2 :=
-    (localFixedPoint_solNorm_le A B hT hqα hη _).trans (hQuad _ (by
-      dsimp [ξ, enhancedDataSize, A]
-      exact (le_add_left le_rfl).trans (le_self_add.trans (le_self_add.trans
-        (le_self_add.trans (le_self_add.trans le_self_add))))))
-  have hq₃ : solNorm H B T a η D.ansatz.quadraticMixed ≤ ξ ^ 2 :=
-    (localFixedPoint_solNorm_le H B hT hqα hη _).trans (hQuad _ (by
-      dsimp [ξ, enhancedDataSize, H]
-      exact (le_add_left le_rfl).trans
-        (le_self_add.trans (le_self_add.trans (le_self_add.trans le_self_add)))))
+  obtain ⟨hq₁, hq₂, hq₃⟩ := localFixedPoint_quadratic_le S B T ϰ D
+  have hq₁' := (localFixedPoint_solNorm_le A B hT hqα hη _).trans hq₁
+  have hq₂' := (localFixedPoint_solNorm_le A B hT hqα hη _).trans hq₂
+  have hq₃' := (localFixedPoint_solNorm_le H B hT hqα hη _).trans hq₃
   have hparts : solNorm A B T a 0 u.xWhite ≤ d ∧ solNorm A B T a 0 u.xBlack ≤ d ∧
       solNorm H B T a 0 u.xHiggs ≤ d ∧ solNorm A B T (1 + reg2Of ϰ) η u.yConn ≤ d ∧
         solNorm H B T (1 + reg2Of ϰ) η u.yHiggs ≤ d := by
@@ -322,10 +334,10 @@ private theorem localFixedPoint_remainder_smooth_le (S : YMHSetting n 𝔤 V)
     refine (solNorm_add_le a η _ _).trans (add_le_add ?_ hy')
     refine (solNorm_add_le a η _ _).trans (add_le_add ?_ hb')
     refine (solNorm_add_le a η _ _).trans (add_le_add ?_ hw')
-    exact (solNorm_add_le a η _ _).trans (add_le_add hq₁ hq₂)
+    exact (solNorm_add_le a η _ _).trans (add_le_add hq₁' hq₂')
   have hhiggs : solNorm H B T a η (D.ansatz.quadraticMixed + u.xHiggs + u.yHiggs) ≤
       ξ ^ 2 + d + d := (solNorm_add_le a η _ _).trans
-    (add_le_add ((solNorm_add_le a η _ _).trans (add_le_add hq₃ hx')) hφ')
+    (add_le_add ((solNorm_add_le a η _ _).trans (add_le_add hq₃' hx')) hφ')
   constructor
   · exact (add_le_add hconn hhiggs).trans_eq (by ring)
   · exact (add_le_add hy hφ).trans_eq (by ring)
@@ -475,7 +487,8 @@ private theorem localFixedPoint_list_uniform {ι : Type*} (l : List ι) (P : ι 
     · exact hmono _ (le_max_left _ _) hi
     · exact hmono _ (le_max_right _ _) (hl j hj)
 
-private theorem localFixedPoint_deterministic_witness (S : YMHSetting n 𝔤 V) :
+/-- Internal. Choose the §8.2 deterministic pair with all seven block bounds. -/
+theorem localFixedPoint_deterministic_witness (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ in 𝓝[>] (2 : ℝ), ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
       ∀ χ ∈ dyadicCutoffClass, ∃ T₀ ∈ Ioc (0 : ℝ) (1 / 128), ∃ K : ℝ, 0 < K ∧
         ∀ {T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤}
