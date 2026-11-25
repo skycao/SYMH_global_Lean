@@ -227,6 +227,32 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102: first steps toward the curved clause for every representation (internal)
+
+These are internal steps, with no anchor change. They follow the scoping plan J116 for extending
+the curved clause of `le:B-YMHFsmooth-heat-comparison` (L6357–6365) from `Ad` to an arbitrary
+orthogonal representation `W`.
+
+- **Job 1.** `YMFlow/RoughBackgroundComponentRepresentation.lean` defines `componentSetting`. It is
+  the setting on `OneFormVal W` in which the representation acts componentwise and its derivative
+  is the diagonal lift.
+  - It satisfies `higgsAct (componentSetting R) = oneFormAct (higgsAct R)`.
+  - Curvature, `curvNorm`, `gronwallPertLoss`, the order-two jet norm, `IsYMFlowOn` and
+    `RoughAdmissibleWitness` agree with those of `R`, by `rfl`.
+  - The file also instantiates two existing results there: existence and uniqueness of the rough
+    gauge action, and the zero trace for the curved generators. The witness form of the zero
+    trace discharges the gauge hypotheses from the construction.
+- **Job 4.** `YMFlow/RoughBackgroundCurvedTerminalLpGeneral.lean` proves the terminal Lᵖ slice
+  bound, the covariant-derivative integral identity and the Duhamel bound for any skew action
+  satisfying the Lie identity.
+- **Job 5.** `YMFlow/RoughBackgroundCurvedSourceLpGeneral.lean` proves the integration by parts,
+  the slice bound, and the source and divergence Duhamel bounds for any such action.
+
+The statements of Jobs 4 and 5 are the landed `Ad` statements with only the action and the fiber
+changed. Specialisation probes recover the landed `Ad` statements exactly.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave23.md)
+
 ### 2026-11-25 — #102: the curvature-free comparison for every orthogonal representation (internal)
 
 This is an internal step; no anchor changes.

@@ -75,12 +75,18 @@ three have their statements complete and their tracking issues closed.
       `W` (L6344): `eventually_exists_roughRepresentationSameGaugeComparison` instantiates the
       Higgs clause at `YMHSetting.withRepresentation`
       (`RoughBackgroundRepresentationComparison.lean`).
-    - **Curved clause.** It is proved for `W = 𝔤` with `Ad` only. Extending it to every `W` needs
-      a generalization of the curved-difference proof. Whether to state it that generally is an
-      author question.
+    - **Curved clause.** It is proved for `W = 𝔤` with `Ad` only. Whether to state it for every
+      `W` is an author question.
+      - The generalization is under way, following a nine-job plan from scoping scan J116 (Jobs
+        1–9).
+      - Landed: Job 1 (`componentSetting`), Job 4 (the general terminal Lᵖ bounds) and Job 5 (the
+        general source Lᵖ bounds).
+      - In progress: Job 2 (the general difference equation) and Job 3 (restart and midpoint).
+      - Still to do: Jobs 6–9 (zero-trace Duhamel, forcing rows, the comparison, and the #102
+        integration).
     - The clauses start at time 0. TeX L13119 uses the lemma from a later time `s` with gauge
       `g(s)` at `p = 1`, `α = 0`, so a time-shifted variant will be needed there.
-- **Landing queue.** Empty. Waves 10–22 landed in #566–#577 and this PR.
+- **Landing queue.** Empty. Waves 10–23 landed in #566–#578 and this PR.
 - **Open author questions** are recorded on GitHub, to be answered one at a time:
   - #103 Q1–Q7 ([record](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7161067582));
   - #105 AQ1–AQ6 ([record](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7161068028));
