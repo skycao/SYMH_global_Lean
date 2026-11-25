@@ -2,6 +2,7 @@ module
 
 public import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
 public import YangMillsGlobal.Frozen.Local.OneFormAct
+public import YangMillsGlobal.Heat.BackwardKernelEquation
 public import YangMillsGlobal.Heat.CurvatureKernelWordEvolution
 public import YangMillsGlobal.Heat.RayTransportSpatialIncrement
 public import YangMillsGlobal.Stochastic.DerivativeCurvatureBandMoments
@@ -202,16 +203,17 @@ private theorem oneFormKernelConnection_eq_oneFormAct_apply
     simp [hli]
   · simp
 
-private theorem hasDerivAt_lollipop_terminalColumn_ray
-    (S : YMHSetting n 𝔤 V) {B : ℝ → Torus2 → OneFormVal 𝔤} {U s t : ℝ}
-    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
-    (hq : IsCovHeatKernelCurv S S.bracket U B q) (hs : 0 < s) (hst : s < t) (ht : t ≤ U)
-    (y : Torus2) (x δ : Fin 2 → ℝ) (v : OneFormVal 𝔤) (r : ℝ) :
+/-- Differentiate the applied terminal column along a lifted linear ray. -/
+theorem hasDerivAt_terminalKernel_column_ray {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {U s t : ℝ}
+    {q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}
+    (hq : Proofs.IsPositiveGapSmooth q U) (hs : 0 < s) (hst : s < t) (ht : t ≤ U)
+    (y : Torus2) (x δ : Fin 2 → ℝ) (v : E) (r : ℝ) :
     HasDerivAt (fun a : ℝ => q s y t (torusProj (x + a • δ)) v)
       (∑ j, δ j • torusPartial j (q s y t) (torusProj (x + r • δ)) v) r := by
   obtain ⟨η, rfl⟩ := torusProj_surjective y
   let F := q s (torusProj η) t ∘ torusProj
-  have hF : ContDiff ℝ (⊤ : ℕ∞) F := hq.1.comp_contDiff
+  have hF : ContDiff ℝ (⊤ : ℕ∞) F := hq.comp_contDiff
     (contDiff_const.prodMk (contDiff_const.prodMk (contDiff_const.prodMk contDiff_id)))
     (fun _ => ⟨hs, hst, ht⟩)
   have h₁ := hF.differentiable (by simp) (x + r • δ)
@@ -272,7 +274,7 @@ theorem norm_lollipop_terminalColumn_sub_transportAlongRay_le
   have h := norm_sub_transportAlongRay_zero_apply_le_integral (oneFormAct S.bracket)
     (Proofs.oneFormAct_skew S.bracket S.inner_bracket_left) hSlice le_rfl x δ hG.norm
     (f := F) (f' := D) (fun r _ =>
-      (hasDerivAt_lollipop_terminalColumn_ray S hq hs hst ht y x δ v r).hasDerivWithinAt)
+      (hasDerivAt_terminalKernel_column_ray hq.1 hs hst ht y x δ v r).hasDerivWithinAt)
     (fun r _ => by rw [hID r])
   simpa only [F, z, zero_smul, one_smul, add_zero] using h
 
