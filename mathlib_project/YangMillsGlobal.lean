@@ -240,6 +240,8 @@ public import YangMillsGlobal.Frozen.Section11.AdmissibleTimescale
 public import YangMillsGlobal.Deterministic.ConnectionCorrectionJets
 public import YangMillsGlobal.Deterministic.HiggsRemainderClosing
 public import YangMillsGlobal.Deterministic.HiggsRemainderEstimates
+public import YangMillsGlobal.Deterministic.LargeHiggsContinuation
+public import YangMillsGlobal.Deterministic.LargeHiggsExistence
 public import YangMillsGlobal.Deterministic.LargeHiggsTraceEstimates
 public import YangMillsGlobal.Deterministic.LargeHiggsUniqueness
 public import YangMillsGlobal.Deterministic.RegularLinearHiggs

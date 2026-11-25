@@ -46,10 +46,20 @@ states, “A slightly weaker version … in which κ is replaced by 2κ, can als
 derived from Assumption B.” The two §7 linear-evolution estimates are used
 under that assumption at L9397. The R-037 types use class-`2κ` propagation and
 finite loss factor. Proving the doubled curvature weights from finite loss
-factor is a separate step toward using frozen propagation uniqueness. The
-terminal curvature estimate supplies the zeroth-order control on the final
-half-slab. The gradient estimate and weighted norm transfer remain to prove.
+factor is a separate step toward using frozen propagation uniqueness. Both
+doubled weights are now proved: `curvature_weights_of_lossFactor_lt_top`
+(`LocalTheory/CurvaturePointwise.lean`) gives the curvature bound and the
+weighted covariant divergence bound.
 [Source proposal](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7112457141)
+
+**At §8.2 (R-043, option (a)).** The §8.2 call uses the §5 results, whose
+background predicate `IsDeterministicBackground S κ` carries the κ curvature
+weights. The author kept Assumption B as printed. The §5 results are extended
+internally to backgrounds with weight 2κ at a fixed Higgs exponent κ. A
+feasibility check found that §5 uses the background curvature bounds only
+qualitatively, and that all margins close at background weight 2κ for κ < 1/4.
+What remains is to thread the background weight through about ten internal §5
+theorems. The old names stay as wrappers, so no frozen file changes.
 
 ## F-78b — Finite loss factor in the linear-evolution estimates
 
