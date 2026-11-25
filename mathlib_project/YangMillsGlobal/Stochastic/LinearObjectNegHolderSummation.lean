@@ -376,7 +376,9 @@ private theorem tendsto_negHolderNorm_sub_at_time
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hUniform
     (fun _ => zero_le) fun n => negHolderNorm_le_supNegHolderOn (F n - u) ht
 
-private theorem tendsto_apply_of_negHolderUniformLimit
+/-- At each time in the convergence interval, a uniform negative Hölder
+limit gives convergence of all smooth test evaluations. -/
+theorem tendsto_apply_of_negHolderUniformLimit
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {κ : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2)
     {I : Set ℝ} {F : ℕ → ℝ → TestDual E} {u : ℝ → TestDual E} {t : ℝ}

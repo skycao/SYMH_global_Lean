@@ -227,6 +227,28 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — landing queue: #547 (#108) and #549 (#106)
+
+Sky's PRs land after independent source reviews and the combined gate.
+- **#547 (head `3d3e323`).** It adds the near–Yang–Mills initial-window expectation bound
+  `exists_nearYM_terminalCurvature_expectation_logarithmic_le` (`pr:decay_mechanism_expectation`,
+  L12677–12696), with 17 new exports.
+- **#549 (head `ef293b5`).** It adds the Higgs cutoff limit (the Higgs part of
+  `lemma:linear-object-convergence-soft`, L11553) and the zeroth-order lollipop box supremum
+  (L11593–11659), with 81 new public declarations.
+
+**Combined-state fix.** In the combined state, #549's newly public
+`noisePathIntegral_congr_of_eqOn_Icc` clashed with an identical private copy in `main`'s
+`Stochastic/WindowFieldChaos.lean`. The landing commit removes that copy. No statement or proof
+step changes.
+
+**Root module.** The 30 new modules are imported in the root.
+
+**Axioms.** All 110 exports named in the authors' reports use only the standard axioms on the
+combined build.
+
+[Source reviews](audits/2026-11-25-landing-queue-547-549.md)
+
 ### 2026-11-25 — #102 refactor: the Ad curved difference theorems derived from the general ones
 
 This is a refactor only; no statements change.

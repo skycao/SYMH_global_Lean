@@ -17,6 +17,7 @@ import YangMillsGlobal.Stochastic.CylindricalCutoffResponse
 import YangMillsGlobal.Stochastic.CylindricalKernelGaussianBounds
 import YangMillsGlobal.Stochastic.CylindricalKernelMeasurability
 import YangMillsGlobal.Stochastic.CylindricalTimeIntegralVersion
+import YangMillsGlobal.Stochastic.CylindricalTestedKernelRows
 import YangMillsGlobal.Stochastic.DerivativeDuhamelClosedRows
 import YangMillsGlobal.YMFlow.TorusCalculus
 import YangMillsGlobal.Heat.CovariantLpContraction
@@ -427,33 +428,6 @@ private theorem integrable_of_continuous_torus2 {f : Torus2 → ℝ} (hf : Conti
     Integrable f :=
   hf.integrable_of_hasCompactSupport (.of_compactSpace _)
 
-/-- The lag band of `χ(N² ·)`: `supp χ ⊆ [1/16,16]` forces `N⁻²/16 ≤ u ≤ 16 N⁻²`. -/
-private theorem lagBand_bounds_of_ne_zero {χ : ℝ → ℝ}
-    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16) {N u : ℝ} (hN : 0 < N)
-    (h : χ (N ^ 2 * u) ≠ 0) :
-    (N ^ 2)⁻¹ / 16 ≤ u ∧ u ≤ 16 * (N ^ 2)⁻¹ := by
-  have hu := hSupp h
-  have hN2 : 0 < N ^ 2 := pow_pos hN 2
-  have hinv : 0 ≤ (N ^ 2)⁻¹ := inv_nonneg.2 hN2.le
-  have key : u = N ^ 2 * u * (N ^ 2)⁻¹ := by
-    rw [mul_comm (N ^ 2) u, mul_inv_cancel_right₀ hN2.ne']
-  constructor
-  · calc (N ^ 2)⁻¹ / 16 = 1 / 16 * (N ^ 2)⁻¹ := by ring
-      _ ≤ N ^ 2 * u * (N ^ 2)⁻¹ := mul_le_mul_of_nonneg_right hu.1 hinv
-      _ = u := key.symm
-  · calc u = N ^ 2 * u * (N ^ 2)⁻¹ := key
-      _ ≤ 16 * (N ^ 2)⁻¹ := mul_le_mul_of_nonneg_right hu.2 hinv
-
-/-- Slice bounds supported in a time interval `[lo, hi]` integrate to the interval length. -/
-private theorem lintegral_enorm_sq_le_of_slices {Y : Type*} [NormedAddCommGroup Y]
-    (R : ℝ × Torus2 → Y) {lo hi : ℝ} {c : ℝ≥0∞}
-    (h : ∀ s, (∫⁻ y, ‖R (s, y)‖ₑ ^ (2 : ℕ)) ≤ (Icc lo hi).indicator (fun _ => c) s) :
-    (∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal (hi - lo) * c := by
-  rw [Measure.volume_eq_prod]
-  refine (lintegral_prod_le (fun z : ℝ × Torus2 => ‖R z‖ₑ ^ (2 : ℕ))).trans ?_
-  refine (lintegral_mono h).trans ?_
-  rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc, mul_comm]
-
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -724,6 +698,59 @@ private theorem lintegral_enorm_sq_le_of_norm_le_mul {Y : Type*} [NormedAddCommG
   rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), ← mul_pow]
   exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) (h y) 2)
 
+private theorem integral_sq_heatConv_le_integral_sq {r : ℝ} (hr : 0 < r)
+    {f : Torus2 → ℝ} (hf : Continuous f) :
+    (∫ y, (∫ x, torusHeatKernel r (x - y) * f x) ^ 2) ≤ ∫ x, f x ^ 2 := by
+  let H (y x : Torus2) := torusHeatKernel r (x - y)
+  have hH : Continuous (Function.uncurry H) :=
+    (continuous_torusHeatKernel hr).comp (continuous_snd.sub continuous_fst)
+  let A (y x : Torus2) := H y x * f x
+  let B (y x : Torus2) := H y x * f x ^ 2
+  have hA : Continuous (Function.uncurry A) := hH.mul (hf.comp continuous_snd)
+  have hB : Continuous (Function.uncurry B) := hH.mul ((hf.comp continuous_snd).pow 2)
+  have hBi : Integrable (Function.uncurry B) (volume.prod volume) :=
+    hB.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hMass (y : Torus2) : (∫ x, H y x) = 1 := by
+    simp only [H, integral_sub_right_eq_self, integral_torusHeatKernel hr]
+  calc
+    (∫ y, (∫ x, A y x) ^ 2) ≤ ∫ y, ∫ x, B y x := by
+      refine integral_mono
+        (integrable_of_continuous_torus2 ((continuous_integral_torus2_of_continuous hA).pow 2))
+        (integrable_of_continuous_torus2 (continuous_integral_torus2_of_continuous hB)) fun y => ?_
+      have hSlice : Continuous (H y) := by
+        change Continuous (fun x : Torus2 => torusHeatKernel r (x - y))
+        exact (continuous_torusHeatKernel hr).comp (continuous_id.sub continuous_const)
+      have h := sq_integral_mul_le_integral_mul_integral_mul_sq hSlice hf
+        (fun x => (torusHeatKernel_pos hr (x - y)).le)
+      simpa only [A, B, hMass y, one_mul] using h
+    _ = ∫ x, ∫ y, B y x := integral_integral_swap hBi
+    _ = ∫ x, f x ^ 2 := by
+      refine integral_congr_ae (ae_of_all _ fun x => ?_)
+      have ht : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr.le
+      have h := flatHeatEvolution_apply_pos_kernel_sub (t := r.toNNReal)
+        (show 0 < (r.toNNReal : ℝ) from ht.symm ▸ hr) (ContinuousMap.const Torus2 (1 : ℝ)) x
+      rw [flatHeatEvolution_const] at h
+      have hMass' : (∫ y, H y x) = 1 := by
+        simpa only [H, ContinuousMap.const_apply, smul_eq_mul, mul_one, ht] using h.symm
+      simp only [B, integral_mul_const, hMass', one_mul]
+
+/-- A spatial slice dominated by flat heat convolution has the squared
+`L²` contraction bound and the squared `L¹` bound with the heat diagonal. -/
+theorem lintegral_enorm_sq_le_of_heatConvolution {E : Type*} [NormedAddCommGroup E]
+    {r : ℝ} (hr : 0 < r) {f : Torus2 → ℝ} (hf : Continuous f) (hf₀ : ∀ x, 0 ≤ f x)
+    {G : Torus2 → E} (hG : ∀ y, ‖G y‖ ≤ ∫ x, torusHeatKernel r (x - y) * f x) :
+    (∫⁻ y, ‖G y‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal (∫ x, f x ^ 2) ∧
+      (∫⁻ y, ‖G y‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal ((∫ x, f x) ^ 2 * torusHeatKernel (2 * r) 0) := by
+  let g (y : Torus2) := ∫ x, torusHeatKernel r (x - y) * f x
+  have hg : Continuous g := continuous_integral_torus2_of_continuous
+    (((continuous_torusHeatKernel hr).comp (continuous_snd.sub continuous_fst)).mul
+      (hf.comp continuous_snd))
+  have hMass : (∫⁻ y, ‖G y‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal (∫ y, g y ^ 2) := by
+    simpa only [one_pow, one_mul] using
+      lintegral_enorm_sq_le_of_norm_le_mul hg (c := 1) (fun y => by simpa only [one_mul] using hG y)
+  exact ⟨hMass.trans (ENNReal.ofReal_le_ofReal (integral_sq_heatConv_le_integral_sq hr hf)),
+    hMass.trans (ENNReal.ofReal_le_ofReal (integral_sq_heatConv_le_sq_integral_mul_diag hr hf hf₀))⟩
+
 /-- Internal (TeX L11564–11572, `L¹` half of `‖P_K X_N(t,x)‖_{L²(Ω)} ≲ min(1, K/N)`).
 For the actual regulated curvature kernel localized at lag scale `N`, the time-space row
 tested against `φ` has squared `L²` norm `≤ G² · 256 C · ‖φ‖₁²`, where
@@ -873,39 +900,9 @@ end LinearBandRows
 
 section TestedLagBand
 
-private theorem volume_lagBandWindow_ne_top (b : ℝ) :
-    (volume : Measure (ℝ × Torus2)) (Prod.fst ⁻¹' Ioc (0 : ℝ) b) ≠ ∞ := by
-  have he : (Prod.fst ⁻¹' Ioc (0 : ℝ) b : Set (ℝ × Torus2)) =
-      Ioc (0 : ℝ) b ×ˢ (univ : Set Torus2) := by
-    ext z
-    simp
-  rw [he, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioc]
-  exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
-
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- A closure element represented by a time-space function has squared norm bounded by the
-squared `L²` mass of the representative. -/
-private theorem norm_sq_lagBandClosure_le_of_lintegral
-    {G : cylindricalIntervalClosure (OneFormVal 𝔤)} {R : ℝ × Torus2 → OneFormVal 𝔤}
-    (hG : (G : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume] R)
-    {U : ℝ} (hU : 0 ≤ U) (hR : (∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal U) :
-    ‖G‖ ^ 2 ≤ U := by
-  let μ : Measure (ℝ × Torus2) := volume
-  let f : Lp (OneFormVal 𝔤) 2 μ := G
-  have hRm : AEStronglyMeasurable R μ := (Lp.aestronglyMeasurable f).congr hG
-  have hF₂ : ‖f‖ₑ ^ (2 : ℕ) = ∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ) ∂μ := by
-    rw [Lp.enorm_def, eLpNorm_congr_ae hG,
-      eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by simp) hRm,
-      ENNReal.toReal_ofNat, ← ENNReal.rpow_mul_natCast,
-      show (1 / 2 : ℝ) * (2 : ℕ) = 1 by norm_num, ENNReal.rpow_one]
-    exact lintegral_congr fun z => by exact_mod_cast ENNReal.rpow_natCast ‖R z‖ₑ 2
-  have hbound : ‖f‖ₑ ^ (2 : ℕ) ≤ ENNReal.ofReal U := hF₂.trans_le hR
-  apply (ENNReal.ofReal_le_ofReal_iff hU).1
-  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  exact hbound
 
 /-- At a fixed source point, the actual lag-band row at terminal time `b` is continuous in the
 terminal point `x`. At `s = b` the lag cutoff vanishes since `χ(0) = 0`. -/
@@ -1046,12 +1043,7 @@ theorem IsInitialClassFlow.exists_tested_lagBandCurvatureFamily_sameWiener
   classical
   let Y := OneFormVal 𝔤
   let μ : Measure (ℝ × Torus2) := volume
-  let ν : Measure Torus2 := volume
-  let D : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc (0 : ℝ) (b : ℝ)
   let J (x : Torus2) := lagLocalizedCovariantHeatKernel q ρ χ ε N b x
-  let : CompleteSpace Y := FiniteDimensional.complete ℝ Y
-  let : CompleteSpace (cylindricalIntervalClosure Y) :=
-    (cylindricalIntervalSteps Y).isClosed_topologicalClosure.completeSpace_coe
   obtain ⟨M, hM⟩ := exists_norm_lagLocalizedCurvature_le hI hκ hT hq hρ hχ hSupp ε N
   have hbI : (b : ℝ) ∈ Icc (0 : ℝ) T := ⟨b.coe_nonneg, hbT⟩
   -- Closure representatives of the actual rows, from the terminal-time family at `t = b`.
@@ -1069,93 +1061,9 @@ theorem IsInitialClassFlow.exists_tested_lagBandCurvatureFamily_sameWiener
   obtain ⟨X, hX, hVersion⟩ :=
     hW.exists_measurable_cylindricalVectorIntegral_family_of_continuous F hF
   refine ⟨F, X, hX, hVersion, hFRep, ?_⟩
-  intro φ
-  -- Spatial testing commutes with the original Wiener integral.
-  let L (x : Torus2) : Y →L[ℝ] ℝ := innerSL ℝ (φ x)
-  have hL : Continuous L := (innerSL ℝ).continuous.comp φ.continuous
-  let E (x : Torus2) := cylindricalVectorTest (F x) (L x)
-  have hE : Continuous E := by
-    unfold E cylindricalVectorTest
-    exact continuous_finsetSum Finset.univ (fun j _ =>
-      (hL.clm_apply continuous_const).smul (hF j))
-  have hEInt : Integrable E ν := hE.integrable_of_hasCompactSupport (.of_compactSpace _)
-  let G : cylindricalIntervalClosure Y := ∫ x, E x ∂ν
-  let I := hW.cylindricalIntegration.toContinuousLinearMap
-  let Z (p : Torus2 × Ω) := L p.1 (X p)
-  have hZ : Measurable Z := by
-    have heval : Continuous (fun p : (Y →L[ℝ] ℝ) × Y => p.1 p.2) :=
-      continuous_fst.clm_apply continuous_snd
-    exact heval.measurable.comp ((hL.measurable.comp measurable_fst).prodMk hX)
-  have hZae (x : Torus2) : (fun ω => Z (x, ω)) =ᵐ[P] hW.cylindricalIntegration (E x) := by
-    filter_upwards [hVersion x, hW.ae_apply_cylindricalVectorIntegral (F x) (L x)]
-      with ω hω hTest
-    change L x (X (x, ω)) = _
-    rw [hω]
-    exact hTest
-  have hInt : Integrable (fun x => I (E x)) ν := I.integrable_comp hEInt
-  obtain ⟨hTestInt, hTest⟩ :=
-    integrable_and_ae_integral_eq_integral_Lp_two_of_joint hInt hZ (Eventually.of_forall hZae)
-  rw [I.integral_comp_comm hEInt] at hTest
-  have hTest' : (fun ω => ∫ x, inner ℝ (φ x) (X (x, ω))) =ᵐ[P]
-      (hW.cylindricalIntegration G : Ω → ℝ) := hTest
-  -- The time-space representative of `G` (product-measure Fubini in the closure).
-  have hD : MeasurableSet D := measurableSet_Ioc.preimage measurable_fst
-  let R (p : Torus2 × (ℝ × Torus2)) :=
-    D.indicator (fun z => (J p.1 z.1 z.2).adjoint (φ p.1)) p.2
-  have hJCont := continuousOn_lagBand_joint S hq hbT hρ hχsmooth hSupp ε hN
-  have hRcont : ContinuousOn (fun p : Torus2 × (ℝ × Torus2) =>
-      (J p.1 p.2.1 p.2.2).adjoint (φ p.1)) (Prod.snd ⁻¹' D) :=
-    ((ContinuousLinearMap.adjoint (𝕜 := ℝ)).continuous.comp_continuousOn hJCont).clm_apply
-      (φ.continuous.comp continuous_fst).continuousOn
-  have hRmeas : Measurable R :=
-    hRcont.measurable_piecewise continuousOn_const (hD.preimage measurable_snd)
-  have hFin : (ν.prod μ) (univ ×ˢ D) ≠ ∞ := by
-    rw [Measure.prod_prod]
-    exact ENNReal.mul_ne_top (measure_ne_top _ _) (volume_lagBandWindow_ne_top b)
-  have hR0 (p : Torus2 × (ℝ × Torus2)) (hp : p.2 ∉ D) : R p = 0 := indicator_of_notMem hp _
-  have hRBound (p : Torus2 × (ℝ × Torus2)) : ‖R p‖ ≤ (M : ℝ) * ‖φ‖ := by
-    by_cases hp : p.2 ∈ D
-    · have hr : p.2.1 ∈ Ioc (0 : ℝ) (b : ℝ) := hp
-      rw [show R p = (J p.1 p.2.1 p.2.2).adjoint (φ p.1) from indicator_of_mem hp _]
-      refine ((J p.1 p.2.1 p.2.2).adjoint.le_opNorm _).trans ?_
-      rw [ContinuousLinearMap.adjoint.norm_map]
-      exact mul_le_mul (hM b hbI p.2.1 hr p.1 p.2.2) (φ.norm_coe_le_norm p.1)
-        (norm_nonneg _) M.coe_nonneg
-    · rw [hR0 p hp, norm_zero]
-      exact mul_nonneg M.coe_nonneg (norm_nonneg _)
-  have hRInt : Integrable R (ν.prod μ) := by
-    have hInside := (integrableOn_const (C := (M : ℝ) * ‖φ‖) hFin).mono'
-      (hRmeas.aestronglyMeasurable (μ := (ν.prod μ).restrict (univ ×ˢ D)))
-      (ae_of_all _ hRBound)
-    exact IntegrableOn.integrable_of_forall_notMem_eq_zero hInside
-      (fun p hp => hR0 p (fun hz => hp ⟨mem_univ _, hz⟩))
-  have hERep (x : Torus2) : (fun z => R (x, z)) =ᵐ[μ] (E x : Lp Y 2 μ) :=
-    (ae_cylindricalVectorTest_eq_adjoint (J x) 0 b (F x) (φ x) (hFRep x)).symm
-  have hGWin : (G : Lp Y 2 μ) =ᵐ[μ] cylindricalTimeWindow b (fun z => ∫ x : Torus2,
-      (lagLocalizedCovariantHeatKernel q ρ χ ε N b x z.1 z.2).adjoint (φ x)) := by
-    refine (ae_integral_cylindricalIntervalClosure hEInt hRInt
-      (Eventually.of_forall hERep)).trans (Eventually.of_forall fun z => ?_)
-    by_cases hz : z ∈ D
-    · change (∫ x, R (x, z) ∂ν) = (D.indicator _) z
-      rw [indicator_of_mem hz]
-      apply integral_congr_ae
-      refine Eventually.of_forall fun x => ?_
-      simp only [R, J, indicator_of_mem hz]
-    · change (∫ x, R (x, z) ∂ν) = (D.indicator _) z
-      simp only [R, indicator_of_notMem hz, integral_zero]
-  refine ⟨G, hTestInt, hTest', hGWin, fun p hp => ?_⟩
-  -- Gaussian moments of the single Wiener integral `I(G)`.
-  have hGauss := hW.eLpNorm_sub_cylindricalIntegration_le_sqrt_add_two G 0 hp
-  rw [sub_zero] at hGauss
-  have hEq : (fun ω => hW.cylindricalIntegration G ω - hW.cylindricalIntegration 0 ω) =ᵐ[P]
-      fun ω => ∫ x, inner ℝ (φ x) (X (x, ω)) := by
-    filter_upwards [Lp.coeFn_zero (E := ℝ) (p := 2) (μ := P), hTest'] with ω h0 hω
-    have hz : hW.cylindricalIntegration 0 ω = 0 := by
-      rw [map_zero]
-      exact h0
-    rw [hz, sub_zero]
-    exact hω.symm
-  exact (eLpNorm_congr_ae hEq).symm.trans_le hGauss
+  exact hW.exists_test_row_of_continuous_closedKernelRows J
+    (continuousOn_lagBand_joint S hq hbT hρ hχsmooth hSupp ε hN)
+    M (hM b hbI) F hF hFRep hX hVersion
 
 /-- Internal (TeX L11564–11572). Testing the actual regulated curvature lag band against
 `φ` gives the original Wiener integral of its tested row, with real moments of order

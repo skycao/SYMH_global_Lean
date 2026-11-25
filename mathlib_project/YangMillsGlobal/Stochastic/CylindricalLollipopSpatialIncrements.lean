@@ -56,6 +56,67 @@ private theorem integral_sq_directional_sum_le {E : Type*}
   rw [integral_add (hKi 0) (hKi 1)]
   exact (mul_le_mul_of_nonneg_left (add_le_add (hA 0) (hA 1)) hR).trans_eq (by ring)
 
+/-- A directional ray bound gives a squared source-position bound after
+Jensen's inequality on the unit ray and exchange of integrals. -/
+theorem integral_norm_sq_le_of_directional_ray_bound {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (δ : Fin 2 → ℝ) {K : Fin 2 → ℝ × Torus2 → E →L[ℝ] E}
+    {N : Torus2 → E →L[ℝ] E} {A : ℝ}
+    (hK : ∀ j, Continuous (K j)) (hN : Continuous N)
+    (hKS : ∀ (r : ℝ) (j : Fin 2), (∫ y, ‖K j (r, y)‖ ^ 2) ≤ A)
+    (hRay : ∀ (y : Torus2) (v : E),
+      ‖N y v‖ ≤ ∫ r in (0 : ℝ)..1, ‖(∑ j, δ j • K j (r, y)) v‖) :
+    (∫ y, ‖N y‖ ^ 2) ≤ 2 * A * (δ 0 ^ 2 + δ 1 ^ 2) := by
+  let D (p : ℝ × Torus2) := ∑ j : Fin 2, δ j • K j p
+  let μ : Measure Torus2 := volume
+  let ν : Measure ℝ := volume.restrict (Ioc 0 1)
+  let R := δ 0 ^ 2 + δ 1 ^ 2
+  have hD : Continuous D := continuous_finsetSum _ fun j _ => (hK j).const_smul (δ j)
+  have hProb : IsProbabilityMeasure ν := ⟨by simp [ν, Real.volume_Ioc]⟩
+  have hDInt (y : Torus2) : Integrable (fun r => ‖D (r, y)‖) ν :=
+    ((hD.comp (continuous_id.prodMk (continuous_const (y := y)))).norm.continuousOn
+      |>.integrableOn_compact (μ := volume) isCompact_Icc).mono_set Ioc_subset_Icc_self
+  have hDIntSq (y : Torus2) : Integrable (fun r => ‖D (r, y)‖ ^ 2) ν :=
+    (((hD.comp (continuous_id.prodMk (continuous_const (y := y)))).norm.pow 2).continuousOn
+      |>.integrableOn_compact (μ := volume) isCompact_Icc).mono_set Ioc_subset_Icc_self
+  have hOp (y : Torus2) : ‖N y‖ ≤ ∫ r, ‖D (r, y)‖ ∂ν := by
+    apply ContinuousLinearMap.opNorm_le_bound _ (integral_nonneg fun _ => norm_nonneg _)
+    intro v
+    have hRay' := hRay y v
+    rw [intervalIntegral.integral_of_le zero_le_one] at hRay'
+    refine hRay'.trans ?_
+    rw [← integral_mul_const]
+    have hInt : Integrable (fun r => ‖(D (r, y)) v‖) ν :=
+      ((((hD.comp (continuous_id.prodMk (continuous_const (y := y)))).clm_apply
+        (continuous_const (y := v))).norm.continuousOn).integrableOn_compact
+          (μ := volume) isCompact_Icc).mono_set Ioc_subset_Icc_self
+    exact integral_mono (by simpa only [D, sum_apply, smul_apply] using hInt)
+      ((hDInt y).mul_const _) (fun r => by
+        simpa only [D, sum_apply, smul_apply] using (D (r, y)).le_opNorm v)
+  have hJensen (y : Torus2) : ‖N y‖ ^ 2 ≤ ∫ r, ‖D (r, y)‖ ^ 2 ∂ν := by
+    let _ : IsProbabilityMeasure ν := hProb
+    refine (pow_le_pow_left₀ (norm_nonneg _) (hOp y) 2).trans ?_
+    exact (convexOn_pow (𝕜 := ℝ) 2).map_integral_le
+      ((continuous_id.pow 2).continuousOn) isClosed_Ici
+      (Eventually.of_forall fun _ => norm_nonneg _) (hDInt y) (hDIntSq y)
+  have hProd : Integrable (fun p : ℝ × Torus2 => ‖D p‖ ^ 2) (ν.prod μ) := by
+    rw [show ν.prod μ = (volume : Measure (ℝ × Torus2)).restrict (Ioc 0 1 ×ˢ univ) by
+      rw [Measure.volume_eq_prod, Measure.restrict_prod_eq_prod_univ]]
+    exact ((hD.norm.pow 2).continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_univ))
+      |>.mono_set (prod_mono Ioc_subset_Icc_self Subset.rfl)
+  have hBound (r : ℝ) : (∫ y, ‖D (r, y)‖ ^ 2 ∂μ) ≤ 2 * A * R :=
+    integral_sq_directional_sum_le δ (fun j y => K j (r, y))
+      (fun j => (hK j).comp (continuous_const.prodMk continuous_id)) (hKS r)
+  calc
+    _ ≤ ∫ y, ∫ r, ‖D (r, y)‖ ^ 2 ∂ν ∂μ :=
+      integral_mono ((hN.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))
+        hProd.integral_prod_right hJensen
+    _ = ∫ r, ∫ y, ‖D (r, y)‖ ^ 2 ∂μ ∂ν := (integral_integral_swap hProd).symm
+    _ ≤ ∫ _r, (2 * A * R) ∂ν := integral_mono hProd.integral_prod_left (integrable_const _) hBound
+    _ = _ := by
+      let _ : IsProbabilityMeasure ν := hProb
+      rw [integral_const, probReal_univ, one_smul]
+
 /-- The squared operator increment of the actual kernel after fixed-time
 parallel transport, integrated in the source position. The full lag range
 and the closed upper terminal time are inherited from the gradient bound. -/
@@ -81,14 +142,7 @@ theorem eventually_exists_integral_norm_sq_lollipop_spatialIncrement_le
   intro U B hB q hq M hM s t hs hst ht hLag x δ hSlice P
   let K (j : Fin 2) (p : ℝ × Torus2) :=
     curvatureTerminalGradientKernel S B q j s p.2 t (torusProj (x + p.1 • δ))
-  let D (p : ℝ × Torus2) := ∑ j : Fin 2, δ j • K j p
   let N (y : Torus2) := q s y t (torusProj (x + δ)) - P.comp (q s y t (torusProj x))
-  let μ : Measure Torus2 := volume
-  let ν : Measure ℝ := volume.restrict (Ioc 0 1)
-  let R := δ 0 ^ 2 + δ 1 ^ 2
-  let A := C * M.toReal * (t - s)⁻¹ ^ 2
-  have hKS (r : ℝ) (j : Fin 2) : (∫ y, ‖K j (r, y)‖ ^ 2 ∂μ) ≤ A :=
-    hS hB hq hM hs hst ht hLag j (torusProj (x + r • δ))
   have hBt : Continuous (B t) := continuous_of_continuous_comp_torusProj
     (contDiff_torusLift_slice hB.1 (show t ∈ Ioc 0 U from ⟨hs.trans hst, ht⟩)).continuous
   let s₀ : Ioo (0 : ℝ) t := ⟨s, hs, hst⟩
@@ -97,60 +151,16 @@ theorem eventually_exists_integral_norm_sq_lollipop_spatialIncrement_le
       (continuous_const.add (continuous_fst.smul continuous_const))))
   have hK (j : Fin 2) : Continuous (K j) :=
     (fluctuation_continuous_terminalGradient S ht hBt hq j).comp hParam
-  have hD : Continuous D := continuous_finsetSum _ fun j _ => (hK j).const_smul (δ j)
   have hKernel (z : Torus2) : Continuous (fun y => q s y t z) :=
     (continuous_fundamentalSol_terminal_slice (show IsFundamentalSolOn _ _ _ from hq) ht).comp
       ((continuous_const (y := s₀)).prodMk (continuous_id.prodMk (continuous_const (y := z))))
   have hN : Continuous N := (hKernel _).sub (continuous_const.clm_comp (hKernel _))
-  have hProb : IsProbabilityMeasure ν := ⟨by simp [ν, Real.volume_Ioc]⟩
-  have hDInt (y : Torus2) : Integrable (fun r => ‖D (r, y)‖) ν :=
-    ((hD.comp (continuous_id.prodMk (continuous_const (y := y)))).norm.continuousOn
-      |>.integrableOn_compact (μ := volume) isCompact_Icc).mono_set Ioc_subset_Icc_self
-  have hDIntSq (y : Torus2) : Integrable (fun r => ‖D (r, y)‖ ^ 2) ν :=
-    (((hD.comp (continuous_id.prodMk (continuous_const (y := y)))).norm.pow 2).continuousOn
-      |>.integrableOn_compact (μ := volume) isCompact_Icc).mono_set Ioc_subset_Icc_self
-  have hOp (y : Torus2) : ‖N y‖ ≤ ∫ r, ‖D (r, y)‖ ∂ν := by
-    apply ContinuousLinearMap.opNorm_le_bound _ (integral_nonneg fun _ => norm_nonneg _)
-    intro v
-    have hRay := norm_lollipop_terminalColumn_sub_transportAlongRay_le S hB hq hs hst ht y x δ v
-    dsimp only at hRay
-    rw [intervalIntegral.integral_of_le zero_le_one] at hRay
-    change ‖q s y t (torusProj (x + δ)) v - P (q s y t (torusProj x) v)‖ ≤ _ at hRay
-    rw [show (N y) v = q s y t (torusProj (x + δ)) v - P (q s y t (torusProj x) v) by rfl]
-    refine hRay.trans ?_
-    rw [← integral_mul_const]
-    have hInt : Integrable (fun r => ‖(D (r, y)) v‖) ν :=
-      ((((hD.comp (continuous_id.prodMk (continuous_const (y := y)))).clm_apply
-        (continuous_const (y := v))).norm.continuousOn).integrableOn_compact
-          (μ := volume) isCompact_Icc).mono_set Ioc_subset_Icc_self
-    exact integral_mono (by simpa only [D, K, sum_apply, smul_apply] using hInt)
-      ((hDInt y).mul_const _) (fun r => by
-        simpa only [D, K, sum_apply, smul_apply] using (D (r, y)).le_opNorm v)
-  have hJensen (y : Torus2) : ‖N y‖ ^ 2 ≤ ∫ r, ‖D (r, y)‖ ^ 2 ∂ν := by
-    let _ : IsProbabilityMeasure ν := hProb
-    refine (pow_le_pow_left₀ (norm_nonneg _) (hOp y) 2).trans ?_
-    exact (convexOn_pow (𝕜 := ℝ) 2).map_integral_le
-      ((continuous_id.pow 2).continuousOn) isClosed_Ici
-      (Eventually.of_forall fun _ => norm_nonneg _) (hDInt y) (hDIntSq y)
-  have hProd : Integrable (fun p : ℝ × Torus2 => ‖D p‖ ^ 2) (ν.prod μ) := by
-    rw [show ν.prod μ = (volume : Measure (ℝ × Torus2)).restrict (Ioc 0 1 ×ˢ univ) by
-      rw [Measure.volume_eq_prod, Measure.restrict_prod_eq_prod_univ]]
-    exact ((hD.norm.pow 2).continuousOn.integrableOn_compact (isCompact_Icc.prod isCompact_univ))
-      |>.mono_set (prod_mono Ioc_subset_Icc_self Subset.rfl)
-  have hBound (r : ℝ) : (∫ y, ‖D (r, y)‖ ^ 2 ∂μ) ≤ 2 * A * R :=
-    integral_sq_directional_sum_le δ (fun j y => K j (r, y))
-      (fun j => (hK j).comp (continuous_const.prodMk continuous_id)) (hKS r)
-  calc
-    _ ≤ ∫ y, ∫ r, ‖D (r, y)‖ ^ 2 ∂ν ∂μ :=
-      integral_mono ((hN.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))
-        hProd.integral_prod_right hJensen
-    _ = ∫ r, ∫ y, ‖D (r, y)‖ ^ 2 ∂μ ∂ν := (integral_integral_swap hProd).symm
-    _ ≤ ∫ _r, (2 * A * R) ∂ν := integral_mono hProd.integral_prod_left (integrable_const _) hBound
-    _ = _ := by
-      let _ : IsProbabilityMeasure ν := hProb
-      rw [integral_const, probReal_univ, one_smul]
-      dsimp only [A]
-      ring
+  exact (integral_norm_sq_le_of_directional_ray_bound δ hK hN
+    (fun r j => hS hB hq hM hs hst ht hLag j (torusProj (x + r • δ)))
+    (fun y v => by
+      simpa only [N, sub_apply, ContinuousLinearMap.comp_apply, sum_apply, smul_apply, K] using
+        norm_lollipop_terminalColumn_sub_transportAlongRay_le S hB hq hs hst ht y x δ v)).trans_eq
+    (by ring)
 
 private theorem norm_sq_cylindricalRow_le_of_source_slices {Y : Type*}
     [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
@@ -242,28 +252,73 @@ private theorem ae_sub_transportedRows {Y : Type*}
       map_sub, sub_apply, ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.comp_apply, e]
   · simp only [cylindricalKernelRowOn, indicator_of_notMem hz₀, sub_zero]
 
-variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {𝓕 : Filtration ℝ≥0 mΩ} {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
-
-private theorem ae_cylindricalVectorIntegral_transportedRows
-    (hW : IsCylindricalWiener 𝓕 P W) (L : OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)
-    (G : Fin (Module.finrank ℝ (OneFormVal 𝔤)) → cylindricalIntervalClosure (OneFormVal 𝔤)) :
+private theorem ae_cylindricalVectorIntegral_transportedRows {Y Ω : Type*}
+    [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+    [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {𝓕 : Filtration ℝ≥0 mΩ} {W : Ω → ℝ → TestDual Y}
+    (hW : IsCylindricalWiener 𝓕 P W) (L : Y →L[ℝ] Y)
+    (G : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y) :
     hW.cylindricalVectorIntegral (transportedRows L G) =ᵐ[P]
       fun ω => L (hW.cylindricalVectorIntegral G ω) := by
-  let : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ (OneFormVal 𝔤)
-  let e := stdOrthonormalBasis ℝ (OneFormVal 𝔤)
-  have hTest (j : Fin (Module.finrank ℝ (OneFormVal 𝔤))) :=
+  let : CompleteSpace Y := FiniteDimensional.complete ℝ Y
+  let e := stdOrthonormalBasis ℝ Y
+  have hTest (j : Fin (Module.finrank ℝ Y)) :=
     hW.ae_apply_cylindricalVectorIntegral G (innerSL ℝ (L.adjoint (e j)))
   filter_upwards [ae_all_iff.2 hTest] with ω hω
   apply e.repr.injective
   ext j
   rw [OrthonormalBasis.repr_apply_apply, OrthonormalBasis.repr_apply_apply]
-  change inner ℝ (stdOrthonormalBasis ℝ (OneFormVal 𝔤) j)
+  change inner ℝ (stdOrthonormalBasis ℝ Y j)
     (hW.cylindricalVectorIntegral (transportedRows L G) ω) = _
   rw [hW.inner_basis_cylindricalVectorIntegral]
   change hW.cylindricalIntegration (cylindricalVectorTest G (innerSL ℝ (L.adjoint (e j)))) ω = _
   rw [← hω j]
   exact ContinuousLinearMap.adjoint_inner_left L (hW.cylindricalVectorIntegral G ω) (e j)
+
+/-- A squared source-slice increment bounded by the inverse lag squared
+gives a transported Gaussian moment over the common noise window. -/
+theorem IsCylindricalWiener.eLpNorm_sub_transportedVectorIntegral_le_of_slices {Y Ω : Type*}
+    [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+    [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {𝓕 : Filtration ℝ≥0 mΩ} {W : Ω → ℝ → TestDual Y}
+    (hW : IsCylindricalWiener 𝓕 P W) (L : Y →L[ℝ] Y)
+    {t a A p : ℝ} (ht : 0 ≤ t) (hta : t < a) (hA : 0 ≤ A) (hp : 2 ≤ p)
+    {K J : ℝ → Torus2 → Y →L[ℝ] Y}
+    {F G : Fin (Module.finrank ℝ Y) → cylindricalIntervalClosure Y}
+    (hF : ∀ j, (F j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn K j 0 t)
+    (hG : ∀ j, (G j : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn J j 0 t)
+    (hKi : ∀ u ∈ Ioc (0 : ℝ) t, Integrable (fun y => ‖K u y - L.comp (J u y)‖ ^ 2))
+    (hKbound : ∀ u ∈ Ioc (0 : ℝ) t,
+      (∫ y, ‖K u y - L.comp (J u y)‖ ^ 2) ≤ A * (a - u)⁻¹ ^ 2) :
+    eLpNorm (fun ω => hW.cylindricalVectorIntegral F ω - L (hW.cylindricalVectorIntegral G ω))
+        (ENNReal.ofReal p) P ≤
+      ENNReal.ofReal (Real.sqrt ((p + 2) * ((Module.finrank ℝ Y : ℝ) * (A * (a - t)⁻¹)))) := by
+  have hTime : IntegrableOn (fun u => A * (a - u)⁻¹ ^ 2) (Ioc (0 : ℝ) t) := by
+    have hc : ContinuousOn (fun u => (a - u)⁻¹) (Icc (0 : ℝ) t) :=
+      (continuous_const.sub continuous_id).continuousOn.inv₀
+        (fun u hu => (sub_pos.mpr (hu.2.trans_lt hta)).ne')
+    exact (((hc.pow 2).const_mul A).integrableOn_compact isCompact_Icc).mono_set Ioc_subset_Icc_self
+  have hRow (j : Fin (Module.finrank ℝ Y)) : ‖F j - transportedRows L G j‖ ^ 2 ≤ A * (a - t)⁻¹ := by
+    have hFG := ae_sub_transportedRows hF hG L j
+    refine (norm_sq_cylindricalRow_le_of_source_slices hFG hTime hKi hKbound).trans ?_
+    rw [integral_const_mul]
+    exact mul_le_mul_of_nonneg_left (integral_inv_sq_sourceGap_Ioc_le ht hta) hA
+  have hRows : (∑ j, ‖F j - transportedRows L G j‖ ^ 2) ≤
+      (Module.finrank ℝ Y : ℝ) * (A * (a - t)⁻¹) := by
+    refine (Finset.sum_le_sum fun j _ => hRow j).trans_eq ?_
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  have hAE := (ae_cylindricalVectorIntegral_transportedRows hW L G).symm
+  have hDiff := (EventuallyEq.rfl : hW.cylindricalVectorIntegral F =ᵐ[P] _).sub hAE
+  refine (eLpNorm_congr_ae hDiff).le.trans ?_
+  refine (hW.eLpNorm_sub_cylindricalVectorIntegral_le_trace_add_two F
+    (transportedRows L G) hp).trans ?_
+  exact ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt
+    (mul_le_mul_of_nonneg_left hRows (by positivity)))
+
+variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+  {𝓕 : Filtration ℝ≥0 mΩ} {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
 
 /-- The transported spatial increment of the actual lollipop rows has
 Gaussian moments with one inverse smoothing scale under the square root. -/
@@ -311,28 +366,7 @@ theorem eventually_exists_eLpNorm_lollipop_spatialIncrement_le (S : YMHSetting n
         (continuous_id.prodMk (continuous_const (y := z))))
     have hCont : Continuous (K u) := (hq₁ _).sub (continuous_const.clm_comp (hq₁ _))
     exact (hCont.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hTime : IntegrableOn (fun u => A * (a - u)⁻¹ ^ 2) (Ioc (0 : ℝ) t) := by
-    have hc : ContinuousOn (fun u => (a - u)⁻¹) (Icc (0 : ℝ) t) :=
-      (continuous_const.sub continuous_id).continuousOn.inv₀
-        (fun u hu => (sub_pos.mpr (hu.2.trans_lt hta)).ne')
-    exact (((hc.pow 2).const_mul A).integrableOn_compact isCompact_Icc).mono_set Ioc_subset_Icc_self
-  have hRow (j : Fin d) : ‖F j - transportedRows L G j‖ ^ 2 ≤ A * (a - t)⁻¹ := by
-    have hFG : (↑(F j - transportedRows L G j) :
-        Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
-        cylindricalKernelRowOn K j 0 t := ae_sub_transportedRows hF hG L j
-    refine (norm_sq_cylindricalRow_le_of_source_slices hFG hTime hKi hKbound).trans ?_
-    rw [integral_const_mul]
-    exact mul_le_mul_of_nonneg_left (integral_inv_sq_sourceGap_Ioc_le ht hta) hA
-  have hRows : (∑ j, ‖F j - transportedRows L G j‖ ^ 2) ≤ (d : ℝ) * (A * (a - t)⁻¹) := by
-    refine (Finset.sum_le_sum fun j _ => hRow j).trans_eq ?_
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  have hAE := (ae_cylindricalVectorIntegral_transportedRows hW L G).symm
-  have hDiff := (EventuallyEq.rfl : hW.cylindricalVectorIntegral F =ᵐ[P] _).sub hAE
-  refine (eLpNorm_congr_ae hDiff).le.trans ?_
-  refine (hW.eLpNorm_sub_cylindricalVectorIntegral_le_trace_add_two F
-    (transportedRows L G) hp).trans ?_
-  exact ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt
-    (mul_le_mul_of_nonneg_left hRows (by positivity)))
+  exact hW.eLpNorm_sub_transportedVectorIntegral_le_of_slices L ht hta hA hp hF hG hKi hKbound
 
 /-- The gauge-invariant scalar norm of the actual lollipop field inherits
 the same spatial moment estimate as the increment after parallel transport. -/

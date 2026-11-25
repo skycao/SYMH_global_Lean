@@ -34,6 +34,60 @@ private theorem dyadic_band_below_cutoff {k j : ℕ} (h : k + 2 ≤ j) :
 
 variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
 
+/-- The finite band sum reconstructs the actual regulated kernel once the cutoff
+vanishes on all higher lag bands. -/
+theorem sum_range_lagLocalizedCovariantHeatKernel
+    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (hPart : ∀ u ∈ Ioc (0 : ℝ) 1,
+      (∑' j : ℕ, χ (((2 : ℝ) ^ j) ^ 2 * u)) = 1)
+    {ε : ℝ} (hε : 0 < ε) {J : ℕ}
+    (hScale : 16 * (((2 : ℝ) ^ J) ^ 2)⁻¹ ≤ ε ^ 2)
+    {s t : ℝ} (hLag : t - s ∈ Icc (0 : ℝ) 1) (x y : Torus2) :
+    (∑ j ∈ Finset.range J,
+      lagLocalizedCovariantHeatKernel K ρ χ ε ((2 : ℝ) ^ j) t x s y) =
+      rhoEps ρ ε (t - s) • K s y t x := by
+  let c (j : ℕ) := rhoEps ρ ε (t - s) * χ (((2 : ℝ) ^ j) ^ 2 * (t - s))
+  have hScaleJ (j : ℕ) (hj : J ≤ j) :
+      16 * (((2 : ℝ) ^ j) ^ 2)⁻¹ ≤ ε ^ 2 := by
+    have hpow : (2 : ℝ) ^ J ≤ (2 : ℝ) ^ j :=
+      pow_le_pow_right₀ (by norm_num : 1 ≤ (2 : ℝ)) hj
+    have hpow2 := pow_le_pow_left₀ (by positivity : 0 ≤ (2 : ℝ) ^ J) hpow 2
+    have hinv : (((2 : ℝ) ^ j) ^ 2)⁻¹ ≤ (((2 : ℝ) ^ J) ^ 2)⁻¹ :=
+      inv_anti₀ (by positivity : 0 < ((2 : ℝ) ^ J) ^ 2) hpow2
+    exact (mul_le_mul_of_nonneg_left hinv (by norm_num)).trans hScale
+  by_cases hu : 0 < t - s
+  · have hz (j : ℕ) (hj : j ∉ Finset.range J) : c j = 0 := by
+      have hj' : J ≤ j := Nat.le_of_not_gt (by simpa only [Finset.mem_range] using hj)
+      by_cases hχj : χ (((2 : ℝ) ^ j) ^ 2 * (t - s)) = 0
+      · simp [c, hχj]
+      · have hmem : ((2 : ℝ) ^ j) ^ 2 * (t - s) ∈ Icc (1 / 16 : ℝ) 16 := hSupp hχj
+        have huupper : t - s ≤ 16 * (((2 : ℝ) ^ j) ^ 2)⁻¹ := by
+          apply (le_div_iff₀ (by positivity : 0 < ((2 : ℝ) ^ j) ^ 2)).2
+          simpa only [mul_comm] using hmem.2
+        have hρ0 : rhoEps ρ ε (t - s) = 0 :=
+          rhoEps_eq_zero_of_mem_Icc_lag hρ hε
+            ⟨le_of_lt hu, huupper.trans (hScaleJ j hj')⟩
+        simp [c, hρ0]
+    have htsum : (∑' j : ℕ, c j) = ∑ j ∈ Finset.range J, c j := tsum_eq_sum hz
+    have hscalar : (∑ j ∈ Finset.range J, c j) = rhoEps ρ ε (t - s) := by
+      calc
+        _ = ∑' j : ℕ, c j := htsum.symm
+        _ = rhoEps ρ ε (t - s) := by
+          simp only [c, tsum_mul_left, hPart (t - s) ⟨hu, hLag.2⟩, mul_one]
+    calc
+      (∑ j ∈ Finset.range J, c j • K s y t x) =
+          (∑ j ∈ Finset.range J, c j) • K s y t x := by
+        rw [← Finset.sum_smul]
+      _ = rhoEps ρ ε (t - s) • K s y t x := by rw [hscalar]
+  · have hu0 : t - s = 0 := le_antisymm (le_of_not_gt hu) hLag.1
+    have hρ0 : rhoEps ρ ε (t - s) = 0 := by
+      rw [hu0]
+      exact rhoEps_eq_zero_of_mem_Icc_lag hρ hε
+        ⟨by norm_num, sq_nonneg ε⟩
+    simp [lagLocalizedCovariantHeatKernel, hρ0]
+
 /-- The regulated kernel is exactly its finite dyadic reconstruction
 at every physical lag in `[0,1]`. -/
 theorem sum_dyadic_lagLocalizedCovariantHeatKernel
@@ -44,38 +98,15 @@ theorem sum_dyadic_lagLocalizedCovariantHeatKernel
     (k : ℕ) {s t : ℝ} (hLag : t - s ∈ Icc (0 : ℝ) 1) (x y : Torus2) :
     ∑ j ∈ Finset.range (k + 2),
       lagLocalizedCovariantHeatKernel K ρ χ ((1 / 2 : ℝ) ^ k) ((2 : ℝ) ^ j) t x s y =
-      rhoEps ρ ((1 / 2 : ℝ) ^ k) (t - s) • K s y t x := by
-  let ε := (1 / 2 : ℝ) ^ k
-  let u := t - s
-  have hε : 0 < ε := by dsimp only [ε]; positivity
-  let a (j : ℕ) := rhoEps ρ ε u * χ (((2 : ℝ) ^ j) ^ 2 * u)
-  change (∑ j ∈ Finset.range (k + 2), a j • K s y t x) =
-    rhoEps ρ ε u • K s y t x
-  rw [← Finset.sum_smul]
-  congr 1
-  by_cases hu : 0 < u
-  · have hzero (j : ℕ) (hj : j ∉ Finset.range (k + 2)) : a j = 0 := by
-      by_cases h : χ (((2 : ℝ) ^ j) ^ 2 * u) = 0
-      · simp only [a, h, mul_zero]
-      · have hN : 0 < ((2 : ℝ) ^ j) ^ 2 := by positivity
-        have hu' : u ≤ 16 * (((2 : ℝ) ^ j) ^ 2)⁻¹ := by
-          rw [← div_eq_mul_inv, le_div_iff₀ hN, mul_comm u]
-          exact (hSupp h).2
-        have hj' : k + 2 ≤ j := le_of_not_gt (fun h' => hj (Finset.mem_range.2 h'))
-        have hz := rhoEps_eq_zero_of_mem_Icc_lag hρ hε
-          ⟨hu.le, hu'.trans (dyadic_band_below_cutoff hj')⟩
-        simp only [a, hz, zero_mul]
-    have hsum : (∑' j : ℕ, a j) = ∑ j ∈ Finset.range (k + 2), a j := tsum_eq_sum hzero
-    rw [← hsum]
-    change (∑' j : ℕ, rhoEps ρ ε u * χ (((2 : ℝ) ^ j) ^ 2 * u)) = rhoEps ρ ε u
-    rw [tsum_mul_left, hPart u ⟨hu, hLag.2⟩, mul_one]
-  · have hz : rhoEps ρ ε u = 0 := rhoEps_eq_zero_of_mem_Icc_lag hρ hε (τ := u)
-      ⟨hLag.1, (le_of_not_gt hu).trans (sq_nonneg ε)⟩
-    simp only [a, hz, zero_mul, Finset.sum_const_zero]
+      rhoEps ρ ((1 / 2 : ℝ) ^ k) (t - s) • K s y t x :=
+  sum_range_lagLocalizedCovariantHeatKernel K hρ hSupp hPart
+    (by positivity) (dyadic_band_below_cutoff le_rfl) hLag x y
 
 variable [FiniteDimensional ℝ Y]
 
-private theorem noisePathIntegral_congr_of_eqOn_Icc
+/-- Agreement on the closed integration interval suffices for equality of the
+pathwise integrals. The differentiated terms use only its interior. -/
+theorem noisePathIntegral_congr_of_eqOn_Icc
     (w : ℝ → TestDual Y) {K J : ℝ → Torus2 → Y →L[ℝ] Y} {r t : ℝ}
     (hrt : r ≤ t) (h : EqOn K J (Icc r t)) :
     noisePathIntegral w K r t = noisePathIntegral w J r t := by
@@ -266,7 +297,8 @@ theorem IsCylindricalWiener.noisePathIntegral_sum_clm_comp (hW : IsCylindricalWi
     (fun i _ => (contDiffOn_const (c := Λ i)).clm_comp (hK i))]
   exact Finset.sum_congr rfl fun i _ => noisePathIntegral_clm_comp hW ω (Λ i) (K i) hU hrt hS (hK i)
 
-private theorem contDiffOn_lagLocalizedBand
+/-- The lag cutoff makes the band kernel smooth across the terminal diagonal. -/
+theorem contDiffOn_lagLocalizedBand
     {D : ℝ → (Torus2 → Y) → Torus2 → Y} {T : ℝ}
     {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsFundamentalSolOn D T K)
     {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)

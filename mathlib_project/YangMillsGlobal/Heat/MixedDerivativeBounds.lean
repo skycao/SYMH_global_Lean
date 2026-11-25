@@ -405,7 +405,7 @@ variable {𝔤 : Type*}
 /-- TeX L4873–4909 and L8498–8513. Combine one-sided Gaussian estimates with
 the exact midpoint identity at `r = (s + t) / 2`, splitting the interval loss at the midpoint.
 The midpoint integral halves the Gaussian rate. -/
-theorem mixedKernelRow_le_of_oneSided_gaussians
+theorem mixedKernelRow_le_of_oneSided_gaussians_of_le_two
     (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     {C₀ D₁ D₂ c : ℝ} (h₀ : 0 ≤ C₀) (hD₁ : 0 < D₁) (hD₂ : 0 < D₂) (hc : 0 < c)
     (k m d : ℕ) (hd : d ≤ 1) :
@@ -421,14 +421,14 @@ theorem mixedKernelRow_le_of_oneSided_gaussians
         ∀ (v : List (Fin 2)), v.length = m → ∀ y x : Torus2,
           ‖mixedKernelRow act B K T [] v d a y b x‖ₑ ≤
             mixedLagGaussianBound S B T C₀ D₂ c a b 0 (m + 2 * d) y x) →
-      ∀ {s t : ℝ}, 0 < s → s < t → t ≤ T → t - s ≤ 1 →
+      ∀ {s t : ℝ}, 0 < s → s < t → t ≤ T → t - s ≤ 2 →
         ∀ (w : List (Option (Fin 2))) (v : List (Fin 2)), parabolicOrder w = k → v.length = m →
         ∀ y x : Torus2,
           ‖mixedKernelRow act B K T w v d s y t x‖ₑ ≤
             mixedLagGaussianBound S B T C₀ D (c / 2) s t k (m + 2 * d) y x := by
   -- Gronwall splitting holds for every real coefficient.
   have _ := h₀
-  obtain ⟨C, hC, hgaussian⟩ := integral_gaussian_mul_gaussian_half_le hc
+  obtain ⟨C, hC, hgaussian⟩ := integral_gaussian_mul_gaussian_half_le (half_pos hc)
   let p := m + 2 * d
   let β : ℝ := -((k : ℝ) + 2) / 2
   let γ : ℝ := -(p : ℝ) / 2
@@ -486,6 +486,16 @@ theorem mixedKernelRow_le_of_oneSided_gaussians
   have hfnonneg (z : Torus2) : 0 ≤ f z := mul_nonneg (Real.exp_nonneg _) (Real.exp_nonneg _)
   have hfint : Integrable f := hf.integrable_of_hasCompactSupport (.of_compactSpace _)
   have hfe := ofReal_integral_eq_lintegral_ofReal hfint (ae_of_all _ hfnonneg)
+  have hconv : (∫ z, f z) ≤ C * τ * e := by
+    have hgScale (q : ℝ) : (c / 2) * q ^ 2 / (τ / 2 / 2) = c * q ^ 2 / (τ / 2) := by
+      field_simp [hτ.ne']
+    have heScale :
+        (c / 2 / 2) * dist x y ^ 2 / (τ / 2) = (c / 2) * dist x y ^ 2 / τ := by
+      field_simp [hτ.ne']
+    have h : (∫ z, f z) ≤ C * (τ / 2) * e := by
+      simpa only [f, g, e, hgScale, heScale] using hgaussian hhalf hhalflag x y
+    exact h.trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left (by linarith only [hτ]) hC.le) (Real.exp_nonneg _))
   have hbound (z : Torus2) : ‖(L z).comp (R z)‖ₑ ≤ (A₁ * A₂) * ENNReal.ofReal (f z) := by
     calc
       _ ≤ ‖L z‖ₑ * ‖R z‖ₑ := by
@@ -530,7 +540,7 @@ theorem mixedKernelRow_le_of_oneSided_gaussians
     _ = (A₁ * A₂) * ENNReal.ofReal (∫ z, f z) := by
       rw [lintegral_const_mul _ hf.measurable.ennreal_ofReal, ← hfe]
     _ ≤ (A₁ * A₂) * ENNReal.ofReal (C * τ * e) :=
-      mul_le_mul_right (ENNReal.ofReal_le_ofReal (hgaussian hτ hlag x y)) _
+      mul_le_mul_right (ENNReal.ofReal_le_ofReal hconv) _
     _ = (G s t * P ^ (k + p)) *
         (ENNReal.ofReal D₁ * ENNReal.ofReal D₂ * ENNReal.ofReal (a₁ * a₂ * (C * τ * e))) := by
       dsimp only [A₁, A₂]
@@ -547,6 +557,34 @@ theorem mixedKernelRow_le_of_oneSided_gaussians
       rw [ENNReal.ofReal_mul hscalePos.le, ENNReal.ofReal_mul (mul_nonneg hD₁.le hD₂.le),
         ENNReal.ofReal_mul hD₁.le]
       ac_rfl
+
+/-- The midpoint bound restricted to gaps at most one. -/
+theorem mixedKernelRow_le_of_oneSided_gaussians
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    {C₀ D₁ D₂ c : ℝ} (h₀ : 0 ≤ C₀) (hD₁ : 0 < D₁) (hD₂ : 0 < D₂) (hc : 0 < c)
+    (k m d : ℕ) (hd : d ≤ 1) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {T : ℝ} {K : OperatorKernel E},
+      IsYMFlowOn S (Ioc 0 T) B → IsPositiveGapSmooth K T →
+      (∀ {a b r : ℝ}, 0 < a → a < b → b < r → r ≤ T →
+        ∀ x y : Torus2, K a y r x = ∫ z, (K b z r x).comp (K a y b z)) →
+      (∀ {a b : ℝ}, 0 < a → a < b → b ≤ T → b - a ≤ 1 →
+        ∀ (w : List (Option (Fin 2))), parabolicOrder w = k → ∀ y x : Torus2,
+          ‖mixedKernelRow act B K T w [] 0 a y b x‖ₑ ≤
+            mixedLagGaussianBound S B T C₀ D₁ c a b k 0 y x) →
+      (∀ {a b : ℝ}, 0 < a → a < b → b ≤ T → b - a ≤ 1 →
+        ∀ (v : List (Fin 2)), v.length = m → ∀ y x : Torus2,
+          ‖mixedKernelRow act B K T [] v d a y b x‖ₑ ≤
+            mixedLagGaussianBound S B T C₀ D₂ c a b 0 (m + 2 * d) y x) →
+      ∀ {s t : ℝ}, 0 < s → s < t → t ≤ T → t - s ≤ 1 →
+        ∀ (w : List (Option (Fin 2))) (v : List (Fin 2)), parabolicOrder w = k → v.length = m →
+        ∀ y x : Torus2,
+          ‖mixedKernelRow act B K T w v d s y t x‖ₑ ≤
+            mixedLagGaussianBound S B T C₀ D (c / 2) s t k (m + 2 * d) y x := by
+  obtain ⟨D, hD, h⟩ :=
+    mixedKernelRow_le_of_oneSided_gaussians_of_le_two S act h₀ hD₁ hD₂ hc k m d hd
+  refine ⟨D, hD, ?_⟩
+  intro B T K hB hK hcomp hterm hsource s t hs hst ht hlag
+  exact h hB hK hcomp hterm hsource hs hst ht (hlag.trans (by norm_num))
 
 end MixedRowsFromOneSided
 
