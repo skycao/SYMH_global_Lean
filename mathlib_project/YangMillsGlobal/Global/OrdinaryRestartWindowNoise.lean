@@ -71,7 +71,8 @@ private theorem measurable_intervalIntegral_bounds
   fun z y => deriv (fun s => K z.1 s y) z.2
 
 /-- The integration-by-parts formula for a positive window as a function of
-the input and the tested Wiener path. The terminal time may depend on the input. -/
+the input and the tested Wiener path. The terminal time may depend on the input
+as in the shifted noise construction of TeX L13650–13664. -/
 @[expose] noncomputable def restartWindowNoise (K : H → ℝ → Torus2 → Y →L[ℝ] Y)
     (d : H → ℝ≥0) (r : ℝ≥0) (p : H × TestedWienerPath Y) : Y :=
   fourierTimePairKernel (fun h => K h (d h)) d p - fourierPairKernel (fun h => K h r) r p -
@@ -105,7 +106,7 @@ theorem measurable_restartWindowNoise [MeasurableSpace H] [MeasurableSpace Y] [B
       (measurable_snd.comp measurable_fst))
 
 /-- On a continuous tested distribution-valued path, the measurable window formula
-evaluates to the actual pathwise noise integral. -/
+evaluates to the actual pathwise noise integral used at the restart (TeX L13650–13664). -/
 theorem restartWindowNoise_eq (K : H → ℝ → Torus2 → Y →L[ℝ] Y)
     (d : H → ℝ≥0) (r : ℝ≥0) (h : H) {x : TestedWienerPath Y} {w : ℝ → TestDual Y}
     (hw : ∀ t : ℝ≥0, IsDistribution (w t))
