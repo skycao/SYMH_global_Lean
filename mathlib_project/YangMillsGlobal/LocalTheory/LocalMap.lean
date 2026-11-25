@@ -1,5 +1,45 @@
 module
 
+public import YangMillsGlobal.Frozen.Section8.AdmissiblePairs
+public import YangMillsGlobal.Frozen.Section8.BlockDuhamel
+public import YangMillsGlobal.Frozen.Section8.BlockSum
+public import YangMillsGlobal.Frozen.Section8.CappedScales
+public import YangMillsGlobal.Frozen.Section8.CountertermRowForcing
+public import YangMillsGlobal.Frozen.Section8.DataRowForcing
+public import YangMillsGlobal.Frozen.Section8.DeterministicConnBlocks
+public import YangMillsGlobal.Frozen.Section8.DeterministicHiggsBlocks
+public import YangMillsGlobal.Frozen.Section8.HighHighPairForcing
+public import YangMillsGlobal.Frozen.Section8.LinDeriv
+public import YangMillsGlobal.Frozen.Section8.LinSum
+public import YangMillsGlobal.Frozen.Section8.LocalBlockGuard
+public import YangMillsGlobal.Frozen.Section8.LocalDetSmoothY
+public import YangMillsGlobal.Frozen.Section8.LocalDetY
+public import YangMillsGlobal.Frozen.Section8.LocalMap
+public import YangMillsGlobal.Frozen.Section8.LocalRemY
+public import YangMillsGlobal.Frozen.Section8.LocalSmoothY
+public import YangMillsGlobal.Frozen.Section8.LocalW
+public import YangMillsGlobal.Frozen.Section8.LocalYBlocks
+public import YangMillsGlobal.Frozen.Section8.LowHighPairs
+public import YangMillsGlobal.Frozen.Section8.LowScales
+public import YangMillsGlobal.Frozen.Section8.NonresonantPairForcing
+public import YangMillsGlobal.Frozen.Section8.NonresonantPairs
+public import YangMillsGlobal.Frozen.Section8.PairDuhamel
+public import YangMillsGlobal.Frozen.Section8.ParaRowFour
+public import YangMillsGlobal.Frozen.Section8.ParaRowOne
+public import YangMillsGlobal.Frozen.Section8.ParaRowThree
+public import YangMillsGlobal.Frozen.Section8.ParaRowTwo
+public import YangMillsGlobal.Frozen.Section8.PowerRowForcing
+public import YangMillsGlobal.Frozen.Section8.RemainderPairForcing
+public import YangMillsGlobal.Frozen.Section8.RemainderPairProduct
+public import YangMillsGlobal.Frozen.Section8.ResonantPairs
+public import YangMillsGlobal.Frozen.Section8.StochasticLowPairForcing
+public import YangMillsGlobal.Frozen.Section8.TotalDerivativePairForcing
+public import YangMillsGlobal.Frozen.Section8.VanishesEarly
+public import YangMillsGlobal.Frozen.Section8.XBlackForcing
+public import YangMillsGlobal.Frozen.Section8.XHiggsForcing
+public import YangMillsGlobal.Frozen.Section8.XHiggsOp
+public import YangMillsGlobal.Frozen.Section8.XOp
+public import YangMillsGlobal.Frozen.Section8.XWhiteForcing
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import YangMillsGlobal.Frozen.Heat.CovLap
 public import YangMillsGlobal.Frozen.Local.DyadicCutoffClass
@@ -50,430 +90,6 @@ variable {n : ℕ} {𝔤 V : Type*}
 local notation "Y" => NoiseSpace 𝔤 V
 
 @[expose] section
-
-/-! ## (a) Sector sets, capped scale sets, guarded blockwise Duhamel sums -/
-
-/-- Internal (`local:eq-ll-theta`, `local:def-paraproduct`, L7948–7962). Admissible pairs
-`(M, N) = (2^{v.1}, 2^{v.2})` with `M ≪_θ N` (`M ≤ N^{1−θ}`). The `≻` sector is this type with
-the roles of the two factors exchanged. Literally the `Pairs` of `nlStochasticLow_bilinear_le`. -/
-abbrev LowHighPairs (T θ : ℝ) : Type :=
-  {v : ℕ × ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ v.1 ∧ lowDyadicScale T ≤ (2 : ℝ) ^ v.2 ∧
-    (2 : ℝ) ^ v.1 ≤ ((2 : ℝ) ^ v.2) ^ (1 - θ)}
-
-/-- Internal (L7950–7962). Admissible resonant pairs `M ∼_θ N` (neither `≪_θ` nor `≫_θ`);
-literally the `Pairs` of `nlYHighHigh_bilinear_le`/`nlTotalDerivative_bilinear_le` and the
-`Res` of `makeEnhancedData`. -/
-abbrev ResonantPairs (T θ : ℝ) : Type :=
-  {v : ℕ × ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ v.1 ∧ lowDyadicScale T ≤ (2 : ℝ) ^ v.2 ∧
-    ¬ ((2 : ℝ) ^ v.1 ≤ ((2 : ℝ) ^ v.2) ^ (1 - θ)) ∧
-    ¬ ((2 : ℝ) ^ v.2 ≤ ((2 : ℝ) ^ v.1) ^ (1 - θ))}
-
-/-- Internal (L7950–7962). Admissible nonresonant pairs `M ≁_θ N`; the `Pairs` of
-`nlNonres_bilinear_le`. -/
-abbrev NonresonantPairs (T θ : ℝ) : Type :=
-  {v : ℕ × ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ v.1 ∧ lowDyadicScale T ≤ (2 : ℝ) ^ v.2 ∧
-    ((2 : ℝ) ^ v.1 ≤ ((2 : ℝ) ^ v.2) ^ (1 - θ) ∨
-      (2 : ℝ) ^ v.2 ≤ ((2 : ℝ) ^ v.1) ^ (1 - θ))}
-
-/-- Internal (L7962–7964, `Q(U_⋆, V_⋆) := Σ_{M,N ≥ N_lo}`). All admissible pairs; the `Pairs`
-of `nlRemainders_bilinear_le`. -/
-abbrev AdmissiblePairs (T : ℝ) : Type :=
-  {v : ℕ × ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ v.1 ∧ lowDyadicScale T ≤ (2 : ℝ) ^ v.2}
-
-/-- Internal (R-042 (1)). The capped admissible scales `N_lo ≤ 2^k`, `k ≤ J`; at `J = m + 1`
-the `cap` of B1–B4 and P1. -/
-noncomputable def cappedScales (T : ℝ) (J : ℕ) : Finset ℕ :=
-  (Finset.range (J + 1)).filter fun k => lowDyadicScale T ≤ (2 : ℝ) ^ k
-
-/-- Internal (L7950). The admissible scales `l ≤ k` with `2^l ≪_θ 2^k`; the `low k` of B1–B4
-and P1. -/
-noncomputable def lowScales (T θ : ℝ) (k : ℕ) : Finset ℕ :=
-  (Finset.range (k + 1)).filter fun l =>
-    lowDyadicScale T ≤ (2 : ℝ) ^ l ∧ (2 : ℝ) ^ l ≤ ((2 : ℝ) ^ k) ^ (1 - θ)
-
-/-- Internal (R-039, R-046 (1)). The guarded post-Duhamel sector sum
-`K ↦ Σ'_{v} 𝒟_K(F v)`. The guard is the `tsum` convention: off summability the value is the
-junk `0`; the row estimates conclude per-pair finiteness and absolute summability. -/
-noncomputable def pairDuhamel {ι : Type*}
-    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ)
-    (F : ι → ℝ → Torus2 → Y) : ℕ → ℝ → Torus2 → Y :=
-  fun k t x => ∑' v : ι, dyadicDuhamel K χ ((2 : ℝ) ^ k) (F v) t x
-
-/-- Internal (`local:Duh-LWP-block`, L7887–7892). Blocks of a function-level forcing. -/
-noncomputable def blockDuhamel (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ)
-    (F : ℝ → Torus2 → Y) : ℕ → ℝ → Torus2 → Y :=
-  fun k t x => dyadicDuhamel K χ ((2 : ℝ) ^ k) F t x
-
-/-- Internal (normalising guard, L10586, R-046 (3)). Keeps a block only at admissible scales and
-times `c/N² < t ≤ T`; it is exactly the complement of the vanishing set of
-`IsLocalBlockSupported T c`. On `(0, T]` at admissible scales it changes nothing for the Duhamel
-outputs when `c ≤ 1/16` (`dyadicDuhamel_eq_zero_of_le`, HorizonRestriction.lean:346). -/
-noncomputable def localBlockGuard {E : Type*} [Zero E] (T c : ℝ)
-    (φ : ℕ → ℝ → Torus2 → E) : ℕ → ℝ → Torus2 → E :=
-  fun j t x =>
-    if lowDyadicScale T ≤ (2 : ℝ) ^ j ∧ c / ((2 : ℝ) ^ j) ^ 2 < t ∧ t ≤ T then φ j t x else 0
-
-/-- Internal (the A-024 support premise, R-039 "support constant"; R-046 (4)). The blocks vanish
-at admissible scales for `t ∈ [0, T]` with `t < c/N²`. This is literally the support premise of
-the row estimates P1–P8 (stated there inline for `Y`-valued sequences). For the §8.2 blocks and
-the Duhamel-type quadratic objects it follows from `supp χ ⊆ [1/16, 16]`; for the actual linear
-blocks it is a #106 deliverable. Unlike `IsLocalBlockSupported`, nothing is asserted after `T`. -/
-def VanishesEarly {E : Type*} [Zero E] (T c : ℝ) (φ : ℕ → ℝ → Torus2 → E) : Prop :=
-  ∀ j : ℕ, lowDyadicScale T ≤ (2 : ℝ) ^ j → ∀ t ∈ Icc (0 : ℝ) T,
-    t < c / ((2 : ℝ) ^ j) ^ 2 → φ j t = 0
-
-/-! ## (b) The deterministic block pair of §8.2 (L7904–7914; R-044 (4)) -/
-
-/-- Internal (`local:eq-Sdet-N`, L7904–7906). `S_N = 𝒟^F_{B,N}(RHS of local:eq-Sdet)`; the body
-is the inline block of the sealed `deterministic_components_solution_norms` (A-030). -/
-noncomputable def deterministicConnBlocks (S : YMHSetting n 𝔤 V)
-    (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) (χ : ℝ → ℝ)
-    (C : ℝ → Torus2 → OneFormVal 𝔤) (H : ℝ → Torus2 → V) :
-    ℕ → ℝ → Torus2 → OneFormVal 𝔤 :=
-  fun j => dyadicDuhamel q χ ((2 : ℝ) ^ j)
-    (fun t => deterministicConnectionForce S (B t) (C t) (H t))
-
-/-- Internal (`local:eq-higgsdet-N`, L7908–7914; R-044 (1)). `h_N = χ_N(t) v(t) + 𝒟_{B,N}(…)`,
-the source-time-zero block being `χ_N(t)·v(t,x)` for the class-2κ propagation `v`; the body is the
-inline block of the sealed A-030 statement. -/
-noncomputable def deterministicHiggsBlocks (S : YMHSetting n 𝔤 V)
-    (B : ℝ → Torus2 → OneFormVal 𝔤) (p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V)
-    (χ : ℝ → ℝ) (C : ℝ → Torus2 → OneFormVal 𝔤) (H : ℝ → Torus2 → V)
-    (v : ℝ → Torus2 → V) : ℕ → ℝ → Torus2 → V :=
-  fun j t x => dyadicCutoffN χ ((2 : ℝ) ^ j) t • v t x +
-    dyadicDuhamel p χ ((2 : ℝ) ^ j) (fun s y =>
-      deterministicHiggsOperator S (B s) (C s) (H s) y -
-        covLap (higgsAct S) (B s) (H s) y - higgsCube (H s y)) t x
-
-/-! ## (c) Unified unknowns `W`, `R` and the deterministic part (L10600–10607) -/
-
-/-- Internal (L10601). The deterministic part `S_⋆ ⊕ h_⋆` as a `Y`-valued sequence. -/
-noncomputable def localDetY (Sd : ℕ → ℝ → Torus2 → OneFormVal 𝔤) (hd : ℕ → ℝ → Torus2 → V) :
-    ℕ → ℝ → Torus2 → Y :=
-  fun j t x => yInl (Sd j t x) + yInr (hd j t x)
-
-/-- Internal (L10604–10605). The remainder `R_⋆ ⊕ φ_{R,⋆}`:
-`R = quad + phiquad + X^w + X^b + Y`, `φ_R = mixedquad + φ_X + φ_Y`. -/
-noncomputable def localRemY (D : EnhancedData 𝔤 V) (u : LocalUnknowns 𝔤 V) :
-    ℕ → ℝ → Torus2 → Y :=
-  fun j t x =>
-    yInl (D.ansatz.quadraticConn j t x + D.ansatz.quadraticHiggsCurrent j t x +
-        u.xWhite j t x + u.xBlack j t x + u.yConn j t x) +
-      yInr (D.ansatz.quadraticMixed j t x + u.xHiggs j t x + u.yHiggs j t x)
-
-/-- Internal (L8141, L8177–8178). The smooth unknowns `Y_⋆ ⊕ φ_{Y,⋆}`. -/
-noncomputable def localSmoothY (u : LocalUnknowns 𝔤 V) : ℕ → ℝ → Torus2 → Y :=
-  fun j t x => yInl (u.yConn j t x) + yInr (u.yHiggs j t x)
-
-/-- Internal (L10601–10602). `W_⋆ ⊕ φ_{W,⋆} = (S + R) ⊕ (h + φ_R)`, blockwise, written as
-`Wd + Wr` so that the row estimates (input `fun j t x => Wd j t x + Wr j t x`) apply by `rfl`. -/
-noncomputable def localW (Sd : ℕ → ℝ → Torus2 → OneFormVal 𝔤) (hd : ℕ → ℝ → Torus2 → V)
-    (D : EnhancedData 𝔤 V) (u : LocalUnknowns 𝔤 V) : ℕ → ℝ → Torus2 → Y :=
-  fun j t x => localDetY Sd hd j t x + localRemY D u j t x
-
-/-- Internal (L8141). `(S + Y) ⊕ (h + φ_Y)`, blockwise. -/
-noncomputable def localDetSmoothY (Sd : ℕ → ℝ → Torus2 → OneFormVal 𝔤)
-    (hd : ℕ → ℝ → Torus2 → V) (u : LocalUnknowns 𝔤 V) : ℕ → ℝ → Torus2 → Y :=
-  fun j t x => localDetY Sd hd j t x + localSmoothY u j t x
-
-/-- Internal. `∇_{B,i} Ψ_k` for the `Y`-valued linear blocks `g = linear ⊕ philinear`; the `dg`
-of B1–B4. -/
-noncomputable def linDeriv (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (g : ℕ → ℝ → Torus2 → Y) (i : Fin 2) (k : ℕ) (t : ℝ) (x : Torus2) : Y :=
-  covD (yAct S) (B t) i (g k t) x
-
-/-- Internal (L9254). The capped linear function `Ψ ⊕ φ_lin = Σ_{k ∈ cap J} g_k`. -/
-noncomputable def linSum (T : ℝ) (J : ℕ) (g : ℕ → ℝ → Torus2 → Y) : ℝ → Torus2 → Y :=
-  fun t x => ∑ k ∈ cappedScales T J, g k t x
-
-/-- Internal (L7930–7934). The function `Σ'_{N ≥ N_lo} W_N` of a block sequence (the `Wsum` of
-B1–B4, the `w` of P7, P8). -/
-noncomputable def blockSum (T : ℝ) (W : ℕ → ℝ → Torus2 → Y) : ℝ → Torus2 → Y :=
-  fun t x => ∑' j : {j : ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ j}, W j t x
-
-/-! ## (d) The three X forcings (L8115–8127) and the five Y/φ_Y forcing groups (L8131–8189) -/
-
-section Forcings
-
-
-/-- Internal (`local:eq-Xwhiteop-K`, L8115–8116). `[W_{⋆,j} ≺ (2∇^jΨ − ∇Ψ_j)]`, capped; the
-`Fwh` of B1. -/
-noncomputable def xWhiteForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (T θ : ℝ) (J : ℕ)
-    (g W : ℕ → ℝ → Torus2 → Y) : ℝ → Torus2 → Y := fun t x =>
-  ∑ k ∈ cappedScales T J, ∑ l' ∈ lowScales T θ k,
-    yInl (WithLp.toLp 2 (fun a : Fin 2 => ∑ j : Fin 2,
-      ((2 : ℝ) • S.bracket ((W l' t x).fst j) ((linDeriv S B g j k t x).fst a) -
-        S.bracket ((W l' t x).fst j) ((linDeriv S B g a k t x).fst j))) : OneFormVal 𝔤)
-
-/-- Internal (`local:eq-Xblackop-K`, L8117–8118). `𝐁(φ_{W,⋆} ≺ ∇φ_lin)`; the `Fbl` of B1. -/
-noncomputable def xBlackForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (T θ : ℝ) (J : ℕ)
-    (g W : ℕ → ℝ → Torus2 → Y) : ℝ → Torus2 → Y := fun t x =>
-  ∑ k ∈ cappedScales T J, ∑ l' ∈ lowScales T θ k,
-    yInl (WithLp.toLp 2 (fun a : Fin 2 =>
-      bil S ((W l' t x).snd ⊗ₜ[ℝ] (linDeriv S B g a k t x).snd)) : OneFormVal 𝔤)
-
-/-- Internal (`local:eq-phixop-K`, L8119–8120). `2 W^j_⋆ ≺ ∇_j φ_lin`; the `Fφ` of B2. -/
-noncomputable def xHiggsForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (T θ : ℝ) (J : ℕ)
-    (g W : ℕ → ℝ → Torus2 → Y) : ℝ → Torus2 → Y := fun t x =>
-  ∑ k ∈ cappedScales T J, ∑ l' ∈ lowScales T θ k,
-    yInr ((2 : ℝ) • ∑ j : Fin 2, S.ρStar ((W l' t x).fst j) (linDeriv S B g j k t x).snd)
-
-/-- Internal (L8121–8123). `𝒳_K(W) = 𝒳^w_K(W) + 𝒳^b_K(W)`; the `X` of B1/B3. -/
-noncomputable def xOp (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤) (T θ : ℝ) (J : ℕ)
-    (g W : ℕ → ℝ → Torus2 → Y)
-    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ) :
-    ℕ → ℝ → Torus2 → Y := fun k t x =>
-  dyadicDuhamel K χ ((2 : ℝ) ^ k) (xWhiteForcing S B T θ J g W) t x +
-    dyadicDuhamel K χ ((2 : ℝ) ^ k) (xBlackForcing S B T θ J g W) t x
-
-/-- Internal (L8119–8120). `φ_{X,K}(W)`; the `Xφ` of B2/B4. -/
-noncomputable def xHiggsOp (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤) (T θ : ℝ) (J : ℕ)
-    (g W : ℕ → ℝ → Torus2 → Y)
-    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ) :
-    ℕ → ℝ → Torus2 → Y := fun k t x =>
-  dyadicDuhamel K χ ((2 : ℝ) ^ k) (xHiggsForcing S B T θ J g W) t x
-
-/-- Internal (group G1: L8132–8137 and L8173, the data entries). `𝐋_b(quad, ∇Ψ) + (σ²+C_ρ)
-Cov^𝔤_𝔤(Ψ) + 𝐋_b(phiquad, ∇Ψ) + 2𝐁(mixedquad ⊜ ∇φ_lin) + (σ²+C_ρ) Cov^𝔤_V(Ψ)` on the `𝔤²`
-slot and `2(quad + phiquad)^j ⊜ ∇_jφ_lin + (σ²+C_ρ) Cov^V_𝔤(φ_lin) − 2(∇_jΨ^j) ⊜ mixedquad` on
-the `V` slot, i.e. the derivative entries of `makeEnhancedData` (L9284–9302). -/
-noncomputable def dataRowForcing (D : EnhancedData 𝔤 V) : ℝ → Torus2 → Y := fun t x =>
-  yInl (D.derivative.connBracket t x + D.derivative.higgsCurrentBracket t x +
-      (2 : ℝ) • D.derivative.mixedCurrent t x) +
-    yInr ((2 : ℝ) • D.derivative.connHiggs t x + (2 : ℝ) • D.derivative.higgsCurrentHiggs t x -
-      (2 : ℝ) • D.derivative.divConnMixed t x)
-
-
-/-- Internal (group G2, row B1: L8139 first term and L8140 first counterterm). The `term` of
-`paracontrolled_specific_one` with `W` and `g`. -/
-noncomputable def paraRowOne (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (T θ : ℝ) (J : ℕ)
-    (g W : ℕ → ℝ → Torus2 → Y)
-    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ) (cst : ℝ) : ℝ → Torus2 → Y := fun t x =>
-  yInl (WithLp.toLp 2 (fun i : Fin 2 =>
-    (∑' v : ResonantPairs T θ, ∑ j : Fin 2,
-      ((2 : ℝ) • S.bracket ((xOp S B T θ J g W K χ v.1.1 t x).fst j)
-          ((linDeriv S B g j v.1.2 t x).fst i - (linDeriv S B g i v.1.2 t x).fst j) +
-        (2 : ℝ) • S.bracket ((xOp S B T θ J g W K χ v.1.1 t x).fst i)
-          ((linDeriv S B g j v.1.2 t x).fst j))) +
-    cst • casimirGG S (stdOrthonormalBasis ℝ 𝔤) ((blockSum T W t x).fst i)) : OneFormVal 𝔤)
-
-/-- Internal (group G2, row B2: L8139 second term and L8140 second counterterm). -/
-noncomputable def paraRowTwo (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (T θ : ℝ) (J : ℕ)
-    (g W : ℕ → ℝ → Torus2 → Y)
-    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ) (cst : ℝ) : ℝ → Torus2 → Y := fun t x =>
-  yInl (WithLp.toLp 2 (fun k : Fin 2 =>
-    (2 : ℝ) • (∑' v : ResonantPairs T θ,
-      bil S ((xHiggsOp S B T θ J g W K χ v.1.1 t x).snd ⊗ₜ[ℝ] (linDeriv S B g k v.1.2 t x).snd)) +
-    cst • casimirGV S (stdOrthonormalBasis ℝ V) ((blockSum T W t x).fst k)) : OneFormVal 𝔤)
-
-/-- Internal (group G2, row B3: L8174 first two terms). -/
-noncomputable def paraRowThree (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (T θ : ℝ) (J : ℕ)
-    (g W : ℕ → ℝ → Torus2 → Y)
-    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ) (cst : ℝ) : ℝ → Torus2 → Y := fun t x =>
-  yInr ((2 : ℝ) • (∑' v : ResonantPairs T θ, ∑ j : Fin 2,
-      S.ρStar ((xOp S B T θ J g W K χ v.1.1 t x).fst j) (linDeriv S B g j v.1.2 t x).snd) +
-    cst • casimirVG S (stdOrthonormalBasis ℝ 𝔤) (blockSum T W t x).snd)
-
-/-- Internal (group G2, row B4: L8174 last term). -/
-noncomputable def paraRowFour (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (T θ : ℝ) (J : ℕ)
-    (g W : ℕ → ℝ → Torus2 → Y)
-    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ) : ℝ → Torus2 → Y := fun t x =>
-  yInr (-((2 : ℝ) • ∑' v : ResonantPairs T θ, ∑ j : Fin 2,
-    S.ρStar ((linDeriv S B g j v.1.2 t x).fst j) (xHiggsOp S B T θ J g W K χ v.1.1 t x).snd))
-
-end Forcings
-
-section PairForcings
-
-
-/-- Internal (group G3, resonant, L8141 and L8177–8178). For the pair `(M, N)` (`M` the
-stochastic index, `N` the unknown index) with `W = (S+Y) ⊕ (h+φ_Y)`:
-`𝐋_b(W_N, ∇Ψ_M) + 2𝐁(φ_{W,N} ⊗ ∇φ_{lin,M})` on `𝔤²` and
-`2 W^j_N ∇_jφ_{lin,M} − 2 (∇_jΨ^j_M) φ_{W,N}` on `V` (`𝐋_b` as in L8076). -/
-noncomputable def highHighPairForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (g W : ℕ → ℝ → Torus2 → Y) (M N : ℕ) : ℝ → Torus2 → Y := fun t x =>
-  yInl (WithLp.toLp 2 (fun a : Fin 2 =>
-      (∑ j : Fin 2,
-        ((2 : ℝ) • S.bracket ((W N t x).fst j)
-            ((linDeriv S B g j M t x).fst a - (linDeriv S B g a M t x).fst j) +
-          (2 : ℝ) • S.bracket ((W N t x).fst a) ((linDeriv S B g j M t x).fst j))) +
-      (2 : ℝ) • bil S ((W N t x).snd ⊗ₜ[ℝ] (linDeriv S B g a M t x).snd)) : OneFormVal 𝔤) +
-    yInr ((2 : ℝ) • (∑ j : Fin 2, S.ρStar ((W N t x).fst j) (linDeriv S B g j M t x).snd) -
-      (2 : ℝ) • ∑ j : Fin 2, S.ρStar ((linDeriv S B g j M t x).fst j) (W N t x).snd)
-
-/-- Internal (group G4, resonant total derivatives, L8144–8145 and the first term of L8180).
-`−2∇^j[W_N, Ψ^j_M] + ∇[W^j_N, Ψ_{j,M}] − ∇𝐁(φ_{W,N} ⊗ φ_{lin,M})` on `𝔤²` and
-`2∇_j(Ψ^j_M φ_{W,N})` on `V`, each derivative a covariant derivative of the pair product. -/
-noncomputable def totalDerivativePairForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (g W : ℕ → ℝ → Torus2 → Y) (M N : ℕ) : ℝ → Torus2 → Y := fun t x =>
-  (∑ j : Fin 2, covD (yAct S) (B t) j (fun y =>
-      yInl (WithLp.toLp 2 (fun a : Fin 2 =>
-        (-2 : ℝ) • S.bracket ((W N t y).fst a) ((g M t y).fst j)) : OneFormVal 𝔤)) x) +
-    (∑ a : Fin 2, covD (yAct S) (B t) a (fun y =>
-      yInl (WithLp.toLp 2 (Pi.single a
-        ((∑ j : Fin 2, S.bracket ((W N t y).fst j) ((g M t y).fst j)) -
-          bil S ((W N t y).snd ⊗ₜ[ℝ] (g M t y).snd))) : OneFormVal 𝔤)) x) +
-    ∑ j : Fin 2, covD (yAct S) (B t) j (fun y =>
-      yInr ((2 : ℝ) • S.ρStar ((g M t y).fst j) (W N t y).snd)) x
-
-/-- Internal (group G5, `≻`, L8147 and the second term of L8180). For `M ≪_θ N` (`M` the
-stochastic index): `[W_{j,N}, 2∇^jΨ_M − ∇Ψ_{j,M}] + 𝐁(φ_{W,N} ⊗ ∇φ_{lin,M})` on `𝔤²` and
-`2 W^j_N ∇_jφ_{lin,M}` on `V`. -/
-noncomputable def stochasticLowPairForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (g W : ℕ → ℝ → Torus2 → Y) (M N : ℕ) : ℝ → Torus2 → Y := fun t x =>
-  yInl (WithLp.toLp 2 (fun a : Fin 2 =>
-      (∑ j : Fin 2,
-        ((2 : ℝ) • S.bracket ((W N t x).fst j) ((linDeriv S B g j M t x).fst a) -
-          S.bracket ((W N t x).fst j) ((linDeriv S B g a M t x).fst j))) +
-      bil S ((W N t x).snd ⊗ₜ[ℝ] (linDeriv S B g a M t x).snd)) : OneFormVal 𝔤) +
-    yInr ((2 : ℝ) • ∑ j : Fin 2, S.ρStar ((W N t x).fst j) (linDeriv S B g j M t x).snd)
-
-/-- Internal (group G6, `≁`, L8150 and the third term of L8180). For `M ≁_θ N` (`M` the
-stochastic index): `[Ψ^j_M, 2∇_jW_N − ∇W_{j,N}] + 𝐁(φ_{lin,M} ⊗ ∇φ_{W,N})` on `𝔤²` and
-`2 Ψ^j_M ∇_jφ_{W,N}` on `V`. -/
-noncomputable def nonresonantPairForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (g W : ℕ → ℝ → Torus2 → Y) (M N : ℕ) : ℝ → Torus2 → Y := fun t x =>
-  yInl (WithLp.toLp 2 (fun a : Fin 2 =>
-      (∑ j : Fin 2,
-        ((2 : ℝ) • S.bracket ((g M t x).fst j) ((covD (yAct S) (B t) j (W N t) x).fst a) -
-          S.bracket ((g M t x).fst j) ((covD (yAct S) (B t) a (W N t) x).fst j))) +
-      bil S ((g M t x).snd ⊗ₜ[ℝ] (covD (yAct S) (B t) a (W N t) x).snd)) : OneFormVal 𝔤) +
-    yInr ((2 : ℝ) • ∑ j : Fin 2, S.ρStar ((g M t x).fst j) (covD (yAct S) (B t) j (W N t) x).snd)
-
-/-- Internal (the bilinear form of L8152, L8184 for one input sequence `U`, pair `(M, N)`):
-`[U_{j,M}, 2∇^jU_N − ∇U^j_N] + 𝐁(φ_{U,M} ⊗ ∇φ_{U,N})` on `𝔤²` and `2 U^j_M ∇_jφ_{U,N}` on `V`. -/
-noncomputable def remainderPairProduct (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (U : ℕ → ℝ → Torus2 → Y) (M N : ℕ) :
-    ℝ → Torus2 → Y := fun t x =>
-  yInl (WithLp.toLp 2 (fun a : Fin 2 =>
-      (∑ j : Fin 2,
-        ((2 : ℝ) • S.bracket ((U M t x).fst j) ((covD (yAct S) (B t) j (U N t) x).fst a) -
-          S.bracket ((U M t x).fst j) ((covD (yAct S) (B t) a (U N t) x).fst j))) +
-      bil S ((U M t x).snd ⊗ₜ[ℝ] (covD (yAct S) (B t) a (U N t) x).snd)) : OneFormVal 𝔤) +
-    yInr ((2 : ℝ) • ∑ j : Fin 2, S.ρStar ((U M t x).fst j) (covD (yAct S) (B t) j (U N t) x).snd)
-
-/-- Internal (group G7, L8152 and L8184, read on all admissible pairs as
-`Q(W_⋆, ∇W_⋆) − Q(S_⋆, ∇S_⋆)` of `local:def-paraproduct`; see author question AQ1).
-The `F` of `nlRemainders_bilinear_le` summed over its bilinear maps. -/
-noncomputable def remainderPairForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (W Wd : ℕ → ℝ → Torus2 → Y) (M N : ℕ) :
-    ℝ → Torus2 → Y := fun t x =>
-  remainderPairProduct S B W M N t x - remainderPairProduct S B Wd M N t x
-
-end PairForcings
-
-section FunctionForcings
-
-
-/-- Internal (group G8, power rows L8155–8158 and L8186–8188, as functions). With
-`u = Ψ ⊕ φ_lin + W ⊕ φ_W` and `s = S ⊕ h`:
-`[u_j,[u^j,u]] − [s_j,[s^j,s]] − σ Cov^𝔤_𝔤(u) + 𝐁(φ_u ⊗ u φ_u) − 𝐁(h ⊗ s h) − σ Cov^𝔤_V(u)` on
-`𝔤²`, and `u^j u_j φ_u − s^j s_j h − 2σ Cov^V_𝔤(φ_u) − |φ_u|²φ_u + (dim V + 2) σ φ_u + |h|²h`
-on `V` (σ = σ²_{ρ,ε}). -/
-noncomputable def powerRowForcing (S : YMHSetting n 𝔤 V) (σ : ℝ) (u s : ℝ → Torus2 → Y) :
-    ℝ → Torus2 → Y := fun t x =>
-  yInl (WithLp.toLp 2 (fun a : Fin 2 =>
-      (∑ j : Fin 2, S.bracket ((u t x).fst j) (S.bracket ((u t x).fst j) ((u t x).fst a))) -
-      (∑ j : Fin 2, S.bracket ((s t x).fst j) (S.bracket ((s t x).fst j) ((s t x).fst a))) -
-      σ • casimirGG S (stdOrthonormalBasis ℝ 𝔤) ((u t x).fst a) +
-      bil S ((u t x).snd ⊗ₜ[ℝ] S.ρStar ((u t x).fst a) (u t x).snd) -
-      bil S ((s t x).snd ⊗ₜ[ℝ] S.ρStar ((s t x).fst a) (s t x).snd) -
-      σ • casimirGV S (stdOrthonormalBasis ℝ V) ((u t x).fst a)) : OneFormVal 𝔤) +
-    yInr ((∑ j : Fin 2, S.ρStar ((u t x).fst j) (S.ρStar ((u t x).fst j) (u t x).snd)) -
-      (∑ j : Fin 2, S.ρStar ((s t x).fst j) (S.ρStar ((s t x).fst j) (s t x).snd)) -
-      ((2 : ℝ) * σ) • casimirVG S (stdOrthonormalBasis ℝ 𝔤) (u t x).snd -
-      higgsCube (u t x).snd + (((Module.finrank ℝ V : ℝ) + 2) * σ) • (u t x).snd +
-      higgsCube (s t x).snd)
-
-/-- Internal (group G9, L8160 and L8189). `−(1/8π) Cov^𝔤_V(u)` on `𝔤²` and `−𝖬 φ_u` on `V`. -/
-noncomputable def countertermRowForcing (S : YMHSetting n 𝔤 V) (u : ℝ → Torus2 → Y) :
-    ℝ → Torus2 → Y := fun t x =>
-  yInl (WithLp.toLp 2 (fun a : Fin 2 =>
-      (-(1 / (8 * Real.pi)) : ℝ) • casimirGV S (stdOrthonormalBasis ℝ V) ((u t x).fst a)) :
-        OneFormVal 𝔤) +
-    yInr (-(S.mass (u t x).snd))
-
-end FunctionForcings
-
-/-! ## (e) The map Γ_ε on `LocalUnknowns` (L10594–10599) -/
-
-section Map
-
-
-/-- Internal (L8131–8189 under the R-046 (1) carrier). The `Y`-valued blocks of the joint
-smooth remainder `Y_⋆ ⊕ φ_{Y,⋆}`: one `𝒟_K` per function-level group (G1, B1–B4, G8, G9) and
-one post-Duhamel sector sum per paraproduct group (G3–G7), all with `𝒟^F ⊕ 𝒟 = yKernel q p`. -/
-noncomputable def localYBlocks (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (T ϰ : ℝ) (χ : ℝ → ℝ)
-    (q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)
-    (p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V) (ρ : ℝ → ℝ) (m : ℕ) (D : EnhancedData 𝔤 V)
-    (Sd : ℕ → ℝ → Torus2 → OneFormVal 𝔤) (hd : ℕ → ℝ → Torus2 → V)
-    (u : LocalUnknowns 𝔤 V) : ℕ → ℝ → Torus2 → Y :=
-  let θ := thetaOf ϰ
-  let ε : ℝ := ((2 : ℝ) ^ m)⁻¹
-  let σ := sigmaSq ρ ε
-  let cst := sigmaSq ρ ε + cRho ρ ε
-  let K := yKernel q p
-  let J := m + 1
-  let g := D.ansatz.linear
-  let W := localW Sd hd D u
-  let Wd := localDetY Sd hd
-  let Ws := localDetSmoothY Sd hd u
-  let uFun : ℝ → Torus2 → Y := fun t x => linSum T J g t x + blockSum T W t x
-  let sFun : ℝ → Torus2 → Y := blockSum T Wd
-  fun k t x =>
-    blockDuhamel K χ (dataRowForcing D) k t x +
-    blockDuhamel K χ (paraRowOne S B T θ J g W K χ cst) k t x +
-    blockDuhamel K χ (paraRowTwo S B T θ J g W K χ cst) k t x +
-    blockDuhamel K χ (paraRowThree S B T θ J g W K χ cst) k t x +
-    blockDuhamel K χ (paraRowFour S B T θ J g W K χ) k t x +
-    pairDuhamel K χ (fun v : ResonantPairs T θ => highHighPairForcing S B g Ws v.1.1 v.1.2) k t x +
-    pairDuhamel K χ (fun v : ResonantPairs T θ =>
-      totalDerivativePairForcing S B g W v.1.1 v.1.2) k t x +
-    pairDuhamel K χ (fun v : LowHighPairs T θ =>
-      stochasticLowPairForcing S B g W v.1.1 v.1.2) k t x +
-    pairDuhamel K χ (fun v : NonresonantPairs T θ =>
-      nonresonantPairForcing S B g W v.1.1 v.1.2) k t x +
-    pairDuhamel K χ (fun v : AdmissiblePairs T =>
-      remainderPairForcing S B W Wd v.1.1 v.1.2) k t x +
-    blockDuhamel K χ (powerRowForcing S σ uFun sFun) k t x +
-    blockDuhamel K χ (countertermRowForcing S uFun) k t x
-
-/-- Internal (the map Γ_ε of L10594–10599). The five outputs: `X^w_K = 𝒟^F_K(…)` (L8124),
-`X^b_K` (L8126), `φ_{X,K} = 2𝒟_K(…)` (L8127), `Y_K`, `φ_{Y,K}` (L8131–8189), each through the
-normalising guard at `c = 1/16` (L10586). The data `D` enters through its entries; `Sd`, `hd`
-are the §8.2 blocks in the theorems below. -/
-noncomputable def localMap (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (T ϰ : ℝ) (χ : ℝ → ℝ)
-    (q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)
-    (p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V) (ρ : ℝ → ℝ) (m : ℕ) (D : EnhancedData 𝔤 V)
-    (Sd : ℕ → ℝ → Torus2 → OneFormVal 𝔤) (hd : ℕ → ℝ → Torus2 → V)
-    (u : LocalUnknowns 𝔤 V) : LocalUnknowns 𝔤 V :=
-  let θ := thetaOf ϰ
-  let K := yKernel q p
-  let J := m + 1
-  let g := D.ansatz.linear
-  let W := localW Sd hd D u
-  { xWhite := localBlockGuard T (1 / 16) fun k t x =>
-      (dyadicDuhamel K χ ((2 : ℝ) ^ k) (xWhiteForcing S B T θ J g W) t x).fst
-    xBlack := localBlockGuard T (1 / 16) fun k t x =>
-      (dyadicDuhamel K χ ((2 : ℝ) ^ k) (xBlackForcing S B T θ J g W) t x).fst
-    xHiggs := localBlockGuard T (1 / 16) fun k t x =>
-      (dyadicDuhamel K χ ((2 : ℝ) ^ k) (xHiggsForcing S B T θ J g W) t x).snd
-    yConn := localBlockGuard T (1 / 16) fun k t x =>
-      (localYBlocks S B T ϰ χ q p ρ m D Sd hd u k t x).fst
-    yHiggs := localBlockGuard T (1 / 16) fun k t x =>
-      (localYBlocks S B T ϰ χ q p ρ m D Sd hd u k t x).snd }
-
-end Map
 
 /-! ## (f) Norm quantities of the estimates -/
 

@@ -1,5 +1,10 @@
 module
 
+public import YangMillsGlobal.Frozen.Section8.IsLocalBlockSupported
+public import YangMillsGlobal.Frozen.Section8.LocalBall
+public import YangMillsGlobal.Frozen.Section8.LocalUnknowns
+public import YangMillsGlobal.Frozen.Section8.LocalUnknownsDist
+public import YangMillsGlobal.Frozen.Section8.LocalUnknownsZero
 public import YangMillsGlobal.Frozen.Local.OneFormAct
 public import YangMillsGlobal.Frozen.Local.SolNorm
 public import YangMillsGlobal.Frozen.Params.LambdaOf
@@ -31,55 +36,6 @@ namespace YangMillsGlobal.Proofs
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-@[expose] section
-
-/-- Internal (five-component carrier)
-The five unknowns `(X^w_⋆, X^b_⋆, φ_{X,⋆}, Y_⋆, φ_{Y,⋆})` of L10578, as ℕ-indexed block
-sequences (`N = 2^j`). Internal carrier. -/
-structure LocalUnknowns (𝔤 V : Type*) [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤]
-    [NormedAddCommGroup V] [InnerProductSpace ℝ V] where
-  xWhite : ℕ → ℝ → Torus2 → OneFormVal 𝔤
-  xBlack : ℕ → ℝ → Torus2 → OneFormVal 𝔤
-  xHiggs : ℕ → ℝ → Torus2 → V
-  yConn : ℕ → ℝ → Torus2 → OneFormVal 𝔤
-  yHiggs : ℕ → ℝ → Torus2 → V
-
-end
-
-/-- Internal (zero carrier)
-The zero element of the carrier. -/
-@[expose] def LocalUnknowns.zero : LocalUnknowns 𝔤 V := ⟨0, 0, 0, 0, 0⟩
-
-/-- Internal (product distance)
-The product distance of L10579–10585: the maximum of the five component distances, with
-`S^{1−ϱ₁,0}` for the three paracontrolled components and `S^{1+ϱ₂,−λ}` for the two smooth ones. -/
-@[expose] noncomputable def localUnknownsDist (S : YMHSetting n 𝔤 V)
-    (B : ℝ → Torus2 → OneFormVal 𝔤) (T ϰ : ℝ) (u v : LocalUnknowns 𝔤 V) : ℝ≥0∞ :=
-  max (max (max (max
-    (solNorm (oneFormAct S.bracket) B T (1 - reg1Of ϰ) 0 (u.xWhite - v.xWhite))
-    (solNorm (oneFormAct S.bracket) B T (1 - reg1Of ϰ) 0 (u.xBlack - v.xBlack)))
-    (solNorm (higgsAct S) B T (1 - reg1Of ϰ) 0 (u.xHiggs - v.xHiggs)))
-    (solNorm (oneFormAct S.bracket) B T (1 + reg2Of ϰ) (-lambdaOf ϰ) (u.yConn - v.yConn)))
-    (solNorm (higgsAct S) B T (1 + reg2Of ϰ) (-lambdaOf ϰ) (u.yHiggs - v.yHiggs))
-
-/-- Internal (normalised block support)
-The support and normalisation of a block sequence: the block vanishes at inadmissible scales
-`2^j < N_lo`, at all times `t ≤ c/N²` (this includes `t = 0` and negative times when `c > 0`;
-L10586 with `c = 1/16`) and after the horizon `t > T`. Values off `(0, T]` and at inadmissible
-scales are invisible to `solNorm`; the normalisation makes `localUnknownsDist` separating. -/
-@[expose] def IsLocalBlockSupported {E : Type*} [Zero E] (T c : ℝ)
-    (φ : ℕ → ℝ → Torus2 → E) : Prop :=
-  ∀ j t, (¬ lowDyadicScale T ≤ (2 : ℝ) ^ j ∨ t ≤ c / ((2 : ℝ) ^ j) ^ 2 ∨ T < t) → φ j t = 0
-
-/-- Internal (fixed-point ball)
-The ball 𝔹 of `local:eq-ball` (L10575–10588) of radius `R`, with the support constant `c`. -/
-@[expose] def localBall (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤) (T ϰ : ℝ)
-    (R : ℝ≥0∞) (c : ℝ) : Set (LocalUnknowns 𝔤 V) :=
-  {u | localUnknownsDist S B T ϰ u LocalUnknowns.zero ≤ R ∧
-    IsLocalBlockSupported T c u.xWhite ∧ IsLocalBlockSupported T c u.xBlack ∧
-    IsLocalBlockSupported T c u.xHiggs ∧ IsLocalBlockSupported T c u.yConn ∧
-    IsLocalBlockSupported T c u.yHiggs}
 
 section ComponentNorms
 

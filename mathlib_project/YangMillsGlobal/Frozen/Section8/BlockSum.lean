@@ -1,0 +1,27 @@
+-- Frozen definition anchor `blockSum_v1` (see frozen-anchors.json). Do not edit.
+module
+
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import YangMillsGlobal.Frozen.Local.LowDyadicScale
+public import YangMillsGlobal.Frozen.Noise.NoiseSpace
+public import YangMillsGlobal.Frozen.Setting.Torus2
+
+/-! # blockSum -/
+
+public section
+
+namespace YangMillsGlobal
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+local notation "Y" => NoiseSpace 𝔤 V
+
+/-- The reconstruction of a field by summing over its admissible dyadic blocks (L7936). -/
+@[expose] noncomputable def blockSum (T : ℝ) (W : ℕ → ℝ → Torus2 → Y) : ℝ → Torus2 → Y :=
+  fun t x => ∑' j : {j : ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ j}, W j t x
+
+end YangMillsGlobal
+
+end
