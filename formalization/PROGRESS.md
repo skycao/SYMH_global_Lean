@@ -227,6 +227,25 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — #101 kernel estimates, wave 1 (internal)
+
+Internal steps toward the three #101 `DRAFT_SORRY` anchors, with no anchor change. Scan S34-S
+planned them.
+- `Heat/KernelCurvGeneralExistence.lean` proves
+  `Proofs.exists_isCovHeatKernelCurv_and_unique_on_of_smooth_skewAction`. It gives existence and
+  uniqueness on 0 < s < t ≤ T of the curvature kernel 𝔮_B for a general skew action and a smooth B.
+  This is the owed lemma of R-045 D5, and it makes the q-clauses of the #101 anchors non-vacuous.
+- `Heat/OneFormComponentKernel.lean` treats the componentwise one-form kernel:
+  - `Proofs.isCovHeatKernel_oneFormHeatKernel` shows it is an `IsCovHeatKernel (oneFormAct act)`;
+  - `Proofs.eq_oneFormHeatKernel_of_isCovHeatKernel_oneFormAct` identifies such kernels with it by
+    uniqueness.
+- `Heat/MixedKernelExactFactors.lean` proves `Proofs.norm_mixedKernelRow_le_of_midpoint_factors`, a
+  midpoint composition with free one-sided factors. It is a conditional internal helper. The file
+  also has three public helpers.
+
+The modules are imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-kernel-wave1.md)
+
 ### 2026-11-24 — §8.5 power estimate (internal)
 
 Internal steps for #105, with no anchor change. Scan S33-R drafted the statements, and an
