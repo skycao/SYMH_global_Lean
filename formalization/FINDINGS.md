@@ -136,7 +136,12 @@ changes.
 
 ## F-§8-rec — Existence of the regularized solution and recovery from the fixed point
 
-**OPEN** (omission; no hypothesis is added to the frozen theorem).
+**RESOLVED INTERNALLY** (2026-11-25, wave 35; omission; no hypothesis is added to the frozen
+theorem). Steps (3a) and (3b) below are proved:
+- (3a) `Proofs.cutoffMildIdentity_of_localMap_fixedPoint`;
+- (3b) `Proofs.isSYMHEpsSol_of_cutoffMildIdentity`.
+
+They take the #106 input facts as premises (the quadratic identity and the linear equations).
 
 **What the source leaves out.**
 - **The statement.** `main:thm-covariant-local` (L1795–1814, item (ii) at L1808) refers to "the

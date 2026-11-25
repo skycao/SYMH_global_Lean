@@ -145,14 +145,13 @@ three have their statements complete and their tracking issues closed.
     - wave 31: the canonical-family transfer and the closed-cylinder reconstruction;
     - wave 32: the deterministic block sums;
     - wave 33: the two assembly adapters, including the strong Higgs trace.
-  - **Finding F-§8-rec.** The source omits the existence of the cutoff solution and its recovery
-    from the fixed point. Its two steps are in progress:
-    - 3a (J141): the guarded fixed point gives the mild identity;
-    - 3b (J142): the mild identity gives `IsSYMHEpsSol`.
+  - **Finding F-§8-rec, closed internally (wave 35).** The source omits the existence of the
+    cutoff solution and its recovery from the fixed point. Both steps are landed:
+    - 3a `Proofs.cutoffMildIdentity_of_localMap_fixedPoint`;
+    - 3b `Proofs.isSYMHEpsSol_of_cutoffMildIdentity`.
 
-    Both import the shared, untracked `LocalTheory/LocalCutoffNonlinearity.lean`, which holds
-    `cutoffNonlinearity` and `CutoffMildIdentity` verbatim from the audited probe. That file
-    lands with them.
+    They take the #106 facts as premises: the linear equations, smoothness and the quadratic
+    identity.
   - **After that:** the final assembly, which needs the #106 inputs.
 
 ## Regularized SYMH uniqueness
