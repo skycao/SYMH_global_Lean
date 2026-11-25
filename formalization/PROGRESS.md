@@ -227,6 +227,31 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #103 S6 proved internally; #102 heat comparison (internal)
+
+These are internal steps, with no anchor change.
+
+**#103, S6 (`le:B_Sdet_heat_comparison`, L7180–7228).** It is proved internally with the packet
+text, verbatim: `Proofs.covHolderNorm_add_deterministicConnection_le_internal`, in
+`Deterministic/RestartShortComparisonTwo.lean`.
+- **One pair.** A single A-026 solution `(C, H)` serves the three short clauses `NF`, `N` and `NV`,
+  with a common `T₀` (the minimum) and `K` (the maximum). No uniqueness of A-026 solutions is used.
+- **`N` and `NV`.** These use the Ad and Higgs comparisons at `α = κ`, `p = ∞`. Their second
+  conjunct bounds both terms of the covariant Hölder norm.
+- **Long clause.** It comes from `restartShortComparison` and the horizon extension.
+- **Status.** S1–S7 are now all proved internally. Their frozen text awaits Q1–Q7.
+
+**#102, scan Job 9.** `YMFlow/RoughBackgroundHeatComparisonInternal.lean` copies the draft
+definitions verbatim as `RoughDeltaBoundsInternal` and `RoughSameGaugeHeatBoundsInternal`. It proves
+`roughBackground_heat_comparison_internal_thm`, the draft proposition
+`roughBackground_heat_comparison_internal` (L6343–6365 with the construction's gauge), verbatim up
+to the renaming.
+- **Proof.** One construction serves the three clauses. The threshold is the minimum and the
+  constant the maximum. The witness is lifted by `roughAdmissibleWitness_mono_const`.
+- **Scope.** The proof covers the Higgs and componentwise-Ad cases only, from start time 0.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave16.md)
+
 ### 2026-11-25 — #102 Job 6 complete (Ad and Higgs clauses); S6 NF short clause (internal)
 
 These are internal steps, with no anchor change.

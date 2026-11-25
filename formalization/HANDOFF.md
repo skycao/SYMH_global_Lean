@@ -40,23 +40,24 @@ three have their statements complete and their tracking issues closed.
   the independent check.
   - **Landed:** S2.
   - **Proved internally with the packet text:** S1, S3, S4, S5 and S7 (`Deterministic/*`).
-  - **S6.**
-    - Scan J83's #102 Jobs 1–7 are all landed, including the three same-gauge comparison clauses.
-      They are `RoughBackgroundSameGaugeComparison{,Two}.lean`, for a Hölder `g₀`.
-    - S6 follows from the internal predicate `restartShortComparison`, which is S6 without its
-      long-horizon conjunct (`RestartComparisonAssembly.lean`).
-    - Its `NF` short clause is landed (`RestartShortComparison.lean`).
-    - Still open: the `N` and `NV` clauses and the combination into `restartShortComparison` (in
-      progress). To get one deterministic pair, the three clauses can share the A-026 solution, or
-      can be combined with the landed `deterministicSystemSol_eqOn_of_continuityNorm_lt_top`.
+  - **S6 is proved internally with the packet text.** The theorem is
+    `Proofs.covHolderNorm_add_deterministicConnection_le_internal` in
+    `Deterministic/RestartShortComparisonTwo.lean`. One A-026 pair serves all three short clauses.
+    `RestartShortComparison.lean`, the earlier `NF`-only clause, is now redundant and could be
+    removed in a later cleanup.
+  - **All of S1–S7 are proved internally.** Freezing and sealing them needs Bjoern's answers to
+    Q1–Q7.
 - **#102 handoff (scan Job 9).** The internal form of `roughBackground_heat_comparison_internal`
-  is in progress. It combines the producer with the three clauses through witness monotonicity.
+  is landed (`YMFlow/RoughBackgroundHeatComparisonInternal.lean`). Its definitions copy the draft
+  verbatim. The internal form of `pr:admissible_timescale_general` is
+  `admissible_timescale_general_internal_thm`. Both source statements of #102 are therefore
+  proved internally; their frozen text needs author approval.
   - Scope limits:
     - Only the Higgs and the componentwise Ad cases are covered. The general representation of
       L6344 is an author question.
     - The clauses start at time 0. TeX L13119 uses the lemma from a later time `s` with gauge
       `g(s)` at `p = 1`, `α = 0`, so a time-shifted variant will be needed there.
-- **Landing queue.** Empty. Waves 10–15 landed in #566–#570 and this PR.
+- **Landing queue.** Empty. Waves 10–16 landed in #566–#571 and this PR.
 
 ## Regularized SYMH uniqueness
 
