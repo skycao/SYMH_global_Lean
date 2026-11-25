@@ -227,6 +227,28 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §8.5: remainder difference, power algebra, counterterm (internal)
+
+Internal steps for #105, with no anchor change. Scans S33-Q and S33-R drafted the statements, and
+independent reviews checked them.
+- `LocalTheory/NonlinearRemainders.lean` proves `Proofs.nlRemainders_bilinear_le` (L9830–9846). It is
+  a per-pair difference estimate with the same right side as the cross terms. The case Wr = 0 is
+  proved directly. The other cases split the Duhamel blocks and the sum only under the guards of
+  the cross-term estimate.
+- `LocalTheory/NonlinearPowerAlgebra.lean` proves the algebra and Hölder steps of the power estimate
+  (L9904–9929):
+  - `Proofs.wickCubic_expand`, the exact Wick expansion against the frozen `makeEnhancedData`
+    entries;
+  - `Proofs.exists_norm_tensorCubic_sub_le`;
+  - `Proofs.timeRegLrENorm_weighted_tsum_le`.
+- `LocalTheory/NonlinearCounterterm.lean` proves `Proofs.nlCounterterm_linear_le` (L10053–10070), the
+  8π and mass counterterm rows. It uses A-021 (2) for the linear part and A-021 (1) for the rest. The
+  printed C_t^{−κ}L^r factor is read through `modSolBlockNorm` at a = −2κ. The module also exports two
+  internal helpers for the power estimates.
+
+The modules are imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-nonlinear-estimates-3.md)
+
 ### 2026-11-24 — #101 kernel estimates frozen; three sealed
 
 This entry records the author's approval A-031 and his decisions D1–D9, recorded as R-045. Six
