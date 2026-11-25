@@ -220,6 +220,24 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §8.5 nonlinear estimates: Y high–high, total derivative, stochastic low (internal)
+
+Internal steps for #105, with no anchor change. Scan S33-P drafted the statements and an
+independent review checked them. Each statement covers one equivariant Q and one direction. The
+second input is split as W = Wd + Wr: Wd uses norms that §8.2 controls, and Wr uses the remainder
+norm of the ball. The premises are only Assumption B as printed, the kernel predicates and the
+A-024 support conditions.
+- `LocalTheory/NonlinearYHighHigh.lean`: `Proofs.nlYHighHigh_bilinear_le` (L9640–9655), proved by one
+  A-024 high–high e1 instance together with a weight shift.
+- `LocalTheory/NonlinearTotalDerivative.lean`: `Proofs.nlTotalDerivative_bilinear_le` (L9697–9711),
+  proved by A-024 high–high e2, with A-019 for Wr.
+- `LocalTheory/NonlinearStochasticLow.lean`: `Proofs.nlStochasticLow_bilinear_le` (L9737–9752),
+  proved by A-024 low–high e1 together with the η-shift.
+
+In each estimate the Wd coefficient is a constant and the Wr coefficient is `T^{(1−λ₁)/2}`. Both are
+at least as strong as the source. The modules are imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-nonlinear-estimates.md)
+
 ### 2026-11-24 — §8.2 deterministic blocks proved internally
 
 This is an internal step for #105, with no anchor change.
