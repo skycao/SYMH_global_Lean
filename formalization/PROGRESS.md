@@ -220,6 +220,27 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §8.5 nonlinear estimates: X-terms, nonresonant, remainder cross terms (internal)
+
+These are internal steps for #105, with no anchor change. They continue the pattern of #550 (scans
+S33-P and S33-Q, both independently reviewed). Each lemma treats one equivariant Q and one
+direction, and splits the remainder as W = Wd + Wr.
+- `LocalTheory/NonlinearXTerms.lean` gives `Proofs.nlXterms_bilinear_le` (L9536–9547). Its forcing
+  is the A-028 X-forcing. The proof combines:
+  - the covariant product rule, applied only on slices with finite norms;
+  - the A-024 negative product and high–low estimates;
+  - A-019;
+  - a passage from the capped post-Duhamel sums to `nlNorm` under the per-pair integrability guards.
+- `LocalTheory/NonlinearNonresonant.lean` gives `Proofs.nlNonres_bilinear_le` (L9781–9825). It uses
+  A-024 low–high e2 and high–low on the two sectors. These sectors are disjoint at admissible
+  scales, and the sum is split only where it is summable.
+- `LocalTheory/NonlinearRemainderTerms.lean` gives `Proofs.nlRemainderTerms_bilinear_le`, the three
+  cross terms of L9851–9890. It uses three A-024 product-estimate instances and A-019. As
+  `local:rem-nl-remainders` requires, there is no ‖Wd‖² term.
+
+The modules are imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-nonlinear-estimates-2.md)
+
 ### 2026-11-24 — §8.5 nonlinear estimates: Y high–high, total derivative, stochastic low (internal)
 
 Internal steps for #105, with no anchor change. Scan S33-P drafted the statements and an
