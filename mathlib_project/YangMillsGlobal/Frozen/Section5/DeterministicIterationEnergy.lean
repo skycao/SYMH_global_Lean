@@ -70,7 +70,7 @@ theorem deterministicIterationEnergy (S : YMHSetting n 𝔤 V) :
               deterministicIterationEnergyBounds S κ r γ₁ (c γ₁ 4) (c 3 r) K t
                 Bs (B + C) L h₀ H h P Q :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section5.deterministicIterationEnergy S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

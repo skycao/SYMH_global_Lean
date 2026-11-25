@@ -39736,7 +39736,7 @@
           "sha256": "2d5650ea7d895d94413096c5b94251162d0f294ed4a13ab7ccec6969489e2e47"
         }
       ],
-      "state": "DRAFT_SORRY",
+      "state": "SEALED",
       "prefix_sha256": "62087a7a5e7561453253d3265cbad4dcf793dd6ea127047a14df7ccf7ccc32b9",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {
@@ -40143,7 +40143,7 @@
           "sha256": "2d5650ea7d895d94413096c5b94251162d0f294ed4a13ab7ccec6969489e2e47"
         }
       ],
-      "state": "DRAFT_SORRY",
+      "state": "SEALED",
       "prefix_sha256": "0d74d069f52a9450f4a33127916c5a63a51bd45047dad657a24da416c8092863",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {

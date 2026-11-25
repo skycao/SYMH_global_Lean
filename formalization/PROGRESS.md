@@ -59,8 +59,8 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.admissible_timescale_general` (`admissible_timescale_general_v1`) | `pr:admissible_timescale_general`, L6286–6312 (R-050) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-rough-background-102.md) |
 | `YangMillsGlobal.roughBackground_heat_comparison` (`roughBackground_heat_comparison_v1`) | `le:B-YMHFsmooth-heat-comparison`, L6343–6365, every orthogonal representation (R-050) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-rough-background-102.md) |
 | `YangMillsGlobal.localPropMain` (`localPropMain_v1`) | `local:prop-main`, L9218–9235, every noise path, with the #106 inputs (R-046, R-049) | SEALED (2026-11-25) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-25-seal-local-prop-main-105.md) |
-| `YangMillsGlobal.deterministicIterationEnergy` (`deterministicIterationEnergy_v1`) | `pr:iteration_detarministic_bounds`, L7235–7287 (R-051) | DRAFT_SORRY (2026-11-25) | **FROZEN_UNPROVED** | [freeze audits](audits/2026-11-25-freeze-section5-iteration-103.md) |
-| `YangMillsGlobal.deterministicIterationCurvatureDerivative` (`deterministicIterationCurvatureDerivative_v1`) | `le:D_BS_F_BS`, L7611–7619, with the energy bounds on the same path (R-051) | DRAFT_SORRY (2026-11-25) | **FROZEN_UNPROVED** | [freeze audits](audits/2026-11-25-freeze-section5-iteration-103.md) |
+| `YangMillsGlobal.deterministicIterationEnergy` (`deterministicIterationEnergy_v1`) | `pr:iteration_detarministic_bounds`, L7235–7287 (R-051) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [freeze audits](audits/2026-11-25-freeze-section5-iteration-103.md) · [seal audit](audits/2026-11-25-seal-section5-iteration-103.md) |
+| `YangMillsGlobal.deterministicIterationCurvatureDerivative` (`deterministicIterationCurvatureDerivative_v1`) | `le:D_BS_F_BS`, L7611–7619, with the energy bounds on the same path (R-051) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [freeze audits](audits/2026-11-25-freeze-section5-iteration-103.md) · [seal audit](audits/2026-11-25-seal-section5-iteration-103.md) |
 | `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
@@ -238,6 +238,29 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-25 — #103 §5.3 sealed; wave 38: the §5.3 assembly and the #106 linear equations
+
+- **§5.3 sealed (A-035).** `deterministicIterationEnergy` and
+  `deterministicIterationCurvatureDerivative` are SEALED. Their providers project the shared
+  internal `Proofs.iterationStep_exists_witness_internal` (`Deterministic/IterationStep.lean`).
+  - The witness is chosen once by the sealed `roughBackground_heat_comparison` at K = T^{−2a}.
+  - `Proofs.iterationStep_bounds_internal` gives both bounds for every admissible witness.
+  - It combines:
+    - Job 2's path;
+    - the energy assembly `Proofs.iterationEnergyBounds_of_path_internal`
+      (`Deterministic/IterationEnergy.lean`);
+    - the derivative bound `Proofs.iterationCurvatureDerivativeBound_of_path_internal`
+      (`Deterministic/IterationCurvatureDerivative.lean`).
+- **#106 (internal).** `Proofs.ae_cutoffLinearSum_classical_internal`
+  (`Stochastic/CutoffLinearEquations.lean`). On one a.s. event, for every cutoff, the frozen linear
+  input satisfies:
+  - both `IsNoiseApprox` facts;
+  - both classical heat equations, which are step 3b's premises;
+  - early vanishing;
+  - the continuity premise of the quadratic identity.
+
+[Proof and seal audits](audits/2026-11-25-seal-section5-iteration-103.md)
 
 ### 2026-11-25 — wave 37: #106 almost-sure smooth limits; §5.3 mid1 and mid5 (internal)
 

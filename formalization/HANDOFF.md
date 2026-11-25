@@ -21,9 +21,8 @@ three have their statements complete and their tracking issues closed.
 
 ## Current state (2026-11-25, lead orchestrator session for Bjoern Bringmann)
 
-- **Anchors.** 328 SEALED. Five are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1`,
-  `covariant_local_wellposedness_v1`, and the two §5.3 theorems `deterministicIterationEnergy_v1`
-  and `deterministicIterationCurvatureDerivative_v1` (A-035).
+- **Anchors.** 330 SEALED. Only three are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1` and
+  `covariant_local_wellposedness_v1`.
 - **#101 complete and closed.** All six A-031 anchors are sealed (PRs #553, #558, #559).
 - **#105 `local:prop-main`: frozen and sealed (A-034, R-046, R-049).** Bjoern approved the exact
   text. There are 57 anchors under `Frozen/Section8/`:
@@ -72,19 +71,14 @@ three have their statements complete and their tracking issues closed.
     the seven theorems S1–S7. All seven theorems are SEALED through thin providers of the landed
     internal proofs.
   - **Cleanup.** The superseded `Deterministic/RestartShortComparison.lean` is removed.
-  - **What remains for #103: the §5.3 proofs.** Bjoern chose to finish §5.3 inside #103. Its text
-    is frozen (A-035, R-051): two SEALED predicates and two `DRAFT_SORRY` theorems, the energy
-    inequality and the joint curvature-derivative companion.
-    - **Landed (wave 36):** Job 1a (parameters), Job 1b (background bounds for every admissible
-      witness), Job 2 (the deterministic solution with its localized estimates) and Job 4 (mid4).
-    - **Landed (wave 37):** Job 3 (mid1) and Job 5 (mid5, with the L⁴ contraction of the
-      reference propagation), both stated on the given path.
-    - **In progress:** Job 6 (energy assembly) and Job 7 (curvature derivative).
-    - **Then:** Job 6 (energy assembly and both crude bounds), Job 7 (the curvature derivative)
-      and Job 8 (a shared provider over every witness), followed by sealing.
-    - The dispatch plan is in the git-ignored packet
-      `formalization/candidates/Section5Iteration103/plan.md`.
-    - Note: mid1 needs the A-033 witness predicates themselves, not only the Job 1b summary.
+  - **§5.3 complete (A-035, R-051).** Bjoern chose to finish §5.3 inside #103. Its four anchors
+    are SEALED (wave 38): the two predicates, the energy inequality and the joint
+    curvature-derivative companion.
+    - The proofs are Jobs 1a/1b, 2, mid1, mid4, mid5 (waves 36–37), the energy assembly
+      (`Deterministic/IterationEnergy.lean`), the derivative bound
+      (`IterationCurvatureDerivative.lean`) and the shared provider (`IterationStep.lean`, every
+      admissible witness).
+    - Every source statement in #103's scope is now sealed, so #103 can be closed.
 - **#102 handoff (scan Job 9).** The internal form of `roughBackground_heat_comparison_internal`
   is landed (`YMFlow/RoughBackgroundHeatComparisonInternal.lean`). Its definitions copy the draft
   verbatim. The internal form of `pr:admissible_timescale_general` is
@@ -152,10 +146,14 @@ three have their statements complete and their tracking issues closed.
 - **#106 claimed for Bjoern (2026-11-25).** The five inputs are frozen with A-034 as pathwise
   definitions from the noise path. What remains is their probabilistic theory on one
   full-measure event, which the proof of `covariant_local_wellposedness_v1` uses:
-  - the classical linear equations (in progress), from the landed almost-sure smooth-limits
-    theorem `Proofs.ae_exists_smooth_limit_weightedNoisePathIntegral` (wave 37,
-    `Stochastic/CutoffPathwiseRegularity{,Two,Three,Four}.lean`);
-  - the size tail and the two-cutoff Cauchy bound.
+  - the size tail and the two-cutoff Cauchy bound. A 17-job dispatch plan (scan and plan by a
+    research job, under independent review) covers the §10–§11 stochastic estimates of every
+    component of `enhancedDataSize` and `enhancedDataDistance`.
+
+  The classical linear equations are landed (wave 38, `Stochastic/CutoffLinearEquations.lean`,
+  `Proofs.ae_cutoffLinearSum_classical_internal`). They hold on one a.s. event for every cutoff,
+  in exactly the form of the premises of step 3b and the quadratic identity. They rest on the
+  almost-sure smooth limits (wave 37).
 
   The quadratic identity is landed (wave 36, `LocalTheory/CutoffAnsatzQuadratic.lean`), given
   continuity of the linear field on positive times.

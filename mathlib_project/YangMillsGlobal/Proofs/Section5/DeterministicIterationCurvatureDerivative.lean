@@ -1,22 +1,69 @@
 module
 
+public import YangMillsGlobal.Frozen.Section5.DeterministicIterationCurvatureDerivativeBound
+public import YangMillsGlobal.Frozen.Section5.DeterministicIterationEnergyBounds
+
+import YangMillsGlobal.Deterministic.IterationStep
+
 /-!
 # Provider for the frozen anchor `deterministicIterationCurvatureDerivative_v1`
 
-This module will prove
+This module proves
 `YangMillsGlobal.Proofs.Section5.deterministicIterationCurvatureDerivative`,
 the exact statement of the frozen anchor `YangMillsGlobal.deterministicIterationCurvatureDerivative`
 (`YangMillsGlobal/Frozen/Section5/DeterministicIterationCurvatureDerivative.lean`;
 A-035, `le:D_BS_F_BS, L7611–7619`).
 The internal steps are tracked on #103 (§5.3).
-
-QUARANTINED while the anchor is `DRAFT_SORRY`: no module other than the frozen
-anchor may import this module or mention its export.
 -/
 
 public section
 
+open Filter MeasureTheory Set
+open scoped ENNReal Topology
+
 namespace YangMillsGlobal.Proofs.Section5
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The terminal derivative estimate for the same constructed path as the energy bound
+(L7611–7619, with the setup of L7237–7251). -/
+theorem deterministicIterationCurvatureDerivative (S : YMHSetting n 𝔤 V) :
+    ∃ c : ℝ → ℝ → ℝ, (∀ γ p, 0 < γ → 2 ≤ p → 0 < c γ p) ∧
+    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ : ℝ in 𝓝[>] (2 : ℝ), ∀ᶠ γ₁ : ℝ in 𝓝[>] (4 : ℝ),
+    ∀ᶠ a : ℝ in 𝓝[>] (0 : ℝ), ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+      let κ := kappaOf ϰ
+      let r := rOf ϰ
+      ∃ T₀ ∈ Ioc (0 : ℝ) 1, ∃ K > (0 : ℝ), ∃ Krough > (0 : ℝ),
+        ∀ {T : ℝ}, T ∈ Ioc 0 T₀ →
+        ∀ {Bs : ℝ → Torus2 → OneFormVal 𝔤}, IsSmoothYMFlowFrom S (Bs 0) Bs →
+        ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
+        gronwallPertLoss S C₀ T Bs 100 ≤ ENNReal.ofReal (T ^ (-a)) →
+        covariantHeatJetOrderTwoNormCurv S κ (-κ) T Bs u₀ ≤ ENNReal.ofReal (T ^ (-2 * a)) →
+        ∃ (B U L : ℝ → Torus2 → OneFormVal 𝔤) (g : ℝ → Torus2 → S.G) (g₀ : Torus2 → S.G),
+          RoughAdmissibleWitness S κ C₀ T (T ^ (-2 * a)) Krough Bs u₀ B U L g g₀ ∧
+          RoughSameGaugeHeatBounds S κ C₀ T (T ^ (-2 * a)) Krough Bs B g g₀ ∧
+          (∃ B₀ : TestDual (OneFormVal 𝔤), IsDeterministicBackground S κ T B₀ B) ∧
+          ∀ {H₀ Hrough₀ Q₀ : TestDual V} {h₀ : Torus2 → V} {Q : ℝ → Torus2 → V},
+          IsHiggsDataSplit r H₀ h₀ Hrough₀ → IsGaugeActionHiggs S κ g₀ Q₀ Hrough₀ →
+          IsCovHeatPropagation (higgsAct S) κ T Bs Q₀ Q →
+          ENNReal.ofReal (T ^ (1 / 2 : ℝ)) * eLpNorm h₀ (ENNReal.ofReal r) volume ≤
+            ENNReal.ofReal (T ^ ((γ₀ - 2) / 100)) →
+          weightedDerivativeMixedNorm (higgsAct S) Bs T ⊤ 4 (fun s => s ^ (κ / 2)) Q 0 ≤
+            ENNReal.ofReal (T ^ (-a)) →
+          covHolderNorm (higgsAct S) κ (-κ) T B Hrough₀ ≤ ENNReal.ofReal (T ^ (-2 * a)) →
+          ∃ (C : ℝ → Torus2 → OneFormVal 𝔤) (H h P : ℝ → Torus2 → V) (P₀ : TestDual V),
+            IsDeterministicSystemSol S T B C H H₀ ∧ IsLargeHiggs S r T B C h₀ h ∧ h 0 = h₀ ∧
+            deterministicContinuityNorm (oneFormAct S.bracket) B T 0 C < ⊤ ∧
+            deterministicContinuityNorm (higgsAct S) B T κ H < ⊤ ∧
+            IsGaugeActionHiggs S κ g₀ P₀ (H₀ - Hrough₀) ∧
+            IsCovHeatPropagation (higgsAct S) κ T Bs P₀ P ∧
+            ∀ t ∈ Ioc 0 T,
+              deterministicIterationEnergyBounds S κ r γ₁ (c γ₁ 4) (c 3 r) K t
+                Bs (B + C) L h₀ H h P Q ∧
+              deterministicIterationCurvatureDerivativeBound S r γ₀ γ₁ a K T t Bs (B + C) h₀ h :=
+  iterationStep_exists_witness_internal S
 
 end YangMillsGlobal.Proofs.Section5
 
