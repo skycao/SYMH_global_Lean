@@ -227,6 +227,31 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102: the curved clause and the #102 proposition for every representation (internal)
+
+These are internal steps; no anchor changes. They complete plan J116, Jobs 6 to 9.
+
+- **Job 6.** `YMFlow/RoughBackgroundCurvedDuhamelGeneral.lean` proves the zero trace for a Hölder
+  `g₀`. It also proves the Duhamel formula, with the raw forcing bounded by `O(t^{−1/2−κ})` and
+  shown integrable before Duhamel is applied.
+- **Job 7.** `YMFlow/RoughBackgroundCurvedRowsGeneral.lean` covers the coefficient estimates, the
+  split into rows (row integrability is proved before the split) and the weighted slice
+  inequality. The connection and representation norms are both bounded by their maximum.
+- **Job 8.** `YMFlow/RoughBackgroundRepresentationCurvedComparison.lean` proves
+  `eventually_exists_roughRepresentationCurvedSameGaugeComparison`. This is the curved clause of
+  `le:B-YMHFsmooth-heat-comparison` (L6357–6365) for every orthogonal representation `W`, with
+  `W²`-valued fields and the generator `Δ_B + 2F_B` acting by `dρ_W`.
+  - The audit built the orthogonal `Ad` representation and obtained the landed `Ad` clause from
+    this theorem. The type matched exactly, and the action predicates agree by `Iff.rfl`.
+- **Job 9.** `YMFlow/RoughBackgroundHeatComparisonRepresentation.lean` proves
+  `roughBackground_heat_comparison_representation_thm`. This is the internal #102 proposition
+  together with the curvature-free and curved clauses for a fixed representation.
+  - One producer call serves every clause, with the thresholds combined by minimum and the
+    constants by maximum.
+  - The landed internal theorem follows from it.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave25.md)
+
 ### 2026-11-25 — #102: the general difference equation and restart (internal)
 
 This entry covers internal steps only; no anchor changes. It is Jobs 2 and 3 of plan J116.
