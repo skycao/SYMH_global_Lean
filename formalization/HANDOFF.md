@@ -39,8 +39,13 @@ three have their statements complete and their tracking issues closed.
     - **AQ2, witness or every solution pair.** Option (b) is landed internally as
       `localMap_fixedPoints_tendsto_forAllPairs_blockwise` (`LocalMainAllPairs.lean`), so either
       choice is free.
-    - **AQ4 (b) and AQ6.** Both are being prepared internally: the limit remainder estimates, and
-      the guards at each fixed point (`LocalMainGuards{,Two}.lean`).
+    - **AQ6, guards as conclusions.** This is landed internally in `LocalMainGuards.lean`.
+      `localMapGuards` covers every place in `localMap` where an integral or sum could take a junk
+      value, and the guards hold at each fixed point (`…_guarded_blockwise`).
+      `LocalMainScalars.lean` shows that the scalars `sigmaSq` and `cRho` are genuine integrals.
+      The frozen statement should keep `u_m ∈ 𝔹`, because the classical derivatives come from ball
+      membership.
+    - **AQ4 (b), limit remainder estimates.** In progress, in `LocalMainGuardsTwo.lean`.
 - **#103 (§5 packet S35-H103).** The exact text awaits Bjoern's answers to Q1–Q7, as revised after
   the independent check.
   - **Landed:** S2.
