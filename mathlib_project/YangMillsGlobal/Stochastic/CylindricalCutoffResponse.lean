@@ -781,7 +781,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- Testing the terminal variable removes the short-lag norm singularity in
 the adjoint row. The bound uses the spatial mass of the Gaussian envelope. -/
-private theorem norm_integral_adjoint_covariantHeatKernel_apply_le
+theorem norm_integral_adjoint_covariantHeatKernel_apply_le
     {τ G : ℝ} (hτ : 0 < τ) (hG : 0 ≤ G) (y : Torus2)
     (K : Torus2 → E →L[ℝ] E) (φ : C(Torus2, E))
     (hK : ∀ x, ‖K x‖ ≤ G * torusHeatKernel τ (x - y)) :
@@ -849,6 +849,13 @@ section
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- Uncut spatially tested row: `∫ x, (q r y b x)† (φ x)` on `r ∈ (0,b)`, `0` elsewhere. -/
+@[expose] noncomputable def covariantSpatialTestedRow
+    (q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E) (b : ℝ)
+    (φ : Torus2 → E) : ℝ × Torus2 → E :=
+  (Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2)).indicator
+    fun p => ∫ x, (q p.1 p.2 b x).adjoint (φ x)
+
+/-- Uncut spatially tested row for the curvature carrier. -/
 @[expose] noncomputable def spatialTestedRow
     (q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E) (b : ℝ)
     (φ : Torus2 → OneFormVal E) : ℝ × Torus2 → OneFormVal E :=
@@ -856,7 +863,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
     fun p => ∫ x, (q p.1 p.2 b x).adjoint (φ x)
 
 private theorem continuous_kernel_slab
-    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E} {T b : ℝ} (hbT : b ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} {T b : ℝ} (hbT : b ≤ T)
     (hq : ContDiffOn ℝ (⊤ : ℕ∞)
       (fun p : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>
         q p.1 (torusProj p.2.1) p.2.2.1 (torusProj p.2.2.2))
@@ -872,12 +879,12 @@ private theorem continuous_kernel_slab
   exact hq.continuousOn.comp_continuous hc (fun p => ⟨p.1.2.1, p.1.2.2, hbT⟩)
 
 private theorem continuous_testedRow_subtype
-    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E} {T b : ℝ} (hbT : b ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} {T b : ℝ} (hbT : b ≤ T)
     (hq : ContDiffOn ℝ (⊤ : ℕ∞)
       (fun p : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>
         q p.1 (torusProj p.2.1) p.2.2.1 (torusProj p.2.2.2))
       {p | 0 < p.1 ∧ p.1 < p.2.2.1 ∧ p.2.2.1 ≤ T})
-    {φ : Torus2 → OneFormVal E} (hφ : Continuous φ) :
+    {φ : Torus2 → E} (hφ : Continuous φ) :
     Continuous (fun p : Ioo (0 : ℝ) b × Torus2 => ∫ x, (q p.1 p.2 b x).adjoint (φ x)) := by
   have hK := continuous_kernel_slab hbT hq
   have hK' : Continuous (fun z : (Ioo (0 : ℝ) b × Torus2) × Torus2 =>
@@ -893,15 +900,16 @@ private theorem continuous_testedRow_subtype
       (q p.1 p.2 b x).adjoint (φ x)) hint isCompact_univ
   simpa only [setIntegral_univ] using this
 
-private theorem memLp_two_spatialTestedRow
-    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E} {T b : ℝ} (hbT : b ≤ T)
+/-- A bounded spatially tested row belongs to quadratic mean on the finite source slab. -/
+theorem memLp_two_covariantSpatialTestedRow
+    {q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} {T b : ℝ} (hbT : b ≤ T)
     (hq : ContDiffOn ℝ (⊤ : ℕ∞)
       (fun p : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>
         q p.1 (torusProj p.2.1) p.2.2.1 (torusProj p.2.2.2))
       {p | 0 < p.1 ∧ p.1 < p.2.2.1 ∧ p.2.2.1 ≤ T})
-    {φ : Torus2 → OneFormVal E} (hφ : Continuous φ) {C : ℝ}
+    {φ : Torus2 → E} (hφ : Continuous φ) {C : ℝ}
     (hC : ∀ r ∈ Ioo (0 : ℝ) b, ∀ y, ‖∫ x, (q r y b x).adjoint (φ x)‖ ≤ C) :
-    MemLp (spatialTestedRow q b φ) 2 (volume : Measure (ℝ × Torus2)) := by
+    MemLp (covariantSpatialTestedRow q b φ) 2 (volume : Measure (ℝ × Torus2)) := by
   set U : Set (ℝ × Torus2) := Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2) with hUdef
   have hU : MeasurableSet U := measurableSet_Ioo.prod MeasurableSet.univ
   have hcont : ContinuousOn (fun p : ℝ × Torus2 => ∫ x, (q p.1 p.2 b x).adjoint (φ x)) U := by
@@ -909,7 +917,7 @@ private theorem memLp_two_spatialTestedRow
     exact (continuous_testedRow_subtype hbT hq hφ).comp
       (f := fun p : U => ((⟨p.1.1, (mem_prod.1 p.2).1⟩ : Ioo (0 : ℝ) b), p.1.2))
       ((continuous_subtype_val.fst.subtype_mk _).prodMk (continuous_subtype_val.snd))
-  unfold spatialTestedRow
+  unfold covariantSpatialTestedRow
   rw [← hUdef, memLp_indicator_iff_restrict hU.nullMeasurableSet]
   haveI : IsFiniteMeasure ((volume : Measure (ℝ × Torus2)).restrict U) := by
     refine ⟨?_⟩
@@ -1024,7 +1032,7 @@ private theorem abs_rhoEps_sub_one_le_of_nonneg
 
 /-- Once terminal testing gives a bounded row, the linear response cutoff
 error is square-integrable over a terminal interval of length (2ε^2). -/
-private theorem integral_sq_norm_testedLinearCutoff_sub_one_le
+theorem integral_sq_norm_testedLinearCutoff_sub_one_le
     {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε M : ℝ} (hε : 0 < ε) (hM : 0 ≤ M)
     (b : ℝ≥0) (J : ℝ × Torus2 → Y)
     (hJ : ∀ z : ℝ × Torus2, z.1 ∈ Ioc (0 : ℝ) (b : ℝ) → ‖J z‖ ≤ M) :
@@ -1084,7 +1092,7 @@ variable {Y Ω : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [Finite
 /-- Generic final convergence step: closed inputs `G ε` whose a.e. representatives `cut ε`
 are `L²`-close to `row` (error `≤ C ε²`) have `row` in the closed step domain, and their
 Wiener integrals converge in squared `L²(P)` to that of `row`, with the explicit rate. -/
-private theorem IsCylindricalWiener.exists_closure_input_tendsto_of_sq_error
+theorem IsCylindricalWiener.exists_closure_input_tendsto_of_sq_error
     (hW : IsCylindricalWiener 𝓕 P W)
     {row : ℝ × Torus2 → Y} (hrow : MemLp row 2 (volume : Measure (ℝ × Torus2)))
     {cut : ℝ → ℝ × Torus2 → Y} (G : ℝ → cylindricalIntervalClosure Y) (C : ℝ)
@@ -1187,6 +1195,34 @@ variable {n : ℕ} {𝔤 V Ω : Type*}
   {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsProbabilityMeasure P]
   {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
 
+/-- The difference of the actual cutoff row and the uncut tested row is
+the same uncut row multiplied by the difference of cutoff weights. -/
+theorem cutoffTestedRow_sub_covariantSpatialTestedRow
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε) (b : ℝ≥0)
+    (q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E)
+    (φ : Torus2 → E) :
+    (fun z => cylindricalTimeWindow b (fun z => rhoEps ρ ε ((b : ℝ) - z.1) •
+        ∫ x, (q z.1 z.2 b x).adjoint (φ x)) z - covariantSpatialTestedRow q b φ z) =
+      cylindricalTimeWindow b
+        (fun p => (rhoEps ρ ε ((b : ℝ) - p.1) - 1) • covariantSpatialTestedRow q b φ p) := by
+  funext z
+  by_cases hz : z.1 ∈ Ioc (0 : ℝ) b
+  · have hw : z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) (b : ℝ) := hz
+    by_cases hlt : z.1 < b
+    · have hm : z ∈ Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2) := ⟨⟨hz.1, hlt⟩, mem_univ _⟩
+      simp only [cylindricalTimeWindow, covariantSpatialTestedRow, indicator_of_mem hw,
+        indicator_of_mem hm, sub_smul, one_smul]
+    · have hm : z ∉ Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2) := fun h => hlt h.1.2
+      have he : (b : ℝ) - z.1 = 0 := by linarith [hz.2, not_lt.1 hlt]
+      simp only [cylindricalTimeWindow, covariantSpatialTestedRow, indicator_of_mem hw,
+        indicator_of_notMem hm, smul_zero, sub_zero, he,
+        rhoEps_eq_zero_of_mem_Icc_lag hρ hε ⟨le_rfl, sq_nonneg ε⟩, zero_smul]
+  · have hw : z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) (b : ℝ) := hz
+    have hm : z ∉ Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2) := fun h => hz ⟨h.1.1, h.1.2.le⟩
+    simp only [cylindricalTimeWindow, covariantSpatialTestedRow, indicator_of_notMem hw,
+      indicator_of_notMem hm, sub_zero]
+
 private theorem cutoffTestedRow_sub_spatialTestedRow
     {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε) (b : ℝ≥0)
     (q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)
@@ -1194,23 +1230,8 @@ private theorem cutoffTestedRow_sub_spatialTestedRow
     (fun z => cylindricalTimeWindow b (fun z => rhoEps ρ ε ((b : ℝ) - z.1) •
         ∫ x, (q z.1 z.2 b x).adjoint (φ x)) z - spatialTestedRow q b φ z) =
       cylindricalTimeWindow b
-        (fun p => (rhoEps ρ ε ((b : ℝ) - p.1) - 1) • spatialTestedRow q b φ p) := by
-  funext z
-  by_cases hz : z.1 ∈ Ioc (0 : ℝ) b
-  · have hw : z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) (b : ℝ) := hz
-    by_cases hlt : z.1 < b
-    · have hm : z ∈ Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2) := ⟨⟨hz.1, hlt⟩, mem_univ _⟩
-      simp only [cylindricalTimeWindow, spatialTestedRow, indicator_of_mem hw,
-        indicator_of_mem hm, sub_smul, one_smul]
-    · have hm : z ∉ Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2) := fun h => hlt h.1.2
-      have he : (b : ℝ) - z.1 = 0 := by linarith [hz.2, not_lt.1 hlt]
-      simp only [cylindricalTimeWindow, spatialTestedRow, indicator_of_mem hw,
-        indicator_of_notMem hm, smul_zero, sub_zero, he,
-        rhoEps_eq_zero_of_mem_Icc_lag hρ hε ⟨le_rfl, sq_nonneg ε⟩, zero_smul]
-  · have hw : z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) (b : ℝ) := hz
-    have hm : z ∉ Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2) := fun h => hz ⟨h.1.1, h.1.2.le⟩
-    simp only [cylindricalTimeWindow, spatialTestedRow, indicator_of_notMem hw,
-      indicator_of_notMem hm, sub_zero]
+        (fun p => (rhoEps ρ ε ((b : ℝ) - p.1) - 1) • spatialTestedRow q b φ p) :=
+  cutoffTestedRow_sub_covariantSpatialTestedRow hρ hε b q φ
 
 /-- The squared same-Wiener cutoff error is bounded uniformly over terminal
 tests by a constant times the squared supremum norm of the test. -/
@@ -1243,7 +1264,8 @@ theorem IsInitialClassFlow.exists_testedCutoffCurvatureResponse_uniform_tendsto
   have hM0 : 0 ≤ M := mul_nonneg hK0 (norm_nonneg _)
   have hM (r : ℝ) (hr : r ∈ Ioo (0 : ℝ) (b : ℝ)) (y : Torus2) :
       ‖∫ x : Torus2, (q r y b x).adjoint (φ x)‖ ≤ M := hK r hr y φ
-  have hrow := memLp_two_spatialTestedRow hbT hq.1 φ.continuous hM
+  have hrow : MemLp (spatialTestedRow q b ⇑φ) 2 (volume : Measure (ℝ × Torus2)) :=
+    memLp_two_covariantSpatialTestedRow hbT hq.1 φ.continuous hM
   have hex : ∀ ε, 0 < ε → ∃ g : cylindricalIntervalClosure (OneFormVal 𝔤),
       (g : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
         cylindricalTimeWindow b (fun z => rhoEps ρ ε ((b : ℝ) - z.1) •
