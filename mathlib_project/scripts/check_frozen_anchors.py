@@ -22,6 +22,18 @@ MARKERS = ("FROZEN_ANCHOR_PREFIX_BEGIN", "FROZEN_ANCHOR_PROOF_BEGIN",
 # A complete Lean character literal: one character, a one-character escape, `\xHH` or `\uHHHH`
 # (the escapes of the pinned Lean lexer, `quotedCharCoreFn`).
 CHAR_LITERAL = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^\\'\n])'")
+# The marker search skips ordinary code in bulk. Each marker is interpreted in
+# the current lexical context.
+CODE_MARKER = re.compile(r"""--|/-|['"«{}]|r#*"|[smf]!""")
+STRING_MARKER = re.compile(r'["\\]')
+INTERPOLATION_MARKER = re.compile(r'["\\{]')
+INTERPOLATION_GAP = re.compile(r'\s*(--|/-|")')
+# Lean's isIdRest, except !/? which can also be standalone operators.
+IDENT_REST = re.compile(
+    r"[A-Za-z0-9_'\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f"
+    r"\u0391-\u039f\u03a1-\u03a2\u03a4-\u03a9\u03b1-\u03ba\u03bc-\u03fb"
+    r"\u1d62-\u1d6a\u1f00-\u1ffe\u2080-\u2089\u2090-\u209c\u2100-\u214f"
+    r"\u2c7c\U0001d49c-\U0001d59f]")
 
 
 def opens_char_literal(text: str, index: int) -> bool:
@@ -41,6 +53,125 @@ def opens_char_literal(text: str, index: int) -> bool:
         return True
     before = text[start - 1]
     return not (before.isalnum() or before in "_'")
+
+
+def starts_string_prefix(code: list[str], index: int) -> bool:
+    """Whether a potential string prefix is outside an identifier or name literal."""
+    if index and code[index - 1] == "`":
+        return False
+    if index and code[index - 1] == ".":
+        index -= 1
+        if index and code[index - 1] == "»":
+            return False
+    while index and code[index - 1] in "!?":
+        index -= 1
+    return not index or IDENT_REST.fullmatch(code[index - 1]) is None
+
+
+def code_mask(text: str) -> str:
+    """Mask literal text and comments while retaining offsets and newlines.
+
+    Interpolation expressions remain code. Escaped identifiers keep their
+    delimiters, with underscores shielding their contents from token scans.
+    """
+    out = list(text)
+    index, size = 0, len(text)
+    # Each interpolated string has a frame. Zero means literal text, while a
+    # positive number is the brace depth in its current expression.
+    interpolations: list[int] = []
+
+    def blank(start: int, end: int, fill: str = " ") -> None:
+        for position in range(start, end):
+            if out[position] != "\n":
+                out[position] = fill
+
+    def line_comment_end(start: int) -> int:
+        newline = text.find("\n", start)
+        return size if newline < 0 else newline
+
+    def block_comment_end(index: int) -> int:
+        depth = 1
+        while index < size and depth:
+            if text.startswith("/-", index):
+                depth, index = depth + 1, index + 2
+            elif text.startswith("-/", index):
+                depth, index = depth - 1, index + 2
+            else:
+                index += 1
+        return index
+
+    def string_end(start: int, markers: re.Pattern[str]) -> int:
+        while match := markers.search(text, start):
+            if match.group() != "\\":
+                return match.start()
+            start = match.end() + 1
+        return size
+
+    def interpolated_quote(start: int) -> int | None:
+        while match := INTERPOLATION_GAP.match(text, start):
+            if match[1] == '"':
+                return match.start(1)
+            if match[1] == "--":
+                start = line_comment_end(match.end())
+            else:
+                start = block_comment_end(match.end())
+        return None
+
+    while index < size:
+        if interpolations and interpolations[-1] == 0:
+            end = string_end(index, INTERPOLATION_MARKER)
+            if end < size and text[end] == "{":
+                blank(index, end)
+                interpolations[-1] = 1
+                index = end + 1
+            else:
+                end = min(end + 1, size)
+                blank(index, end)
+                interpolations.pop()
+                index = end
+            continue
+
+        match = CODE_MARKER.search(text, index)
+        if match is None:
+            break
+        start, index = match.span()
+        marker = match.group()
+        if marker == "--":
+            index = line_comment_end(index)
+            blank(start, index)
+        elif marker == "/-":
+            index = block_comment_end(index)
+            blank(start, index)
+        elif marker == "«":
+            end = text.find("»", index)
+            blank(index, size if end < 0 else end, "_")
+            index = size if end < 0 else end + 1
+        elif marker == "'":
+            if opens_char_literal(text, start):
+                index = CHAR_LITERAL.match(text, start).end()
+                blank(start, index)
+        elif marker == '"':
+            index = min(string_end(index, STRING_MARKER) + 1, size)
+            blank(start, index)
+        elif marker.startswith("r"):
+            if starts_string_prefix(out, start):
+                closing = '"' + marker[1:-1]
+                end = text.find(closing, index)
+                index = size if end < 0 else end + len(closing)
+                blank(start, index)
+            else:
+                index -= 1  # Revisit the quote as an ordinary string opener.
+        elif marker in ("s!", "m!", "f!"):
+            if starts_string_prefix(out, start) and (quote := interpolated_quote(index)) is not None:
+                blank(index, quote + 1)
+                interpolations.append(0)
+                index = quote + 1
+        elif interpolations:
+            interpolations[-1] += 1 if marker == "{" else -1
+
+    return "".join(out)
+
+
 # Module-system imports: `public`, `meta` and `all` qualifiers are accepted.
 IMPORT = re.compile(r"(?m)^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*$")
 DECL = re.compile(
@@ -107,65 +238,7 @@ class Guard:
         """Decode UTF-8 without universal-newline normalization."""
         return path.read_bytes().decode("utf-8")
 
-    @staticmethod
-    def code_mask(text: str) -> str:
-        """Blank comments and strings while retaining offsets/newlines.
-
-        This is deliberately a lexer-sized defense, not a Lean parser.  It
-        handles nested block comments, line comments, ordinary/triple strings,
-        escapes, and ordinary character literals well enough for quarantine
-        token checks without treating prose as executable Lean.
-        """
-        out = list(text)
-
-        def blank(start: int, end: int) -> None:
-            for index in range(start, end):
-                if out[index] != "\n":
-                    out[index] = " "
-
-        index, size = 0, len(text)
-        while index < size:
-            if text.startswith("--", index):
-                end = text.find("\n", index)
-                end = size if end == -1 else end
-                blank(index, end)
-                index = end
-            elif text.startswith("/-", index):
-                start, depth = index, 1
-                index += 2
-                while index < size and depth:
-                    if text.startswith("/-", index):
-                        depth, index = depth + 1, index + 2
-                    elif text.startswith("-/", index):
-                        depth, index = depth - 1, index + 2
-                    else:
-                        index += 1
-                blank(start, index)
-            elif text.startswith('"""', index):
-                start = index
-                end = text.find('"""', index + 3)
-                index = size if end == -1 else end + 3
-                blank(start, index)
-            elif text[index] == '"':
-                start, index = index, index + 1
-                while index < size:
-                    if text[index] == "\\":
-                        index += 2
-                    elif text[index] == '"':
-                        index += 1
-                        break
-                    else:
-                        index += 1
-                blank(start, min(index, size))
-            elif opens_char_literal(text, index):
-                # Only a complete character literal is blanked. A bare apostrophe that does not
-                # open one (`∑'`, `∏'`, `⨆'`, `f'` after a symbol) is code, not a literal start.
-                start = index
-                index = CHAR_LITERAL.match(text, index).end()
-                blank(start, index)
-            else:
-                index += 1
-        return "".join(out)
+    code_mask = staticmethod(code_mask)
 
     def project_files(self) -> list[Path]:
         return [path for path in self.root.rglob("*.lean")
@@ -513,7 +586,11 @@ class Guard:
                     close += 1
                 group = code[index + 1:close - 1]
                 head = group.split(":", 1)[0] if ":" in group else ""
-                names.extend(head.split())
+                for name in re.finditer(r"\S+", head):
+                    if "«" in name[0]:
+                        names.append(prefix[index + 1 + name.start():index + 1 + name.end()])
+                    else:
+                        names.append(name[0])
                 index = close
                 continue
             if char in "({[⦃":
