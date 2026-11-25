@@ -156,7 +156,9 @@ private theorem continuousOn_fundamentalSol_timeSpace
   exact hq.1.continuousOn.comp_continuous (hR.comp continuous_subtype_val)
     (fun z => z.property)
 
-private theorem continuousOn_lagLocalizedKernel_source_pos
+/-- A compactly supported lag regulator gives joint kernel continuity
+at positive source times, including the zero extension past the diagonal. -/
+theorem continuousOn_lagLocalizedKernel_source_pos
     {L : ℝ → (Torus2 → Y) → Torus2 → Y} {T : ℝ}
     {q : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hq : IsFundamentalSolOn L T q)
     {ρ χ : ℝ → ℝ} (hρ : Continuous ρ) (hχ : Continuous χ)
@@ -220,7 +222,8 @@ private theorem contDiff_higgsBackground_slice (hI : IsInitialClassFlow S κ T A
   exact contDiffOn_univ.mp ((hI.1.2.1.1.of_le (by simp)).comp hf.contDiffOn
     (fun _ _ => ⟨hs, mem_univ _⟩))
 
-private theorem exists_norm_lagLocalizedHiggs_le
+/-- Heat domination bounds the actual Higgs kernel uniformly on a fixed lag band. -/
+theorem exists_norm_lagLocalizedHiggs_le
     (hI : IsInitialClassFlow S κ T A₀ B) (hT : T ≤ 1)
     (hK : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B K)
     {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
