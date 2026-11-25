@@ -46,7 +46,8 @@ private theorem lintegral_inv_terminalLag_Ioc {a b τ : ℝ} (hab : a ≤ b) (hb
   · exact ae_restrict_of_forall_mem measurableSet_Ioc fun _ hu =>
       inv_nonneg.mpr (sub_nonneg.mpr (hu.2.trans hbτ.le))
 
-private theorem log_terminalLag_le_length_div {a b τ : ℝ} (hab : a ≤ b) (hbτ : b < τ) :
+/-- The inverse terminal-lag integral is bounded by the window length over the smallest lag. -/
+theorem log_terminalLag_le_length_div {a b τ : ℝ} (hab : a ≤ b) (hbτ : b < τ) :
     Real.log ((τ - a) / (τ - b)) ≤ (b - a) / (τ - b) := by
   have hden := sub_pos.mpr hbτ
   calc
