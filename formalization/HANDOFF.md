@@ -90,14 +90,16 @@ three have their statements complete and their tracking issues closed.
       theorem, with a syntactically equal type.
     - The clauses start at time 0. TeX L13119 uses the lemma from a later time `s` with gauge
       `g(s)` at `p = 1`, `α = 0`, so a time-shifted variant will be needed there.
-- **Landing queue.** Empty. Waves 10–28 landed in #566–#583 and this PR.
-- **Possible cleanups, which need no author decision:**
-  - `Deterministic/RestartShortComparison.lean` (the `NF`-only S6 clause) is superseded by
-    `RestartShortComparisonTwo.lean`, and nothing imports it except the root.
-  - The `Ad` curved comparison (`RoughBackgroundSameGaugeComparison.lean`) is now derived from
-    the general theorem. `RoughBackgroundCurvedDifference.lean` (the `Ad` difference equation)
-    is now imported only by the root. Its public theorems could likewise be re-derived from the
-    general versions, or the file could be dropped.
+- **Landing queue.** Empty. Waves 10–29 landed in #566–#584 and this PR.
+- **`Ad` curved files.** All three are now `Ad` instances of their general versions:
+  - the curved Lᵖ bounds;
+  - the curved difference equation;
+  - the curved comparison.
+
+  This removed about 2600 duplicated lines. Every statement is unchanged.
+- **Optional cleanup, needing no author decision.** `Deterministic/RestartShortComparison.lean`,
+  the `NF`-only S6 clause, is superseded by `RestartShortComparisonTwo.lean`. Nothing imports it
+  except the root.
 - **Open author questions** are recorded on GitHub, to be answered one at a time:
   - #103 Q1–Q7 ([record](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7161067582));
   - #105 AQ1–AQ6 ([record](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7161068028));
