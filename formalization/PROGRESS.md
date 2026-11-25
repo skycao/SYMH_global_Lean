@@ -227,6 +227,37 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — §8.5 self-map rows; #103 S3 and S7 (internal)
+
+These are internal steps, with no anchor change.
+
+**#105 (scan S34-T).** These are the self-map row bounds of the §8.5 map. Each takes the premises of
+the planned self-map theorem T2 verbatim and bounds its row by one printed term of
+`mainSelfMapBound` (L10611–10625):
+- `LocalTheory/LocalSelfMapY.lean`: G1 data row (P9), G2 paracontrolled rows (B1–B4), G3
+  high–high pairs (P2). G1 derives the integrability of the data entries that P9 requires.
+- `LocalTheory/LocalSelfMapYTwo.lean`: G4 total derivatives (P3), G5 stochastic-low (P4), G6
+  non-resonant (P5).
+- `LocalTheory/LocalSelfMapPower.lean`: G8 power row, through the Wick identity
+  `Proofs.localPowerRow_eq_wickCubic` and P7. It confirms the four printed counterterm
+  contractions (review F6). G9 is the counterterm row (P8).
+
+With the X rows (landed earlier), only G7 is missing. G7 is the remainder rows, and it waits for
+the author's question AQ1. `LocalTheory/LocalSelfMap.lean` assembles all of them:
+`Proofs.localMap_selfMap_le_of_remainderRow` is T2 verbatim under one extra hypothesis, the G7 row
+bound `Proofs.localMapRemainderRowBound`. It is a conditional internal helper and is never reported
+as the source result.
+
+**#103 (internal; the statements await approval).**
+- `Deterministic/HiggsDecrease.lean` contains the two packet definitions `higgsFourDissipation` and
+  `deterministicDecrease`. They are in namespace `YangMillsGlobal`, so they can move unchanged to a
+  frozen file. The file also has S3 in both forms: the default text and the stronger Q4 option, in
+  which the constant is uniform in C₀ and ϰ. The proof needs neither the printed threshold nor the
+  data-split premise.
+- `Deterministic/HiggsNormRetention.lean` proves S7, norm retention (L7413–7428, L7481–7488).
+
+[Proof audits](audits/2026-11-25-proof-audits-wave4.md)
+
 ### 2026-11-25 — #101 complete; landing queue #529, #528, #530; §8.5 rows; #103 S4 (internal)
 
 **#101 (scan S34-S).** The last two #101 anchors are now SEALED, so all six A-031 anchors are proved:
