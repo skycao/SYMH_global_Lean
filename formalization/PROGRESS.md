@@ -220,6 +220,24 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §8.4 projected estimates and propagation linearity (internal)
+
+These are internal steps for #105, with no anchor change:
+- `LocalTheory/ParacontrolledSpecific.lean` proves `Proofs.paracontrolled_specific_one` through
+  `_four` (B1–B4, scan S31-L, independently reviewed). They are the four printed terms of
+  `local:cor-paracontrolled-specific` (L10487–10565), each bounded by the right side of the sealed
+  A-028 estimate. The counterterms come from the identities of `ParacontrolledForcing.lean`.
+- `Heat/CovHeatPropagationLinear.lean` shows that `IsCovHeatPropagation` is linear.
+  - The zero datum propagates to the zero solution, and scaling works on any background
+    (`isCovHeatPropagation_zero`, `IsCovHeatPropagation.smul`).
+  - Sums and differences of propagations are propagations on a background with smooth
+    positive-time slices (`IsCovHeatPropagation.add`, `.sub`).
+  - Each statement needs its hypotheses: the worker found counterexamples without `0 < κ`, and
+    without smoothness of the background.
+
+Both modules are imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-specific-linearity.md)
+
 ### 2026-11-24 — §8.4 tensor projections and §8.5 fixed-point ball (internal)
 
 Internal steps for #105 (scan S31-L Jobs B and C, independently reviewed), with no anchor change:
