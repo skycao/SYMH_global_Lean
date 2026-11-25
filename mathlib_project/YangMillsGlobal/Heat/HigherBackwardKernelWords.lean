@@ -1303,30 +1303,31 @@ private theorem exists_backwardWord_endpoint (S : YMHSetting n 𝔤 V)
     _ ≤ Real.sqrt A * ((2 : ℝ) ^ m * (1 + M)) ^ m * Real.sqrt I := by gcongr
     _ = _ := by dsimp only [C, I]; rw [mul_pow]; ring
 
-/-- TeX L4802–4826 and L4882–4928. Run the double-weighted reversed energy induction with
-no potential and take the flat heat weight to the source endpoint. -/
-theorem exists_isCovHeatKernel_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
+/-- Internal (M2). TeX L4802–4826 (second estimate: no Gronwall factor for `fp_B`) and L4882–4928.
+Gronwall-free form of `exists_isCovHeatKernel_sourceWord_gaussian`. -/
+theorem exists_isCovHeatKernel_sourceWord_gaussian_noGronwall (S : YMHSetting n 𝔤 V)
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
-    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) :
-    ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ c : ℝ, 0 < c ∧ ∀ j : ℕ,
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) :
+    ∃ c : ℝ, 0 < c ∧ ∀ j : ℕ,
       ∃ C : ℝ, 0 < C ∧ ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {T s t : ℝ}
         {K : OperatorKernel E}, IsYMFlowOn S (Ioc 0 T) B →
         IsCovHeatKernel act T B K →
         0 < s → s < t → t ≤ T → t - s ≤ 1 →
         ∀ (w : List (Fin 2)), w.length = j → ∀ y x : Torus2,
         ‖mixedKernelRow act B K T [] w 0 s y t x‖ₑ ≤
-          mixedLagGaussianBound S B T C₀ C c s t 0 j y x := by
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with C₀ hC₀
-  refine ⟨hC₀, 1 / 32, by norm_num, fun j => ?_⟩
+          ENNReal.ofReal C * (1 + curvNorm S B (fun r => curvature S (B r)) 0 T j) ^ j *
+            ENNReal.ofReal ((min s (t - s)) ^ (-(j : ℝ) / 2) * (t - s)⁻¹ *
+              Real.exp (-(c * dist x y ^ 2 / (t - s)))) := by
+  refine ⟨1 / 32, by norm_num, fun j => ?_⟩
   have hflat {B : ℝ → Torus2 → OneFormVal 𝔤} {T s t : ℝ} {K : OperatorKernel E}
       (hB : IsYMFlowOn S (Ioc 0 T) B) (hK : IsCovHeatKernel act T B K)
       (hs : 0 < s) (hst : s < t) (ht : t ≤ T) (y x : Torus2) :
       ‖K s y t x‖ ≤ torusHeatKernel (t - s) (x - y) :=
-    norm_isCovHeatKernel_le_torusHeatKernel_of_skew act hskew hK hs hst ht
+    norm_isCovHeatKernel_le_torusHeatKernel_of_skew act hSkew hK hs hst ht
       (fun r hr => (contDiff_torusLift_slice hB.1 ⟨hs.trans hr.1, hr.2.le.trans ht⟩).of_le
         (by simp)) y x
-  obtain ⟨A, hA, hend⟩ := exists_backwardWord_endpoint S act hLie hskew j
+  obtain ⟨A, hA, hend⟩ := exists_backwardWord_endpoint S act hLie hSkew j
   obtain ⟨D, hD, hdat⟩ := exists_backwardWord_midpoint_datum (E := E)
   obtain ⟨H, hH, hheat⟩ := exists_torusHeatKernel_le_gaussian_of_le_one
   let J := (4 : ℝ) ^ ((j : ℝ) / 2)
@@ -1337,16 +1338,12 @@ theorem exists_isCovHeatKernel_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
   let τ := t - s
   let p := min s τ
   let N := curvNorm S B (fun r => curvature S (B r)) 0 T j
-  let G := gronwallFactor C₀ (fun r => curvature S (B r)) s t
   let P := p ^ (-(j : ℝ) / 2) * τ⁻¹ * Real.exp (-((1 / 32 : ℝ) * dist x y ^ 2 / τ))
   have hτ : 0 < τ := sub_pos.mpr hst
   have hp : 0 < p := lt_min hs hτ
   have hP : 0 < P := by dsimp only [P]; positivity
-  have hG : 1 ≤ G := one_le_gronwallFactor hC₀ _ _ _
-  simp only [mixedLagGaussianBound, zero_max, Nat.cast_zero, zero_add,
-    show (-(2 : ℝ) / 2) = -1 by norm_num, Real.rpow_neg_one]
   change ‖mixedKernelRow act B K T [] w 0 s y t x‖ₑ ≤
-    ENNReal.ofReal C * G * (1 + N) ^ j * ENNReal.ofReal P
+    ENNReal.ofReal C * (1 + N) ^ j * ENNReal.ofReal P
   rw [← ofReal_norm]
   by_cases hj : j = 0
   · subst hj
@@ -1370,13 +1367,10 @@ theorem exists_isCovHeatKernel_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
         _ ≤ _ := mul_le_mul (le_max_left H _)
           (mul_le_mul_of_nonneg_left hdec (inv_nonneg.mpr hτ.le)) (by positivity) hC.le
     simp only [pow_zero, mul_one]
-    refine (ENNReal.ofReal_le_ofReal hb).trans ?_
-    rw [ENNReal.ofReal_mul hC.le]
-    exact mul_le_mul_of_nonneg_right (le_mul_of_one_le_right zero_le hG) zero_le
+    change ENNReal.ofReal ‖K s y t x‖ ≤ _
+    simpa only [ENNReal.ofReal_mul hC.le] using ENNReal.ofReal_le_ofReal hb
   by_cases hN : N = ⊤
-  · have hC' : ENNReal.ofReal C * G ≠ 0 := mul_ne_zero
-      (ne_of_gt (ENNReal.ofReal_pos.mpr hC)) (ne_of_gt (zero_lt_one.trans_le hG))
-    rw [hN, add_top, ENNReal.top_pow hj, ENNReal.mul_top hC',
+  · rw [hN, add_top, ENNReal.top_pow hj, ENNReal.mul_top (ne_of_gt (ENNReal.ofReal_pos.mpr hC)),
       ENNReal.top_mul (ne_of_gt (ENNReal.ofReal_pos.mpr hP))]
     exact le_top
   let σ := (s + t) / 2
@@ -1395,7 +1389,7 @@ theorem exists_isCovHeatKernel_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
     let u (r : ℝ) (z : Torus2) := (K (σ - r) z t x).adjoint v
     have hsol : IsClassicalSolOn (fun r => covLap act (B (σ - r))) (Icc 0 d) u :=
-      isClassicalSolOn_isCovHeatKernel_adjoint_reverse act hskew hB' hK
+      isClassicalSolOn_isCovHeatKernel_adjoint_reverse act hSkew hB' hK
         (hσd ▸ hs) (by simpa only [sub_zero] using hσt) ht x v
     have hv0 : Continuous (u 0) := continuous_of_continuous_comp_torusProj
       (contDiff_torusLift_slice hsol.1 (show (0 : ℝ) ∈ Icc 0 d from ⟨le_rfl, hd.le⟩)).continuous
@@ -1413,7 +1407,7 @@ theorem exists_isCovHeatKernel_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
     have huEnd : u d = fun z => (K s z t x).adjoint v := by simp only [u, hσd]
     rw [huEnd] at hh
     change ‖(mixedKernelRow act B K T [] w 0 s y t x).adjoint v‖ ≤ _
-    rw [adjoint_mixedKernelRow_sourceWord act hskew hB.1 hK.1 hs hst ht w y x v]
+    rw [adjoint_mixedKernelRow_sourceWord act hSkew hB.1 hK.1 hs hst ht w y x v]
     let L := backwardWord_weight σ d
     have hL : p / 4 ≤ L := backwardWord_end_weight hs hst
     have hL' : 0 < L := (div_pos hp (by norm_num)).trans_le hL
@@ -1444,7 +1438,31 @@ theorem exists_isCovHeatKernel_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
   rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hC.le,
     ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_add zero_le_one ENNReal.toReal_nonneg,
     ENNReal.ofReal_one, ENNReal.ofReal_toReal hN]
+
+/-- TeX L4802–4826 and L4882–4928. Run the double-weighted reversed energy induction with
+no potential and take the flat heat weight to the source endpoint. -/
+theorem exists_isCovHeatKernel_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) :
+    ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ c : ℝ, 0 < c ∧ ∀ j : ℕ,
+      ∃ C : ℝ, 0 < C ∧ ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {T s t : ℝ}
+        {K : OperatorKernel E}, IsYMFlowOn S (Ioc 0 T) B →
+        IsCovHeatKernel act T B K →
+        0 < s → s < t → t ≤ T → t - s ≤ 1 →
+        ∀ (w : List (Fin 2)), w.length = j → ∀ y x : Torus2,
+        ‖mixedKernelRow act B K T [] w 0 s y t x‖ₑ ≤
+          mixedLagGaussianBound S B T C₀ C c s t 0 j y x := by
+  obtain ⟨c, hc, hbound⟩ := exists_isCovHeatKernel_sourceWord_gaussian_noGronwall S act hLie hskew
+  filter_upwards [eventually_ge_atTop (0 : ℝ)] with C₀ hC₀
+  refine ⟨hC₀, c, hc, fun j => ?_⟩
+  obtain ⟨C, hC, hCbound⟩ := hbound j
+  refine ⟨C, hC, ?_⟩
+  intro B T s t K hB hK hs hst ht hlag w hw y x
+  refine (hCbound hB hK hs hst ht hlag w hw y x).trans ?_
+  simp only [mixedLagGaussianBound, zero_max, Nat.cast_zero, zero_add,
+    show (-(2 : ℝ) / 2) = -1 by norm_num, Real.rpow_neg_one]
   gcongr
-  simpa only [mul_one] using mul_le_mul_of_nonneg_left hG (zero_le : 0 ≤ ENNReal.ofReal C)
+  exact le_mul_of_one_le_right zero_le (one_le_gronwallFactor hC₀ _ _ _)
 
 end YangMillsGlobal.Proofs

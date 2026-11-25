@@ -57,7 +57,7 @@ theorem curved_kernel_terminal_gaussian_posSource
               (q s y) (w.map some) t x‖ ≤
             W * (1 + M ^ k) * g :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Heat.curved_kernel_terminal_gaussian_posSource S act hLie hSkew
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

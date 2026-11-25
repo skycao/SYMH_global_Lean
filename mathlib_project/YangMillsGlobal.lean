@@ -41,6 +41,7 @@ public import YangMillsGlobal.Frozen.Heat.CovLapCurv
 public import YangMillsGlobal.Frozen.Heat.CovLapOneForm
 public import YangMillsGlobal.Frozen.Heat.CurvAct
 public import YangMillsGlobal.Frozen.Heat.CurvatureNormFactorial
+public import YangMillsGlobal.Frozen.Heat.CurvedKernelTerminalGaussian
 public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernel
 public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
@@ -285,6 +286,8 @@ public import YangMillsGlobal.Heat.ActualParametrixCutoffTransport
 public import YangMillsGlobal.Heat.ActualParametrixResidual
 public import YangMillsGlobal.Heat.ActualParametrixResidualBounds
 public import YangMillsGlobal.Heat.CovHeatPropagationLinear
+public import YangMillsGlobal.Heat.CurvatureDifferencePairEnergy
+public import YangMillsGlobal.Heat.CurvedKernelTerminalGaussianInternal
 public import YangMillsGlobal.Heat.KernelCurvGeneralExistence
 public import YangMillsGlobal.Heat.KernelRowRegularity
 public import YangMillsGlobal.Heat.MixedKernelExactFactors
@@ -337,7 +340,9 @@ public import YangMillsGlobal.LocalTheory.DeterministicSolutionNorms
 public import YangMillsGlobal.LocalTheory.DeterministicWitness
 public import YangMillsGlobal.LocalTheory.FixedPoint
 public import YangMillsGlobal.LocalTheory.LocalBall
+public import YangMillsGlobal.LocalTheory.LocalMap
 public import YangMillsGlobal.LocalTheory.NonlinearCounterterm
+public import YangMillsGlobal.LocalTheory.NonlinearDataRows
 public import YangMillsGlobal.LocalTheory.NonlinearEstimates
 public import YangMillsGlobal.LocalTheory.NonlinearNonresonant
 public import YangMillsGlobal.LocalTheory.NonlinearPower

@@ -46,7 +46,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.curvature_norm_factorial` (`curvature_norm_factorial_v1`) | `cor:curvature-higher-regularity-estimates`, L4447–4452 (R-045) | SEALED (2026-11-24) | **PROVED** (independent freeze audit and full gate) | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
 | `YangMillsGlobal.scalar_kernel_domination_posSource` (`scalar_kernel_domination_posSource_v1`) | `eq:zeroth-order-pB-ptwise-bd`, L4339–4342 (R-045) | SEALED (2026-11-24) | **PROVED** (independent freeze audit and full gate) | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
 | `YangMillsGlobal.scalar_kernel_terminal_gaussian_posSource` (`scalar_kernel_terminal_gaussian_posSource_v1`) | `eq:higher-order-pB-ptwise-bd`, L4343–4346 (R-045) | SEALED (2026-11-24) | **PROVED** (independent freeze audit and full gate) | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
-| `YangMillsGlobal.curved_kernel_terminal_gaussian_posSource` (`curved_kernel_terminal_gaussian_posSource_v1`) | `eq:qB-ptwise-bounds`, L4350–4354 (R-045) | DRAFT_SORRY | FROZEN_UNPROVED (needs the general-act curvature-kernel existence lemma, R-045 D5) | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
+| `YangMillsGlobal.curved_kernel_terminal_gaussian_posSource` (`curved_kernel_terminal_gaussian_posSource_v1`) | `eq:qB-ptwise-bounds`, L4350–4354 (R-045) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-curved-kernel-terminal.md) |
 | `YangMillsGlobal.curved_kernel_difference_gaussian_posSource` (`curved_kernel_difference_gaussian_posSource_v1`) | `eq:qB-pB-difference-pointwise-bounds`, L4355–4359 (R-045) | DRAFT_SORRY | FROZEN_UNPROVED | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
 | `YangMillsGlobal.mixed_spatial_kernel_gaussians_posSource` (`mixed_spatial_kernel_gaussians_posSource_v1`) | `prop:qB-mixed-derivatives-ptwise-bounds`, L4734–4743 (R-045) | DRAFT_SORRY | FROZEN_UNPROVED | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
 | `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
@@ -226,6 +226,40 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-24 — #101 wave 2: curved-kernel terminal Gaussian sealed; §8.5 map definitions
+
+This entry covers two streams.
+
+**#101 (scan S34-S).** The anchor `curved_kernel_terminal_gaussian_posSource_v1` (L4350–4354
+with L4333–4335; A-031, R-045) is now SEALED. Its registered provider applies the new internal
+theorem `Proofs.curved_kernel_terminal_gaussian_posSource_internal`
+(`Heat/CurvedKernelTerminalGaussianInternal.lean`), which has the anchor's type. The internal steps
+are:
+- A1 (in place, `Heat/HigherCurvatureKernelComparison.lean`): terminal words of 𝔮_B for a general
+  skew action with the local curvature norm on `[s, t]`
+  (`Proofs.exists_isCovHeatKernelCurv_terminalWord_gaussian_local`). The two landed bracket
+  theorems keep their statements and are now derived from it.
+- M2 (in place, `Heat/HigherBackwardKernelWords.lean`): Gronwall-free scalar source words
+  (`Proofs.exists_isCovHeatKernel_sourceWord_gaussian_noGronwall`).
+- M3 (in place, `Heat/BackwardWordEnergy.lean`): curved source words for a general skew action
+  (`Proofs.exists_isCovHeatKernelCurv_sourceWord_gaussian_of_act`); the bracket theorem is its
+  specialization.
+- B2 (`Heat/CurvatureDifferencePairEnergy.lean`): the scaled pair energy of `(q − p, scl·p)` at
+  every order (`Proofs.exists_pairWordEnergy_curvatureDifference_le_flat`), a conditional internal
+  helper for anchor 4b.
+
+No landed public statement changed. The two other #101 anchors stay `DRAFT_SORRY`.
+
+**#105 (scan S34-T, internal, no anchor change).**
+- `LocalTheory/LocalMap.lean`: the definitions of the §8.5 map (blocks, pair forcings, the map,
+  the norms and the contraction factor) as reviewed, its block support (T1), and carrier lemmas
+  (guard invisibility, block-diagonal projections, early vanishing of the §8.2 blocks).
+- `LocalTheory/NonlinearDataRows.lean`: P9 `Proofs.nlDataRow_le`, the data row through A-021.
+
+The root imports the sealed anchor and the new modules.
+[Proof audits](audits/2026-11-24-proof-audits-kernel-wave2.md) ·
+[seal audit](audits/2026-11-24-seal-curved-kernel-terminal.md)
 
 ### 2026-11-24 — §8.5: specific maps public (internal)
 
