@@ -337,7 +337,10 @@ public import YangMillsGlobal.LocalTheory.LocalBall
 public import YangMillsGlobal.LocalTheory.NonlinearCounterterm
 public import YangMillsGlobal.LocalTheory.NonlinearEstimates
 public import YangMillsGlobal.LocalTheory.NonlinearNonresonant
+public import YangMillsGlobal.LocalTheory.NonlinearPower
 public import YangMillsGlobal.LocalTheory.NonlinearPowerAlgebra
+public import YangMillsGlobal.LocalTheory.NonlinearPowerRemainder
+public import YangMillsGlobal.LocalTheory.NonlinearPowerStochastic
 public import YangMillsGlobal.LocalTheory.NonlinearRemainderTerms
 public import YangMillsGlobal.LocalTheory.NonlinearRemainders
 public import YangMillsGlobal.LocalTheory.NonlinearStochasticLow

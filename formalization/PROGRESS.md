@@ -227,6 +227,24 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §8.5 power estimate (internal)
+
+Internal steps for #105, with no anchor change. Scan S33-R drafted the statements, and an
+independent review checked them; the polarised and two-packet forms come from that review. Together
+with the parts in #554, these complete `local:lem-nl-power` (L9904–9929).
+- `LocalTheory/NonlinearPowerStochastic.lean` covers the stochastic terms p2–p5. They are proved in
+  `Proofs.nlPowerStochastic_diff_le`, a two-packet version that differences whole
+  `powerTwo`/`powerThree` entries (R-046 item 4). `Proofs.nlPowerStochastic_le` is its case with the
+  zero second packet.
+- `LocalTheory/NonlinearPowerRemainder.lean` covers the remainder terms p6 and p7. It contains the
+  polarised `Proofs.nlPowerMixed_trilinear_le` and `Proofs.nlPowerCubic_trilinear_le`, and
+  `Proofs.nlPowerRemainder_le`, which follows from them through www − sss = dww + sdw + ssd.
+- `LocalTheory/NonlinearPower.lean` gives the assembly `Proofs.nlPower_trilinear_le`. Its shape is
+  C·T^{(1−λ₁)/2}·(Ξ + T^{1/2}‖Wr‖)(Ξ + Wn)², with no ‖Wd‖³ term (L9922–9929).
+
+The modules are imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-power-estimate.md)
+
 ### 2026-11-24 — §8.5: remainder difference, power algebra, counterterm (internal)
 
 Internal steps for #105, with no anchor change. Scans S33-Q and S33-R drafted the statements, and
