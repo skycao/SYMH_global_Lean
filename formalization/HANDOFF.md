@@ -21,8 +21,9 @@ three have their statements complete and their tracking issues closed.
 
 ## Current state (2026-11-25, lead orchestrator session for Bjoern Bringmann)
 
-- **Anchors.** 326 SEALED. Only three are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1` and
-  `covariant_local_wellposedness_v1`.
+- **Anchors.** 328 SEALED. Five are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1`,
+  `covariant_local_wellposedness_v1`, and the two §5.3 theorems `deterministicIterationEnergy_v1`
+  and `deterministicIterationCurvatureDerivative_v1` (A-035).
 - **#101 complete and closed.** All six A-031 anchors are sealed (PRs #553, #558, #559).
 - **#105 `local:prop-main`: frozen and sealed (A-034, R-046, R-049).** Bjoern approved the exact
   text. There are 57 anchors under `Frozen/Section8/`:
@@ -71,10 +72,17 @@ three have their statements complete and their tracking issues closed.
     the seven theorems S1–S7. All seven theorems are SEALED through thin providers of the landed
     internal proofs.
   - **Cleanup.** The superseded `Deterministic/RestartShortComparison.lean` is removed.
-  - **What remains for #103: §5.3.** Bjoern chose to finish §5.3 inside #103: the one-step
-    energy inequality `pr:iteration_detarministic_bounds` with mid1, mid4, mid5 and
-    `le:D_BS_F_BS`. A drafted packet (two predicates and two theorems) passed an independent
-    statement review as READY WITH FIXES. The author questions follow, one at a time.
+  - **What remains for #103: the §5.3 proofs.** Bjoern chose to finish §5.3 inside #103. Its text
+    is frozen (A-035, R-051): two SEALED predicates and two `DRAFT_SORRY` theorems, the energy
+    inequality and the joint curvature-derivative companion.
+    - **Landed (wave 36):** Job 1a (parameters), Job 1b (background bounds for every admissible
+      witness), Job 2 (the deterministic solution with its localized estimates) and Job 4 (mid4).
+    - **In progress:** Job 3 (mid1) and Job 5 (mid5).
+    - **Then:** Job 6 (energy assembly and both crude bounds), Job 7 (the curvature derivative)
+      and Job 8 (a shared provider over every witness), followed by sealing.
+    - The dispatch plan is in the git-ignored packet
+      `formalization/candidates/Section5Iteration103/plan.md`.
+    - Note: mid1 needs the A-033 witness predicates themselves, not only the Job 1b summary.
 - **#102 handoff (scan Job 9).** The internal form of `roughBackground_heat_comparison_internal`
   is landed (`YMFlow/RoughBackgroundHeatComparisonInternal.lean`). Its definitions copy the draft
   verbatim. The internal form of `pr:admissible_timescale_general` is
@@ -142,9 +150,14 @@ three have their statements complete and their tracking issues closed.
 - **#106 claimed for Bjoern (2026-11-25).** The five inputs are frozen with A-034 as pathwise
   definitions from the noise path. What remains is their probabilistic theory on one
   full-measure event, which the proof of `covariant_local_wellposedness_v1` uses:
-  - almost-sure smoothness of the limits;
-  - the classical linear equations and the quadratic identity;
+  - almost-sure smoothness of the limits (in progress: the pathwise smoothness for positive
+    cutoffs, the pointwise a.s. limits and the uniform-limit lemma are drafted; the a.s. uniform
+    jet convergence down to cutoff zero remains);
+  - the classical linear equations;
   - the size tail and the two-cutoff Cauchy bound.
+
+  The quadratic identity is landed (wave 36, `LocalTheory/CutoffAnsatzQuadratic.lean`), given
+  continuity of the linear field on positive times.
 - **Unowned issues.** Sky released #100, #104 and #108 for pickup. #97 and #98 are also
   unassigned. Whoever starts work there claims the issue first (CONTRIBUTING §2).
 - **Toward `covariant_local_wellposedness_v1` (#105).** A gap analysis, independently audited,

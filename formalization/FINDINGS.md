@@ -176,3 +176,24 @@ They take the #106 input facts as premises (the quadratic identity and the linea
 **Records.** A research probe and an independent audit established the omission and the route
 (2026-11-25). It is cross-referenced by the SOURCE_GAP note on `main:thm-covariant-local` in
 `DEPGRAPH.md` (L24347).
+
+## F-§5.3-dec — Monotonicity of the decrease term at L14966
+
+**OPEN** (for #98; noted at the §5.3 freeze, R-051 (3)). In the pinned source `54eeb35`, the proof
+at L14966 states that Dec_t is "nonnegative and increasing in t". Here Dec_t is defined in
+`e:dec_defn`, frozen as `deterministicDecrease`. The term γ₁‖h(t)‖₄^{γ₁−4}·(dissipation on (0,t]) is
+not obviously monotone, because the terminal L⁴ norm multiplying the dissipation decreases in t.
+The frozen §5.3 statement gives `0 ≤ Dec ≤ E₀ − E(B⁺(t), h⁺(t))` at every t (L7284).
+
+This is enough for the use at L14966–14974. The reference energy is nonnegative, so each endpoint
+has `0 ≤ Dec ≤ E₀`, which gives |Dec(t₁) − Dec(t₂)| ≤ E₀. Monotonicity is not needed. The #98
+formalization should use this two-endpoint bound.
+
+## F-§5.3-crude — Strengthened crude bound used at L14514–14516
+
+**AUTHOR_RULED** under R-051 (2). At m = 0, the modified iteration of #98 (L14514–14516) uses the
+bound X₀ − ¼·Dec̃₁ + C τ̃₁^{−7/4}, citing `pr:iteration_detarministic_bounds`. The printed crude
+bound `e:iteration_deterministic_bounds_rmk` (L7273–7278) drops the decrease term, so it does not
+give that line. The proof calculation at L7315–7319 bounds the correction terms before the
+decrease is dropped, so it does give `E ≤ E₀ − ½·Dec + C t^{−7/4}`. The frozen §5.3 statement
+carries this form as an excess clause, next to the printed bound.

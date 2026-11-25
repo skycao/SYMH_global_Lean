@@ -1,6 +1,10 @@
 module
 
 public import YangMillsGlobal.Deterministic.DecreaseEnergy
+public import YangMillsGlobal.Deterministic.IterationParameters
+public import YangMillsGlobal.Deterministic.IterationBackground
+public import YangMillsGlobal.Deterministic.IterationCurrentAbsorption
+public import YangMillsGlobal.Deterministic.IterationSystemBounds
 public import YangMillsGlobal.Deterministic.ConnectionTerminalWords
 public import YangMillsGlobal.Deterministic.HiggsEvolution
 public import YangMillsGlobal.Deterministic.RestartComparisonAssembly
@@ -226,6 +230,8 @@ public import YangMillsGlobal.Frozen.Section5.LargeHiggsUniqueness
 public import YangMillsGlobal.Frozen.Section5.RestartHeatComparison
 public import YangMillsGlobal.Frozen.Section5.WeightedDerivativeMixedNorm
 public import YangMillsGlobal.Frozen.Section5.WeightedWordMixedNorm
+public import YangMillsGlobal.Frozen.Section5.DeterministicIterationEnergyBounds
+public import YangMillsGlobal.Frozen.Section5.DeterministicIterationCurvatureDerivativeBound
 public import YangMillsGlobal.Frozen.Section7.CovariantSchauderOne
 public import YangMillsGlobal.Frozen.Section7.CovariantSchauderTwo
 public import YangMillsGlobal.Frozen.Section7.CovariantSchauderThree
@@ -453,6 +459,7 @@ public import YangMillsGlobal.LocalTheory.LocalBall
 public import YangMillsGlobal.LocalTheory.LocalClosedReconstruction
 public import YangMillsGlobal.LocalTheory.LocalCutoffClassical
 public import YangMillsGlobal.LocalTheory.LocalCutoffClassicalTwo
+public import YangMillsGlobal.LocalTheory.CutoffAnsatzQuadratic
 public import YangMillsGlobal.LocalTheory.LocalCutoffNonlinearity
 public import YangMillsGlobal.LocalTheory.LocalCutoffRecombination
 public import YangMillsGlobal.LocalTheory.LocalCutoffRecombinationThree
