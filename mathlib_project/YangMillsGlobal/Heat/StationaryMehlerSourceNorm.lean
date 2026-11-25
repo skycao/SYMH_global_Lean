@@ -241,6 +241,19 @@ theorem nearYangMills_sourceNorms_ne_top_of_isYMFlowOn
   have h := sourceProfile_sizes_of_bounded (T := T) S hCurv hJets
   exact ⟨h.1, h.2.1⟩
 
+/-- The enclosing flow norm bounds the time and covariant spatial derivatives
+of the independent curvature component with their source duration weights. -/
+theorem nearYangMills_derivative_bounds_of_isYMFlowOn
+    (S : YMHSetting n 𝔤 V) {T : ℝ≥0} (hT : 0 < (T : ℝ))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 (T : ℝ)) B) :
+    let Υ := (nearYangMillsFlowNorm S T B).toReal
+    (∀ r ∈ Ioo 0 (T : ℝ), ∀ x, Real.sqrt T *
+      ‖covariantGradient S.bracket (B r) (fun y => curvature S (B r) y 0 1) x‖ ≤ Υ) ∧
+    ∀ r ∈ Ioo 0 (T : ℝ), ∀ x, (T : ℝ) *
+      ‖deriv (fun t => curvature S (B t) x 0 1) r‖ ≤ Υ := by
+  obtain ⟨M, _, hCurv, hJets⟩ := exists_bound_stationaryMehler_sourceProfiles S hT hB
+  exact (sourceProfile_sizes_of_bounded (T := T) S hCurv hJets).2.2.2
+
 /-- The near–Yang–Mills operator estimate of TeX 5514–5522 in the centered
 torus coordinates, using the curvature size and all five terms in the
 printed flow norm. -/
