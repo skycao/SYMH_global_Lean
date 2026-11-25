@@ -103,8 +103,11 @@ three have their statements complete and their tracking issues closed.
       - A research probe found the route. The positive-start curved comparison must be proved on
         the original `RoughAdmissibleWitness`. A fresh time-0 application could pick a different
         `B` and `g`.
-      - It proposed an internal statement of about 220–360 lines. It is under independent
-        review.
+      - That comparison is landed:
+        `Proofs.eventually_exists_roughCurvedSameGaugeComparison_on_positive_slab`, in
+        `YMFlow/RoughBackgroundShiftedCurvedComparison.lean` (wave 30).
+      - `le:lollipop_difference` itself has no owner, since #107 is closed. Its consumer lies in
+        #98's range.
 - **Landing queue.** Empty. Waves 10–29 landed in #566–#585. Sky's #547 (#108) and #549 (#106)
   landed in #586, after source reviews and a combined-state fix in `WindowFieldChaos.lean`. The
   #103 freeze landed after that.
