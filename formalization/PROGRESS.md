@@ -220,6 +220,17 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §8.2 deterministic blocks proved internally
+
+This is an internal step for #105, with no anchor change.
+`LocalTheory/DeterministicSolutionNorms.lean` proves
+`Proofs.deterministic_components_solution_norms_internal`. Its statement is the exact text of
+`local:prop-higgsdet-sdet` (L9360–9371) proposed in scan S32-M. An independent review found that
+text READY FOR AUTHOR, but it is not yet approved. The proof combines the four inputs N-L1 to N-L4
+and absorbs the T-powers with one parameter filter. Once the author approves the text, it can be
+frozen and sealed at once with this theorem as provider. The module is imported by the root.
+[Proof audit](audits/2026-11-24-proof-audit-deterministic-solution-norms.md)
+
 ### 2026-11-24 — §8.2 deterministic blocks: the four inputs (internal)
 
 Internal steps for #105, with no anchor change. Scan S32-N splits the proof of the §8.2 statement
