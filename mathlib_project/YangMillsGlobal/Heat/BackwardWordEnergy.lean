@@ -373,6 +373,49 @@ private theorem hasDerivAt_curvedBackwardWord (S : YMHSetting n 𝔤 V)
   exact (norm_add_le _ _).trans (add_le_add (norm_backwardContractions_le S act' (B s) (u s) v y)
     (norm_backwardPotentialWord_le S act hLie hA hU v y))
 
+private theorem hasDerivAt_oneFormDerivativeWord_backward_of_act (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u)) (m : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (b : Bool) {a r T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
+      0 < a → a < r → r ≤ T → IsYMFlowOn S (Ioc 0 T) B →
+      ∀ {u : ℝ → Torus2 → OneFormVal E},
+        IsClassicalSolOn
+          (fun s => fun f => fun y => -(if b then covLapCurv S act (B s) f y
+            else covLap (oneFormAct act) (B s) f y)) (Icc a r) u →
+        ∀ {s : ℝ}, s ∈ Ioo a r → ∀ (v : List (Fin 2)), v.length = m → ∀ y : Torus2,
+          let U := fun (s : ℝ) (v : List (Fin 2)) =>
+            covariantDerivativeWord (oneFormAct act) (B s) (u s) v
+          let F := fun j => ((covariantDerivativeWords j).map fun w =>
+            ‖covariantDerivativeWord S.bracket (B s)
+              (fun y => curvature S (B s) y 0 1) w y‖).sum
+          let W := fun j => ((covariantDerivativeWords j).map fun w => ‖U s w y‖).sum
+          ∃ A : OneFormVal E,
+            HasDerivAt (fun s => U s v y)
+              (-covLap (oneFormAct act) (B s) (U s v) y + A) s ∧
+            ‖A‖ ≤ C * ∑ j ∈ Finset.range (m + 1), F j * W (m - j) := by
+  let act' := oneFormAct act
+  obtain ⟨C₀, hC₀, hscalar⟩ :=
+    hasDerivAt_covariantDerivativeWord_backward S act' (oneFormAct_bracket S act hLie) m
+  let C₁ := backwardContractionRate act' m
+  let C₂ : ℝ := 2 ^ m * (4 * ‖act.toContinuousBilinearMap‖)
+  have hC : 0 ≤ C₁ + C₂ := add_nonneg (backwardContractionRate_nonneg act' m) (by positivity)
+  refine ⟨C₀ + (C₁ + C₂), add_pos_of_pos_of_nonneg hC₀ hC, ?_⟩
+  intro b a r T B ha har hrT hB u hu s hs v hv y U F W
+  let M := ∑ j ∈ Finset.range (m + 1), F j * W (m - j)
+  have hF (j : ℕ) : 0 ≤ F j := List.sum_nonneg (by simp)
+  have hW (j : ℕ) : 0 ≤ W j := List.sum_nonneg (by simp)
+  have hM : 0 ≤ M := Finset.sum_nonneg fun j _ => mul_nonneg (hF _) (hW _)
+  cases b with
+  | false =>
+    obtain ⟨A, hd, hA⟩ := hscalar ha har hrT hB hu hs v hv y
+    exact ⟨A, hd, hA.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hC) hM)⟩
+  | true =>
+    obtain ⟨A, hd, hA⟩ := hasDerivAt_curvedBackwardWord S act hLie
+      ha har hrT hB hu hs v y
+    have hbound : ‖A‖ ≤ (C₁ + C₂) * M := by
+      simpa only [hv, C₁, C₂, M, F, W, U] using hA
+    exact ⟨A, hd, hbound.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hC₀.le) hM)⟩
+
 /-- TeX L3027–3034 and L8500–8512. Induct on the source word, retaining the divergence term
 of the backward commutator and adding the potential Leibniz terms for the curvature block. -/
 theorem hasDerivAt_oneFormDerivativeWord_backward (S : YMHSetting n 𝔤 V) (m : ℕ) :
@@ -392,49 +435,29 @@ theorem hasDerivAt_oneFormDerivativeWord_backward (S : YMHSetting n 𝔤 V) (m :
           ∃ A : OneFormVal 𝔤,
             HasDerivAt (fun s => U s v y)
               (-covLap (oneFormAct S.bracket) (B s) (U s v) y + A) s ∧
-            ‖A‖ ≤ C * ∑ j ∈ Finset.range (m + 1), F j * W (m - j) := by
-  let act := oneFormAct S.bracket
-  have hLie := oneFormAct_bracket S S.bracket S.bracket_act
-  obtain ⟨C₀, hC₀, hscalar⟩ := hasDerivAt_covariantDerivativeWord_backward S act hLie m
-  let C₁ := backwardContractionRate act m
-  let C₂ : ℝ := 2 ^ m * (4 * ‖S.bracket.toContinuousBilinearMap‖)
-  have hC : 0 ≤ C₁ + C₂ := add_nonneg (backwardContractionRate_nonneg act m) (by positivity)
-  refine ⟨C₀ + (C₁ + C₂), add_pos_of_pos_of_nonneg hC₀ hC, ?_⟩
-  intro b a r T B ha har hrT hB u hu s hs v hv y U F W
-  let M := ∑ j ∈ Finset.range (m + 1), F j * W (m - j)
-  have hF (j : ℕ) : 0 ≤ F j := List.sum_nonneg (by simp)
-  have hW (j : ℕ) : 0 ≤ W j := List.sum_nonneg (by simp)
-  have hM : 0 ≤ M := Finset.sum_nonneg fun j _ => mul_nonneg (hF _) (hW _)
-  cases b with
-  | false =>
-    obtain ⟨A, hd, hA⟩ := hscalar ha har hrT hB hu hs v hv y
-    exact ⟨A, hd, hA.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hC) hM)⟩
-  | true =>
-    obtain ⟨A, hd, hA⟩ := hasDerivAt_curvedBackwardWord S S.bracket S.bracket_act
-      ha har hrT hB hu hs v y
-    have hbound : ‖A‖ ≤ (C₁ + C₂) * M := by
-      simpa only [hv, C₁, C₂, M, F, W, U] using hA
-    exact ⟨A, hd, hbound.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hC₀.le) hM)⟩
+            ‖A‖ ≤ C * ∑ j ∈ Finset.range (m + 1), F j * W (m - j) :=
+  hasDerivAt_oneFormDerivativeWord_backward_of_act S S.bracket S.bracket_act m
 
-/-- TeX L8500–8513. Insert the backward spatial Laplacian in the first source time derivative
-and retain the backward divergence and potential forcing terms. -/
-theorem norm_mixedKernelRow_oneForm_sourceTime_le (S : YMHSetting n 𝔤 V) (m : ℕ) :
+private theorem norm_mixedKernelRow_oneForm_sourceTime_le_of_act (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) (m : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (b : Bool) {B : ℝ → Torus2 → OneFormVal 𝔤} {T s t : ℝ}
-      {K : OperatorKernel (OneFormVal 𝔤)},
+      {K : OperatorKernel (OneFormVal E)},
       IsYMFlowOn S (Ioc 0 T) B →
-      (if b then IsCovHeatKernelCurv S S.bracket T B K
-       else IsCovHeatKernel (oneFormAct S.bracket) T B K) →
+      (if b then IsCovHeatKernelCurv S act T B K
+       else IsCovHeatKernel (oneFormAct act) T B K) →
       0 < s → s < t → t ≤ T → ∀ (v : List (Fin 2)), v.length = m → ∀ y x : Torus2,
-        let A := oneFormAct S.bracket
+        let A := oneFormAct act
         let F := fun j => ((covariantDerivativeWords j).map fun w =>
           ‖covariantDerivativeWord S.bracket (B s) (fun y => curvature S (B s) y 0 1) w y‖).sum
         let W := fun j => ((covariantDerivativeWords j).map fun w =>
           ‖mixedKernelRow A B K T [] w 0 s y t x‖).sum
         ‖mixedKernelRow A B K T [] v 1 s y t x‖ ≤ C *
           (W (m + 2) + ∑ j ∈ Finset.range (m + 1), F j * W (m - j)) := by
-  obtain ⟨C, hC, hword⟩ := hasDerivAt_oneFormDerivativeWord_backward S m
+  obtain ⟨C, hC, hword⟩ := hasDerivAt_oneFormDerivativeWord_backward_of_act S act hLie m
   refine ⟨2 + C, by positivity, ?_⟩
-  intro b B T s t K hB hK hs hst ht v hv y x act F W
+  intro b B T s t K hB hK hs hst ht v hv y x act' F W
   let a := s / 2
   let r := (s + t) / 2
   have ha : 0 < a := half_pos hs
@@ -444,11 +467,11 @@ theorem norm_mixedKernelRow_oneForm_sourceTime_le (S : YMHSetting n 𝔤 V) (m :
   have hrT := hrt.le.trans ht
   have hBs := hB.1.mono (prod_mono_left (show Icc a T ⊆ Ioc 0 T from
     fun _ h => ⟨ha.trans_le h.1, h.2⟩))
-  have hskew := oneFormAct_skew S.bracket S.inner_bracket_left
+  have hskew := oneFormAct_skew act hSkew
   have hSmooth : IsPositiveGapSmooth K T := by
     cases b with
-    | false => exact (show IsCovHeatKernel act T B K from hK).1
-    | true => exact (show IsCovHeatKernelCurv S S.bracket T B K from hK).1
+    | false => exact (show IsCovHeatKernel act' T B K from hK).1
+    | true => exact (show IsCovHeatKernelCurv S act T B K from hK).1
   obtain ⟨ξ, hξ⟩ := torusProj_surjective x
   let k (q : ℝ) (z : Torus2) := K q z t x
   let Q (p : ℝ × (Fin 2 → ℝ)) := (p.1, p.2, t, ξ)
@@ -460,8 +483,8 @@ theorem norm_mixedKernelRow_oneForm_sourceTime_le (S : YMHSetting n 𝔤 V) (m :
       hSmooth.comp hQ.contDiffOn
         (fun p (hp : p ∈ Icc a r ×ˢ (univ : Set (Fin 2 → ℝ))) =>
           ⟨ha.trans_le hp.1.1, hp.1.2.trans_lt hrt, ht⟩)
-  let R (v : List (Fin 2)) := spaceTimeDerivativeWord (kernelSourceAction act) B T k (v.map some)
-  let D := mixedKernelRow act B K T [] v 1 s y t x
+  let R (v : List (Fin 2)) := spaceTimeDerivativeWord (kernelSourceAction act') B T k (v.map some)
+  let D := mixedKernelRow act' B K T [] v 1 s y t x
   have hD : D = derivWithin (fun q => R v q y) (Ioc 0 T) s := rfl
   let M := ∑ j ∈ Finset.range (m + 1), F j * W (m - j)
   have hF (j : ℕ) : 0 ≤ F j := List.sum_nonneg (by simp)
@@ -471,25 +494,24 @@ theorem norm_mixedKernelRow_oneForm_sourceTime_le (S : YMHSetting n 𝔤 V) (m :
   rw [← ContinuousLinearMap.adjoint.toLinearIsometry.norm_map D]
   refine ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg (by positivity)
     (add_nonneg (hW _) hM)) fun w => ?_
-  let P := (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) w).comp
+  let P := (ContinuousLinearMap.apply ℝ (OneFormVal E) w).comp
     (ContinuousLinearMap.adjoint.toLinearIsometry.toContinuousLinearMap)
   let u (q : ℝ) (z : Torus2) := P (k q z)
-  let U (q : ℝ) := covariantDerivativeWord act (B q) (u q)
+  let U (q : ℝ) := covariantDerivativeWord act' (B q) (u q)
   have hsub : Icc a r ⊆ Icc a T := Icc_subset_Icc_right hrT
-  have hRow := adjoint_sourceWordRow_eq_covariantDerivativeWord (T := T) act hskew
+  have hRow := adjoint_sourceWordRow_eq_covariantDerivativeWord (T := T) act' hskew
     (has.trans hsr) (hBs.mono (prod_mono_left hsub)) hk w
-  have hu : IsClassicalSolOn (fun q f z => -(if b then covLapCurv S S.bracket (B q) f z
-      else covLap act (B q) f z)) (Icc a r) u := by
+  have hu : IsClassicalSolOn (fun q f z => -(if b then covLapCurv S act (B q) f z
+      else covLap act' (B q) f z)) (Icc a r) u := by
     refine ⟨P.contDiff.comp_contDiffOn hk, fun q hq z => ?_⟩
     have hq' := interior_subset hq
     have hBq := hBs.mono (prod_mono_left (Icc_subset_Icc_left hq'.1))
     have hq₀ := ha.trans_le hq'.1
     have hqt := hq'.2.trans_lt hrt
     cases b with
-    | false => exact hasDerivAt_isCovHeatKernel_adjoint_source act hskew hBq hK hq₀ hqt ht z x w
+    | false => exact hasDerivAt_isCovHeatKernel_adjoint_source act' hskew hBq hK hq₀ hqt ht z x w
     | true =>
-      exact hasDerivAt_isCovHeatKernelCurv_adjoint_source S S.bracket
-        S.inner_bracket_left hBq hK hq₀ hqt ht z x w
+      exact hasDerivAt_isCovHeatKernelCurv_adjoint_source S act hSkew hBq hK hq₀ hqt ht z x w
   obtain ⟨A, hd, hA⟩ := hword b ha (has.trans hsr) hrT hB hu ⟨has, hsr⟩ v hv y
   have hnear : Icc a r ∈ 𝓝 s := mem_of_superset (Ioo_mem_nhds has hsr) Ioo_subset_Icc_self
   obtain ⟨η, rfl⟩ := torusProj_surjective y
@@ -506,7 +528,7 @@ theorem norm_mixedKernelRow_oneForm_sourceTime_le (S : YMHSetting n 𝔤 V) (m :
       (eventuallyEq_of_mem hnear fun q hq => ((hRow v).2 q hq (torusProj η)).symm)
   have hval := he.unique hd
   have hbnd (p : List (Fin 2)) : ‖U s p (torusProj η)‖ ≤
-      ‖mixedKernelRow act B K T [] p 0 s (torusProj η) t x‖ * ‖w‖ := by
+      ‖mixedKernelRow act' B K T [] p 0 s (torusProj η) t x‖ * ‖w‖ := by
     have hi : (R p s (torusProj η)).adjoint w = U s p (torusProj η) :=
       (hRow p).2 s ⟨has.le, hsr.le⟩ (torusProj η)
     rw [← hi]
@@ -524,7 +546,7 @@ theorem norm_mixedKernelRow_oneForm_sourceTime_le (S : YMHSetting n 𝔤 V) (m :
     exact Finset.sum_le_sum fun j _ => (mul_le_mul_of_nonneg_left (hwords _) (hF j)).trans_eq
       (mul_assoc _ _ _).symm
   have hlap (i : Fin 2) : ‖U s (i :: i :: v) (torusProj η)‖ ≤ W (m + 2) * ‖w‖ := by
-    have hp := wordValue_le_sum (fun p => ‖mixedKernelRow act B K T [] p 0 s
+    have hp := wordValue_le_sum (fun p => ‖mixedKernelRow act' B K T [] p 0 s
       (torusProj η) t x‖) (fun _ => norm_nonneg _) (i :: i :: v)
     have hlen : (i :: i :: v).length = m + 2 := by simp [hv]
     rw [hlen] at hp
@@ -537,25 +559,46 @@ theorem norm_mixedKernelRow_oneForm_sourceTime_le (S : YMHSetting n 𝔤 V) (m :
     (by nlinarith [mul_nonneg (mul_nonneg hC.le (hW (m + 2))) (norm_nonneg w),
       mul_nonneg hM (norm_nonneg w)])
 
-private theorem exists_reverse_curvatureWord_forcing (S : YMHSetting n 𝔤 V) (m : ℕ) :
-    let act := oneFormAct S.bracket
+/-- TeX L8500–8513. Insert the backward spatial Laplacian in the first source time derivative
+and retain the backward divergence and potential forcing terms. -/
+theorem norm_mixedKernelRow_oneForm_sourceTime_le (S : YMHSetting n 𝔤 V) (m : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (b : Bool) {B : ℝ → Torus2 → OneFormVal 𝔤} {T s t : ℝ}
+      {K : OperatorKernel (OneFormVal 𝔤)},
+      IsYMFlowOn S (Ioc 0 T) B →
+      (if b then IsCovHeatKernelCurv S S.bracket T B K
+       else IsCovHeatKernel (oneFormAct S.bracket) T B K) →
+      0 < s → s < t → t ≤ T → ∀ (v : List (Fin 2)), v.length = m → ∀ y x : Torus2,
+        let A := oneFormAct S.bracket
+        let F := fun j => ((covariantDerivativeWords j).map fun w =>
+          ‖covariantDerivativeWord S.bracket (B s) (fun y => curvature S (B s) y 0 1) w y‖).sum
+        let W := fun j => ((covariantDerivativeWords j).map fun w =>
+          ‖mixedKernelRow A B K T [] w 0 s y t x‖).sum
+        ‖mixedKernelRow A B K T [] v 1 s y t x‖ ≤ C *
+          (W (m + 2) + ∑ j ∈ Finset.range (m + 1), F j * W (m - j)) :=
+  norm_mixedKernelRow_oneForm_sourceTime_le_of_act
+    S S.bracket S.bracket_act S.inner_bracket_left m
+
+private theorem exists_reverse_curvatureWord_forcing (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u)) (m : ℕ) :
+    let act' := oneFormAct act
     ∃ C : ℝ, 0 < C ∧ ∀ {a b σ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
       a < b → 0 < σ - b → σ - a ≤ T → IsYMFlowOn S (Ioc 0 T) B →
-      ∀ {u : ℝ → Torus2 → OneFormVal 𝔤},
-        IsClassicalSolOn (fun r => covLapCurv S S.bracket (B (σ - r))) (Icc a b) u →
+      ∀ {u : ℝ → Torus2 → OneFormVal E},
+        IsClassicalSolOn (fun r => covLapCurv S act (B (σ - r))) (Icc a b) u →
         ∀ (v : List (Fin 2)), v.length = m →
-          let U := fun r w => covariantDerivativeWord act (B (σ - r)) (u r) w
+          let U := fun r w => covariantDerivativeWord act' (B (σ - r)) (u r) w
           let F := fun j r y => ((covariantDerivativeWords j).map fun w =>
             ‖covariantDerivativeWord S.bracket (B (σ - r))
               (fun z => curvature S (B (σ - r)) z 0 1) w y‖).sum
           let W := fun j r y => ((covariantDerivativeWords j).map fun w => ‖U r w y‖).sum
-          ∃ G : ℝ → Torus2 → OneFormVal 𝔤, Continuous (fun p : Icc a b × Torus2 => G p.1 p.2) ∧
-            IsClassicalSolOn (fun r f y => covLap act (B (σ - r)) f y + G r y)
+          ∃ G : ℝ → Torus2 → OneFormVal E, Continuous (fun p : Icc a b × Torus2 => G p.1 p.2) ∧
+            IsClassicalSolOn (fun r f y => covLap act' (B (σ - r)) f y + G r y)
               (Icc a b) (fun r => U r v) ∧
             ∀ r ∈ Ioo a b, ∀ y, ‖G r y‖ ≤
               C * ∑ j ∈ Finset.range (m + 1), F j r y * W (m - j) r y := by
-  intro act
-  obtain ⟨C, hC, hword⟩ := hasDerivAt_oneFormDerivativeWord_backward S m
+  intro act'
+  obtain ⟨C, hC, hword⟩ := hasDerivAt_oneFormDerivativeWord_backward_of_act S act hLie m
   refine ⟨C, hC, ?_⟩
   intro a b σ T B hab ha hb hB u hu v hv U F W
   let A (r : ℝ) := B (σ - r)
@@ -571,7 +614,7 @@ private theorem exists_reverse_curvatureWord_forcing (S : YMHSetting n 𝔤 V) (
       (Icc a b ×ˢ univ) := by
     intro p hp
     exact ⟨⟨by dsimp [flip]; linarith [hp.1.2], by dsimp [flip]; linarith [hp.1.1]⟩, hp.2⟩
-  have hu' : IsClassicalSolOn (fun q f y => -covLapCurv S S.bracket (B q) f y)
+  have hu' : IsClassicalSolOn (fun q f y => -covLapCurv S act (B q) f y)
       (Icc (σ - b) (σ - a)) u' := by
     refine ⟨hu.1.comp hflip.contDiffOn hmap, ?_⟩
     intro q hq y
@@ -580,8 +623,8 @@ private theorem exists_reverse_curvatureWord_forcing (S : YMHSetting n 𝔤 V) (
       rw [interior_Icc]
       exact ⟨by linarith [hq.2], by linarith [hq.1]⟩
     simpa only [u', sub_sub_cancel] using (hu.2 _ hq' y).comp_const_sub σ q
-  have hUs := contDiffOn_covariantDerivativeWord act hab hA hu.1 v
-  let Δ (r : ℝ) (y : Torus2) := covLap act (A r) (U r v) y
+  have hUs := contDiffOn_covariantDerivativeWord act' hab hA hu.1 v
+  let Δ (r : ℝ) (y : Torus2) := covLap act' (A r) (U r v) y
   let G (r : ℝ) (y : Torus2) := derivWithin (fun q => U q v y) (Icc a b) r - Δ r y
   have hG : Continuous (fun p : Icc a b × Torus2 => G p.1 p.2) := by
     apply continuous_torusLift_slab (f := G)
@@ -593,7 +636,7 @@ private theorem exists_reverse_curvatureWord_forcing (S : YMHSetting n 𝔤 V) (
     have htime : ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) =>
         derivWithin (fun r => U r v (torusProj p.2)) (Icc a b) p.1) D := by
       have hdf : ContDiffOn ℝ 0 (fderivWithin ℝ f D) D := hf.fderivWithin hD (by simp)
-      refine ((ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) e).continuous.comp_continuousOn
+      refine ((ContinuousLinearMap.apply ℝ (OneFormVal E) e).continuous.comp_continuousOn
         hdf.continuousOn).congr ?_
       intro p hp
       have hline : HasDerivAt (fun r : ℝ => (r, p.2)) e p.1 :=
@@ -605,7 +648,7 @@ private theorem exists_reverse_curvatureWord_forcing (S : YMHSetting n 𝔤 V) (
         (uniqueDiffOn_Icc hab _ hp.1)
     have hlap (i : Fin 2) : ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) =>
         U p.1 (i :: i :: v) (torusProj p.2)) (Icc a b ×ˢ univ) :=
-      (contDiffOn_covariantDerivativeWord act hab hA hu.1 (i :: i :: v)).continuousOn
+      (contDiffOn_covariantDerivativeWord act' hab hA hu.1 (i :: i :: v)).continuousOn
     exact htime.sub (continuousOn_finsetSum _ fun i _ => hlap i)
   have hGspec (r : ℝ) (hr : r ∈ Ioo a b) (y : Torus2) :
       HasDerivAt (fun r => U r v y) (Δ r y + G r y) r ∧
@@ -628,12 +671,15 @@ private theorem exists_reverse_curvatureWord_forcing (S : YMHSetting n 𝔤 V) (
   exact ⟨G, hG, ⟨hUs, fun r hr y => (hGspec r (by simpa only [interior_Icc] using hr) y).1⟩,
     fun r hr y => (hGspec r hr y).2⟩
 
-private theorem exists_curvatureBackwardWord_energy_step (S : YMHSetting n 𝔤 V) (m : ℕ) :
-    let act := oneFormAct S.bracket
+private theorem exists_curvatureBackwardWord_energy_step (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) (m : ℕ) :
+    let act' := oneFormAct act
     ∃ C : ℝ, 0 < C ∧ ∀ {b σ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
       0 < b → b < σ → σ ≤ T → IsYMFlowOn S (Ioc 0 T) B →
-      ∀ {u : ℝ → Torus2 → OneFormVal 𝔤},
-      IsClassicalSolOn (fun r => covLapCurv S S.bracket (B (σ - r))) (Icc 0 b) u →
+      ∀ {u : ℝ → Torus2 → OneFormVal E},
+      IsClassicalSolOn (fun r => covLapCurv S act (B (σ - r))) (Icc 0 b) u →
       ∀ {K : ℝ → Torus2 → ℝ},
       ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2)) (Icc 0 b ×ˢ univ) →
       (∀ r ∈ Ioo 0 b, ∀ y, HasDerivAt (fun p => K p y) (-flatLap (K r) y) r) →
@@ -645,7 +691,7 @@ private theorem exists_curvatureBackwardWord_energy_step (S : YMHSetting n 𝔤 
           (fun z => curvature S (B (σ - r)) z 0 1) w y‖).sum ≤ c i r) →
       let A := fun r => B (σ - r)
       let L := backwardWord_weight σ
-      let En := backwardWord_energy act A u K
+      let En := backwardWord_energy act' A u K
       let X := fun j r => L r ^ j * En j r
       let D := fun j r => L r ^ j * En (j + 1) r
       let g := fun r => (σ - r) * c 0 r ^ 2
@@ -655,9 +701,9 @@ private theorem exists_curvatureBackwardWord_energy_step (S : YMHSetting n 𝔤 
           (∫ r in 0..t, Real.sqrt (X (m + 1) r) *
             (Real.sqrt (g r) * Real.sqrt (D m r) + ∑ i ∈ Finset.range (m + 1),
               f i r * Real.sqrt (X (m + 1 - (i + 1)) r))) := by
-  intro act
-  have hskew := oneFormAct_skew S.bracket S.inner_bracket_left
-  obtain ⟨C, hC, hforce⟩ := exists_reverse_curvatureWord_forcing S (m + 1)
+  intro act'
+  have hskew := oneFormAct_skew act hSkew
+  obtain ⟨C, hC, hforce⟩ := exists_reverse_curvatureWord_forcing S act hLie (m + 1)
   let C' := C * (2 : ℝ) ^ (m + 1) * (2 : ℝ) ^ (m + 1)
   have hC' : 0 < C' := by dsimp only [C']; positivity
   refine ⟨C', hC', ?_⟩
@@ -666,7 +712,7 @@ private theorem exists_curvatureBackwardWord_energy_step (S : YMHSetting n 𝔤 
   have hKc := continuous_torusLift_slab (f := K) hK.continuousOn
   let j := m + 1
   let W (r : ℝ) := L r ^ j
-  let U (w : List (Fin 2)) (r : ℝ) := covariantDerivativeWord act (A r) (u r) w
+  let U (w : List (Fin 2)) (r : ℝ) := covariantDerivativeWord act' (A r) (u r) w
   let words := covariantDerivativeWords j
   classical
   choose G hGc hGsol hGnorm using fun w (hw : w ∈ words) =>
@@ -677,25 +723,25 @@ private theorem exists_curvatureBackwardWord_energy_step (S : YMHSetting n 𝔤 
       Continuous (fun p : Icc 0 b × Torus2 => F w p.1 p.2) := by
     simpa [F, hw] using hGc w hw
   have hFsol (w : List (Fin 2)) (hw : w ∈ words) :
-      IsClassicalSolOn (fun r f y => covLap act (A r) f y + F w r y) (Icc 0 b) (U w) := by
+      IsClassicalSolOn (fun r f y => covLap act' (A r) f y + F w r y) (Icc 0 b) (U w) := by
     simpa [F, hw] using hGsol w hw
   let Work (r : ℝ) := ∫ y, K r y * (words.map fun w => inner ℝ (U w r y) (F w r y)).sum
   have hU (w : List (Fin 2)) : Continuous (fun p : Icc 0 b × Torus2 => U w p.1 p.2) :=
     continuous_torusLift_slab (f := U w)
-      (contDiffOn_covariantDerivativeWord act hb hA hu.1 w).continuousOn
+      (contDiffOn_covariantDerivativeWord act' hb hA hu.1 w).continuousOn
   have hWork : ContinuousOn Work (Icc 0 b) := backwardWord_continuous_row
     (hKc.mul (backwardWord_continuous_list words fun w hw => (hU w).inner (hFc w hw)))
   have hEn (i : ℕ) : ContinuousOn (En i) (Icc 0 b) :=
-    backwardWord_energy_continuous act hb hA hu.1 hKc i
+    backwardWord_energy_continuous act' hb hA hu.1 hKc i
   have hL : ContDiff ℝ 1 L := (contDiff_id.mul (contDiff_const.sub contDiff_id)).div_const σ
   have hW : ContDiff ℝ 1 W := hL.pow j
   have hn (i : ℕ) (r : ℝ) (hr : r ∈ Icc 0 b) : 0 ≤ En i r :=
-    backwardWord_energy_nonneg act i (hK₀ r hr)
+    backwardWord_energy_nonneg act' i (hK₀ r hr)
   have hwork (r : ℝ) (hr : r ∈ Ioo 0 b) : Work r ≤ C' *
       ∑ i ∈ Finset.range (j + 1), c i r * (Real.sqrt (En j r) * Real.sqrt (En (j-i) r)) := by
     let incl (y : Torus2) : Icc 0 b × Torus2 := (⟨r, Ioo_subset_Icc_self hr⟩, y)
     have hIncl : Continuous incl := continuous_const.prodMk continuous_id
-    apply backwardWord_work_le act (A r) (u r) (K r) j (hKc.comp hIncl)
+    apply backwardWord_work_le act' (A r) (u r) (K r) j (hKc.comp hIncl)
       (hK₀ r (Ioo_subset_Icc_self hr)) (fun w hw => (hFc w hw).comp hIncl)
       (fun w => (hU w).comp hIncl) hC.le (fun i => hc₀ i r (Ioo_subset_Icc_self hr))
     intro w hw y
@@ -707,7 +753,7 @@ private theorem exists_curvatureBackwardWord_energy_step (S : YMHSetting n 𝔤 
     refine h'.trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => ?_) hC.le)
     exact mul_le_mul_of_nonneg_right (hcurv i r (Ioo_subset_Icc_self hr) y)
       (List.sum_nonneg (by simp))
-  have hbal := backwardWord_sum_balance act hskew (σ := σ) hb j hA hu.1 hFc hFsol hK hKb ht
+  have hbal := backwardWord_sum_balance act' hskew (σ := σ) hb j hA hu.1 hFc hFsol hK hKb ht
   change X j t + 2 * (∫ r in 0..t, D j r) = W 0 * En j 0 +
     (∫ r in 0..t, deriv W r * En j r) + 2 * (∫ r in 0..t, W r * Work r) at hbal
   have hW0 : W 0 = 0 := by simp [W, L, backwardWord_weight, j]
@@ -757,38 +803,41 @@ private theorem exists_curvatureBackwardWord_energy_step (S : YMHSetting n 𝔤 
   linarith only [hbal, hderiv, hworkInt]
 
 private theorem continuous_curvatureBackwardWord_potential (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     {b : ℝ} (hb : 0 < b) {A : ℝ → Torus2 → OneFormVal 𝔤}
     (hA : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => A p.1 (torusProj p.2))
       (Icc 0 b ×ˢ univ)) :
-    Continuous (fun p : Icc 0 b × Torus2 => curvatureHeatPotential S S.bracket (A p.1) p.2) := by
+    Continuous (fun p : Icc 0 b × Torus2 => curvatureHeatPotential S act (A p.1) p.2) := by
   have hF (i j : Fin 2) :
       Continuous (fun p : Icc 0 b × Torus2 => curvature S (A p.1) p.2 i j) :=
     continuous_torusLift_slab (f := fun r y => curvature S (A r) y i j)
       (contDiffOn_curvature_torusLift S hb (m := (⊤ : ℕ∞)) (by simpa using hA) i j).continuousOn
   change Continuous (fun p : Icc 0 b × Torus2 =>
-    (2 : ℝ) • curvatureHeatAction S.bracket (curvature S (A p.1) p.2))
-  exact ((curvatureHeatAction S.bracket).continuous.comp
+    (2 : ℝ) • curvatureHeatAction act (curvature S (A p.1) p.2))
+  exact ((curvatureHeatAction act).continuous.comp
     (continuous_pi fun i => continuous_pi (hF i))).const_smul (2 : ℝ)
 
 private theorem curvatureBackwardWord_base_energy (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
     {b : ℝ} (hb : 0 < b) {A : ℝ → Torus2 → OneFormVal 𝔤}
-    {u : ℝ → Torus2 → OneFormVal 𝔤} {K : ℝ → Torus2 → ℝ}
+    {u : ℝ → Torus2 → OneFormVal E} {K : ℝ → Torus2 → ℝ}
     (hA : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => A p.1 (torusProj p.2))
       (Icc 0 b ×ˢ univ))
-    (hu : IsClassicalSolOn (fun r => covLapCurv S S.bracket (A r)) (Icc 0 b) u)
+    (hu : IsClassicalSolOn (fun r => covLapCurv S act (A r)) (Icc 0 b) u)
     (hK : ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2))
       (Icc 0 b ×ˢ univ))
     (hKb : ∀ r ∈ Ioo 0 b, ∀ y, HasDerivAt (fun p => K p y) (-flatLap (K r) y) r)
     (hK₀ : ∀ r ∈ Icc 0 b, ∀ y, 0 ≤ K r y) :
-    let En := backwardWord_energy (oneFormAct S.bracket) A u K
-    let α (r : ℝ) := ⨆ z : Torus2, ‖curvatureHeatPotential S S.bracket (A r) z‖
+    let En := backwardWord_energy (oneFormAct act) A u K
+    let α (r : ℝ) := ⨆ z : Torus2, ‖curvatureHeatPotential S act (A r) z‖
     let P := Real.exp (2 * ∫ r in 0..b, α r) * En 0 0
     (∀ t ∈ Icc 0 b, En 0 t ≤ P) ∧ (∫ r in 0..b, En 1 r) ≤ P := by
   intro En α P
-  let R (r : ℝ) (y : Torus2) := curvatureHeatPotential S S.bracket (A r) y
-  let : NormedAddCommGroup (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) :=
+  let R (r : ℝ) (y : Torus2) := curvatureHeatPotential S act (A r) y
+  let : NormedAddCommGroup (OneFormVal E →L[ℝ] OneFormVal E) :=
     ContinuousLinearMap.toNormedAddCommGroup
-  have hR := continuous_curvatureBackwardWord_potential S hb hA
+  have hR := continuous_curvatureBackwardWord_potential S act hb hA
   obtain ⟨hα, hαBound⟩ := continuousOn_sup_norm_and_bound (f := R) hR
   have hα₀ (r : ℝ) (hr : r ∈ Icc 0 b) : 0 ≤ α r :=
     (norm_nonneg (R r 0)).trans (hαBound r hr 0)
@@ -798,33 +847,33 @@ private theorem curvatureBackwardWord_base_energy (S : YMHSetting n 𝔤 V)
       En 0 t + 2 * (∫ r in 0..t, En 1 r) ≤ Real.exp (2 * ∫ r in 0..t, α r) * En 0 0 := by
     have hsub : Icc 0 t ⊆ Icc 0 b := Icc_subset_Icc_right ht.2
     have hRt : Continuous (fun p : Icc 0 t × Torus2 => R p.1 p.2) :=
-      continuous_curvatureBackwardWord_potential S ht₀ (hA.mono (prod_mono_left hsub))
-    have hut : IsClassicalSolOn (fun r f y => covLapOneForm S.bracket (A r) f y +
+      continuous_curvatureBackwardWord_potential S act ht₀ (hA.mono (prod_mono_left hsub))
+    have hut : IsClassicalSolOn (fun r f y => covLapOneForm act (A r) f y +
         R r y (f y)) (Icc 0 t) u := by
       refine ⟨hu.1.mono (prod_mono_left hsub), fun r hr y => ?_⟩
-      have h : HasDerivAt (fun q => u q y) (covLapCurv S S.bracket (A r) (u r) y) r :=
+      have h : HasDerivAt (fun q => u q y) (covLapCurv S act (A r) (u r) y) r :=
         hu.2 r (interior_mono hsub hr) y
       rw [covLapCurv, ← curvatureHeatPotential_apply] at h
       exact h
     have hAt : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) => A p.1 (torusProj p.2))
         (Icc 0 t ×ˢ univ) := (hA.of_le (by simp)).mono (prod_mono_left hsub)
     have he := integral_weighted_oneForm_norm_sq_add_covD_sq_le
-      S.bracket S.inner_bracket_left ht₀ hAt hRt hut (hK.mono (prod_mono_left hsub))
+      act hSkew ht₀ hAt hRt hut (hK.mono (prod_mono_left hsub))
       (fun r hr => hKb r ⟨hr.1, hr.2.trans_le ht.2⟩) (fun r hr => hK₀ r (hsub hr))
     have he₀ (r : ℝ) : En 0 r = ∫ y, K r y * ‖u r y‖ ^ 2 := by
       simp only [En, backwardWord_energy, covariantWordEnergy, covariantDerivativeWords,
         List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, covariantDerivativeWord]
     have he₁ (r : ℝ) (hr : r ∈ Icc 0 t) : En 1 r =
         ∫ y, K r y * ∑ i : Fin 2, ∑ j : Fin 2,
-          ‖covD S.bracket (A r) j (fun z => u r z i) y‖ ^ 2 := by
+          ‖covD act (A r) j (fun z => u r z i) y‖ ^ 2 := by
       apply integral_congr_ae
       filter_upwards with y
       congr 1
       have hUs : ContDiff ℝ 1 (u r ∘ torusProj) :=
         (contDiff_torusLift_slice hu.1 (hsub hr)).of_le (by simp)
-      have hword (j : Fin 2) : ‖covD (oneFormAct S.bracket) (A r) j (u r) y‖ ^ 2 =
-          ∑ i : Fin 2, ‖covD S.bracket (A r) j (fun z => u r z i) y‖ ^ 2 :=
-        norm_sq_covD_oneFormDiagonalAction S.bracket hUs j y
+      have hword (j : Fin 2) : ‖covD (oneFormAct act) (A r) j (u r) y‖ ^ 2 =
+          ∑ i : Fin 2, ‖covD act (A r) j (fun z => u r z i) y‖ ^ 2 :=
+        norm_sq_covD_oneFormDiagonalAction act hUs j y
       rw [Finset.sum_comm]
       simp only [Fin.sum_univ_two, covariantWordEnergy, covariantDerivativeWords,
         List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
@@ -850,12 +899,15 @@ private theorem curvatureBackwardWord_base_energy (S : YMHSetting n 𝔤 V)
     have hi := intervalIntegral.integral_nonneg (μ := volume) hb.le (hE₀ 1)
     linarith only [hbal b hb' hb, hE₀ 0 b hb', hi]
 
-private theorem exists_reverse_curvatureWord_weighted_energy (S : YMHSetting n 𝔤 V) (m : ℕ) :
-    let act := oneFormAct S.bracket
+private theorem exists_reverse_curvatureWord_weighted_energy (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) (m : ℕ) :
+    let act' := oneFormAct act
     ∃ C : ℝ, 0 < C ∧ ∀ {b σ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
       0 < b → b < σ → σ ≤ T → IsYMFlowOn S (Ioc 0 T) B →
-      ∀ {u : ℝ → Torus2 → OneFormVal 𝔤},
-      IsClassicalSolOn (fun r => covLapCurv S S.bracket (B (σ - r))) (Icc 0 b) u →
+      ∀ {u : ℝ → Torus2 → OneFormVal E},
+      IsClassicalSolOn (fun r => covLapCurv S act (B (σ - r))) (Icc 0 b) u →
       ∀ {K : ℝ → Torus2 → ℝ},
       ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => K p.1 (torusProj p.2)) (Icc 0 b ×ˢ univ) →
       (∀ r ∈ Ioo 0 b, ∀ y, HasDerivAt (fun p => K p y) (-flatLap (K r) y) r) →
@@ -867,13 +919,13 @@ private theorem exists_reverse_curvatureWord_weighted_energy (S : YMHSetting n �
           (fun z => curvature S (B (σ - r)) z 0 1) w y‖).sum ≤ c i r) →
       ∀ {R : ℝ}, 1 ≤ R → (∫ r in 0..b, (σ - r) * c 0 r ^ 2) ≤ R ^ 2 →
       (∀ i < m, (∫ r in 0..b, Real.sqrt ((σ - r) ^ (i + 1)) * c (i + 1) r) ≤ R) →
-      let En := backwardWord_energy act (fun r => B (σ - r)) u K
-      let α (r : ℝ) := ⨆ z : Torus2, ‖curvatureHeatPotential S S.bracket (B (σ - r)) z‖
+      let En := backwardWord_energy act' (fun r => B (σ - r)) u K
+      let α (r : ℝ) := ⨆ z : Torus2, ‖curvatureHeatPotential S act (B (σ - r)) z‖
       let P₀ := Real.exp (2 * ∫ r in 0..b, α r) * En 0 0
       ∀ j ≤ m,
         (∀ t ∈ Icc 0 b, backwardWord_weight σ t ^ j * En j t ≤ C * R ^ (2 * m) * P₀) ∧
         (∫ r in 0..b, backwardWord_weight σ r ^ j * En (j + 1) r) ≤ C * R ^ (2 * m) * P₀ := by
-  intro act
+  intro act'
   induction m with
   | zero =>
     refine ⟨1, one_pos, ?_⟩
@@ -881,11 +933,11 @@ private theorem exists_reverse_curvatureWord_weighted_energy (S : YMHSetting n �
     have hj' : j = 0 := Nat.eq_zero_of_le_zero hj
     subst j
     simpa only [Nat.mul_zero, pow_zero, one_mul, Nat.zero_add] using
-      curvatureBackwardWord_base_energy S hb (backwardWord_connection S hB hbσ hσT)
+      curvatureBackwardWord_base_energy S act hSkew hb (backwardWord_connection S hB hbσ hσT)
         hu hK hKb hK₀
   | succ m ih =>
     obtain ⟨C, hC, hprev⟩ := ih
-    obtain ⟨D, hD, hstep⟩ := exists_curvatureBackwardWord_energy_step S m
+    obtain ⟨D, hD, hstep⟩ := exists_curvatureBackwardWord_energy_step S act hLie hSkew m
     let J := 2 * ((m + 1 : ℕ) + 1 : ℝ) + (2 * D * ((m + 1 : ℕ) + 1 : ℝ)) ^ 2
     have hJ : 1 ≤ J := by
       dsimp only [J]
@@ -896,7 +948,7 @@ private theorem exists_reverse_curvatureWord_weighted_energy (S : YMHSetting n �
     let X (j : ℕ) (r : ℝ) := backwardWord_weight σ r ^ j * En j r
     let V (j : ℕ) (r : ℝ) := backwardWord_weight σ r ^ j * En (j + 1) r
     let P := C * R ^ (2 * m) * P₀
-    have hEn₀ : 0 ≤ En 0 0 := backwardWord_energy_nonneg act 0 (hK₀ 0 ⟨le_rfl, hb.le⟩)
+    have hEn₀ : 0 ≤ En 0 0 := backwardWord_energy_nonneg act' 0 (hK₀ 0 ⟨le_rfl, hb.le⟩)
     have hP : 0 ≤ P := mul_nonneg (mul_nonneg hC.le (pow_nonneg (zero_le_one.trans hR) _))
       (mul_nonneg (Real.exp_nonneg _) hEn₀)
     have hprev' {i : ℕ} (hi : i ≤ m) :
@@ -919,17 +971,17 @@ private theorem exists_reverse_curvatureWord_weighted_energy (S : YMHSetting n �
     have hA := backwardWord_connection S hB hbσ hσT
     have hKc := continuous_torusLift_slab (f := K) hK.continuousOn
     have hE (i : ℕ) : ContinuousOn (En i) (Icc 0 b) :=
-      backwardWord_energy_continuous act hb hA hu.1 hKc i
+      backwardWord_energy_continuous act' hb hA hu.1 hKc i
     have hW : Continuous (backwardWord_weight σ) :=
       (continuous_id.mul (continuous_const.sub continuous_id)).div_const σ
     have hX (i : ℕ) : ContinuousOn (X i) (Icc 0 b) := hW.continuousOn.pow i |>.mul (hE i)
     have hV (i : ℕ) : ContinuousOn (V i) (Icc 0 b) := hW.continuousOn.pow i |>.mul (hE (i + 1))
     have hX₀ (i : ℕ) (r : ℝ) (hr : r ∈ Icc 0 b) : 0 ≤ X i r :=
       mul_nonneg (pow_nonneg (backwardWord_weight_bounds (hb.trans hbσ) hbσ.le hr).1 _)
-        (backwardWord_energy_nonneg act i (hK₀ r hr))
+        (backwardWord_energy_nonneg act' i (hK₀ r hr))
     have hV₀ (i : ℕ) (r : ℝ) (hr : r ∈ Icc 0 b) : 0 ≤ V i r :=
       mul_nonneg (pow_nonneg (backwardWord_weight_bounds (hb.trans hbσ) hbσ.le hr).1 _)
-        (backwardWord_energy_nonneg act (i + 1) (hK₀ r hr))
+        (backwardWord_energy_nonneg act' (i + 1) (hK₀ r hr))
     have hgc : ContinuousOn (fun r => (σ - r) * c 0 r ^ 2) (Icc 0 b) :=
       (continuous_const.sub continuous_id).continuousOn.mul ((hc 0).pow 2)
     have hfc (i : ℕ) : ContinuousOn (fun r => Real.sqrt ((σ - r) ^ (i + 1)) * c (i + 1) r)
@@ -950,17 +1002,18 @@ private theorem exists_reverse_curvatureWord_weighted_energy (S : YMHSetting n �
         (fun r hr => hV₀ m r (Icc_subset_Icc_right ht.2 hr)))) le_rfl)
 
 private theorem curvatureBackwardWord_integral_potential_le (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     {B : ℝ → Torus2 → OneFormVal 𝔤} {σ d T b : ℝ} (hB : IsYMFlowOn S (Ioc 0 T) B)
     (hd : 0 < d) (hdσ : d < σ) (hσT : σ ≤ T) (hb : b ∈ Icc 0 d) :
-    let α (r : ℝ) := ⨆ z : Torus2, ‖curvatureHeatPotential S S.bracket (B r) z‖
+    let α (r : ℝ) := ⨆ z : Torus2, ‖curvatureHeatPotential S act (B r) z‖
     (∫ r in 0..b, α (σ - r)) ≤ ∫ r in (σ - d)..σ, α r := by
   intro α
-  let : NormedAddCommGroup (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) :=
+  let : NormedAddCommGroup (OneFormVal E →L[ℝ] OneFormVal E) :=
     ContinuousLinearMap.toNormedAddCommGroup
   let A (r : ℝ) := B (σ - r)
-  let R (r : ℝ) (z : Torus2) := curvatureHeatPotential S S.bracket (A r) z
+  let R (r : ℝ) (z : Torus2) := curvatureHeatPotential S act (A r) z
   have hA := backwardWord_connection S hB hdσ hσT
-  have hR := continuous_curvatureBackwardWord_potential S hd (A := A) hA
+  have hR := continuous_curvatureBackwardWord_potential S act hd (A := A) hA
   obtain ⟨hα, hαBound⟩ := continuousOn_sup_norm_and_bound (f := R) hR
   refine (intervalIntegral.integral_mono_interval le_rfl hb.1 hb.2 ?_
     (hα.intervalIntegrable_of_Icc hd.le)).trans_eq ?_
@@ -970,22 +1023,25 @@ private theorem curvatureBackwardWord_integral_potential_le (S : YMHSetting n �
   · simpa only [sub_zero] using
       intervalIntegral.integral_comp_sub_left (a := 0) (b := d) α σ
 
-private theorem exists_curvatureBackwardWord_endpoint (S : YMHSetting n 𝔤 V) (m : ℕ) :
-    let act := oneFormAct S.bracket
+private theorem exists_curvatureBackwardWord_endpoint (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) (m : ℕ) :
+    let act' := oneFormAct act
     ∃ C : ℝ, 0 < C ∧ ∀ {d σ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤},
       0 < d → d < σ → σ ≤ T → IsYMFlowOn S (Ioc 0 T) B →
       curvNorm S B (fun r => curvature S (B r)) 0 T m ≠ ⊤ →
-      ∀ {u : ℝ → Torus2 → OneFormVal 𝔤},
-      IsClassicalSolOn (fun r => covLapCurv S S.bracket (B (σ - r))) (Icc 0 d) u →
+      ∀ {u : ℝ → Torus2 → OneFormVal E},
+      IsClassicalSolOn (fun r => covLapCurv S act (B (σ - r))) (Icc 0 d) u →
       ∀ (w : List (Fin 2)), w.length = m → ∀ y : Torus2,
       let M := (curvNorm S B (fun r => curvature S (B r)) 0 T m).toReal
-      let α (r : ℝ) := ⨆ z : Torus2, ‖curvatureHeatPotential S S.bracket (B r) z‖
+      let α (r : ℝ) := ⨆ z : Torus2, ‖curvatureHeatPotential S act (B r) z‖
       Real.sqrt (backwardWord_weight σ d ^ m) *
-        ‖covariantDerivativeWord act (B (σ - d)) (u d) w y‖ ≤ C * (1 + M) ^ m *
+        ‖covariantDerivativeWord act' (B (σ - d)) (u d) w y‖ ≤ C * (1 + M) ^ m *
           Real.exp (∫ r in (σ - d)..σ, α r) *
             Real.sqrt (∫ z, torusHeatKernel d (y - z) * ‖u 0 z‖ ^ 2) := by
-  intro act
-  obtain ⟨A, hA, henergy⟩ := exists_reverse_curvatureWord_weighted_energy S m
+  intro act'
+  obtain ⟨A, hA, henergy⟩ := exists_reverse_curvatureWord_weighted_energy S act hLie hSkew m
   let C := Real.sqrt A * ((2 : ℝ) ^ m) ^ m
   refine ⟨C, mul_pos (Real.sqrt_pos_of_pos hA) (by positivity), ?_⟩
   intro d σ T B hd hdσ hσT hB hM u hu w hw y M α
@@ -994,11 +1050,11 @@ private theorem exists_curvatureBackwardWord_endpoint (S : YMHSetting n 𝔤 V) 
   have hR : 1 ≤ R := le_add_of_nonneg_right (by positivity)
   obtain ⟨c, hc, hc₀, hcurv, hRint⟩ := backwardWord_reflected_control S hB hd hdσ hσT m hM
   let K (r : ℝ) (z : Torus2) := torusHeatKernel (d - r) (y - z)
-  let U (r : ℝ) := covariantDerivativeWord act (B (σ - r)) (u r) w
+  let U (r : ℝ) := covariantDerivativeWord act' (B (σ - r)) (u r) w
   let I := ∫ z, torusHeatKernel d (y - z) * ‖u 0 z‖ ^ 2
   have hI : 0 ≤ I := integral_nonneg (fun z =>
     mul_nonneg (torusHeatKernel_pos hd _).le (sq_nonneg _))
-  have hU := contDiffOn_covariantDerivativeWord act hd (B := fun r => B (σ - r))
+  have hU := contDiffOn_covariantDerivativeWord act' hd (B := fun r => B (σ - r))
     (backwardWord_connection S hB hdσ hσT) hu.1 w
   have hlim : Tendsto (fun r => backwardWord_weight σ r ^ m * (∫ z, K r z * ‖U r z‖ ^ 2))
       (𝓝[<] d) (𝓝 (backwardWord_weight σ d ^ m * ‖U d y‖ ^ 2)) := by
@@ -1013,7 +1069,7 @@ private theorem exists_curvatureBackwardWord_endpoint (S : YMHSetting n 𝔤 V) 
     refine le_of_tendsto hlim ?_
     filter_upwards [Ioo_mem_nhdsLT hd] with b hb
     have hsub : Icc 0 b ⊆ Icc 0 d := Icc_subset_Icc_right hb.2.le
-    have hu' : IsClassicalSolOn (fun r => covLapCurv S S.bracket (B (σ - r))) (Icc 0 b) u :=
+    have hu' : IsClassicalSolOn (fun r => covLapCurv S act (B (σ - r))) (Icc 0 b) u :=
       ⟨hu.1.mono (prod_mono_left hsub), fun r hr => hu.2 r (interior_mono hsub hr)⟩
     obtain ⟨hK, hKb, hK₀⟩ := backwardWord_heat_weight hb.2 y
     obtain ⟨hg, hf⟩ := hRint b ⟨hb.1.le, hb.2.le⟩
@@ -1021,13 +1077,14 @@ private theorem exists_curvatureBackwardWord_endpoint (S : YMHSetting n 𝔤 V) 
       (fun j => (hc j).mono hsub) (fun j r hr => hc₀ j r (hsub hr))
       (fun j r hr => hcurv j r (hsub hr)) hR hg hf m le_rfl).1 b ⟨hb.1.le, le_rfl⟩
     have hE : (∫ z, K b z * ‖U b z‖ ^ 2) ≤
-        backwardWord_energy act (fun r => B (σ - r)) u K m b := by
+        backwardWord_energy act' (fun r => B (σ - r)) u K m b := by
       have hk : Continuous (K b) := (continuous_torusHeatKernel (sub_pos.mpr hb.2)).comp
         (continuous_const.sub continuous_id)
-      have hslice (v : List (Fin 2)) : Continuous (covariantDerivativeWord act (B (σ-b)) (u b) v) :=
+      have hslice (v : List (Fin 2)) :
+          Continuous (covariantDerivativeWord act' (B (σ - b)) (u b) v) :=
         continuous_of_continuous_comp_torusProj
-          (contDiff_torusLift_slice (f := fun r => covariantDerivativeWord act (B (σ-r)) (u r) v)
-            (contDiffOn_covariantDerivativeWord act hd
+          (contDiff_torusLift_slice (f := fun r => covariantDerivativeWord act' (B (σ-r)) (u r) v)
+            (contDiffOn_covariantDerivativeWord act' hd
             (B := fun r => B (σ - r))
             (backwardWord_connection S hB hdσ hσT) hu.1 v)
             (show b ∈ Icc 0 d from ⟨hb.1.le, hb.2.le⟩)).continuous
@@ -1035,12 +1092,12 @@ private theorem exists_curvatureBackwardWord_endpoint (S : YMHSetting n 𝔤 V) 
         (.of_compactSpace _)) ((hk.mul (backwardWord_continuous_list _
           fun v _ => (hslice v).norm.pow 2)).integrable_of_hasCompactSupport (.of_compactSpace _))
         (fun z => mul_le_mul_of_nonneg_left (hw ▸
-          norm_sq_covariantDerivativeWord_le_energy act (B (σ - b)) (u b) z w)
+          norm_sq_covariantDerivativeWord_le_energy act' (B (σ - b)) (u b) z w)
           (torusHeatKernel_pos (sub_pos.mpr hb.2) _).le)
     refine (mul_le_mul_of_nonneg_left hE (pow_nonneg
       (backwardWord_weight_bounds (hd.trans hdσ) hdσ.le (hsub ⟨hb.1.le, le_rfl⟩)).1 _)).trans ?_
     have hJ : (∫ r in 0..b, α (σ - r)) ≤ J :=
-      curvatureBackwardWord_integral_potential_le S hB hd hdσ hσT ⟨hb.1.le, hb.2.le⟩
+      curvatureBackwardWord_integral_potential_le S act hB hd hdσ hσT ⟨hb.1.le, hb.2.le⟩
     refine le_trans ?_ (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
       (Real.exp_le_exp.mpr (show 2 * (∫ r in 0..b, α (σ - r)) ≤ 2 * J by
         linarith only [hJ])) hI) (by positivity))
@@ -1066,27 +1123,29 @@ private theorem exists_curvatureBackwardWord_endpoint (S : YMHSetting n 𝔤 V) 
     _ ≤ Real.sqrt A * ((2 : ℝ) ^ m * (1 + M)) ^ m * (Real.exp J * Real.sqrt I) := by gcongr
     _ = _ := by dsimp only [C, I, J]; rw [mul_pow]; ring
 
-/-- TeX L4802–4854 and L4882–4928. Use the double source weights in the reversed word
-energy induction and include the curvature potential through the interval Gronwall. -/
-theorem exists_isCovHeatKernelCurv_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
-    :
+/-- Internal (M3). TeX L4802–4854 and L4882–4928, general skew Lie action (the bracket theorem
+`exists_isCovHeatKernelCurv_sourceWord_gaussian` becomes its specialization). -/
+theorem exists_isCovHeatKernelCurv_sourceWord_gaussian_of_act (S : YMHSetting n 𝔤 V)
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ c : ℝ, 0 < c ∧ ∀ j : ℕ,
       ∃ C : ℝ, 0 < C ∧ ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {T s t : ℝ}
-        {K : OperatorKernel (OneFormVal 𝔤)}, IsYMFlowOn S (Ioc 0 T) B →
-        IsCovHeatKernelCurv S S.bracket T B K →
+        {K : OperatorKernel (OneFormVal E)}, IsYMFlowOn S (Ioc 0 T) B →
+        IsCovHeatKernelCurv S act T B K →
         0 < s → s < t → t ≤ T → t - s ≤ 1 →
         ∀ (w : List (Fin 2)), w.length = j → ∀ y x : Torus2,
-        ‖mixedKernelRow (oneFormAct S.bracket) B K T [] w 0 s y t x‖ₑ ≤
+        ‖mixedKernelRow (oneFormAct act) B K T [] w 0 s y t x‖ₑ ≤
           mixedLagGaussianBound S B T C₀ C c s t 0 j y x := by
-  let c₀ := 2 * ‖S.bracket.toContinuousBilinearMap‖
+  let c₀ := 2 * ‖act.toContinuousBilinearMap‖
   have hc₀ : 0 ≤ c₀ := by dsimp only [c₀]; positivity
   filter_upwards [eventually_ge_atTop c₀] with C₀ hC₀
   have hC₀₀ := hc₀.trans hC₀
   refine ⟨hC₀₀, 1 / 32, by norm_num, fun j => ?_⟩
-  let act := oneFormAct S.bracket
-  have hskew := oneFormAct_skew S.bracket S.inner_bracket_left
-  obtain ⟨A, hA, hend⟩ := exists_curvatureBackwardWord_endpoint S j
-  obtain ⟨D, hD, hdat⟩ := exists_backwardWord_midpoint_datum (E := OneFormVal 𝔤)
+  let act' := oneFormAct act
+  have hskew := oneFormAct_skew act hSkew
+  obtain ⟨A, hA, hend⟩ := exists_curvatureBackwardWord_endpoint S act hLie hSkew j
+  obtain ⟨D, hD, hdat⟩ := exists_backwardWord_midpoint_datum (E := OneFormVal E)
   obtain ⟨H, hH, hheat⟩ := exists_torusHeatKernel_le_gaussian_of_le_one
   let J := (4 : ℝ) ^ ((j : ℝ) / 2)
   let C := max H (A * D * J)
@@ -1098,19 +1157,26 @@ theorem exists_isCovHeatKernelCurv_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
   let N := curvNorm S B (fun r => curvature S (B r)) 0 T j
   let F (r : ℝ) := curvature S (B r)
   let G := gronwallFactor C₀ F s t
-  let Q₀ (a b : ℝ) := c₀ * (∫ r in a..b, ⨆ z : Torus2, ‖F r z 0 1‖)
+  let Q₀ (a b : ℝ) := ∫ r in a..b, ⨆ z : Torus2, ‖curvatureHeatPotential S act (B r) z‖
   let P := p ^ (-(j : ℝ) / 2) * τ⁻¹ * Real.exp (-((1 / 32 : ℝ) * dist x y ^ 2 / τ))
   have hτ : 0 < τ := sub_pos.mpr hst
   have hp : 0 < p := lt_min hs hτ
   have hP : 0 < P := by dsimp only [P]; positivity
   have hG : 1 ≤ G := one_le_gronwallFactor hC₀₀ _ _ _
   have hQ₀ {a b : ℝ} (hab : a ≤ b) :
-      ENNReal.ofReal (Real.exp (Q₀ a b)) ≤ gronwallFactor C₀ F a b :=
-    (ofReal_exp_curvature01_le_gronwallFactor S B hc₀ hab).trans
-      (gronwallFactor_mono_const hC₀ F a b)
+      ENNReal.ofReal (Real.exp (Q₀ a b)) ≤ gronwallFactor C₀ F a b := by
+    have hbound := ofReal_exp_curvatureHeatPotential_act_le_gronwallFactor
+      S act B (c := 1) zero_le_one hab
+    exact (by simpa only [one_mul] using hbound :
+      ENNReal.ofReal (Real.exp (Q₀ a b)) ≤ gronwallFactor c₀ F a b).trans
+        (gronwallFactor_mono_const hC₀ F a b)
+  have hkernel {a b : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ≤ T) (z z' : Torus2) :
+      ‖K a z b z'‖ ≤ Real.exp (Q₀ a b) * torusHeatKernel (b - a) (z' - z) :=
+    norm_isCovHeatKernelCurv_le_torusHeatKernel S act hSkew (hB.1.of_le (by simp))
+      hK ha hab hb z z'
   simp only [mixedLagGaussianBound, zero_max, Nat.cast_zero, zero_add,
     show (-(2 : ℝ) / 2) = -1 by norm_num, Real.rpow_neg_one]
-  change ‖mixedKernelRow act B K T [] w 0 s y t x‖ₑ ≤
+  change ‖mixedKernelRow act' B K T [] w 0 s y t x‖ₑ ≤
     ENNReal.ofReal C * G * (1 + N) ^ j * ENNReal.ofReal P
   rw [← ofReal_norm]
   by_cases hj : j = 0
@@ -1136,7 +1202,7 @@ theorem exists_isCovHeatKernelCurv_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
           (mul_le_mul_of_nonneg_left hdec (inv_nonneg.mpr hτ.le)) (by positivity) hC.le
     simp only [pow_zero, mul_one]
     have hh' : ‖K s y t x‖ ≤ Real.exp (Q₀ s t) * (C * P) :=
-      (norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel S hB hK hs hst ht y x).trans
+      (hkernel hs hst ht y x).trans
         (mul_le_mul_of_nonneg_left hb (Real.exp_nonneg _))
     change ENNReal.ofReal ‖K s y t x‖ ≤ _
     refine (ENNReal.ofReal_le_ofReal hh').trans ?_
@@ -1159,24 +1225,20 @@ theorem exists_isCovHeatKernelCurv_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
   have hB' : ContDiffOn ℝ (⊤ : ℕ∞) (fun p => B p.1 (torusProj p.2))
       (Icc (σ - d) T ×ˢ univ) := hB.1.mono (prod_mono_left fun r hr =>
         ⟨hs.trans_le (hσd ▸ hr.1), hr.2⟩)
-  let I := ∫ r in s..σ, ⨆ z : Torus2, ‖curvatureHeatPotential S S.bracket (B r) z‖
+  let I := Q₀ s σ
   let L₀ := I + Q₀ σ t
+  have hsσ : s < σ := by dsimp only [σ]; linarith
   have hGr : ENNReal.ofReal (Real.exp L₀) ≤ G := by
-    have hI : ENNReal.ofReal (Real.exp I) ≤ gronwallFactor C₀ F s σ := by
-      have hh := ofReal_exp_curvatureHeatPotential_le_gronwallFactor S B
-        (c := 1) zero_le_one (show s ≤ σ by dsimp only [σ]; linarith)
-      exact (by simpa only [one_mul] using hh : ENNReal.ofReal (Real.exp I) ≤
-        gronwallFactor c₀ F s σ).trans (gronwallFactor_mono_const hC₀ F s σ)
     rw [show L₀ = I + Q₀ σ t from rfl, Real.exp_add, ENNReal.ofReal_mul (Real.exp_nonneg _)]
-    exact (mul_le_mul' hI (hQ₀ hσt.le)).trans_eq
-      (gronwallFactor_mul_split C₀ F (by dsimp only [σ]; linarith) hσt.le)
-  let Q := mixedKernelRow act B K T [] w 0 s y t x
+    exact (mul_le_mul' (hQ₀ hsσ.le) (hQ₀ hσt.le)).trans_eq
+      (gronwallFactor_mul_split C₀ F hsσ.le hσt.le)
+  let Q := mixedKernelRow act' B K T [] w 0 s y t x
   have hnorm : ‖Q‖ ≤ C * Real.exp L₀ * (1 + N.toReal) ^ j * P := by
     rw [← ContinuousLinearMap.adjoint.toLinearIsometry.norm_map Q]
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
     let u (r : ℝ) (z : Torus2) := (K (σ - r) z t x).adjoint v
-    have hsol : IsClassicalSolOn (fun r => covLapCurv S S.bracket (B (σ - r))) (Icc 0 d) u :=
-      isClassicalSolOn_isCovHeatKernelCurv_adjoint_reverse S S.bracket S.inner_bracket_left hB' hK
+    have hsol : IsClassicalSolOn (fun r => covLapCurv S act (B (σ - r))) (Icc 0 d) u :=
+      isClassicalSolOn_isCovHeatKernelCurv_adjoint_reverse S act hSkew hB' hK
         (hσd ▸ hs) (by simpa only [sub_zero] using hσt) ht x v
     have hv0 : Continuous (u 0) := continuous_of_continuous_comp_torusProj
       (contDiff_torusLift_slice hsol.1 (show (0 : ℝ) ∈ Icc 0 d from ⟨le_rfl, hd.le⟩)).continuous
@@ -1186,9 +1248,7 @@ theorem exists_isCovHeatKernelCurv_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
       change ‖(K σ z t x).adjoint‖ = ‖K σ z t x‖ at hn
       rw [hn] at hh
       have htσ : t - σ = d := by dsimp only [σ, d, τ]; ring
-      have hbound := norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel S hB hK
-        (hs.trans (show s < σ by linarith)) hσt ht z x
-      change ‖K σ z t x‖ ≤ Real.exp (Q₀ σ t) * torusHeatKernel (t - σ) (x - z) at hbound
+      have hbound := hkernel (hs.trans hsσ) hσt ht z x
       rw [htσ] at hbound
       simp only [u, sub_zero]
       exact (hh.trans (mul_le_mul_of_nonneg_right hbound (norm_nonneg v))).trans_eq (by ring)
@@ -1196,8 +1256,8 @@ theorem exists_isCovHeatKernelCurv_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
     rw [hσd] at hh
     have huEnd : u d = fun z => (K s z t x).adjoint v := by simp only [u, hσd]
     rw [huEnd] at hh
-    change ‖(mixedKernelRow act B K T [] w 0 s y t x).adjoint v‖ ≤ _
-    rw [adjoint_mixedKernelRow_sourceWord act hskew hB.1 hK.1 hs hst ht w y x v]
+    change ‖(mixedKernelRow act' B K T [] w 0 s y t x).adjoint v‖ ≤ _
+    rw [adjoint_mixedKernelRow_sourceWord act' hskew hB.1 hK.1 hs hst ht w y x v]
     let L := backwardWord_weight σ d
     have hL : p / 4 ≤ L := backwardWord_end_weight hs hst
     have hL' : 0 < L := (div_pos hp (by norm_num)).trans_le hL
@@ -1213,7 +1273,7 @@ theorem exists_isCovHeatKernelCurv_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
       (D / τ * Real.exp (-((1 / 32 : ℝ) * dist x y ^ 2 / τ)) *
         (Real.exp (Q₀ σ t) * ‖v‖))
     have hfirst := hh.trans (mul_le_mul_of_nonneg_left hdata (by positivity))
-    change Real.sqrt (L ^ j) * ‖covariantDerivativeWord act (B s)
+    change Real.sqrt (L ^ j) * ‖covariantDerivativeWord act' (B s)
       (fun z => (K s z t x).adjoint v) w y‖ ≤ Z at hfirst
     calc
       _ ≤ Z / Real.sqrt (L ^ j) := (le_div_iff₀ hW).2 (by simpa only [mul_comm] using hfirst)
@@ -1231,5 +1291,20 @@ theorem exists_isCovHeatKernelCurv_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
     ENNReal.ofReal_add zero_le_one ENNReal.toReal_nonneg, ENNReal.ofReal_one,
     ENNReal.ofReal_toReal hN]
   gcongr
+
+/-- TeX L4802–4854 and L4882–4928. Use the double source weights in the reversed word
+energy induction and include the curvature potential through the interval Gronwall. -/
+theorem exists_isCovHeatKernelCurv_sourceWord_gaussian (S : YMHSetting n 𝔤 V)
+    :
+    ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ c : ℝ, 0 < c ∧ ∀ j : ℕ,
+      ∃ C : ℝ, 0 < C ∧ ∀ {B : ℝ → Torus2 → OneFormVal 𝔤} {T s t : ℝ}
+        {K : OperatorKernel (OneFormVal 𝔤)}, IsYMFlowOn S (Ioc 0 T) B →
+        IsCovHeatKernelCurv S S.bracket T B K →
+        0 < s → s < t → t ≤ T → t - s ≤ 1 →
+        ∀ (w : List (Fin 2)), w.length = j → ∀ y x : Torus2,
+        ‖mixedKernelRow (oneFormAct S.bracket) B K T [] w 0 s y t x‖ₑ ≤
+          mixedLagGaussianBound S B T C₀ C c s t 0 j y x :=
+  exists_isCovHeatKernelCurv_sourceWord_gaussian_of_act S S.bracket
+    S.bracket_act S.inner_bracket_left
 
 end YangMillsGlobal.Proofs
