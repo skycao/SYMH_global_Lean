@@ -139,17 +139,18 @@ omit [IsProbabilityMeasure P] [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (O
 /-- Pointwise versions of the actual cutoff and lag bands identify the finite
 reconstruction, zero bands and stabilized bands on a single event. A slab
 that contains time zero uses the exact zero values on its initial face. -/
-theorem IsCylindricalWiener.ae_sampleContinuous_slab_dyadicCutoff_and_bands
-    (hW : IsCylindricalWiener 𝓕 P W)
-    {S : YMHSetting n 𝔤 V} {T a b : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+theorem IsCylindricalWiener.ae_sampleContinuous_slab_dyadicCutoff_and_bands_of_fundamentalSol
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {W : Ω → ℝ → TestDual E} (hW : IsCylindricalWiener 𝓕 P W)
+    {T a b : ℝ} {L : ℝ → (Torus2 → E) → Torus2 → E}
     (hT : T ≤ 1) (ha : 0 ≤ a) (hbT : b ≤ T)
-    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
-    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}
+    (hq : IsFundamentalSolOn L T q)
     {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ)
     (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
     (hPart : ∀ u ∈ Ioc (0 : ℝ) 1, (∑' j : ℕ, χ (((2 : ℝ) ^ j) ^ 2 * u)) = 1)
-    {U : ℕ → (Icc a b × Torus2) × Ω → OneFormVal 𝔤}
-    {V : ℕ → ℕ → (Icc a b × Torus2) × Ω → OneFormVal 𝔤}
+    {U : ℕ → (Icc a b × Torus2) × Ω → E}
+    {V : ℕ → ℕ → (Icc a b × Torus2) × Ω → E}
     (hUc : ∀ k ω, Continuous fun p => U k (p, ω))
     (hVc : ∀ k j ω, Continuous fun p => V k j (p, ω))
     (hU0 : ∀ k (p : Icc a b × Torus2), (p.1 : ℝ) = 0 → ∀ᵐ ω ∂P, U k (p, ω) = 0)
@@ -193,7 +194,7 @@ theorem IsCylindricalWiener.ae_sampleContinuous_slab_dyadicCutoff_and_bands
         apply tendsto_nhds_unique hV
         refine tendsto_const_nhds.congr' ?_
         filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hp)] with r hr
-        let Z : ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 := fun _ _ => 0
+        let Z : ℝ → Torus2 → E →L[ℝ] E := fun _ _ => 0
         have hWin := noisePathIntegral_eq_of_zero_upper_strip (W ω) Z (u := r) le_rfl hr.le
           (fun _ _ _ => rfl)
         change 0 = noisePathIntegral (W ω) Z r p.1
@@ -216,6 +217,40 @@ theorem IsCylindricalWiener.ae_sampleContinuous_slab_dyadicCutoff_and_bands
         exact hV.trans hRef.symm)
   filter_upwards [hSum, hZero, hPlateau] with ω hω hZ hP
   exact ⟨hω, fun k j hk => hZ ⟨(k, j), hk⟩, fun k j hk => hP ⟨(k, j), hk⟩⟩
+
+omit [IsProbabilityMeasure P] [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)] in
+/-- The actual curvature cutoffs and lag bands obey the finite reconstruction,
+zero, and stabilization identities on a single event. -/
+theorem IsCylindricalWiener.ae_sampleContinuous_slab_dyadicCutoff_and_bands
+    (hW : IsCylindricalWiener 𝓕 P W)
+    {S : YMHSetting n 𝔤 V} {T a b : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hT : T ≤ 1) (ha : 0 ≤ a) (hbT : b ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχsmooth : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16)
+    (hPart : ∀ u ∈ Ioc (0 : ℝ) 1, (∑' j : ℕ, χ (((2 : ℝ) ^ j) ^ 2 * u)) = 1)
+    {U : ℕ → (Icc a b × Torus2) × Ω → OneFormVal 𝔤}
+    {V : ℕ → ℕ → (Icc a b × Torus2) × Ω → OneFormVal 𝔤}
+    (hUc : ∀ k ω, Continuous fun p => U k (p, ω))
+    (hVc : ∀ k j ω, Continuous fun p => V k j (p, ω))
+    (hU0 : ∀ k (p : Icc a b × Torus2), (p.1 : ℝ) = 0 → ∀ᵐ ω ∂P, U k (p, ω) = 0)
+    (hV0 : ∀ k j (p : Icc a b × Torus2), (p.1 : ℝ) = 0 → ∀ᵐ ω ∂P, V k j (p, ω) = 0)
+    (hUL : ∀ k (p : Icc a b × Torus2), 0 < (p.1 : ℝ) → ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω)
+        (fun s y => rhoEps ρ ((1 / 2 : ℝ) ^ k) ((p.1 : ℝ) - s) • q s y p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (U k (p, ω))))
+    (hVL : ∀ k j (p : Icc a b × Torus2), 0 < (p.1 : ℝ) → ∀ᵐ ω ∂P,
+      Tendsto (fun r => noisePathIntegral (W ω)
+        (lagLocalizedCovariantHeatKernel q ρ χ ((1 / 2 : ℝ) ^ k) ((2 : ℝ) ^ j) p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (V k j (p, ω)))) :
+    let Q := Icc a b × Torus2
+    ∀ᵐ ω ∂P, (∀ k (p : Q), U k (p, ω) = ∑ j ∈ Finset.range (k + 2), V k j (p, ω)) ∧
+      (∀ k j, k + 2 ≤ j → ∀ p : Q, V k j (p, ω) = 0) ∧
+      (∀ k j, j + 3 ≤ k → ∀ p : Q, V k j (p, ω) = V (j + 3) j (p, ω)) :=
+  hW.ae_sampleContinuous_slab_dyadicCutoff_and_bands_of_fundamentalSol
+    hT ha hbT (show IsFundamentalSolOn _ T q from hq) hρ hχsmooth hSupp hPart
+    hUc hVc hU0 hV0 hUL hVL
 
 /-- On a common event the sample-continuous regulated linear field is the
 finite sum of its actual dyadic bands, and the bands obey the cutoff zero

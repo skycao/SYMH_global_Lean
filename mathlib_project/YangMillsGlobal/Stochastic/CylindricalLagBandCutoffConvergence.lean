@@ -63,6 +63,98 @@ private theorem isContNegHolderOn_of_tendstoNegHolderUniformlyOn
       add_le_add hrev (add_le_add hc ((hDist t ht k).trans hk))
     _ = ε := by rw [add_left_comm, ENNReal.add_halves, ENNReal.add_halves]
 
+/-- Summable majorants for actual sample-continuous band versions transfer
+the exact finite reconstruction to a continuous negative Hölder cutoff limit. -/
+theorem exists_cutoffLimit_of_sampleContinuous_dyadicReconstruction
+    {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {κ a b : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2)
+    {U : ℕ → (Icc a b × Torus2) × Ω → E}
+    {Y : ℕ → ℕ → (Icc a b × Torus2) × Ω → E}
+    (hUc : ∀ k ω, Continuous fun p => U k (p, ω))
+    (hYc : ∀ k j ω, Continuous fun p => Y k j (p, ω))
+    (hRecon : ∀ᵐ ω ∂P,
+      (∀ k (p : Icc a b × Torus2), U k (p, ω) = ∑ j ∈ Finset.range (k + 2), Y k j (p, ω)) ∧
+      (∀ k j, k + 2 ≤ j → ∀ p : Icc a b × Torus2, Y k j (p, ω) = 0) ∧
+      (∀ k j, j + 3 ≤ k → ∀ p : Icc a b × Torus2, Y k j (p, ω) = Y (j + 3) j (p, ω)))
+    {D : ℕ → ℕ → Ω → ℝ≥0∞} {c : ℕ → ℝ≥0∞}
+    (hc : ∑' j, c j ≠ ⊤) (hDm : ∀ k j, AEMeasurable (D k j) P)
+    (hDom : ∀ k j ω (t : Icc a b), negHolderNorm (-κ) (torusContinuousTestDual
+      ⟨fun x => Y k j ((t, x), ω),
+        (hYc k j ω).comp (continuous_const.prodMk continuous_id)⟩) ≤ D k j ω)
+    (hInt : ∀ k j, (∫⁻ ω, D k j ω ∂P) ≤ c j) :
+    let I := Icc a b
+    ∃ u : Ω → ℝ → TestDual E, ∀ᵐ ω ∂P,
+      (∀ t ∈ I, IsDistribution (u ω t) ∧ negHolderNorm (-κ) (u ω t) ≠ ⊤) ∧
+      IsContNegHolderOn (-κ) I (u ω) ∧
+      TendstoNegHolderUniformlyOn (-κ) I
+        (fun k t => if ht : t ∈ I then torusContinuousTestDual
+          ⟨fun x => U k ((⟨t, ht⟩, x), ω),
+            (hUc k ω).comp (continuous_const.prodMk continuous_id)⟩ else 0) (u ω) atTop := by
+  classical
+  intro I
+  let A (k j : ℕ) (ω : Ω) (t : ℝ) : TestDual (E) :=
+    if ht : t ∈ I then torusContinuousTestDual
+      ⟨fun x => Y k j ((⟨t, ht⟩, x), ω),
+        (hYc k j ω).comp (continuous_const.prodMk continuous_id)⟩ else 0
+  have hA (k j : ℕ) : ∀ᵐ ω ∂P, (⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t)) ≤ D k j ω :=
+    ae_of_all _ fun ω => iSup₂_le fun t ht => by
+      simpa only [A, dite_eq_left ht] using hDom k j ω ⟨t, ht⟩
+  have hA0 (k j : ℕ) (hk : k + 2 ≤ j) : ∀ᵐ ω ∂P, ∀ t ∈ I, A k j ω t = 0 := by
+    filter_upwards [hRecon] with ω hω t ht
+    simp only [A, dite_eq_left ht]
+    have hEq : (⟨fun x => Y k j ((⟨t, ht⟩, x), ω),
+        (hYc k j ω).comp (continuous_const.prodMk continuous_id)⟩ :
+        C(Torus2, E)) = 0 := by
+      apply ContinuousMap.ext
+      intro x
+      exact hω.2.1 k j hk (⟨t, ht⟩, x)
+    rw [hEq, map_zero]
+  have hAP (k j : ℕ) (hk : j + 3 ≤ k) : ∀ᵐ ω ∂P, ∀ t ∈ I,
+      A k j ω t = A (j + 3) j ω t := by
+    filter_upwards [hRecon] with ω hω t ht
+    simp only [A, dite_eq_left ht]
+    congr 1
+    apply ContinuousMap.ext
+    intro x
+    exact hω.2.2 k j hk (⟨t, ht⟩, x)
+  obtain ⟨u, hu⟩ := ae_tendstoNegHolderUniformlyOn_of_dyadic_band_majorant_lintegral_le
+    hκ hκ₂ A D c hc hDm hA hInt hA0 hAP
+  refine ⟨u, ?_⟩
+  filter_upwards [hu, hRecon] with ω hω hωR
+  let F (k : ℕ) (t : I) : C(Torus2, E) :=
+    ⟨fun x => U k ((t, x), ω), (hUc k ω).comp (continuous_const.prodMk continuous_id)⟩
+  let f (k : ℕ) (t : ℝ) : C(Torus2, E) := if ht : t ∈ I then F k ⟨t, ht⟩ else 0
+  let B (k : ℕ) (t : ℝ) := torusContinuousTestDual (f k t)
+  have hB (k : ℕ) (t : ℝ) :
+      B k t = if ht : t ∈ I then torusContinuousTestDual (F k ⟨t, ht⟩) else 0 := by
+    by_cases ht : t ∈ I <;> simp [B, f, ht]
+  have hContF (k : ℕ) : Continuous (F k) :=
+    ContinuousMap.continuous_of_continuous_uncurry (F k) (hUc k ω)
+  have hCont (k : ℕ) : IsContNegHolderOn (-κ) I (B k) := by
+    apply isContNegHolderOn_torusContinuousTestDual (neg_lt_zero.mpr hκ)
+    rw [continuousOn_iff_continuous_domRestrict]
+    have hEq : I.domRestrict (f k) = F k := funext fun t => dite_eq_left t.property
+    rw [hEq]
+    exact hContF k
+  have hUniform : TendstoNegHolderUniformlyOn (-κ) I B (u ω) atTop := by
+    unfold TendstoNegHolderUniformlyOn at *
+    refine hω.2.congr' (Eventually.of_forall fun k => ?_)
+    refine iSup_congr fun t => iSup_congr fun ht => ?_
+    dsimp only
+    have hSum : (∑ j ∈ Finset.range (k + 2), A k j ω t) = B k t := by
+      rw [hB, dite_eq_left ht]
+      simp only [A, dite_eq_left ht, ← map_sum]
+      congr 1
+      apply ContinuousMap.ext
+      intro x
+      simpa only [F, ContinuousMap.sum_apply, ContinuousMap.coe_mk] using
+        (hωR.1 k (⟨t, ht⟩, x)).symm
+    rw [hSum]
+  refine ⟨hω.1, isContNegHolderOn_of_tendstoNegHolderUniformlyOn
+    (neg_lt_zero.mpr hκ) hCont (fun t ht => (hω.1 t ht).1) hUniform, ?_⟩
+  simpa only [B, f, F, apply_dite, map_zero] using hUniform
+
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {𝓕 : Filtration ℝ≥0 mΩ} {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
@@ -160,73 +252,18 @@ theorem IsInitialClassFlow.exists_ae_dyadicCutoffCurvatureResponse_negHolderUnif
     (fun k p hp => (hU0 k).mono fun _ hz => hz p hp)
     (fun k j p hp => (hY0 k j).mono fun _ hz => hz p hp)
     hUL hYL
-  let A (k j : ℕ) (ω : Ω) (t : ℝ) : TestDual (OneFormVal 𝔤) :=
-    if ht : t ∈ I then torusContinuousTestDual
-      ⟨fun x => Y k j ((⟨t, ht⟩, x), ω),
-        (hYc k j ω).comp (continuous_const.prodMk continuous_id)⟩ else 0
   have hc : ∑' j, c j ≠ ⊤ := by
     dsimp only [c]
     rw [← ENNReal.ofReal_tsum_of_nonneg
       (fun j => mul_nonneg (mul_nonneg hC.le ENNReal.toReal_nonneg) (pow_nonneg hr₀ j))
       ((summable_geometric_of_lt_one hr₀ hr₁).mul_left (C * M.toReal))]
     exact ENNReal.ofReal_ne_top
-  have hA (k j : ℕ) : ∀ᵐ ω ∂P, (⨆ t ∈ I, negHolderNorm (-κ) (A k j ω t)) ≤ D k j ω :=
-    ae_of_all _ fun ω => iSup₂_le fun t ht => by
-      simpa only [A, dite_eq_left ht] using hDom k j ω ⟨t, ht⟩
-  have hA0 (k j : ℕ) (hk : k + 2 ≤ j) : ∀ᵐ ω ∂P, ∀ t ∈ I, A k j ω t = 0 := by
-    filter_upwards [hRecon] with ω hω t ht
-    simp only [A, dite_eq_left ht]
-    have hEq : (⟨fun x => Y k j ((⟨t, ht⟩, x), ω),
-        (hYc k j ω).comp (continuous_const.prodMk continuous_id)⟩ :
-        C(Torus2, OneFormVal 𝔤)) = 0 := by
-      apply ContinuousMap.ext
-      intro x
-      exact hω.2.1 k j hk (⟨t, ht⟩, x)
-    rw [hEq, map_zero]
-  have hAP (k j : ℕ) (hk : j + 3 ≤ k) : ∀ᵐ ω ∂P, ∀ t ∈ I,
-      A k j ω t = A (j + 3) j ω t := by
-    filter_upwards [hRecon] with ω hω t ht
-    simp only [A, dite_eq_left ht]
-    congr 1
-    apply ContinuousMap.ext
-    intro x
-    exact hω.2.2 k j hk (⟨t, ht⟩, x)
-  obtain ⟨u, hu⟩ := ae_tendstoNegHolderUniformlyOn_of_dyadic_band_majorant_lintegral_le
-    hκ (hκ₁.le.trans (by norm_num)) A D c hc hDm hA hInt hA0 hAP
-  refine ⟨U, u, hUc, hUm, hUL, ?_⟩
-  filter_upwards [hu, hRecon, ae_all_iff.2 hU0] with ω hω hωR hω0
-  let F (k : ℕ) (t : I) : C(Torus2, OneFormVal 𝔤) :=
-    ⟨fun x => U k ((t, x), ω), (hUc k ω).comp (continuous_const.prodMk continuous_id)⟩
-  let f (k : ℕ) (t : ℝ) : C(Torus2, OneFormVal 𝔤) := if ht : t ∈ I then F k ⟨t, ht⟩ else 0
-  let B (k : ℕ) (t : ℝ) := torusContinuousTestDual (f k t)
-  have hB (k : ℕ) (t : ℝ) :
-      B k t = if ht : t ∈ I then torusContinuousTestDual (F k ⟨t, ht⟩) else 0 := by
-    by_cases ht : t ∈ I <;> simp [B, f, ht]
-  have hContF (k : ℕ) : Continuous (F k) :=
-    ContinuousMap.continuous_of_continuous_uncurry (F k) (hUc k ω)
-  have hCont (k : ℕ) : IsContNegHolderOn (-κ) I (B k) := by
-    apply isContNegHolderOn_torusContinuousTestDual (neg_lt_zero.mpr hκ)
-    rw [continuousOn_iff_continuous_domRestrict]
-    have hEq : I.domRestrict (f k) = F k := funext fun t => dite_eq_left t.property
-    rw [hEq]
-    exact hContF k
-  have hUniform : TendstoNegHolderUniformlyOn (-κ) I B (u ω) atTop := by
-    unfold TendstoNegHolderUniformlyOn at *
-    refine hω.2.congr' (Eventually.of_forall fun k => ?_)
-    refine iSup_congr fun t => iSup_congr fun ht => ?_
-    dsimp only
-    have hSum : (∑ j ∈ Finset.range (k + 2), A k j ω t) = B k t := by
-      rw [hB, dite_eq_left ht]
-      simp only [A, dite_eq_left ht, ← map_sum]
-      congr 1
-      apply ContinuousMap.ext
-      intro x
-      simpa only [F, ContinuousMap.sum_apply, ContinuousMap.coe_mk] using
-        (hωR.1 k (⟨t, ht⟩, x)).symm
-    rw [hSum]
-  refine ⟨hω0, hω.1, isContNegHolderOn_of_tendstoNegHolderUniformlyOn
-    (neg_lt_zero.mpr hκ) hCont (fun t ht => (hω.1 t ht).1) hUniform, ?_⟩
-  simpa only [B, f, F, apply_dite, map_zero] using hUniform
+  let : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ _
+  obtain ⟨u, hu⟩ := exists_cutoffLimit_of_sampleContinuous_dyadicReconstruction
+    hκ (hκ₁.le.trans (by norm_num)) hUc hYc hRecon hc hDm hDom hInt
+  exact ⟨U, u, hUc, hUm, hUL, by
+    filter_upwards [hu, ae_all_iff.2 hU0] with ω hω hω0
+    exact ⟨hω0, hω⟩⟩
 
 end YangMillsGlobal
 
