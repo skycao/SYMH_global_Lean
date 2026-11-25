@@ -227,6 +227,36 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — G7 for the blockwise map; T2–T7 without G7 hypotheses; #102 curved difference and Hölder adjoint action (internal)
+
+These are internal steps, with no anchor change.
+
+**#105, G7.** `LocalTheory/LocalRemainderRows.lean` proves the three remainder-row predicates
+(self-map, contraction, data difference) for the landed blockwise map:
+- **Self-map row.** It uses P6b, one application per component. This is the third term of
+  `mainSelfMapBound` (L9830–9842).
+- **Contraction row.** It uses the expansion `Q(W,∇W) − Q(W',∇W') = Q(Δ,∇W) + Q(W',∇Δ)` with P6a
+  and A-019.
+- **Data-difference row.** It uses whole-entry differences, as R-046 (4) requires.
+
+`LocalTheory/LocalMainBlockwise.lean` restates T2, T4, T5, T6 and T7 without the G7 hypotheses,
+as `…_blockwise`. These are internal results for the blockwise form, the recommended option of
+AQ1, which is still open. They are not the source result.
+
+**#102, Job 5.** `YMFlow/RoughBackgroundCurvedDifference.lean` (L6343–6365, L6655–6692) proves
+the curved difference equation for `ψ = Ad(g⁻¹)w − v`. The forcing is the divergence term
+`2∇ʲ(ad(U_j)·)` plus lower-order terms, among them the curvature difference
+`2 rotBlock(ad(curl + [U₀,U₁]))`. The file also proves:
+- the zero 𝒞^{−κ} trace for a Hölder `g₀`;
+- the Duhamel formula, with integrability of the raw forcing proved from the bound `s^{−1/2−κ}`.
+
+**#102, Hölder gauges.** `YMFlow/RoughBackgroundAdjointActionHolder.lean` gives existence,
+uniqueness, inversion and transport of the adjoint one-form action for Hölder gauges. The smooth
+versions follow as specialisations. The draft `RoughSameGaugeHeatBounds` can therefore keep its
+Hölder `g₀ = g 0`.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave13.md)
+
 ### 2026-11-25 — #102 restart identification; #103 S6 long-horizon extension; T6/T7 refactor (internal)
 
 These are internal steps, with no anchor change.

@@ -25,30 +25,34 @@ three have their statements complete and their tracking issues closed.
   `covariant_local_wellposedness_v1`.
 - **#101 complete.** All six A-031 anchors are sealed (PRs #553, #558, #559).
 - **#105 (§8.5 local map, scan S34-T, rulings R-046).**
-  - **Landed:** the map (`LocalTheory/LocalMap.lean`), its row identities, and every row bound
-    except G7.
-  - **Proved internally, conditional on the three G7 remainder rows:** the assemblies T2
-    (self-map), T4 (contraction, with `R ≠ ⊤`), T5 (data difference, with the printed size
-    premise) and T6 (fixed point). The same holds for T7, the internal `local:prop-main`
-    (`LocalMainProposition.lean`).
-  - **G7.** The rows are the predicates `localMapRemainderRow{Bound,Contraction,DataDifference}`.
-    They are being proved for the landed blockwise map, the recommended option of AQ1. If Bjoern
-    chooses the function form, one summand of the map changes and G7 must be redone.
+  - **Landed:** the map (`LocalTheory/LocalMap.lean`), its row identities and every row bound,
+    including G7. G7 is in `LocalRemainderRows.lean` and covers the landed blockwise map.
+  - **Assemblies.** T2 (self-map), T4 (contraction, with `R ≠ ⊤`), T5 (data difference, with the
+    printed size premise), T6 (fixed point) and T7 (the internal `local:prop-main`) are landed
+    in two forms. The `…_of_remainderRow(s)` form takes the G7 rows as hypotheses. The
+    `…_blockwise` form in `LocalMainBlockwise.lean` has no such hypotheses. Neither form is the
+    source result.
+  - **Author questions.** AQ1 (blockwise versus function form) is still open. If Bjoern chooses
+    the function form, one summand of the map changes and G7 must be redone. A research probe on
+    whether the two forms agree is under way; its result goes into `AQ-revised.md`. Freezing
+    `local:prop-main` needs AQ1–AQ6.
 - **#103 (§5 packet S35-H103).** The exact text awaits Bjoern's answers to Q1–Q7, as revised after
   the independent check.
   - **Landed:** S2.
   - **Proved internally with the packet text:** S1, S3, S4, S5 and S7 (`Deterministic/*`).
-  - **S6.** It waits on the #102 slice of scan J83. Jobs 1–4 and 7 are landed: the admissible
-    package, the adjoint covariance, the Lᵖ bounds, and the restart identification and norm
-    transport (`YMFlow/RoughBackgroundRestartIdentification.lean`). The S6 restart inputs and the
-    long-horizon extension are landed too (`Deterministic/RestartComparisonInputs.lean`,
-    `RestartHorizonExtension.lean`). Still open:
-    - Job 5, the curved difference (in progress);
-    - Job 6, comparison and absorption;
-    - the S6 assembly.
+  - **S6.** It waits on the #102 slice of scan J83.
+    - Jobs 1–5 and 7 are landed: the admissible package, the adjoint covariance (also for Hölder
+      gauges, `RoughBackgroundAdjointActionHolder.lean`), the Lᵖ bounds, the curved difference
+      equation with its Duhamel formula (`RoughBackgroundCurvedDifference.lean`), and the restart
+      identification.
+    - The S6 restart inputs and the long-horizon extension are landed as well.
+    - Still open: Job 6, comparison and absorption (in progress), and then the S6 assembly.
+    - Note for Job 6. J91's theorems take the propagations on the witness horizon `T`, but the
+      draft clause uses a prefix `t₀`. The explicit `U` bound of L6667 is private in J91, so Job 6
+      must reprove it or extend the propagations to `T`.
   - **S6 assembly route.** Use `eventually_restartHorizon_covHolderNorms_le_without_additional_loss`
     together with the short clause, and one constant `max K_short (K₁ K_short)`.
-- **Landing queue.** Empty. Waves 10–12 landed in #566, #567 and this PR.
+- **Landing queue.** Empty. Waves 10–13 landed in #566, #567, #568 and this PR.
 
 ## Regularized SYMH uniqueness
 
