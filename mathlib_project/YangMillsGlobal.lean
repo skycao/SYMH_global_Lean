@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Deterministic.DecreaseEnergy
 public import YangMillsGlobal.Deterministic.ConnectionTerminalWords
 public import YangMillsGlobal.Deterministic.HiggsEvolution
+public import YangMillsGlobal.Deterministic.RestartComparisonAssembly
 public import YangMillsGlobal.Deterministic.RestartComparisonInputs
 public import YangMillsGlobal.Deterministic.RestartEstimates
 public import YangMillsGlobal.Deterministic.RestartHorizonExtension
@@ -469,6 +470,7 @@ public import YangMillsGlobal.YMFlow.RoughBackgroundCurvedHeatLpBounds
 public import YangMillsGlobal.YMFlow.RoughBackgroundHeatLpBounds
 public import YangMillsGlobal.YMFlow.RoughBackgroundPositiveSpatialThree
 public import YangMillsGlobal.YMFlow.RoughBackgroundRestartIdentification
+public import YangMillsGlobal.YMFlow.RoughBackgroundSameGaugeComparison
 public import YangMillsGlobal.YMFlow.RoughBackgroundTerminalGradientEnergy
 
 /-!

@@ -227,6 +227,35 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102 curved same-gauge comparison; S6 reduced to its short clause (internal)
+
+These are internal steps, with no anchor change.
+
+**#102, Job 6, curved clause.** `YMFlow/RoughBackgroundSameGaugeComparison.lean` proves
+`eventually_exists_roughCurvedSameGaugeComparison`, the third clause of the draft
+`RoughSameGaugeHeatBounds` (L6357–6365), verbatim:
+`N(pull w − v) ≤ C' M_T(B_s,1) t₀^{(1−κ)/2} K · N v` on every prefix `t₀`, for every `α ∈ [0, 1/2]`
+and every `p ≥ 1`.
+- **Quantifiers.** The bound holds with one `C₀` for every κ. The witness constant is an input, so
+  the result composes with the landed producer: an audit probe derives the draft shape with
+  constant `max C C'` and threshold `min c₀ c₀'`.
+- **Proof.**
+  - It uses J91's Duhamel formula on a restricted witness.
+  - It seeds finiteness for every `α` from the κ-weighted bound.
+  - It absorbs with `R ≤ 1/2` and treats the `⊤` branch first.
+- **Still open.** The Ad curvature-free and Higgs clauses are in progress.
+
+**#103, S6.** `Deterministic/RestartComparisonAssembly.lean` defines the internal predicate
+`restartShortComparison`, which is S6 without its long-horizon conjunct, and proves two results:
+- `covHolderNorm_add_deterministicConnection_le_of_short`, which derives S6, verbatim as in the
+  packet, from that predicate. The audit also proved the converse, so the reduction is lossless.
+- `exists_deterministicSystemSol_of_restartPremises`, which proves the existence part of S6
+  unconditionally from A-026 and R2.
+
+What remains for S6 is its short comparison clause.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave14.md)
+
 ### 2026-11-25 — G7 for the blockwise map; T2–T7 without G7 hypotheses; #102 curved difference and Hölder adjoint action (internal)
 
 These are internal steps, with no anchor change.
