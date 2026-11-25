@@ -257,6 +257,8 @@ public import YangMillsGlobal.Deterministic.SystemShortTime
 public import YangMillsGlobal.Deterministic.SystemShortTimeForcing
 public import YangMillsGlobal.Deterministic.SystemShortTimeRegularity
 public import YangMillsGlobal.Deterministic.SystemUniqueness
+public import YangMillsGlobal.Deterministic.WeightedBackground
+public import YangMillsGlobal.Deterministic.WeightedBackgroundEstimates
 public import YangMillsGlobal.Global.DeterministicTimeMoments
 public import YangMillsGlobal.Global.InitialClassHorizon
 public import YangMillsGlobal.Global.LifetimeBounds

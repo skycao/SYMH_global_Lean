@@ -220,6 +220,27 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — F-78a: §5 estimates on a 2κ background (internal)
+
+Internal steps toward R-043 option (a) for #105 and #103, with no anchor change. The §5 results
+are being extended to backgrounds whose curvature weight `σ ≥ κ` is decoupled from the Higgs
+exponent `κ`. The landed theorems are unchanged, and the new versions specialize to them at
+`σ = κ`.
+- `Deterministic/WeightedBackground.lean` holds three results:
+  - `isDeterministicBackground_roughDataWeight_of_lossFactor_lt_top` shows that a flow with finite
+    loss factor (Assumption B, L9184–9190) is a deterministic background of weight 2κ (the L10669
+    footnote);
+  - `deterministicContinuityNorm_mono_weight` is weight monotonicity of the continuity norm;
+  - `exists_regularLinearHiggs_with_covHeatPropagation_of_weight` gives the class-κ linear Higgs
+    evolution of Lʳ data on a weight-σ background.
+- `Deterministic/WeightedBackgroundEstimates.lean` gives σ-versions of the rough and regular
+  linear-Higgs norm estimates (`…_of_weight`). It also gives
+  `exists_regularHiggsContinuityNorm_le_of_weight`, which takes a τ-weighted Higgs input,
+  `κ ≤ τ ≤ σ`.
+
+Both modules are imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-weighted-background.md)
+
 ### 2026-11-24 — §5 large-Higgs existence (internal)
 
 Internal steps for #103, with no anchor change:
