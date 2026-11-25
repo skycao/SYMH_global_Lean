@@ -39,10 +39,9 @@ moving window `(0, t]` have cylindrical-closure representatives that are jointly
 continuous in the terminal pair `(t, x) ∈ [0, t₁] × 𝕋²`. The moving support is handled
 by extending the kernel by zero past the terminal time, inside the fixed window `(0, t₁]`.
 
-At a fixed positive time `b`, the response itself has a version continuous on the torus
-and jointly measurable in `(x, ω)`, equal at each `x` almost surely to the lower-cutoff
-limit of the frozen pathwise integral
-(`IsInitialClassFlow.exists_continuous_torus_cutoffCurvatureResponse`).
+On a slab bounded away from terminal time zero, the response has a version continuous
+in time and position and jointly measurable with the randomness. At each point it is
+almost surely the lower-cutoff limit of the frozen pathwise integral.
 -/
 
 public section
@@ -290,9 +289,113 @@ theorem IsInitialClassFlow.exists_continuous_cutoffCurvatureResponse_closedSlab
     (fun p => F p j) hFixed M (fun p s hs y => hM p.1 p.1.2 p.2 s hs y)
     (continuous_movingCutoffResponse_row hq hρ hε ht₁ j)
 
-/-- At fixed cutoff `ε > 0` and fixed positive time `b ≤ T`, the actual cutoff curvature
-response `𝓛[B, ε](b, ·)` of `main:eq-linear-integral-representation` (TeX L1871 and L7750–7757),
-with the cutoff weight `rhoEps ρ ε (b - s)` on the curvature kernel `q s y b x`, has a
+/-- A smooth lag weight that vanishes near zero gives a continuous response on
+a positive terminal slab from the actual cylindrical rows and their pointwise
+path-integral identification. -/
+theorem IsInitialClassFlow.exists_sampleContinuous_slab_weightedCurvatureResponse_of_rows
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
+    {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
+    {P : Measure Ω} [IsProbabilityMeasure P] {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B) (hκ : κ < 1)
+    {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hbT : b ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {w : ℝ → ℝ} (hw : ContDiff ℝ (⊤ : ℕ∞) w) {ε : ℝ} (hε : 0 < ε)
+    (hw0 : ∀ s ∈ Icc (0 : ℝ) (ε ^ 2), w s = 0) (hW : IsCylindricalWiener 𝓕 P W)
+    (hRows : ∀ (t : Ioc (0 : ℝ) T) (x : Torus2),
+      ∃ F : Fin (Module.finrank ℝ (OneFormVal 𝔤)) → cylindricalIntervalClosure (OneFormVal 𝔤),
+        (∀ j, (F j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalKernelRowOn (fun s y => w ((t : ℝ) - s) • q s y t x) j 0 t) ∧
+        ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
+          (fun s y => w ((t : ℝ) - s) • q s y t x) r t)
+          (𝓝[>] (0 : ℝ)) (𝓝 (hW.cylindricalVectorIntegral F ω))) :
+    ∃ U : (Icc a b × Torus2) × Ω → OneFormVal 𝔤, Measurable U ∧
+      (∀ ω, Continuous fun p => U (p, ω)) ∧
+      ∀ p : Icc a b × Torus2, ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
+        (fun s y => w ((p.1 : ℝ) - s) • q s y p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω))) := by
+  let bb (θ : Fin 3 → unitInterval) : Ioc (0 : ℝ) T :=
+    ⟨boxTerminalTime a b θ, ha.trans_le (boxTerminalTime_mem_Icc hab θ).1,
+      (boxTerminalTime_mem_Icc hab θ).2.trans hbT⟩
+  have hbb : LipschitzWith (b - a).toNNReal bb :=
+    LipschitzWith.of_dist_le_mul fun θ θ' => (lipschitzWith_boxTerminalTime hab).dist_le_mul θ θ'
+  have hFace : ∀ θ : Fin 3 → unitInterval,
+      ∃ G : Fin (Module.finrank ℝ (OneFormVal 𝔤)) → cylindricalIntervalClosure (OneFormVal 𝔤),
+        (∀ j, (G j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+          cylindricalKernelRowOn
+            (fun r y => w ((bb θ : ℝ) - r) • q r y (bb θ) (torusProj (boxCellPoint θ)))
+            j 0 (bb θ)) ∧
+        ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
+          (fun s y => w ((bb θ : ℝ) - s) • q s y (bb θ) (torusProj (boxCellPoint θ)))
+            r (bb θ))
+          (𝓝[>] (0 : ℝ)) (𝓝 (hW.cylindricalVectorIntegral G ω)) :=
+    fun θ => hRows (bb θ) (torusProj (boxCellPoint θ))
+  -- spatial mass of the incoming curvature kernel before the intermediate time `ε²/4`
+  have hDom : ε ^ 2 ≤ T → ∃ G : ℝ≥0, ∀ r, 0 < r → r < ε ^ 2 / 4 → ∀ y z,
+      ‖q r y (ε ^ 2 / 4) z‖ ≤ (G : ℝ) * torusHeatKernel (ε ^ 2 / 4 - r) (z - y) := by
+    intro hεT
+    let m := ε ^ 2 / 4
+    have hmT : m ≤ T := (by dsimp only [m]; nlinarith [sq_nonneg ε] : m ≤ ε ^ 2).trans hεT
+    obtain ⟨C, _, hC⟩ := hI.exists_integral_curvatureSup_le hκ
+    let M := (C : ℝ) * m ^ (1 - (1 + κ) / 2) / (1 - (1 + κ) / 2)
+    let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ * M)
+    refine ⟨⟨G, Real.exp_nonneg _⟩, fun r hr hrm y z => ?_⟩
+    have hg : Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
+        (∫ s in r..m, ⨆ x : Torus2, ‖curvature S (B s) x 0 1‖)) ≤ G :=
+      Real.exp_le_exp.2
+        (mul_le_mul_of_nonneg_left (hC r m hr.le hrm.le hmT) (by positivity))
+    exact (Proofs.norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel S
+      hI.1.2.1 hq hr hrm hmT y z).trans
+        (mul_le_mul_of_nonneg_right hg (torusHeatKernel_pos (sub_pos.2 hrm) _).le)
+  -- continuous version on the box: composition through `ε²/4` near the singular source
+  -- time, smoothness and the zero strip of the lag weight at positive source times
+  obtain ⟨V₀, hV₀, hcont₀, hlim₀⟩ :=
+    hW.exists_continuous_unitBox_weightedInitialNoise_of_split 3 hq hw hε hw0 bb boxCellPoint
+      boxCellPoint_mem_cell (b - a).toNNReal (2 * Real.pi).toNNReal hbb lipschitzWith_boxCellPoint
+      (fun r hr hrm y t z hmt htT =>
+        Proofs.isCovHeatKernelCurv_bracket_comp S hI.1.2.1 hq hr hrm hmt htT y z)
+      hDom hFace
+  let Φ : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 :=
+    fun t z s y => w (t - s) • q s y t z
+  obtain ⟨U₀, hU₀, hUcont, hUlim, -⟩ :=
+    exists_continuous_slab_noisePathIntegral_of_unitBox (P := P) (W := W)
+      hab (Φ := Φ) hV₀ hcont₀ hlim₀
+  exact ⟨U₀, hU₀, hUcont, hUlim⟩
+
+/-- With the cutoff weight `rhoEps ρ ε (t - s)` on the curvature kernel, the actual
+curvature response has a jointly measurable version on a positive terminal slab,
+continuous in time and position for every path. Each evaluation is almost surely
+the lower-cutoff limit of the pathwise integral against `W` (TeX 1871, 7750–7757). -/
+theorem IsInitialClassFlow.exists_sampleContinuous_slab_cutoffCurvatureResponse
+    [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
+    {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
+    {P : Measure Ω} [IsProbabilityMeasure P] {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
+    {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B) (hκ : κ < 1)
+    {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hbT : b ≤ T)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket T B q)
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε)
+    (hW : IsCylindricalWiener 𝓕 P W) :
+    ∃ U : (Icc a b × Torus2) × Ω → OneFormVal 𝔤, Measurable U ∧
+      (∀ ω, Continuous fun p => U (p, ω)) ∧
+      ∀ p : Icc a b × Torus2, ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
+        (fun s y => rhoEps ρ ε ((p.1 : ℝ) - s) • q s y p.1 p.2) r p.1)
+        (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω))) := by
+  have hw : ContDiff ℝ (⊤ : ℕ∞) (rhoEps ρ ε) := hρ.1.comp (contDiff_const.mul contDiff_id)
+  refine hI.exists_sampleContinuous_slab_weightedCurvatureResponse_of_rows hκ ha hab hbT
+    hq hw hε (fun s hs => rhoEps_eq_zero_of_mem_Icc_lag hρ hε hs) hW ?_
+  intro t x
+  let t' : ℝ≥0 := ⟨t, t.2.1.le⟩
+  have ht : 0 < t' := NNReal.coe_pos.mp t.2.1
+  obtain ⟨F, _, X, _, hXRep, hPath, hFRep, _⟩ :=
+    hI.exists_tested_cutoffCurvatureResponse_sameWiener hκ ht t.2.2 hq hρ hε hW 0
+  refine ⟨F x, hFRep x, ?_⟩
+  filter_upwards [hXRep x, hPath x] with ω hXω hPω
+  rwa [← hXω]
+
+/-- The actual regulated curvature response at a fixed positive terminal time has a
 version that is continuous on the torus for every `ω` and jointly measurable in `(x, ω)`.
 At each `x` it is almost surely the positive lower-cutoff limit of the frozen pathwise
 integral against the same Wiener process `W`. -/
@@ -312,71 +415,8 @@ theorem IsInitialClassFlow.exists_continuous_torus_cutoffCurvatureResponse
       ∀ x, ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
         (fun s y => rhoEps ρ ε ((b : ℝ) - s) • q s y b x) r b)
         (𝓝[>] (0 : ℝ)) (𝓝 (U ω x)) := by
-  have hb' : (0 : ℝ) < b := NNReal.coe_pos.mpr hb
-  have hw : ContDiff ℝ (⊤ : ℕ∞) (rhoEps ρ ε) := hρ.1.comp (contDiff_const.mul contDiff_id)
-  have hw0 : ∀ s ∈ Icc (0 : ℝ) (ε ^ 2), rhoEps ρ ε s = 0 :=
-    fun s hs => rhoEps_eq_zero_of_mem_Icc_lag hρ hε hs
-  -- the terminal box, with its time coordinate frozen at `b`
-  let bb : (Fin 3 → unitInterval) → Ioc (0 : ℝ) T := fun _ => ⟨(b : ℝ), hb', hbT⟩
-  -- closure rows and the pointwise path limit, from the existing row closure
-  obtain ⟨F, _, X, _, hXRep, hPath, hFRep, _⟩ :=
-    hI.exists_tested_cutoffCurvatureResponse_sameWiener hκ hb hbT hq hρ hε hW 0
-  have hFace : ∀ θ : Fin 3 → unitInterval,
-      ∃ G : Fin (Module.finrank ℝ (OneFormVal 𝔤)) → cylindricalIntervalClosure (OneFormVal 𝔤),
-        (∀ j, (G j : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
-          cylindricalKernelRowOn
-            (fun r y => rhoEps ρ ε ((bb θ : ℝ) - r) • q r y (bb θ) (torusProj (boxCellPoint θ)))
-            j 0 (bb θ)) ∧
-        ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
-          (fun s y => rhoEps ρ ε ((bb θ : ℝ) - s) • q s y (bb θ) (torusProj (boxCellPoint θ)))
-            r (bb θ))
-          (𝓝[>] (0 : ℝ)) (𝓝 (hW.cylindricalVectorIntegral G ω)) := by
-    intro θ
-    refine ⟨F (torusProj (boxCellPoint θ)), fun j => hFRep (torusProj (boxCellPoint θ)) j, ?_⟩
-    filter_upwards [hXRep (torusProj (boxCellPoint θ)), hPath (torusProj (boxCellPoint θ))]
-      with ω h1 h2
-    rw [← h1]
-    exact h2
-  -- spatial mass of the incoming curvature kernel before the intermediate time `ε²/4`
-  have hDom : ε ^ 2 ≤ T → ∃ G : ℝ≥0, ∀ r, 0 < r → r < ε ^ 2 / 4 → ∀ y z,
-      ‖q r y (ε ^ 2 / 4) z‖ ≤ (G : ℝ) * torusHeatKernel (ε ^ 2 / 4 - r) (z - y) := by
-    intro hεT
-    let m := ε ^ 2 / 4
-    have hmT : m ≤ T := (by dsimp only [m]; nlinarith [sq_nonneg ε] : m ≤ ε ^ 2).trans hεT
-    obtain ⟨C, _, hC⟩ := hI.exists_integral_curvatureSup_le hκ
-    let M := (C : ℝ) * m ^ (1 - (1 + κ) / 2) / (1 - (1 + κ) / 2)
-    let G := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ * M)
-    refine ⟨⟨G, Real.exp_nonneg _⟩, fun r hr hrm y z => ?_⟩
-    have hg : Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *
-        (∫ s in r..m, ⨆ x : Torus2, ‖curvature S (B s) x 0 1‖)) ≤ G :=
-      Real.exp_le_exp.2
-        (mul_le_mul_of_nonneg_left (hC r m hr.le hrm.le hmT) (by positivity))
-    exact (Proofs.norm_isCovHeatKernelCurv_bracket_le_torusHeatKernel S
-      hI.1.2.1 hq hr hrm hmT y z).trans
-        (mul_le_mul_of_nonneg_right hg (torusHeatKernel_pos (sub_pos.2 hrm) _).le)
-  -- continuous version on the box: composition through `ε²/4` near the singular source
-  -- time, smoothness and the zero strip of `rhoEps` at positive source times
-  obtain ⟨V₀, hV₀, hcont₀, hlim₀⟩ :=
-    hW.exists_continuous_unitBox_weightedInitialNoise_of_split 3 hq hw hε hw0 bb boxCellPoint
-      boxCellPoint_mem_cell 0 (2 * Real.pi).toNNReal (LipschitzWith.const _)
-      lipschitzWith_boxCellPoint
-      (fun r hr hrm y t z hmt htT =>
-        Proofs.isCovHeatKernelCurv_bracket_comp S hI.1.2.1 hq hr hrm hmt htT y z)
-      hDom hFace
-  -- descend to the degenerate slab `{b} × 𝕋²`
-  have hτ (θ : Fin 3 → unitInterval) : boxTerminalTime (b : ℝ) b θ = b := by
-    simp only [boxTerminalTime, sub_self, mul_zero, add_zero]
-  let Φ : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 :=
-    fun t z s y => rhoEps ρ ε (t - s) • q s y t z
-  have hlim : ∀ θ, ∀ᵐ ω ∂P, Tendsto (fun r => noisePathIntegral (W ω)
-      (Φ (boxTerminalTime (b : ℝ) b θ) (torusProj (boxCellPoint θ))) r
-        (boxTerminalTime (b : ℝ) b θ)) (𝓝[>] (0 : ℝ)) (𝓝 (V₀ (θ, ω))) := by
-    intro θ
-    rw [hτ θ]
-    exact hlim₀ θ
-  obtain ⟨U₀, hU₀, hUcont, hUlim, -⟩ :=
-    exists_continuous_slab_noisePathIntegral_of_unitBox (P := P) (W := W)
-      (le_refl (b : ℝ)) (Φ := Φ) hV₀ hcont₀ hlim
+  obtain ⟨U₀, hU₀, hUcont, hUlim⟩ := hI.exists_sampleContinuous_slab_cutoffCurvatureResponse
+    hκ (NNReal.coe_pos.mpr hb) (le_refl (b : ℝ)) hbT hq hρ hε hW
   let pt : Icc (b : ℝ) b := ⟨(b : ℝ), le_rfl, le_rfl⟩
   refine ⟨fun ω => ⟨fun x => U₀ ((pt, x), ω),
     (hUcont ω).comp (continuous_const.prodMk continuous_id)⟩, ?_, fun x => ?_⟩

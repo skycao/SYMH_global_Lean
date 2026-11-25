@@ -149,7 +149,7 @@ theorem Ioc_prod_Icc_eq_iUnion_cylindricalDyadicBand {S : ℝ} (hS : 0 < S) (T :
       h2.trans (two_mul_cylindricalDyadicRadius_le hS n)⟩, ht⟩
 
 /-- The geometric sum of the band bounds. -/
-private theorem tsum_cylindricalDyadicRadius_rpow {S α : ℝ} (hα : 0 < α) (B : ℝ≥0∞) :
+theorem tsum_cylindricalDyadicRadius_rpow {S α : ℝ} (hα : 0 < α) (B : ℝ≥0∞) :
     ∑' n : ℕ, B * ENNReal.ofReal (cylindricalDyadicRadius S n) ^ α =
       B * ENNReal.ofReal S ^ α * ((2 : ℝ≥0∞) ^ (-α) * (1 - (2 : ℝ≥0∞) ^ (-α))⁻¹) := by
   set q : ℝ≥0∞ := (2 : ℝ≥0∞) ^ (-α) with hqdef

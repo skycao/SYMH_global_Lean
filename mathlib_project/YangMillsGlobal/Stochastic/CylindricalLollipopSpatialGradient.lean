@@ -30,7 +30,8 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 /-- The squared first covariant spatial derivative of the actual kernel, over
 the full lollipop lag range. Composition at `t - (t - s) / 4` keeps the
-broadened heat-kernel time within the available Gaussian bound. -/
+broadened heat-kernel time within the available Gaussian bound.
+This supports the spatial supremum in the short-lag estimate of TeX L11593–11605. -/
 theorem eventually_exists_norm_sq_lollipop_terminalGradient_le (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ C : ℝ, 0 < C ∧
       ∀ {U : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 U) B →
@@ -128,7 +129,8 @@ theorem eventually_exists_norm_sq_lollipop_terminalGradient_le (S : YMHSetting n
   ac_rfl
 
 /-- Integrating over the source position reduces the squared gradient's
-lag singularity to order two, uniformly in the terminal position. -/
+lag singularity to order two, uniformly in the terminal position
+for the short-lag estimate of TeX L11593–11605. -/
 theorem eventually_exists_integral_norm_sq_lollipop_terminalGradient_le
     (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ C : ℝ, 0 < C ∧
@@ -230,7 +232,8 @@ private theorem hasDerivAt_lollipop_terminalColumn_ray
 
 /-- The actual kernel column changes along the terminal spatial ray by the
 integral of its directional covariant derivative, using the fixed-time
-parallel transport for the terminal connection. -/
+parallel transport for the terminal connection, for the short-lag spatial
+supremum in TeX L11593–11605. -/
 theorem norm_lollipop_terminalColumn_sub_transportAlongRay_le
     (S : YMHSetting n 𝔤 V) {U s t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : IsYMFlowOn S (Ioc 0 U) B)

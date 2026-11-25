@@ -126,7 +126,7 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 /-- The point and both directional estimates hold for one family of actual
 covariant lollipop rows, with the horizon `T + 2 * R ≤ U ≤ 2`.
-TeX L11605–11619, at each fixed spatial point. -/
+TeX L11605–11658, at each fixed spatial point. -/
 theorem eventually_exists_covariantLollipop_rows_directions (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ C₁ C₂ : ℝ, 0 < C₁ ∧ 0 < C₂ ∧
       ∀ {U T R : ℝ}, 0 < R → 0 ≤ T → T + 2 * R ≤ U → U ≤ 2 →
@@ -226,7 +226,7 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbability
 
 /-- At each fixed spatial position, a common version of the actual covariant
 lollipop is continuous in time and smoothing lag and has the heat-rectangle
-supremum estimate. The remaining spatial supremum is a separate step. -/
+supremum estimate used for TeX L11593–11605. -/
 theorem eventually_exists_covariantLollipop_heatRectangle_sup_le
     [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)] (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ C₁ C₂ : ℝ, 0 < C₁ ∧ 0 < C₂ ∧

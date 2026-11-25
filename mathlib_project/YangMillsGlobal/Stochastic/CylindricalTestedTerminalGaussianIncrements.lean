@@ -102,7 +102,8 @@ theorem exists_norm_sub_tested_terminal_lagLocalizedCurvature_le
   change ‖f b - f a‖ ≤ L * (N ^ 2 * |b - a|)
   simpa only [Real.norm_eq_abs, mul_assoc] using hMV
 
-private theorem cylindricalTimeWindow_tested_eq_terminalWindow
+/-- A tested lag-band row is unchanged by extending the noise horizon past its terminal time. -/
+theorem cylindricalTimeWindow_tested_eq_terminalWindow
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
     (q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E) {χ : ℝ → ℝ}
     (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16) (ρ : ℝ → ℝ) (ε N : ℝ)
