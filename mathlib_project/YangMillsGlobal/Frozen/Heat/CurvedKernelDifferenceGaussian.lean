@@ -60,7 +60,7 @@ theorem curved_kernel_difference_gaussian_posSource
               (fun r z => q s y r z - p s y r z) (w.map some) t x‖ ≤
                 W * M * (1 + M ^ (k - 1)) * g :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Heat.curved_kernel_difference_gaussian_posSource S act hLie hSkew
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

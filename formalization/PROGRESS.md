@@ -47,8 +47,8 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.scalar_kernel_domination_posSource` (`scalar_kernel_domination_posSource_v1`) | `eq:zeroth-order-pB-ptwise-bd`, L4339–4342 (R-045) | SEALED (2026-11-24) | **PROVED** (independent freeze audit and full gate) | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
 | `YangMillsGlobal.scalar_kernel_terminal_gaussian_posSource` (`scalar_kernel_terminal_gaussian_posSource_v1`) | `eq:higher-order-pB-ptwise-bd`, L4343–4346 (R-045) | SEALED (2026-11-24) | **PROVED** (independent freeze audit and full gate) | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
 | `YangMillsGlobal.curved_kernel_terminal_gaussian_posSource` (`curved_kernel_terminal_gaussian_posSource_v1`) | `eq:qB-ptwise-bounds`, L4350–4354 (R-045) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-curved-kernel-terminal.md) |
-| `YangMillsGlobal.curved_kernel_difference_gaussian_posSource` (`curved_kernel_difference_gaussian_posSource_v1`) | `eq:qB-pB-difference-pointwise-bounds`, L4355–4359 (R-045) | DRAFT_SORRY | FROZEN_UNPROVED | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
-| `YangMillsGlobal.mixed_spatial_kernel_gaussians_posSource` (`mixed_spatial_kernel_gaussians_posSource_v1`) | `prop:qB-mixed-derivatives-ptwise-bounds`, L4734–4743 (R-045) | DRAFT_SORRY | FROZEN_UNPROVED | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
+| `YangMillsGlobal.curved_kernel_difference_gaussian_posSource` (`curved_kernel_difference_gaussian_posSource_v1`) | `eq:qB-pB-difference-pointwise-bounds`, L4355–4359 (R-045) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-kernel-estimates-101.md) |
+| `YangMillsGlobal.mixed_spatial_kernel_gaussians_posSource` (`mixed_spatial_kernel_gaussians_posSource_v1`) | `prop:qB-mixed-derivatives-ptwise-bounds`, L4734–4743 (R-045) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-kernel-estimates-101.md) |
 | `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
@@ -226,6 +226,42 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-25 — #101 complete; landing queue #529, #528, #530; §8.5 rows; #103 S4 (internal)
+
+**#101 (scan S34-S).** The last two #101 anchors are now SEALED, so all six A-031 anchors are proved:
+- `curved_kernel_difference_gaussian_posSource_v1` (L4355–4359), through
+  `Proofs.curved_kernel_difference_gaussian_posSource_internal` (B4,
+  `Heat/CurvedKernelDifferenceGaussianInternal.lean`);
+- `mixed_spatial_kernel_gaussians_posSource_v1` (L4734–4743), through
+  `Proofs.mixed_spatial_kernel_gaussians_posSource_internal` (M5,
+  `Heat/MixedSpatialKernelGaussiansInternal.lean`).
+
+The other new internal steps are B3 (`Heat/CurvatureDifferenceAllOrders.lean`, the difference bound
+at all orders when the curvature norm is at most 1) and M4 (`Heat/MixedSpatialKernelScalarInternal.lean`,
+the scalar mixed clause). Each provider is a thin proof, and each internal theorem has its anchor's
+type.
+
+**Landing queue.** Three proof PRs by Sky Cao land at their submitted heads. Each had an independent
+source review, and all three passed with notes:
+- #529 `54ae6ef` (#106): actual curvature cutoff limit and uniform curvature lollipop moment;
+- #528 `1a9b596` (#100): joint restart-window process and its spatial jets;
+- #530 `3838d05` (#108): scaled Mehler interior bounds, comparison, integrated quadratic error and
+  cutoff trace.
+
+The root imports their leaf modules.
+
+**#105 (scan S34-T, internal).**
+- `LocalTheory/LocalMapRows.lean`: the split lemma, the row identities in the exact forcing shape of
+  P2–P6b, and the G4 map `totalDerivativeMap`.
+- `LocalTheory/LocalSelfMapX.lean`: the X-row bound `Proofs.localMap_xRows_le`, under T2's premises.
+
+**#103 (internal; the statement awaits approval).** `Deterministic/LargeHiggsAprioriBounds.lean`
+proves `Proofs.largeHiggs_apriori_bounds_internal`, which has the packet's exact S4 text.
+
+[Proof audits](audits/2026-11-25-proof-audits-kernel-wave3.md) ·
+[seal audit](audits/2026-11-25-seal-kernel-estimates-101.md) ·
+[landing-queue reviews](audits/2026-11-25-landing-queue-529-528-530.md)
 
 ### 2026-11-24 — #101 wave 2: curved-kernel terminal Gaussian sealed; §8.5 map definitions
 
