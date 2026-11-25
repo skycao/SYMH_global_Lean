@@ -90,7 +90,10 @@ three have their statements complete and their tracking issues closed.
       theorem, with a syntactically equal type.
     - The clauses start at time 0. TeX L13119 uses the lemma from a later time `s` with gauge
       `g(s)` at `p = 1`, `α = 0`, so a time-shifted variant will be needed there.
-- **Landing queue.** Empty. Waves 10–29 landed in #566–#584 and this PR.
+- **Landing queue.** Empty. Waves 10–29 landed in #566–#585. Sky's #547 (#108) and #549 (#106)
+  landed with this PR, after source reviews and a combined-state fix in `WindowFieldChaos.lean`.
+  - Lesson: re-check the open PRs for `ready_for_review` at every wave. The two PRs waited about
+    five hours because they turned ready while waves were landing.
 - **`Ad` curved files.** All three are now `Ad` instances of their general versions:
   - the curved Lᵖ bounds;
   - the curved difference equation;

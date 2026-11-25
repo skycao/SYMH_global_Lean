@@ -129,30 +129,11 @@ private theorem eventually_valid_windows {a σ : ℝ} (haσ : a < σ) :
     tendsto_snd.eventually (self_mem_nhdsWithin (s := Iio σ))] with w h₁ h₂ h₃ h₄
   exact ⟨h₁, h₂.le.trans h₃.le, h₄⟩
 
-private theorem noisePathIntegral_congr_of_eqOn_Icc
-    (w : ℝ → TestDual Y) {K J : ℝ → Torus2 → Y →L[ℝ] Y} {r t : ℝ}
-    (hrt : r ≤ t) (h : EqOn K J (Icc r t)) :
-    noisePathIntegral w K r t = noisePathIntegral w J r t := by
-  have hh (s : ℝ) (hs : s ∈ Ioo r t) :
-      (fun y => deriv (fun u => K u y) s) = fun y => deriv (fun u => J u y) s := by
-    funext y
-    have hn : ∀ᶠ u in 𝓝 s, u ∈ Ioo r t := isOpen_Ioo.mem_nhds hs
-    have he : (fun u => K u y) =ᶠ[𝓝 s] fun u => J u y :=
-      hn.mono fun u hu => congrFun (h ⟨hu.1.le, hu.2.le⟩) y
-    exact he.deriv_eq
-  have hi : (∫ s in r..t, pairKernel (w s) (fun y => deriv (fun u => K u y) s)) =
-      ∫ s in r..t, pairKernel (w s) (fun y => deriv (fun u => J u y) s) :=
-    intervalIntegral.integral_congr_Ioo_of_le hrt fun s hs => congrArg (pairKernel (w s)) (hh s hs)
-  have ht : K t = J t := h ⟨hrt, le_rfl⟩
-  have hr : K r = J r := h ⟨le_rfl, hrt⟩
-  unfold noisePathIntegral
-  rw [ht, hr, hi]
-
 /-- Internal (W1a; L13136–13261, the frozen kernels `K_x` are pinned only on `(a, σ)`). If two
 kernels agree on `(a, σ) × 𝕋²`, then eventually along `(𝓝[>] a) ×ˢ (𝓝[<] σ)` their frozen window
 integrals agree for every noise path. Route: the private `eventually_valid_windows` (`a < r ≤
-σ' < σ`), then a private copy in this file of the private
-`noisePathIntegral_congr_of_eqOn_Icc` (`Stochastic/CylindricalDyadicReconstruction`:78; its
+σ' < σ`), then
+`noisePathIntegral_congr_of_eqOn_Icc` (`Stochastic/CylindricalDyadicReconstruction`; its
 inputs are only `EqOn` on `Icc r σ'` and `Filter.EventuallyEq.deriv_eq` on the open interval). -/
 theorem eventually_noisePathIntegral_window_eq {K K' : ℝ → Torus2 → Y →L[ℝ] Y} {a σ : ℝ}
     (haσ : a < σ) (hKK' : ∀ s ∈ Ioo a σ, ∀ y, K s y = K' s y) :
@@ -800,7 +781,7 @@ be smooth on `(a, σ) × 𝕋²`, `J = Σᵢ Λᵢ ∘ Kᵢ` on `(a, σ)` (only 
 consumer names), and `Lᵢ` the `L²(P)` window limits of `∫_r^{σ'} Kᵢ ξ` along
 `(𝓝[>] a) ×ˢ (𝓝[<] σ)`. Then `Σᵢ Λᵢ Lᵢ` is the `L²(P)` window limit of `∫_r^{σ'} J ξ`. Route:
 eventually `a < r ≤ σ' < σ` (the private `eventually_valid_windows`, copied); there
-`noisePathIntegral_congr_of_eqOn_Icc` (private copy in `WindowFieldChaos`) and
+`noisePathIntegral_congr_of_eqOn_Icc` (`CylindricalDyadicReconstruction`) and
 `IsCylindricalWiener.noisePathIntegral_sum_clm_comp` with `U = Ioo a σ` and `r, σ' ≥ 0` from
 `ha`, for every `ω`; then `eLpNorm_sum_le` (no measurability needed: `eLpNorm_add_le` holds
 for all functions in this Mathlib), `eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul` with
