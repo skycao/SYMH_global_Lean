@@ -227,6 +227,19 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102 refactor: the Ad curved Lᵖ bounds derived from the general ones
+
+This is a refactor only; no statement changes.
+
+`YMFlow/RoughBackgroundCurvedHeatLpBounds.lean` now obtains its five public theorems by
+specializing the general `…_of_act` bounds to `S.bracket`. Its 16 private helpers are removed,
+and the file shrinks from 977 lines to 127. The checks:
+- the statements and docstrings are unchanged;
+- the `pp.all` types are byte-identical, which the audit re-checked independently;
+- the one downstream importer still compiles unchanged.
+
+[Proof audit](audits/2026-11-25-proof-audits-wave27.md)
+
 ### 2026-11-25 — #102: the orthogonal adjoint representation as data (internal)
 
 This entry is an internal step only. No anchor changes.
