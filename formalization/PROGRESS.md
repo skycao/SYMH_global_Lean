@@ -218,6 +218,22 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §5 remainder closing and large-Higgs uniqueness (internal)
+
+Internal steps for #103, with no anchor change. They serve the consumers that follow
+`prop:Sdet-higgsdet-estimates` (L6748 onward, L6994 onward, L7310, L7524):
+- `Deterministic/HiggsRemainderClosing.lean`:
+  `Proofs.exists_higgsRemainderNorm_le_of_system_bounds`, the closing estimate of the Higgs
+  remainder for the actual witnesses (L7059–7113). It combines finite-jet startup decay, the
+  order-one terminal forcing bound on each positive prefix, and the scalar continuity argument.
+  The case `R = 0` vanishes genuinely.
+- `Deterministic/LargeHiggsUniqueness.lean`: `Proofs.largeHiggs_eqOn`, uniqueness of the large
+  Higgs field in the strong-trace class (L6747–6749). The proof is an L² energy argument, using
+  the skew action, monotonicity of `u ↦ |u|²u` and the two Lʳ traces. The S30-H statement review
+  found it is needed to apply the existential witnesses on prefixes.
+Both modules are imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-wave31.md)
+
 ### 2026-11-24 — Section 5 existence sealed: `prop:Sdet-higgsdet-estimates` proved
 
 The A-026 anchor `exists_deterministicSystemSol_with_estimates_v1` (`prop:Sdet-higgsdet-estimates`,
