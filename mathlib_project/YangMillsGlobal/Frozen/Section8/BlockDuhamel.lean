@@ -1,0 +1,28 @@
+-- Frozen definition anchor `blockDuhamel_v1` (see frozen-anchors.json). Do not edit.
+module
+
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import YangMillsGlobal.Frozen.Local.DyadicDuhamel
+public import YangMillsGlobal.Frozen.Noise.NoiseSpace
+public import YangMillsGlobal.Frozen.Setting.Torus2
+
+/-! # blockDuhamel -/
+
+public section
+
+namespace YangMillsGlobal
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+local notation "Y" => NoiseSpace 𝔤 V
+
+/-- Duhamel blocks of a function-level forcing (`local:Duh-LWP-block`, L7879–7892). -/
+@[expose] noncomputable def blockDuhamel (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ)
+    (F : ℝ → Torus2 → Y) : ℕ → ℝ → Torus2 → Y :=
+  fun k t x => dyadicDuhamel K χ ((2 : ℝ) ^ k) F t x
+
+end YangMillsGlobal
+
+end

@@ -21,10 +21,19 @@ three have their statements complete and their tracking issues closed.
 
 ## Current state (2026-11-25, lead orchestrator session for Bjoern Bringmann)
 
-- **Anchors.** 269 SEALED. Only three are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1` and
+- **Anchors.** 326 SEALED. Only three are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1` and
   `covariant_local_wellposedness_v1`.
 - **#101 complete and closed.** All six A-031 anchors are sealed (PRs #553, #558, #559).
-- **#105 (§8.5 local map, scan S34-T, rulings R-046).**
+- **#105 `local:prop-main`: frozen and sealed (A-034, R-046, R-049).** Bjoern approved the exact
+  text. There are 57 anchors under `Frozen/Section8/`:
+  - the 47 map-vocabulary definitions, moved from `LocalTheory/LocalBall.lean`, `LocalMap.lean`
+    and `LocalMainGuards.lean`;
+  - nine new definitions of the five #106 inputs, built pathwise from one noise path `w`
+    (`pathwiseResponse`, the `cutoff*` family and `cutoffEnhancedAnsatz`);
+  - the theorem `localPropMain`, SEALED through `Proofs/Section8/LocalPropMain.lean`.
+
+  What remains for #105 is the proof of `covariant_local_wellposedness_v1` (see below).
+- **#105 history (§8.5 local map, scan S34-T, rulings R-046).**
   - **Landed:** the map (`LocalTheory/LocalMap.lean`), its row identities and every row bound,
     including G7. G7 is in `LocalRemainderRows.lean` and covers the landed blockwise map.
   - **Assemblies.** T2 (self-map), T4 (contraction, with `R ≠ ⊤`), T5 (data difference, with the
@@ -33,10 +42,7 @@ three have their statements complete and their tracking issues closed.
     `…_blockwise` form in `LocalMainBlockwise.lean` has no such hypotheses. Neither form is the
     source result.
   - **Author decisions (R-049, 2026-11-25).** Bjoern took the recommended answer to each of
-    AQ1–AQ6. The frozen statement waits for the #106 definitions of the five inputs (AQ5, R-046
-    (4)). A drafted candidate (vocabulary, statement and an inventory of the #106 inputs) is
-    under independent review. Its exact text then goes to Bjoern. The evidence behind the
-    answers follows.
+    AQ1–AQ6. The evidence behind the answers follows.
     - **AQ1, blockwise or function form.** The research evidence (a probe plus an independent
       review) favours (a). The source proof estimates the blockwise form, and the classical
       function form is undefined on part of the ball.
@@ -65,8 +71,10 @@ three have their statements complete and their tracking issues closed.
     the seven theorems S1–S7. All seven theorems are SEALED through thin providers of the landed
     internal proofs.
   - **Cleanup.** The superseded `Deterministic/RestartShortComparison.lean` is removed.
-  - **What remains for #103.** Every packet statement is proved. Check the issue for anything
-    else in its scope before closing it.
+  - **What remains for #103: §5.3.** Bjoern chose to finish §5.3 inside #103: the one-step
+    energy inequality `pr:iteration_detarministic_bounds` with mid1, mid4, mid5 and
+    `le:D_BS_F_BS`. A drafted packet (two predicates and two theorems) passed an independent
+    statement review as READY WITH FIXES. The author questions follow, one at a time.
 - **#102 handoff (scan Job 9).** The internal form of `roughBackground_heat_comparison_internal`
   is landed (`YMFlow/RoughBackgroundHeatComparisonInternal.lean`). Its definitions copy the draft
   verbatim. The internal form of `pr:admissible_timescale_general` is
@@ -130,13 +138,13 @@ three have their statements complete and their tracking issues closed.
   - #105 AQ1–AQ6 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7169759729), R-049);
   - #102 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/102#issuecomment-7169760194), R-050).
 
-  - The exact #102 text is approved and frozen (A-033).
-  - **The #105 statement waits for #106.** #106 must define the five `EnhancedAnsatz` inputs;
-    the interface is [posted on #106](https://github.com/skycao/SYMH_global_Lean/issues/106#issuecomment-7170159742).
-- **#106 claimed for Bjoern (2026-11-25).** The first target is the five inputs. A design
-  probe (J144, under audit) proposes pathwise definitions from the noise path, with support for
-  every path. Smoothness and the classical equations are proved on one full-measure event. A
-  possible author question on that reading follows the audit.
+  - The exact #102 text is approved and frozen (A-033), and so is the #105 text (A-034).
+- **#106 claimed for Bjoern (2026-11-25).** The five inputs are frozen with A-034 as pathwise
+  definitions from the noise path. What remains is their probabilistic theory on one
+  full-measure event, which the proof of `covariant_local_wellposedness_v1` uses:
+  - almost-sure smoothness of the limits;
+  - the classical linear equations and the quadratic identity;
+  - the size tail and the two-cutoff Cauchy bound.
 - **Unowned issues.** Sky released #100, #104 and #108 for pickup. #97 and #98 are also
   unassigned. Whoever starts work there claims the issue first (CONTRIBUTING §2).
 - **Toward `covariant_local_wellposedness_v1` (#105).** A gap analysis, independently audited,

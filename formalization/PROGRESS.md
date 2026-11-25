@@ -58,6 +58,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.deterministicHiggs_retains_norm_drop` (`deterministicHiggs_retains_norm_drop_v1`) | `le:iteration_deterministic_bounds_mid2`, `…_mid3`, L7413–7428, L7481–7488 | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
 | `YangMillsGlobal.admissible_timescale_general` (`admissible_timescale_general_v1`) | `pr:admissible_timescale_general`, L6286–6312 (R-050) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-rough-background-102.md) |
 | `YangMillsGlobal.roughBackground_heat_comparison` (`roughBackground_heat_comparison_v1`) | `le:B-YMHFsmooth-heat-comparison`, L6343–6365, every orthogonal representation (R-050) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-rough-background-102.md) |
+| `YangMillsGlobal.localPropMain` (`localPropMain_v1`) | `local:prop-main`, L9218–9235, every noise path, with the #106 inputs (R-046, R-049) | SEALED (2026-11-25) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-25-seal-local-prop-main-105.md) |
 | `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
@@ -235,6 +236,27 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-25 — #105: `local:prop-main` frozen and sealed (A-034, R-046, R-049)
+
+Bjoern Bringmann approved the exact #105 text after three statement audits.
+- **Definitions moved.** The 47 definitions of the local map vocabulary move from their landed
+  homes into `Frozen/Section8/`:
+  - `LocalTheory/LocalBall.lean`: the unknowns, their distance, the support predicate and the
+    ball;
+  - `LocalTheory/LocalMap.lean`: the sector and scale sets, the Duhamel sums, the early-support
+    predicate, the deterministic blocks, the forcings and rows, `localYBlocks` and `localMap`;
+  - `LocalTheory/LocalMainGuards.lean`: the two guard predicates.
+
+  The homes keep their proofs and publicly import the frozen modules. Unqualified uses in
+  `YangMillsGlobal.Proofs` resolve to the frozen declarations, so no consumer changes.
+- **New definitions.** The nine definitions of the five #106 inputs, assembled by
+  `cutoffEnhancedAnsatz`, are new anchors. They are built from one noise path `w`.
+- **Theorem.** `localPropMain` is SEALED through `Proofs/Section8/LocalPropMain.lean`. The provider
+  applies the landed blockwise theorem `Proofs.localMap_fixedPoints_tendsto_combined_blockwise` to
+  the concrete inputs, using only their early support.
+
+[Seal audit](audits/2026-11-25-seal-local-prop-main-105.md)
 
 ### 2026-11-25 — #105: recovery of the cutoff solution (internal; closes F-§8-rec internally)
 

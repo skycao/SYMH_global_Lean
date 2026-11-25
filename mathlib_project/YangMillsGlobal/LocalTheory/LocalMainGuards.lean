@@ -1,5 +1,7 @@
 module
 
+public import YangMillsGlobal.Frozen.Section8.LocalMapGuards
+public import YangMillsGlobal.Frozen.Section8.LocalMapPairGuards
 public import YangMillsGlobal.LocalTheory.LocalMainBlockwise
 public import YangMillsGlobal.Frozen.Local.NlNorm
 
@@ -49,77 +51,6 @@ local notation "Y" => NoiseSpace 𝔤 V
 local notation "Blocks" => ℕ → ℝ → Torus2 → Y
 local notation "Kernel" => ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y
 local notation "Forcing" => ℝ → Torus2 → Y
-
-/-- Internal. The per-pair Duhamel integrability and absolute summability guards of R-039
-on the positive cylinder at every admissible output scale. -/
-@[expose] def localMapPairGuards {ι : Type*} (S : YMHSetting n 𝔤 V)
-    (B : ℝ → Torus2 → OneFormVal 𝔤) (T ϰ : ℝ) (K : Kernel) (χ : ℝ → ℝ)
-    (F : ι → Forcing) : Prop :=
-  ∀ k : ℕ, lowDyadicScale T ≤ (2 : ℝ) ^ k →
-    (∀ v, nlBlockNorm (yAct S) B K χ T (-1 + reg2Of ϰ) (-lambdaOf ϰ)
-      ((2 : ℝ) ^ k) (F v) ≠ ⊤) ∧
-    (∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
-      Summable fun v => ‖dyadicDuhamel K χ ((2 : ℝ) ^ k) (F v) t x‖)
-
-/-- Internal (AQ6). The ten function-level Duhamel calls in the map have finite nonlinear
-norms, which include integrability of the respective kernel-weighted integrands.
-The five post-Duhamel sums, the four capped resonant sums inside the paracontrolled forcings,
-and both reconstructions used in the function-level rows are absolutely summable. -/
-@[expose] def localMapGuards (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
-    (T ϰ : ℝ) (χ : ℝ → ℝ)
-    (q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)
-    (p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V) (ρ : ℝ → ℝ) (m : ℕ) (D : EnhancedData 𝔤 V)
-    (Sd : ℕ → ℝ → Torus2 → OneFormVal 𝔤) (hd : ℕ → ℝ → Torus2 → V)
-    (u : LocalUnknowns 𝔤 V) : Prop :=
-  let θ := thetaOf ϰ
-  let ε : ℝ := ((2 : ℝ) ^ m)⁻¹
-  let σ := sigmaSq ρ ε
-  let cst := σ + cRho ρ ε
-  let K := yKernel q p
-  let J := m + 1
-  let g := D.ansatz.linear
-  let W := localW Sd hd D u
-  let Wd := localDetY Sd hd
-  let Ws := localDetSmoothY Sd hd u
-  let uFun : Forcing := fun t x => linSum T J g t x + blockSum T W t x
-  let sFun : Forcing := blockSum T Wd
-  let XNorm := nlNorm (yAct S) B K χ T (-1 - reg1Of ϰ) 0
-  let YNorm := nlNorm (yAct S) B K χ T (-1 + reg2Of ϰ) (-lambdaOf ϰ)
-  XNorm (xWhiteForcing S B T θ J g W) ≠ ⊤ ∧
-  XNorm (xBlackForcing S B T θ J g W) ≠ ⊤ ∧
-  XNorm (xHiggsForcing S B T θ J g W) ≠ ⊤ ∧
-  YNorm (dataRowForcing D) ≠ ⊤ ∧
-  YNorm (paraRowOne S B T θ J g W K χ cst) ≠ ⊤ ∧
-  YNorm (paraRowTwo S B T θ J g W K χ cst) ≠ ⊤ ∧
-  YNorm (paraRowThree S B T θ J g W K χ cst) ≠ ⊤ ∧
-  YNorm (paraRowFour S B T θ J g W K χ) ≠ ⊤ ∧
-  YNorm (powerRowForcing S σ uFun sFun) ≠ ⊤ ∧
-  YNorm (countertermRowForcing S uFun) ≠ ⊤ ∧
-  localMapPairGuards S B T ϰ K χ
-    (fun v : ResonantPairs T θ => highHighPairForcing S B g Ws v.1.1 v.1.2) ∧
-  localMapPairGuards S B T ϰ K χ
-    (fun v : ResonantPairs T θ => totalDerivativePairForcing S B g W v.1.1 v.1.2) ∧
-  localMapPairGuards S B T ϰ K χ
-    (fun v : LowHighPairs T θ => stochasticLowPairForcing S B g W v.1.1 v.1.2) ∧
-  localMapPairGuards S B T ϰ K χ
-    (fun v : NonresonantPairs T θ => nonresonantPairForcing S B g W v.1.1 v.1.2) ∧
-  localMapPairGuards S B T ϰ K χ
-    (fun v : AdmissiblePairs T => remainderPairForcing S B W Wd v.1.1 v.1.2) ∧
-  ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
-    Summable (fun j : {j : ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ j} => ‖W j t x‖) ∧
-    Summable (fun j : {j : ℕ // lowDyadicScale T ≤ (2 : ℝ) ^ j} => ‖Wd j t x‖) ∧
-    (∀ i : Fin 2, Summable fun v : ResonantPairs T θ => ‖∑ j : Fin 2,
-      ((2 : ℝ) • S.bracket ((xOp S B T θ J g W K χ v.1.1 t x).fst j)
-          ((linDeriv S B g j v.1.2 t x).fst i - (linDeriv S B g i v.1.2 t x).fst j) +
-        (2 : ℝ) • S.bracket ((xOp S B T θ J g W K χ v.1.1 t x).fst i)
-          ((linDeriv S B g j v.1.2 t x).fst j))‖) ∧
-    (∀ k : Fin 2, Summable fun v : ResonantPairs T θ =>
-      ‖bil S ((xHiggsOp S B T θ J g W K χ v.1.1 t x).snd ⊗ₜ[ℝ]
-        (linDeriv S B g k v.1.2 t x).snd)‖) ∧
-    (Summable fun v : ResonantPairs T θ => ‖∑ j : Fin 2,
-      S.ρStar ((xOp S B T θ J g W K χ v.1.1 t x).fst j) (linDeriv S B g j v.1.2 t x).snd‖) ∧
-    (Summable fun v : ResonantPairs T θ => ‖∑ j : Fin 2,
-      S.ρStar ((linDeriv S B g j v.1.2 t x).fst j) (xHiggsOp S B T θ J g W K χ v.1.1 t x).snd‖)
 
 private theorem localGuards_pairNorm_le (S : YMHSetting n 𝔤 V)
     (B : ℝ → Torus2 → OneFormVal 𝔤) (T α η : ℝ)
