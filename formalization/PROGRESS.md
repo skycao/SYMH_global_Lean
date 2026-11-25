@@ -227,6 +227,23 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #105 AQ4 (b): the remainder estimates for the limit (internal)
+
+This is an internal step, with no anchor change.
+
+`LocalTheory/LocalMainGuardsTwo.lean` adds `localMap_limit_remainder_le_blockwise`. It is T7 (all
+binders and premises verbatim) plus the two remainder estimates at L9230–9233 for the limit, with
+the same `K` and `T₀`.
+- **Limits.** The limits of the three quadratic objects are existential. Each converges in its
+  native `solNorm`.
+- **Passing to the limit.** The bounds pass to the limit in `ℝ≥0∞` through component sums. No
+  real-valued conversions are involved.
+- **Order of steps.** Summability is established before any dyadic sums are subtracted. The
+  early-time vanishing of the limits is derived from ball membership.
+- **Extra.** An internal lemma also gives the estimates for every limit triple.
+
+[Proof audit](audits/2026-11-25-proof-audits-wave19.md)
+
 ### 2026-11-25 — #105 AQ6: guards at each fixed point; the scalar coefficients (internal)
 
 These are internal steps, with no anchor change.

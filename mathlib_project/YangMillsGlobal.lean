@@ -369,6 +369,7 @@ public import YangMillsGlobal.LocalTheory.LocalFixedPoint
 public import YangMillsGlobal.LocalTheory.LocalMainAllPairs
 public import YangMillsGlobal.LocalTheory.LocalMainBlockwise
 public import YangMillsGlobal.LocalTheory.LocalMainGuards
+public import YangMillsGlobal.LocalTheory.LocalMainGuardsTwo
 public import YangMillsGlobal.LocalTheory.LocalMainProposition
 public import YangMillsGlobal.LocalTheory.LocalMainScalars
 public import YangMillsGlobal.LocalTheory.LocalMap
