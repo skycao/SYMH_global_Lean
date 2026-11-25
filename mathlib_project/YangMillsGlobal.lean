@@ -472,6 +472,7 @@ public import YangMillsGlobal.YMFlow.ApproximateCoulomb
 public import YangMillsGlobal.YMFlow.Gauge.ChartPositiveRegularity
 public import YangMillsGlobal.YMFlow.RoughBackgroundAdjointActionHolder
 public import YangMillsGlobal.YMFlow.RoughBackgroundAdjointCovariance
+public import YangMillsGlobal.YMFlow.RoughBackgroundAdjointRepresentation
 public import YangMillsGlobal.YMFlow.RoughBackgroundAdmissibleGeneral
 public import YangMillsGlobal.YMFlow.RoughBackgroundComponentRepresentation
 public import YangMillsGlobal.YMFlow.RoughBackgroundCurvedDifference

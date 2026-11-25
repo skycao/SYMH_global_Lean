@@ -83,12 +83,14 @@ three have their statements complete and their tracking issues closed.
       `RoughBackgroundHeatComparisonRepresentation.lean`, adds both representation clauses to the
       internal #102 proposition. One construction witness serves every clause, with the
       representation fixed before the constants.
-    - **What remains for the representation scope.** The full printed scope of L6344 is covered
-      internally, so the author question only decides which statement to freeze. The orthogonal
-      `Ad` representation is being packaged as data in `RoughBackgroundAdjointRepresentation.lean`.
+    - **Representation scope.** The full printed scope of L6344 is covered internally, so the
+      author question only decides which statement to freeze.
+      `RoughBackgroundAdjointRepresentation.lean` packages the orthogonal `Ad` representation as
+      data for `withRepresentation`. With it, the landed `Ad` curved clause follows from the general
+      theorem, with a syntactically equal type.
     - The clauses start at time 0. TeX L13119 uses the lemma from a later time `s` with gauge
       `g(s)` at `p = 1`, `α = 0`, so a time-shifted variant will be needed there.
-- **Landing queue.** Empty. Waves 10–25 landed in #566–#580 and this PR.
+- **Landing queue.** Empty. Waves 10–26 landed in #566–#581 and this PR.
 - **Open author questions** are recorded on GitHub, to be answered one at a time:
   - #103 Q1–Q7 ([record](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7161067582));
   - #105 AQ1–AQ6 ([record](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7161068028));
