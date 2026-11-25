@@ -234,6 +234,19 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #105: assembly adapters (internal); finding F-§8-rec
+
+- **Two adapters.** `Proofs.isDeterministicBackground_of_local_loss_smallness` and
+  `Proofs.exists_deterministicSystemSol_with_strong_trace_of_local_data`
+  (`LocalTheory/LocalAssemblyAdapters.lean`, new) take the frozen data premises of
+  `covariant_local_wellposedness` to the inputs of T7 and of the block identification. These
+  include the strong 𝒞^{−κ} Higgs trace.
+- **Finding F-§8-rec.** `FINDINGS.md` now records that the source does not prove the
+  regularized solution exists or recover it from the fixed point. Steps 3a and 3b close this
+  internally and are in progress.
+
+[Proof audit](audits/2026-11-25-proof-audits-wave33.md)
+
 ### 2026-11-25 — #105: the deterministic block sums (internal)
 
 - **Main theorem.** `Proofs.hasSum_localDetY_deterministicBlocks`

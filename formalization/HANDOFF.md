@@ -137,14 +137,17 @@ three have their statements complete and their tracking issues closed.
   split the remaining work.
   - **Landed:**
     - wave 31: the canonical-family transfer and the closed-cylinder reconstruction;
-    - wave 32: the deterministic block sums.
-  - **In progress:**
-    - a research pass (J139) on the cutoff recombination, under audit. It splits the work into
-      3a, the mild identity (500–900 lines), and 3b, the classical solution through T (350–650
-      lines). It reports a possible source gap at L10609–10697;
-    - two assembly adapters (J140).
-  - **After that:** the regularity step and the final assembly. The assembly needs the #106
-    inputs.
+    - wave 32: the deterministic block sums;
+    - wave 33: the two assembly adapters, including the strong Higgs trace.
+  - **Finding F-§8-rec.** The source omits the existence of the cutoff solution and its recovery
+    from the fixed point. Its two steps are in progress:
+    - 3a (J141): the guarded fixed point gives the mild identity;
+    - 3b (J142): the mild identity gives `IsSYMHEpsSol`.
+
+    Both import the shared, untracked `LocalTheory/LocalCutoffNonlinearity.lean`, which holds
+    `cutoffNonlinearity` and `CutoffMildIdentity` verbatim from the audited probe. That file
+    lands with them.
+  - **After that:** the final assembly, which needs the #106 inputs.
 
 ## Regularized SYMH uniqueness
 
