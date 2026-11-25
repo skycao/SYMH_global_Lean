@@ -46,7 +46,8 @@ private theorem lintegral_inv_terminalLag_Ioc {a b τ : ℝ} (hab : a ≤ b) (hb
   · exact ae_restrict_of_forall_mem measurableSet_Ioc fun _ hu =>
       inv_nonneg.mpr (sub_nonneg.mpr (hu.2.trans hbτ.le))
 
-private theorem log_terminalLag_le_length_div {a b τ : ℝ} (hab : a ≤ b) (hbτ : b < τ) :
+/-- The inverse terminal-lag integral is bounded by the window length over the smallest lag. -/
+theorem log_terminalLag_le_length_div {a b τ : ℝ} (hab : a ≤ b) (hbτ : b < τ) :
     Real.log ((τ - a) / (τ - b)) ≤ (b - a) / (τ - b) := by
   have hden := sub_pos.mpr hbτ
   calc
@@ -117,7 +118,7 @@ private theorem aestronglyMeasurable_cylindricalKernelRowOn_of_continuousOn
   exact hR.aestronglyMeasurable
 
 /-- Row `L²` bound from a pointwise-in-time inverse-lag bound on the spatial squared norm. -/
-private theorem lintegral_enorm_sq_cylindricalKernelRowOn_le_log
+theorem lintegral_enorm_sq_cylindricalKernelRowOn_le_log
     (K : ℝ → Torus2 → Y →L[ℝ] Y) (j : Fin (Module.finrank ℝ Y)) {a b τ c : ℝ}
     (hab : a ≤ b) (hbτ : b < τ) (hc : 0 ≤ c)
     (hint : ∀ s ∈ Ioc a b, Integrable (fun y => ‖K s y‖ ^ 2))

@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
+public import YangMillsGlobal.Heat.BackwardKernelEquation
 public import YangMillsGlobal.Stochastic.CylindricalKernelLollipopRows
 
 import Mathlib.Analysis.Calculus.MeanValue
@@ -224,33 +225,26 @@ theorem eventually_exists_norm_deriv_terminal_isCovHeatKernelCurv_le_gaussian
       rw [hReal, ENNReal.ofReal_mul hD.le]
       ac_rfl
 
-/-- The horizontal kernel difference on comparable positive lags. The
-estimate includes a terminal slice at the closed upper time of the slab
-and supports the fixed-base-time increment in TeX L11614–11635. -/
-theorem eventually_exists_norm_sub_terminal_isCovHeatKernelCurv_le_gaussian
-    (S : YMHSetting n 𝔤 V) :
-    ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
-      ∀ {U : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 U) B →
-      ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
-        IsCovHeatKernelCurv S S.bracket U B q →
-      let M := gronwallPertLoss S C₀ U B 2
-      M ≠ ⊤ → ∀ {u a b : ℝ}, 0 < u → u < a → a ≤ b → b ≤ U → b - u ≤ 2 →
-        b - u ≤ 2 * (a - u) → ∀ y x : Torus2,
-        ‖q u y b x - q u y a x‖ ≤ (C * M.toReal) *
-          ((a - u)⁻¹ ^ 2 * Real.exp (-(c * dist x y ^ 2 / (a - u)))) * (b - a) := by
-  filter_upwards [eventually_exists_norm_deriv_terminal_isCovHeatKernelCurv_le_gaussian S]
-    with C₀ h
-  obtain ⟨hC₀, c, C, hc, hC, hDeriv⟩ := h
-  refine ⟨hC₀, c / 2, C, half_pos hc, hC, ?_⟩
-  intro U B hB q hq M hM u a b hu hua hab hbU hLag hLagComp y x
+/-- A terminal derivative Gaussian controls differences up to the
+closed right endpoint of a comparable-lag segment. -/
+theorem norm_sub_terminalKernel_le_gaussian_of_deriv {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} {U c L : ℝ}
+    (hq : Proofs.IsPositiveGapSmooth q U) (hc : 0 < c) (hL : 0 ≤ L)
+    (hDeriv : ∀ {u t : ℝ}, 0 < u → u < t → t < U → t - u ≤ 2 → ∀ y x : Torus2,
+      ‖deriv (fun r => q u y r x) t‖ ≤
+        L * ((t - u)⁻¹ ^ 2 * Real.exp (-(c * dist x y ^ 2 / (t - u)))))
+    {u a b : ℝ} (hu : 0 < u) (hua : u < a) (hab : a ≤ b) (hbU : b ≤ U)
+    (hLag : b - u ≤ 2) (hLagComp : b - u ≤ 2 * (a - u)) (y x : Torus2) :
+    ‖q u y b x - q u y a x‖ ≤
+      L * ((a - u)⁻¹ ^ 2 * Real.exp (-((c / 2) * dist x y ^ 2 / (a - u)))) * (b - a) := by
   let f (r : ℝ) := q u y r x
-  let D := (C * M.toReal) *
-    ((a - u)⁻¹ ^ 2 * Real.exp (-((c / 2) * dist x y ^ 2 / (a - u))))
+  let D := L * ((a - u)⁻¹ ^ 2 * Real.exp (-((c / 2) * dist x y ^ 2 / (a - u))))
   obtain ⟨η, hη⟩ := torusProj_surjective y
   obtain ⟨ξ, hξ⟩ := torusProj_surjective x
   have hSmooth : ContDiffOn ℝ (⊤ : ℕ∞) f (Ioc u U) := by
     simp only [f, ← hη, ← hξ]
-    exact hq.1.comp (contDiff_const.prodMk (contDiff_const.prodMk
+    exact hq.comp (contDiff_const.prodMk (contDiff_const.prodMk
       (contDiff_id.prodMk contDiff_const))).contDiffOn (fun r hr => ⟨hu, hr.1, hr.2⟩)
   have hCont : ContinuousOn f (Icc a b) :=
     hSmooth.continuousOn.mono fun r hr => ⟨hua.trans_le hr.1, hr.2.trans hbU⟩
@@ -273,23 +267,101 @@ theorem eventually_exists_norm_sub_terminal_isCovHeatKernelCurv_le_gaussian
         field_simp [ha₀.ne']]
       exact div_le_div_of_nonneg_left (mul_nonneg hc.le (sq_nonneg _)) hr₀
         ((sub_le_sub_right hr.2.le u).trans hLagComp)
-    refine (hDeriv hB hq hM hu (hua.trans_le hr.1) (hr.2.trans_le hbU)
+    refine (hDeriv hu (hua.trans_le hr.1) (hr.2.trans_le hbU)
       ((sub_le_sub_right hr.2.le u).trans hLag) y x).trans ?_
     exact mul_le_mul_of_nonneg_left
       (mul_le_mul hInv hExp (Real.exp_nonneg _) (sq_nonneg _))
-      (mul_nonneg hC.le ENNReal.toReal_nonneg)
+      hL
   exact norm_image_sub_le_of_norm_deriv_right_le_segment hCont hRight hBound b ⟨hab, le_rfl⟩
 
-private theorem continuous_isCovHeatKernelCurv_sourceSlice (S : YMHSetting n 𝔤 V)
-    {U u r : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
-    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
-    (hq : IsCovHeatKernelCurv S S.bracket U B q) (hu : 0 < u) (hur : u < r) (hr : r ≤ U)
+/-- The horizontal kernel difference on comparable positive lags. The
+estimate includes a terminal slice at the closed upper time of the slab
+and supports the fixed-base-time increment in TeX L11614–11635. -/
+theorem eventually_exists_norm_sub_terminal_isCovHeatKernelCurv_le_gaussian
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧ ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
+      ∀ {U : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 U) B →
+      ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+        IsCovHeatKernelCurv S S.bracket U B q →
+      let M := gronwallPertLoss S C₀ U B 2
+      M ≠ ⊤ → ∀ {u a b : ℝ}, 0 < u → u < a → a ≤ b → b ≤ U → b - u ≤ 2 →
+        b - u ≤ 2 * (a - u) → ∀ y x : Torus2,
+        ‖q u y b x - q u y a x‖ ≤ (C * M.toReal) *
+          ((a - u)⁻¹ ^ 2 * Real.exp (-(c * dist x y ^ 2 / (a - u)))) * (b - a) := by
+  filter_upwards [eventually_exists_norm_deriv_terminal_isCovHeatKernelCurv_le_gaussian S]
+    with C₀ h
+  obtain ⟨hC₀, c, C, hc, hC, hDeriv⟩ := h
+  refine ⟨hC₀, c / 2, C, half_pos hc, hC, ?_⟩
+  intro U B hB q hq M hM
+  exact norm_sub_terminalKernel_le_gaussian_of_deriv hq.1 hc
+    (mul_nonneg hC.le ENNReal.toReal_nonneg) (hDeriv hB hq hM)
+
+/-- A smooth positive-gap kernel is continuous in its source position. -/
+theorem continuous_terminalKernel_sourceSlice {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {U u r : ℝ} {q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}
+    (hq : Proofs.IsPositiveGapSmooth q U) (hu : 0 < u) (hur : u < r) (hr : r ≤ U)
     (x : Torus2) : Continuous (fun y => q u y r x) := by
   obtain ⟨ξ, rfl⟩ := torusProj_surjective x
   apply continuous_of_continuous_comp_torusProj
   have hMap : ContDiff ℝ (⊤ : ℕ∞) (fun y : Fin 2 → ℝ => (u, y, r, ξ)) :=
     contDiff_const.prodMk (contDiff_id.prodMk contDiff_const)
-  exact (hq.1.comp_contDiff hMap (fun _ => ⟨hu, hur, hr⟩)).continuous
+  exact (hq.comp_contDiff hMap (fun _ => ⟨hu, hur, hr⟩)).continuous
+
+/-- Integrating the square of a Gaussian profile in the source position
+removes one inverse power of the lag. -/
+theorem exists_integral_norm_sq_le_of_terminalLag_gaussian {E : Type*}
+    [NormedAddCommGroup E] {c : ℝ} (hc : 0 < c) :
+    ∃ Q : ℝ, 0 < Q ∧ ∀ {k : Torus2 → E}, Continuous k →
+      ∀ {d D δ : ℝ}, 0 < d → ∀ x : Torus2,
+        (∀ y, ‖k y‖ ≤ D * (d⁻¹ ^ 2 * Real.exp (-(c * dist x y ^ 2 / d))) * δ) →
+        (∫ y, ‖k y‖ ^ 2) ≤ Q * D ^ 2 * δ ^ 2 * d⁻¹ ^ 3 := by
+  let A := (4 * c)⁻¹
+  have hA : 0 < A := by dsimp only [A]; positivity
+  refine ⟨4 * Real.pi * A, by positivity, ?_⟩
+  intro k hk d D δ hd x hSub
+  have hAd : 0 < A * d := mul_pos hA hd
+  let L := D ^ 2 * δ ^ 2 * d⁻¹ ^ 4
+  have hL : 0 ≤ L := by dsimp only [L]; positivity
+  have hconst : 0 < 4 * Real.pi * (A * d) := by positivity
+  have hPoint (y : Torus2) : ‖k y‖ ^ 2 ≤
+      (L * (4 * Real.pi * (A * d))) * torusHeatKernel (A * d) (y - x) := by
+    have h := pow_le_pow_left₀ (norm_nonneg _) (hSub y) 2
+    have hExp : Real.exp (-(c * dist x y ^ 2 / d)) ^ 2 =
+        Real.exp (-(‖y - x‖ ^ 2) / (2 * (A * d))) := by
+      rw [pow_two, ← Real.exp_add, dist_comm x y, dist_eq_norm]
+      congr 1
+      dsimp only [A]
+      field_simp [hc.ne', hd.ne']
+      ring
+    have hHeat : Real.exp (-(‖y - x‖ ^ 2) / (2 * (A * d))) ≤
+        (4 * Real.pi * (A * d)) * torusHeatKernel (A * d) (y - x) := by
+      rw [← inv_mul_le_iff₀ hconst]
+      exact gaussian_le_torusHeatKernel hAd (y - x)
+    calc
+      _ ≤ (D * (d⁻¹ ^ 2 * Real.exp (-(c * dist x y ^ 2 / d))) * δ) ^ 2 := h
+      _ = L * Real.exp (-(‖y - x‖ ^ 2) / (2 * (A * d))) := by
+        dsimp only [L]
+        rw [← hExp]
+        ring
+      _ ≤ _ := (mul_le_mul_of_nonneg_left hHeat hL).trans_eq (mul_assoc _ _ _).symm
+  have hI : Integrable (fun y => ‖k y‖ ^ 2) :=
+    (hk.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hK : Integrable (fun y => torusHeatKernel (A * d) (y - x)) := by
+    have h := (continuous_torusHeatKernel hAd).comp
+      (continuous_id.sub continuous_const : Continuous (fun y => y - x))
+    exact h.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hPow : d⁻¹ ^ 4 * d = d⁻¹ ^ 3 := by
+    rw [show (4 : ℕ) = 3 + 1 by decide, pow_succ, mul_assoc, inv_mul_cancel₀ hd.ne', mul_one]
+  calc
+    _ ≤ ∫ y, (L * (4 * Real.pi * (A * d))) * torusHeatKernel (A * d) (y - x) :=
+      integral_mono hI (hK.const_mul _) hPoint
+    _ = L * (4 * Real.pi * (A * d)) := by
+      rw [integral_const_mul, integral_sub_right_eq_self, integral_torusHeatKernel hAd, mul_one]
+    _ = _ := by
+      rw [← hPow]
+      dsimp only [L]
+      ring
 
 /-- Square integration in the source position removes one inverse power of
 the lag from the horizontal Gaussian difference used for TeX L11614–11635. -/
@@ -306,59 +378,65 @@ theorem eventually_exists_integral_norm_sq_sub_terminal_isCovHeatKernelCurv_le
   filter_upwards [eventually_exists_norm_sub_terminal_isCovHeatKernelCurv_le_gaussian S]
     with C₀ h
   obtain ⟨hC₀, c, C, hc, hC, hSub⟩ := h
-  let A := (4 * c)⁻¹
-  have hA : 0 < A := by dsimp only [A]; positivity
-  refine ⟨hC₀, (4 * Real.pi * A) * C ^ 2, by positivity, ?_⟩
+  obtain ⟨Q, hQ, hMass⟩ := exists_integral_norm_sq_le_of_terminalLag_gaussian
+    (E := OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) hc
+  refine ⟨hC₀, Q * C ^ 2, by positivity, ?_⟩
   intro U B hB q hq M hM u a b hu hua hab hbU hLag hComp x
-  let d := a - u
-  have hd : 0 < d := sub_pos.mpr hua
-  have hk : 0 < A * d := mul_pos hA hd
-  let L := (C * M.toReal) ^ 2 * (b - a) ^ 2 * d⁻¹ ^ 4
-  have hL : 0 ≤ L := by dsimp only [L]; positivity
-  have hconst : 0 < 4 * Real.pi * (A * d) := by positivity
-  have hPoint (y : Torus2) : ‖q u y b x - q u y a x‖ ^ 2 ≤
-      (L * (4 * Real.pi * (A * d))) * torusHeatKernel (A * d) (y - x) := by
-    have h := pow_le_pow_left₀ (norm_nonneg _)
-      (hSub hB hq hM hu hua hab hbU hLag hComp y x) 2
-    have hExp : Real.exp (-(c * dist x y ^ 2 / d)) ^ 2 =
-        Real.exp (-(‖y - x‖ ^ 2) / (2 * (A * d))) := by
-      rw [pow_two, ← Real.exp_add, dist_comm x y, dist_eq_norm]
-      congr 1
-      dsimp only [A]
-      field_simp [hc.ne', hd.ne']
-      ring
-    have hHeat : Real.exp (-(‖y - x‖ ^ 2) / (2 * (A * d))) ≤
-        (4 * Real.pi * (A * d)) * torusHeatKernel (A * d) (y - x) := by
-      rw [← inv_mul_le_iff₀ hconst]
-      exact gaussian_le_torusHeatKernel hk (y - x)
-    calc
-      _ ≤ ((C * M.toReal) * (d⁻¹ ^ 2 * Real.exp (-(c * dist x y ^ 2 / d))) * (b - a)) ^ 2 := h
-      _ = L * Real.exp (-(‖y - x‖ ^ 2) / (2 * (A * d))) := by
-        dsimp only [L]
-        rw [← hExp]
-        ring
-      _ ≤ _ := (mul_le_mul_of_nonneg_left hHeat hL).trans_eq (mul_assoc _ _ _).symm
   have hCont {r : ℝ} (hur : u < r) (hr : r ≤ U) : Continuous (fun y => q u y r x) :=
-    continuous_isCovHeatKernelCurv_sourceSlice S hq hu hur hr x
-  have hI : Integrable (fun y => ‖q u y b x - q u y a x‖ ^ 2) := by
-    have h := ((hCont (hua.trans_le hab) hbU).sub (hCont hua (hab.trans hbU))).norm.pow 2
-    exact h.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hK : Integrable (fun y => torusHeatKernel (A * d) (y - x)) := by
-    have h := (continuous_torusHeatKernel hk).comp
-      (continuous_id.sub continuous_const : Continuous (fun y => y - x))
-    exact h.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hPow : d⁻¹ ^ 4 * d = d⁻¹ ^ 3 := by
-    rw [show (4 : ℕ) = 3 + 1 by decide, pow_succ, mul_assoc, inv_mul_cancel₀ hd.ne', mul_one]
+    continuous_terminalKernel_sourceSlice hq.1 hu hur hr x
   calc
-    _ ≤ ∫ y, (L * (4 * Real.pi * (A * d))) * torusHeatKernel (A * d) (y - x) :=
-      integral_mono hI (hK.const_mul _) hPoint
-    _ = L * (4 * Real.pi * (A * d)) := by
-      rw [integral_const_mul, integral_sub_right_eq_self, integral_torusHeatKernel hk, mul_one]
-    _ = _ := by
-      change L * (4 * Real.pi * (A * d)) = _ * d⁻¹ ^ 3
-      rw [← hPow]
-      dsimp only [L]
-      ring
+    _ ≤ Q * (C * M.toReal) ^ 2 * (b - a) ^ 2 * (a - u)⁻¹ ^ 3 :=
+      hMass ((hCont (hua.trans_le hab) hbU).sub (hCont hua (hab.trans hbU)))
+        (sub_pos.mpr hua) x (fun y => hSub hB hq hM hu hua hab hbU hLag hComp y x)
+    _ = _ := by ring
+
+/-- The squared increment of the two terminal rows, integrated over their
+common noise window, is bounded by the inverse-cube slice integral. -/
+theorem norm_sq_sub_cylindricalWindow_le_of_terminalSlices {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} {U t a b D : ℝ}
+    (hq : Proofs.IsPositiveGapSmooth q U) (hD : 0 ≤ D)
+    (ht : 0 ≤ t) (hta : t < a) (hab : a ≤ b) (hbU : b ≤ U)
+    (x : Torus2) (j : Fin (Module.finrank ℝ E)) (F G : cylindricalIntervalClosure E)
+    (hF : (F : Lp E 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (fun u y => q u y b x) j 0 t)
+    (hG : (G : Lp E 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn (fun u y => q u y a x) j 0 t)
+    (hSlice : ∀ u ∈ Ioc (0 : ℝ) t,
+      (∫ y, ‖q u y b x - q u y a x‖ ^ 2) ≤ D * (a - u)⁻¹ ^ 3) :
+    ‖F - G‖ ^ 2 ≤ D * ((a - t)⁻¹ ^ 2 / 2) := by
+  let K (u : ℝ) (y : Torus2) := q u y b x - q u y a x
+  have hRow : (↑(F - G) : Lp E 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
+      cylindricalKernelRowOn K j 0 t := by
+    rw [Submodule.coe_sub]
+    let f : Lp E 2 (volume : Measure (ℝ × Torus2)) := F
+    let g : Lp E 2 (volume : Measure (ℝ × Torus2)) := G
+    change ((f - g : Lp _ 2 _) : (ℝ × Torus2) → E) =ᵐ[volume] _
+    filter_upwards [Lp.coeFn_sub f g, hF, hG] with z hz hFz hGz
+    change (f - g : Lp _ 2 _) z = f z - g z at hz
+    rw [hz, show f z = _ from hFz, show g z = _ from hGz]
+    by_cases hz₀ : z.1 ∈ Ioc (0 : ℝ) t
+    · simp only [cylindricalKernelRowOn,
+        indicator_of_mem (show z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) t from hz₀),
+        cylindricalKernelRow_eq_adjoint, K, map_sub, sub_apply]
+    · simp only [cylindricalKernelRowOn,
+        indicator_of_notMem (show z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) t from hz₀), sub_zero]
+  have hSliceI (u : ℝ) (hu : u ∈ Ioc (0 : ℝ) t) : Integrable (fun y => ‖K u y‖ ^ 2) := by
+    have hua := hu.2.trans_lt hta
+    have hc₁ := continuous_terminalKernel_sourceSlice hq hu.1 (hua.trans_le hab) hbU x
+    have hc₂ := continuous_terminalKernel_sourceSlice hq hu.1 hua (hab.trans hbU) x
+    exact ((hc₁.sub hc₂).norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hTimeI : IntegrableOn (fun u => D * (a - u)⁻¹ ^ 3) (Ioc (0 : ℝ) t) := by
+    have hc : ContinuousOn (fun u => (a - u)⁻¹) (Icc (0 : ℝ) t) :=
+      (continuous_const.sub continuous_id).continuousOn.inv₀
+        (fun u hu => (sub_pos.mpr (hu.2.trans_lt hta)).ne')
+    exact (((hc.pow 3).const_mul D).integrableOn_compact isCompact_Icc).mono_set Ioc_subset_Icc_self
+  calc
+    ‖F - G‖ ^ 2 ≤ ∫ u in Ioc (0 : ℝ) t, D * (a - u)⁻¹ ^ 3 :=
+      norm_sq_cylindricalWindow_le_of_slice_integrals hRow hTimeI hSliceI hSlice
+    _ ≤ D * ((a - t)⁻¹ ^ 2 / 2) := by
+      rw [integral_const_mul]
+      exact mul_le_mul_of_nonneg_left (integral_inv_cube_terminalLag_Ioc_le ht hta) hD
 
 /-- The actual row increment between terminal slices retains the relative
 lag difference after integrating over the common source-time window
@@ -383,44 +461,17 @@ theorem eventually_exists_norm_sq_cylindricalLollipop_horizontal_le
   obtain ⟨hC₀, C, hC, hSlice⟩ := h
   refine ⟨hC₀, C / 2, half_pos hC, ?_⟩
   intro U B hB q hq M hM t a b ht hta hab hbU hb₂ hComp x j F G hF hG
-  let K (u : ℝ) (y : Torus2) := q u y b x - q u y a x
   let D := C * M.toReal ^ 2 * (b - a) ^ 2
   have hD : 0 ≤ D := by dsimp only [D]; positivity
-  have hRow : (↑(F - G) : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
-      cylindricalKernelRowOn K j 0 t := by
-    rw [Submodule.coe_sub]
-    let f : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2)) := F
-    let g : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2)) := G
-    change ((f - g : Lp _ 2 _) : (ℝ × Torus2) → OneFormVal 𝔤) =ᵐ[volume] _
-    filter_upwards [Lp.coeFn_sub f g, hF, hG] with z hz hFz hGz
-    change (f - g : Lp _ 2 _) z = f z - g z at hz
-    rw [hz, show f z = _ from hFz, show g z = _ from hGz]
-    by_cases hz₀ : z.1 ∈ Ioc (0 : ℝ) t
-    · simp only [cylindricalKernelRowOn,
-        indicator_of_mem (show z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) t from hz₀),
-        cylindricalKernelRow_eq_adjoint, K, map_sub, sub_apply]
-    · simp only [cylindricalKernelRowOn,
-        indicator_of_notMem (show z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) t from hz₀), sub_zero]
-  have hSliceI (u : ℝ) (hu : u ∈ Ioc (0 : ℝ) t) : Integrable (fun y => ‖K u y‖ ^ 2) := by
-    have hua := hu.2.trans_lt hta
-    have hc₁ := continuous_isCovHeatKernelCurv_sourceSlice S hq hu.1 (hua.trans_le hab) hbU x
-    have hc₂ := continuous_isCovHeatKernelCurv_sourceSlice S hq hu.1 hua (hab.trans hbU) x
-    exact ((hc₁.sub hc₂).norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hTimeI : IntegrableOn (fun u => D * (a - u)⁻¹ ^ 3) (Ioc (0 : ℝ) t) := by
-    have hc : ContinuousOn (fun u => (a - u)⁻¹) (Icc (0 : ℝ) t) :=
-      (continuous_const.sub continuous_id).continuousOn.inv₀
-        (fun u hu => (sub_pos.mpr (hu.2.trans_lt hta)).ne')
-    exact (((hc.pow 3).const_mul D).integrableOn_compact isCompact_Icc).mono_set Ioc_subset_Icc_self
-  have hTime (u : ℝ) (hu : u ∈ Ioc (0 : ℝ) t) : (∫ y, ‖K u y‖ ^ 2) ≤ D * (a - u)⁻¹ ^ 3 := by
+  have hTime (u : ℝ) (hu : u ∈ Ioc (0 : ℝ) t) :
+      (∫ y, ‖q u y b x - q u y a x‖ ^ 2) ≤ D * (a - u)⁻¹ ^ 3 := by
     have hLag : b - u ≤ 2 := (sub_le_self b hu.1.le).trans hb₂
     have hSimilar : b - u ≤ 2 * (a - u) := by linarith [hu.2]
     exact hSlice hB hq hM hu.1 (hu.2.trans_lt hta) hab hbU hLag hSimilar x
   calc
-    ‖F - G‖ ^ 2 ≤ ∫ u in Ioc (0 : ℝ) t, D * (a - u)⁻¹ ^ 3 :=
-      norm_sq_cylindricalWindow_le_of_slice_integrals hRow hTimeI hSliceI hTime
-    _ ≤ D * ((a - t)⁻¹ ^ 2 / 2) := by
-      rw [integral_const_mul]
-      exact mul_le_mul_of_nonneg_left (integral_inv_cube_terminalLag_Ioc_le ht hta) hD
+    _ ≤ D * ((a - t)⁻¹ ^ 2 / 2) :=
+      norm_sq_sub_cylindricalWindow_le_of_terminalSlices hq.1 hD ht hta hab hbU
+        x j F G hF hG hTime
     _ = _ := by rw [div_eq_mul_inv (b - a), mul_pow]; dsimp only [D]; ring
 
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]

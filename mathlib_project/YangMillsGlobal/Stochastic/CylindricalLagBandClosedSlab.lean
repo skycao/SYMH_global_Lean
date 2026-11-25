@@ -22,14 +22,17 @@ variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbability
   [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)]
   {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
 
-omit [IsProbabilityMeasure P] [BorelSpace (OneFormVal 𝔤)] in
 /-- Clamp a continuous positive-slab version at a slice where its exact
 pathwise kernel vanishes through the whole source-time interval. -/
-private theorem exists_sampleContinuous_closedSlab_of_zero_initial
+theorem sampleContinuous_closedSlab_clamp_of_zero_initial
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
+    [FiniteDimensional ℝ Y] [MeasurableSpace Y]
+    {W : Ω → ℝ → TestDual Y}
     {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
-    {K : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
     (hK : ∀ {t s : ℝ}, 0 ≤ s → s ≤ t → t ≤ a → ∀ x y, K t x s y = 0)
-    {U : (Icc a b × Torus2) × Ω → OneFormVal 𝔤}
+    {U : (Icc a b × Torus2) × Ω → Y}
     (hU : Measurable U) (hCont : ∀ ω, Continuous fun p => U (p, ω))
     (hLim : ∀ (p : Icc a b × Torus2), ∀ᵐ ω ∂P,
       Tendsto (fun r => noisePathIntegral (W ω) (K p.1 p.2) r p.1)
@@ -126,7 +129,7 @@ theorem IsInitialClassFlow.exists_sampleContinuous_closedSlab_lagLocalizedCurvat
   obtain ⟨U, hU, hCont, hLim⟩ := hI.exists_sampleContinuous_slab_lagLocalizedCurvature
     hκ hT ha hab hbT hq hρ hχsmooth hχ hSupp hε hN hW
   refine ⟨U, hU, hCont, hLim, ?_⟩
-  refine exists_sampleContinuous_closedSlab_of_zero_initial ha hab
+  refine sampleContinuous_closedSlab_clamp_of_zero_initial ha hab
     (K := fun t x => lagLocalizedCovariantHeatKernel q ρ χ ε N t x) ?_ hU hCont hLim
   intro t s hs _hst hta x y
   apply lagLocalizedCovariantHeatKernel_eq_zero_of_not_mem q hSupp
@@ -164,7 +167,7 @@ theorem IsInitialClassFlow.exists_sampleContinuous_closedSlab_cutoffCurvatureRes
       ⟨sub_nonneg.mpr hst, ((sub_le_self t hs).trans hta).trans (min_le_right _ _)⟩
     simp only [K, rhoEps_eq_zero_of_mem_Icc_lag hρ hε hm, zero_smul]
   exact ⟨fun p => U ((⟨max (p.1.1 : ℝ) a, le_max_right _ _, max_le p.1.1.2.2 hab⟩, p.1.2), p.2),
-    exists_sampleContinuous_closedSlab_of_zero_initial ha hab
+    sampleContinuous_closedSlab_clamp_of_zero_initial ha hab
       (K := K) (fun {t s} => hK t s) hU hCont hLim⟩
 
 end YangMillsGlobal
