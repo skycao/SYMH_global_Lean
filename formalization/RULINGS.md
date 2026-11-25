@@ -260,6 +260,45 @@ These are Bjoern Bringmann's decisions of 2026-11-24 on scan S30-I and its indep
    - continuity on the closed `[0, T]` is stated explicitly.
 3. **F-78a at §8.2.** `local:prop-higgsdet-sdet` (L9360–9371) takes **option (a)**. Assumption B is kept as printed, and the §5 results are extended internally to backgrounds with 2κ curvature weights (FINDINGS F-78a). The exact text, with the review's fixes F1 (every linear propagation) and F2 (finite §5 continuity norms of the witness), comes to the author separately. Before that, the lead checks that the §5 proof uses the curvature bounds only qualitatively.
 
+### R-044 §8.2 deterministic blocks: readings of `local:prop-higgsdet-sdet`
+
+Bjoern Bringmann decided these on 2026-11-24, choosing "Approve text + all four" ([#105](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7152359359)). The check promised in R-043 item 3 was done first: it found that §5 uses the curvature bounds only qualitatively (#542, #543).
+
+1. The source-time-zero block ∫𝔭_{B,N}(0,y;t,x)φ₀(y)dy (L7913) is χ_N(t)·v(t,x), where v is the class-2κ covariant heat propagation of φ₀ (R-037). One v serves every block, and the Higgs bound is stated for every such v.
+2. The statement also concludes that such a v exists, so the Higgs bound is never vacuous.
+3. The witness has finite N_S(T) and N_h(T;κ). It is unique among solutions with finite N_S and N_h(2κ) (F-78a, R3). That uniqueness is provable, but it is not part of the statement.
+4. The two block families stay inline. They are named in the §8.3–8.5 map packet.
+
+### R-045 Kernel estimates of #101 (scan S30-K, decisions D1–D9)
+
+Bjoern Bringmann decided these on 2026-11-24 ([#101](https://github.com/skycao/SYMH_global_Lean/issues/101#issuecomment-7152441670)). He took the recommended option in every item.
+- **D1.** Statements #1–#5 use the carrier `Ioc 0 T`. `Icc` is kept only for the later source-zero interface.
+- **D2.** No new definitions. The kernel words use the frozen `spaceTimeDerivativeWord` over `w.map some` with the inline A-020 actions, so the source letters carry the negative dagger.
+- **D3.** `curvTrepNorm` and `terminalWeightedTwoFormSup` are held until `lemma:time-reversal-higher-regularity`, which consumes them, is drafted.
+- **D4.** Only the positive-source statements are frozen now. The source-zero clauses wait for a closed-source kernel interface. The two clauses of #4 are separate anchors.
+- **D5.** The general skew `act` stays in the q-clauses. An internal existence lemma for `IsCovHeatKernelCurv S act` is owed.
+- **D6.** The quantifiers run: `∀ᶠ C₀`, then the Gaussian rate c before the orders, then C per order.
+- **D7.** The literal `1 + 𝓕^k` is kept.
+- **D8.** The unused `hLie` and `hLag` are dropped from #2.
+- **D9.** d = 2 (R-013), with the sup-metric distance.
+
+### R-046 §8.5 local fixed-point map: four readings
+
+Bjoern Bringmann decided these on 2026-11-24 ([#105](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7152486046)). He took the recommended option in every item.
+1. **Sector carrier.** Γ_{ε,𝒴} (L10594–10599) is read blockwise and post-Duhamel, as in R-039: Y_K = Σ_terms Σ'_{pairs} 𝒟^F_K(pair forcing). Counterterms and full-function terms are Duhamel-integrated as functions. This also fixes the split of the nonresonant sum.
+2. **Which X converges.** `local:prop-main` states existence for the five equations of L10578, together with the ball L10579–10586. It states the printed four-coordinate limit (L9224) with X = X^w + X^b. The five-coordinate convergence is an internal strengthening.
+3. **Pair norms.** ‖(R, φ_R)‖_S (L9551–9553) and ‖(R, φ_R)‖_{L^∞_{t,x}} (L9231) are component sums. The carrier pins the blocks to 0 at t = 0, as `LocalTheory/LocalBall.lean` does.
+4. **Inputs and contraction.**
+   - The five stochastic inputs are the #106 objects capped at J = m+1.
+   - The A-024 support of the linear blocks (Ψ_N(t) = 0 for t < N^{−2}/16) is a #106 deliverable.
+   - For contraction and data-Lipschitz (L10610), differences of two data packets are formed by differencing whole Wick/renormalized entries.
+
+### R-047 F-78a, R2: σ-threading on demand
+
+Bjoern Bringmann decided this on 2026-11-24 ([#105](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7152521767), [#103](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7152522036)).
+1. Every frozen §5 statement stays literal at weight κ. A consumer that works under Assumption B, in §8.5 or §11 for example, gets internal σ-versions (background weight σ ∈ [κ, 1/2)) of exactly the §5 results it needs, as #542 and #543 did for §8.2. No consumer gets an extra initial-class hypothesis.
+2. The pending #103 statements are frozen literally at κ: `exists_largeHiggs`, the a priori bounds and the norm drop.
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |
@@ -293,3 +332,4 @@ These are Bjoern Bringmann's decisions of 2026-11-24 on scan S30-I and its indep
 | A-027 | 2026-11-24 | Eighteen definition anchors under `Frozen/Section5/` for #103, implementing R-041: `higgsAct`, `higgsCube`, `backgroundCovDivergence`, `backgroundDeturckForce`, `deterministicHiggsCurrent`, `HasWeakInitialTrace`, `HasUniformZeroInitialTrace`, `IsDeterministicBackground`, `IsHiggsDataSplit`, `weightedWordMixedNorm`, `deterministicHiggsOperator`, `deterministicConnectionForce`, `IsDeterministicSystemSol`, `weightedDerivativeMixedNorm`, `deterministicContinuityNorm`, `connectionEnergyNorm`, `higgsCurrentForceNorm`, `deterministicSmallness` (namespace `YangMillsGlobal`). | Bjoern Bringmann wrote “Yes, I approve”, confirmed as covering this packet, in [the #103 trace](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7143173941) (git-ignored `formalization/candidates/Section5Definitions.lean.txt`, SHA-256 `524eab9a98d9000c46aa058b6ae8d9d2db186bf4fb5c30f8a7f2fdfe1a921b3d`). The definitions move from `Deterministic/System.lean`, `Deterministic/ConnectionCorrection.lean` and `YMFlow/RoughBackground.lean`, which re-export them (A-017 precedent). The bodies are byte-identical; only the docstrings of `deterministicHiggsCurrent` and `deterministicConnectionForce` were reworded. An independent review found all 18 faithful and `rfl`-equal to the originals. |
 | A-028 | 2026-11-24 | Thirteen anchors under `Frozen/Section8/` for #105, implementing R-042 (namespace `YangMillsGlobal`): ten SEALED definitions `EnhancedAnsatz`, `EnhancedDerivative`, `EnhancedData`, `EnhancedAnsatz.linear`, `noiseCovarianceTensor`, `makeEnhancedData`, `equivariantTensorProjections`, `tensorNlSeminorm`, `enhancedDataSize`, `enhancedDataDistance`, and three `DRAFT_SORRY` theorems `paracontrolled_structure_localized_v1`, `paracontrolled_structure_v1`, `paracontrolled_estimate_v1` with empty quarantined providers. All three theorems are SEALED since 2026-11-24 through their registered providers. | Bjoern Bringmann wrote “I approve the exact Section8EnhancedXStructure text”, recorded in [his #105 comment](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7143781641) (git-ignored `formalization/candidates/Section8EnhancedXStructure.lean.txt`, SHA-256 `e405f573eeba659f8bdc5704ea250e4903804e15da701b6258afaf4f047158f2`, the version of the #106 consumer check). Each declaration is byte-identical to the candidate. The definitions keep their docstrings. As in the other frozen theorem anchors, the theorem docstrings are replaced by module docstrings. Every file repeats the candidate's `open` lines, `variable` block and local notations, and imports the candidate's frozen and Mathlib modules plus the §8 definitions it uses. |
 | A-029 | 2026-11-24 | Two theorem anchors for #105, implementing R-043. `trichotomy_one_v1` (`YangMillsGlobal.Section78Draft.trichotomy_one`, `Frozen/Section8/TrichotomyOne.lean`) is SEALED through a thin provider of the internal `Proofs.trichotomy_one_internal`. `covariant_local_wellposedness_v1` (`YangMillsGlobal.covariant_local_wellposedness`, `Frozen/Main/CovariantLocalWellposedness.lean`) is `DRAFT_SORRY`, with an empty quarantined provider. | Bjoern Bringmann chose "Approve as drafted" for e1 ([#105 comment](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7149384127); git-ignored `formalization/candidates/Section8TrichotomyOne.lean.txt`, SHA-256 `6230080d82c0185816a346b737c7077aaa04be1fc4b80c80c9a1596d8fc240e5`). For local well-posedness he wrote "I approve the exact text" ([#105 comment](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7149415076); `formalization/candidates/MainCovariantLocalWellposedness.lean.txt`, SHA-256 `456ea971fc0cc633f06d9da49629f53a0b81a73ead24fbe382cd77c0a3e64657`). An independent statement review passed both, with no text change. Each frozen theorem is byte-identical to its candidate from `theorem` to `:=`. As in the other frozen theorem anchors, the theorem docstrings are replaced by shortened module docstrings. |
+| A-030 | 2026-11-24 | One theorem anchor for #105, implementing R-043 item 3 and R-044: `deterministic_components_solution_norms_v1` (`YangMillsGlobal.Section78Draft.deterministic_components_solution_norms`, `Frozen/Section8/DeterministicComponents.lean`; `local:prop-higgsdet-sdet`, L9360–9371). It is SEALED at once through a thin provider of the internal `Proofs.deterministic_components_solution_norms_internal` (#548). | Bjoern Bringmann chose "Approve text + all four" ([#105 comment](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7152359359); git-ignored `formalization/candidates/Section8DeterministicComponents.lean.txt`, SHA-256 `c6ff73c1a7ce75c4ad6092ecd00ac44f6908bbf8b76dedc7c77870678341c05a`). The text is the S32-M draft. It applies the review's fixes F1 and F2 and adds the existence conjunct, and an independent review passed it with no text change. The frozen theorem and its provider are byte-identical to the candidate from `theorem` to `:=`. As in the other frozen theorem anchors, the theorem docstring is replaced by a shortened module docstring. |

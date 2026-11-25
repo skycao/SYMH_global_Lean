@@ -206,6 +206,7 @@ public import YangMillsGlobal.Frozen.Section7.HighHighEstimateTwo
 public import YangMillsGlobal.Frozen.Section7.HighLowEstimate
 public import YangMillsGlobal.Frozen.Section7.WeightedDyadicDuhamelCovDCommutator
 public import YangMillsGlobal.Frozen.Section7.WeightedDyadicDuhamelBilinearCommutator
+public import YangMillsGlobal.Frozen.Section8.DeterministicComponents
 public import YangMillsGlobal.Frozen.Section8.DuhamelApproximationNoF
 public import YangMillsGlobal.Frozen.Section8.EnhancedAnsatz
 public import YangMillsGlobal.Frozen.Section8.EnhancedAnsatzLinear

@@ -42,6 +42,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.paracontrolled_structure` (`paracontrolled_structure_v1`) | `local:eq-structure`, L10313–10321 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-structure.md) |
 | `YangMillsGlobal.paracontrolled_estimate` (`paracontrolled_estimate_v1`) | `local:prop-paracontrolled`, L10078–10092 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-estimate.md) |
 | `YangMillsGlobal.Section78Draft.trichotomy_one` (`trichotomy_one_v1`) | `local:eq-trichotomy-e1`, L10129–10137 (R-043) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) |
+| `YangMillsGlobal.Section78Draft.deterministic_components_solution_norms` (`deterministic_components_solution_norms_v1`) | `local:prop-higgsdet-sdet`, L9360–9371 (R-043, R-044) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-deterministic-components.md) |
 | `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
@@ -219,6 +220,18 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-24 — §8.2 sealed: `local:prop-higgsdet-sdet` proved; rulings R-044–R-047
+
+This entry covers the author's approval (A-030) and the readings in R-044.
+- `deterministic_components_solution_norms_v1` (`local:prop-higgsdet-sdet`, L9360–9371) is frozen in
+  `Frozen/Section8/DeterministicComponents.lean` and SEALED at once. Its thin provider re-exports
+  `Proofs.deterministic_components_solution_norms_internal` (#548). §8.2 is now PROVED under
+  Assumption B as printed. This completes R-043 option (a) for F-78a.
+- R-045 records the author's #101 decisions D1–D9, R-046 the four readings of the §8.5 map, and
+  R-047 the F-78a R2 decision (σ-threading on demand).
+
+[Seal audit](audits/2026-11-24-seal-deterministic-components.md)
 
 ### 2026-11-24 — §8.5 nonlinear estimates: X-terms, nonresonant, remainder cross terms (internal)
 
