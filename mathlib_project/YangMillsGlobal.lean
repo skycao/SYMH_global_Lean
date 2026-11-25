@@ -237,8 +237,10 @@ public import YangMillsGlobal.Frozen.Section10.CurlSquareFluctuations
 public import YangMillsGlobal.Frozen.Section10.CenteredCurlSquareFluctuations
 public import YangMillsGlobal.Frozen.Section11.AdmissibleTimescale
 public import YangMillsGlobal.Deterministic.ConnectionCorrectionJets
+public import YangMillsGlobal.Deterministic.HiggsRemainderClosing
 public import YangMillsGlobal.Deterministic.HiggsRemainderEstimates
 public import YangMillsGlobal.Deterministic.LargeHiggsTraceEstimates
+public import YangMillsGlobal.Deterministic.LargeHiggsUniqueness
 public import YangMillsGlobal.Deterministic.RegularLinearHiggs
 public import YangMillsGlobal.Deterministic.SystemBootstrap
 public import YangMillsGlobal.Deterministic.SystemEstimates
