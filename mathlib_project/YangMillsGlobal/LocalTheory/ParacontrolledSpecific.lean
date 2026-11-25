@@ -31,7 +31,8 @@ local notation "Y₂" => Y ⊗[ℝ] Y
 local notation "d" => (fun j : ℕ => (2 : ℝ) ^ j)
 local notation "Bilin" => Y →ₗ[ℝ] Y →ₗ[ℝ] Y
 
-private noncomputable def specificOneForm (f : Fin 2 → Y →ₗ[ℝ] Y →ₗ[ℝ] 𝔤) : Bilin :=
+/-- Internal. Assemble Lie-valued bilinear maps into the one-form component. -/
+@[expose] noncomputable def specificOneForm (f : Fin 2 → Y →ₗ[ℝ] Y →ₗ[ℝ] 𝔤) : Bilin :=
   (LinearMap.mk₂ ℝ (fun u v i => f i u v)
     (by intros; funext i; simp)
     (by intros; funext i; simp)
@@ -40,80 +41,100 @@ private noncomputable def specificOneForm (f : Fin 2 → Y →ₗ[ℝ] Y →ₗ[
     ((yInl : OneFormVal 𝔤 →L[ℝ] Y).toLinearMap.comp
       (WithLp.linearEquiv 2 ℝ (Fin 2 → 𝔤)).symm.toLinearMap)
 
-private noncomputable def specificHiggs (f : Y →ₗ[ℝ] Y →ₗ[ℝ] V) : Bilin :=
+/-- Internal. Embed a Higgs-valued bilinear map into the noise space. -/
+@[expose] noncomputable def specificHiggs (f : Y →ₗ[ℝ] Y →ₗ[ℝ] V) : Bilin :=
   LinearMap.mk₂ ℝ (fun u v => yInr (f u v))
     (by intros; simp only [map_add, LinearMap.add_apply])
     (by intros; simp only [map_smul, LinearMap.smul_apply])
     (by intros; simp only [map_add])
     (by intros; simp only [map_smul])
 
-private noncomputable def specificLieSlot (i : Fin 2) : Y →ₗ[ℝ] 𝔤 :=
+/-- Internal. Project a noise value onto one Lie-algebra component. -/
+@[expose] noncomputable def specificLieSlot (i : Fin 2) : Y →ₗ[ℝ] 𝔤 :=
   (PiLp.projₗ 2 (fun _ : Fin 2 => 𝔤) i).comp
     (WithLp.fstL 2 ℝ (OneFormVal 𝔤) V).toLinearMap
 
-private noncomputable def specificHiggsSlot : Y →ₗ[ℝ] V :=
+/-- Internal. Project a noise value onto its Higgs component. -/
+@[expose] noncomputable def specificHiggsSlot : Y →ₗ[ℝ] V :=
   (WithLp.sndL 2 ℝ (OneFormVal 𝔤) V).toLinearMap
 
-private noncomputable def specificBracket (S : YMHSetting n 𝔤 V) (i j : Fin 2) :
+/-- Internal. Take the Lie bracket of the selected components of two noise values. -/
+@[expose] noncomputable def specificBracket (S : YMHSetting n 𝔤 V) (i j : Fin 2) :
     Y →ₗ[ℝ] Y →ₗ[ℝ] 𝔤 :=
   S.bracket.compl₁₂ (specificLieSlot i) (specificLieSlot j)
 
-private noncomputable def specificBil (S : YMHSetting n 𝔤 V) : Y →ₗ[ℝ] Y →ₗ[ℝ] 𝔤 :=
+/-- Internal. Apply the pairing `bil` to the Higgs components of two noise values. -/
+@[expose] noncomputable def specificBil (S : YMHSetting n 𝔤 V) : Y →ₗ[ℝ] Y →ₗ[ℝ] 𝔤 :=
   (TensorProduct.curry (bil S)).compl₁₂ specificHiggsSlot specificHiggsSlot
 
-private noncomputable def specificRho (S : YMHSetting n 𝔤 V) (i : Fin 2) :
+/-- Internal. Act by a selected Lie component on the Higgs component. -/
+@[expose] noncomputable def specificRho (S : YMHSetting n 𝔤 V) (i : Fin 2) :
     Y →ₗ[ℝ] Y →ₗ[ℝ] V :=
   (higgsAct S).compl₁₂ (specificLieSlot i) specificHiggsSlot
 
-private noncomputable def specificWhite (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
+/-- Internal. The Lie-bracket map for the white forcing term in direction `j`. -/
+@[expose] noncomputable def specificWhite (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
   specificOneForm fun i =>
     (2 : ℝ) • specificBracket S j i -
       if i = j then ∑ k, specificBracket S k k else 0
 
-private noncomputable def specificBlack (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
+/-- Internal. The Higgs pairing map for the black forcing term in direction `j`. -/
+@[expose] noncomputable def specificBlack (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
   specificOneForm fun i => if i = j then specificBil S else 0
 
-private noncomputable def specificPhi (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
+/-- Internal. The representation map for the Higgs forcing term in direction `j`. -/
+@[expose] noncomputable def specificPhi (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
   specificHiggs ((2 : ℝ) • specificRho S j)
 
-private noncomputable def specificOutputOne (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
+/-- Internal. The Lie-bracket map for the first paracontrolled output. -/
+@[expose] noncomputable def specificOutputOne (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
   specificOneForm fun i =>
     (2 : ℝ) • specificBracket S j i -
       (if i = j then (2 : ℝ) • ∑ k, specificBracket S k k else 0) +
       (2 : ℝ) • specificBracket S i j
 
-private noncomputable def specificOutputTwo (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
+/-- Internal. The Higgs pairing map for the second paracontrolled output. -/
+@[expose] noncomputable def specificOutputTwo (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
   specificOneForm fun i => if i = j then (2 : ℝ) • specificBil S else 0
 
-private noncomputable def specificOutputThree (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
+/-- Internal. The representation map for the third paracontrolled output. -/
+@[expose] noncomputable def specificOutputThree (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
   specificHiggs ((2 : ℝ) • specificRho S j)
 
-private noncomputable def specificOutputFour (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
+/-- Internal. The negated, flipped representation map for the fourth paracontrolled output. -/
+@[expose] noncomputable def specificOutputFour (S : YMHSetting n 𝔤 V) (j : Fin 2) : Bilin :=
   specificHiggs (-((2 : ℝ) • (specificRho S j).flip))
 
-private theorem specificBracket_apply (S : YMHSetting n 𝔤 V) (i j : Fin 2) (u v : Y) :
+/-- Internal. Evaluate the Lie bracket map on the selected Lie components. -/
+theorem specificBracket_apply (S : YMHSetting n 𝔤 V) (i j : Fin 2) (u v : Y) :
     specificBracket S i j u v = S.bracket (u.fst i) (v.fst j) := rfl
 
-private theorem specificBil_apply (S : YMHSetting n 𝔤 V) (u v : Y) :
+/-- Internal. Evaluate the pairing on the tensor of the Higgs components. -/
+theorem specificBil_apply (S : YMHSetting n 𝔤 V) (u v : Y) :
     specificBil S u v = bil S (u.snd ⊗ₜ[ℝ] v.snd) := rfl
 
-private theorem specificRho_apply (S : YMHSetting n 𝔤 V) (i : Fin 2) (u v : Y) :
+/-- Internal. Evaluate the representation map on the Lie and Higgs components. -/
+theorem specificRho_apply (S : YMHSetting n 𝔤 V) (i : Fin 2) (u v : Y) :
     specificRho S i u v = S.ρStar (u.fst i) v.snd := rfl
 
 omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
-private theorem specificOneForm_apply (f : Fin 2 → Y →ₗ[ℝ] Y →ₗ[ℝ] 𝔤) (u v : Y) :
+/-- Internal. Evaluate the assembled one-form map in the noise space. -/
+theorem specificOneForm_apply (f : Fin 2 → Y →ₗ[ℝ] Y →ₗ[ℝ] 𝔤) (u v : Y) :
     specificOneForm f u v = yInl (WithLp.toLp 2 (fun i => f i u v)) := rfl
 
 omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
-private theorem specificHiggs_apply (f : Y →ₗ[ℝ] Y →ₗ[ℝ] V) (u v : Y) :
+/-- Internal. Evaluate the embedded Higgs map in the noise space. -/
+theorem specificHiggs_apply (f : Y →ₗ[ℝ] Y →ₗ[ℝ] V) (u v : Y) :
     specificHiggs f u v = yInr (f u v) := rfl
 
 omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
-private theorem specificHiggs_fst (f : Y →ₗ[ℝ] Y →ₗ[ℝ] V) (u v : Y) (i : Fin 2) :
+/-- Internal. Every Lie component of the embedded Higgs map vanishes. -/
+theorem specificHiggs_fst (f : Y →ₗ[ℝ] Y →ₗ[ℝ] V) (u v : Y) (i : Fin 2) :
     (specificHiggs f u v).fst i = 0 := rfl
 
 omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
-private theorem specificHiggs_snd (f : Y →ₗ[ℝ] Y →ₗ[ℝ] V) (u v : Y) :
+/-- Internal. The Higgs component of the embedded map recovers the original value. -/
+theorem specificHiggs_snd (f : Y →ₗ[ℝ] Y →ₗ[ℝ] V) (u v : Y) :
     (specificHiggs f u v).snd = f u v := rfl
 
 private theorem specific_rep_iff (S : YMHSetting n 𝔤 V) (g : S.G) (e : 𝔤 ≃ₗᵢ[ℝ] 𝔤)
@@ -125,7 +146,8 @@ private theorem specific_rep_iff (S : YMHSetting n 𝔤 V) (g : S.G) (e : 𝔤 �
   change S.ι (u'.fst j) = (g.1 : Matrix (Fin n) (Fin n) ℝ) * S.ι (u.fst j) * (g⁻¹).1 ↔ _
   rw [← he, S.ι_injective.eq_iff]
 
-private theorem specific_equivariant (S : YMHSetting n 𝔤 V) :
+/-- Internal. The three forcing maps and four output maps are equivariant. -/
+theorem specific_equivariant (S : YMHSetting n 𝔤 V) :
     (∀ j, IsYEquivariant S (specificWhite S j)) ∧
     (∀ j, IsYEquivariant S (specificBlack S j)) ∧
     (∀ j, IsYEquivariant S (specificPhi S j)) ∧
@@ -425,10 +447,12 @@ omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
 private theorem specific_slot_zero (u : OneFormVal 𝔤) :
     specificHiggsSlot (yInl (V := V) u) = 0 := rfl
 
-private noncomputable def specificWB (S : YMHSetting n 𝔤 V) (a : Bool × Fin 2) : Bilin :=
+/-- Internal. Select the black map for `true` and the white map for `false`. -/
+@[expose] noncomputable def specificWB (S : YMHSetting n 𝔤 V) (a : Bool × Fin 2) : Bilin :=
   if a.1 then specificBlack S a.2 else specificWhite S a.2
 
-private theorem specificWB_equivariant (S : YMHSetting n 𝔤 V) (a : Bool × Fin 2) :
+/-- Internal. The selected white or black forcing map is equivariant. -/
+theorem specificWB_equivariant (S : YMHSetting n 𝔤 V) (a : Bool × Fin 2) :
     IsYEquivariant S (specificWB S a) := by
   cases h : a.1
   · simpa [specificWB, h] using (specific_equivariant S).1 a.2
@@ -825,7 +849,8 @@ theorem paracontrolled_specific_two (S : YMHSetting n 𝔤 V) :
     rw [specific_tsum_eq_sum hθ (fun v => f v i) (fun v hv => hf v hv i), Finset.smul_sum]
   · simp only [term, map_add, map_smul, specific_slot_zero, smul_zero, add_zero]
 
-private theorem specificOutputThree_apply (S : YMHSetting n 𝔤 V) (l : Fin 2) (u v : Y) :
+/-- Internal. Evaluate the third output map as an embedded Higgs value. -/
+theorem specificOutputThree_apply (S : YMHSetting n 𝔤 V) (l : Fin 2) (u v : Y) :
     specificOutputThree S l u v = yInr ((2 : ℝ) • S.ρStar (u.fst l) v.snd) := rfl
 
 private theorem specificOutputThree_sum (S : YMHSetting n 𝔤 V) (u : Y) (v : Fin 2 → Y) :
@@ -971,7 +996,8 @@ theorem paracontrolled_specific_three (S : YMHSetting n 𝔤 V) :
     specific_tsum_eq_sum (J := m + 1) hθ _ (fun v hv => by simp [hf v hv]), ← map_sum,
     ← Finset.smul_sum, ← map_smul (yInr (𝔤 := 𝔤)), ← map_add (yInr (𝔤 := 𝔤))]
 
-private theorem specificOutputFour_apply (S : YMHSetting n 𝔤 V) (l : Fin 2) (u v : Y) :
+/-- Internal. Evaluate the fourth output map as a negated, embedded Higgs value. -/
+theorem specificOutputFour_apply (S : YMHSetting n 𝔤 V) (l : Fin 2) (u v : Y) :
     specificOutputFour S l u v = yInr (-((2 : ℝ) • S.ρStar (v.fst l) u.snd)) := rfl
 
 private theorem specificOutputFour_sum (S : YMHSetting n 𝔤 V) (u : Y) (v : Fin 2 → Y) :

@@ -227,6 +227,16 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §8.5: specific maps public (internal)
+
+An internal step for #105, with no anchor change. Every row of the §8.5 map uses the equivariant
+maps of `LocalTheory/ParacontrolledSpecific.lean` (scan S34-T, job J0), so they are now public and
+`@[expose]`, each with an `Internal` docstring. This covers `specificWhite`, `specificBlack`,
+`specificPhi`, `specificOutputOne`…`Four`, `specificWB`, their slot and bilinear maps, their
+`*_apply` lemmas, `specific_equivariant` and `specificWB_equivariant`. No statement, body or proof
+changed. An independent audit checked that reversing the visibility edits reproduces the previous
+file byte for byte.
+
 ### 2026-11-24 — #101 kernel estimates, wave 1 (internal)
 
 Internal steps toward the three #101 `DRAFT_SORRY` anchors, with no anchor change. Scan S34-S
