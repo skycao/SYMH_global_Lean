@@ -227,6 +227,25 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — T5 data, power and counterterm rows (internal)
+
+This is an internal step for #105, with no anchor change. It adds the two-packet data-difference
+rows G1, G8 and G9 under T5's premises, each bounded by `C·T^{−λ₁}·(1+ξ+ξ'+h+R)³` times the SEALED
+`enhancedDataDistance`.
+- **`LocalTheory/LocalDataDifferenceRowsTwo.lean`.**
+  - G9 (counterterm): its map does not depend on the cutoff.
+  - G1 (data row): P9 is applied to the whole derivative-entry difference, with joint
+    integrability derived.
+  - G8 (power row): the file supplies the whole-entry expansion and the case of zero distance.
+- **`LocalTheory/LocalDataDifferencePower.lean`.** The G8 bound at positive distance.
+  - σ enters only through the whole `powerTwo` and `powerThree` entries, so `σ_m − σ_{m'}` never
+    appears (R-046 (4)).
+  - P7b and P7c bound the stochastic, mixed and cubic terms.
+
+The paracontrolled rows G2 are in progress; they and the T5 assembly remain.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave8.md)
+
 ### 2026-11-25 — T6 fixed point (conditional on G7); T5 X and pair rows (internal)
 
 These are internal steps for #105, with no anchor change.
