@@ -363,9 +363,11 @@ public import YangMillsGlobal.LocalTheory.LocalDataDifferencePower
 public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRows
 public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRowsTwo
 public import YangMillsGlobal.LocalTheory.LocalFixedPoint
+public import YangMillsGlobal.LocalTheory.LocalMainBlockwise
 public import YangMillsGlobal.LocalTheory.LocalMainProposition
 public import YangMillsGlobal.LocalTheory.LocalMap
 public import YangMillsGlobal.LocalTheory.LocalMapRows
+public import YangMillsGlobal.LocalTheory.LocalRemainderRows
 public import YangMillsGlobal.LocalTheory.LocalSelfMap
 public import YangMillsGlobal.LocalTheory.LocalSelfMapPower
 public import YangMillsGlobal.LocalTheory.LocalSelfMapX
@@ -459,8 +461,10 @@ public import YangMillsGlobal.Stochastic.WickBandSum
 public import YangMillsGlobal.Stochastic.WickTimeHolder
 public import YangMillsGlobal.YMFlow.ApproximateCoulomb
 public import YangMillsGlobal.YMFlow.Gauge.ChartPositiveRegularity
+public import YangMillsGlobal.YMFlow.RoughBackgroundAdjointActionHolder
 public import YangMillsGlobal.YMFlow.RoughBackgroundAdjointCovariance
 public import YangMillsGlobal.YMFlow.RoughBackgroundAdmissibleGeneral
+public import YangMillsGlobal.YMFlow.RoughBackgroundCurvedDifference
 public import YangMillsGlobal.YMFlow.RoughBackgroundCurvedHeatLpBounds
 public import YangMillsGlobal.YMFlow.RoughBackgroundHeatLpBounds
 public import YangMillsGlobal.YMFlow.RoughBackgroundPositiveSpatialThree
