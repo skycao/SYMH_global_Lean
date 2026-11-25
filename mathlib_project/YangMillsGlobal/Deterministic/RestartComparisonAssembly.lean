@@ -41,7 +41,8 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- Internal short-horizon clause of S6, TeX L7180–7200. -/
+/-- Internal. S6 without its long-horizon conjunct (the existence part, the finiteness facts and
+the short comparison clause), TeX L7180–7200. -/
 @[expose] def restartShortComparison (S : YMHSetting n 𝔤 V) : Prop :=
     ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ : ℝ in 𝓝[>] (2 : ℝ),
     ∀ᶠ a : ℝ in 𝓝[>] (0 : ℝ), ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),

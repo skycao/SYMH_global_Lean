@@ -227,6 +227,37 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102 Job 6 complete (Ad and Higgs clauses); S6 NF short clause (internal)
+
+These are internal steps, with no anchor change.
+
+**#102, Job 6, clauses 2 and 3.** `YMFlow/RoughBackgroundSameGaugeComparisonTwo.lean` proves the
+Ad curvature-free clause and the Higgs clause of the draft `RoughSameGaugeHeatBounds`
+(L6357–6365), verbatim. In both, `RoughDeltaBounds` is unfolded: the difference bound with factor
+`C'·Q·z`, and the value-plus-first-derivative bound with factor `C'·Q²(1+z)`.
+- **Hölder `g₀`.** Both clauses hold for a Hölder `g₀`.
+- **Same quantifiers as the curved clause.** An audit probe composes all three clauses with the
+  producer under one witness, one constant and one threshold.
+- **Proof.** The divergence-form Duhamel route is used, with row integrability proved before
+  Duhamel is applied. Finiteness is seeded for every `α`, followed by absorption and midpoint
+  smoothing.
+
+**#103, S6, curved clause.** `Deterministic/RestartShortComparison.lean` proves
+`eventually_restart_NF_short_le`. It gives the existence part and the `NF` short clause
+`NF t₀ A ≤ K T^{−δ} NF t₀ Bshift`, with one `K` independent of the data.
+- **Route.** The steps are: the restart datum; the producer, then the curved comparison, then R3;
+  the identification; the `⊤` split; norm transport; the comparison at `α = κ`, `p = ∞`; and
+  midpoint smoothing for the derivative part.
+- **Constants.** R3's growing constant enters only through smallness. The single `T^{−δ}` comes
+  from the shifted Grönwall loss.
+
+**Docstrings.** Three docstrings were corrected after audits:
+- in `RestartHorizonExtension.lean`, the S6 factor;
+- in `LocalMainBlockwise.lean`, the AQ1 note;
+- in `RestartComparisonAssembly.lean`, the description of the predicate.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave15.md)
+
 ### 2026-11-25 — #102 curved same-gauge comparison; S6 reduced to its short clause (internal)
 
 These are internal steps, with no anchor change.

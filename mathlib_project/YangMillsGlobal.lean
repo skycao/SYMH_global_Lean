@@ -8,6 +8,7 @@ public import YangMillsGlobal.Deterministic.RestartComparisonInputs
 public import YangMillsGlobal.Deterministic.RestartEstimates
 public import YangMillsGlobal.Deterministic.RestartHorizonExtension
 public import YangMillsGlobal.Deterministic.RestartJetComparison
+public import YangMillsGlobal.Deterministic.RestartShortComparison
 public import YangMillsGlobal.Heat.ParallelTransport
 public import YangMillsGlobal.LocalTheory.ProductEstimateInputs
 public import YangMillsGlobal.LocalTheory.ProductEstimatePairs
@@ -471,6 +472,7 @@ public import YangMillsGlobal.YMFlow.RoughBackgroundHeatLpBounds
 public import YangMillsGlobal.YMFlow.RoughBackgroundPositiveSpatialThree
 public import YangMillsGlobal.YMFlow.RoughBackgroundRestartIdentification
 public import YangMillsGlobal.YMFlow.RoughBackgroundSameGaugeComparison
+public import YangMillsGlobal.YMFlow.RoughBackgroundSameGaugeComparisonTwo
 public import YangMillsGlobal.YMFlow.RoughBackgroundTerminalGradientEnergy
 
 /-!

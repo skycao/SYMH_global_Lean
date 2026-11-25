@@ -40,19 +40,23 @@ three have their statements complete and their tracking issues closed.
   the independent check.
   - **Landed:** S2.
   - **Proved internally with the packet text:** S1, S3, S4, S5 and S7 (`Deterministic/*`).
-  - **S6.** It waits on the #102 slice of scan J83.
-    - Jobs 1–5 and 7 are landed: the admissible package, the adjoint covariance (also for Hölder
-      gauges, `RoughBackgroundAdjointActionHolder.lean`), the Lᵖ bounds, the curved difference
-      equation with its Duhamel formula (`RoughBackgroundCurvedDifference.lean`), and the restart
-      identification.
-    - The S6 restart inputs and the long-horizon extension are landed as well.
-    - Still open: Job 6, comparison and absorption (in progress), and then the S6 assembly.
-    - Note for Job 6. J91's theorems take the propagations on the witness horizon `T`, but the
-      draft clause uses a prefix `t₀`. The explicit `U` bound of L6667 is private in J91, so Job 6
-      must reprove it or extend the propagations to `T`.
-  - **S6 assembly route.** Use `eventually_restartHorizon_covHolderNorms_le_without_additional_loss`
-    together with the short clause, and one constant `max K_short (K₁ K_short)`.
-- **Landing queue.** Empty. Waves 10–13 landed in #566, #567, #568 and this PR.
+  - **S6.**
+    - Scan J83's #102 Jobs 1–7 are all landed, including the three same-gauge comparison clauses.
+      They are `RoughBackgroundSameGaugeComparison{,Two}.lean`, for a Hölder `g₀`.
+    - S6 follows from the internal predicate `restartShortComparison`, which is S6 without its
+      long-horizon conjunct (`RestartComparisonAssembly.lean`).
+    - Its `NF` short clause is landed (`RestartShortComparison.lean`).
+    - Still open: the `N` and `NV` clauses and the combination into `restartShortComparison` (in
+      progress). To get one deterministic pair, the three clauses can share the A-026 solution, or
+      can be combined with the landed `deterministicSystemSol_eqOn_of_continuityNorm_lt_top`.
+- **#102 handoff (scan Job 9).** The internal form of `roughBackground_heat_comparison_internal`
+  is in progress. It combines the producer with the three clauses through witness monotonicity.
+  - Scope limits:
+    - Only the Higgs and the componentwise Ad cases are covered. The general representation of
+      L6344 is an author question.
+    - The clauses start at time 0. TeX L13119 uses the lemma from a later time `s` with gauge
+      `g(s)` at `p = 1`, `α = 0`, so a time-shifted variant will be needed there.
+- **Landing queue.** Empty. Waves 10–15 landed in #566–#570 and this PR.
 
 ## Regularized SYMH uniqueness
 

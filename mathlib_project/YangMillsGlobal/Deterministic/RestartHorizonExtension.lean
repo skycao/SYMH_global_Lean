@@ -674,8 +674,9 @@ theorem eventually_restartHorizon_covHolderNorms_le_without_additional_loss
     (hV hC₀ hκ hκ' hδ hT hT₁ hU hA.1 hP v₀).trans
       (mul_le_mul' (hMono ((le_max_right _ _).trans (le_max_right _ _))) le_rfl)⟩
 
-/-- Internal, TeX L7200–7228. The same-flow estimates also hold with the S6
-factor `K * T ^ (-κ / 2 - δ)`. -/
+/-- Internal, TeX L7200–7228. The same-flow estimate has factor `K * T ^ (-κ / 2 - δ)`.
+The S6 assembly must compose `eventually_restartHorizon_covHolderNorms_le_without_additional_loss`
+with the short clause. Using this theorem in that composition would give `T ^ (-κ / 2 - 2 * δ)`. -/
 theorem eventually_restartHorizon_covHolderNorms_le (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
       let κ := kappaOf ϰ

@@ -42,7 +42,8 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- Internal (T2). The six-term self-map estimate for the blockwise local map. -/
+/-- Internal (T2). The six-term self-map estimate for the blockwise local map.
+Internal result for the blockwise map (author question AQ1); never reported as the source result. -/
 theorem localMap_selfMap_le_blockwise (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ in atTop, ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ∀ χ ∈ dyadicCutoffClass,
       ∃ T₀ : ℝ, 0 < T₀ ∧ T₀ ≤ 1 / 128 ∧ ∃ C : ℝ, 0 < C ∧
@@ -77,7 +78,8 @@ theorem localMap_selfMap_le_blockwise (S : YMHSetting n 𝔤 V) :
                 (remainderNorm S B T ϰ D u) (smoothNorm S B T ϰ u) :=
   localMap_selfMap_le_of_remainderRow S (localMapRemainderRowBound_holds S)
 
-/-- Internal (T4). The contraction estimate for the blockwise local map. -/
+/-- Internal (T4). The contraction estimate for the blockwise local map.
+Internal result for the blockwise map (author question AQ1); never reported as the source result. -/
 theorem localMap_contraction_le_blockwise (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ in atTop, ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ∀ χ ∈ dyadicCutoffClass,
       ∃ T₀ : ℝ, 0 < T₀ ∧ T₀ ≤ 1 / 128 ∧ ∃ C : ℝ, 0 < C ∧
@@ -110,7 +112,8 @@ theorem localMap_contraction_le_blockwise (S : YMHSetting n 𝔤 V) :
               localUnknownsDist S B T ϰ u u' :=
   localMap_contraction_le_of_remainderRow S (localMapRemainderRowContraction_holds S)
 
-/-- Internal (T5). The enhanced-data difference estimate for the blockwise local map. -/
+/-- Internal (T5). The enhanced-data difference estimate for the blockwise local map.
+Internal result for the blockwise map (author question AQ1); never reported as the source result. -/
 theorem localMap_dataDifference_le_blockwise (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ in atTop, ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ∀ χ ∈ dyadicCutoffClass,
       ∃ T₀ : ℝ, 0 < T₀ ∧ T₀ ≤ 1 / 128 ∧ ∃ C : ℝ, 0 < C ∧
@@ -150,7 +153,8 @@ theorem localMap_dataDifference_le_blockwise (S : YMHSetting n 𝔤 V) :
               enhancedDataDistance S B ϰ T D D' :=
   localMap_dataDifference_le_of_remainderRow S (localMapRemainderRowDataDifference_holds S)
 
-/-- Internal (T6). Existence and uniqueness of the blockwise fixed point on the supported ball. -/
+/-- Internal (T6). Existence and uniqueness of the blockwise fixed point on the supported ball.
+Internal result for the blockwise map (author question AQ1); never reported as the source result. -/
 theorem localMap_existsUnique_fixedPoint_blockwise (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ in 𝓝[>] (2 : ℝ), ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
       ∀ χ ∈ dyadicCutoffClass, ∃ T₀ ∈ Ioc (0 : ℝ) (1 / 128),
@@ -195,7 +199,8 @@ theorem localMap_existsUnique_fixedPoint_blockwise (S : YMHSetting n 𝔤 V) :
   localMap_existsUnique_fixedPoint_of_remainderRows S
     (localMapRemainderRowBound_holds S) (localMapRemainderRowContraction_holds S)
 
-/-- Internal (T7). Convergence of the blockwise fixed points and uniform remainder bounds. -/
+/-- Internal (T7). Convergence of the blockwise fixed points and uniform remainder bounds.
+Internal result for the blockwise map (author question AQ1); never reported as the source result. -/
 theorem localMap_fixedPoints_tendsto_blockwise (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ in 𝓝[>] (2 : ℝ), ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
       ∀ χ ∈ dyadicCutoffClass, ∃ T₀ ∈ Ioc (0 : ℝ) (1 / 128), ∃ K : ℝ, 0 < K ∧
