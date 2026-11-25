@@ -232,6 +232,15 @@ private theorem sourceProfile_sizes_of_bounded
       (enorm_le_slabUniformNorm dF hr x).trans le_self_add
     exact (mul_le_mul' le_rfl hTerm).trans (le_add_self.trans le_self_add)
 
+/-- A smooth closed-slab flow has finite curvature size and five-term norm. -/
+theorem nearYangMills_sourceNorms_ne_top_of_isYMFlowOn
+    (S : YMHSetting n 𝔤 V) {T : ℝ≥0} (hT : 0 < (T : ℝ))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 (T : ℝ)) B) :
+    nearYangMillsCurvatureSize S T B ≠ ⊤ ∧ nearYangMillsFlowNorm S T B ≠ ⊤ := by
+  obtain ⟨M, _, hCurv, hJets⟩ := exists_bound_stationaryMehler_sourceProfiles S hT hB
+  have h := sourceProfile_sizes_of_bounded (T := T) S hCurv hJets
+  exact ⟨h.1, h.2.1⟩
+
 /-- The near–Yang–Mills operator estimate of TeX 5514–5522 in the centered
 torus coordinates, using the curvature size and all five terms in the
 printed flow norm. -/

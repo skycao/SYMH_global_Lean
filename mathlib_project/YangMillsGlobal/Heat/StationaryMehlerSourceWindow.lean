@@ -81,6 +81,42 @@ theorem nearYangMillsFlowNorm_comp_const_add
   have hCurvGrad := hNorm (fun r x => covariantGradient S.bracket (B r) (F r) x)
   rw [hTime₂, hCurvTime, hTimeGrad, hCurvGrad, hNorm dB]
 
+private theorem slabUniformNorm_mono {E : Type*} [NormedAddCommGroup E]
+    {I J : Set ℝ} (hIJ : I ⊆ J) (f : ℝ → Torus2 → E) :
+    slabUniformNorm I f ≤ slabUniformNorm J f := by
+  unfold slabUniformNorm
+  exact iSup_le fun p : I × Torus2 =>
+    le_iSup (fun x : J × Torus2 => ‖f x.1 x.2‖ₑ) (⟨p.1, hIJ p.1.property⟩, p.2)
+
+/-- Restriction to a shorter time window decreases the curvature size and
+the duration-weighted norm of the original flow. -/
+theorem nearYangMills_sourceNorms_comp_const_add_le
+    (S : YMHSetting n 𝔤 V) {a : ℝ} (ha : 0 ≤ a) {T U : ℝ≥0} (hU : a + T ≤ (U : ℝ))
+    (B : ℝ → Torus2 → OneFormVal 𝔤) :
+    nearYangMillsCurvatureSize S T (fun r => B (a + r)) ≤ nearYangMillsCurvatureSize S U B ∧
+      nearYangMillsFlowNorm S T (fun r => B (a + r)) ≤ nearYangMillsFlowNorm S U B := by
+  have hClosed : Icc a (a + (T : ℝ)) ⊆ Icc 0 (U : ℝ) :=
+    fun _ hr => ⟨ha.trans hr.1, hr.2.trans hU⟩
+  have hOpen : Ioo a (a + (T : ℝ)) ⊆ Ioo 0 (U : ℝ) :=
+    fun _ hr => ⟨ha.trans_lt hr.1, hr.2.trans_le hU⟩
+  have hT : (T : ℝ) ≤ U := (le_add_of_nonneg_left ha).trans hU
+  constructor
+  · rw [nearYangMillsCurvatureSize_comp_const_add, nearYangMillsCurvatureSize]
+    exact slabUniformNorm_mono hClosed _
+  · rw [nearYangMillsFlowNorm_comp_const_add]
+    dsimp only [nearYangMillsFlowNorm]
+    have hTime : (T : ℝ≥0∞) ≤ (U : ℝ≥0∞) := ENNReal.coe_le_coe.2 (NNReal.coe_le_coe.1 hT)
+    have hTime₃ : ENNReal.ofReal ((T : ℝ) ^ (3 / 2 : ℝ)) ≤
+        ENNReal.ofReal ((U : ℝ) ^ (3 / 2 : ℝ)) :=
+      ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow T.coe_nonneg hT (by norm_num))
+    have hRoot : ENNReal.ofReal (Real.sqrt T) ≤ ENNReal.ofReal (Real.sqrt U) :=
+      ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt hT)
+    exact add_le_add
+      (add_le_add (mul_le_mul' hTime₃ (slabUniformNorm_mono hOpen _))
+        (mul_le_mul' hTime
+          (add_le_add (slabUniformNorm_mono hOpen _) (slabUniformNorm_mono hOpen _))))
+      (mul_le_mul' hRoot (add_le_add (slabUniformNorm_mono hOpen _) (slabUniformNorm_mono hOpen _)))
+
 private theorem curvatureKernelTimeZeroTrace_comp_const_add
     (S : YMHSetting n 𝔤 V) {U a b : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
