@@ -54,7 +54,7 @@ theorem IsYMFlowOn.exists_isInitialClassFlow_of_Icc
 /-- At a positive base time the kernel's source-face limit for the shifted
 flow is its ordinary source slice. This identifies the actual prescribed
 propagation with the lollipop pairing even at the outgoing horizon. -/
-private theorem lollipop_propagation_eq_pairKernel
+theorem lollipop_propagation_eq_pairKernel
     {S : YMHSetting n 𝔤 V} {U b H κ : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : IsYMFlowOn S (Icc 0 H) (fun t => B (b + t)))
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
@@ -84,6 +84,30 @@ private theorem lollipop_propagation_eq_pairKernel
     rw [← nhdsWithin_Ioc_eq_nhdsGT hhalf]
     exact nhdsWithin_mono _ Ioc_subset_Icc_self
   simpa only [add_zero] using (hContinuous 0 ⟨le_rfl, hhalf.le⟩).tendsto.mono_left hNhds
+
+/-- The frozen norm of an outgoing datum is the norm of its kernel pairing
+on the positive lag interval. -/
+theorem covHolderNormCurv_eq_of_lollipop_pairKernel
+    {S : YMHSetting n 𝔤 V} {U b H κ α : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 H) (fun t => B (b + t)))
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket U B q) (hb : 0 < b) (hbH : b + H ≤ U)
+    (hκ : 0 < κ) (hκ₁ : κ < 1 / 2) (hH : 0 < H) (hH₁ : H ≤ 1)
+    {u : TestDual (OneFormVal 𝔤)} (hu : u ∈ negHolderSpace (-κ)) :
+    covHolderNormCurv S S.bracket κ α H (fun t => B (b + t)) u =
+      covHolderNormOf (fun t i => covDOneForm S.bracket (B (b + t)) i) α H
+        (fun s x => pairKernel u (fun y => q b y (b + s) x)) := by
+  obtain ⟨⟨v, hv⟩, hUnique⟩ :=
+    existsUnique_isCovHeatPropagationCurv_of_isYMFlowOn_Icc S hκ hκ₁ hH hH₁ hB hu
+  have hPair (s : ℝ) (hs : s ∈ Ioc 0 H) :
+      v s = fun x => pairKernel u (fun y => q b y (b + s) x) :=
+    funext (lollipop_propagation_eq_pairKernel hB hq hb hbH hκ
+      (hκ₁.le.trans (by norm_num)) hv hs)
+  rw [← covHolderNormOf_congr_Ioc _ α H hPair]
+  unfold covHolderNormCurv
+  exact le_antisymm (iInf_le_of_le v (iInf_le_of_le hv le_rfl))
+    (le_iInf fun w => le_iInf fun hw =>
+      (covHolderNormOf_congr_Ioc _ α H (hUnique v w hv hw)).le)
 
 /-- Deterministic step of the uniform curvature lollipop estimate. A bound
 on the actual weighted kernel pairings over the time slab controls the
