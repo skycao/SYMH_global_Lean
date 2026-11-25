@@ -227,6 +227,31 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — T5 paracontrolled rows and assembly (conditional on G7); #102 admissible package (internal)
+
+These are internal steps, with no anchor change.
+
+**#105 (T5).**
+- `LocalTheory/LocalDataDifferencePara.lean` and `LocalDataDifferenceParaMain.lean` prove the
+  two-packet paracontrolled rows G2: `Proofs.localMap_paraRows_dataDifference_le`. The cutoff
+  constants `σ + cRho` sit inside the whole paracontrolled entries, so their difference appears only
+  through `p − p'` (R-046 (4)).
+- `LocalTheory/LocalDataDifference.lean` assembles T5 from all its rows,
+  `Proofs.localMap_dataDifference_le_of_remainderRow`, with the sealed `enhancedDataDistance`.
+  - It is conditional on one hypothesis, the G7 data-difference row
+    `Proofs.localMapRemainderRowDataDifference`, which awaits AQ1.
+  - It is never reported as the source result.
+- T2, T4, T5 and T6 are now each proved conditional on G7 rows only.
+
+**#102 (for the #103 statement S6).**
+- `YMFlow/RoughBackgroundAdmissibleGeneral.lean` packages `pr:admissible_timescale_general`
+  (L6286–6312) as one internal theorem, `Proofs.admissible_timescale_general_internal_thm`. It uses
+  the witness definition `Proofs.RoughAdmissibleWitness`.
+- Its `C₀` threshold is fixed before κ (review of scan J83), as S6 requires.
+- The exact source-facing text needs author approval with the #102 packet.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave9.md)
+
 ### 2026-11-25 — T5 data, power and counterterm rows (internal)
 
 This is an internal step for #105, with no anchor change. It adds the two-packet data-difference
