@@ -19,7 +19,8 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-private theorem norm_curvature01_le_enclosingCurvatureSize
+/-- A pointwise curvature component is bounded by its enclosing slab size. -/
+theorem norm_curvature01_le_enclosingCurvatureSize
     (S : YMHSetting n 𝔤 V) {U : ℝ≥0} {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : IsYMFlowOn S (Icc 0 (U : ℝ)) B) (hU : 0 < (U : ℝ))
     {a : ℝ} (ha : a ∈ Icc 0 (U : ℝ)) (x : Torus2) :
