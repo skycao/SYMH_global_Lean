@@ -234,6 +234,16 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102: the curved Ad comparison from a positive start time (internal)
+
+`Proofs.eventually_exists_roughCurvedSameGaugeComparison_on_positive_slab`
+(`YMFlow/RoughBackgroundShiftedCurvedComparison.lean`, new) is the curved Ad clause of
+`le:B-YMHFsmooth-heat-comparison` from a start time s > 0, on the original admissible witness, as
+used at L13119–13128. The estimate holds for every p ≥ 1 with constants uniform in s. The proof
+needs no new hypothesis. The consumer `le:lollipop_difference` is not yet formalized.
+
+[Proof audit](audits/2026-11-25-proof-audits-wave30.md)
+
 ### 2026-11-25 — #103: the §5 packet frozen and sealed (A-032, R-048)
 
 Bjoern Bringmann approved the S35-H103 packet with the recommended answers to Q1–Q7. The exact

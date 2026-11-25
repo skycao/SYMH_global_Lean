@@ -534,6 +534,7 @@ public import YangMillsGlobal.YMFlow.RoughBackgroundRepresentationCurvedComparis
 public import YangMillsGlobal.YMFlow.RoughBackgroundRestartIdentification
 public import YangMillsGlobal.YMFlow.RoughBackgroundSameGaugeComparison
 public import YangMillsGlobal.YMFlow.RoughBackgroundSameGaugeComparisonTwo
+public import YangMillsGlobal.YMFlow.RoughBackgroundShiftedCurvedComparison
 public import YangMillsGlobal.YMFlow.RoughBackgroundTerminalGradientEnergy
 
 /-!
