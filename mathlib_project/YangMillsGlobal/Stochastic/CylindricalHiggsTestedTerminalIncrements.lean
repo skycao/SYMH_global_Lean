@@ -38,9 +38,10 @@ private theorem testedHiggsScale_sq {N r : ℝ} (hN : 0 < N) (hr : 0 < r) :
   · have hge := le_of_not_ge h
     rw [min_eq_left hge, min_eq_left (by nlinarith only [hge, hx]), one_pow]
 
-/-- The actual regulated Higgs band has the Gaussian terminal-time increment
-bound on the closed slab for every flat heat test (TeX L11564–11571). -/
-theorem exists_eLpNorm_sub_tested_terminal_lagLocalizedHiggs_le_Icc (S : YMHSetting n 𝔤 V) :
+/-- A measurable version of the actual regulated Higgs band with zero initial
+face has the closed-slab Gaussian time increment bound (TeX L11564–11571). -/
+theorem eventually_eLpNorm_sub_tested_terminal_lagLocalizedHiggs_le_Icc_of_version
+    (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧
       ∀ {χ : ℝ → ℝ}, ContDiff ℝ (⊤ : ℕ∞) χ →
         (∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1) → Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
@@ -52,12 +53,12 @@ theorem exists_eLpNorm_sub_tested_terminal_lagLocalizedHiggs_le_Icc (S : YMHSett
         let M := gronwallPertLoss S C₀ T B 2
         M ≠ ⊤ ∧ ∀ {ρ : ℝ → ℝ}, ρ ∈ mollifierClass →
           ∀ {ε N : ℝ}, 0 < ε → 0 < N → IsCylindricalWiener 𝓕 P w →
-            ∃ U : (Icc (0 : ℝ) T × Torus2) × Ω → V,
-              Measurable U ∧ (∀ ω, Continuous fun p => U (p, ω)) ∧
+            ∀ {U : (Icc (0 : ℝ) T × Torus2) × Ω → V}, Measurable U →
+              (∀ᵐ ω ∂P, ∀ p : Icc (0 : ℝ) T × Torus2, (p.1 : ℝ) = 0 → U (p, ω) = 0) →
               (∀ p : Icc (0 : ℝ) T × Torus2, 0 < (p.1 : ℝ) → ∀ᵐ ω ∂P,
                 Tendsto (fun s => noisePathIntegral (fun r => noiseHiggs (w ω r))
                   (lagLocalizedCovariantHeatKernel K ρ χ ε N p.1 p.2) s p.1)
-                  (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω)))) ∧
+                  (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω)))) →
               ∀ {r : ℝ} (hr : 0 < r), r ≤ 1 → ∀ (x₀ : Torus2) (v : V)
                 (a b : Icc (0 : ℝ) T) (p : ℝ), 2 ≤ p →
                   let Y (t : Icc (0 : ℝ) T) (ω : Ω) :=
@@ -82,16 +83,7 @@ theorem exists_eLpNorm_sub_tested_terminal_lagLocalizedHiggs_le_Icc (S : YMHSett
   obtain ⟨hM, hMass⟩ := hMass hI hκ hT hK
   obtain ⟨_, hHeat⟩ := hHeat hI hκ hT hK
   refine ⟨hM, ?_⟩
-  intro ρ hρ ε N hε hN hW
-  obtain ⟨U₀, _, _, _, hU, hCont, hZero, hLim⟩ :=
-    hI.exists_sampleContinuous_closedSlab_lagLocalizedHiggs hT hT₀ le_rfl hK hρ hχ
-      hχ01 hSupp hε hN hW
-  let start := min T (1 / (32 * N ^ 2))
-  let U (p : (Icc (0 : ℝ) T × Torus2) × Ω) := U₀
-    ((⟨max (p.1.1 : ℝ) start, le_max_right _ _,
-      max_le p.1.1.2.2 (min_le_left _ _)⟩, p.1.2), p.2)
-  refine ⟨U, hU, hCont, hLim, ?_⟩
-  intro r hr hr₁ x₀ v
+  intro ρ hρ ε N hε hN hW U hU hZero hLim r hr hr₁ x₀ v
   classical
   let : CompleteSpace V := FiniteDimensional.complete ℝ V
   let H : ℝ≥0 := ⟨T, hT₀.le⟩
@@ -126,7 +118,7 @@ theorem exists_eLpNorm_sub_tested_terminal_lagLocalizedHiggs_le_Icc (S : YMHSett
           filter_upwards [hZero] with ω hω
           change (∫ x, inner ℝ (φ x) (U ((t, x), ω))) = 0
           have htx (x : Torus2) : U ((t, x), ω) = 0 :=
-            hω (t, x) (by rw [← ht]; exact le_min hT₀.le (by positivity))
+            hω (t, x) ht.symm
           simp [htx]
         simpa only [map_zero] using hU0.trans (Lp.coeFn_zero _ _ _).symm
     · let b : ℝ≥0 := ⟨t, ht.le⟩
@@ -296,6 +288,54 @@ theorem exists_eLpNorm_sub_tested_terminal_lagLocalizedHiggs_le_Icc (S : YMHSett
   rw [eLpNorm_congr_ae hEq]
   exact (hW.noiseHiggs.eLpNorm_sub_cylindricalIntegration_le_sqrt_add_two (G b) (G a) hp).trans
     (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (hGinc a a.2 b b.2) (Real.sqrt_nonneg _)))
+
+/-- The actual regulated Higgs band has the Gaussian terminal-time increment
+bound on the closed slab for every flat heat test (TeX L11564–11571). -/
+theorem exists_eLpNorm_sub_tested_terminal_lagLocalizedHiggs_le_Icc (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, 0 ≤ C₀ ∧
+      ∀ {χ : ℝ → ℝ}, ContDiff ℝ (⊤ : ℕ∞) χ →
+        (∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1) → Function.support χ ⊆ Icc (1 / 16 : ℝ) 16 →
+      ∃ C : ℝ, 0 < C ∧
+        ∀ {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)} {B : ℝ → Torus2 → OneFormVal 𝔤},
+          IsInitialClassFlow S κ T A₀ B → κ < 1 → 0 < T → T ≤ 1 →
+        ∀ {K : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V},
+          IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B K →
+        let M := gronwallPertLoss S C₀ T B 2
+        M ≠ ⊤ ∧ ∀ {ρ : ℝ → ℝ}, ρ ∈ mollifierClass →
+          ∀ {ε N : ℝ}, 0 < ε → 0 < N → IsCylindricalWiener 𝓕 P w →
+            ∃ U : (Icc (0 : ℝ) T × Torus2) × Ω → V,
+              Measurable U ∧ (∀ ω, Continuous fun p => U (p, ω)) ∧
+              (∀ p : Icc (0 : ℝ) T × Torus2, 0 < (p.1 : ℝ) → ∀ᵐ ω ∂P,
+                Tendsto (fun s => noisePathIntegral (fun r => noiseHiggs (w ω r))
+                  (lagLocalizedCovariantHeatKernel K ρ χ ε N p.1 p.2) s p.1)
+                  (𝓝[>] (0 : ℝ)) (𝓝 (U (p, ω)))) ∧
+              ∀ {r : ℝ} (hr : 0 < r), r ≤ 1 → ∀ (x₀ : Torus2) (v : V)
+                (a b : Icc (0 : ℝ) T) (p : ℝ), 2 ≤ p →
+                  let Y (t : Icc (0 : ℝ) T) (ω : Ω) :=
+                    ∫ x, inner ℝ (torusHeatSmoothingTest hr x₀ v x) (U ((t, x), ω))
+                  eLpNorm (fun ω => Y b ω - Y a ω) (ENNReal.ofReal p) P ≤
+                    ENNReal.ofReal (Real.sqrt (p + 2) *
+                      (C * M.toReal * min 1 (N * Real.sqrt r)⁻¹ * ‖v‖ *
+                        min 1 (N ^ 2 * |(b : ℝ) - a|))) := by
+  filter_upwards [eventually_eLpNorm_sub_tested_terminal_lagLocalizedHiggs_le_Icc_of_version
+    (𝓕 := 𝓕) (P := P) (w := w) S] with C₀ h
+  refine ⟨h.1, ?_⟩
+  intro χ hχ hχ01 hSupp
+  obtain ⟨C, hC, hTime⟩ := h.2 hχ hχ01 hSupp
+  refine ⟨C, hC, ?_⟩
+  intro κ T A₀ B hI hκ hT₀ hT K hK M
+  obtain ⟨hM, hTime⟩ := hTime hI hκ hT₀ hT hK
+  refine ⟨hM, ?_⟩
+  intro ρ hρ ε N hε hN hW
+  obtain ⟨U₀, _, _, _, hU, hCont, hZero, hLim⟩ :=
+    hI.exists_sampleContinuous_closedSlab_lagLocalizedHiggs hT hT₀ le_rfl hK hρ hχ
+      hχ01 hSupp hε hN hW
+  let start := min T (1 / (32 * N ^ 2))
+  let U (p : (Icc (0 : ℝ) T × Torus2) × Ω) := U₀
+    ((⟨max (p.1.1 : ℝ) start, le_max_right _ _,
+      max_le p.1.1.2.2 (min_le_left _ _)⟩, p.1.2), p.2)
+  refine ⟨U, hU, hCont, hLim, hTime hρ hε hN hW hU ?_ hLim⟩
+  exact hZero.mono fun _ hω p hp => hω p (hp.trans_le (le_min hT₀.le (by positivity)))
 
 end YangMillsGlobal
 
