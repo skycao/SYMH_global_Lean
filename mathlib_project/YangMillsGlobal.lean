@@ -5,6 +5,8 @@ public import YangMillsGlobal.Deterministic.IterationParameters
 public import YangMillsGlobal.Deterministic.IterationBackground
 public import YangMillsGlobal.Deterministic.IterationCurrentAbsorption
 public import YangMillsGlobal.Deterministic.IterationSystemBounds
+public import YangMillsGlobal.Deterministic.IterationCurvatureExpansion
+public import YangMillsGlobal.Deterministic.IterationHiggsPairing
 public import YangMillsGlobal.Deterministic.ConnectionTerminalWords
 public import YangMillsGlobal.Deterministic.HiggsEvolution
 public import YangMillsGlobal.Deterministic.RestartComparisonAssembly
@@ -517,6 +519,10 @@ public import YangMillsGlobal.Prelim.StoppingTimeMoments
 public import YangMillsGlobal.Probability.ConditionalMoments
 public import YangMillsGlobal.Probability.ConditionalStopping
 public import YangMillsGlobal.Stochastic.CubicBandMoments
+public import YangMillsGlobal.Stochastic.CutoffPathwiseRegularity
+public import YangMillsGlobal.Stochastic.CutoffPathwiseRegularityTwo
+public import YangMillsGlobal.Stochastic.CutoffPathwiseRegularityThree
+public import YangMillsGlobal.Stochastic.CutoffPathwiseRegularityFour
 public import YangMillsGlobal.Stochastic.CylindricalHiggsCutoffClosedSlab
 public import YangMillsGlobal.Stochastic.CylindricalHiggsCutoffLimitIdentification
 public import YangMillsGlobal.Stochastic.CylindricalHiggsCutoffTestedRows

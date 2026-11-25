@@ -239,6 +239,22 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 37: #106 almost-sure smooth limits; §5.3 mid1 and mid5 (internal)
+
+- **#106.** `Proofs.ae_exists_smooth_limit_weightedNoisePathIntegral`
+  (`Stochastic/CutoffPathwiseRegularity{,Two,Three,Four}.lean`). For a kernel with the composition
+  identity and positive-gap bounds, and a smooth lag weight vanishing near 0, almost surely:
+  - the truncated noise path integrals converge as the cutoff tends to 0;
+  - every terminal jet converges uniformly on positive slabs;
+  - the limit is smooth.
+- **§5.3 mid1.** `Proofs.iteration_curvature_expansion_internal`
+  (`Deterministic/IterationCurvatureExpansion.lean`), on the given path.
+- **§5.3 mid5.** `Proofs.iteration_higgsPairing_transfer_internal` and the L⁴ contraction
+  `Proofs.eLpNorm_four_referencePropagation_le_internal` (`Deterministic/IterationHiggsPairing.lean`),
+  on the given path.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave37.md)
+
 ### 2026-11-25 — #103 §5.3 frozen (A-035, R-051); wave 36: first §5.3 steps and the #106 quadratic identity
 
 - **Freeze (A-035).** Bjoern Bringmann approved the exact §5.3 text after a statement review and a
