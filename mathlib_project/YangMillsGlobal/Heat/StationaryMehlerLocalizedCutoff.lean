@@ -51,7 +51,7 @@ variable {n : ℕ} {V : Type*} [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- The annular commutator bound for the actual localized time-zero Mehler
-remainder. The column appearing here is the one in its forced equation,
+remainder (TeX L5946–5968). The column is the one in its forced equation,
 with the localized one-form transport and curvature frozen at the basepoint. -/
 theorem eventually_exists_localizedMehlerTimeZero_cutoffTerm_le
     (S : YMHSetting n 𝔤 V) (k : ℕ) {ρ : ℝ} (hρ : 0 < ρ) :

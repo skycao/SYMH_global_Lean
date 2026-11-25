@@ -562,7 +562,7 @@ theorem exists_norm_covD_isCovHeatKernel_sub_leading_le_of_isYMFlowOn
 /-- Scalar arithmetic of TeX L5297–5312: under the stronger-norm consequences
 `A ≤ Cₐ s^{-α/2} m`, `F ≤ s^{-α/2} m` and `(T^{(1-α)/2} m)² ≤ L`, the raw parametrix
 numerator is at most a constant times the printed `𝒩(B, L, s, t)`. Internal. -/
-private theorem parametrixNumerator_le_stronger_internal {s τ T α L A F m Cₐ : ℝ}
+theorem parametrixNumerator_le_stronger_internal {s τ T α L A F m Cₐ : ℝ}
     (hs : 0 < s) (hs1 : s ≤ 1) (hτ : 0 < τ) (hτ1 : τ ≤ 1) (hT : 0 < T) (hT1 : T ≤ 1)
     (hα : α ∈ Icc (0 : ℝ) 1) (hL : 1 ≤ L) (hA : 0 ≤ A) (hF : 0 ≤ F)
     (hAm : A ≤ Cₐ * s ^ (-α / 2) * m) (hFm : F ≤ s ^ (-α / 2) * m)
