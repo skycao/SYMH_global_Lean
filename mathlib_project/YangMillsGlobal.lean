@@ -356,6 +356,7 @@ public import YangMillsGlobal.LocalTheory.LocalBall
 public import YangMillsGlobal.LocalTheory.LocalContraction
 public import YangMillsGlobal.LocalTheory.LocalContractionLinear
 public import YangMillsGlobal.LocalTheory.LocalContractionPower
+public import YangMillsGlobal.LocalTheory.LocalDataDifference
 public import YangMillsGlobal.LocalTheory.LocalDataDifferencePower
 public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRows
 public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRowsTwo
@@ -455,6 +456,7 @@ public import YangMillsGlobal.Stochastic.WickBandSum
 public import YangMillsGlobal.Stochastic.WickTimeHolder
 public import YangMillsGlobal.YMFlow.ApproximateCoulomb
 public import YangMillsGlobal.YMFlow.Gauge.ChartPositiveRegularity
+public import YangMillsGlobal.YMFlow.RoughBackgroundAdmissibleGeneral
 public import YangMillsGlobal.YMFlow.RoughBackgroundPositiveSpatialThree
 public import YangMillsGlobal.YMFlow.RoughBackgroundTerminalGradientEnergy
 
