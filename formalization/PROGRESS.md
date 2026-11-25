@@ -227,6 +227,19 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102 refactor: the Ad curved difference theorems derived from the general ones
+
+This is a refactor only; no statements change.
+
+`YMFlow/RoughBackgroundCurvedDifference.lean` keeps its three definitions verbatim. Its five
+public theorems are now proved as `adjointRepresentation` instances of the general difference
+and Duhamel theorems, and its private helpers are removed. The file shrinks from 1198 to 144
+lines.
+- Statements and docstrings are unchanged, and so are the `pp.all` types.
+- No import cycle is introduced, and the root module is still its only importer.
+
+[Proof audit](audits/2026-11-25-proof-audits-wave29.md)
+
 ### 2026-11-25 — #102 refactor: the Ad curved comparison derived from the general one
 
 This is a refactor only; no statement changes.
