@@ -227,6 +227,23 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102: the curvature-free comparison for every orthogonal representation (internal)
+
+This is an internal step; no anchor changes.
+
+`YMFlow/RoughBackgroundRepresentationComparison.lean` defines `YMHSetting.withRepresentation`. It
+builds a setting from the connection data of `S` and an arbitrary orthogonal representation
+`(W, ρ_W, dρ_W)` (L1052), with mass 0.
+- The coincidence lemmas show that the following are the same at both settings, by `rfl`:
+  curvature, `curvNorm`, `gronwallPertLoss`, the order-two norm, `IsYMFlowOn` and
+  `RoughAdmissibleWitness`.
+- `eventually_exists_roughRepresentationSameGaugeComparison` proves the curvature-free clause of
+  `le:B-YMHFsmooth-heat-comparison` (L6343–6355) for every `W`. Its connection-side premises are
+  stated at `S`.
+- At `W := V` it recovers the landed Higgs clause exactly. The curved clause remains `Ad`-only.
+
+[Proof audit](audits/2026-11-25-proof-audits-wave22.md)
+
 ### 2026-11-25 — #105: shared limit helpers, the "every limit" form, the wider uniqueness (internal)
 
 Internal steps only; no anchor changes.
