@@ -35,6 +35,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from check_frozen_anchors import code_mask
+
 MAX_LINES = 10_000
 CHALLENGE_MAX_LINES, CHALLENGE_MAX_BYTES = 1_000, 100 * 1024
 CHALLENGE_REVIEW_LINES, CHALLENGE_REVIEW_BYTES = 300, 32 * 1024
@@ -43,26 +45,6 @@ STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 # `import`, `public import`, `meta import`, `public meta import`, each optionally `all`.
 IMPORT = re.compile(r"(?m)^[ \t]*(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?(\S+)[ \t]*$")
 MODULE_KEYWORD = re.compile(r"module(?![\w'.!?])")
-# A complete Lean character literal: one character, a one-character escape, `\xHH` or `\uHHHH`.
-CHAR_LITERAL = re.compile(r"'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^\\'\n])'")
-
-
-def opens_char_literal(text: str, index: int) -> bool:
-    """Whether a Lean character literal starts at `index` (same rule as `check_frozen_anchors`).
-
-    An apostrophe continues an identifier when the character before it is alphanumeric, `_` or
-    `'`; a run of `!`/`?` counts as part of that identifier only if the character before the run
-    does.
-    """
-    if text[index] != "'" or not CHAR_LITERAL.match(text, index):
-        return False
-    start = index
-    while start > 0 and text[start - 1] in "!?":
-        start -= 1
-    if start == 0:
-        return True
-    before = text[start - 1]
-    return not (before.isalnum() or before in "_'")
 # Lines an import-only aggregator may contain besides imports.
 SCAFFOLD_LINE = re.compile(
     r"[ \t]*(?:module|(?:public[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?\S+|"
@@ -114,45 +96,6 @@ def has_module_header(text: str) -> bool:
     return MODULE_KEYWORD.match(text, header_token_offset(text)) is not None
 
 
-def code_mask(text: str) -> str:
-    """Blank comments (including doc comments) and string literals, keeping offsets and newlines."""
-    out = list(text)
-    index, size = 0, len(text)
-
-    def blank(start: int, end: int) -> None:
-        for position in range(start, end):
-            if out[position] != "\n":
-                out[position] = " "
-
-    while index < size:
-        if text.startswith("--", index):
-            end = text.find("\n", index)
-            end = size if end < 0 else end
-            blank(index, end)
-            index = end
-        elif text.startswith("/-", index):
-            start, depth, index = index, 1, index + 2
-            while index < size and depth:
-                if text.startswith("/-", index):
-                    depth, index = depth + 1, index + 2
-                elif text.startswith("-/", index):
-                    depth, index = depth - 1, index + 2
-                else:
-                    index += 1
-            blank(start, index)
-        elif opens_char_literal(text, index):
-            index = CHAR_LITERAL.match(text, index).end()
-        elif text[index] == '"':
-            start, index = index, index + 1
-            while index < size and text[index] != '"':
-                index += 2 if text[index] == "\\" else 1
-            index = min(index + 1, size)
-            blank(start, index)
-        else:
-            index += 1
-    return "".join(out)
-
-
 def is_import_only(text: str) -> bool:
     """True for an aggregator: code is only the module header, imports and scope scaffolding."""
     lines = [line for line in code_mask(text).splitlines() if line.strip()]
@@ -178,9 +121,14 @@ def declarations(text: str) -> list[tuple[str, str, bool]]:
     namespaces: list[str] = []
     scopes: list[tuple[int, str | None]] = []  # (namespace parts, section visibility)
     found: list[tuple[str, str, bool]] = []
-    for line in code_mask(text).splitlines():
+    offset = 0
+    for masked_line in code_mask(text).splitlines(keepends=True):
+        # Recover escaped names from the source after matching their masked spans.
+        source_line = text[offset:offset + len(masked_line)]
+        offset += len(masked_line)
+        line = masked_line.splitlines()[0]
         if match := NAMESPACE.match(line):
-            parts = match.group(1).split(".")
+            parts = source_line[match.start(1):match.end(1)].split(".")
             namespaces.extend(parts)
             scopes.append((len(parts), None))
         elif match := SECTION.match(line):
@@ -192,9 +140,10 @@ def declarations(text: str) -> list[tuple[str, str, bool]]:
                 if count:
                     del namespaces[-count:]
         elif match := DECL.match(line):
-            modifiers, kind, name = match.group(1).split(), match.group(2), match.group(3)
-            if name is None:
+            if match.group(3) is None:
                 continue
+            modifiers, kind = match.group(1).split(), match.group(2)
+            name = source_line[match.start(3):match.end(3)]
             default = next((v for _c, v in reversed(scopes) if v is not None),
                            "private" if module else "public")
             exported = "private" not in modifiers and ("public" in modifiers or default == "public")

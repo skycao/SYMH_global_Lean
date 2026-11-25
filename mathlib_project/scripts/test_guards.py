@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Mutation suite for the frozen-anchor guard and forbidden lint (YangMillsGlobal).
+"""Mutation suite for the frozen-anchor guard, forbidden lint and module checker.
 
 Every mutation runs on a throwaway copy of the Lean sources, manifest and
 scripts (never on the working tree). A mutation marked PASS must be accepted;
 every other mutation must be rejected, and the test records which layer caught
-it. Run after any change to scripts/check_frozen_anchors.py or
-scripts/lint_forbidden.py; exit 0 and `GUARD-TESTS OK` only when all behave.
+it. Run after any change to these checkers. Exit 0 and print `GUARD-TESTS OK`
+only when all behave.
 Draft cases rebuild the DRAFT_SORRY baseline of `gronwall_v1` in the copy.
 """
 from __future__ import annotations
@@ -71,6 +71,13 @@ def lint(d: Path) -> tuple[bool, str]:
     r = subprocess.run([sys.executable, "scripts/lint_forbidden.py", "."], cwd=d, capture_output=True, text=True)
     out = (r.stdout + r.stderr).strip().splitlines()
     return r.returncode == 0 and "FORBIDDEN-LINT OK" in out[0], (out[1] if len(out) > 1 else out[-1])
+
+
+def modules(d: Path) -> tuple[bool, str]:
+    r = subprocess.run([sys.executable, "scripts/check_lean_modules.py"],
+                       cwd=d, capture_output=True, text=True)
+    out = (r.stdout + r.stderr).strip().splitlines()
+    return r.returncode == 0 and "check_lean_modules: PASS" in out[0], (out[1] if len(out) > 1 else out[-1])
 
 
 def edit(path: str, old: str, new: str) -> Callable[[Path], None]:
@@ -189,6 +196,48 @@ def anchor_edit(anchor_id: str, change: Callable[[dict], None]) -> Callable[[Pat
     return go
 
 
+def masking_probe(code: str, following: str) -> Callable[[Path], None]:
+    return write("YangMillsGlobal/M.lean", f"module\n\n{code}\n\n{following}\n")
+
+
+RAW_BACKSLASH = r'def text : String := r"\"'
+RAW_HASHES = ('def twoHashes : String := r##"a"#b" native_decide"##\n'
+              'def text : String := r#"a"b"#')
+INTERPOLATED = r'''structure Probe where
+  value : Char
+def text : String := s!"{(
+  let _ := m! /- outer /- } -/ -/ "{'"'}"
+  let _ := f!"{("}", '"').2}"
+  ({ value := '"' } : Probe).value
+)} \{ finished"'''
+GUILLEMETS = ('def «a "» : Nat := 0\n'
+              'def «/- sorry axiom native_decide set_option maxHeartbeats» : Nat := 1')
+# Lexical fixture: an empty string followed immediately by a second string.
+ADJACENT_STRINGS = 'def text : String := """sorry axiom"'
+SORRY = "theorem maskingProbe : True := sorry"
+TRIVIAL = "theorem maskingProbe : True := trivial"
+
+
+def comparator_masking_probe(*theorems: str) -> Callable[[Path], None]:
+    """Give the comparator one real export and one declaration-shaped raw string line."""
+    named = 'theorem «quoted " /-» : True := trivial\n'
+    return both(
+        write("comparator.json", json.dumps({
+            "challenge_module": "YangMillsGlobal.Challenge",
+            "solution_module": "YangMillsGlobal.Solution",
+            "theorem_names": theorems,
+            "permitted_axioms": [],
+            "enable_nanoda": True,
+        })),
+        write("YangMillsGlobal/Challenge.lean",
+              'module\npublic section\ndef text : String := r#"a"\n'
+              'theorem ghost : True := trivial\n"#\ntheorem visible : True := trivial\n' + named + 'end\n'),
+        write("YangMillsGlobal/Solution.lean",
+              'module\npublic section\ntheorem visible : True := trivial\n'
+              'theorem ghost : True := trivial\n' + named + 'end\n'),
+    )
+
+
 CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
     ("baseline (draft)", True, lambda d: None),
     ("statement edit", False, edit(F, "    (hb_nonneg : ∀ s ∈ Icc 0 T, 0 ≤ b s)\n", "")),
@@ -222,6 +271,26 @@ CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
     ("char literals and tsum, no forbidden token", True, write("YangMillsGlobal/M.lean",
         "module\n\ndef c : Char := '\"'\n\ndef d : Char := '\\x41'\n\n"
         "example : (∑' n : Fin 2, (0 : ℕ)) = 0 := by simp\n")),
+    ("sorry after a backslash raw string", False, masking_probe(RAW_BACKSLASH, SORRY)),
+    ("backslash raw string, no forbidden token", True, masking_probe(RAW_BACKSLASH, TRIVIAL)),
+    ("sorry after hash-delimited raw strings", False, masking_probe(RAW_HASHES, SORRY)),
+    ("hash-delimited raw strings, no forbidden token", True, masking_probe(RAW_HASHES, TRIVIAL)),
+    ("native_decide after a backslash raw string", False,
+        masking_probe(RAW_BACKSLASH, "theorem maskingProbe : True := by native_decide")),
+    ("sorry after nested string interpolations", False, masking_probe(INTERPOLATED, SORRY)),
+    ("nested string interpolations, no forbidden token", True, masking_probe(INTERPOLATED, TRIVIAL)),
+    ("sorry inside a string interpolation", False,
+        masking_probe('def text : String := s!"value {(by sorry : Nat)}"', TRIVIAL)),
+    ("option override after nested string interpolations", False,
+        masking_probe(INTERPOLATED, "set_option maxHeartbeats 0 in\n" + TRIVIAL)),
+    ("sorry after guillemet identifiers", False, masking_probe(GUILLEMETS, SORRY)),
+    ("guillemet identifiers, no forbidden token", True, masking_probe(GUILLEMETS, TRIVIAL)),
+    ("axiom after guillemet identifiers", False, masking_probe(GUILLEMETS, "axiom maskingProbe : False")),
+    ("sorry after adjacent ordinary strings", False, masking_probe(ADJACENT_STRINGS, SORRY)),
+    ("adjacent ordinary strings, no forbidden token", True, masking_probe(ADJACENT_STRINGS, TRIVIAL)),
+    ("modules: real exports after raw string", True,
+        comparator_masking_probe("visible", '«quoted " /-»')),
+    ("modules: declaration text inside raw string", False, comparator_masking_probe("ghost")),
     ("sealed export after a tsum notation is found", True, both(seal(f"by exact {E} {ARGS}"),
         edit(P, "namespace YangMillsGlobal.Proofs\n",
              "namespace YangMillsGlobal.Proofs\n\n"
@@ -278,15 +347,15 @@ def main() -> int:
         mutate = mutate or (lambda d: None)
         try:
             mutate(d)
-            g_ok, g_msg = guard(d)
-            l_ok, l_msg = lint(d)
+            results = {"guard": guard(d), "lint": lint(d), "modules": modules(d)}
         finally:
             shutil.rmtree(d)
-        accepted = g_ok and l_ok
-        caught_by = "-" if accepted else ("guard" if not g_ok else "") + ("+" if not g_ok and not l_ok else "") + ("lint" if not l_ok else "")
+        failures = {checker: msg for checker, (passed, msg) in results.items() if not passed}
+        accepted = not failures
+        caught_by = "+".join(failures) or "-"
         ok = accepted == should_pass
         bad += not ok
-        msg = "" if accepted else (g_msg if not g_ok else l_msg)
+        msg = next(iter(failures.values()), "")
         print(f"{'ok ' if ok else 'BAD'} {'accept' if should_pass else 'reject'} | caught by {caught_by:10} | {name} {('| ' + msg[:90]) if msg else ''}")
     if bad:
         print(f"GUARD-TESTS FAILED ({bad} unexpected)")
