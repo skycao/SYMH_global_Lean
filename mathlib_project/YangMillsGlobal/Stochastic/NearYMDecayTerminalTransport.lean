@@ -23,8 +23,8 @@ theorem norm_actualRay_terminal_curvature_sub_le
     (S : YMHSetting n 𝔤 V) {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : IsYMFlowOn S (Icc 0 T) B) (hT : 0 < T)
     (y δ : Fin 2 → ℝ) (hδ : ∀ i, |δ i| < Real.pi) {b c : ℝ}
-    (hTime : ∀ t ∈ Ioc 0 T, ∀ x, ‖deriv (fun r => curvature S (B r) x 0 1) t‖ ≤ b)
-    (hSpace : ∀ t ∈ Ioc 0 T, ∀ x i,
+    (hTime : ∀ t ∈ Ioo 0 T, ∀ x, ‖deriv (fun r => curvature S (B r) x 0 1) t‖ ≤ b)
+    (hSpace : ∀ t ∈ Ioo 0 T, ∀ x i,
       ‖covD S.bracket (B t) i (fun z => curvature S (B t) z 0 1) x‖ ≤ c)
     (v : OneFormVal 𝔤) :
     let _ : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ (OneFormVal 𝔤)
@@ -52,8 +52,8 @@ theorem norm_actualRay_terminal_curvature_sub_le
   have hInterior (t : ℝ) (ht : t ∈ Ioo 0 T) : f t ≤ g t := by
     have h₀ := norm_localizedMehler_curvature_sub_rotation_le S hB ht y δ hδ
       (ψ := fun _ => 1) (by rfl)
-      (fun r hr => hTime r (Ioc_subset_Ioc_right ht.2.le hr))
-      (fun r hr => hSpace r (Ioc_subset_Ioc_right ht.2.le hr)) v
+      (fun r hr => hTime r ⟨hr.1, hr.2.trans_lt ht.2⟩)
+      (fun r hr => hSpace r ⟨hr.1, hr.2.trans_lt ht.2⟩) v
     have hOp : localizedRayTransportOperator D hSkew hB.1.continuousOn
         (fun _ => 1) y t x = P t := by
       simp only [localizedRayTransportOperator, hCell, one_smul, P]
@@ -100,5 +100,70 @@ theorem norm_actualRay_terminal_curvature_sub_le
   exact le_of_tendsto_of_tendsto ((hf T ⟨hT.le, le_rfl⟩).mono Ioo_subset_Icc_self).tendsto
     (hg.continuousWithinAt (s := Ioo 0 T)).tendsto
     (eventually_mem_nhdsWithin.mono fun t ht => hInterior t ht)
+
+/-- Inverse ray transport changes the localized quadratic curvature trace
+by the curvature discrepancy times the squared norm of its column operator. -/
+theorem abs_terminalCurvatureTrace_sub_inverseRay_le
+    {n : ℕ} {𝔤 V : Type*}
+    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    (S : YMHSetting n 𝔤 V) {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B) (hT : 0 < T)
+    (y δ : Fin 2 → ℝ) (hδ : ∀ i, |δ i| < Real.pi) {b c : ℝ}
+    (hTime : ∀ t ∈ Ioo 0 T, ∀ x, ‖deriv (fun r => curvature S (B r) x 0 1) t‖ ≤ b)
+    (hSpace : ∀ t ∈ Ioo 0 T, ∀ x i,
+      ‖covD S.bracket (B t) i (fun z => curvature S (B t) z 0 1) x‖ ≤ c)
+    {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ (OneFormVal 𝔤))
+    (Q : OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) :
+    let _ : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ (OneFormVal 𝔤)
+    let P := transportAlongRay (oneFormDiagonalAction S.bracket)
+      (oneFormDiagonalAction_inner_skew S.bracket S.inner_bracket_left)
+        hB.1.continuousOn y T δ 1
+    let A := P.adjoint.comp Q
+    let F := curvAct S S.bracket (B T) (torusProj (y + δ))
+    let X := curvature S (B 0) (torusProj y) 0 1
+    |(∑ j, inner ℝ (Q (e j)) (F (Q (e j)))) -
+      (∑ j, inner ℝ (A (e j)) (rotBlock (S.bracket X) (A (e j))))| ≤
+      (Fintype.card ι : ℝ) *
+        (‖S.bracket.toContinuousBilinearMap‖ * (T * b + (∑ i : Fin 2, |δ i|) * c) * ‖Q‖ ^ 2) := by
+  intro _ P A F X
+  let D := oneFormDiagonalAction S.bracket
+  let hSkew := oneFormDiagonalAction_inner_skew S.bracket S.inner_bracket_left
+  have hLag : T ∈ Icc (0 : ℝ) (T - 0) := by simp [hT.le]
+  have hInv : P.comp P.adjoint = ContinuousLinearMap.id ℝ (OneFormVal 𝔤) :=
+    (transportAlongRay_adjoint_inverse D hSkew hB.1.continuousOn y δ hLag
+      (r := 1) ⟨zero_le_one, le_rfl⟩).2
+  have hIso (v : OneFormVal 𝔤) : ‖P.adjoint v‖ = ‖v‖ :=
+    norm_adjoint_transportAlongRay_apply D hSkew hB.1.continuousOn y δ hLag v
+  have hInner (v w : OneFormVal 𝔤) : inner ℝ (P.adjoint v) (P.adjoint w) = inner ℝ v w := by
+    rw [P.adjoint_inner_right]
+    change inner ℝ ((P.comp P.adjoint) v) w = _
+    rw [hInv, ContinuousLinearMap.id_apply]
+  let C := ‖S.bracket.toContinuousBilinearMap‖ * (T * b + (∑ i : Fin 2, |δ i|) * c)
+  have hHalf : T / 2 ∈ Ioo 0 T := ⟨by linarith, by linarith⟩
+  have hb : 0 ≤ b := (norm_nonneg _).trans (hTime _ hHalf (torusProj y))
+  have hc : 0 ≤ c := (norm_nonneg _).trans (hSpace _ hHalf (torusProj y) 0)
+  have hC : 0 ≤ C := by dsimp only [C]; positivity
+  have hEach (j : ι) :
+      ‖inner ℝ (Q (e j)) (F (Q (e j))) -
+        inner ℝ (A (e j)) (rotBlock (S.bracket X) (A (e j)))‖ ≤ C * ‖Q‖ ^ 2 := by
+    let w := Q (e j)
+    have hBound : ‖P.adjoint (F w) - rotBlock (S.bracket X) (P.adjoint w)‖ ≤ C * ‖w‖ :=
+      norm_actualRay_terminal_curvature_sub_le S hB hT y δ hδ hTime hSpace w
+    have hQw : ‖w‖ ≤ ‖Q‖ := by
+      simpa only [w, e.orthonormal.norm_eq_one, mul_one] using Q.le_opNorm (e j)
+    change ‖inner ℝ w (F w) - inner ℝ (P.adjoint w) (rotBlock (S.bracket X) (P.adjoint w))‖ ≤ _
+    rw [← hInner w (F w), ← inner_sub_right]
+    calc
+      _ ≤ ‖P.adjoint w‖ * ‖P.adjoint (F w) - rotBlock (S.bracket X) (P.adjoint w)‖ :=
+        norm_inner_le_norm _ _
+      _ ≤ ‖w‖ * (C * ‖w‖) := by
+        rw [hIso]
+        exact mul_le_mul_of_nonneg_left hBound (norm_nonneg _)
+      _ = C * ‖w‖ ^ 2 := by ring
+      _ ≤ C * ‖Q‖ ^ 2 := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hQw 2) hC
+  rw [← Real.norm_eq_abs, ← Finset.sum_sub_distrib]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ => hEach j).trans_eq ?_)
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 end YangMillsGlobal
