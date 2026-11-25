@@ -310,6 +310,8 @@ CASES: list[tuple[str, bool, Callable[[Path], None]]] = [
     ("defn: abbrev -> opaque, rehashed", False, both(edit(OF, "abbrev OneFormVal", "opaque OneFormVal"), rehash(OF))),
     ("defn: extra def, rehashed", False, both(edit(OF, "abbrev OneFormVal", "def extra : Nat := 0\n\nabbrev OneFormVal"), rehash(OF))),
     ("defn: unlisted instance, rehashed", False, both(edit(T2, "abbrev Torus2", "instance extraInst : Fact True := ⟨trivial⟩\n\nabbrev Torus2"), rehash(T2))),
+    ("defn: anonymous local instance, rehashed", False, both(edit(T2, "abbrev Torus2", "noncomputable local instance : Fact True := ⟨trivial⟩\n\nabbrev Torus2"), rehash(T2))),
+    ("defn: scoped instance, rehashed", False, both(edit(T2, "abbrev Torus2", "scoped instance extraScoped : Fact True := ⟨trivial⟩\n\nabbrev Torus2"), rehash(T2))),
     ("defn: companion as def, rehashed", False, both(edit(T2, "instance fact_two_pi_pos", "def fact_two_pi_pos"), rehash(T2))),
     ("defn: private companion, rehashed", False, both(edit(T2, "instance fact_two_pi_pos", "private instance fact_two_pi_pos"), rehash(T2))),
     ("defn: companion not declared", False, anchor_edit("torus2_v1", lambda a: a["companion_instances"].append("YangMillsGlobal.missingInst"))),
