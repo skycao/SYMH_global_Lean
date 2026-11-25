@@ -280,6 +280,7 @@ public import YangMillsGlobal.Heat.ActualParametrixCutoff
 public import YangMillsGlobal.Heat.ActualParametrixCutoffTransport
 public import YangMillsGlobal.Heat.ActualParametrixResidual
 public import YangMillsGlobal.Heat.ActualParametrixResidualBounds
+public import YangMillsGlobal.Heat.CovHeatPropagationLinear
 public import YangMillsGlobal.Heat.KernelRowRegularity
 public import YangMillsGlobal.Heat.OneFormRayTransportComponents
 public import YangMillsGlobal.Heat.OperatorColumnLaplacian
@@ -328,6 +329,7 @@ public import YangMillsGlobal.LocalTheory.NonlinearEstimates
 public import YangMillsGlobal.LocalTheory.ParacontrolledEstimate
 public import YangMillsGlobal.LocalTheory.ParacontrolledForcing
 public import YangMillsGlobal.LocalTheory.ParacontrolledReconstruction
+public import YangMillsGlobal.LocalTheory.ParacontrolledSpecific
 public import YangMillsGlobal.LocalTheory.ParacontrolledStructure
 public import YangMillsGlobal.LocalTheory.ParacontrolledTensors
 public import YangMillsGlobal.LocalTheory.TrichotomyOne
