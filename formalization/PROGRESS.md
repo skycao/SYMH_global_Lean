@@ -220,6 +220,21 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §5 large-Higgs existence (internal)
+
+Internal steps for #103, with no anchor change:
+- `Deterministic/LargeHiggsExistence.lean` covers the startup. It contains the short-time large-Higgs
+  solution with the strong Lʳ trace and a finite weighted norm on a prefix, uniqueness on positive
+  restart overlaps, and a value bound away from zero that is uniform in the horizon (L7033–7035).
+- `Deterministic/LargeHiggsContinuation.lean` contains
+  `Proofs.exists_largeHiggs_of_finite_connectionContinuityNorm` (L6748–6749). It is the large Higgs
+  field driven by a given connection correction, on the full horizon, with finite weighted
+  continuity norm. The proof combines a uniform first-jet bound on positive slabs, a uniform scalar
+  restart and gluing by overlap uniqueness.
+
+Both modules are imported by the root. FINDINGS F-78a is refreshed for the R-043 option (a) plan.
+[Proof audits](audits/2026-11-24-proof-audits-large-higgs-existence.md)
+
 ### 2026-11-24 — §8.4 e1 sealed; covariant local well-posedness frozen
 
 Following the author's approvals (A-029, R-043):
