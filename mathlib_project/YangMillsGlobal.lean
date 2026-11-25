@@ -245,6 +245,8 @@ public import YangMillsGlobal.Frozen.Section10.CurlSquareFluctuations
 public import YangMillsGlobal.Frozen.Section10.CenteredCurlSquareFluctuations
 public import YangMillsGlobal.Frozen.Section11.AdmissibleTimescale
 public import YangMillsGlobal.Deterministic.ConnectionCorrectionJets
+public import YangMillsGlobal.Deterministic.HiggsDecrease
+public import YangMillsGlobal.Deterministic.HiggsNormRetention
 public import YangMillsGlobal.Deterministic.HiggsRemainderClosing
 public import YangMillsGlobal.Deterministic.HiggsRemainderEstimates
 public import YangMillsGlobal.Deterministic.LargeHiggsAprioriBounds
@@ -351,7 +353,11 @@ public import YangMillsGlobal.LocalTheory.FixedPoint
 public import YangMillsGlobal.LocalTheory.LocalBall
 public import YangMillsGlobal.LocalTheory.LocalMap
 public import YangMillsGlobal.LocalTheory.LocalMapRows
+public import YangMillsGlobal.LocalTheory.LocalSelfMap
+public import YangMillsGlobal.LocalTheory.LocalSelfMapPower
 public import YangMillsGlobal.LocalTheory.LocalSelfMapX
+public import YangMillsGlobal.LocalTheory.LocalSelfMapY
+public import YangMillsGlobal.LocalTheory.LocalSelfMapYTwo
 public import YangMillsGlobal.LocalTheory.NonlinearCounterterm
 public import YangMillsGlobal.LocalTheory.NonlinearDataRows
 public import YangMillsGlobal.LocalTheory.NonlinearEstimates

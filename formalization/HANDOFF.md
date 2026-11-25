@@ -1,6 +1,6 @@
 # Handoff (read this first in a new session)
 
-Updated 2026-11-24. Read together with
+Updated 2026-11-25. Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator for the next phase — Bjoern Bringmann (`bbringmann`).**
@@ -18,6 +18,29 @@ Bjoern Bringmann (`bbringmann`) from 2026-11-17 and released by him on 2026-11-1
 lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6981630624),
 [release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); all
 three have their statements complete and their tracking issues closed.
+
+## Current state (2026-11-25, lead orchestrator session for Bjoern Bringmann)
+
+- **Anchors.** 235 SEALED. Only three are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1` and
+  `covariant_local_wellposedness_v1`.
+- **#101 complete.** All six A-031 anchors are sealed (PRs #553, #558, #559).
+- **#105 (§8.5 local map, scan S34-T, rulings R-046).**
+  - Landed: the map definitions (`LocalTheory/LocalMap.lean`) and P9.
+  - Landed: the row identities (`LocalMapRows.lean`) and the self-map row bounds X and G1–G9
+    except G7 (`LocalSelfMap{X,Y,YTwo,Power}.lean`).
+  - G7, the remainder rows, waits for the author's question AQ1 (function form or blockwise).
+  - The assembly `Proofs.localMap_selfMap_le_of_remainderRow` gives T2 once G7 is proved.
+  - Contraction (T4) and data difference (T5) are in progress.
+  - Two internal statement fixes need no decision: T5 gets the printed data-size premise (review
+    F1), and T4 gets `R ≠ ⊤` (ball radius finite; counterexample at `R = ⊤`).
+- **#103 (§5 packet S35-H103).** The exact text awaits Bjoern's answers to Q1–Q7, as revised after
+  the independent check.
+  - S2 is proved and landed.
+  - S3, S4 and S7 are proved internally with the packet text: `Deterministic/HiggsDecrease.lean`,
+    `LargeHiggsAprioriBounds.lean` and `HiggsNormRetention.lean`. S3 also proves the stronger Q4
+    option.
+  - S5 is in progress. S1 (a) needs a start-up job. S6 is blocked on #102.
+- **Landing queue.** Sky's #529, #528 and #530 landed in #559 after source reviews.
 
 ## Regularized SYMH uniqueness
 
