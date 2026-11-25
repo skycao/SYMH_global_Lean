@@ -21,7 +21,7 @@ three have their statements complete and their tracking issues closed.
 
 ## Current state (2026-11-25, lead orchestrator session for Bjoern Bringmann)
 
-- **Anchors.** 248 SEALED. Only three are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1` and
+- **Anchors.** 269 SEALED. Only three are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1` and
   `covariant_local_wellposedness_v1`.
 - **#101 complete and closed.** All six A-031 anchors are sealed (PRs #553, #558, #559).
 - **#105 (§8.5 local map, scan S34-T, rulings R-046).**
@@ -77,8 +77,14 @@ three have their statements complete and their tracking issues closed.
     - the order-two norms with the J86 sum conventions;
     - the full representation scope.
 
-    An exact candidate is being drafted against the internal theorems. After an independent
-    review, its exact text goes to Bjoern.
+  - **Frozen and sealed (A-033).** Bjoern approved the exact text. Its 19 definitions moved into
+    `Frozen/`, and both theorems are SEALED:
+    - `admissible_timescale_general`;
+    - `roughBackground_heat_comparison`, for every orthogonal representation.
+
+    All remaining #102 work is internal. The same landing adds the fixed-pole L² bound of
+    `le:lollipop_difference` (L13119–13128): `Proofs.lollipop_fixedPole_l2_bound`, in
+    `YMFlow/RoughBackgroundLollipopFixedPole.lean`.
   - Scope limits:
     - **Representations.** The curvature-free clause holds for every orthogonal representation
       `W` (L6344): `eventually_exists_roughRepresentationSameGaugeComparison` instantiates the
@@ -124,15 +130,15 @@ three have their statements complete and their tracking issues closed.
   - #105 AQ1–AQ6 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7169759729), R-049);
   - #102 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/102#issuecomment-7169760194), R-050).
 
-  - **Pending with Bjoern: the exact #102 text.** It passed three audit rounds, ending READY, and
-    is [posted for approval](https://github.com/skycao/SYMH_global_Lean/issues/102#issuecomment-7171403587).
-    It is git-ignored under `formalization/candidates/RoughBackground102/`, pinned by
-    `MANIFEST.sha256`.
+  - The exact #102 text is approved and frozen (A-033).
   - **The #105 statement waits for #106.** #106 must define the five `EnhancedAnsatz` inputs;
     the interface is [posted on #106](https://github.com/skycao/SYMH_global_Lean/issues/106#issuecomment-7170159742).
-- **Unowned issues (2026-11-25).** Sky released #100, #104, #106 and #108 for pickup. #97 and
-  #98 are also unassigned. Whoever starts work there claims the issue first (CONTRIBUTING §2).
-  The #106 input definitions block the #105 freeze.
+- **#106 claimed for Bjoern (2026-11-25).** The first target is the five inputs. A design
+  probe (J144, under audit) proposes pathwise definitions from the noise path, with support for
+  every path. Smoothness and the classical equations are proved on one full-measure event. A
+  possible author question on that reading follows the audit.
+- **Unowned issues.** Sky released #100, #104 and #108 for pickup. #97 and #98 are also
+  unassigned. Whoever starts work there claims the issue first (CONTRIBUTING §2).
 - **Toward `covariant_local_wellposedness_v1` (#105).** A gap analysis, independently audited,
   split the remaining work.
   - **Landed:**

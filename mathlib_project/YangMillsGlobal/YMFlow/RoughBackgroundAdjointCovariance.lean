@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
 public import YangMillsGlobal.Frozen.Analysis.NegHolderSpace
 public import YangMillsGlobal.Frozen.Gauge.IsHolderGauge
+public import YangMillsGlobal.Frozen.Gauge.IsRoughAdjointOneFormAction
 public import YangMillsGlobal.Frozen.Heat.CovLapCurv
 public import YangMillsGlobal.Frozen.Local.OneFormAct
 public import YangMillsGlobal.Frozen.Section5.BackgroundCovDivergence
@@ -37,21 +38,6 @@ namespace YangMillsGlobal.Proofs
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- Internal. The homogeneous rough adjoint action on one-form data. -/
-@[expose] def IsRoughAdjointOneFormAction (S : YMHSetting n 𝔤 V) (κ : ℝ)
-    (k : Torus2 → S.G) (U W : TestDual (OneFormVal 𝔤)) : Prop :=
-  IsHolderGauge S (1 - κ) k ∧ U ∈ negHolderSpace (-κ) ∧
-    ∀ (ks : ℕ → Torus2 → S.G) (us : ℕ → Torus2 → OneFormVal 𝔤)
-      (u w : ℕ → TestDual (OneFormVal 𝔤)),
-      (∀ j, IsSmoothGauge S (ks j) ∧ ContDiff ℝ ∞ (us j ∘ torusProj) ∧
-        IsRepresentedBy (u j) (us j) ∧
-        IsRepresentedBy (w j) (fun x => WithLp.toLp 2
-          (fun i => S.matrixAdjointOperator (ks j x) (us j x i)))) →
-      Tendsto (fun j => holderNormLtOne (1 - κ) (gaugeMatrix S k - gaugeMatrix S (ks j)))
-        atTop (𝓝 0) →
-      Tendsto (fun j => negHolderNorm (-κ) (U - u j)) atTop (𝓝 0) →
-      Tendsto (fun j => negHolderNorm (-κ) (W - w j)) atTop (𝓝 0)
 
 variable (S : YMHSetting n 𝔤 V)
 

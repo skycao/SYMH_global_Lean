@@ -534,7 +534,15 @@ private theorem restart_rough_initialClassFlow
     ∃ (f : C(Torus2, OneFormVal 𝔤)) (B₀ : TestDual (OneFormVal 𝔤)),
       ⇑f = Bs 0 ∧ IsGaugeActionConn S κ g₀ (torusContinuousTestDual f + u₀) B₀ ∧
         IsInitialClassFlow S κ T B₀ B := by
-  obtain ⟨_, _, _, _, _, ⟨f, B₀, hf, hGauge, hFlow⟩, _, _, _, _, hBounds, _⟩ := hW
+  obtain ⟨_, _, _, _, _, ⟨A₀s, B₀, hRep, hGauge₀, hFlow⟩, _, _, _, _, hBounds, _⟩ := hW
+  have hBs₀ : Continuous (Bs 0) :=
+    continuous_of_continuous_comp_torusProj
+      (contDiff_torusLift_slice hBs.1 (show (0 : ℝ) ∈ Icc 0 T from ⟨le_rfl, hT.1.le⟩)).continuous
+  let f : C(Torus2, OneFormVal 𝔤) := ⟨Bs 0, hBs₀⟩
+  have hf : ⇑f = Bs 0 := rfl
+  have hA₀s : A₀s = torusContinuousTestDual f :=
+    hRep.testDual_eq (isRepresentedBy_torusContinuousTestDual f)
+  have hGauge : IsGaugeActionConn S κ g₀ (torusContinuousTestDual f + u₀) B₀ := hA₀s ▸ hGauge₀
   have hB : IsYMFlowOn S (Ioc 0 T) B := hFlow.2.1
   obtain ⟨M, N, hM, hN, hBound⟩ :=
     exists_uniform_curvature_covDiv_bounds_of_isYMFlowOn_Icc S hT.1 hBs

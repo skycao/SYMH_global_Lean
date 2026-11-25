@@ -1,6 +1,12 @@
 module
 
+public import YangMillsGlobal.Frozen.Gauge.GaugeMatrixMulCLM
+public import YangMillsGlobal.Frozen.Gauge.GaugeMatrixSpace
+public import YangMillsGlobal.Frozen.Gauge.GaugeMatrixTopology
+public import YangMillsGlobal.Frozen.Gauge.IotaLeftInverse
 public import YangMillsGlobal.Frozen.Gauge.IsSmoothGaugeActionConn
+public import YangMillsGlobal.Frozen.Gauge.MatrixAdjointOperator
+public import YangMillsGlobal.Frozen.Gauge.MatrixRightLieOperator
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
@@ -14,7 +20,11 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.CStarAlgebra.Matrix
 
-/-! # The matrix formula for the smooth connection gauge action -/
+/-! # The matrix formula for the smooth connection gauge action
+
+`GaugeMatrixSpace`, `gaugeMatrixTopology`, `gaugeMatrixMulCLM`, `iotaLeftInverse`,
+`matrixRightLieOperator` and `matrixAdjointOperator` are frozen (`Frozen/Gauge/`, A-033).
+-/
 
 public section
 
@@ -26,17 +36,7 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- Real square matrices carrying the entrywise gauge norm. -/
-abbrev GaugeMatrixSpace (n : ℕ) := Matrix (Fin n) (Fin n) ℝ
-
-noncomputable local instance {n : ℕ} : TopologicalSpace (GaugeMatrixSpace n) :=
-  let m : MetricSpace (GaugeMatrixSpace n) := inferInstance
-  m.toPseudoMetricSpace.toUniformSpace.toTopologicalSpace
-
-/-- Matrix multiplication as a continuous bilinear map in the entrywise norm. -/
-@[expose] noncomputable def gaugeMatrixMulCLM :
-    GaugeMatrixSpace n →L[ℝ] GaugeMatrixSpace n →L[ℝ] GaugeMatrixSpace n :=
-  (LinearMap.mul ℝ (GaugeMatrixSpace n)).toContinuousBilinearMap
+attribute [local instance] gaugeMatrixTopology
 
 @[simp] theorem gaugeMatrixMulCLM_apply (A B : GaugeMatrixSpace n) :
     gaugeMatrixMulCLM A B = A * B := rfl
@@ -44,11 +44,6 @@ noncomputable local instance {n : ℕ} : TopologicalSpace (GaugeMatrixSpace n) :
 namespace YMHSetting
 
 variable (S : YMHSetting n 𝔤 V)
-
-/-- A continuous linear left inverse to the embedded Lie algebra. -/
-@[expose] noncomputable def iotaLeftInverse : GaugeMatrixSpace n →L[ℝ] 𝔤 :=
-  let h := S.ι.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr S.ι_injective)
-  (Classical.choose h).toContinuousLinearMap
 
 @[simp] theorem iotaLeftInverse_iota (X : 𝔤) : S.iotaLeftInverse (S.ι X) = X := by
   exact LinearMap.congr_fun (Classical.choose_spec
@@ -59,18 +54,8 @@ theorem iota_iotaLeftInverse_of_mem_range {A : GaugeMatrixSpace n}
   obtain ⟨X, rfl⟩ := hA
   rw [iotaLeftInverse_iota]
 
-/-- Right multiplication in the ambient matrices followed by the Lie algebra retraction. -/
-@[expose] noncomputable def matrixRightLieOperator (A : GaugeMatrixSpace n) :
-    GaugeMatrixSpace n →L[ℝ] 𝔤 :=
-  S.iotaLeftInverse.comp ((LinearMap.mul ℝ (GaugeMatrixSpace n)).flip.toContinuousBilinearMap A)
-
 @[simp] theorem matrixRightLieOperator_apply (A B : GaugeMatrixSpace n) :
     S.matrixRightLieOperator A B = S.iotaLeftInverse (B * A) := rfl
-
-/-- The adjoint action of a gauge element, as a continuous linear map. -/
-@[expose] noncomputable def matrixAdjointOperator (g : S.G) : 𝔤 →L[ℝ] 𝔤 :=
-  (S.matrixRightLieOperator (g⁻¹).1).comp
-    ((gaugeMatrixMulCLM g.1).comp S.ι.toContinuousLinearMap)
 
 theorem iota_matrixAdjointOperator (g : S.G) (X : 𝔤) :
     S.ι (S.matrixAdjointOperator g X) = (g.1 : GaugeMatrixSpace n) * S.ι X * (g⁻¹).1 :=

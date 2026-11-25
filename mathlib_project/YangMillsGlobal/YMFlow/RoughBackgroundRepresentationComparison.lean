@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Frozen.Gauge.IsGaugeActionHiggs
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagation
 public import YangMillsGlobal.Frozen.Section5.HiggsAct
+public import YangMillsGlobal.Frozen.Setting.WithRepresentation
 public import YangMillsGlobal.YMFlow.RoughBackgroundAdmissibleGeneral
 
 import YangMillsGlobal.YMFlow.RoughBackgroundSameGaugeComparisonTwo
@@ -35,26 +36,6 @@ variable (S : YMHSetting n 𝔤 V)
     ((g : Matrix.orthogonalGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) =
       NormedSpace.exp (t • S.ι X) →
     ((ρW g : W ≃ₗᵢ[ℝ] W) : W →L[ℝ] W) = NormedSpace.exp (t • dρW X))
-
-/-- Internal. Keep the connection data of `S` and equip `W` with the given orthogonal
-representation, its infinitesimal action, and zero mass. -/
-@[expose] def _root_.YangMillsGlobal.YMHSetting.withRepresentation : YMHSetting n 𝔤 W where
-  G := S.G
-  isClosed_G := S.isClosed_G
-  isConnected_G := S.isConnected_G
-  ι := S.ι
-  ι_injective := S.ι_injective
-  mem_range_ι := S.mem_range_ι
-  bracket := S.bracket
-  ι_bracket := S.ι_bracket
-  inner_Ad := S.inner_Ad
-  ρ := ρW
-  continuous_ρ := hρW
-  ρStar := dρW
-  ρ_exp := hExp
-  mass := 0
-  mass_symm := by simp
-  mass_invariant := by simp
 
 /-- Internal. The curvature uses the original Lie bracket. -/
 theorem curvature_withRepresentation (A : Torus2 → OneFormVal 𝔤) :

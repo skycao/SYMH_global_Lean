@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
+public import YangMillsGlobal.Frozen.Heat.DiagBlockLin
 public import YangMillsGlobal.Heat.MehlerModel
 
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -90,16 +91,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     refine PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;> simp <;> abel
   map_smul' c w := by
     refine PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;> simp
-
-/-- X acting diagonally on E², as a linear map (L5392). -/
-@[expose] noncomputable def diagBlockLin (T : E →ₗ[ℝ] E) : OneFormVal E →ₗ[ℝ] OneFormVal E where
-  toFun := diagBlock T
-  map_add' w z := by
-    refine PiLp.ext fun i => ?_
-    simp
-  map_smul' c w := by
-    refine PiLp.ext fun i => ?_
-    simp
 
 @[simp] theorem rotBlockLin_apply (T : E →ₗ[ℝ] E) (w : OneFormVal E) :
     rotBlockLin T w = rotBlock T w := rfl
