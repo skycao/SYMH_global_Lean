@@ -21,9 +21,9 @@ three have their statements complete and their tracking issues closed.
 
 ## Current state (2026-11-25, lead orchestrator session for Bjoern Bringmann)
 
-- **Anchors.** 235 SEALED. Only three are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1` and
+- **Anchors.** 248 SEALED. Only three are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1` and
   `covariant_local_wellposedness_v1`.
-- **#101 complete.** All six A-031 anchors are sealed (PRs #553, #558, #559).
+- **#101 complete and closed.** All six A-031 anchors are sealed (PRs #553, #558, #559).
 - **#105 (§8.5 local map, scan S34-T, rulings R-046).**
   - **Landed:** the map (`LocalTheory/LocalMap.lean`), its row identities and every row bound,
     including G7. G7 is in `LocalRemainderRows.lean` and covers the landed blockwise map.
@@ -32,7 +32,11 @@ three have their statements complete and their tracking issues closed.
     in two forms. The `…_of_remainderRow(s)` form takes the G7 rows as hypotheses. The
     `…_blockwise` form in `LocalMainBlockwise.lean` has no such hypotheses. Neither form is the
     source result.
-  - **Author questions.** Freezing `local:prop-main` needs Bjoern's answers to AQ1–AQ6.
+  - **Author decisions (R-049, 2026-11-25).** Bjoern took the recommended answer to each of
+    AQ1–AQ6. The frozen statement waits for the #106 definitions of the five inputs (AQ5, R-046
+    (4)). A drafted candidate (vocabulary, statement and an inventory of the #106 inputs) is
+    under independent review. Its exact text then goes to Bjoern. The evidence behind the
+    answers follows.
     - **AQ1, blockwise or function form.** The research evidence (a probe plus an independent
       review) favours (a). The source proof estimates the blockwise form, and the classical
       function form is undefined on part of the ball.
@@ -54,22 +58,27 @@ three have their statements complete and their tracking issues closed.
       statement to freeze. Two further forms are landed: a "for every limit triple" version of
       the limit estimates (`…_forEveryLimit_blockwise`), and the wider `N_h(2κ)` uniqueness of
       R-044 (3) (`DeterministicUniquenessWide.lean`).
-- **#103 (§5 packet S35-H103).** The exact text awaits Bjoern's answers to Q1–Q7, as revised after
-  the independent check.
-  - **Landed:** S2.
-  - **Proved internally with the packet text:** S1, S3, S4, S5 and S7 (`Deterministic/*`).
-  - **S6 is proved internally with the packet text.** The theorem is
-    `Proofs.covHolderNorm_add_deterministicConnection_le_internal` in
-    `Deterministic/RestartShortComparisonTwo.lean`. One A-026 pair serves all three short clauses.
-    `RestartShortComparison.lean`, the earlier `NF`-only clause, is now redundant and could be
-    removed in a later cleanup.
-  - **All of S1–S7 are proved internally.** Freezing and sealing them needs Bjoern's answers to
-    Q1–Q7.
+- **#103 (§5 packet S35-H103): frozen and sealed (A-032, R-048).** Bjoern took the recommended
+  answer to each of Q1–Q7.
+  - **Anchors.** There are 13 anchors under `Frozen/Section5/`: six definitions, four of them
+    moved from `Deterministic/System.lean` and two from `Deterministic/HiggsDecrease.lean`, and
+    the seven theorems S1–S7. All seven theorems are SEALED through thin providers of the landed
+    internal proofs.
+  - **Cleanup.** The superseded `Deterministic/RestartShortComparison.lean` is removed.
+  - **What remains for #103.** Every packet statement is proved. Check the issue for anything
+    else in its scope before closing it.
 - **#102 handoff (scan Job 9).** The internal form of `roughBackground_heat_comparison_internal`
   is landed (`YMFlow/RoughBackgroundHeatComparisonInternal.lean`). Its definitions copy the draft
   verbatim. The internal form of `pr:admissible_timescale_general` is
   `admissible_timescale_general_internal_thm`. Both source statements of #102 are therefore
-  proved internally; their frozen text needs author approval.
+  proved internally.
+  - **Author decisions (R-050, 2026-11-25).** These are:
+    - the source-facing `IsRoughAdjointOneFormAction`;
+    - the order-two norms with the J86 sum conventions;
+    - the full representation scope.
+
+    An exact candidate is being drafted against the internal theorems. After an independent
+    review, its exact text goes to Bjoern.
   - Scope limits:
     - **Representations.** The curvature-free clause holds for every orthogonal representation
       `W` (L6344): `eventually_exists_roughRepresentationSameGaugeComparison` instantiates the
@@ -88,10 +97,17 @@ three have their statements complete and their tracking issues closed.
       `RoughBackgroundAdjointRepresentation.lean` packages the orthogonal `Ad` representation as
       data for `withRepresentation`. With it, the landed `Ad` curved clause follows from the general
       theorem, with a syntactically equal type.
-    - The clauses start at time 0. TeX L13119 uses the lemma from a later time `s` with gauge
-      `g(s)` at `p = 1`, `α = 0`, so a time-shifted variant will be needed there.
+    - The clauses start at time 0. TeX L13119 (in the proof of `le:lollipop_difference`,
+      L13101–13130, not yet formalized) uses the lemma from a later time `s` with gauge `g(s)`, at
+      `p = 1` and `α = 0`.
+      - A research probe found the route. The positive-start curved comparison must be proved on
+        the original `RoughAdmissibleWitness`. A fresh time-0 application could pick a different
+        `B` and `g`.
+      - It proposed an internal statement of about 220–360 lines. It is under independent
+        review.
 - **Landing queue.** Empty. Waves 10–29 landed in #566–#585. Sky's #547 (#108) and #549 (#106)
-  landed with this PR, after source reviews and a combined-state fix in `WindowFieldChaos.lean`.
+  landed in #586, after source reviews and a combined-state fix in `WindowFieldChaos.lean`. The
+  #103 freeze landed after that.
   - Lesson: re-check the open PRs for `ready_for_review` at every wave. The two PRs waited about
     five hours because they turned ready while waves were landing.
 - **`Ad` curved files.** All three are now `Ad` instances of their general versions:
@@ -100,13 +116,13 @@ three have their statements complete and their tracking issues closed.
   - the curved comparison.
 
   This removed about 2600 duplicated lines. Every statement is unchanged.
-- **Optional cleanup, needing no author decision.** `Deterministic/RestartShortComparison.lean`,
-  the `NF`-only S6 clause, is superseded by `RestartShortComparisonTwo.lean`. Nothing imports it
-  except the root.
-- **Open author questions** are recorded on GitHub, to be answered one at a time:
-  - #103 Q1–Q7 ([record](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7161067582));
-  - #105 AQ1–AQ6 ([record](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7161068028));
-  - the #102 decisions ([status](https://github.com/skycao/SYMH_global_Lean/issues/102#issuecomment-7159575252)).
+- **Author questions.** All open questions are answered:
+  - #103 Q1–Q7 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7169619520), R-048);
+  - #105 AQ1–AQ6 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7169759729), R-049);
+  - #102 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/102#issuecomment-7169760194), R-050).
+
+  Next for Bjoern: approval of the exact #102 and #105 candidate texts once they are drafted and
+  reviewed. The #105 statement also needs Sky's #106 input definitions.
 
 ## Regularized SYMH uniqueness
 

@@ -2,6 +2,7 @@ module
 
 public import YangMillsGlobal.Deterministic.System
 public import YangMillsGlobal.Frozen.Initial.IsSmoothYMFlowFrom
+public import YangMillsGlobal.Frozen.Section5.DeterministicDecrease
 public import YangMillsGlobal.Frozen.Params.KappaOf
 public import YangMillsGlobal.Frozen.Params.ROf
 public import YangMillsGlobal.Frozen.SmoothData.CovEnergy
@@ -15,42 +16,10 @@ import YangMillsGlobal.YMFlow.TorusCalculus
 
 /-! # Deterministic Higgs norm drops and energy decrease
 
-Internal proofs for §5 of `Yang-Mills_Global.tex` (L6763–6775 and L7267–7287).
+Internal proofs for §5 of `Yang-Mills_Global.tex` (L6763–6775 and L7267–7287). The
+definitions `higgsFourDissipation` and `deterministicDecrease` are frozen
+(`Frozen/Section5/`, A-032).
 -/
-
-@[expose] public section
-
-open Filter MeasureTheory Set
-open scoped ContDiff ENNReal Topology
-
-namespace YangMillsGlobal
-
-variable {n : ℕ} {𝔤 V : Type*}
-  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
-  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- Internal (S3). The squared L² space-time norm of |h| |∇_{B+C}h| at L6773 and L7271. -/
-noncomputable def higgsFourDissipation (S : YMHSetting n 𝔤 V) (t : ℝ)
-    (A : ℝ → Torus2 → OneFormVal 𝔤) (h : ℝ → Torus2 → V) : ℝ :=
-  ∫ s in Ioc 0 t, ∫ x : Torus2, ‖h s x‖ ^ 2 *
-    (∑ j : Fin 2, ‖covD (higgsAct S) (A s) j (h s) x‖ ^ 2)
-
-/-- Internal (S3). The decrease in L7267–7272. The two unnormalized Lᵖ coefficients come from L6768.
-The argument `Bplus` is the smooth reference flow, and `A` is the actual B+C. -/
-noncomputable def deterministicDecrease (S : YMHSetting n 𝔤 V)
-    (r γ₁ c₄ cᵣ t : ℝ) (Bplus A : ℝ → Torus2 → OneFormVal 𝔤)
-    (h₀ : Torus2 → V) (h : ℝ → Torus2 → V) : ℝ :=
-  let R := (eLpNorm h₀ (ENNReal.ofReal r) volume).toReal
-  let Q := (eLpNorm h₀ 4 volume).toReal
-  2 * (∫ s in Ioc 0 t, ∫ x : Torus2, ‖covDivCurvature S (Bplus s) x‖ ^ 2) +
-    (if 1 ≤ R then cᵣ * R ^ (3 + 2 : ℝ) * t else 0) +
-    (if 1 ≤ Q then
-      max (γ₁ * ((eLpNorm (h t) 4 volume).toReal) ^ (γ₁ - 4) *
-        higgsFourDissipation S t A h) (c₄ * Q ^ (γ₁ + 2) * t) else 0)
-
-end YangMillsGlobal
-
-end
 
 public section
 
