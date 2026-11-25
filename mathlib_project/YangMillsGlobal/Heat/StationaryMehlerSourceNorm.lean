@@ -4,6 +4,7 @@ public import YangMillsGlobal.Heat.StationaryMehlerNearYMProof
 public import YangMillsGlobal.Heat.CurvatureGradientLocalization
 public import YangMillsGlobal.Heat.LocalizedRayTransport
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Measure.OpenPos
 
 import YangMillsGlobal.Heat.StationaryMehlerNearYMProfiles
 
@@ -11,8 +12,8 @@ import YangMillsGlobal.Heat.StationaryMehlerNearYMProfiles
 
 public section
 
-open Set
-open scoped ENNReal NNReal
+open Filter MeasureTheory Set
+open scoped ENNReal NNReal Topology
 
 namespace YangMillsGlobal.Proofs
 
@@ -20,6 +21,71 @@ namespace YangMillsGlobal.Proofs
 @[expose] noncomputable def slabUniformNorm {E : Type*} [NormedAddCommGroup E]
     (I : Set ℝ) (f : ℝ → Torus2 → E) : ℝ≥0∞ :=
   ⨆ p : I × Torus2, ‖f p.1 p.2‖ₑ
+
+/-- A continuous profile on an open torus slab has the same pointwise
+supremum and essential supremum. -/
+theorem slabUniformNorm_eq_essSup_of_isOpen
+    {E : Type*} [NormedAddCommGroup E]
+    {I : Set ℝ} (hI : IsOpen I) {f : ℝ → Torus2 → E}
+    (hf : ContinuousOn (fun p : ℝ × Torus2 => f p.1 p.2) (I ×ˢ univ)) :
+    slabUniformNorm I f = essSup (fun p : ℝ × Torus2 => ‖f p.1 p.2‖ₑ)
+      ((volume : Measure (ℝ × Torus2)).restrict (I ×ˢ univ)) := by
+  let D := I ×ˢ (univ : Set Torus2)
+  let μ := (volume : Measure (ℝ × Torus2)).restrict D
+  let F (p : ℝ × Torus2) := ‖f p.1 p.2‖ₑ
+  have hD : IsOpen D := hI.prod isOpen_univ
+  change slabUniformNorm I f = essSup F μ
+  apply le_antisymm
+  · refine iSup_le fun p => ?_
+    let x : ℝ × Torus2 := (p.1, p.2)
+    have hx : x ∈ D := ⟨p.1.property, mem_univ _⟩
+    change F x ≤ essSup F μ
+    by_contra! hlt
+    have hcont : ContinuousAt F x := (hf.enorm x hx).continuousAt (hD.mem_nhds hx)
+    have hnear : {y | ¬ F y ≤ essSup F μ} ∈ 𝓝 x := by
+      simp only [not_le]
+      change F ⁻¹' Ioi (essSup F μ) ∈ 𝓝 x
+      exact hcont.tendsto (Ioi_mem_nhds hlt)
+    have hnull : μ {y | ¬ F y ≤ essSup F μ} = 0 :=
+      ae_iff.mp (ENNReal.ae_le_essSup (μ := μ) F)
+    rw [Measure.restrict_apply' hD.measurableSet] at hnull
+    exact (Measure.measure_pos_of_mem_nhds (volume : Measure (ℝ × Torus2))
+      (inter_mem hnear (hD.mem_nhds hx))).ne' hnull
+  · apply essSup_le_of_ae_le (hfbdd := isCobounded_le_of_bot)
+    filter_upwards [ae_restrict_mem hD.measurableSet] with p hp
+    exact le_iSup (fun x : I × Torus2 => ‖f x.1 x.2‖ₑ) (⟨p.1, hp.1⟩, p.2)
+
+/-- A continuous profile on a closed positive torus slab has its same
+essential supremum when the two time faces are included. -/
+theorem slabUniformNorm_eq_essSup_Icc
+    {E : Type*} [NormedAddCommGroup E]
+    {T : ℝ} (hT : 0 < T) {f : ℝ → Torus2 → E}
+    (hf : ContinuousOn (fun p : ℝ × Torus2 => f p.1 p.2) (Icc 0 T ×ˢ univ)) :
+    slabUniformNorm (Icc 0 T) f = essSup (fun p : ℝ × Torus2 => ‖f p.1 p.2‖ₑ)
+      ((volume : Measure (ℝ × Torus2)).restrict (Icc 0 T ×ˢ univ)) := by
+  have hEq : slabUniformNorm (Icc 0 T) f = slabUniformNorm (Ioo 0 T) f := by
+    apply le_antisymm
+    · refine iSup_le fun x => ?_
+      let r : ℝ := x.1
+      have hr : r ∈ Icc 0 T := x.1.property
+      have hClosure : r ∈ closure (Ioo 0 T) := by
+        rw [closure_Ioo hT.ne]
+        exact hr
+      have : Filter.NeBot (𝓝[Ioo 0 T] r) := mem_closure_iff_nhdsWithin_neBot.mp hClosure
+      have hCont : ContinuousOn (fun s => ‖f s x.2‖ₑ) (Icc 0 T) :=
+        hf.enorm.comp (continuous_id.prodMk continuous_const).continuousOn
+          (fun _ hs => ⟨hs, mem_univ _⟩)
+      apply le_of_tendsto ((hCont r hr).mono Ioo_subset_Icc_self)
+      filter_upwards [self_mem_nhdsWithin] with s hs
+      exact le_iSup (fun p : Ioo (0 : ℝ) T × Torus2 => ‖f p.1 p.2‖ₑ) (⟨s, hs⟩, x.2)
+    · exact iSup_le fun x => le_iSup
+        (fun p : Icc (0 : ℝ) T × Torus2 => ‖f p.1 p.2‖ₑ)
+        (⟨x.1, Ioo_subset_Icc_self x.1.property⟩, x.2)
+  rw [hEq, slabUniformNorm_eq_essSup_of_isOpen isOpen_Ioo
+    (hf.mono (prod_mono Ioo_subset_Icc_self Subset.rfl))]
+  have hSets : (Ioo (0 : ℝ) T ×ˢ (univ : Set Torus2)) =ᵐ[volume] (Icc 0 T ×ˢ univ) :=
+    Measure.set_prod_ae_eq Ioo_ae_eq_Icc Filter.EventuallyEq.rfl
+  rw [Measure.restrict_congr_set hSets]
 
 private theorem slabUniformNorm_ne_top_of_bound {E : Type*} [NormedAddCommGroup E]
     {I : Set ℝ} {f : ℝ → Torus2 → E} {M : ℝ}
@@ -33,7 +99,9 @@ private theorem enorm_le_slabUniformNorm {E : Type*} [NormedAddCommGroup E]
     ‖f r x‖ₑ ≤ slabUniformNorm I f :=
   le_iSup (fun p : I × Torus2 => ‖f p.1 p.2‖ₑ) (⟨r, hr⟩, x)
 
-variable {n : ℕ} {𝔤 V : Type*}
+universe u
+
+variable {n : ℕ} {𝔤 : Type u} {V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
@@ -60,6 +128,50 @@ represented by these suprema. -/
     ENNReal.ofReal (Real.sqrt T) *
       (slabUniformNorm I (fun r x => covariantGradient S.bracket (B r) (F r) x) +
         slabUniformNorm I dB)
+
+/-- The spatial and temporal essential supremum on a torus slab. -/
+@[expose] noncomputable def slabEssentialNorm {E : Type*} [NormedAddCommGroup E]
+    (I : Set ℝ) (f : ℝ → Torus2 → E) : ℝ≥0∞ :=
+  essSup (fun p : ℝ × Torus2 => ‖f p.1 p.2‖ₑ)
+    ((volume : Measure (ℝ × Torus2)).restrict (I ×ˢ univ))
+
+/-- On a smooth positive slab the profiles used by the Mehler comparison are
+the curvature and five (L^∞) terms in the source, including when the time
+interval in the norms is written with its two endpoints. -/
+theorem nearYangMills_sourceNorms_eq_essentialNorm
+    (S : YMHSetting n 𝔤 V) {T : ℝ≥0} (hT : 0 < (T : ℝ))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 (T : ℝ)) B) :
+    let I := Icc 0 (T : ℝ)
+    let dB (r : ℝ) (x : Torus2) := deriv (fun s => B s x) r
+    let F (r : ℝ) (x : Torus2) := curvature S (B r) x 0 1
+    nearYangMillsCurvatureSize S T B = slabEssentialNorm I F ∧
+      nearYangMillsFlowNorm S T B =
+        ENNReal.ofReal ((T : ℝ) ^ (3 / 2 : ℝ)) *
+          slabEssentialNorm I (fun r x => deriv (fun s => dB s x) r) +
+          (T : ℝ≥0∞) * (slabEssentialNorm I (fun r x => deriv (fun s => F s x) r) +
+            slabEssentialNorm I (fun r x => covariantGradientOneForm S.bracket (B r) (dB r) x)) +
+          ENNReal.ofReal (Real.sqrt T) *
+            (slabEssentialNorm I (fun r x => covariantGradient S.bracket (B r) (F r) x) +
+              slabEssentialNorm I dB) := by
+  intro I dB F
+  obtain ⟨hF, hB₁, hB₂, hF₁, hdB₁, hdF⟩ :=
+    continuousOn_stationaryMehler_sourceProfiles S hT hB
+  have hSets : (Ioo 0 (T : ℝ) ×ˢ (univ : Set Torus2)) =ᵐ[volume] (I ×ˢ univ) :=
+    Measure.set_prod_ae_eq Ioo_ae_eq_Icc Filter.EventuallyEq.rfl
+  have hNorm {E : Type u} [NormedAddCommGroup E] {f : ℝ → Torus2 → E}
+      (hf : ContinuousOn (fun p : ℝ × Torus2 => f p.1 p.2) (Ioo 0 (T : ℝ) ×ˢ univ)) :
+      slabUniformNorm (Ioo 0 (T : ℝ)) f = slabEssentialNorm I f := by
+    rw [slabUniformNorm_eq_essSup_of_isOpen isOpen_Ioo hf, Measure.restrict_congr_set hSets]
+    rfl
+  have hN₁ := hNorm (f := fun r x => deriv (fun t => B t x) r) hB₁
+  have hN₂ := hNorm (f := fun r x => deriv (fun t => deriv (fun s => B s x) t) r) hB₂
+  have hN₃ := hNorm (f := fun r x => deriv (fun t => curvature S (B t) x 0 1) r) hF₁
+  have hN₄ := hNorm (f := fun r x =>
+    covariantGradientOneForm S.bracket (B r) (fun y => deriv (fun t => B t y) r) x) hdB₁
+  have hN₅ := hNorm (f := fun r x =>
+    covariantGradient S.bracket (B r) (fun y => curvature S (B r) y 0 1) x) hdF
+  refine ⟨slabUniformNorm_eq_essSup_Icc hT hF, ?_⟩
+  simp only [nearYangMillsFlowNorm, hN₁, hN₂, hN₃, hN₄, hN₅, dB, F]
 
 private theorem sourceProfile_sizes_of_bounded
     (S : YMHSetting n 𝔤 V) {T : ℝ≥0} {B : ℝ → Torus2 → OneFormVal 𝔤} {M : ℝ}
