@@ -236,6 +236,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #105: recovery of the cutoff solution (internal; closes F-§8-rec internally)
+
+- **(3a) Fixed point to mild identity.** `Proofs.cutoffMildIdentity_of_localMap_fixedPoint`, in
+  `LocalTheory/LocalCutoffRecombination{,Two,Three}.lean`, with the shared vocabulary in
+  `LocalTheory/LocalCutoffNonlinearity.lean`. A guarded fixed point of the local map satisfies the
+  mild identity of the SYMH-ε cutoff solution, with a continuous first jet and a t^{−3/4}
+  envelope.
+- **(3b) Mild identity to classical solution.** `Proofs.isSYMHEpsSol_of_cutoffMildIdentity`, in
+  `LocalTheory/LocalCutoffClassical{,Two}.lean`, turns the mild identity into the classical
+  `IsSYMHEpsSol`.
+- **Header cleanup.** An unapproved copyright header comment is removed from six worker files.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave35.md)
+
 ### 2026-11-25 — #102: the two source statements frozen and sealed (A-033, R-050)
 
 Bjoern Bringmann approved the exact #102 text after three statement audits.

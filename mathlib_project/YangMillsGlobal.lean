@@ -394,6 +394,12 @@ public import YangMillsGlobal.LocalTheory.FixedPoint
 public import YangMillsGlobal.LocalTheory.LocalAssemblyAdapters
 public import YangMillsGlobal.LocalTheory.LocalBall
 public import YangMillsGlobal.LocalTheory.LocalClosedReconstruction
+public import YangMillsGlobal.LocalTheory.LocalCutoffClassical
+public import YangMillsGlobal.LocalTheory.LocalCutoffClassicalTwo
+public import YangMillsGlobal.LocalTheory.LocalCutoffNonlinearity
+public import YangMillsGlobal.LocalTheory.LocalCutoffRecombination
+public import YangMillsGlobal.LocalTheory.LocalCutoffRecombinationThree
+public import YangMillsGlobal.LocalTheory.LocalCutoffRecombinationTwo
 public import YangMillsGlobal.LocalTheory.LocalContraction
 public import YangMillsGlobal.LocalTheory.LocalContractionLinear
 public import YangMillsGlobal.LocalTheory.LocalContractionPower

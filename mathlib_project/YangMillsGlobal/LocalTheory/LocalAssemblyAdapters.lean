@@ -1,7 +1,3 @@
-/-
-Copyright (c) 2026 The YangMillsGlobal contributors. All rights reserved.
-Authors: YangMillsGlobal contributors
--/
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
