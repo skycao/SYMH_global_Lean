@@ -227,6 +227,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102 refactor: the Ad curved comparison derived from the general one
+
+This is a refactor only; no statement changes.
+
+In `YMFlow/RoughBackgroundSameGaugeComparison.lean`, the theorem
+`eventually_exists_roughCurvedSameGaugeComparison` is now proved by
+`eventually_exists_roughCurvedSameGaugeComparison_of_adjointRepresentation`. Its 22 private
+helpers are removed, and the file shrinks from 738 lines to 56. The checks:
+- the statement and docstring are byte-identical, and so are the `pp.all` types;
+- the import graph has no cycle;
+- all four importers compile unchanged.
+
+[Proof audit](audits/2026-11-25-proof-audits-wave28.md)
+
 ### 2026-11-25 — #102 refactor: the Ad curved Lᵖ bounds derived from the general ones
 
 This is a refactor only; no statement changes.
