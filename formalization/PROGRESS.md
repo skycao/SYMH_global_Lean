@@ -227,6 +227,28 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — T4 assembly (conditional on G7); #103 S1 (internal)
+
+These are internal steps, with no anchor change.
+- **#105.** `LocalTheory/LocalContraction.lean` assembles the contraction theorem T4, with the
+  amendment `R ≠ ⊤`, from all the contraction rows: `Proofs.localMap_contraction_le_of_remainderRow`.
+  - It is conditional on one hypothesis, the G7 contraction row
+    `Proofs.localMapRemainderRowContraction`, which waits on AQ1. It is never reported as the source
+    result.
+  - The G1 difference vanishes by a proved identity. The output guard commutes with subtraction,
+    which is also proved.
+- **#103.** `Deterministic/LargeHiggsStartup.lean` proves S1 in its default form (a),
+  `Proofs.exists_largeHiggs_internal`, with the exact packet text and no finite-norm premise. This
+  settles the mathematics behind question Q3.
+  - The proof cancels the derivatives of `C` in the expanded Higgs operator. It bounds `C` through
+    its uniform zero trace and solves a short-time weighted fixed point.
+  - It then restarts on a smooth closed slab and hands over to the landed continuation.
+  - Uniqueness in the strong Lʳ-trace class identifies the two pieces.
+  - All of S1–S5 and S7 are now proved internally with the packet text. Only S6 is open, and it is
+    blocked on #102.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave6.md)
+
 ### 2026-11-25 — §8.5 contraction rows; #103 S5 (internal)
 
 These are internal steps, with no anchor change.

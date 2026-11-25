@@ -253,6 +253,7 @@ public import YangMillsGlobal.Deterministic.HiggsRemainderEstimates
 public import YangMillsGlobal.Deterministic.LargeHiggsAprioriBounds
 public import YangMillsGlobal.Deterministic.LargeHiggsContinuation
 public import YangMillsGlobal.Deterministic.LargeHiggsExistence
+public import YangMillsGlobal.Deterministic.LargeHiggsStartup
 public import YangMillsGlobal.Deterministic.LargeHiggsTraceEstimates
 public import YangMillsGlobal.Deterministic.LargeHiggsUniqueness
 public import YangMillsGlobal.Deterministic.RegularLinearHiggs
@@ -352,6 +353,7 @@ public import YangMillsGlobal.LocalTheory.DeterministicSolutionNorms
 public import YangMillsGlobal.LocalTheory.DeterministicWitness
 public import YangMillsGlobal.LocalTheory.FixedPoint
 public import YangMillsGlobal.LocalTheory.LocalBall
+public import YangMillsGlobal.LocalTheory.LocalContraction
 public import YangMillsGlobal.LocalTheory.LocalContractionLinear
 public import YangMillsGlobal.LocalTheory.LocalContractionPower
 public import YangMillsGlobal.LocalTheory.LocalMap
