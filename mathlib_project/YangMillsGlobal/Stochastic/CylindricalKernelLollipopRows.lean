@@ -117,7 +117,7 @@ private theorem aestronglyMeasurable_cylindricalKernelRowOn_of_continuousOn
   exact hR.aestronglyMeasurable
 
 /-- Row `L²` bound from a pointwise-in-time inverse-lag bound on the spatial squared norm. -/
-private theorem lintegral_enorm_sq_cylindricalKernelRowOn_le_log
+theorem lintegral_enorm_sq_cylindricalKernelRowOn_le_log
     (K : ℝ → Torus2 → Y →L[ℝ] Y) (j : Fin (Module.finrank ℝ Y)) {a b τ c : ℝ}
     (hab : a ≤ b) (hbτ : b < τ) (hc : 0 ≤ c)
     (hint : ∀ s ∈ Ioc a b, Integrable (fun y => ‖K s y‖ ^ 2))
