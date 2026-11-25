@@ -17,22 +17,25 @@ open scoped ENNReal NNReal Topology InnerProductSpace
 
 namespace YangMillsGlobal
 
+universe u
+
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
-  [IsProbabilityMeasure P] {w : Ω → ℝ → TestDual (OneFormVal 𝔤)}
 
 /-- The curvature expectation on the initial noise window, before simplifying
-the error using the small-time logarithmic assumptions of the paper. -/
-theorem IsCylindricalWiener.exists_terminalCurvature_expectation_le_of_initialWindow
-    (hW : IsCylindricalWiener 𝓕 P w)
+the error using the small-time logarithmic assumptions of the paper.
+The constants are independent of the noise realization and probability space. -/
+theorem exists_initialWindow_terminalCurvature_expectation_bound
     (S : YMHSetting n 𝔤 V) {χ : (Fin 2 → ℝ) → ℝ}
     (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
     (hχs : tsupport χ ⊆ {z | planeSq z ≤ (1 / 10 : ℝ) ^ 2})
     (hχ₁ : ∀ z, planeSq z ≤ (1 / 20 : ℝ) ^ 2 → χ z = 1)
     (hχN : ∀ z, |χ z| ≤ 1) :
     ∃ c K C U₀ : ℝ, 0 < c ∧ 0 < K ∧ 0 ≤ C ∧ 0 < U₀ ∧
+      ∀ {Ω : Type u} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
+        {P : Measure Ω} [IsProbabilityMeasure P] {w : Ω → ℝ → TestDual (OneFormVal 𝔤)},
+        IsCylindricalWiener 𝓕 P w →
       ∀ {U : ℝ≥0} {B : ℝ → Torus2 → OneFormVal 𝔤},
         IsYMFlowOn S (Icc 0 (U : ℝ)) B →
         ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
@@ -63,7 +66,7 @@ theorem IsCylindricalWiener.exists_terminalCurvature_expectation_le_of_initialWi
   obtain ⟨c, K, C, U₀, hc, hK, hC, hU₀, hTrace⟩ :=
     Proofs.exists_neg_half_integral_terminalCurvatureTrace_le S hχ hχs hχ₁ hχN
   refine ⟨c, K, C, U₀, hc, hK, hC, hU₀, ?_⟩
-  intro U B hB q hq hU₁ hUmode σ hσ hσhalf c₀ Φ Υ hSmall hc₀₁ M a error
+  intro Ω mΩ 𝓕 P hP w hW U B hB q hq hU₁ hUmode σ hσ hσhalf c₀ Φ Υ hSmall hc₀₁ M a error
   have hσ₀ : 0 < (σ : ℝ) := NNReal.coe_pos.mpr hσ
   have hU : 0 < (U : ℝ) := by linarith
   have hσU : (σ : ℝ) < U := by linarith
