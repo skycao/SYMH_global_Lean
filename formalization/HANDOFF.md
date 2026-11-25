@@ -49,8 +49,10 @@ three have their statements complete and their tracking issues closed.
       `localMap_limit_remainder_le_blockwise` (`LocalMainGuardsTwo.lean`). It keeps the same `K`
       and `T₀` as T7, and the quadratic limits are existential.
     - **Combining the options.** A single theorem with all options, AQ2 (b), AQ4 (b) and AQ6, is
-      in progress (`LocalMainCombined.lean`). Once it lands, every combination of answers costs
-      nothing.
+      landed: `localMap_fixedPoints_tendsto_combined_blockwise` in `LocalMainCombined.lean`. All
+      eight combinations of answers follow from it by projection, so each choice only decides the
+      statement to freeze. That file duplicates about 430 lines of private helpers from
+      `LocalMainGuardsTwo.lean`; making them public would remove the copy.
 - **#103 (§5 packet S35-H103).** The exact text awaits Bjoern's answers to Q1–Q7, as revised after
   the independent check.
   - **Landed:** S2.

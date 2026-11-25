@@ -227,6 +227,24 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #105: one internal T7 covering every option of AQ2, AQ4 and AQ6
+
+This entry records an internal step. No anchor changes.
+
+`LocalTheory/LocalMainCombined.lean` proves `localMap_fixedPoints_tendsto_combined_blockwise`. It
+keeps T7's premises verbatim and concludes the all-pairs form, extended in two ways:
+- each fixed point also satisfies the guards;
+- the remainder estimates hold for the limit as well.
+
+The theorem has one `T₀` (a minimum) and one `K`. The guards are proved directly for every
+solution pair. The quadratic limits depend only on the data.
+
+The landed T7 and its all-pairs, guarded and limit variants all follow by projection; the audit
+checked this with compiled probes. So every combination of the AQ2, AQ4 and AQ6 answers is
+covered at no cost.
+
+[Proof audit](audits/2026-11-25-proof-audits-wave20.md)
+
 ### 2026-11-25 — #105 AQ4 (b): the remainder estimates for the limit (internal)
 
 This is an internal step, with no anchor change.
