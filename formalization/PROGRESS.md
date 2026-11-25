@@ -227,6 +227,33 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — §8.5 contraction rows; #103 S5 (internal)
+
+These are internal steps, with no anchor change.
+
+**#105 (scan S34-T), contraction T4.** Each row theorem bounds the difference of one row of the map
+at two unknowns `u, u'` by `C · contractionFactor · localUnknownsDist u u'`. They use T4's premises
+with one internal amendment, `R ≠ ⊤`:
+- `LocalTheory/LocalContractionLinear.lean`: the X rows, G2 (paracontrolled), G3–G6 (pairs) and G9
+  (counterterm);
+- `LocalTheory/LocalContractionPower.lean`: G8 (power), through an exact multilinear expansion of
+  the Wick cubic.
+
+Workers found two counterexamples on the way, and the statements were corrected accordingly.
+- **Too small a bound per row.** A singular deterministic block breaks the row's linearity through
+  junk Bochner zeros. Each row is therefore bounded by the full contraction factor, which is `⊤` in
+  that case.
+- **Infinite radius.** At ball radius `⊤`, two unknowns with cancelling singular components break
+  T4 itself. The source ball has the finite radius `T^{−1/γ₀−λ₂}`, so T4 gets the premise
+  `R ≠ ⊤`. T6 and T7 use only that finite radius.
+
+**#103 (internal; the statement awaits approval).** `Deterministic/HiggsRemainderCurrentLinear.lean`
+proves S5 with the packet's exact text: the remainder, current and linear-approximation bounds
+(L6780–6824). The L6822 clause is new: the proof shows that h − Lreg solves the expected PDE, applies
+Duhamel on `[a, t]`, and passes to the limit a → 0⁺ through the L⁴ trace.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave5.md)
+
 ### 2026-11-25 — §8.5 self-map rows; #103 S3 and S7 (internal)
 
 These are internal steps, with no anchor change.
