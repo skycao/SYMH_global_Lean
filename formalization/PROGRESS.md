@@ -227,6 +227,33 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #103 S6 restart inputs; #102 adjoint one-form covariance (internal)
+
+These are internal steps, with no anchor change.
+
+**#103, S6.** `Deterministic/RestartComparisonInputs.lean` adds three internal inputs for S6
+(`le:B_Sdet_heat_comparison`, L7180–7228):
+- R1, the order-two restart jet estimate with one `C₀` for every κ;
+- R2, the A-026 smallness hypotheses from S6's premises on a short horizon;
+- R3, the restart amplitude `‖f‖ ≤ 2K T^{1/2−2/r−2/γ₀−δ}` (L7210) and the jet bound
+  `K T^β` (L7216), with `K = max 1 (D T^β)`.
+
+R3 takes A-026's conclusion as a hypothesis, so it is an internal helper only. The audit's probe
+combines A-026, R2 and R3 under S6's binders. The packet's remark that `K = 1` suffices is wrong,
+since β < 0. S6's text does not change.
+
+**#102.** `YMFlow/RoughBackgroundAdjointCovariance.lean` adds:
+- `IsRoughAdjointOneFormAction`, the scan draft verbatim: the componentwise Ad action of a Hölder
+  gauge on 𝒞^{−κ} one-forms, after the frozen `IsGaugeActionHiggs` pattern;
+- the temporal and spatial covariance identities for the pulled-back curvature-free and curved
+  equations;
+- existence, uniqueness, transport and inversion of the action for smooth gauges.
+
+The trace results cover a smooth initial gauge only. That suffices for S6. A Hölder `g₀` would
+need an extension, which is still open for #102's `RoughSameGaugeHeatBounds`.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave11.md)
+
 ### 2026-11-25 — T7 (conditional on G7); #102 Lᵖ heat bounds (internal)
 
 These are internal steps, with no anchor change.

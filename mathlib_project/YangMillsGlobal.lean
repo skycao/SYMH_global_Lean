@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Deterministic.DecreaseEnergy
 public import YangMillsGlobal.Deterministic.ConnectionTerminalWords
 public import YangMillsGlobal.Deterministic.HiggsEvolution
+public import YangMillsGlobal.Deterministic.RestartComparisonInputs
 public import YangMillsGlobal.Deterministic.RestartEstimates
 public import YangMillsGlobal.Deterministic.RestartJetComparison
 public import YangMillsGlobal.Heat.ParallelTransport
@@ -457,6 +458,7 @@ public import YangMillsGlobal.Stochastic.WickBandSum
 public import YangMillsGlobal.Stochastic.WickTimeHolder
 public import YangMillsGlobal.YMFlow.ApproximateCoulomb
 public import YangMillsGlobal.YMFlow.Gauge.ChartPositiveRegularity
+public import YangMillsGlobal.YMFlow.RoughBackgroundAdjointCovariance
 public import YangMillsGlobal.YMFlow.RoughBackgroundAdmissibleGeneral
 public import YangMillsGlobal.YMFlow.RoughBackgroundCurvedHeatLpBounds
 public import YangMillsGlobal.YMFlow.RoughBackgroundHeatLpBounds
