@@ -49,6 +49,13 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.curved_kernel_terminal_gaussian_posSource` (`curved_kernel_terminal_gaussian_posSource_v1`) | `eq:qB-ptwise-bounds`, L4350–4354 (R-045) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-curved-kernel-terminal.md) |
 | `YangMillsGlobal.curved_kernel_difference_gaussian_posSource` (`curved_kernel_difference_gaussian_posSource_v1`) | `eq:qB-pB-difference-pointwise-bounds`, L4355–4359 (R-045) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-kernel-estimates-101.md) |
 | `YangMillsGlobal.mixed_spatial_kernel_gaussians_posSource` (`mixed_spatial_kernel_gaussians_posSource_v1`) | `prop:qB-mixed-derivatives-ptwise-bounds`, L4734–4743 (R-045) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-kernel-estimates-101.md) |
+| `YangMillsGlobal.exists_largeHiggs` (`exists_largeHiggs_v1`) | `sec:higgsdet_estimates#smooth-remainder-split`, L6745–6749 (R-048 (3)) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
+| `YangMillsGlobal.largeHiggs_eqOn` (`largeHiggs_eqOn_v1`) | companion of `e:shiggsdet_eq`, L6747–6749 (R-048 (2)) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
+| `YangMillsGlobal.largeHiggs_drops_and_deterministicDecrease_le` (`largeHiggs_drops_and_deterministicDecrease_le_v1`) | `pr:shiggsdet_decrease`, L6763–6775, with `e:Dec_lower_bound`, L7280–7287 (R-048 (4)) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
+| `YangMillsGlobal.largeHiggs_apriori_bounds` (`largeHiggs_apriori_bounds_v1`) | `lemma:shiggsdet-L-infty`, L7032–7042 | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
+| `YangMillsGlobal.exists_deterministicHiggs_remainder_current_and_linear_bounds` (`exists_deterministicHiggs_remainder_current_and_linear_bounds_v1`) | `le:remhiggsdet_bound`, `lemma:bil-covd-higgsdet-higgsdet-replace-shiggsdet`, `lemma:shiggsdet-linear-approximation`, L6780–6824 (R-048 (6)) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
+| `YangMillsGlobal.covHolderNorm_add_deterministicConnection_le` (`covHolderNorm_add_deterministicConnection_le_v1`) | `le:B_Sdet_heat_comparison`, L7180–7208 (R-048 (5)) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
+| `YangMillsGlobal.deterministicHiggs_retains_norm_drop` (`deterministicHiggs_retains_norm_drop_v1`) | `le:iteration_deterministic_bounds_mid2`, `…_mid3`, L7413–7428, L7481–7488 | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
 | `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
@@ -226,6 +233,26 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-25 — #103: the §5 packet frozen and sealed (A-032, R-048)
+
+Bjoern Bringmann approved the S35-H103 packet with the recommended answers to Q1–Q7. The exact
+candidate is pinned by SHA-256 in A-032.
+- **Definitions.** Six definition anchors are added under `Frozen/Section5/`:
+  - `HasLpInitialTrace`, `IsLargeHiggs`, `IsRegularLinearHiggs` and `higgsRemainderNorm` move from
+    `Deterministic/System.lean`;
+  - `higgsFourDissipation` and `deterministicDecrease` move from `Deterministic/HiggsDecrease.lean`.
+
+  Both files now import the frozen definitions. Each ABI hash equals that of the landed
+  definition, so no consumer changes.
+- **Theorems.** Seven theorem anchors [S1]–[S7] are SEALED at once. Their thin providers under
+  `Proofs/Section5/` apply the landed internal proofs, whose types equal the candidate.
+- **Cleanup.** `Deterministic/RestartShortComparison.lean` is removed. It was the `NF`-only S6
+  clause, superseded by `RestartShortComparisonTwo.lean`, and only the root imported it.
+- **Records.** R-049 (#105 AQ1–AQ6) and R-050 (#102) record the author's decisions on the other
+  two open packets. Their exact texts are still to be drafted and approved.
+
+[Candidate and seal audits](audits/2026-11-25-seal-section5-large-higgs-103.md)
 
 ### 2026-11-25 — landing queue: #547 (#108) and #549 (#106)
 

@@ -16,14 +16,18 @@ public import YangMillsGlobal.Frozen.Section5.ConnectionEnergyNorm
 public import YangMillsGlobal.Frozen.Section5.DeterministicContinuityNorm
 public import YangMillsGlobal.Frozen.Section5.DeterministicHiggsOperator
 public import YangMillsGlobal.Frozen.Section5.DeterministicSmallness
+public import YangMillsGlobal.Frozen.Section5.HasLpInitialTrace
 public import YangMillsGlobal.Frozen.Section5.HasUniformZeroInitialTrace
 public import YangMillsGlobal.Frozen.Section5.HasWeakInitialTrace
 public import YangMillsGlobal.Frozen.Section5.HiggsAct
 public import YangMillsGlobal.Frozen.Section5.HiggsCube
 public import YangMillsGlobal.Frozen.Section5.HiggsCurrentForceNorm
+public import YangMillsGlobal.Frozen.Section5.HiggsRemainderNorm
 public import YangMillsGlobal.Frozen.Section5.IsDeterministicBackground
 public import YangMillsGlobal.Frozen.Section5.IsDeterministicSystemSol
 public import YangMillsGlobal.Frozen.Section5.IsHiggsDataSplit
+public import YangMillsGlobal.Frozen.Section5.IsLargeHiggs
+public import YangMillsGlobal.Frozen.Section5.IsRegularLinearHiggs
 public import YangMillsGlobal.Frozen.Section5.WeightedDerivativeMixedNorm
 public import YangMillsGlobal.Frozen.Section5.WeightedWordMixedNorm
 public import YangMillsGlobal.YMFlow.RoughBackground
@@ -36,6 +40,8 @@ import YangMillsGlobal.Prelim.CovariantCommutators
 /-! # The deterministic Higgs and connection system
 
 Internal definitions and identities for §5 of `Yang-Mills_Global.tex` (L6704–6760, #103).
+The definitions `HasLpInitialTrace`, `IsLargeHiggs`, `IsRegularLinearHiggs` and
+`higgsRemainderNorm` are frozen (`Frozen/Section5/`, A-032) and re-exported from here.
 -/
 
 
@@ -64,19 +70,6 @@ theorem deterministicHiggsForce_eq_perturbation_sub_cube (S : YMHSetting n 𝔤 
       deterministicHiggsPerturbation S B C H x - higgsCube (H x) :=
   rfl
 
-section Traces
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- Lʳ right trace for the initial datum of the large Higgs component or of the regular
-linear Higgs part (L6748–6749, L6815–6816, L7033–7040). -/
-def HasLpInitialTrace (r T : ℝ) (u : ℝ → Torus2 → E) (u₀ : Torus2 → E) : Prop :=
-  MemLp u₀ (ENNReal.ofReal r) volume ∧
-    Tendsto (fun t => eLpNorm (u t - u₀) (ENNReal.ofReal r) volume)
-      (𝓝[Ioc 0 T] (0 : ℝ)) (𝓝 0)
-
-end Traces
-
 /-- The same system in the background form used for mild solutions and in §8
 (L6890–6896, L7736–7743). -/
 def IsExpandedDeterministicSystemSol (S : YMHSetting n 𝔤 V) (T : ℝ)
@@ -100,19 +93,6 @@ noncomputable def regularHiggsVelocity (S : YMHSetting n 𝔤 V)
     (B C : Torus2 → OneFormVal 𝔤) (H L R : Torus2 → V) (x : Torus2) : V :=
   deterministicHiggsOperator S B C R x + deterministicHiggsPerturbation S B C L x -
     higgsCube (H x)
-
-/-- The large component h⁺: the nonlinear solution driven by the already constructed C
-(L6745–6749), with the regular datum as its Lʳ initial trace. -/
-def IsLargeHiggs (S : YMHSetting n 𝔤 V) (r T : ℝ)
-    (B C : ℝ → Torus2 → OneFormVal 𝔤) (h₀ : Torus2 → V) (h : ℝ → Torus2 → V) : Prop :=
-  IsClassicalSolOn (fun t φ x => deterministicHiggsOperator S (B t) (C t) φ x - higgsCube (φ x))
-      (Ioc 0 T) h ∧
-    HasLpInitialTrace r T h h₀
-
-/-- The regular linear evolution with Lʳ initial trace (L6814–6817, L6894–6900). -/
-def IsRegularLinearHiggs (S : YMHSetting n 𝔤 V) (r T : ℝ)
-    (B : ℝ → Torus2 → OneFormVal 𝔤) (h₀ : Torus2 → V) (L : ℝ → Torus2 → V) : Prop :=
-  IsClassicalSolOn (fun t => covLap (higgsAct S) (B t)) (Ioc 0 T) L ∧ HasLpInitialTrace r T L h₀
 
 /-- The remainder H − H_rlin − h⁺. It solves the equation at L6750–6752, or its Δ_B form at
 L7054–7057. For the other zero-data remainder at L6894–6896, subtract H_slin from
@@ -245,13 +225,6 @@ end Equivalence
 section Norms
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- The unweighted sup of the remainder plus the t^(1/2)-weighted sup of its gradient
-(L6786–6788, L7060–7062). -/
-noncomputable def higgsRemainderNorm (S : YMHSetting n 𝔤 V) (T : ℝ)
-    (B : ℝ → Torus2 → OneFormVal 𝔤) (w : ℝ → Torus2 → V) : ℝ≥0∞ :=
-  weightedDerivativeMixedNorm (higgsAct S) B T ⊤ ⊤ (fun _ => 1) w 0 +
-    weightedDerivativeMixedNorm (higgsAct S) B T ⊤ ⊤ (fun t => t ^ (1 / 2 : ℝ)) w 1
 
 /-- The forcing norm N₂(G) of L6864–6867 and L6906–6908, with the sum over ordered words of
 L2540–2545 inside the L² term and inside the Volterra term at each order. The Volterra
