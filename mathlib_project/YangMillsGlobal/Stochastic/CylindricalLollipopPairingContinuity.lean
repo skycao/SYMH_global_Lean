@@ -1,6 +1,7 @@
 module
 
 public import YangMillsGlobal.Frozen.Initial.CovDOneForm
+public import YangMillsGlobal.Heat.BackwardKernelEquation
 public import YangMillsGlobal.Heat.CurvaturePropagationKernelPairing
 public import YangMillsGlobal.Stochastic.CylindricalPathIntegral
 
@@ -361,23 +362,19 @@ private theorem lollipop_continuousOn_negHolder_apply_varyingTest
 positive lag, and terminal point on a compact positive slab. The torus
 terminal coordinate is descended from a compact period cube after the
 parameter estimate is proved on lifted representatives. -/
-theorem continuousOn_pairKernel_lollipopOutgoing
-    {n : ℕ} {𝔤 V : Type*}
-    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
-    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-    {S : YMHSetting n 𝔤 V} {T H a R κ : ℝ}
-    {B : ℝ → Torus2 → OneFormVal 𝔤}
+theorem continuous_pairKernel_lollipopOutgoing_of_smooth
+    {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+    {T H a R κ : ℝ}
     (hκ : 0 < κ) (hκ₁ : κ < 1)
     (ha : 0 < a) (haT : a ≤ T) (hR : 0 < R) (h2R : 2 * R ≤ H)
-    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
-    (hq : IsCovHeatKernelCurv S S.bracket (T + H) B q)
-    {u : ℝ → TestDual (OneFormVal 𝔤)}
+    {q : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
+    (hq : Proofs.IsPositiveGapSmooth q (T + H))
+    {u : ℝ → TestDual Y}
     (hu : IsContNegHolderOn (-κ) (Icc 0 T) u) :
     Continuous (fun p : (Icc a T × Icc R (2 * R)) × Torus2 =>
       pairKernel (u (p.1.1 : ℝ))
         (fun y => q (p.1.1 : ℝ) y ((p.1.1 : ℝ) + (p.1.2 : ℝ)) p.2)) := by
   classical
-  let Y := OneFormVal 𝔤
   let Cover := LollipopCover
   let Hparam := (ℝ × ℝ) × Cover
   let Dtime : Set (ℝ × ℝ) :=
@@ -467,7 +464,7 @@ theorem continuousOn_pairKernel_lollipopOutgoing
       (fun z : Hparam × Cover =>
         q z.1.1.1 (torusProj z.2) (z.1.1.1 + z.1.1.2) (torusProj z.1.2))
       (D ×ˢ univ)
-    exact hq.1.comp hMap.contDiffOn hMapDomain
+    exact hq.comp hMap.contDiffOn hMapDomain
   let e := stdOrthonormalBasis ℝ Y
   let m (i j : Fin (Module.finrank ℝ Y)) (p : Hparam) (y : Torus2) : ℝ :=
     inner ℝ (e j) (K p y (e i))
@@ -580,6 +577,24 @@ theorem continuousOn_pairKernel_lollipopOutgoing
     simpa only [hFactor] using hRaw
   have hF : Continuous F := hqmap_quotient.continuous_iff.mpr hFcomp
   exact hF
+
+/-- Continuity of the outgoing curvature pairing on a positive-lag box. -/
+theorem continuousOn_pairKernel_lollipopOutgoing
+    {n : ℕ} {𝔤 V : Type*}
+    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {S : YMHSetting n 𝔤 V} {T H a R κ : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hκ : 0 < κ) (hκ₁ : κ < 1)
+    (ha : 0 < a) (haT : a ≤ T) (hR : 0 < R) (h2R : 2 * R ≤ H)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket (T + H) B q)
+    {u : ℝ → TestDual (OneFormVal 𝔤)}
+    (hu : IsContNegHolderOn (-κ) (Icc 0 T) u) :
+    Continuous (fun p : (Icc a T × Icc R (2 * R)) × Torus2 =>
+      pairKernel (u (p.1.1 : ℝ))
+        (fun y => q (p.1.1 : ℝ) y ((p.1.1 : ℝ) + (p.1.2 : ℝ)) p.2)) :=
+  continuous_pairKernel_lollipopOutgoing_of_smooth hκ hκ₁ ha haT hR h2R hq.1 hu
 
 
 private theorem lollipopContinuous_torusIntegral_family {W : Type*}
