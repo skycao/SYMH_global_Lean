@@ -32,10 +32,15 @@ three have their statements complete and their tracking issues closed.
     in two forms. The `…_of_remainderRow(s)` form takes the G7 rows as hypotheses. The
     `…_blockwise` form in `LocalMainBlockwise.lean` has no such hypotheses. Neither form is the
     source result.
-  - **Author questions.** AQ1 (blockwise versus function form) is still open. If Bjoern chooses
-    the function form, one summand of the map changes and G7 must be redone. A research probe on
-    whether the two forms agree is under way; its result goes into `AQ-revised.md`. Freezing
-    `local:prop-main` needs AQ1–AQ6.
+  - **Author questions.** Freezing `local:prop-main` needs Bjoern's answers to AQ1–AQ6.
+    - **AQ1, blockwise or function form.** The research evidence (a probe plus an independent
+      review) favours (a). The source proof estimates the blockwise form, and the classical
+      function form is undefined on part of the ball.
+    - **AQ2, witness or every solution pair.** Option (b) is landed internally as
+      `localMap_fixedPoints_tendsto_forAllPairs_blockwise` (`LocalMainAllPairs.lean`), so either
+      choice is free.
+    - **AQ4 (b) and AQ6.** Both are being prepared internally: the limit remainder estimates, and
+      the guards at each fixed point (`LocalMainGuards{,Two}.lean`).
 - **#103 (§5 packet S35-H103).** The exact text awaits Bjoern's answers to Q1–Q7, as revised after
   the independent check.
   - **Landed:** S2.

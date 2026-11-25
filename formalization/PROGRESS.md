@@ -227,6 +227,26 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #105 AQ2 option (b): T7 for every solution pair (internal)
+
+These are internal steps, with no anchor change.
+
+`LocalTheory/LocalMainAllPairs.lean` prepares option (b) of author question AQ2: the
+deterministic pair of `local:prop-main` read as "the" solution.
+- `deterministicSystemSol_eqOn_of_lossBound` gives uniqueness of §5 solutions with finite `N_S`
+  and finite `N_h(κ)` on `Ioc 0 T`, under the T7 premises.
+  - Assumption B gives the background at weight `2κ`, and `N_h(κ)` controls `N_h(2κ)`.
+  - The proof applies the landed short-prefix theorem and then the slab continuation.
+- `detBlockSize_congr_Ioc` provides the needed congruence of the block sizes.
+- `localMap_fixedPoints_tendsto_forAllPairs_blockwise` is T7 for every pair `(C, H)` with finite
+  norms and every class-`2κ` propagation `v`. It keeps the existence of one pair and strictly
+  implies the landed T7. Apart from the universal tail, the statement is verbatim.
+
+With this, option (b) costs nothing. The wider `N_h(2κ)` uniqueness of R-044 (3) follows by the
+same method, but it is not yet stated as its own declaration.
+
+[Proof audit](audits/2026-11-25-proof-audits-wave17.md)
+
 ### 2026-11-25 — #103 S6 proved internally; #102 heat comparison (internal)
 
 These are internal steps, with no anchor change.
