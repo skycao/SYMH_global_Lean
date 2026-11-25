@@ -5,6 +5,7 @@ public import YangMillsGlobal.Deterministic.ConnectionTerminalWords
 public import YangMillsGlobal.Deterministic.HiggsEvolution
 public import YangMillsGlobal.Deterministic.RestartComparisonInputs
 public import YangMillsGlobal.Deterministic.RestartEstimates
+public import YangMillsGlobal.Deterministic.RestartHorizonExtension
 public import YangMillsGlobal.Deterministic.RestartJetComparison
 public import YangMillsGlobal.Heat.ParallelTransport
 public import YangMillsGlobal.LocalTheory.ProductEstimateInputs
@@ -463,6 +464,7 @@ public import YangMillsGlobal.YMFlow.RoughBackgroundAdmissibleGeneral
 public import YangMillsGlobal.YMFlow.RoughBackgroundCurvedHeatLpBounds
 public import YangMillsGlobal.YMFlow.RoughBackgroundHeatLpBounds
 public import YangMillsGlobal.YMFlow.RoughBackgroundPositiveSpatialThree
+public import YangMillsGlobal.YMFlow.RoughBackgroundRestartIdentification
 public import YangMillsGlobal.YMFlow.RoughBackgroundTerminalGradientEnergy
 
 /-!

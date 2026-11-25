@@ -25,22 +25,30 @@ three have their statements complete and their tracking issues closed.
   `covariant_local_wellposedness_v1`.
 - **#101 complete.** All six A-031 anchors are sealed (PRs #553, #558, #559).
 - **#105 (§8.5 local map, scan S34-T, rulings R-046).**
-  - Landed: the map definitions (`LocalTheory/LocalMap.lean`) and P9.
-  - Landed: the row identities (`LocalMapRows.lean`) and the self-map row bounds X and G1–G9
-    except G7 (`LocalSelfMap{X,Y,YTwo,Power}.lean`).
-  - G7, the remainder rows, waits for the author's question AQ1 (function form or blockwise).
-  - The assembly `Proofs.localMap_selfMap_le_of_remainderRow` gives T2 once G7 is proved.
-  - Contraction (T4) and data difference (T5) are in progress.
-  - Two internal statement fixes need no decision: T5 gets the printed data-size premise (review
-    F1), and T4 gets `R ≠ ⊤` (ball radius finite; counterexample at `R = ⊤`).
+  - **Landed:** the map (`LocalTheory/LocalMap.lean`), its row identities, and every row bound
+    except G7.
+  - **Proved internally, conditional on the three G7 remainder rows:** the assemblies T2
+    (self-map), T4 (contraction, with `R ≠ ⊤`), T5 (data difference, with the printed size
+    premise) and T6 (fixed point). The same holds for T7, the internal `local:prop-main`
+    (`LocalMainProposition.lean`).
+  - **G7.** The rows are the predicates `localMapRemainderRow{Bound,Contraction,DataDifference}`.
+    They are being proved for the landed blockwise map, the recommended option of AQ1. If Bjoern
+    chooses the function form, one summand of the map changes and G7 must be redone.
 - **#103 (§5 packet S35-H103).** The exact text awaits Bjoern's answers to Q1–Q7, as revised after
   the independent check.
-  - S2 is proved and landed.
-  - S3, S4 and S7 are proved internally with the packet text: `Deterministic/HiggsDecrease.lean`,
-    `LargeHiggsAprioriBounds.lean` and `HiggsNormRetention.lean`. S3 also proves the stronger Q4
-    option.
-  - S5 is in progress. S1 (a) needs a start-up job. S6 is blocked on #102.
-- **Landing queue.** Sky's #529, #528 and #530 landed in #559 after source reviews.
+  - **Landed:** S2.
+  - **Proved internally with the packet text:** S1, S3, S4, S5 and S7 (`Deterministic/*`).
+  - **S6.** It waits on the #102 slice of scan J83. Jobs 1–4 and 7 are landed: the admissible
+    package, the adjoint covariance, the Lᵖ bounds, and the restart identification and norm
+    transport (`YMFlow/RoughBackgroundRestartIdentification.lean`). The S6 restart inputs and the
+    long-horizon extension are landed too (`Deterministic/RestartComparisonInputs.lean`,
+    `RestartHorizonExtension.lean`). Still open:
+    - Job 5, the curved difference (in progress);
+    - Job 6, comparison and absorption;
+    - the S6 assembly.
+  - **S6 assembly route.** Use `eventually_restartHorizon_covHolderNorms_le_without_additional_loss`
+    together with the short clause, and one constant `max K_short (K₁ K_short)`.
+- **Landing queue.** Empty. Waves 10–12 landed in #566, #567 and this PR.
 
 ## Regularized SYMH uniqueness
 
