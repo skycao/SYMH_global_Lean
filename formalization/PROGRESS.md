@@ -43,6 +43,12 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.paracontrolled_estimate` (`paracontrolled_estimate_v1`) | `local:prop-paracontrolled`, L10078–10092 (R-042) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-section8-estimate.md) |
 | `YangMillsGlobal.Section78Draft.trichotomy_one` (`trichotomy_one_v1`) | `local:eq-trichotomy-e1`, L10129–10137 (R-043) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) |
 | `YangMillsGlobal.Section78Draft.deterministic_components_solution_norms` (`deterministic_components_solution_norms_v1`) | `local:prop-higgsdet-sdet`, L9360–9371 (R-043, R-044) | SEALED (2026-11-24) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-24-seal-deterministic-components.md) |
+| `YangMillsGlobal.curvature_norm_factorial` (`curvature_norm_factorial_v1`) | `cor:curvature-higher-regularity-estimates`, L4447–4452 (R-045) | SEALED (2026-11-24) | **PROVED** (independent freeze audit and full gate) | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
+| `YangMillsGlobal.scalar_kernel_domination_posSource` (`scalar_kernel_domination_posSource_v1`) | `eq:zeroth-order-pB-ptwise-bd`, L4339–4342 (R-045) | SEALED (2026-11-24) | **PROVED** (independent freeze audit and full gate) | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
+| `YangMillsGlobal.scalar_kernel_terminal_gaussian_posSource` (`scalar_kernel_terminal_gaussian_posSource_v1`) | `eq:higher-order-pB-ptwise-bd`, L4343–4346 (R-045) | SEALED (2026-11-24) | **PROVED** (independent freeze audit and full gate) | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
+| `YangMillsGlobal.curved_kernel_terminal_gaussian_posSource` (`curved_kernel_terminal_gaussian_posSource_v1`) | `eq:qB-ptwise-bounds`, L4350–4354 (R-045) | DRAFT_SORRY | FROZEN_UNPROVED (needs the general-act curvature-kernel existence lemma, R-045 D5) | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
+| `YangMillsGlobal.curved_kernel_difference_gaussian_posSource` (`curved_kernel_difference_gaussian_posSource_v1`) | `eq:qB-pB-difference-pointwise-bounds`, L4355–4359 (R-045) | DRAFT_SORRY | FROZEN_UNPROVED | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
+| `YangMillsGlobal.mixed_spatial_kernel_gaussians_posSource` (`mixed_spatial_kernel_gaussians_posSource_v1`) | `prop:qB-mixed-derivatives-ptwise-bounds`, L4734–4743 (R-045) | DRAFT_SORRY | FROZEN_UNPROVED | [freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md) |
 | `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
@@ -220,6 +226,24 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-24 — #101 kernel estimates frozen; three sealed
+
+This entry records the author's approval A-031 and his decisions D1–D9, recorded as R-045. Six
+theorem anchors are added under `Frozen/Heat/`.
+- **Sealed (proved).** These three providers carry the checked proofs from landed internal lemmas:
+  - `curvature_norm_factorial_v1`, L4447–4452;
+  - `scalar_kernel_domination_posSource_v1`, L4339–4342;
+  - `scalar_kernel_terminal_gaussian_posSource_v1`, L4343–4346. Its provider includes a private
+    bridge from the internal kernel word to the frozen `spaceTimeDerivativeWord`.
+- **Frozen as `DRAFT_SORRY`, with empty quarantined providers.** Their proofs are open, and they
+  need the owed general-act existence lemma for the curvature kernel (R-045 D5):
+  - `curved_kernel_terminal_gaussian_posSource_v1`;
+  - `curved_kernel_difference_gaussian_posSource_v1`;
+  - `mixed_spatial_kernel_gaussians_posSource_v1`.
+
+The root imports the three sealed anchors. The draft anchors stay outside the root.
+[Freeze audit](audits/2026-11-24-freeze-kernel-estimates-101.md)
 
 ### 2026-11-24 — §8.2 sealed: `local:prop-higgsdet-sdet` proved; rulings R-044–R-047
 
