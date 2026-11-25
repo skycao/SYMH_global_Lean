@@ -323,8 +323,10 @@ public import YangMillsGlobal.Heat.TerminalCurvatureDifferenceBounds
 public import YangMillsGlobal.Heat.TorusHeatKernelAnnulus
 public import YangMillsGlobal.InvNorm.GaugeInvNormMeasurability
 public import YangMillsGlobal.LocalTheory.FixedPoint
+public import YangMillsGlobal.LocalTheory.LocalBall
 public import YangMillsGlobal.LocalTheory.NonlinearEstimates
 public import YangMillsGlobal.LocalTheory.ParacontrolledEstimate
+public import YangMillsGlobal.LocalTheory.ParacontrolledForcing
 public import YangMillsGlobal.LocalTheory.ParacontrolledReconstruction
 public import YangMillsGlobal.LocalTheory.ParacontrolledStructure
 public import YangMillsGlobal.LocalTheory.ParacontrolledTensors
