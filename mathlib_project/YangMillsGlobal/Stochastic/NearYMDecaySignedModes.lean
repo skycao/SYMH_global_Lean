@@ -15,16 +15,18 @@ namespace YangMillsGlobal.Proofs
 
 /-- The fixed-source torus integral of the cutoff Mehler curvature trace
 has the negative contribution from a maximal positive mode, a bound on
-the negative eigenmodes, and the Gaussian cutoff error (TeX L12758–12802). -/
-theorem exists_neg_half_integral_torus_mehler_trace_le
+the negative eigenmodes, and the Gaussian cutoff error (TeX L12758–12802).
+The cutoff constants are uniform in the curvature operator and the basis. -/
+theorem exists_uniform_neg_half_integral_torus_mehler_trace_le
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    {T : E →ₗ[ℝ] E} (hT : ∀ u v : E, inner ℝ (T u) v = -inner ℝ u (T v))
-    {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ (OneFormVal E))
+    {ι : Type*} [Fintype ι]
     {χ : (Fin 2 → ℝ) → ℝ} (hχ : Continuous χ) (hχN : ∀ z, |χ z| ≤ 1)
     (hχs : ∀ z, χ z ≠ 0 → planeSq z ≤ (1 / 10 : ℝ) ^ 2)
     (hχ₁ : ∀ z, planeSq z ≤ (1 / 20 : ℝ) ^ 2 → χ z = 1) :
-    let K := ‖T.toContinuousLinearMap‖
-    ∃ c U₀ : ℝ, 0 < c ∧ 0 < U₀ ∧ ∀ (y : Fin 2 → ℝ) {τ U : ℝ},
+    ∃ c U₀ : ℝ, 0 < c ∧ 0 < U₀ ∧
+      ∀ {T : E →ₗ[ℝ] E} (hT : ∀ u v : E, inner ℝ (T u) v = -inner ℝ u (T v))
+        (e : OrthonormalBasis ι ℝ (OneFormVal E)) (y : Fin 2 → ℝ) {τ U : ℝ},
+      let K := ‖T.toContinuousLinearMap‖
       0 < τ → τ ≤ U → U ≤ U₀ →
       -(1 / 2) * (∫ x : Torus2,
         let z := centredCellLift y x - y
@@ -34,11 +36,10 @@ theorem exists_neg_half_integral_torus_mehler_trace_le
           (Module.finrank ℝ (OneFormVal E) : ℝ) * ((1 / (8 * Real.pi)) * (K ^ 2 + K / τ)) +
           (1 / 2) * (K * Real.exp (4 * K * τ) * Real.exp (-(c / U))) := by
   classical
-  intro K
   obtain ⟨c, U₀, hc, hU₀, hCut⟩ := exists_integral_cutoff_mehlerKernel_sq_error_le
     hχ hχN (show (0 : ℝ) < 1 / 20 by norm_num) hχ₁
   refine ⟨c, U₀, hc, hU₀, ?_⟩
-  intro y τ U hτ hτU hU
+  intro T hT e y τ U K hτ hτU hU
   rw [integral_torus_inner_stationaryMehlerF_rotBlock_eq_modes hT e y hχ hχN hχs hτ,
     Finset.mul_sum]
   let ν := rotEigVal T hT
@@ -106,5 +107,27 @@ theorem exists_neg_half_integral_torus_mehler_trace_le
     have hν₀ (i : Fin (Module.finrank ℝ (OneFormVal E))) : ν i = 0 :=
       abs_eq_zero.mp (le_antisymm ((hν i).trans_eq hK₀) (abs_nonneg _))
     simp [hν₀, hK₀, M, N, D, C]
+
+/-- Specialization of the signed Mehler trace estimate to a fixed curvature operator. -/
+theorem exists_neg_half_integral_torus_mehler_trace_le
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {T : E →ₗ[ℝ] E} (hT : ∀ u v : E, inner ℝ (T u) v = -inner ℝ u (T v))
+    {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ (OneFormVal E))
+    {χ : (Fin 2 → ℝ) → ℝ} (hχ : Continuous χ) (hχN : ∀ z, |χ z| ≤ 1)
+    (hχs : ∀ z, χ z ≠ 0 → planeSq z ≤ (1 / 10 : ℝ) ^ 2)
+    (hχ₁ : ∀ z, planeSq z ≤ (1 / 20 : ℝ) ^ 2 → χ z = 1) :
+    let K := ‖T.toContinuousLinearMap‖
+    ∃ c U₀ : ℝ, 0 < c ∧ 0 < U₀ ∧ ∀ (y : Fin 2 → ℝ) {τ U : ℝ},
+      0 < τ → τ ≤ U → U ≤ U₀ →
+      -(1 / 2) * (∫ x : Torus2,
+        let z := centredCellLift y x - y
+        let A := χ z • stationaryMehlerF T hT τ z
+        ∑ i, inner ℝ (A (e i)) (rotBlock T (A (e i)))) ≤
+        -(1 / (4 * Real.pi)) * K ^ 2 * Real.exp (2 * K * τ) +
+          (Module.finrank ℝ (OneFormVal E) : ℝ) * ((1 / (8 * Real.pi)) * (K ^ 2 + K / τ)) +
+          (1 / 2) * (K * Real.exp (4 * K * τ) * Real.exp (-(c / U))) := by
+  obtain ⟨c, U₀, hc, hU₀, h⟩ :=
+    exists_uniform_neg_half_integral_torus_mehler_trace_le (E := E) (ι := ι) hχ hχN hχs hχ₁
+  exact ⟨c, U₀, hc, hU₀, h hT e⟩
 
 end YangMillsGlobal.Proofs
