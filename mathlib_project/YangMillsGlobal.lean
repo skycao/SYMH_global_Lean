@@ -285,7 +285,10 @@ public import YangMillsGlobal.Heat.ActualParametrixCutoffTransport
 public import YangMillsGlobal.Heat.ActualParametrixResidual
 public import YangMillsGlobal.Heat.ActualParametrixResidualBounds
 public import YangMillsGlobal.Heat.CovHeatPropagationLinear
+public import YangMillsGlobal.Heat.KernelCurvGeneralExistence
 public import YangMillsGlobal.Heat.KernelRowRegularity
+public import YangMillsGlobal.Heat.MixedKernelExactFactors
+public import YangMillsGlobal.Heat.OneFormComponentKernel
 public import YangMillsGlobal.Heat.OneFormRayTransportComponents
 public import YangMillsGlobal.Heat.OperatorColumnLaplacian
 public import YangMillsGlobal.Heat.ParametrixDuhamelGradient
