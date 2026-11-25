@@ -227,6 +227,23 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102: the orthogonal adjoint representation as data (internal)
+
+This entry is an internal step only. No anchor changes.
+
+`YMFlow/RoughBackgroundAdjointRepresentation.lean` packages the adjoint representation of `S.G` on
+`𝔤` for `YMHSetting.withRepresentation`:
+- `adjointRepresentation`, with `ι(Ad g Y) = g ι(Y) g⁻¹` and isometry from `inner_Ad`;
+- its continuity, from the Lipschitz estimate;
+- `adjointRepresentationDeriv`, equal to `S.bracket`;
+- `adjointRepresentation_exp`, in exactly the `hExp` shape.
+
+Two corollaries follow from this package. First, the landed `Ad` curved clause follows from the
+general theorem, and its type is syntactically equal. Second, the two gauge-action predicates
+agree by `Iff.rfl`.
+
+[Proof audit](audits/2026-11-25-proof-audits-wave26.md)
+
 ### 2026-11-25 — #102: the curved clause and the #102 proposition for every representation (internal)
 
 These are internal steps; no anchor changes. They complete plan J116, Jobs 6 to 9.
