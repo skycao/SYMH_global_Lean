@@ -77,7 +77,9 @@ three have their statements complete and their tracking issues closed.
     inequality and the joint curvature-derivative companion.
     - **Landed (wave 36):** Job 1a (parameters), Job 1b (background bounds for every admissible
       witness), Job 2 (the deterministic solution with its localized estimates) and Job 4 (mid4).
-    - **In progress:** Job 3 (mid1) and Job 5 (mid5).
+    - **Landed (wave 37):** Job 3 (mid1) and Job 5 (mid5, with the L⁴ contraction of the
+      reference propagation), both stated on the given path.
+    - **In progress:** Job 6 (energy assembly) and Job 7 (curvature derivative).
     - **Then:** Job 6 (energy assembly and both crude bounds), Job 7 (the curvature derivative)
       and Job 8 (a shared provider over every witness), followed by sealing.
     - The dispatch plan is in the git-ignored packet
@@ -150,10 +152,9 @@ three have their statements complete and their tracking issues closed.
 - **#106 claimed for Bjoern (2026-11-25).** The five inputs are frozen with A-034 as pathwise
   definitions from the noise path. What remains is their probabilistic theory on one
   full-measure event, which the proof of `covariant_local_wellposedness_v1` uses:
-  - almost-sure smoothness of the limits (in progress: the pathwise smoothness for positive
-    cutoffs, the pointwise a.s. limits and the uniform-limit lemma are drafted; the a.s. uniform
-    jet convergence down to cutoff zero remains);
-  - the classical linear equations;
+  - the classical linear equations (in progress), from the landed almost-sure smooth-limits
+    theorem `Proofs.ae_exists_smooth_limit_weightedNoisePathIntegral` (wave 37,
+    `Stochastic/CutoffPathwiseRegularity{,Two,Three,Four}.lean`);
   - the size tail and the two-cutoff Cauchy bound.
 
   The quadratic identity is landed (wave 36, `LocalTheory/CutoffAnsatzQuadratic.lean`), given
