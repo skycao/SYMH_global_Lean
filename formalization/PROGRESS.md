@@ -220,6 +220,25 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — §8.2 deterministic blocks: the four inputs (internal)
+
+Internal steps for #105, with no anchor change. Scan S32-N splits the proof of the §8.2 statement
+`local:prop-higgsdet-sdet` (L9360–9371) into lemmas, and an independent review checked them. That
+statement's exact text awaits author approval. This change lands the four input lemmas; the
+assembly follows separately.
+- `LocalTheory/DeterministicLinearBlock.lean` (N-L1, N-L1★) bounds the cut-off linear blocks for
+  every class-2κ propagation v of H₀, using the R-037 reading of L7913, the split
+  v = (v − v⁻) + v⁻, and A-020. It also proves that such a propagation exists.
+- `LocalTheory/DeterministicHiggsBlocks.lean` (N-L2) and
+  `LocalTheory/DeterministicConnectionBlocks.lean` (N-L3) give the Duhamel parts of the Higgs and
+  connection blocks (L9384–9506). They go through A-019 and the weighted Schauder estimate A-021,
+  in terms of the §5 continuity norms.
+- `LocalTheory/DeterministicWitness.lean` (N-L4) gives the §5 witness under Assumption B as printed,
+  with its size bounds. It combines N1, A2 and the weighted existence at σ = 2κ.
+
+The modules are imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-deterministic-blocks.md)
+
 ### 2026-11-24 — §8.4 projected estimates and propagation linearity (internal)
 
 These are internal steps for #105, with no anchor change:
