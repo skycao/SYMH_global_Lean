@@ -370,6 +370,7 @@ public import YangMillsGlobal.LocalTheory.DeterministicSolutionNorms
 public import YangMillsGlobal.LocalTheory.DeterministicUniquenessWide
 public import YangMillsGlobal.LocalTheory.DeterministicWitness
 public import YangMillsGlobal.LocalTheory.FixedPoint
+public import YangMillsGlobal.LocalTheory.LocalAssemblyAdapters
 public import YangMillsGlobal.LocalTheory.LocalBall
 public import YangMillsGlobal.LocalTheory.LocalClosedReconstruction
 public import YangMillsGlobal.LocalTheory.LocalContraction

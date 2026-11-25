@@ -133,3 +133,41 @@ step ‖h₀‖ᵣ^{−2} ≤ ‖h₀‖ₚ^{−2} in L6994–7027 assumes a nor
 (4π²)^{1/p−1/r} here. The internal norm-drop lemma
 `Proofs.exists_largeHiggs_normDrops_of_lp_trace` absorbs it into its budget Λ. No statement
 changes.
+
+## F-§8-rec — Existence of the regularized solution and recovery from the fixed point
+
+**OPEN** (omission; no hypothesis is added to the frozen theorem).
+
+**What the source leaves out.**
+- **The statement.** `main:thm-covariant-local` (L1795–1814, item (ii) at L1808) refers to "the
+  unique solution" of `main:eq-SYMH-eps` for every ε. L1716 names that solution only "provided
+  that it exists". The source never proves that it exists on [0, T].
+- **What §8 does prove.**
+  - §8.1 (L7705–7714, L7770–7928) derives the paracontrolled system from a given solution.
+  - `local:prop-main` (L9218–9238) and its proof (L10574–10666) construct and bound fixed points
+    of Γ_ε, with uniqueness only inside the ball.
+  - L10688–10697, item (f), then identifies these fixed points with the decomposition of
+    (A_ε, Φ_ε).
+- **The missing converse.** A fixed point of Γ_ε, recombined with S, h, Ψ and the quadratic
+  objects, should:
+  - solve SYMH-ε classically on (0, T];
+  - be smooth through T;
+  - have the initial traces (A₀, Φ₀) in 𝒞^{−κ};
+  - satisfy the two L∞ bounds of R-028 (7).
+
+  The frozen `IsSYMHLimitOn` asserts this existence. Uniqueness is the frozen
+  `isSYMHEpsSol_unique` (R-014).
+
+**How the formalization closes it.** It proves the converse internally, in two steps:
+- **(3a)** It recombines the guarded fixed point into the Duhamel identity U − L = (0, v) +
+  ∫ 𝔮_B ⊕ 𝔭_B 𝒩(U), with three ingredients:
+  - the exact SYMH-ε nonlinearity (`Proofs.cutoffNonlinearity`);
+  - the curved kernel 𝔮_B for every connection block;
+  - `renormA` and `renormPhi`.
+
+  The curvature-free kernel enters only the estimates (L10288–10345).
+- **(3b)** It bootstraps that identity to `IsSYMHEpsSol`.
+
+**Records.** A research probe and an independent audit established the omission and the route
+(2026-11-25). It is cross-referenced by the SOURCE_GAP note on `main:thm-covariant-local` in
+`DEPGRAPH.md` (L24347).
