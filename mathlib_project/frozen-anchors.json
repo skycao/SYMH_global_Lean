@@ -23588,6 +23588,357 @@
         "frozen_paths": [],
         "audit_paths": []
       }
+    },
+    {
+      "id": "deterministic_components_solution_norms_v1",
+      "kind": "theorem",
+      "author_approval": {
+        "approved_by": "Bjoern Bringmann (author)",
+        "approved_at": "2026-11-24",
+        "approval_ref": "formalization/RULINGS.md#A-030",
+        "approval_version": "1"
+      },
+      "source": {
+        "revision": "git:54eeb35;sha256:ab21a814b667c66785da8e514a00086d4a6007a8ae492fdd0ccb8d0892e96b7c",
+        "range": "Yang-Mills_Global.tex:9360-9371"
+      },
+      "contract": {
+        "id": "local:prop-higgsdet-sdet",
+        "version": "1"
+      },
+      "path": "YangMillsGlobal/Frozen/Section8/DeterministicComponents.lean",
+      "export": "YangMillsGlobal.Section78Draft.deterministic_components_solution_norms",
+      "implementation": {
+        "module": "YangMillsGlobal.Proofs.Section8.DeterministicComponents",
+        "export": "YangMillsGlobal.Proofs.Section8.deterministic_components_solution_norms"
+      },
+      "split_policy": {
+        "source_group": "local:prop-higgsdet-sdet",
+        "mode": "NOT_SPLIT",
+        "ruling_ref": "formalization/RULINGS.md#R-044"
+      },
+      "abi_sha256": "ff5f962df8e15e85a8c06a57b1eb34152ebe3033093f201ae25d9f21cc553cf2",
+      "definition_closure": [
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/CNorm.lean",
+          "sha256": "b33ea21ef9c8a7aa7ddbb317fdaccb6d6e9ff26a5ae95c3c29eb46ed7b59417d"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/FreqAngle.lean",
+          "sha256": "afe897b54215b3ce3952523b41a1ce1ff3df1466172b9cad03e0561977d80baf"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/HeatFlow.lean",
+          "sha256": "581614ddf414fe3367856e6f75eef5b47e6f9091d9b42bebfd3283ba710496c4"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsContNegHolderOn.lean",
+          "sha256": "82ffa57027fa5dd2081f1ab8476f8ba794c786addaf191f8bdf32908ac08ab06"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsDistribution.lean",
+          "sha256": "4e25227bc16c06a7f0eccd2d9feb7374a5fced5da90a9cdffcdb78e6689618ce"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/IsRepresentedBy.lean",
+          "sha256": "60cf773c2558235fd00da9cff5522811f8a5f26f7ca6d82a3bd5260d70339f1c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/NegHolderNorm.lean",
+          "sha256": "f833bd47505a05fa3d63f924f599c4e0fca53a1303a0605a9eb28d9d9756e810"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/NegHolderSpace.lean",
+          "sha256": "316b762c1774752bd4cd186d2f244b1cf4b20b92ce58bce056d9e02ab82db65a"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TestDual.lean",
+          "sha256": "2a056c1f782592d02f3eda217ee85e75b1bc3e10fe95fc5cd91053009f481534"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TestFunctions.lean",
+          "sha256": "654964d60562e4ae977b40dae2b56a6fdd03766573189cb6ac1f0512891b50a3"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TrigCos.lean",
+          "sha256": "2e3507c4fabbb73d761c1ca208e03829dc9e67fd6c63664bde30e4dd0bd09bd2"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Analysis/TrigSin.lean",
+          "sha256": "a9fa6379030d7cffc6030300ed4d98db564f3776f096cb33b49882d36e473993"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWord.lean",
+          "sha256": "c9c061a0f7821b34037973ee7ba7d970101471a35159284cee1d03e54a4e468d"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/CurvNorm/CovariantDerivativeWords.lean",
+          "sha256": "6d21a7e3554b0403326c77321a962f790cd3ed2fa3c72367d669a0c9225d2eab"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/CurvNorm/CurvNorm.lean",
+          "sha256": "a5999265d46106eb4da504eae90d22c9ab84bc3eb6a34ef0fb2b7bd3af244b68"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/CurvNorm/EnnrealExpMul.lean",
+          "sha256": "caebd210ae8e1c454869617ab807acaa131f3724ebbc699691e1577c860f2c9a"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/CurvNorm/GronwallFactor.lean",
+          "sha256": "6630099460fac652e370fdd4223c8982118742b0dfdff3515b1010c56b536e0c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormDerivativeWord.lean",
+          "sha256": "535f10cc35fcf5396f24de0163ad9116315e5ec5eee55ae9f4d5922dbc0bcf68"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/CurvNorm/TwoFormL1LinfNorm.lean",
+          "sha256": "bd9f22082eddaa75f458b7e57b3dd97fd9e70cb22fac083bf5a2bb187aa2940d"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/CurvNorm/WeightedTwoFormSup.lean",
+          "sha256": "98ace515fa2e95fb296f0e0f5dcd40a214125db5d19baf8386f466bc6bdab1de"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Heat/CovLap.lean",
+          "sha256": "583451f31d73f1dd844015cc103ce5e2ca26ce29d2e03fa0edbb36c32e75187e"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Heat/CovLapCurv.lean",
+          "sha256": "fe25b635a67a9c1ebf624ea6c2ce1fc3b2060d509aee0444eb9ca62c9de0b1ac"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Heat/CovLapOneForm.lean",
+          "sha256": "7710da6a95ebff62e70926a7bf35618845131165b24f96186b2697d28ceafaa7"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Heat/CurvAct.lean",
+          "sha256": "878251079ff379122a723e57d735d057d9172597adafd232e9e32a818b9c91b4"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Heat/IsClassicalSolOn.lean",
+          "sha256": "8cfe7241126436aa690c18ccd3fbff96b0cdb7ed0f58db0b0f701c58c4f3fe67"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Heat/IsCovHeatKernel.lean",
+          "sha256": "661b76757930eea1415da4354834d5ec40b5a16477ef5716ced5eea2511cd275"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Heat/IsCovHeatKernelCurv.lean",
+          "sha256": "cf21d691804b2dbec3e277186bae6a2adfe4c16bfd3df300d7cc42249f4e8efd"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Heat/IsCovHeatPropagation.lean",
+          "sha256": "1ff62adfcc3bd796aa64339edba76d1044dba44574db7099b6d8c1f6653dfa8c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Heat/IsFundamentalSolOn.lean",
+          "sha256": "bd273da85ff8b5e3092a3970b42031d8633680e8fc041d2e338bfe11937f5cb1"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Heat/IsPropagationFrom.lean",
+          "sha256": "26d50170792c0de428ad44c2680e303aa377e207f953a9a4937998dbdd44735a"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Initial/CovHolderNorm.lean",
+          "sha256": "4fb114485442f7a59e3ee39ecd8abc5ccf9307624c446b31b236a13e76703377"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Initial/CovHolderNormOf.lean",
+          "sha256": "a1ae89f69fbb39593efd02fa8021e0b4c34457214f5056b29278203b543e8628"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Initial/IsYMFlowFrom.lean",
+          "sha256": "6e4c2d1bd227c39144f8d612738044c46919e792663cda9d3b5848ff26b2e7bf"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/DyadicCutoffClass.lean",
+          "sha256": "fe87d537ec9c1322cfc0720cf474fdfe201aa804dba8ea97b4b8605c156cd309"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/DyadicCutoffN.lean",
+          "sha256": "800d3372f6fc862d666c7e37e31bff3c433fb0951bbc84643e5c84804951bdc7"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/DyadicDuhamel.lean",
+          "sha256": "affbb184c40d7634ecb5b60c5195453252958207b7eac1025bea8e1e756081b4"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/DyadicKernel.lean",
+          "sha256": "19337d55be74d315019323b87275cb18281f4f08681607a88a12747786d60b7d"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/IsParabolicC10On.lean",
+          "sha256": "de7cbb8c61f7e360f5385fce72ee84798a901cd47b28103aed6f64628a459fe2"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/LossFactor.lean",
+          "sha256": "3334e5795f400766fe213efe77accbd0078a5fd1ff6f8eaec7f947bd0dbaf6b2"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/LowDyadicScale.lean",
+          "sha256": "d69062865815025214dd631a9dea97751775db0df01e6b57c3392952588a9bba"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/OneFormAct.lean",
+          "sha256": "6bf44059e2664ed24d148527142a75aee79299bc0f50e8d1f56ef334c0c7df5e"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/ParabolicOrder.lean",
+          "sha256": "89a6b64ebf67f1fce0c20b987d4c809771f3b139ee6ed52ae94ef7290cabe7a8"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/SolBlockNorm.lean",
+          "sha256": "70b00cb84a9e08556be2f872d02aa31dbb4fb4add074d1b4224ecfb0d28a6070"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/SolNorm.lean",
+          "sha256": "2b9e8bb535d5ad9b096d07d5ede0eac4c033ba77c1749101b90bde8b39ee47c8"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/SpaceTimeDerivativeWord.lean",
+          "sha256": "ce968cc87fbd637af5903496575815a095fa37c6a47f11d3c2016a1913bcbed4"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/SpaceTimeWords.lean",
+          "sha256": "5f94bbb933c561b9deaa9e9f18d388761686eb856ce4f7ccab36317ea18cf6da"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/WeightedSpaceTimeSup.lean",
+          "sha256": "2014636f14adf49a0ce98200ae9b0953da155c5a25dcae0be106304ad3aa9dab"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Local/WeightedWordSup.lean",
+          "sha256": "35544a1f33077a7877192f7c5abe7c4ac4f1e7242d7d60e9d22ef33681daf35f"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Noise/NoiseSpace.lean",
+          "sha256": "d1800f57ccda5eda2a0ebd4fe0de964310e1a8cd92fff53df336cbcb8cee0098"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Params/DeltaLossOf.lean",
+          "sha256": "63ac1a4e9974ecfd72b5ea95bd739f11bed9ed62d7e2c0ec077c872eb0c01907"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Params/KappaOf.lean",
+          "sha256": "082646667c953d167b8922cb3199f939f0e4eaa3be6c8c68ce622ee06495c9b3"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Params/ROf.lean",
+          "sha256": "bcd3ee9e4df8cccd63b574fbdd6457a7b3d232c81fac1e1f8d80693f1399506c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Params/RoughDataWeightOf.lean",
+          "sha256": "d068c72410804ccefaa69e83a8d8fec049f669a09e4db68eb83240ad4f7b8399"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Renorm/Bil.lean",
+          "sha256": "9c9bf1b78336b401f334c8a223d4689d1b8fc5f2a2953d8b9612dbcb4d178fc6"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/BackgroundCovDivergence.lean",
+          "sha256": "9fe105631db8c63e2889aa1d378ed33ed56c58e8949c387f1cca840c48903f9d"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/BackgroundDeturckForce.lean",
+          "sha256": "c7fde91d23e41f5910040829d6e4c430313ea45e5219ae6a712ae55828722728"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/DeterministicConnectionForce.lean",
+          "sha256": "4addd71601234e9c38ba9304fb6c9ce530ea87068016b91e65981208160dfb1c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/DeterministicContinuityNorm.lean",
+          "sha256": "4adbddc851aa8a9402d0880704f7949e9149140945290b4f3636c0e582a7bd2c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/DeterministicHiggsCurrent.lean",
+          "sha256": "f27aadb01ddc40368551e603a7f3a6e4d16fca448ef370ea93bb2ab3620dff05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/DeterministicHiggsOperator.lean",
+          "sha256": "933f087638cc3f8050c891a38f4d6ddcf54cefd2776bc0c1247e189235cb85ff"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/HasUniformZeroInitialTrace.lean",
+          "sha256": "548895083147d02d385849391752dbd192d7ca866fa8efa4cafe6f88f57eb97c"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/HasWeakInitialTrace.lean",
+          "sha256": "b5bbdf292eec57c3c66c20d5f9d9690f35dc86e0f30f87423db2492d28920dc9"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/HiggsAct.lean",
+          "sha256": "01d31d2b10e98bcbc91a923d0dd736858c49ef7956268cb3fb0a204b0b1f99c9"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/HiggsCube.lean",
+          "sha256": "9e27f6170e6385d8042305d93ff1d2b003e76cc7a119e63c257d85ca2a679161"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/IsDeterministicSystemSol.lean",
+          "sha256": "c52bf56540d903205a51b6141adbb8f229aa09a8ba013b806092078bd9132b8b"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/IsHiggsDataSplit.lean",
+          "sha256": "cd781e3ac59042710e34b7fe3bfaba720c3fe67ed32899bd193a08795a2675a5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/WeightedDerivativeMixedNorm.lean",
+          "sha256": "e292e854143c11547c4b744c7b13531f6c37e94fb4e76ad81d5ae70ab9472e27"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Section5/WeightedWordMixedNorm.lean",
+          "sha256": "939c83fd6e3b8861cfd50058ff845f266f25f98f2b01f28e77426c611074a0c5"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/CovD.lean",
+          "sha256": "847cee2216c24ca5e9dbaaa664f2fbab48eeb048e815039080d5135c7648cc94"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/CovDivCurvature.lean",
+          "sha256": "5d7fdab9aa6ca795b0205db7e6a8777b03f84f815c91d3253bdb5d83461d4f28"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Curvature.lean",
+          "sha256": "0997cc44c636806fca9fcbef52406c84992983ea22526bf74e28872be5a2df2a"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/IsYMFlowOn.lean",
+          "sha256": "bac857688ddac00cbf38ac7bb520c0f4645ed68be4727bf52a8b30a86feeb876"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/OneFormVal.lean",
+          "sha256": "5dd5f54110a1f3a0d38aff866ddda4dc43bdc125751945b0b5714e7bfbc7ba52"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/Torus2.lean",
+          "sha256": "b5a95d473d624804ad366f0bc0f548032fe042c2ae160b593046dc9177853f05"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusPartial.lean",
+          "sha256": "058b230feb4070195a9e59d3af1372a34af8732e117c729d7ccca14b4d785364"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TorusProj.lean",
+          "sha256": "120b82f3d2aaaf8c21084c60e999a97f506c17f888beacbd1c54ba09bb79b4ed"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/TwoFormNorm.lean",
+          "sha256": "753707125eef0d7d1854a988bc3cc469fc7f4d9d9b5b2003540e395c87a6a244"
+        },
+        {
+          "path": "YangMillsGlobal/Frozen/Setting/YMHSetting.lean",
+          "sha256": "5ffc061362423765b5f3ee5000286cc0336063c7797516ce7d3a4cb1139acb57"
+        }
+      ],
+      "state": "SEALED",
+      "prefix_sha256": "eb8838b1e30a76e6227d54687f633adb891e7e40b778a0410283c9a3cd45b93c",
+      "suffix_sha256": "e0b598d5eef98493f41ab2c1233c2f4dda94a61c237db45e04ed31e290c1d8ad",
+      "draft_allowlist": {
+        "frozen_paths": [],
+        "audit_paths": []
+      }
     }
   ]
 }
