@@ -40,6 +40,7 @@ public import YangMillsGlobal.Frozen.Heat.CovLap
 public import YangMillsGlobal.Frozen.Heat.CovLapCurv
 public import YangMillsGlobal.Frozen.Heat.CovLapOneForm
 public import YangMillsGlobal.Frozen.Heat.CurvAct
+public import YangMillsGlobal.Frozen.Heat.CurvatureNormFactorial
 public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernel
 public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
@@ -51,6 +52,8 @@ public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagation
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
 public import YangMillsGlobal.Frozen.Heat.IsFundamentalSolOn
 public import YangMillsGlobal.Frozen.Heat.IsPropagationFrom
+public import YangMillsGlobal.Frozen.Heat.ScalarKernelDomination
+public import YangMillsGlobal.Frozen.Heat.ScalarKernelTerminalGaussian
 public import YangMillsGlobal.Frozen.Initial.CovDOneForm
 public import YangMillsGlobal.Frozen.Initial.CovHolderNorm
 public import YangMillsGlobal.Frozen.Initial.CovHolderNormCurv
