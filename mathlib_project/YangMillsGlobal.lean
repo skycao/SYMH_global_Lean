@@ -7,6 +7,9 @@ public import YangMillsGlobal.Deterministic.IterationCurrentAbsorption
 public import YangMillsGlobal.Deterministic.IterationSystemBounds
 public import YangMillsGlobal.Deterministic.IterationCurvatureExpansion
 public import YangMillsGlobal.Deterministic.IterationHiggsPairing
+public import YangMillsGlobal.Deterministic.IterationEnergy
+public import YangMillsGlobal.Deterministic.IterationCurvatureDerivative
+public import YangMillsGlobal.Deterministic.IterationStep
 public import YangMillsGlobal.Deterministic.ConnectionTerminalWords
 public import YangMillsGlobal.Deterministic.HiggsEvolution
 public import YangMillsGlobal.Deterministic.RestartComparisonAssembly
@@ -234,6 +237,8 @@ public import YangMillsGlobal.Frozen.Section5.WeightedDerivativeMixedNorm
 public import YangMillsGlobal.Frozen.Section5.WeightedWordMixedNorm
 public import YangMillsGlobal.Frozen.Section5.DeterministicIterationEnergyBounds
 public import YangMillsGlobal.Frozen.Section5.DeterministicIterationCurvatureDerivativeBound
+public import YangMillsGlobal.Frozen.Section5.DeterministicIterationEnergy
+public import YangMillsGlobal.Frozen.Section5.DeterministicIterationCurvatureDerivative
 public import YangMillsGlobal.Frozen.Section7.CovariantSchauderOne
 public import YangMillsGlobal.Frozen.Section7.CovariantSchauderTwo
 public import YangMillsGlobal.Frozen.Section7.CovariantSchauderThree
@@ -523,6 +528,7 @@ public import YangMillsGlobal.Stochastic.CutoffPathwiseRegularity
 public import YangMillsGlobal.Stochastic.CutoffPathwiseRegularityTwo
 public import YangMillsGlobal.Stochastic.CutoffPathwiseRegularityThree
 public import YangMillsGlobal.Stochastic.CutoffPathwiseRegularityFour
+public import YangMillsGlobal.Stochastic.CutoffLinearEquations
 public import YangMillsGlobal.Stochastic.CylindricalHiggsCutoffClosedSlab
 public import YangMillsGlobal.Stochastic.CylindricalHiggsCutoffLimitIdentification
 public import YangMillsGlobal.Stochastic.CylindricalHiggsCutoffTestedRows

@@ -72,7 +72,7 @@ theorem deterministicIterationCurvatureDerivative (S : YMHSetting n 𝔤 V) :
                 Bs (B + C) L h₀ H h P Q ∧
               deterministicIterationCurvatureDerivativeBound S r γ₀ γ₁ a K T t Bs (B + C) h₀ h :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Section5.deterministicIterationCurvatureDerivative S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
