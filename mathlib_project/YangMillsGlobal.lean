@@ -355,6 +355,7 @@ public import YangMillsGlobal.LocalTheory.DeterministicConnectionBlocks
 public import YangMillsGlobal.LocalTheory.DeterministicHiggsBlocks
 public import YangMillsGlobal.LocalTheory.DeterministicLinearBlock
 public import YangMillsGlobal.LocalTheory.DeterministicSolutionNorms
+public import YangMillsGlobal.LocalTheory.DeterministicUniquenessWide
 public import YangMillsGlobal.LocalTheory.DeterministicWitness
 public import YangMillsGlobal.LocalTheory.FixedPoint
 public import YangMillsGlobal.LocalTheory.LocalBall

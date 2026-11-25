@@ -227,6 +227,25 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #105: shared limit helpers, the "every limit" form, the wider uniqueness (internal)
+
+Internal steps only; no anchor changes.
+
+**Limit helpers.** `LocalTheory/LocalMainGuardsTwo.lean` makes two limit helpers public,
+`enhancedData_quadraticLimits` and `local_remainder_limit_bounds`.
+- `LocalMainCombined.lean` now uses them instead of a 435-line copy, and shrinks from 597 to 162
+  lines. The statements of both main theorems are byte-identical to before.
+- The new `localMap_limit_remainder_le_forEveryLimit_blockwise` states the two limit estimates for
+  every triple of limits. Existence of the limits is a separate conjunct, so the statement is not
+  vacuous. The existing limit theorem follows from it.
+
+**Wider uniqueness.** `LocalTheory/DeterministicUniquenessWide.lean` proves
+`deterministicSystemSol_eqOn_of_lossBound_wide`. This is uniqueness of §5 solutions with finite
+`N_S` and finite `N_h(2κ)`, the wider class of R-044 (3). The landed `N_h(κ)` version follows from
+it.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave21.md)
+
 ### 2026-11-25 — #105: one internal T7 covering every option of AQ2, AQ4 and AQ6
 
 This entry records an internal step. No anchor changes.

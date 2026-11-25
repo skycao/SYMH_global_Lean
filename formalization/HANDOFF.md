@@ -51,8 +51,9 @@ three have their statements complete and their tracking issues closed.
     - **Combining the options.** A single theorem with all options, AQ2 (b), AQ4 (b) and AQ6, is
       landed: `localMap_fixedPoints_tendsto_combined_blockwise` in `LocalMainCombined.lean`. All
       eight combinations of answers follow from it by projection, so each choice only decides the
-      statement to freeze. That file duplicates about 430 lines of private helpers from
-      `LocalMainGuardsTwo.lean`; making them public would remove the copy.
+      statement to freeze. Two further forms are landed: a "for every limit triple" version of
+      the limit estimates (`…_forEveryLimit_blockwise`), and the wider `N_h(2κ)` uniqueness of
+      R-044 (3) (`DeterministicUniquenessWide.lean`).
 - **#103 (§5 packet S35-H103).** The exact text awaits Bjoern's answers to Q1–Q7, as revised after
   the independent check.
   - **Landed:** S2.
