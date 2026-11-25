@@ -23,6 +23,55 @@ private theorem testedKernel_window_measure_ne_top (b : ℝ) :
   rw [he, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioc]
   exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
 
+/-- The lag band of `χ(N² ·)`: `supp χ ⊆ [1/16,16]` forces `N⁻²/16 ≤ u ≤ 16 N⁻²`. -/
+theorem lagBand_bounds_of_ne_zero {χ : ℝ → ℝ}
+    (hSupp : Function.support χ ⊆ Icc (1 / 16 : ℝ) 16) {N u : ℝ} (hN : 0 < N)
+    (h : χ (N ^ 2 * u) ≠ 0) :
+    (N ^ 2)⁻¹ / 16 ≤ u ∧ u ≤ 16 * (N ^ 2)⁻¹ := by
+  have hu := hSupp h
+  have hN2 : 0 < N ^ 2 := pow_pos hN 2
+  have hinv : 0 ≤ (N ^ 2)⁻¹ := inv_nonneg.2 hN2.le
+  have key : u = N ^ 2 * u * (N ^ 2)⁻¹ := by
+    rw [mul_comm (N ^ 2) u, mul_inv_cancel_right₀ hN2.ne']
+  constructor
+  · calc (N ^ 2)⁻¹ / 16 = 1 / 16 * (N ^ 2)⁻¹ := by ring
+      _ ≤ N ^ 2 * u * (N ^ 2)⁻¹ := mul_le_mul_of_nonneg_right hu.1 hinv
+      _ = u := key.symm
+  · calc u = N ^ 2 * u * (N ^ 2)⁻¹ := key
+      _ ≤ 16 * (N ^ 2)⁻¹ := mul_le_mul_of_nonneg_right hu.2 hinv
+
+/-- Slice bounds supported in a time interval `[lo, hi]` integrate to the interval length. -/
+theorem lintegral_enorm_sq_le_of_slices {Y : Type*} [NormedAddCommGroup Y]
+    (R : ℝ × Torus2 → Y) {lo hi : ℝ} {c : ℝ≥0∞}
+    (h : ∀ s, (∫⁻ y, ‖R (s, y)‖ₑ ^ (2 : ℕ)) ≤ (Icc lo hi).indicator (fun _ => c) s) :
+    (∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal (hi - lo) * c := by
+  rw [Measure.volume_eq_prod]
+  refine (lintegral_prod_le (fun z : ℝ × Torus2 => ‖R z‖ₑ ^ (2 : ℕ))).trans ?_
+  refine (lintegral_mono h).trans ?_
+  rw [lintegral_indicator_const measurableSet_Icc, Real.volume_Icc, mul_comm]
+
+/-- A closure element represented by a time-space function has squared norm bounded by the
+squared `L²` mass of the representative. -/
+theorem norm_sq_lagBandClosure_le_of_lintegral
+    {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+    {G : cylindricalIntervalClosure Y} {R : ℝ × Torus2 → Y}
+    (hG : (G : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume] R)
+    {U : ℝ} (hU : 0 ≤ U) (hR : (∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal U) :
+    ‖G‖ ^ 2 ≤ U := by
+  let μ : Measure (ℝ × Torus2) := volume
+  let f : Lp Y 2 μ := G
+  have hRm : AEStronglyMeasurable R μ := (Lp.aestronglyMeasurable f).congr hG
+  have hF₂ : ‖f‖ₑ ^ (2 : ℕ) = ∫⁻ z, ‖R z‖ₑ ^ (2 : ℕ) ∂μ := by
+    rw [Lp.enorm_def, eLpNorm_congr_ae hG,
+      eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by simp) hRm,
+      ENNReal.toReal_ofNat, ← ENNReal.rpow_mul_natCast,
+      show (1 / 2 : ℝ) * (2 : ℕ) = 1 by norm_num, ENNReal.rpow_one]
+    exact lintegral_congr fun z => by exact_mod_cast ENNReal.rpow_natCast ‖R z‖ₑ 2
+  have hbound : ‖f‖ₑ ^ (2 : ℕ) ≤ ENNReal.ofReal U := hF₂.trans_le hR
+  apply (ENNReal.ofReal_le_ofReal_iff hU).1
+  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  exact hbound
+
 variable {Y Ω : Type*}
   [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
   [MeasurableSpace Y] [BorelSpace Y] [mΩ : MeasurableSpace Ω]

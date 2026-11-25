@@ -222,6 +222,19 @@ private theorem contDiff_higgsBackground_slice (hI : IsInitialClassFlow S κ T A
   exact contDiffOn_univ.mp ((hI.1.2.1.1.of_le (by simp)).comp hf.contDiffOn
     (fun _ _ => ⟨hs, mem_univ _⟩))
 
+/-- The skew Higgs action and the two cutoff factors preserve pointwise
+domination by the flat heat kernel. -/
+theorem norm_lagLocalizedHiggs_le_torusHeatKernel
+    (hI : IsInitialClassFlow S κ T A₀ B)
+    (hK : IsCovHeatKernel ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) T B K)
+    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1)
+    (ε N : ℝ) {s t : ℝ} (hs : 0 < s) (hst : s < t) (ht : t ≤ T) (x y : Torus2) :
+    ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y‖ ≤ torusHeatKernel (t - s) (x - y) :=
+  (norm_lagLocalizedCovariantHeatKernel_le K hρ hχ ε N t s hst.le x y).trans
+    (Proofs.norm_isCovHeatKernel_le_torusHeatKernel_of_skew _ S.inner_rhoStar_left
+      hK hs hst ht (fun _ hr => contDiff_higgsBackground_slice hI
+        ⟨hs.trans hr.1, hr.2.le.trans ht⟩) y x)
+
 /-- Heat domination bounds the actual Higgs kernel uniformly on a fixed lag band. -/
 theorem exists_norm_lagLocalizedHiggs_le
     (hI : IsInitialClassFlow S κ T A₀ B) (hT : T ≤ 1)
@@ -244,12 +257,8 @@ theorem exists_norm_lagLocalizedHiggs_le
       rw [← one_div]
       exact (div_le_iff₀ hlag).2 (by nlinarith [hband.1])
     calc
-      _ ≤ ‖K s y t x‖ := norm_lagLocalizedCovariantHeatKernel_le K hρ hχ ε N t s hs.2 x y
       _ ≤ torusHeatKernel (t - s) (x - y) :=
-        Proofs.norm_isCovHeatKernel_le_torusHeatKernel_of_skew _ S.inner_rhoStar_left
-          hK hs.1 (sub_pos.1 hlag) ht.2
-          (fun _ hr => contDiff_higgsBackground_slice hI ⟨hs.1.trans hr.1, hr.2.le.trans ht.2⟩)
-          y x
+        norm_lagLocalizedHiggs_le_torusHeatKernel hI hK hρ hχ ε N hs.1 (sub_pos.1 hlag) ht.2 x y
       _ ≤ C * (16 * N ^ 2) :=
         (le_abs_self _).trans ((hSup _ hlag hlag₁ _).trans
           (mul_le_mul_of_nonneg_left hInv hC))
