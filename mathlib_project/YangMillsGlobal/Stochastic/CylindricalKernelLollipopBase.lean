@@ -698,6 +698,59 @@ private theorem lintegral_enorm_sq_le_of_norm_le_mul {Y : Type*} [NormedAddCommG
   rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), ← mul_pow]
   exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (norm_nonneg _) (h y) 2)
 
+private theorem integral_sq_heatConv_le_integral_sq {r : ℝ} (hr : 0 < r)
+    {f : Torus2 → ℝ} (hf : Continuous f) :
+    (∫ y, (∫ x, torusHeatKernel r (x - y) * f x) ^ 2) ≤ ∫ x, f x ^ 2 := by
+  let H (y x : Torus2) := torusHeatKernel r (x - y)
+  have hH : Continuous (Function.uncurry H) :=
+    (continuous_torusHeatKernel hr).comp (continuous_snd.sub continuous_fst)
+  let A (y x : Torus2) := H y x * f x
+  let B (y x : Torus2) := H y x * f x ^ 2
+  have hA : Continuous (Function.uncurry A) := hH.mul (hf.comp continuous_snd)
+  have hB : Continuous (Function.uncurry B) := hH.mul ((hf.comp continuous_snd).pow 2)
+  have hBi : Integrable (Function.uncurry B) (volume.prod volume) :=
+    hB.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hMass (y : Torus2) : (∫ x, H y x) = 1 := by
+    simp only [H, integral_sub_right_eq_self, integral_torusHeatKernel hr]
+  calc
+    (∫ y, (∫ x, A y x) ^ 2) ≤ ∫ y, ∫ x, B y x := by
+      refine integral_mono
+        (integrable_of_continuous_torus2 ((continuous_integral_torus2_of_continuous hA).pow 2))
+        (integrable_of_continuous_torus2 (continuous_integral_torus2_of_continuous hB)) fun y => ?_
+      have hSlice : Continuous (H y) := by
+        change Continuous (fun x : Torus2 => torusHeatKernel r (x - y))
+        exact (continuous_torusHeatKernel hr).comp (continuous_id.sub continuous_const)
+      have h := sq_integral_mul_le_integral_mul_integral_mul_sq hSlice hf
+        (fun x => (torusHeatKernel_pos hr (x - y)).le)
+      simpa only [A, B, hMass y, one_mul] using h
+    _ = ∫ x, ∫ y, B y x := integral_integral_swap hBi
+    _ = ∫ x, f x ^ 2 := by
+      refine integral_congr_ae (ae_of_all _ fun x => ?_)
+      have ht : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr.le
+      have h := flatHeatEvolution_apply_pos_kernel_sub (t := r.toNNReal)
+        (show 0 < (r.toNNReal : ℝ) from ht.symm ▸ hr) (ContinuousMap.const Torus2 (1 : ℝ)) x
+      rw [flatHeatEvolution_const] at h
+      have hMass' : (∫ y, H y x) = 1 := by
+        simpa only [H, ContinuousMap.const_apply, smul_eq_mul, mul_one, ht] using h.symm
+      simp only [B, integral_mul_const, hMass', one_mul]
+
+/-- A spatial slice dominated by flat heat convolution has the squared
+`L²` contraction bound and the squared `L¹` bound with the heat diagonal. -/
+theorem lintegral_enorm_sq_le_of_heatConvolution {E : Type*} [NormedAddCommGroup E]
+    {r : ℝ} (hr : 0 < r) {f : Torus2 → ℝ} (hf : Continuous f) (hf₀ : ∀ x, 0 ≤ f x)
+    {G : Torus2 → E} (hG : ∀ y, ‖G y‖ ≤ ∫ x, torusHeatKernel r (x - y) * f x) :
+    (∫⁻ y, ‖G y‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal (∫ x, f x ^ 2) ∧
+      (∫⁻ y, ‖G y‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal ((∫ x, f x) ^ 2 * torusHeatKernel (2 * r) 0) := by
+  let g (y : Torus2) := ∫ x, torusHeatKernel r (x - y) * f x
+  have hg : Continuous g := continuous_integral_torus2_of_continuous
+    (((continuous_torusHeatKernel hr).comp (continuous_snd.sub continuous_fst)).mul
+      (hf.comp continuous_snd))
+  have hMass : (∫⁻ y, ‖G y‖ₑ ^ (2 : ℕ)) ≤ ENNReal.ofReal (∫ y, g y ^ 2) := by
+    simpa only [one_pow, one_mul] using
+      lintegral_enorm_sq_le_of_norm_le_mul hg (c := 1) (fun y => by simpa only [one_mul] using hG y)
+  exact ⟨hMass.trans (ENNReal.ofReal_le_ofReal (integral_sq_heatConv_le_integral_sq hr hf)),
+    hMass.trans (ENNReal.ofReal_le_ofReal (integral_sq_heatConv_le_sq_integral_mul_diag hr hf hf₀))⟩
+
 /-- Internal (TeX L11564–11572, `L¹` half of `‖P_K X_N(t,x)‖_{L²(Ω)} ≲ min(1, K/N)`).
 For the actual regulated curvature kernel localized at lag scale `N`, the time-space row
 tested against `φ` has squared `L²` norm `≤ G² · 256 C · ‖φ‖₁²`, where
