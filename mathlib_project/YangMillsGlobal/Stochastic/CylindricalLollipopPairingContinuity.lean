@@ -1,5 +1,6 @@
 module
 
+public import YangMillsGlobal.Frozen.Initial.CovDOneForm
 public import YangMillsGlobal.Heat.CurvaturePropagationKernelPairing
 public import YangMillsGlobal.Stochastic.CylindricalPathIntegral
 
@@ -8,13 +9,19 @@ import Mathlib.Topology.Separation.Hausdorff
 import YangMillsGlobal.Gauge.FourierDensity
 import YangMillsGlobal.Gauge.NegHolderCompleteness
 import YangMillsGlobal.YMFlow.TorusCalculus
+import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
+import YangMillsGlobal.YMFlow.RoughBackgroundCovariantSmoothing
+import YangMillsGlobal.YMFlow.RoughBackgroundPrescribedHorizon
+import YangMillsGlobal.YMFlow.RoughBackgroundScalarDuhamel
+import YangMillsGlobal.Stochastic.CylindricalLollipopCurvatureUniform
+import YangMillsGlobal.Stochastic.ShiftedLinearField
 
 /-! # Continuity of the outgoing pairing on a positive terminal slab -/
 
 public section
 
-open Filter Set
-open scoped ENNReal NNReal Topology InnerProductSpace Pointwise
+open Filter MeasureTheory Set
+open scoped ContDiff ENNReal NNReal Topology InnerProductSpace Pointwise
 
 namespace YangMillsGlobal
 
@@ -573,6 +580,382 @@ theorem continuousOn_pairKernel_lollipopOutgoing
     simpa only [hFactor] using hRaw
   have hF : Continuous F := hqmap_quotient.continuous_iff.mpr hFcomp
   exact hF
+
+
+private theorem lollipopContinuous_torusIntegral_family {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
+    {P : Type*} [TopologicalSpace P] {f : P → Torus2 → W}
+    (h : Continuous (fun p : P × Torus2 => f p.1 p.2)) :
+    Continuous (fun p => ∫ y, f p y) := by
+  let F (p : P) : C(Torus2, W) :=
+    ⟨f p, h.comp (continuous_const.prodMk continuous_id)⟩
+  let I : C(Torus2, W) →ₗ[ℝ] W :=
+    { toFun := fun u => ∫ y, u y
+      map_add' := fun u v => integral_add
+        (u.continuous.integrable_of_hasCompactSupport (.of_compactSpace _))
+        (v.continuous.integrable_of_hasCompactSupport (.of_compactSpace _))
+      map_smul' := fun r u => integral_smul r (fun y => u y) }
+  have hI (u : C(Torus2, W)) : ‖I u‖ ≤ (volume : Measure Torus2).real univ * ‖u‖ := by
+    calc
+      _ ≤ ‖u‖ * (volume : Measure Torus2).real univ :=
+        norm_integral_le_of_norm_le_const (Eventually.of_forall u.norm_coe_le_norm)
+      _ = _ := mul_comm _ _
+  exact (I.mkContinuous _ hI).continuous.comp
+    (ContinuousMap.continuous_of_continuous_uncurry F h)
+
+private theorem lollipopContinuousOneFormOfComponents {P E : Type*} [TopologicalSpace P]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {F : P → OneFormVal E}
+    (hF : ∀ i, Continuous (fun p => F p i)) : Continuous F := by
+  let e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 2 => E)
+  have h : Continuous (fun p => e (F p)) := continuous_pi hF
+  simpa only [Function.comp_def, ContinuousLinearEquiv.symm_apply_apply] using
+    e.symm.continuous.comp h
+
+private theorem lollipop_torusPartial_apply_kernel
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {K : Torus2 → E →L[ℝ] E} (hK : ContDiff ℝ 1 (K ∘ torusProj))
+    (w : E) (j : Fin 2) (x : Torus2) :
+    torusPartial j (fun z => K z w) x = torusPartial j K x w := by
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  have h := (hK.differentiable (by simp) ξ).hasFDerivAt
+  have hApply := (ContinuousLinearMap.apply ℝ E w).hasFDerivAt.comp ξ h
+  change HasFDerivAt ((fun z => K z w) ∘ torusProj) _ ξ at hApply
+  rw [torusPartial_torusProj hApply.differentiableAt, hApply.fderiv,
+    torusPartial_torusProj h.differentiableAt]
+  rfl
+
+private theorem lollipop_continuousOn_torusPartial_kernel
+    {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    {K : H → Torus2 → Y →L[ℝ] Y} {D : Set H}
+    (hD : UniqueDiffOn ℝ D)
+    (hK : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : H × LollipopCover => K p.1 (torusProj p.2)) (D ×ˢ univ))
+    (j : Fin 2) :
+    ContinuousOn (fun p : H × LollipopCover => torusPartial j (K p.1) (torusProj p.2))
+      (D ×ˢ univ) := by
+  let C := continuousMultilinearCurryFin1 ℝ LollipopCover (Y →L[ℝ] Y)
+  have hIter := lollipop_continuousOn_iteratedFDeriv_torusSlice_of_uniqueDiffOn
+    hD hK 1
+  have hC : ContinuousOn
+      (fun p : H × LollipopCover =>
+        C (iteratedFDeriv ℝ 1 (K p.1 ∘ torusProj) p.2)) (D ×ˢ univ) :=
+    C.continuous.comp_continuousOn hIter
+  let d : LollipopCover := Pi.single j 1
+  let E := ContinuousLinearMap.apply ℝ (Y →L[ℝ] Y) (E' := LollipopCover) d
+  have hDir : ContinuousOn
+      (fun p : H × LollipopCover =>
+        C (iteratedFDeriv ℝ 1 (K p.1 ∘ torusProj) p.2) d) (D ×ˢ univ) :=
+    E.continuous.comp_continuousOn hC
+  refine hDir.congr ?_
+  intro p hp
+  have hSlice := lollipop_contDiff_torusSlice_of_contDiffOn hK hp.1
+  have hSlice1 : ContDiff ℝ (1 : ℕ∞) (K p.1 ∘ torusProj) :=
+    hSlice.of_le (show (↑(1 : ℕ∞) : ℕ∞ω) ≤ ↑(⊤ : ℕ∞) from by
+      exact_mod_cast (le_top : (1 : ℕ∞) ≤ (⊤ : ℕ∞)))
+  change torusPartial j (K p.1) (torusProj p.2) =
+    C (iteratedFDeriv ℝ 1 (K p.1 ∘ torusProj) p.2) d
+  rw [torusPartial_torusProj (hSlice1.differentiable (by norm_num) p.2) j]
+  dsimp only [C, d]
+  rw [continuousMultilinearCurryFin1_apply, iteratedFDeriv_one_apply]
+  simp only [Fin.snoc_zero]
+
+private theorem lollipop_torusPartial_clm_comp
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (L : E →L[ℝ] F) {u : Torus2 → E}
+    (hu : ContDiff ℝ 1 (u ∘ torusProj)) (j : Fin 2) (x : Torus2) :
+    torusPartial j (L ∘ u) x = L (torusPartial j u x) := by
+  obtain ⟨ξ, rfl⟩ := torusProj_surjective x
+  have hu' := (hu.differentiable (by simp) ξ).hasFDerivAt
+  have h := L.hasFDerivAt.comp ξ hu'
+  change HasFDerivAt ((L ∘ u) ∘ torusProj) _ ξ at h
+  rw [torusPartial_torusProj h.differentiableAt, torusPartial_torusProj hu'.differentiableAt,
+    h.fderiv]
+  rfl
+
+/-- The integrated covariant gradient varies continuously with the source and
+terminal times and the terminal point when its input field varies continuously.
+The source and terminal torus variables are descended from their covering
+spaces after proving continuity of the lifted kernel derivative. -/
+private theorem lollipop_continuous_covariantCurvatureHeatGradientIntegral
+    {n : ℕ} {𝔤 V : Type*}
+    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {S : YMHSetting n 𝔤 V} {T H a R : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (ha : 0 < a) (haT : a ≤ T) (hR : 0 < R) (h2R : 2 * R ≤ H)
+    (hq : IsCovHeatKernelCurv S S.bracket (T + H) B q)
+    (hB : IsYMFlowOn S (Icc 0 (T + H)) B)
+    {g : (Icc a T × Icc R (2 * R)) → C(Torus2, OneFormVal 𝔤)}
+    (hg : Continuous (fun z : (Icc a T × Icc R (2 * R)) × Torus2 => g z.1 z.2)) :
+    Continuous (fun z : (Icc a T × Icc R (2 * R)) × Torus2 =>
+      covariantCurvatureHeatGradientIntegral S.bracket (B ((z.1.1 : ℝ) + (z.1.2 : ℝ)))
+        q ((z.1.1 : ℝ) + (z.1.2 : ℝ) / 2) ((z.1.1 : ℝ) + (z.1.2 : ℝ))
+        (g z.1) z.2) := by
+  classical
+  let P := Icc a T × Icc R (2 * R)
+  let Cover := LollipopCover
+  let Hparam := (ℝ × ℝ) × Cover
+  let C := T + H
+  let Dtime : Set (ℝ × ℝ) :=
+    {p | 0 < p.1 ∧ 0 < p.2 ∧ p.1 + p.2 ≤ C}
+  let D : Set Hparam := Dtime ×ˢ (univ : Set Cover)
+  have hC : 0 < C := by
+    have : 0 < H := lt_of_lt_of_le (by linarith : 0 < 2 * R) h2R
+    linarith
+  have hConv : Convex ℝ Dtime := by
+    intro x hx y hy θ₁ θ₂ hθ₁ hθ₂ hθ
+    change 0 < (θ₁ • x + θ₂ • y).1 ∧ 0 < (θ₁ • x + θ₂ • y).2 ∧
+      (θ₁ • x + θ₂ • y).1 + (θ₁ • x + θ₂ • y).2 ≤ C
+    rcases hx with ⟨hx₁, hx₂, hx₃⟩
+    rcases hy with ⟨hy₁, hy₂, hy₃⟩
+    simp only [Prod.fst_add, Prod.snd_add]
+    constructor
+    · by_cases hzero : θ₁ = 0
+      · have hθ₂' : θ₂ = 1 := by linarith
+        simpa [hzero, hθ₂'] using hy₁
+      · have hpos : 0 < θ₁ := lt_of_le_of_ne hθ₁ (Ne.symm hzero)
+        exact add_pos_of_pos_of_nonneg (mul_pos hpos hx₁) (mul_nonneg hθ₂ hy₁.le)
+    constructor
+    · by_cases hzero : θ₁ = 0
+      · have hθ₂' : θ₂ = 1 := by linarith
+        simpa [hzero, hθ₂'] using hy₂
+      · have hpos : 0 < θ₁ := lt_of_le_of_ne hθ₁ (Ne.symm hzero)
+        exact add_pos_of_pos_of_nonneg (mul_pos hpos hx₂) (mul_nonneg hθ₂ hy₂.le)
+    · have h₁ : θ₁ * (x.1 + x.2) ≤ θ₁ * C := mul_le_mul_of_nonneg_left hx₃ hθ₁
+      have h₂ : θ₂ * (y.1 + y.2) ≤ θ₂ * C := mul_le_mul_of_nonneg_left hy₃ hθ₂
+      calc
+        θ₁ * x.1 + θ₂ * y.1 + (θ₁ * x.2 + θ₂ * y.2) =
+            θ₁ * (x.1 + x.2) + θ₂ * (y.1 + y.2) := by ring
+        _ ≤ θ₁ * C + θ₂ * C := add_le_add h₁ h₂
+        _ = C := by rw [← add_mul, hθ, one_mul]
+  have hOpen : IsOpen {p : ℝ × ℝ | 0 < p.1 ∧ 0 < p.2 ∧ p.1 + p.2 < C} := by
+    have h₁ : IsOpen {p : ℝ × ℝ | 0 < p.1} := isOpen_lt continuous_const continuous_fst
+    have h₂ : IsOpen {p : ℝ × ℝ | 0 < p.2} := isOpen_lt continuous_const continuous_snd
+    have h₃ : IsOpen {p : ℝ × ℝ | p.1 + p.2 < C} :=
+      isOpen_lt (continuous_fst.add continuous_snd) continuous_const
+    rw [show {p : ℝ × ℝ | 0 < p.1 ∧ 0 < p.2 ∧ p.1 + p.2 < C} =
+      {p | 0 < p.1} ∩ {p | 0 < p.2} ∩ {p | p.1 + p.2 < C} by
+        ext p
+        simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, and_assoc]]
+    exact (h₁.inter h₂).inter h₃
+  have hOpenSub : {p : ℝ × ℝ | 0 < p.1 ∧ 0 < p.2 ∧ p.1 + p.2 < C} ⊆ Dtime := by
+    intro p hp
+    exact ⟨hp.1, hp.2.1, hp.2.2.le⟩
+  have hInterior : (interior Dtime).Nonempty := by
+    refine ⟨(C / 4, C / 4), interior_maximal hOpenSub hOpen ?_⟩
+    simp only [Set.mem_ofPred_eq]
+    refine ⟨by linarith [hC], by linarith [hC], ?_⟩
+    linarith [hC]
+  have hDtime : UniqueDiffOn ℝ Dtime := uniqueDiffOn_convex hConv hInterior
+  have hD : UniqueDiffOn ℝ D := hDtime.prod uniqueDiffOn_univ
+  let K (p : Hparam) : Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 := fun x =>
+    q (p.1.1 + p.1.2 / 2) (torusProj p.2) (p.1.1 + p.1.2) x
+  let kernelArgs (z : Hparam × Cover) : ℝ × Cover × ℝ × Cover :=
+    (z.1.1.1 + z.1.1.2 / 2, z.1.2, z.1.1.1 + z.1.1.2, z.2)
+  have hbDiff : ContDiff ℝ (⊤ : ℕ∞) (fun z : Hparam × Cover => z.1.1.1) :=
+    contDiff_fst.comp (contDiff_fst.comp contDiff_fst)
+  have hsDiff : ContDiff ℝ (⊤ : ℕ∞) (fun z : Hparam × Cover => z.1.1.2) :=
+    contDiff_snd.comp (contDiff_fst.comp contDiff_fst)
+  have hArgs : ContDiff ℝ (⊤ : ℕ∞) kernelArgs :=
+    (hbDiff.add (hsDiff.div_const 2)).prodMk ((contDiff_snd.comp contDiff_fst).prodMk
+      ((hbDiff.add hsDiff).prodMk contDiff_snd))
+  have hArgsDomain : MapsTo kernelArgs (D ×ˢ (univ : Set Cover))
+      {w : ℝ × Cover × ℝ × Cover | 0 < w.1 ∧ w.1 < w.2.2.1 ∧ w.2.2.1 ≤ T + H} := by
+    intro z hz
+    rcases hz.1.1 with ⟨hb, hs, hsum⟩
+    change 0 < z.1.1.1 + z.1.1.2 / 2 ∧
+      z.1.1.1 + z.1.1.2 / 2 < z.1.1.1 + z.1.1.2 ∧
+      z.1.1.1 + z.1.1.2 ≤ T + H
+    exact ⟨by linarith, by linarith, hsum⟩
+  have hK : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun z : Hparam × Cover => K z.1 (torusProj z.2)) (D ×ˢ univ) :=
+    hq.1.comp hArgs.contDiffOn hArgsDomain
+  let M (z : (P × Cover) × Cover) : Hparam × Cover :=
+    ((((z.1.1.1 : ℝ), (z.1.1.2 : ℝ)), z.1.2), z.2)
+  have hbCont : Continuous (fun z : (P × Cover) × Cover => (z.1.1.1 : ℝ)) :=
+    continuous_subtype_val.comp (continuous_fst.comp continuous_fst.fst)
+  have hsCont : Continuous (fun z : (P × Cover) × Cover => (z.1.1.2 : ℝ)) :=
+    continuous_subtype_val.comp (continuous_snd.comp continuous_fst.fst)
+  have hMc : Continuous M :=
+    ((hbCont.prodMk hsCont).prodMk continuous_fst.snd).prodMk continuous_snd
+  have hMD (z : (P × Cover) × Cover) : M z ∈ D ×ˢ (univ : Set Cover) := by
+    have hb := z.1.1.1.property
+    have hs := z.1.1.2.property
+    refine ⟨⟨?_, mem_univ _⟩, mem_univ _⟩
+    change 0 < (z.1.1.1 : ℝ) ∧ 0 < (z.1.1.2 : ℝ) ∧
+      (z.1.1.1 : ℝ) + (z.1.1.2 : ℝ) ≤ T + H
+    exact ⟨ha.trans_le hb.1, hR.trans_le hs.1, (add_le_add hb.2 hs.2).trans (by linarith)⟩
+  let G (z : (P × Cover) × Cover) : OneFormVal 𝔤 := g z.1.1 (torusProj z.1.2)
+  have hGc : Continuous G :=
+    hg.comp (continuous_fst.fst.prodMk
+      (torusProj_isOpenQuotientMap.continuous.comp continuous_fst.snd))
+  have hValue : Continuous (fun z : (P × Cover) × Cover =>
+      K (M z).1 (torusProj z.2) (G z)) :=
+    (hK.continuousOn.comp_continuous hMc hMD).clm_apply hGc
+  have hPartial (j : Fin 2) : Continuous (fun z : (P × Cover) × Cover =>
+      torusPartial j (K (M z).1) (torusProj z.2) (G z)) :=
+    ((lollipop_continuousOn_torusPartial_kernel hD hK j).comp_continuous hMc hMD).clm_apply hGc
+  let baseArgs (z : (P × Cover) × Cover) : ℝ × Cover :=
+    ((z.1.1.1 : ℝ) + (z.1.1.2 : ℝ), z.2)
+  have hBaseArgs : Continuous baseArgs := (hbCont.add hsCont).prodMk continuous_snd
+  have hBaseDom (z : (P × Cover) × Cover) :
+      baseArgs z ∈ Icc 0 (T + H) ×ˢ (univ : Set Cover) := by
+    have hb := z.1.1.1.property
+    have hs := z.1.1.2.property
+    refine ⟨⟨?_, (add_le_add hb.2 hs.2).trans (by linarith)⟩, mem_univ _⟩
+    exact add_nonneg (ha.le.trans hb.1) (hR.le.trans hs.1)
+  have hBc : Continuous (fun z : (P × Cover) × Cover =>
+      B ((z.1.1.1 : ℝ) + (z.1.1.2 : ℝ)) (torusProj z.2)) :=
+    hB.1.continuousOn.comp_continuous hBaseArgs hBaseDom
+  let proj (i : Fin 2) := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i
+  have hGradLift : Continuous (fun z : (P × Cover) × Cover =>
+      covariantGradientOneForm S.bracket (B ((z.1.1.1 : ℝ) + (z.1.1.2 : ℝ)))
+        (fun x => K (M z).1 x (G z)) (torusProj z.2)) := by
+    apply lollipopContinuousOneFormOfComponents
+    intro i
+    apply lollipopContinuousOneFormOfComponents
+    intro j
+    have hA := (proj j).continuous.comp hBc
+    have hU := (proj i).continuous.comp hValue
+    have hComm := (S.bracket.toContinuousBilinearMap.continuous.comp hA).clm_apply hU
+    refine (((proj i).continuous.comp (hPartial j)).add hComm).congr ?_
+    intro z
+    have hS := lollipop_contDiff_torusSlice_of_contDiffOn hK (hMD z).1
+    have hS₁ : ContDiff ℝ 1 (K (M z).1 ∘ torusProj) := hS.of_le (by simp)
+    have hU₁ : ContDiff ℝ 1 ((fun x => K (M z).1 x (G z)) ∘ torusProj) :=
+      (ContinuousLinearMap.apply ℝ (OneFormVal 𝔤) (G z)).contDiff.comp hS₁
+    have hProj := lollipop_torusPartial_clm_comp (proj i) hU₁ j (torusProj z.2)
+    change torusPartial j (fun x => (K (M z).1 x (G z)) i) (torusProj z.2) =
+      (proj i) (torusPartial j (fun x => K (M z).1 x (G z)) (torusProj z.2)) at hProj
+    symm
+    change torusPartial j (fun x => (K (M z).1 x (G z)) i) (torusProj z.2) + _ = _
+    rw [hProj, lollipop_torusPartial_apply_kernel hS₁]
+    rfl
+  let integrand (z : (P × Torus2) × Torus2) : OneFormVal (OneFormVal 𝔤) :=
+    covariantGradientOneForm S.bracket (B ((z.1.1.1 : ℝ) + (z.1.1.2 : ℝ)))
+      (fun x => q ((z.1.1.1 : ℝ) + (z.1.1.2 : ℝ) / 2) z.1.2
+        ((z.1.1.1 : ℝ) + (z.1.1.2 : ℝ)) x (g z.1.1 z.1.2)) z.2
+  have hquot := ((IsOpenQuotientMap.id (X := P)).prodMap
+    torusProj_isOpenQuotientMap).prodMap torusProj_isOpenQuotientMap
+  have hGrad : Continuous integrand := by
+    apply hquot.continuous_comp_iff.mp
+    exact hGradLift
+  have hSwap : Continuous (fun z : (P × Torus2) × Torus2 => ((z.1.1, z.2), z.1.2)) :=
+    (continuous_fst.fst.prodMk continuous_snd).prodMk continuous_fst.snd
+  exact lollipopContinuous_torusIntegral_family (hGrad.comp hSwap)
+
+/-- The outgoing pairing is reproduced by evolving its midpoint slice to
+the terminal time with the actual curvature heat kernel. -/
+private theorem lollipop_pairKernel_eq_midpointIntegral
+    {n : ℕ} {𝔤 V : Type*}
+    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {S : YMHSetting n 𝔤 V} {T H b s κ : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hκ : 0 < κ) (hκ₁ : κ < 1 / 2) (hH : 0 < H) (hH₁ : H ≤ 1)
+    (hb : 0 < b) (hbT : b ≤ T) (hs : s ∈ Ioc 0 H)
+    (hB : IsYMFlowOn S (Icc 0 (T + H)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket (T + H) B q)
+    {u : TestDual (OneFormVal 𝔤)} (hu : u ∈ negHolderSpace (-κ)) (x : Torus2) :
+    pairKernel u (fun y => q b y (b + s) x) =
+      ∫ y, q (b + s / 2) y (b + s) x (pairKernel u (fun z => q b z (b + s / 2) y)) := by
+  have hbH : b + H ≤ T + H := add_le_add_left hbT H
+  have hShift : IsYMFlowOn S (Icc 0 H) (fun r => B (b + r)) :=
+    (hB.comp_const_add b).mono fun r hr =>
+      show b + r ∈ Icc 0 (T + H) from
+        ⟨add_nonneg hb.le hr.1, (add_le_add_right hr.2 b).trans hbH⟩
+  have hqShift : IsCovHeatKernelCurv S S.bracket H (fun r => B (b + r))
+      (fun r y t z => q (b + r) y (b + t) z) :=
+    IsCovHeatKernelCurv.mono_horizon S S.bracket (by linarith only [hbH])
+      (IsCovHeatKernelCurv.comp_const_add S S.bracket hb.le hq)
+  obtain ⟨v, hv⟩ :=
+    (existsUnique_isCovHeatPropagationCurv_of_isYMFlowOn_Icc S hκ hκ₁ hH hH₁ hShift hu).1
+  have hPair {r : ℝ} (hr : r ∈ Ioc 0 H) (z : Torus2) :
+      v r z = pairKernel u (fun y => q b y (b + r) z) :=
+    lollipop_propagation_eq_pairKernel hShift hq hb hbH hκ (by linarith) hv hr z
+  rw [← hPair hs x, hv.eq_kernelIntegral_of_pos (hShift.mono Ioc_subset_Icc_self) hqShift
+    (half_pos hs.1) (half_lt_self hs.1) hs.2 x]
+  apply integral_congr_ae
+  exact Eventually.of_forall fun y => congrArg (q (b + s / 2) y (b + s) x)
+    (hPair ⟨half_pos hs.1, (half_lt_self hs.1).le.trans hs.2⟩ y)
+
+/-- The outgoing lollipop pairing has jointly continuous first covariant
+derivatives on each closed positive source-time and lag slab. -/
+theorem continuous_covDOneForm_pairKernel_lollipopOutgoing
+    {n : ℕ} {𝔤 V : Type*}
+    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {S : YMHSetting n 𝔤 V} {T H a R κ : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hκ : 0 < κ) (hκ₁ : κ < 1 / 2) (hH : 0 < H) (hH₁ : H ≤ 1)
+    (ha : 0 < a) (haT : a ≤ T) (hR : 0 < R) (h2R : 2 * R ≤ H)
+    (hB : IsYMFlowOn S (Icc 0 (T + H)) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
+    (hq : IsCovHeatKernelCurv S S.bracket (T + H) B q)
+    {u : ℝ → TestDual (OneFormVal 𝔤)}
+    (hu : IsContNegHolderOn (-κ) (Icc 0 T) u) (i : Fin 2) :
+    Continuous (fun p : (Icc a T × Icc R (2 * R)) × Torus2 =>
+      covDOneForm S.bracket (B ((p.1.1 : ℝ) + (p.1.2 : ℝ))) i
+        (fun x => pairKernel (u (p.1.1 : ℝ))
+          (fun y => q (p.1.1 : ℝ) y ((p.1.1 : ℝ) + (p.1.2 : ℝ)) x)) p.2) := by
+  let P := Icc a T × Icc R (2 * R)
+  let Pmid := Icc a T × Icc (R / 2) (2 * (R / 2))
+  let mid (p : P) : Pmid :=
+    (p.1, ⟨(p.2 : ℝ) / 2, by
+      have hp := p.2.property
+      exact ⟨by linarith [hp.1], by linarith [hp.2]⟩⟩)
+  have hMid : Continuous mid :=
+    continuous_fst.prodMk ((continuous_subtype_val.comp continuous_snd).div_const 2 |>.subtype_mk _)
+  have hValue := continuousOn_pairKernel_lollipopOutgoing hκ (by linarith : κ < 1)
+    ha haT (half_pos hR) (by linarith : 2 * (R / 2) ≤ H) hq hu
+  have hLift : Continuous (fun p : P × Torus2 => (mid p.1, p.2)) :=
+    (hMid.comp continuous_fst).prodMk continuous_snd
+  let fMid (p : P × Torus2) : OneFormVal 𝔤 :=
+    pairKernel (u (p.1.1 : ℝ))
+      (fun y => q (p.1.1 : ℝ) y ((p.1.1 : ℝ) + (p.1.2 : ℝ) / 2) p.2)
+  have hFamily : Continuous fMid := by
+    refine (hValue.comp hLift).congr ?_
+    intro p
+    rfl
+  have hSection (p : P) : Continuous (fun x : Torus2 => (p, x)) :=
+    continuous_const.prodMk continuous_id
+  let g (p : P) : C(Torus2, OneFormVal 𝔤) :=
+    ⟨fun x => fMid (p, x), hFamily.comp (hSection p)⟩
+  have hg : Continuous (fun z : P × Torus2 => g z.1 z.2) := hFamily
+  have hIntegral := lollipop_continuous_covariantCurvatureHeatGradientIntegral
+    ha haT hR h2R hq hB hg
+  have hIdentity (p : P) :
+      covariantGradientOneForm S.bracket (B ((p.1 : ℝ) + (p.2 : ℝ)))
+        (fun x => pairKernel (u (p.1 : ℝ))
+          (fun y => q (p.1 : ℝ) y ((p.1 : ℝ) + (p.2 : ℝ)) x)) =
+        covariantCurvatureHeatGradientIntegral S.bracket (B ((p.1 : ℝ) + (p.2 : ℝ)))
+          q ((p.1 : ℝ) + (p.2 : ℝ) / 2) ((p.1 : ℝ) + (p.2 : ℝ)) (g p) := by
+    have hb : 0 < (p.1 : ℝ) := ha.trans_le p.1.property.1
+    have hbT : (p.1 : ℝ) ≤ T := p.1.property.2
+    have hs : (p.2 : ℝ) ∈ Ioc 0 H :=
+      ⟨hR.trans_le p.2.property.1, p.2.property.2.trans h2R⟩
+    obtain ⟨J, hJ, hGrad⟩ := exists_covariantCurvatureHeatJet S S.bracket hq
+      (by linarith only [hb, hs.1] : 0 < (p.1 : ℝ) + (p.2 : ℝ) / 2)
+      (by linarith only [hs.1]) (add_le_add hbT hs.2) (g p)
+    have hEq : J.1.1 = fun x => pairKernel (u (p.1 : ℝ))
+        (fun y => q (p.1 : ℝ) y ((p.1 : ℝ) + (p.2 : ℝ)) x) := by
+      funext x
+      exact (hJ x).trans (lollipop_pairKernel_eq_midpointIntegral
+        hκ hκ₁ hH hH₁ hb hbT hs hB hq (hu.1 _ ⟨hb.le, hbT⟩) x).symm
+    rw [← hEq]
+    exact funext hGrad
+  apply lollipopContinuousOneFormOfComponents
+  intro j
+  let projOuter := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => OneFormVal 𝔤) j
+  let projInner := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i
+  refine (projInner.continuous.comp (projOuter.continuous.comp hIntegral)).congr ?_
+  intro p
+  exact (congrArg (fun f : Torus2 → OneFormVal (OneFormVal 𝔤) => f p.2 j i)
+    (hIdentity p.1)).symm
 
 end YangMillsGlobal
 

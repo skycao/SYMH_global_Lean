@@ -8,6 +8,8 @@ import YangMillsGlobal.Stochastic.CylindricalLollipopPairingContinuity
 import YangMillsGlobal.Stochastic.ShiftedLinearField
 import YangMillsGlobal.YMFlow.RoughBackgroundScalarDuhamel
 
+/-! # Uniform moment majorants for the curvature lollipop -/
+
 public section
 
 open Filter MeasureTheory Set
@@ -24,7 +26,7 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 /-- The curvature lollipop of the uncut response has a measurable majorant on one common
 probability-one event, with the normalized moment bound uniform in the lag horizon. -/
-theorem eventually_exists_curvatureLollipop_uniformMajorant
+theorem eventually_exists_curvatureLollipop_uniformMajorant_with_pairMeas
     (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, ∀ {κ δ : ℝ}, 0 < κ → κ < 1 / 2 → 0 ≤ δ → δ ≤ κ / 12 →
       ∃ C : ℝ, 0 < C ∧ ∀ {T H C_B : ℝ},
@@ -52,6 +54,8 @@ theorem eventually_exists_curvatureLollipop_uniformMajorant
               (fun k t => if ht : t ∈ I then torusContinuousTestDual
                 ⟨fun x => V k ((⟨t, ht⟩, x), ω),
                   (hVc k ω).comp (continuous_const.prodMk continuous_id)⟩ else 0) (u ω) atTop) ∧
+          (∀ b ∈ Ioc 0 T, ∀ s ∈ Ioc 0 H, ∀ x : Torus2,
+            AEMeasurable (fun ω => pairKernel (u ω b) (fun y => q b y (b + s) x)) P) ∧
           ∃ D : Ω → ℝ≥0∞, Measurable D ∧
             (∀ᵐ ω ∂P, ENNReal.ofReal (H ^ (-(κ / 5))) *
               (⨆ b ∈ Ioc 0 T,
@@ -60,7 +64,8 @@ theorem eventually_exists_curvatureLollipop_uniformMajorant
               ENNReal.ofReal (C * C_B * Real.sqrt C_B * Real.sqrt p) := by
   classical
   filter_upwards [eventually_exists_curvatureLollipop_uniformMajorant_of_pairKernel S,
-    eventually_exists_covariantLollipop_weighted_dyadic_moment (P := P) (W := W) S] with C₀ hNorm hBand
+    eventually_exists_covariantLollipop_weighted_dyadic_moment (P := P) (W := W) S]
+    with C₀ hNorm hBand
   intro κ δ hκ hκ₁ hδ hδκ
   obtain ⟨A, hA, hDom⟩ := hNorm hκ hκ₁ hδ hδκ
   obtain ⟨K, hK, hBand⟩ := hBand hκ hδ hδκ
@@ -81,9 +86,10 @@ theorem eventually_exists_curvatureLollipop_uniformMajorant
     ENNReal.ofReal (z.1.1.1 ^ (κ / 2)) * ‖Z i (z, ω)‖ₑ
   have hUCont : ∀ᵐ ω ∂P, IsContNegHolderOn (-κ) (Icc 0 T) (u ω) :=
     hULimit.mono fun _ h => h.2.1
-  have hZPair (i : ℕ) (p : E i) (hb : 0 < p.1.2) (x : Torus2) :
-      ∀ᵐ ω ∂P, ‖pairKernel (u ω p.1.2) (fun y => q p.1.2 y (p.1.2 + p.1.1) x)‖ =
-        Z i ((p, x), ω) := by
+  have hPair (i : ℕ) (p : E i) (hb : 0 < p.1.2) (x : Torus2) :
+      ∀ᵐ ω ∂P, pairKernel (u ω p.1.2) (fun y => q p.1.2 y (p.1.2 + p.1.1) x) =
+        ∑ j, (hW.cylindricalIntegration (F i p x j) : Ω → ℝ) ω •
+          stdOrthonormalBasis ℝ (OneFormVal 𝔤) j := by
     have hbT := p.2.2.2
     have hs := (cylindricalDyadicRadius_pos hH i).trans_le p.2.1.1
     have hsH := p.2.1.2.trans (two_mul_cylindricalDyadicRadius_le hH i)
@@ -106,10 +112,24 @@ theorem eventually_exists_curvatureLollipop_uniformMajorant
       rw [add_comm p.1.1 p.1.2] at hRow
       exact hRow.trans (spatialTestedRow_adjoint_terminalSlice_ae_eq_rowOn S
         (hB.mono Ioc_subset_Icc_self) hq (lt_add_of_pos_right _ hs) hτ x j).symm
-    have hp := hW.ae_pairKernel_eq_sum_cylindricalIntegration_of_tested hG
+    exact hW.ae_pairKernel_eq_sum_cylindricalIntegration_of_tested hG
       hΛ₀ hComponents (F i p x) hRows
-    filter_upwards [hp, hZEq i p x] with ω hω hZ
-    change ‖pairKernel (u ω (b : ℝ)) G‖ = Z i ((p, x), ω)
+  have hVMeas (b : ℝ) (hb : b ∈ Ioc 0 T) (s : ℝ) (hs : s ∈ Ioc 0 H) (x : Torus2) :
+      AEMeasurable (fun ω => pairKernel (u ω b) (fun y => q b y (b + s) x)) P := by
+    have hsB : (s, b) ∈ ⋃ i, cylindricalDyadicBand H T i := by
+      rw [← Ioc_prod_Icc_eq_iUnion_cylindricalDyadicBand hH T]
+      exact ⟨hs, Ioc_subset_Icc_self hb⟩
+    obtain ⟨i, hi⟩ := mem_iUnion.mp hsB
+    let p : E i := ⟨(s, b), hi⟩
+    refine (Finset.aemeasurable_fun_sum Finset.univ (fun j _ => by
+      have hMeas := (Lp.stronglyMeasurable (hW.cylindricalIntegration (F i p x j))).measurable
+      exact hMeas.aemeasurable.smul_const (stdOrthonormalBasis ℝ (OneFormVal 𝔤) j))).congr ?_
+    filter_upwards [hPair i p hb.1 x] with ω hω
+    exact hω.symm
+  have hZPair (i : ℕ) (p : E i) (hb : 0 < p.1.2) (x : Torus2) :
+      ∀ᵐ ω ∂P, ‖pairKernel (u ω p.1.2) (fun y => q p.1.2 y (p.1.2 + p.1.1) x)‖ =
+        Z i ((p, x), ω) := by
+    filter_upwards [hPair i p hb x, hZEq i p x] with ω hω hZ
     rw [hω, hZ]
     rfl
   let R := cylindricalDyadicRadius H
@@ -167,8 +187,53 @@ theorem eventually_exists_curvatureLollipop_uniformMajorant
   obtain ⟨D, hD, hDdom, hDp⟩ := hDom hT hH hH₁ hCB ϰ hB hLoss hq
     (K := K * C_B) (mul_nonneg hK.le (zero_le_one.trans hCB)) hYm
     (fun p hp => (hYp p hp).trans_eq (congrArg ENNReal.ofReal (by ring))) hUCont hValue
-  refine ⟨X, u, hXc, hXm, hXPath, hULimit, D, hD, hDdom, fun p hp => ?_⟩
+  refine ⟨X, u, hXc, hXm, hXPath, hULimit, hVMeas, D, hD, hDdom, fun p hp => ?_⟩
   exact (hDp p hp).trans_eq (congrArg ENNReal.ofReal (by ring))
+
+/-- The curvature lollipop has a measurable majorant of its normalized norm. -/
+theorem eventually_exists_curvatureLollipop_uniformMajorant
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ {κ δ : ℝ}, 0 < κ → κ < 1 / 2 → 0 ≤ δ → δ ≤ κ / 12 →
+      ∃ C : ℝ, 0 < C ∧ ∀ {T H C_B : ℝ},
+        0 < T → T ≤ 1 → 0 < H → H ≤ 1 → 1 ≤ C_B →
+        ∀ (ϰ : ℝ) {B : ℝ → Torus2 → OneFormVal 𝔤},
+          IsYMFlowOn S (Icc 0 (T + H)) B →
+          lossFactor S C₀ ϰ (T + H) B ≤ ENNReal.ofReal (C_B * (T + H) ^ (-δ)) →
+        ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+          IsCovHeatKernelCurv S S.bracket (T + H) B q →
+        ∀ {ρ χ : ℝ → ℝ}, ρ ∈ mollifierClass → χ ∈ dyadicCutoffClass →
+        IsCylindricalWiener 𝓕 P W →
+        let I := Icc (0 : ℝ) T
+        let Q := I × Torus2
+        ∃ (V : ℕ → Q × Ω → OneFormVal 𝔤) (u : Ω → ℝ → TestDual (OneFormVal 𝔤))
+          (hVc : ∀ k ω, Continuous fun p => V k (p, ω)),
+          (∀ k, Measurable (V k)) ∧
+          (∀ k (p : Q), 0 < (p.1 : ℝ) → ∀ᵐ ω ∂P, Tendsto
+            (fun r => noisePathIntegral (W ω)
+              (fun s y => rhoEps ρ ((1 / 2 : ℝ) ^ k) ((p.1 : ℝ) - s) • q s y p.1 p.2) r p.1)
+            (𝓝[>] (0 : ℝ)) (𝓝 (V k (p, ω)))) ∧
+          (∀ᵐ ω ∂P,
+            (∀ k (p : Q), (p.1 : ℝ) = 0 → V k (p, ω) = 0) ∧
+            IsContNegHolderOn (-κ) I (u ω) ∧
+            TendstoNegHolderUniformlyOn (-κ) I
+              (fun k t => if ht : t ∈ I then torusContinuousTestDual
+                ⟨fun x => V k ((⟨t, ht⟩, x), ω),
+                  (hVc k ω).comp (continuous_const.prodMk continuous_id)⟩ else 0) (u ω) atTop) ∧
+          ∃ D : Ω → ℝ≥0∞, Measurable D ∧
+            (∀ᵐ ω ∂P, ENNReal.ofReal (H ^ (-(κ / 5))) *
+              (⨆ b ∈ Ioc 0 T,
+                covHolderNormCurv S S.bracket κ (-κ) H (fun t => B (b + t)) (u ω b)) ≤ D ω) ∧
+            ∀ p : ℝ, 2 ≤ p → eLpNorm D (ENNReal.ofReal p) P ≤
+              ENNReal.ofReal (C * C_B * Real.sqrt C_B * Real.sqrt p) := by
+  filter_upwards [eventually_exists_curvatureLollipop_uniformMajorant_with_pairMeas
+    (P := P) (W := W) S] with C₀ hSource
+  intro κ δ hκ hκ₁ hδ hδκ
+  obtain ⟨C, hC, hSource⟩ := hSource hκ hκ₁ hδ hδκ
+  refine ⟨C, hC, ?_⟩
+  intro T H C_B hT hT₁ hH hH₁ hCB ϰ B hB hLoss q hq ρ χ hρ hχ hW I Q
+  obtain ⟨X, u, hXc, hXm, hXPath, hULimit, _, hMoment⟩ :=
+    hSource hT hT₁ hH hH₁ hCB ϰ hB hLoss hq hρ hχ hW
+  exact ⟨X, u, hXc, hXm, hXPath, hULimit, hMoment⟩
 
 end YangMillsGlobal
 end
