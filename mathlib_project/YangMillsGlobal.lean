@@ -366,6 +366,7 @@ public import YangMillsGlobal.LocalTheory.LocalDataDifferencePower
 public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRows
 public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRowsTwo
 public import YangMillsGlobal.LocalTheory.LocalFixedPoint
+public import YangMillsGlobal.LocalTheory.LocalMainAllPairs
 public import YangMillsGlobal.LocalTheory.LocalMainBlockwise
 public import YangMillsGlobal.LocalTheory.LocalMainProposition
 public import YangMillsGlobal.LocalTheory.LocalMap
