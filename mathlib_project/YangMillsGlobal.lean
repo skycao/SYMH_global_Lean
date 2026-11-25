@@ -331,8 +331,11 @@ public import YangMillsGlobal.LocalTheory.DeterministicWitness
 public import YangMillsGlobal.LocalTheory.FixedPoint
 public import YangMillsGlobal.LocalTheory.LocalBall
 public import YangMillsGlobal.LocalTheory.NonlinearEstimates
+public import YangMillsGlobal.LocalTheory.NonlinearNonresonant
+public import YangMillsGlobal.LocalTheory.NonlinearRemainderTerms
 public import YangMillsGlobal.LocalTheory.NonlinearStochasticLow
 public import YangMillsGlobal.LocalTheory.NonlinearTotalDerivative
+public import YangMillsGlobal.LocalTheory.NonlinearXTerms
 public import YangMillsGlobal.LocalTheory.NonlinearYHighHigh
 public import YangMillsGlobal.LocalTheory.ParacontrolledEstimate
 public import YangMillsGlobal.LocalTheory.ParacontrolledForcing
