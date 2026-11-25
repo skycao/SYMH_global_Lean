@@ -1,5 +1,6 @@
 module
 
+public import YangMillsGlobal.Frozen.Local.LossFactor
 public import YangMillsGlobal.Frozen.Params.DeltaLossOf
 public import YangMillsGlobal.Frozen.Params.KappaOf
 public import YangMillsGlobal.Frozen.Params.LambdaOf
@@ -9,6 +10,7 @@ public import YangMillsGlobal.Frozen.Params.Reg2Of
 public import YangMillsGlobal.Frozen.Params.ThetaOf
 public import YangMillsGlobal.Frozen.Renorm.Bil
 public import YangMillsGlobal.Frozen.Renorm.CasimirGG
+public import YangMillsGlobal.Frozen.Section5.DeterministicSmallness
 public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.TorusProj
 
@@ -21,6 +23,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.Topology.Order.Basic
+import YangMillsGlobal.Global.AdmissibleRestartSmallness
 import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.YMFlow.Bracket
 
@@ -614,5 +617,92 @@ theorem eventually_higgsdet_sdet_closure {γ₀ : ℝ} (hγ₀ : 2 < γ₀) :
 end Parameters
 
 end YangMillsGlobal
+
+end
+
+public section
+
+open Filter MeasureTheory Set
+open scoped ENNReal Topology
+
+namespace YangMillsGlobal.Proofs
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Internal (A1, L9206–9209).
+A1, the displayed inequality of L9206–9209 (with `M_T(B,10) ≤ Λ_T`, L9205): under
+`Λ_T(F_B) ≤ T^{−δ}` and `max(‖φ₀⁺‖_{Lʳ}, ‖φ₀⁻‖_{𝒞^{−κ}_{B(0),T}}) ≤ T^{−1/γ₀}`, the left side of
+`eq:Sdet-higgsdet-main-prop-smallness-assumption` is at most
+`T^{−δ} (T^{1/2−1/r} T^{−1/γ₀} + T^{(1−κ)/2} T^{−1/γ₀})`. No parameter regime is needed. -/
+theorem deterministicSmallness_le_of_assumptions (S : YMHSetting n 𝔤 V)
+    {C₀ ϰ γ₀ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} {h₀ : Torus2 → V} {Hrough₀ : TestDual V}
+    (hT : 0 < T)
+    (hloss : lossFactor S C₀ ϰ T B ≤ ENNReal.ofReal (T ^ (-deltaLossOf ϰ)))
+    (hdata : max (eLpNorm h₀ (ENNReal.ofReal (rOf ϰ)) volume)
+        (covHolderNorm (higgsAct S) (kappaOf ϰ) (-kappaOf ϰ) T B Hrough₀) ≤
+      ENNReal.ofReal (T ^ (-γ₀⁻¹))) :
+    deterministicSmallness S C₀ (kappaOf ϰ) (rOf ϰ) T B h₀ Hrough₀ ≤
+      ENNReal.ofReal (T ^ (-deltaLossOf ϰ)) *
+        (ENNReal.ofReal (T ^ (1 / 2 - 1 / rOf ϰ)) * ENNReal.ofReal (T ^ (-γ₀⁻¹)) +
+          ENNReal.ofReal (T ^ ((1 - kappaOf ϰ) / 2)) * ENNReal.ofReal (T ^ (-γ₀⁻¹))) := by
+  -- The fixed statement assumes positive time; the order comparison holds independently.
+  have _ := hT
+  unfold deterministicSmallness
+  exact mul_le_mul' ((AdmissibleRestart.gronwallPertLoss_ten_le_lossFactor S C₀ ϰ T B).trans hloss)
+    (add_le_add (mul_le_mul' le_rfl ((le_max_left _ _).trans hdata))
+      (mul_le_mul' le_rfl ((le_max_right _ _).trans hdata)))
+
+private theorem deterministicSmallness_parameter_bounds {γ₀ : ℝ} (hγ₀ : 2 < γ₀) :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
+      0 < 1 / 2 - (rOf ϰ)⁻¹ - γ₀⁻¹ - deltaLossOf ϰ ∧
+      0 < (1 - kappaOf ϰ) / 2 - γ₀⁻¹ - deltaLossOf ϰ := by
+  have hInv : γ₀⁻¹ < 1 / 2 := by
+    simpa using inv_strictAnti₀ (by norm_num : (0 : ℝ) < 2) hγ₀
+  have hϰ : ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), 0 < ϰ := self_mem_nhdsWithin
+  have hϰCap : ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ϰ < min (1 / 2) ((1 / 2 - γ₀⁻¹) / 3) :=
+    nhdsWithin_le_nhds (Iio_mem_nhds (lt_min (by norm_num) (by linarith)))
+  filter_upwards [hϰ, hϰCap] with ϰ hϰ hϰCap
+  obtain ⟨hϰ₁, hϰ₂⟩ := lt_min_iff.mp hϰCap
+  have hpow (m : ℕ) (hm : m ≠ 0) : ϰ ^ m ≤ ϰ :=
+    pow_le_of_le_one hϰ.le (by linarith) hm
+  have hκ : kappaOf ϰ ≤ ϰ := hpow 64 (by decide)
+  have hδ : deltaLossOf ϰ ≤ ϰ := hpow 256 (by decide)
+  have hInvR : (rOf ϰ)⁻¹ = ϰ ^ (128 : ℕ) := by
+    unfold rOf
+    rw [zpow_neg, inv_inv]
+    rfl
+  have hr : (rOf ϰ)⁻¹ ≤ ϰ := hInvR.le.trans (hpow 128 (by decide))
+  exact ⟨by linarith only [hϰ, hϰ₂, hr, hδ], by linarith only [hϰ, hϰ₂, hκ, hδ]⟩
+
+/-- Internal (A2, L9211).
+A2, the conclusion of L9211: for `γ₀ > 2` fixed before `ϰ` (R-027 (7)), eventually in `ϰ`,
+for every threshold `c₁ > 0` there is a horizon `T₀ ∈ (0, 1/128]` such that Assumptions B and
+higgs-initial (only the loss bound and the data bound are used) give
+`eq:Sdet-higgsdet-main-prop-smallness-assumption` with constant `c₁`. The constant `C₀` of
+`Λ_T` and `M_T` is arbitrary and the same in both. -/
+theorem eventually_deterministicSmallness_le_of_assumptions (S : YMHSetting n 𝔤 V)
+    {γ₀ : ℝ} (hγ₀ : 2 < γ₀) :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ∀ c₁ : ℝ, 0 < c₁ → ∃ T₀ ∈ Ioc (0 : ℝ) (1 / 128),
+      ∀ {C₀ T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} {h₀ : Torus2 → V} {Hrough₀ : TestDual V},
+        0 < T → T ≤ T₀ →
+        lossFactor S C₀ ϰ T B ≤ ENNReal.ofReal (T ^ (-deltaLossOf ϰ)) →
+        max (eLpNorm h₀ (ENNReal.ofReal (rOf ϰ)) volume)
+            (covHolderNorm (higgsAct S) (kappaOf ϰ) (-kappaOf ϰ) T B Hrough₀) ≤
+          ENNReal.ofReal (T ^ (-γ₀⁻¹)) →
+        deterministicSmallness S C₀ (kappaOf ϰ) (rOf ϰ) T B h₀ Hrough₀ ≤ ENNReal.ofReal c₁ := by
+  filter_upwards [deterministicSmallness_parameter_bounds hγ₀] with ϰ hϰ
+  intro c₁ hc₁
+  obtain ⟨ε, hε, hSmall⟩ := AdmissibleRestart.exists_higgs_smallness_threshold hc₁ hϰ.1 hϰ.2
+  refine ⟨min ε (1 / 128), ⟨lt_min hε (by norm_num), min_le_right _ _⟩, ?_⟩
+  intro C₀ T B h₀ Hrough₀ hT hT₀ hloss hdata
+  unfold deterministicSmallness
+  rw [one_div (rOf ϰ)]
+  exact hSmall hT (hT₀.trans (min_le_left _ _))
+    ((AdmissibleRestart.gronwallPertLoss_ten_le_lossFactor S C₀ ϰ T B).trans hloss)
+    ((le_max_left _ _).trans hdata) ((le_max_right _ _).trans hdata)
+
+end YangMillsGlobal.Proofs
 
 end

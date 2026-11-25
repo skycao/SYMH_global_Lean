@@ -220,6 +220,25 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-24 — F-78a: §5 existence on a 2κ background; §8 smallness (internal)
+
+Internal steps for #105 and #103, with no anchor change:
+- `Deterministic/WeightedBackgroundExistence.lean`:
+  `Proofs.exists_deterministicSystemSol_with_estimates_of_weightedBackground`. This is the sealed
+  §5 existence with estimates (L6704–6712) for deterministic backgrounds of any curvature weight
+  `σ ∈ [κ, 1/2)`, chosen after ϰ. At `σ = κ` it specializes to the sealed anchor. The Higgs trace
+  and the three estimates are the κ-weighted ones. G4 at `τ = σ` raises the Higgs weight from σ to
+  κ on each prefix. With N1 (2κ background from finite loss factor), this completes the §5 side
+  of R-043 option (a).
+- `LocalTheory/NonlinearEstimates.lean` adds two results:
+  - `Proofs.deterministicSmallness_le_of_assumptions` is the display L9206–9209;
+  - `Proofs.eventually_deterministicSmallness_le_of_assumptions` is L9211. For γ₀ > 2, eventually in
+    ϰ and for every threshold c₁, it gives a horizon T₀ ∈ (0, 1/128] such that Assumptions B and
+    higgs-initial imply the §5 smallness condition.
+
+The new module is imported by the root.
+[Proof audits](audits/2026-11-24-proof-audits-weighted-existence.md)
+
 ### 2026-11-24 — F-78a: §5 estimates on a 2κ background (internal)
 
 Internal steps toward R-043 option (a) for #105 and #103, with no anchor change. The §5 results
