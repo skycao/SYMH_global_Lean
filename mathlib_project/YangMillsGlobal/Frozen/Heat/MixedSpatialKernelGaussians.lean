@@ -79,7 +79,7 @@ theorem mixed_spatial_kernel_gaussians_posSource
               (u.map some) s y‖ ≤
                 ENNReal.ofReal C * gronwallFactor C₀ F s t * a * b * g) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.Heat.mixed_spatial_kernel_gaussians_posSource S act hLie hSkew
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

@@ -41,6 +41,7 @@ public import YangMillsGlobal.Frozen.Heat.CovLapCurv
 public import YangMillsGlobal.Frozen.Heat.CovLapOneForm
 public import YangMillsGlobal.Frozen.Heat.CurvAct
 public import YangMillsGlobal.Frozen.Heat.CurvatureNormFactorial
+public import YangMillsGlobal.Frozen.Heat.CurvedKernelDifferenceGaussian
 public import YangMillsGlobal.Frozen.Heat.CurvedKernelTerminalGaussian
 public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernel
 public import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernelCurv
@@ -53,6 +54,7 @@ public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagation
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
 public import YangMillsGlobal.Frozen.Heat.IsFundamentalSolOn
 public import YangMillsGlobal.Frozen.Heat.IsPropagationFrom
+public import YangMillsGlobal.Frozen.Heat.MixedSpatialKernelGaussians
 public import YangMillsGlobal.Frozen.Heat.ScalarKernelDomination
 public import YangMillsGlobal.Frozen.Heat.ScalarKernelTerminalGaussian
 public import YangMillsGlobal.Frozen.Initial.CovDOneForm
@@ -245,6 +247,7 @@ public import YangMillsGlobal.Frozen.Section11.AdmissibleTimescale
 public import YangMillsGlobal.Deterministic.ConnectionCorrectionJets
 public import YangMillsGlobal.Deterministic.HiggsRemainderClosing
 public import YangMillsGlobal.Deterministic.HiggsRemainderEstimates
+public import YangMillsGlobal.Deterministic.LargeHiggsAprioriBounds
 public import YangMillsGlobal.Deterministic.LargeHiggsContinuation
 public import YangMillsGlobal.Deterministic.LargeHiggsExistence
 public import YangMillsGlobal.Deterministic.LargeHiggsTraceEstimates
@@ -276,6 +279,7 @@ public import YangMillsGlobal.Global.OrdinaryRestartContinuation
 public import YangMillsGlobal.Global.OrdinaryRestartDurationCoupling
 public import YangMillsGlobal.Global.OrdinaryRestartMeasurability
 public import YangMillsGlobal.Global.OrdinaryRestartPrefix
+public import YangMillsGlobal.Global.OrdinaryRestartWindowKernel
 public import YangMillsGlobal.Global.OrdinaryRestartWindowNoise
 public import YangMillsGlobal.Global.RestartEndpoints
 public import YangMillsGlobal.Global.RestartMomentTail
@@ -287,13 +291,17 @@ public import YangMillsGlobal.Heat.ActualParametrixResidual
 public import YangMillsGlobal.Heat.ActualParametrixResidualBounds
 public import YangMillsGlobal.Heat.CovHeatPropagationLinear
 public import YangMillsGlobal.Heat.CurvatureDifferencePairEnergy
+public import YangMillsGlobal.Heat.CurvedKernelDifferenceGaussianInternal
 public import YangMillsGlobal.Heat.CurvedKernelTerminalGaussianInternal
 public import YangMillsGlobal.Heat.KernelCurvGeneralExistence
 public import YangMillsGlobal.Heat.KernelRowRegularity
 public import YangMillsGlobal.Heat.MixedKernelExactFactors
+public import YangMillsGlobal.Heat.MixedSpatialKernelGaussiansInternal
 public import YangMillsGlobal.Heat.OneFormComponentKernel
 public import YangMillsGlobal.Heat.OneFormRayTransportComponents
 public import YangMillsGlobal.Heat.OperatorColumnLaplacian
+public import YangMillsGlobal.Heat.ParametrixCurvatureLeadingGradient
+public import YangMillsGlobal.Heat.ParametrixCurvatureLeadingValue
 public import YangMillsGlobal.Heat.ParametrixDuhamelGradient
 public import YangMillsGlobal.Heat.ParametrixDuhamelInterior
 public import YangMillsGlobal.Heat.ParametrixGaussianConvolution
@@ -310,6 +318,7 @@ public import YangMillsGlobal.Heat.StationaryMehlerActualAnnulus
 public import YangMillsGlobal.Heat.StationaryMehlerBackwardRegularity
 public import YangMillsGlobal.Heat.StationaryMehlerClosedSource
 public import YangMillsGlobal.Heat.StationaryMehlerClosedSourceTransport
+public import YangMillsGlobal.Heat.StationaryMehlerDecayErrorIntegral
 public import YangMillsGlobal.Heat.StationaryMehlerDuhamelPairing
 public import YangMillsGlobal.Heat.StationaryMehlerGreenIdentity
 public import YangMillsGlobal.Heat.StationaryMehlerHessian
@@ -341,6 +350,8 @@ public import YangMillsGlobal.LocalTheory.DeterministicWitness
 public import YangMillsGlobal.LocalTheory.FixedPoint
 public import YangMillsGlobal.LocalTheory.LocalBall
 public import YangMillsGlobal.LocalTheory.LocalMap
+public import YangMillsGlobal.LocalTheory.LocalMapRows
+public import YangMillsGlobal.LocalTheory.LocalSelfMapX
 public import YangMillsGlobal.LocalTheory.NonlinearCounterterm
 public import YangMillsGlobal.LocalTheory.NonlinearDataRows
 public import YangMillsGlobal.LocalTheory.NonlinearEstimates
@@ -381,11 +392,14 @@ public import YangMillsGlobal.Stochastic.CylindricalKernelParameterVersion
 public import YangMillsGlobal.Stochastic.CylindricalKernelRectangleChaining
 public import YangMillsGlobal.Stochastic.CylindricalKernelRectangleDirections
 public import YangMillsGlobal.Stochastic.CylindricalLollipopCovariantMoments
+public import YangMillsGlobal.Stochastic.CylindricalLollipopExactMoment
 public import YangMillsGlobal.Stochastic.CylindricalLollipopHeatRectangle
 public import YangMillsGlobal.Stochastic.CylindricalLollipopSpatialGradient
 public import YangMillsGlobal.Stochastic.CylindricalLollipopTerminalVariation
 public import YangMillsGlobal.Stochastic.CylindricalMovingCutoffResponse
 public import YangMillsGlobal.Stochastic.CylindricalNoiseSpaceTimeIntegral
+public import YangMillsGlobal.Stochastic.CylindricalRestartJointTorusWindow
+public import YangMillsGlobal.Stochastic.CylindricalRestartRawWindowAgreement
 public import YangMillsGlobal.Stochastic.CylindricalTerminalBandDerivativeBounds
 public import YangMillsGlobal.Stochastic.CylindricalTestedTerminalEndpoints
 public import YangMillsGlobal.Stochastic.CylindricalTestedTerminalGaussianIncrements
@@ -404,6 +418,7 @@ public import YangMillsGlobal.Stochastic.LinearObjectNegHolderSummation
 public import YangMillsGlobal.Stochastic.MixedDerivativeWickTime
 public import YangMillsGlobal.Stochastic.MovingTestedCutoffWick
 public import YangMillsGlobal.Stochastic.NearYMDecay
+public import YangMillsGlobal.Stochastic.NearYMDecayCutoffModes
 public import YangMillsGlobal.Stochastic.NoiseProjectionWick
 public import YangMillsGlobal.Stochastic.QuadraticBandAssembly
 public import YangMillsGlobal.Stochastic.QuadraticBandMoments
