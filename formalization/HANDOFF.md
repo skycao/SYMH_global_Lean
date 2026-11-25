@@ -45,7 +45,12 @@ three have their statements complete and their tracking issues closed.
       `LocalMainScalars.lean` shows that the scalars `sigmaSq` and `cRho` are genuine integrals.
       The frozen statement should keep `u_m ∈ 𝔹`, because the classical derivatives come from ball
       membership.
-    - **AQ4 (b), limit remainder estimates.** In progress, in `LocalMainGuardsTwo.lean`.
+    - **AQ4 (b), limit remainder estimates.** Landed internally as
+      `localMap_limit_remainder_le_blockwise` (`LocalMainGuardsTwo.lean`). It keeps the same `K`
+      and `T₀` as T7, and the quadratic limits are existential.
+    - **Combining the options.** A single theorem with all options, AQ2 (b), AQ4 (b) and AQ6, is
+      in progress (`LocalMainCombined.lean`). Once it lands, every combination of answers costs
+      nothing.
 - **#103 (§5 packet S35-H103).** The exact text awaits Bjoern's answers to Q1–Q7, as revised after
   the independent check.
   - **Landed:** S2.
