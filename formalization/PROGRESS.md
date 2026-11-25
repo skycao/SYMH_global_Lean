@@ -234,6 +234,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #105: canonical-family transfer and closed-cylinder reconstruction (internal); guard fix
+
+These are two internal steps toward a proof of the frozen `covariant_local_wellposedness_v1`.
+- **Canonical-family transfer.** `Proofs.isSYMHLimitOn_of_canonicalFamily`
+  (`LocalTheory/LocalLimitTransfer.lean`, new). One canonical family of cutoff solutions gives
+  `IsSYMHLimitOn`, through the sealed uniqueness anchors.
+- **Closed-cylinder reconstruction.** `Proofs.exists_closedCylinder_blockReconstruction`
+  (`LocalTheory/LocalClosedReconstruction.lean`, new). Block families with convergent `solNorm`
+  reconstruct to continuous fields on the closed cylinder, converging uniformly.
+- **Guard fix.** `check_frozen_anchors.py` now counts `local` and `scoped` declarations in frozen
+  files. This adds two mutation cases, for 71 in all.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave31.md)
+
 ### 2026-11-25 — #102: the curved Ad comparison from a positive start time (internal)
 
 `Proofs.eventually_exists_roughCurvedSameGaugeComparison_on_positive_slab`
