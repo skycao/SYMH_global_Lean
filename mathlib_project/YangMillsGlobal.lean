@@ -371,6 +371,7 @@ public import YangMillsGlobal.LocalTheory.DeterministicUniquenessWide
 public import YangMillsGlobal.LocalTheory.DeterministicWitness
 public import YangMillsGlobal.LocalTheory.FixedPoint
 public import YangMillsGlobal.LocalTheory.LocalBall
+public import YangMillsGlobal.LocalTheory.LocalClosedReconstruction
 public import YangMillsGlobal.LocalTheory.LocalContraction
 public import YangMillsGlobal.LocalTheory.LocalContractionLinear
 public import YangMillsGlobal.LocalTheory.LocalContractionPower
@@ -379,6 +380,7 @@ public import YangMillsGlobal.LocalTheory.LocalDataDifferencePower
 public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRows
 public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRowsTwo
 public import YangMillsGlobal.LocalTheory.LocalFixedPoint
+public import YangMillsGlobal.LocalTheory.LocalLimitTransfer
 public import YangMillsGlobal.LocalTheory.LocalMainAllPairs
 public import YangMillsGlobal.LocalTheory.LocalMainBlockwise
 public import YangMillsGlobal.LocalTheory.LocalMainCombined

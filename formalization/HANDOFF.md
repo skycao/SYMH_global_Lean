@@ -124,8 +124,22 @@ three have their statements complete and their tracking issues closed.
   - #105 AQ1–AQ6 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7169759729), R-049);
   - #102 ([decision](https://github.com/skycao/SYMH_global_Lean/issues/102#issuecomment-7169760194), R-050).
 
-  Next for Bjoern: approval of the exact #102 and #105 candidate texts once they are drafted and
-  reviewed. The #105 statement also needs Sky's #106 input definitions.
+  - **Pending with Bjoern: the exact #102 text.** It passed three audit rounds, ending READY, and
+    is [posted for approval](https://github.com/skycao/SYMH_global_Lean/issues/102#issuecomment-7171403587).
+    It is git-ignored under `formalization/candidates/RoughBackground102/`, pinned by
+    `MANIFEST.sha256`.
+  - **The #105 statement waits for #106.** #106 must define the five `EnhancedAnsatz` inputs;
+    the interface is [posted on #106](https://github.com/skycao/SYMH_global_Lean/issues/106#issuecomment-7170159742).
+- **Unowned issues (2026-11-25).** Sky released #100, #104, #106 and #108 for pickup. #97 and
+  #98 are also unassigned. Whoever starts work there claims the issue first (CONTRIBUTING §2).
+  The #106 input definitions block the #105 freeze.
+- **Toward `covariant_local_wellposedness_v1` (#105).** A gap analysis, independently audited,
+  split the remaining work.
+  - **Landed in wave 31:** the canonical-family transfer and the closed-cylinder reconstruction.
+  - **In progress:** the deterministic block sums, and a research pass on the cutoff
+    recombination (the mild identity of the SYMH-ε solution).
+  - **After that:** the regularity step and the final assembly. The assembly needs the #106
+    inputs.
 
 ## Regularized SYMH uniqueness
 
