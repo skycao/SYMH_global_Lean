@@ -59,6 +59,8 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.admissible_timescale_general` (`admissible_timescale_general_v1`) | `pr:admissible_timescale_general`, L6286–6312 (R-050) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-rough-background-102.md) |
 | `YangMillsGlobal.roughBackground_heat_comparison` (`roughBackground_heat_comparison_v1`) | `le:B-YMHFsmooth-heat-comparison`, L6343–6365, every orthogonal representation (R-050) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-rough-background-102.md) |
 | `YangMillsGlobal.localPropMain` (`localPropMain_v1`) | `local:prop-main`, L9218–9235, every noise path, with the #106 inputs (R-046, R-049) | SEALED (2026-11-25) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-25-seal-local-prop-main-105.md) |
+| `YangMillsGlobal.deterministicIterationEnergy` (`deterministicIterationEnergy_v1`) | `pr:iteration_detarministic_bounds`, L7235–7287 (R-051) | DRAFT_SORRY (2026-11-25) | **FROZEN_UNPROVED** | [freeze audits](audits/2026-11-25-freeze-section5-iteration-103.md) |
+| `YangMillsGlobal.deterministicIterationCurvatureDerivative` (`deterministicIterationCurvatureDerivative_v1`) | `le:D_BS_F_BS`, L7611–7619, with the energy bounds on the same path (R-051) | DRAFT_SORRY (2026-11-25) | **FROZEN_UNPROVED** | [freeze audits](audits/2026-11-25-freeze-section5-iteration-103.md) |
 | `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
@@ -236,6 +238,28 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-25 — #103 §5.3 frozen (A-035, R-051); wave 36: first §5.3 steps and the #106 quadratic identity
+
+- **Freeze (A-035).** Bjoern Bringmann approved the exact §5.3 text after a statement review and a
+  pre-approval audit. Four anchors are added under `Frozen/Section5/`:
+  - the two predicates `deterministicIterationEnergyBounds` and
+    `deterministicIterationCurvatureDerivativeBound`, SEALED;
+  - the theorems `deterministicIterationEnergy` (`pr:iteration_detarministic_bounds`) and
+    `deterministicIterationCurvatureDerivative` (`le:D_BS_F_BS`, joint), `DRAFT_SORRY` with empty
+    quarantined providers.
+
+  Two findings are recorded: F-§5.3-dec and F-§5.3-crude.
+- **§5.3 proof steps (internal).** In `Deterministic/`:
+  - `IterationParameters.lean`: the scalar parameter bounds (Job 1a);
+  - `IterationBackground.lean`: the background bounds for every admissible witness (Job 1b);
+  - `IterationSystemBounds.lean`: the deterministic solution and its localized estimates (Job 2);
+  - `IterationCurrentAbsorption.lean`: mid4, the current absorption (Job 4).
+- **#106 (internal).** `LocalTheory/CutoffAnsatzQuadratic.lean` proves the quadratic identity for the
+  frozen inputs. This discharges the quadratic premise of step 3a for every noise path, given
+  continuity of the linear field on positive times.
+
+[Freeze audits](audits/2026-11-25-freeze-section5-iteration-103.md) · [Proof audits](audits/2026-11-25-proof-audits-wave36.md)
 
 ### 2026-11-25 — #105: `local:prop-main` frozen and sealed (A-034, R-046, R-049)
 
