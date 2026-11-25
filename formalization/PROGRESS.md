@@ -227,6 +227,31 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — T7 (conditional on G7); #102 Lᵖ heat bounds (internal)
+
+These are internal steps, with no anchor change.
+
+**#105, T7.** `LocalTheory/LocalMainProposition.lean` proves T7, the internal form of
+`local:prop-main` (L9218–9235), verbatim with the sealed distance:
+`Proofs.localMap_fixedPoints_tendsto_of_remainderRows`.
+- It is conditional on the three G7 rows (self-map, contraction, data difference), which await
+  AQ1. It is never reported as the source result.
+- One §8.2 witness `(C, H)` serves every cutoff.
+- The fixed points converge in the four printed coordinates.
+- Both remainder estimates hold uniformly in the cutoff.
+- The internal chain T2–T7 now depends only on G7.
+
+**#102, for #103's S6.**
+- `YMFlow/RoughBackgroundHeatLpBounds.lean`: curvature-free Lᵖ Duhamel bounds for a general skew
+  representation, uniform in `0 ≤ α ≤ 1/2` and `1 ≤ q ≤ ∞`, plus the midpoint first-derivative
+  bound.
+- `YMFlow/RoughBackgroundCurvedHeatLpBounds.lean`: curved (Δ^F) Lᵖ Duhamel bounds with one factor
+  `M_T(B,1)`.
+  - The first audit failed it because the `C₀` threshold depended on κ. The statements were
+    reordered so that `∀ᶠ C₀` comes first, and the fix was re-audited (PASS).
+
+[Proof audits](audits/2026-11-25-proof-audits-wave10.md)
+
 ### 2026-11-25 — T5 paracontrolled rows and assembly (conditional on G7); #102 admissible package (internal)
 
 These are internal steps, with no anchor change.
