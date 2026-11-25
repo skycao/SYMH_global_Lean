@@ -1,5 +1,6 @@
 module
 
+public import YangMillsGlobal.Frozen.Initial.CovariantHeatJetOrderTwoNormCurv
 public import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureEnergy
 public import YangMillsGlobal.YMFlow.RoughBackgroundLinearJetBounds
 
@@ -35,13 +36,6 @@ open Proofs.RoughDeTurckResearch
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- The order-two covariant Hölder quantity of the datum. On the uniqueness
-domain it is the order-two norm of the unique positive-time propagation. -/
-noncomputable def covariantHeatJetOrderTwoNormCurv (S : YMHSetting n 𝔤 V)
-    (κ α T : ℝ) (B : ℝ → Torus2 → OneFormVal 𝔤) (u₀ : TestDual (OneFormVal 𝔤)) : ℝ≥0∞ :=
-  ⨅ v : ℝ → Torus2 → OneFormVal 𝔤, ⨅ _ : IsCovHeatPropagationCurv S S.bracket κ T B u₀ v,
-    covariantHeatJetOrderTwoNormOf S α T B v
 
 private theorem covariantHeatJetOrderTwoNormOf_congr_Ioc
     (S : YMHSetting n 𝔤 V) {α T : ℝ} {B v w : ℝ → Torus2 → OneFormVal 𝔤}

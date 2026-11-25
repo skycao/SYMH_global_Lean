@@ -56,6 +56,8 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.exists_deterministicHiggs_remainder_current_and_linear_bounds` (`exists_deterministicHiggs_remainder_current_and_linear_bounds_v1`) | `le:remhiggsdet_bound`, `lemma:bil-covd-higgsdet-higgsdet-replace-shiggsdet`, `lemma:shiggsdet-linear-approximation`, L6780–6824 (R-048 (6)) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
 | `YangMillsGlobal.covHolderNorm_add_deterministicConnection_le` (`covHolderNorm_add_deterministicConnection_le_v1`) | `le:B_Sdet_heat_comparison`, L7180–7208 (R-048 (5)) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
 | `YangMillsGlobal.deterministicHiggs_retains_norm_drop` (`deterministicHiggs_retains_norm_drop_v1`) | `le:iteration_deterministic_bounds_mid2`, `…_mid3`, L7413–7428, L7481–7488 | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-section5-large-higgs-103.md) |
+| `YangMillsGlobal.admissible_timescale_general` (`admissible_timescale_general_v1`) | `pr:admissible_timescale_general`, L6286–6312 (R-050) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-rough-background-102.md) |
+| `YangMillsGlobal.roughBackground_heat_comparison` (`roughBackground_heat_comparison_v1`) | `le:B-YMHFsmooth-heat-comparison`, L6343–6365, every orthogonal representation (R-050) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [seal audit](audits/2026-11-25-seal-rough-background-102.md) |
 | `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
@@ -233,6 +235,28 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-25 — #102: the two source statements frozen and sealed (A-033, R-050)
+
+Bjoern Bringmann approved the exact #102 text after three statement audits.
+- **Definitions.** Nineteen definition anchors are moved from their landed homes into
+  `Frozen/{Gauge,Initial,Section5,Heat,Setting}/`:
+  - the matrix machinery and its named entrywise topology;
+  - the two order-two norms;
+  - `IsRoughAdjointOneFormAction`, `RoughAdmissibleWitness` and the three heat-bound packages;
+  - `diagBlock`, `diagBlockLin`, `withRepresentation` and `componentSetting`.
+- **Changes in landed code.** They follow the packet's list:
+  - the `IsRepresentedBy` trace clause of the witness, with its producer and one consumer adapted;
+  - the inline `diagBlockLin` proof fields;
+  - the `attribute [local instance] gaugeMatrixTopology` line in `Gauge/MatrixGaugeAction.lean`;
+  - namespace moves and two renames.
+- **Theorems.** `admissible_timescale_general` and `roughBackground_heat_comparison` are SEALED
+  through providers that carry the checked derivations from the landed internal theorems.
+- **Also landed (internal).** `Proofs.lollipop_fixedPole_l2_bound`
+  (`YMFlow/RoughBackgroundLollipopFixedPole.lean`, new). It is the fixed-pole L² bound in the
+  proof of `le:lollipop_difference` (L13119–13128), from the positive-start comparison.
+
+[Seal audit](audits/2026-11-25-seal-rough-background-102.md)
 
 ### 2026-11-25 — #105: assembly adapters (internal); finding F-§8-rec
 

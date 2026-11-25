@@ -359,7 +359,8 @@ theorem roughCurvedDifferenceGeneral_zeroTrace
   obtain ⟨_, _, _, _, _, ⟨_, _, _, _, hFlow⟩, _⟩ := hA
   have hT := hFlow.1
   obtain ⟨f, F, hf, hF, hTrace⟩ :=
-    hAR.exists_gaugeInv_componentCurved_difference_zeroTrace ⟨hT, le_rfl⟩ hAct hv hw
+    RoughAdmissibleWitness.exists_gaugeInv_componentCurved_difference_zeroTrace hAR
+      ⟨hT, le_rfl⟩ hAct hv hw
   have hNear : ∀ᶠ s : ℝ in 𝓝[>] 0, s ∈ Ioc 0 T :=
     mem_nhdsGT_iff_exists_Ioo_subset.mpr ⟨T, hT, Ioo_subset_Ioc_self⟩
   refine hTrace.congr' (hNear.mono fun s hs => ?_)

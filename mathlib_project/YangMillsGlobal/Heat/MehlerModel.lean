@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import YangMillsGlobal.Frozen.Heat.CurvAct
+public import YangMillsGlobal.Frozen.Heat.DiagBlock
 
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -216,10 +217,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- Rot(X)(u, v) = (Xv, −Xu) (L5386); block form [[0, X], [−X, 0]] (L5446). -/
 @[expose] noncomputable def rotBlock (T : E →ₗ[ℝ] E) (w : OneFormVal E) : OneFormVal E :=
   WithLp.toLp 2 ![T (w 1), -T (w 0)]
-
-/-- X acting diagonally on E² (L5392). -/
-@[expose] noncomputable def diagBlock (T : E →ₗ[ℝ] E) (w : OneFormVal E) : OneFormVal E :=
-  WithLp.toLp 2 fun i => T (w i)
 
 /-- The vector (u, v) ∈ E². -/
 @[expose] def blockPair (u v : E) : OneFormVal E := WithLp.toLp 2 ![u, v]

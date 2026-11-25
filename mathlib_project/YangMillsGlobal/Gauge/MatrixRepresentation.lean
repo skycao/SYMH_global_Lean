@@ -1,6 +1,7 @@
 module
 
 public import YangMillsGlobal.Frozen.Gauge.IsHolderGauge
+public import YangMillsGlobal.Frozen.Gauge.MatrixOf
 public import YangMillsGlobal.Frozen.Setting.YMHSetting
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -75,10 +76,6 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   (S : YMHSetting n 𝔤 V)
-
-/-- Ambient matrix of a gauge-group element (pointwise `gaugeMatrix`). -/
-@[expose] def matrixOf (k : S.G) : Matrix (Fin n) (Fin n) ℝ :=
-  ((k : Matrix.orthogonalGroup (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)
 
 /-- `ρ` as a continuous linear operator. -/
 @[expose] def representationOperator (k : S.G) : V →L[ℝ] V := ((S.ρ k : V ≃ₗᵢ[ℝ] V) : V →L[ℝ] V)
