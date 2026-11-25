@@ -379,6 +379,7 @@ public import YangMillsGlobal.LocalTheory.LocalDataDifference
 public import YangMillsGlobal.LocalTheory.LocalDataDifferencePower
 public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRows
 public import YangMillsGlobal.LocalTheory.LocalDataDifferenceRowsTwo
+public import YangMillsGlobal.LocalTheory.LocalDeterministicReconstruction
 public import YangMillsGlobal.LocalTheory.LocalFixedPoint
 public import YangMillsGlobal.LocalTheory.LocalLimitTransfer
 public import YangMillsGlobal.LocalTheory.LocalMainAllPairs
@@ -416,6 +417,7 @@ public import YangMillsGlobal.LocalTheory.ParacontrolledReconstruction
 public import YangMillsGlobal.LocalTheory.ParacontrolledSpecific
 public import YangMillsGlobal.LocalTheory.ParacontrolledStructure
 public import YangMillsGlobal.LocalTheory.ParacontrolledTensors
+public import YangMillsGlobal.LocalTheory.RoughVariationOfConstants
 public import YangMillsGlobal.LocalTheory.TrichotomyOne
 public import YangMillsGlobal.Noise.PartialHistory
 public import YangMillsGlobal.Prelim.PerturbedSupermartingale

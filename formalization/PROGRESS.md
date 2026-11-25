@@ -234,6 +234,17 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #105: the deterministic block sums (internal)
+
+- **Main theorem.** `Proofs.hasSum_localDetY_deterministicBlocks`
+  (`LocalTheory/LocalDeterministicReconstruction.lean`, new). At every positive time, the local
+  map's deterministic blocks sum over the admissible dyadic scales to the §5 pair (L7896–7914).
+- **Supporting lemmas.** It rests on rough-background variation of constants for the curved and
+  scalar kernels, for fields with uniform zero initial trace
+  (`LocalTheory/RoughVariationOfConstants.lean`, new).
+
+[Proof audit](audits/2026-11-25-proof-audits-wave32.md)
+
 ### 2026-11-25 — #105: canonical-family transfer and closed-cylinder reconstruction (internal); guard fix
 
 These are two internal steps toward a proof of the frozen `covariant_local_wellposedness_v1`.
