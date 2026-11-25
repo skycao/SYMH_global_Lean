@@ -79,14 +79,17 @@ three have their statements complete and their tracking issues closed.
       `W` is an author question.
       - The generalization is under way, following a nine-job plan from scoping scan J116 (Jobs
         1–9).
-      - Landed: Job 1 (`componentSetting`), Job 4 (the general terminal Lᵖ bounds) and Job 5 (the
-        general source Lᵖ bounds).
-      - In progress: Job 2 (the general difference equation) and Job 3 (restart and midpoint).
-      - Still to do: Jobs 6–9 (zero-trace Duhamel, forcing rows, the comparison, and the #102
+      - Landed: Jobs 1–5.
+        - Job 1: `componentSetting`.
+        - Job 2: the general difference equation, `RoughBackgroundCurvedDifferenceGeneral.lean`.
+        - Job 3: restart and midpoint, `RoughBackgroundCurvedRestartGeneral.lean`.
+        - Jobs 4 and 5: the general terminal and source Lᵖ bounds.
+      - In progress: Job 6 (zero-trace Duhamel) and Job 7 (forcing rows).
+      - Still to do: Job 8 (the comparison, using Jobs 1, 6 and 7) and Job 9 (the #102
         integration).
     - The clauses start at time 0. TeX L13119 uses the lemma from a later time `s` with gauge
       `g(s)` at `p = 1`, `α = 0`, so a time-shifted variant will be needed there.
-- **Landing queue.** Empty. Waves 10–23 landed in #566–#578 and this PR.
+- **Landing queue.** Empty. Waves 10–24 landed in #566–#579 and this PR.
 - **Open author questions** are recorded on GitHub, to be answered one at a time:
   - #103 Q1–Q7 ([record](https://github.com/skycao/SYMH_global_Lean/issues/103#issuecomment-7161067582));
   - #105 AQ1–AQ6 ([record](https://github.com/skycao/SYMH_global_Lean/issues/105#issuecomment-7161068028));

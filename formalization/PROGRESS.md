@@ -227,6 +227,29 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #102: the general difference equation and restart (internal)
+
+This entry covers internal steps only; no anchor changes. It is Jobs 2 and 3 of plan J116.
+
+**Job 2.** `YMFlow/RoughBackgroundCurvedDifferenceGeneral.lean` adds, for any orthogonal
+representation:
+- the general flux, lower-order and raw forcing. The connection bracket stays at `S`.
+- the smooth gauge covariance at `componentSetting`, and the moving-gauge residual.
+- the classical difference equation and its derivative within the slab.
+
+Placement of the premises: the connection data and the witness are at `S`, the propagations at
+`S.withRepresentation`, and the pullback at `componentSetting`.
+
+The audit's hand derivation matches the forcing, and mutants that change a sign or a factor fail
+to compile. At the `Ad` instance, the landed `roughCurvedDifference_classical` follows from the
+general theorem.
+
+**Job 3.** `YMFlow/RoughBackgroundCurvedRestartGeneral.lean` adds the positive-slice restart
+identity, the weighted first-gradient estimate and the uniform midpoint factor bound, for any
+skew action. In each case the landed `Ad` statement follows by specialisation.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave24.md)
+
 ### 2026-11-25 — #102: first steps toward the curved clause for every representation (internal)
 
 These are internal steps, with no anchor change. They follow the scoping plan J116 for extending
