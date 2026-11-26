@@ -437,6 +437,8 @@ public import YangMillsGlobal.Global.OrdinaryForecastMajorantTwo
 public import YangMillsGlobal.Global.OrdinaryForecastMajorantThree
 public import YangMillsGlobal.Global.OrdinaryForecastMajorantFour
 public import YangMillsGlobal.Global.OrdinaryForecastMajorantFive
+public import YangMillsGlobal.Global.OrdinaryPacketC4C6
+public import YangMillsGlobal.Global.OrdinaryPacketC7
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
