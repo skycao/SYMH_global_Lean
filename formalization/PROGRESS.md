@@ -239,6 +239,29 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 48: #100 first wave and #97 wave 2 (internal)
+
+- **#100** (`Global/`):
+  - `timeScale2_firstCrossing_internal` (first crossing and lower bound, L13284–13299),
+    `ordinary_higgs_replacement_young_internal` (L13889–13904),
+    `ordinary_endpoint_scale_internal` (L13747–13769), `capOf` (T^{(L)}, L13387), and
+    `close_YM_connection_internal` (near-YM scale and endpoint curvature, L14055–14090). These are
+    in `Admissibility.lean`.
+  - `condExp_signed_forecast_internal` (`OrdinaryRestart.lean`, L14022–14028).
+  - `measurable_leastRestartIndex_internal` (`MeasurableRestartState.lean`, L13671–13678).
+  - `certifiedLifetime_attained_of_isClosed_internal` (`LifetimeBounds.lean`, L13452–13461).
+  - `tau_smallness_internal` (new `OrdinarySmoothSmallness.lean`, L13302–13311).
+- **#97** (`Prelim/`):
+  - `exists_covariantGNSConstant` (gauge-covariant GNS, L3420–3426, in `CovariantSobolev.lean`);
+  - `integral_inner_covariantCurl_eq_codiff` (L2842–2847, in `GeometricIdentities.lean`);
+  - `Proofs.exists_classical_flatHeat_endpoint`, `Proofs.flatHeat_energy_decrease_eq_gradient`
+    and `Proofs.exists_flatHeat_subsolution_endpoint_of_decrease` (L3430–3483, in
+    `DiamagneticComparison.lean`).
+- **New FINDINGS entries:** F-§11-log (typo), F-§11-prep (measurable preparation, OPEN) and
+  F-§11-stop (stopping-time property, OPEN).
+
+[Proof audits](audits/2026-11-25-proof-audits-wave48.md)
+
 ### 2026-11-25 — #97 wave 1: Hessian identities, curvature endpoint, covariant Nash (internal)
 
 - `two_mul_integral_inner_curvature_bracket_eq` (`Prelim/GeometricIdentities.lean`) gives the two

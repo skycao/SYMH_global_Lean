@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
@@ -310,6 +311,56 @@ theorem two_mul_integral_inner_curvature_bracket_eq [FiniteDimensional ℝ 𝔤]
   linarith only [hFirst, hWork]
 
 end Hessian
+
+section CurlIntegrationByParts
+
+open MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+omit [FiniteDimensional ℝ 𝔤] in
+/-- Internal (#97; TeX L2842–2847). The covariant curl pairs with the two-form component
+as the one-form pairs with the covariant codifferential. -/
+theorem integral_inner_covariantCurl_eq_codiff [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E]
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (_hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (A : Torus2 → OneFormVal 𝔤) (C : Torus2 → OneFormVal E) (F : Torus2 → E)
+    (_hA : ContDiff ℝ 1 (A ∘ torusProj)) (_hC : ContDiff ℝ 1 (C ∘ torusProj))
+    (_hF : ContDiff ℝ 1 (F ∘ torusProj)) :
+    (∫ x, inner ℝ (covD act A 0 (fun y => C y 1) x -
+        covD act A 1 (fun y => C y 0) x) (F x)) =
+      ∫ x, inner ℝ (C x)
+        (WithLp.toLp 2 fun j : Fin 2 => if j = 0 then covD act A 1 F x else -covD act A 0 F x) := by
+  let c (i : Fin 2) (x : Torus2) := C x i
+  have hc (i : Fin 2) : ContDiff ℝ 1 (c i ∘ torusProj) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => E) i).contDiff.comp _hC
+  have hcov {w : Torus2 → E} (hw : ContDiff ℝ 1 (w ∘ torusProj)) (j : Fin 2) :
+      Continuous (covD act A j w) :=
+    continuous_of_continuous_comp_torusProj
+      (contDiff_covD_comp_torusProj (m := 0) act (_hA.of_le zero_le_one)
+        (by simpa only [zero_add] using hw) j).continuous
+  have hleft (j i : Fin 2) : Integrable (fun x => inner ℝ (covD act A j (c i) x) (F x)) :=
+    ((hcov (hc i) j).inner (continuous_of_continuous_comp_torusProj _hF.continuous))
+      |>.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hright (i j : Fin 2) : Integrable (fun x => inner ℝ (c i x) (covD act A j F x)) :=
+    ((continuous_of_continuous_comp_torusProj (hc i).continuous).inner (hcov _hF j))
+      |>.integrable_of_hasCompactSupport (.of_compactSpace _)
+  change (∫ x, inner ℝ (covD act A 0 (c 1) x - covD act A 1 (c 0) x) (F x)) = _
+  simp_rw [inner_sub_left]
+  rw [integral_sub (hleft 0 1) (hleft 1 0),
+    integral_inner_covD_eq_neg_of_skew act _hskew _hA (hc 1) _hF 0,
+    integral_inner_covD_eq_neg_of_skew act _hskew _hA (hc 0) _hF 1]
+  have hpair (x : Torus2) :
+      inner ℝ (C x)
+        (WithLp.toLp 2 fun j : Fin 2 => if j = 0 then covD act A 1 F x else -covD act A 0 F x) =
+        inner ℝ (c 0 x) (covD act A 1 F x) - inner ℝ (c 1 x) (covD act A 0 F x) := by
+    rw [PiLp.inner_apply, Fin.sum_univ_two]
+    simp [c, sub_eq_add_neg]
+  simp_rw [hpair]
+  rw [integral_sub (hright 0 1) (hright 1 0)]
+  abel
+
+end CurlIntegrationByParts
 
 
 section Bochner

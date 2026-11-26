@@ -195,18 +195,36 @@ three have their statements complete and their tracking issues closed.
   continuity of the linear field on positive times.
 - **#100 and #97 claimed for Bjoern (2026-11-25).** For each, a research scan and an independent
   review returned READY WITH FIXES. The plans are in the session scratchpad.
-  - **#97, wave 1 landed** (internal):
-    - the signed covariant Hessian identities (L2859–2871);
-    - the curvature-magnitude endpoint on a translated slab (L3481);
-    - the covariant Nash inequality (L13063–13066).
+  - **#97: every job of the reviewed plan is landed** (internal):
+    - wave 1 (#608): the signed covariant Hessian identities (L2859–2871), the curvature endpoint
+      (L3481), the covariant Nash inequality (L13063–13066);
+    - wave 48: the gauge-covariant Gagliardo–Nirenberg–Sobolev inequality (L3420–3426), the curl
+      integration by parts (L2842–2847), the scalar heat endpoint, energy equality and
+      subsolution endpoint (L3430–3483).
 
-    Next: G1 (Gagliardo–Nirenberg–Sobolev, L3420–3444), H2, and E1–E3.
-  - **#100, first wave in progress**, internal helpers: first crossing, Higgs Young absorption,
-    least-integer selector, supremum attainment, signed-indicator majorization, and the smooth
-    curvature smallness.
+    A source-facing anchor for the Hessian identities can still be proposed for statement review.
+  - **#100: first wave landed** (wave 48, internal):
+    - the first crossing and its lower bound;
+    - Higgs Young absorption;
+    - the least-integer selector;
+    - supremum attainment;
+    - the signed-indicator majorization;
+    - the smooth curvature smallness;
+    - adjacent time-scale arithmetic;
+    - the near-YM scale with endpoint curvature, together with `capOf`.
 
-    The critical path is the measurable deterministic preparation and the restart map. A
-    research probe of the measurable-selection route is running.
+    The critical path is the measurable deterministic preparation H7 (F-§11-prep), with an
+    independently reviewed hybrid route. Its groundwork job, the measurable Picard fixed point and
+    measurable time scales, is landed. The identification gate passed: the same first-exit flat
+    history is exposed and identified by short-slab contraction (about 2,500–4,450 lines). The
+    H4 check found the local event downward-closed in its horizon (F-§11-stop).
+
+    Bjoern decided both author readings, choosing A each time:
+    - R-052: forecast measurability, with Dec★ ≤ Dec on agreement;
+    - R-053: one cap threshold before both conclusions of the near-YM lemma.
+
+    One author question for #98 (L12974, the T/8 gap in `cor:decrease_expectataion_mono`) is
+    queued.
 - **Unowned issues.** #104 and #108 are released for pickup. #98 is also unassigned. Whoever
   starts work there claims the issue first (CONTRIBUTING §2).
 - **Toward `covariant_local_wellposedness_v1` (#105).** A gap analysis, independently audited,

@@ -3,18 +3,24 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import YangMillsGlobal.Frozen.Heat.CovLap
+public import YangMillsGlobal.Frozen.Heat.IsClassicalSolOn
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
+public import YangMillsGlobal.YMFlow.Defs
 public import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import Mathlib.Topology.Order.ProjIcc
+import YangMillsGlobal.Heat.Monotonicity
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.Heat.PositiveTimeKernelRepresentation
+import YangMillsGlobal.Heat.TransportParametrix
 import YangMillsGlobal.Prelim.GeometricIdentities
 import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.YMFlow.Curvature2d
@@ -376,5 +382,562 @@ theorem exists_curvature_endpoint_of_energy_decrease [FiniteDimensional ℝ 𝔤
       linarith only [hinitNonneg]
 
 end CurvatureEndpoint
+
+section ClassicalFlatHeat
+
+open scoped ContDiff
+
+/-- Internal (#97; TeX L3430–3439). The scalar endpoint estimate for classical
+solutions with their continuous time-zero trace on the closed slab. -/
+theorem exists_classical_flatHeat_endpoint :
+    ∃ K : ℝ, 0 < K ∧ ∀ (T : ℝ) (u : ℝ → Torus2 → ℝ),
+      0 < T → T ≤ 1 → IsClassicalSolOn (fun _ => flatLap) (Icc 0 T) u →
+      Real.sqrt (∫ t in (0 : ℝ)..T, (⨆ x : Torus2, |u t x|) ^ 2) ≤
+        K * Real.sqrt (∫ x, (u 0 x) ^ 2) := by
+  let c : ℝ := 48 / (2 * Real.pi) ^ 2
+  have hc : 0 < c := by dsimp [c]; positivity
+  refine ⟨Real.sqrt c, Real.sqrt_pos.2 hc, ?_⟩
+  intro T u hT hT₁ hu
+  have hu₂ : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Icc 0 T ×ˢ univ) := hu.1.of_le (by simp)
+  let U : C(Icc (0 : ℝ) T × Torus2, ℝ) :=
+    ⟨_, continuous_torusLift_slab (f := u) hu₂.continuousOn⟩
+  let v := IccExtend hT.le U.curry
+  have hv (t : ℝ) (ht : t ∈ Icc 0 T) : (v t : Torus2 → ℝ) = u t := by
+    rw [show v t = U.curry ⟨t, ht⟩ from IccExtend_of_mem hT.le U.curry ht]
+    rfl
+  have hvc : Continuous v := U.curry.continuous.Icc_extend'
+  let L : C(Icc (0 : ℝ) T × Torus2, ℝ) :=
+    ⟨_, comparison_continuous_flatLap hT hu₂⟩
+  let w := IccExtend hT.le L.curry
+  have hw (t : ℝ) (ht : t ∈ Icc 0 T) : (w t : Torus2 → ℝ) = flatLap (u t) := by
+    rw [show w t = L.curry ⟨t, ht⟩ from IccExtend_of_mem hT.le L.curry ht]
+    rfl
+  have hwc : Continuous w := L.curry.continuous.Icc_extend'
+  have hd (s : ℝ) (hs : s ∈ Ioo 0 T) (x : Torus2) :
+      HasDerivAt (fun r => v r x) (w s x) s := by
+    rw [hw s (Ioo_subset_Icc_self hs)]
+    refine (hu.2 s (by rwa [interior_Icc]) x).congr_of_eventuallyEq ?_
+    filter_upwards [Ioo_mem_nhds hs.1 hs.2] with r hr
+    exact congrFun (hv r (Ioo_subset_Icc_self hr)) x
+  have hsemigroup (t : ℝ) (ht : t ∈ Icc 0 T) :
+      v t = flatHeatEvolution (Real.toNNReal t) (v 0) := by
+    have hsub (s : ℝ) (hs : s ∈ Ioo 0 t) : s ∈ Ioo 0 T := ⟨hs.1, hs.2.trans_le ht.2⟩
+    have h := flatHeatEvolution_duhamel (u := v) (v := w) (F := fun _ => 0)
+      ht.1 hvc.continuousOn continuousOn_const
+      (fun s hs => comparison_hasDerivAt_of_pointwise hvc.continuousOn hwc hd (hsub s hs))
+      (fun s hs => by
+        rw [hv s (Ioo_subset_Icc_self (hsub s hs))]
+        exact contDiff_torusLift_slice hu₂ (Ioo_subset_Icc_self (hsub s hs)))
+      (fun s hs x => by
+        rw [hw s (Ioo_subset_Icc_self (hsub s hs)), hv s (Ioo_subset_Icc_self (hsub s hs))]
+        simp only [flatLap, ContinuousMap.zero_apply, add_zero])
+    simpa only [sub_zero, map_zero, intervalIntegral.integral_zero, add_zero] using h
+  have hint :
+      (∫ t in (0 : ℝ)..T, (⨆ x : Torus2, |u t x|) ^ 2) =
+        ∫ t in (0 : ℝ)..T, ‖flatHeatEvolution (Real.toNNReal t) (v 0)‖ ^ 2 := by
+    apply intervalIntegral.integral_congr
+    rw [uIcc_of_le hT.le]
+    intro t ht
+    change (⨆ x : Torus2, |u t x|) ^ 2 = ‖flatHeatEvolution (Real.toNNReal t) (v 0)‖ ^ 2
+    rw [← hsemigroup t ht, ContinuousMap.norm_eq_iSup_norm, hv t ht]
+    simp only [Real.norm_eq_abs]
+  rw [hint]
+  calc
+    _ ≤ Real.sqrt (c * ∫ x, v 0 x ^ 2) :=
+      Real.sqrt_le_sqrt (integral_sq_norm_flatHeatEvolution_le (v 0) hT.le hT₁)
+    _ = _ := by rw [Real.sqrt_mul hc.le, hv 0 (left_mem_Icc.2 hT.le)]
+
+/-- Internal (#97; TeX L3465–3467). The decrease of scalar heat energy is twice
+the integrated squared spatial gradient. -/
+theorem flatHeat_energy_decrease_eq_gradient (T : ℝ) (u : ℝ → Torus2 → ℝ)
+    (_hT : 0 < T) (_hu : IsClassicalSolOn (fun _ => flatLap) (Icc 0 T) u) :
+    (∫ x, (u 0 x) ^ 2) - (∫ x, (u T x) ^ 2) =
+      2 * ∫ t in (0 : ℝ)..T, ∑ j : Fin 2, ∫ x, (torusPartial j (u t) x) ^ 2 := by
+  have hu₂ : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+      (Icc 0 T ×ˢ univ) := _hu.1.of_le (by simp)
+  let act : ℝ →ₗ[ℝ] ℝ →ₗ[ℝ] ℝ := 0
+  have hD (A : Torus2 → OneFormVal ℝ) (j : Fin 2) (v : Torus2 → ℝ) :
+      covD act A j v = torusPartial j v := by
+    funext x
+    simp [covD, act]
+  have hgrad (j : Fin 2) :
+      Continuous (fun q : Icc (0 : ℝ) T × Torus2 => torusPartial j (u q.1) q.2) := by
+    have hu₁ : ContDiffOn ℝ (0 + 1) (fun q : ℝ × (Fin 2 → ℝ) => u q.1 (torusProj q.2))
+        (Icc 0 T ×ˢ univ) := by simpa only [zero_add] using hu₂.of_le one_le_two
+    exact continuous_torusLift_slab (f := fun t => torusPartial j (u t))
+      (contDiffOn_torusPartial_lift _hT hu₁ j).continuousOn
+  have h := integral_weighted_norm_sq_covHeat_identity act
+    (show ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w) from by simp [act])
+    _hT.le (B := fun _ _ => 0) (u := u) (ut := fun t => flatLap (u t))
+    (G := fun _ _ => 0) (K := fun _ _ => 1) (Kt := fun _ _ => 0)
+    continuous_const continuous_const (continuous_torusLift_slab hu₂.continuousOn)
+    (comparison_continuous_flatLap _hT hu₂) continuous_const
+    (fun j => by simpa only [hD] using hgrad j)
+    (fun t _ _ => hasDerivAt_const t 1)
+    (fun t ht x => _hu.2 t (by rwa [interior_Icc]) x)
+    (fun _ _ => contDiff_const)
+    (fun _ ht => contDiff_torusLift_slice hu₂ (Ioo_subset_Icc_self ht))
+    (fun _ _ => contDiff_const) (fun _ _ _ => by simp [flatLap, torusPartial])
+    (fun _ _ _ => by simp only [covLap, flatLap, hD, add_zero])
+  have heq :
+      (∫ x, (u T x) ^ 2) +
+          2 * ∫ t in (0 : ℝ)..T, ∫ x, ∑ j : Fin 2, (torusPartial j (u t) x) ^ 2 =
+        ∫ x, (u 0 x) ^ 2 := by
+    simpa only [hD, Real.norm_eq_abs, sq_abs, one_mul, inner_zero_right, integral_zero,
+      intervalIntegral.integral_zero, mul_zero, add_zero] using h
+  rw [show (∫ t in (0 : ℝ)..T, ∑ j : Fin 2, ∫ x, (torusPartial j (u t) x) ^ 2) =
+      ∫ t in (0 : ℝ)..T, ∫ x, ∑ j : Fin 2, (torusPartial j (u t) x) ^ 2 by
+    apply intervalIntegral.integral_congr
+    rw [uIcc_of_le _hT.le]
+    intro t ht
+    symm
+    refine integral_finsetSum _ fun j _ => ?_
+    have hslice : Continuous (fun x => torusPartial j (u t) x) :=
+      (hgrad j).comp (continuous_const (y := (⟨t, ht⟩ : Icc (0 : ℝ) T)) |>.prodMk
+        continuous_id)
+    exact (hslice.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _)]
+  linarith only [heq]
+
+end ClassicalFlatHeat
+
+section DistributionalFlatHeat
+
+open scoped ContDiff
+
+/-- Internal (#97; TeX L3470–3483). Localize the pairing with the derivative
+of a rescaled smooth step to its transition interval. -/
+private theorem comparison_transition_integral (g : ℝ → ℝ) (hg : Continuous g)
+    {a δ T : ℝ} (ha : 0 ≤ a) (hδ : 0 < δ) (haT : a + δ ≤ T) :
+    let w (s : ℝ) := Real.smoothTransition ((s - a) / δ)
+    (∫ s in (0 : ℝ)..T, g s * deriv w s) = ∫ s in a..a + δ, g s * deriv w s := by
+  intro w
+  have hw : ContDiff ℝ 1 w :=
+    Real.smoothTransition.contDiff.comp
+      ((contDiff_id.sub contDiff_const).div_const δ)
+  have hi (l r : ℝ) : IntervalIntegrable (fun s => g s * deriv w s) volume l r :=
+    (hg.mul hw.continuous_deriv_one).intervalIntegrable l r
+  have hleft : (∫ s in (0 : ℝ)..a, g s * deriv w s) = 0 := by
+    trans ∫ _ in (0 : ℝ)..a, (0 : ℝ)
+    swap
+    · exact intervalIntegral.integral_zero
+    refine intervalIntegral.integral_congr_Ioo_of_le ha fun s hs => ?_
+    have hd : HasDerivAt w 0 s := (hasDerivAt_const s (0 : ℝ)).congr_of_eventuallyEq (by
+      filter_upwards [Iio_mem_nhds hs.2] with r hr
+      exact Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg
+        (sub_nonpos.2 hr.le) hδ.le))
+    change g s * deriv w s = 0
+    rw [hd.deriv, mul_zero]
+  have hright : (∫ s in a + δ..T, g s * deriv w s) = 0 := by
+    trans ∫ _ in a + δ..T, (0 : ℝ)
+    swap
+    · exact intervalIntegral.integral_zero
+    refine intervalIntegral.integral_congr_Ioo_of_le haT fun s hs => ?_
+    have hd : HasDerivAt w 0 s := (hasDerivAt_const s (1 : ℝ)).congr_of_eventuallyEq (by
+      filter_upwards [Ioi_mem_nhds hs.1] with r hr
+      exact Real.smoothTransition.one_of_one_le ((le_div_iff₀ hδ).2 (by
+        have : a + δ < r := hr
+        linarith)))
+    change g s * deriv w s = 0
+    rw [hd.deriv, mul_zero]
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi 0 (a + δ)) (hi (a + δ) T),
+    ← intervalIntegral.integral_add_adjacent_intervals (hi 0 a) (hi a (a + δ)),
+    hleft, hright, zero_add, add_zero]
+
+/-- Internal (#97; TeX L3470–3483). A continuous pairing with nonpositive
+distributional time derivative decreases across the closed interval. -/
+private theorem comparison_antitoneOn_of_weak_deriv {g : ℝ → ℝ} {R T : ℝ}
+    (hRT : R ≤ T) (hg : Continuous g)
+    (hweak : ∀ η : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) η → tsupport η ⊆ Ioo 0 R →
+      (∀ s, 0 ≤ η s) → (∫ s in (0 : ℝ)..T, g s * (-deriv η s)) ≤ 0) :
+    AntitoneOn g (Icc 0 R) := by
+  have hinterior : AntitoneOn g (Ioo 0 R) := by
+    intro a ha b hb hab
+    by_contra! hgab
+    have ha0 : 0 < a := ha.1
+    have hbR : b < R := hb.2
+    let m := (g a + g b) / 2
+    let M := (g a + 2 * g b) / 3
+    have hm : g a < m := by dsimp [m]; linarith
+    have hM : M < g b := by dsimp [M]; linarith
+    obtain ⟨δa, hδa, hnearA⟩ := Metric.mem_nhds_iff.1
+      (hg.continuousAt.preimage_mem_nhds (Iio_mem_nhds hm))
+    obtain ⟨δb, hδb, hnearB⟩ := Metric.mem_nhds_iff.1
+      (hg.continuousAt.preimage_mem_nhds (Ioi_mem_nhds hM))
+    let δ := min (min δa δb) (R - b) / 2
+    have hδ : 0 < δ := half_pos (lt_min (lt_min hδa hδb) (sub_pos.2 hbR))
+    have hsmall : δ < min (min δa δb) (R - b) :=
+      half_lt_self (lt_min (lt_min hδa hδb) (sub_pos.2 hbR))
+    have hbδ : b + δ < R := by linarith [hsmall.trans_le (min_le_right _ _)]
+    let w (c s : ℝ) := Real.smoothTransition ((s - c) / δ)
+    let η (s : ℝ) := w a s - w b s
+    have hw (c : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (w c) :=
+      Real.smoothTransition.contDiff.comp
+        ((contDiff_id.sub contDiff_const).div_const δ)
+    have hη : ContDiff ℝ (⊤ : ℕ∞) η := (hw a).sub (hw b)
+    have hsupport : tsupport η ⊆ Icc a (b + δ) := by
+      apply closure_minimal _ isClosed_Icc
+      intro s hs
+      by_contra h
+      simp only [mem_Icc, not_and_or, not_le] at h
+      change w a s - w b s ≠ 0 at hs
+      apply hs
+      rcases h with h | h
+      · have hz (c : ℝ) (hc : s ≤ c) : w c s = 0 :=
+          Real.smoothTransition.zero_of_nonpos
+            (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hc) hδ.le)
+        rw [hz a h.le, hz b (h.le.trans hab), sub_self]
+      · have ho (c : ℝ) (hc : c + δ ≤ s) : w c s = 1 :=
+          Real.smoothTransition.one_of_one_le ((le_div_iff₀ hδ).2 (by linarith))
+        rw [ho a (by linarith), ho b h.le, sub_self]
+    have hnonneg (s : ℝ) : 0 ≤ η s :=
+      sub_nonneg.2 (Real.smoothTransition.monotone
+        (div_le_div_of_nonneg_right (by linarith) hδ.le))
+    have h := hweak η hη (hsupport.trans fun _ hs => ⟨ha0.trans_le hs.1, hs.2.trans_lt hbδ⟩)
+      hnonneg
+    have hd (c : ℝ) : Continuous (deriv (w c)) := (hw c).continuous_deriv (by simp)
+    have hn (c s : ℝ) : 0 ≤ deriv (w c) s :=
+      (Real.smoothTransition.monotone.comp
+        (fun _ _ hst => div_le_div_of_nonneg_right (sub_le_sub_right hst c) hδ.le)).deriv_nonneg
+    have hmass (c : ℝ) : (∫ s in c..c + δ, deriv (w c) s) = 1 := by
+      rw [intervalIntegral.integral_deriv_eq_sub
+        (fun s _ => (hw c).differentiable (by simp) s) ((hd c).intervalIntegrable _ _)]
+      simp [w, hδ.ne']
+    have hl : (∫ s in a..a + δ, g s * deriv (w a) s) ≤ m := by
+      refine (intervalIntegral.integral_mono_on (le_add_of_nonneg_right hδ.le)
+        ((hg.mul (hd a)).intervalIntegrable _ _)
+        (((continuous_const (y := m)).mul (hd a)).intervalIntegrable _ _) ?_).trans_eq ?_
+      · intro s hs
+        have hdist : dist s a ≤ δ := by
+          rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hs.1)]
+          linarith [hs.2]
+        have hs' : g s < m := hnearA (show s ∈ Metric.ball a δa from hdist.trans_lt
+          (hsmall.trans_le ((min_le_left _ _).trans (min_le_left _ _))))
+        exact mul_le_mul_of_nonneg_right
+          hs'.le (hn a s)
+      · change (∫ s in a..a + δ, m * deriv (w a) s) = m
+        rw [intervalIntegral.integral_const_mul, hmass a, mul_one]
+    have hr : M ≤ (∫ s in b..b + δ, g s * deriv (w b) s) := by
+      refine le_trans ?_ (intervalIntegral.integral_mono_on (le_add_of_nonneg_right hδ.le)
+        (((continuous_const (y := M)).mul (hd b)).intervalIntegrable _ _)
+        ((hg.mul (hd b)).intervalIntegrable _ _) ?_)
+      · change M ≤ ∫ s in b..b + δ, M * deriv (w b) s
+        rw [intervalIntegral.integral_const_mul, hmass b, mul_one]
+      · intro s hs
+        have hdist : dist s b ≤ δ := by
+          rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hs.1)]
+          linarith [hs.2]
+        have hs' : M < g s := hnearB (show s ∈ Metric.ball b δb from hdist.trans_lt
+          (hsmall.trans_le ((min_le_left _ _).trans (min_le_right _ _))))
+        exact mul_le_mul_of_nonneg_right hs'.le (hn b s)
+    have hform (s : ℝ) : g s * (-deriv η s) =
+        g s * deriv (w b) s - g s * deriv (w a) s := by
+      rw [show η = w a - w b from rfl, deriv_sub
+        ((hw a).differentiable (by simp) s) ((hw b).differentiable (by simp) s)]
+      ring
+    simp_rw [hform] at h
+    have hi (c : ℝ) : IntervalIntegrable (fun s => g s * deriv (w c) s) volume 0 T :=
+      (hg.mul (hd c)).intervalIntegrable _ _
+    rw [intervalIntegral.integral_sub (hi b) (hi a),
+      comparison_transition_integral g hg hb.1.le hδ (hbδ.le.trans hRT),
+      comparison_transition_integral g hg ha.1.le hδ (by linarith)] at h
+    dsimp [m, M] at hl hr
+    linarith
+  intro a ha b hb hab
+  rcases hab.eq_or_lt with rfl | hab
+  · rfl
+  have hclosed (s : ℝ) (hs : s ∈ Ioo a b) : g b ≤ g s := by
+    have hcl : b ∈ closure (Ioo s b) := by
+      rw [closure_Ioo hs.2.ne]
+      exact ⟨hs.2.le, le_rfl⟩
+    apply closure_minimal _ (isClosed_le hg continuous_const) hcl
+    intro t ht
+    exact hinterior ⟨ha.1.trans_lt hs.1, hs.2.trans_le hb.2⟩
+      ⟨ha.1.trans_lt (hs.1.trans ht.1), ht.2.trans_le hb.2⟩ ht.1.le
+  have hcl : a ∈ closure (Ioo a b) := by
+    rw [closure_Ioo hab.ne]
+    exact ⟨le_rfl, hab.le⟩
+  have hsub : Ioo a b ⊆ {s | g b ≤ g s} := fun s hs => hclosed s hs
+  exact closure_minimal hsub (isClosed_le continuous_const hg) hcl
+
+/-- Internal (#97; TeX L3470–3483). The torus Laplacian commutes with
+translation and multiplication by a spatially constant scalar. -/
+private theorem comparison_flatLap_const_mul_translate
+    (c : ℝ) (h : Torus2 → ℝ) (x y : Torus2) :
+    flatLap (fun z => c * h (z - x)) y = c * flatLap h (y - x) := by
+  have hj (k : Torus2 → ℝ) (j : Fin 2) :
+      torusPartial j (fun z => c * k (z - x)) = fun z => c * torusPartial j k (z - x) := by
+    funext z
+    unfold torusPartial
+    rw [deriv_const_mul_field]
+    congr 2
+    funext r
+    congr 1
+    abel
+  simp only [flatLap, hj, Finset.mul_sum]
+
+/-- Internal (#97; TeX L3470–3483). A continuous weak subsolution is bounded
+above by flat heat evolution of its time-zero trace. -/
+private theorem comparison_subsolution_le_flatHeat {T : ℝ} (hT : 0 < T)
+    (v : ℝ → C(Torus2, ℝ)) (hv : Continuous v)
+    (hweak : ∀ ψ : ℝ → Torus2 → ℝ,
+      ContDiff ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => ψ q.1 (torusProj q.2)) →
+      HasCompactSupport (Function.uncurry ψ) →
+      tsupport (Function.uncurry ψ) ⊆ Ioo 0 T ×ˢ (univ : Set Torus2) →
+      (∀ t x, 0 ≤ ψ t x) →
+      (∫ t in (0 : ℝ)..T, ∫ x,
+        v t x * (-deriv (fun s => ψ s x) t - flatLap (ψ t) x)) ≤ 0) :
+    ∀ t ∈ Icc 0 T, ∀ x, v t x ≤ flatHeatEvolution (Real.toNNReal t) (v 0) x := by
+  intro t ht x
+  have hcompare (p : ℝ) (hp : t < p) :
+      flatHeatEvolution (Real.toNNReal (p - t)) (v t) x ≤
+        flatHeatEvolution (Real.toNNReal p) (v 0) x := by
+    let R := min T p
+    let g (s : ℝ) := flatHeatEvolution (Real.toNNReal (p - s)) (v s) x
+    let K (s : ℝ) (y : Torus2) := torusHeatKernel (p - s) (y - x)
+    have hg : Continuous g :=
+      (continuous_eval_const x).comp (continuous_flatHeatEvolution_apply.comp
+        ((continuous_real_toNNReal.comp (continuous_const.sub continuous_id)).prodMk hv))
+    have hkernel (s : ℝ) (hs : s < p) : g s = ∫ y, v s y * K s y := by
+      have hlag := sub_pos.2 hs
+      have hcoe : (Real.toNNReal (p - s) : ℝ) = p - s := Real.coe_toNNReal _ hlag.le
+      unfold g
+      rw [flatHeatEvolution_apply_pos_kernel_sub (by rwa [hcoe]), hcoe]
+      apply integral_congr_ae
+      filter_upwards [] with y
+      rw [smul_eq_mul, mul_comm, show x - y = -(y - x) by abel, torusHeatKernel_neg hlag]
+    have hmono : AntitoneOn g (Icc 0 R) := by
+      apply comparison_antitoneOn_of_weak_deriv (min_le_left T p) hg
+      intro η hη hsupp hnonneg
+      let ψ (s : ℝ) (y : Torus2) := η s * K s y
+      have hηoff (s : ℝ) (hs : ¬ s < p) : s ∉ tsupport η :=
+        fun h => hs ((hsupp h).2.trans_le (min_le_right T p))
+      have hηlocal (s : ℝ) (hs : ¬ s < p) : η =ᶠ[𝓝 s] fun _ => 0 :=
+        notMem_tsupport_iff_eventuallyEq.1 (hηoff s hs)
+      have hsmooth : ContDiff ℝ (⊤ : ℕ∞)
+          (fun q : ℝ × (Fin 2 → ℝ) => ψ q.1 (torusProj q.2)) := by
+        obtain ⟨z, hz⟩ := torusProj_surjective x
+        rw [contDiff_iff_contDiffAt]
+        intro q
+        by_cases hq : q.1 < p
+        · let m (r : ℝ × (Fin 2 → ℝ)) := (p - r.1, r.2 - z)
+          have hm : ContDiff ℝ (⊤ : ℕ∞) m :=
+            (contDiff_const.sub contDiff_fst).prodMk (contDiff_snd.sub contDiff_const)
+          have hK : ContDiffAt ℝ (⊤ : ℕ∞)
+              (fun r : ℝ × (Fin 2 → ℝ) => K r.1 (torusProj r.2)) q := by
+            have hmem : (Ioi 0 ×ˢ (univ : Set (Fin 2 → ℝ))) ∈ 𝓝 (m q) :=
+              (isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨sub_pos.2 hq, mem_univ _⟩
+            have heq (y : Fin 2 → ℝ) : torusProj (y - z) = torusProj y - x := by
+              rw [← hz]
+              ext j
+              exact AddCircle.coe_sub (2 * Real.pi) (y j) (z j)
+            simpa only [Function.comp_def, m, K, heq] using
+              (contDiffOn_torusHeatKernel_lift.contDiffAt hmem).comp q hm.contDiffAt
+          exact (hη.comp contDiff_fst).contDiffAt.mul hK
+        · apply (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
+          filter_upwards [continuous_fst.continuousAt.eventually (hηlocal q.1 hq)] with r hr
+          change η r.1 * K r.1 (torusProj r.2) = 0
+          rw [hr, zero_mul]
+      have hsψ : tsupport (Function.uncurry ψ) ⊆ tsupport η ×ˢ (univ : Set Torus2) := by
+        apply closure_minimal _ ((isClosed_tsupport η).prod isClosed_univ)
+        rintro ⟨s, y⟩ hs
+        refine ⟨subset_tsupport _ ?_, mem_univ _⟩
+        intro hz
+        exact hs (by change η s * K s y = 0; rw [hz, zero_mul])
+      have hcompact : HasCompactSupport (Function.uncurry ψ) :=
+        HasCompactSupport.of_support_subset_isCompact (isCompact_Icc.prod isCompact_univ)
+          (fun q hq => ⟨Ioo_subset_Icc_self (hsupp (hsψ (subset_tsupport _ hq)).1),
+            mem_univ _⟩ : Function.support (Function.uncurry ψ) ⊆ Icc 0 R ×ˢ univ)
+      have hψpos (s : ℝ) (y : Torus2) : 0 ≤ ψ s y := by
+        by_cases hs : s < p
+        · exact mul_nonneg (hnonneg s) (torusHeatKernel_pos (sub_pos.2 hs) _).le
+        · have hz := (hηlocal s hs).eq_of_nhds
+          change 0 ≤ η s * K s y
+          rw [hz, zero_mul]
+      have h := hweak ψ hsmooth hcompact
+        (hsψ.trans fun _ hq => ⟨⟨(hsupp hq.1).1,
+          (hsupp hq.1).2.trans_le (min_le_left T p)⟩, hq.2⟩) hψpos
+      refine le_trans (le_of_eq ?_) h
+      apply intervalIntegral.integral_congr
+      rw [uIcc_of_le hT.le]
+      intro s _
+      change g s * -deriv η s = ∫ y, v s y *
+        (-deriv (fun r => ψ r y) s - flatLap (ψ s) y)
+      by_cases hs : s < p
+      · have hoperator (y : Torus2) :
+            -deriv (fun r => ψ r y) s - flatLap (ψ s) y = K s y * -deriv η s := by
+          have hd : HasDerivAt (fun r => K r y) (-flatLap (torusHeatKernel (p - s)) (y - x)) s := by
+            have hchain :=
+              (hasDerivAt_torusHeatKernel_eq_flatLap (sub_pos.2 hs) (y - x)).comp s
+                ((hasDerivAt_id s).const_sub p)
+            change HasDerivAt (fun r => K r y) (flatLap (torusHeatKernel (p - s)) (y - x) * -1) s
+              at hchain
+            simpa only [mul_neg, mul_one] using hchain
+          have hψd := ((hη.differentiable (by simp) s).hasDerivAt.mul hd).deriv
+          change deriv (fun r => ψ r y) s = _ at hψd
+          rw [hψd, comparison_flatLap_const_mul_translate]
+          ring
+        rw [hkernel s hs, ← integral_mul_const]
+        exact integral_congr_ae (ae_of_all _ fun y => by
+          change v s y * K s y * -deriv η s =
+            v s y * (-deriv (fun r => ψ r y) s - flatLap (ψ s) y)
+          rw [hoperator, mul_assoc])
+      · have hzero (y : Torus2) : (fun r => ψ r y) =ᶠ[𝓝 s] fun _ => 0 := by
+          filter_upwards [hηlocal s hs] with r hr
+          change η r * K r y = 0
+          rw [hr, zero_mul]
+        have hslice : ψ s = fun _ => 0 := funext fun y => (hzero y).eq_of_nhds
+        simp only [(hηlocal s hs).deriv_eq, deriv_const, neg_zero, mul_zero]
+        symm
+        apply integral_eq_zero_of_ae
+        exact ae_of_all _ fun y => by
+          change v s y * (-deriv (fun r => ψ r y) s - flatLap (ψ s) y) = 0
+          rw [(hzero y).deriv_eq, deriv_const, hslice]
+          simp [flatLap, torusPartial]
+    have h0 : (0 : ℝ) ∈ Icc 0 R := ⟨le_rfl, le_min hT.le (ht.1.trans hp.le)⟩
+    have htR : t ∈ Icc 0 R := ⟨ht.1, le_min ht.2 hp.le⟩
+    simpa only [g, sub_zero] using hmono h0 htR ht.1
+  let A (p : ℝ) := flatHeatEvolution (Real.toNNReal (p - t)) (v t) x
+  let B (p : ℝ) := flatHeatEvolution (Real.toNNReal p) (v 0) x
+  have hA : Continuous A := (continuous_eval_const x).comp
+    (((continuous_flatHeatEvolution (v t)).comp continuous_real_toNNReal).comp
+      (continuous_id.sub continuous_const))
+  have hB : Continuous B := (continuous_eval_const x).comp
+    ((continuous_flatHeatEvolution (v 0)).comp continuous_real_toNNReal)
+  have hcl : t ∈ closure (Ioi t) := by rw [closure_Ioi]; exact le_rfl
+  have hsub : Ioi t ⊆ {p | A p ≤ B p} := fun p hp => hcompare p hp
+  have h := closure_minimal hsub (isClosed_le hA hB) hcl
+  change A t ≤ B t at h
+  simpa only [A, B, sub_self, Real.toNNReal_zero, flatHeatEvolution_zero,
+    ContinuousLinearMap.id_apply] using h
+
+/-- Internal (#97; TeX L3470–3483). The real flat heat evolution contracts
+the squared spatial energy, by the nonnegative spectral energy drop. -/
+private theorem comparison_integral_sq_flatHeatEvolution_le (g : C(Torus2, ℝ))
+    {t : ℝ≥0} (ht : (0 : ℝ) < t) :
+    (∫ x, flatHeatEvolution t g x ^ 2) ≤ ∫ x, g x ^ 2 := by
+  let gC : C(Torus2, ℂ) := ⟨fun x => (g x : ℂ), Complex.continuous_ofReal.comp g.continuous⟩
+  have hreal (x : Torus2) : flatHeatEvolution t gC x = (flatHeatEvolution t g x : ℂ) := by
+    simp only [flatHeatEvolution_apply_pos ht, ← integral_complex_ofReal]
+    apply integral_congr_ae
+    exact ae_of_all _ fun y => by
+      change torusHeatKernel (t : ℝ) y • (g (x - y) : ℂ) =
+        ((torusHeatKernel (t : ℝ) y * g (x - y) : ℝ) : ℂ)
+      rw [Complex.real_smul, Complex.ofReal_mul]
+  have hs := hasSum_flatHeatEvolution_energy_drop t gC
+  have hdrop : 0 ≤ (2 * Real.pi) ^ 2 *
+      ((∫ x, ‖gC x‖ ^ 2) - ∫ x, ‖flatHeatEvolution t gC x‖ ^ 2) := by
+    rw [← hs.tsum_eq]
+    apply tsum_nonneg
+    intro k
+    have hmode : Real.exp (- (t : ℝ) * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2)) ≤ 1 :=
+      Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 ht.le) (by positivity))
+    apply mul_nonneg _ (sq_nonneg _)
+    have hexp := Real.exp_nonneg (-(t : ℝ) * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2))
+    have hsq := pow_le_pow_left₀ hexp hmode 2
+    simpa only [neg_mul, one_pow, sub_nonneg] using hsq
+  have hinitial (x : Torus2) : ‖gC x‖ ^ 2 = g x ^ 2 := by
+    change ‖(g x : ℂ)‖ ^ 2 = _
+    rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
+  simp_rw [hinitial, hreal, Complex.norm_real, Real.norm_eq_abs, sq_abs] at hdrop
+  exact sub_nonneg.1 (nonneg_of_mul_nonneg_right hdrop (by positivity))
+
+/-- Internal (#97; TeX L3470–3483). The scalar endpoint estimate for continuous
+nonnegative distributional subsolutions, in terms of the initial energy and its decrease. -/
+theorem exists_flatHeat_subsolution_endpoint_of_decrease :
+    ∃ K : ℝ, 0 < K ∧ ∀ (T : ℝ) (f : ℝ → Torus2 → ℝ),
+      0 < T → T ≤ 1 / 2 →
+      ContinuousOn (Function.uncurry f) (Icc 0 T ×ˢ (univ : Set Torus2)) →
+      (∀ t ∈ Icc 0 T, ∀ x, 0 ≤ f t x) →
+      (∀ ψ : ℝ → Torus2 → ℝ,
+        ContDiff ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => ψ q.1 (torusProj q.2)) →
+        HasCompactSupport (Function.uncurry ψ) →
+        tsupport (Function.uncurry ψ) ⊆ Ioo 0 T ×ˢ (univ : Set Torus2) →
+        (∀ t x, 0 ≤ ψ t x) →
+        (∫ t in (0 : ℝ)..T, ∫ x,
+          f t x * (-deriv (fun s => ψ s x) t - flatLap (ψ t) x)) ≤ 0) →
+      let E₀ := ∫ x, (f 0 x) ^ 2
+      let E₁ := ∫ x, (f T x) ^ 2
+      Real.sqrt (∫ t in (0 : ℝ)..T, (⨆ x : Torus2, f t x) ^ 2) ≤
+        K * (Real.sqrt T * Real.sqrt E₀ + Real.sqrt |Real.log T| * Real.sqrt (E₀ - E₁)) := by
+  let c : ℝ := 3 / (2 * Real.pi) ^ 2
+  have hc : 0 < c := by dsimp [c]; positivity
+  have hc' : 0 < c * 104 := mul_pos hc (by norm_num)
+  refine ⟨Real.sqrt (c * 104), Real.sqrt_pos.2 hc', ?_⟩
+  intro T f hT hThalf hf hfpos hweak E₀ E₁
+  let U : C(Icc (0 : ℝ) T × Torus2, ℝ) :=
+    ⟨_, hf.comp_continuous ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
+      (fun q => ⟨q.1.prop, mem_univ _⟩)⟩
+  let v := IccExtend hT.le U.curry
+  have hv (t : ℝ) (ht : t ∈ Icc 0 T) : (v t : Torus2 → ℝ) = f t := by
+    rw [show v t = U.curry ⟨t, ht⟩ from IccExtend_of_mem hT.le U.curry ht]
+    rfl
+  have hvc : Continuous v := U.curry.continuous.Icc_extend'
+  let P (t : ℝ) := flatHeatEvolution (Real.toNNReal t) (v 0)
+  have hPc : Continuous P := (continuous_flatHeatEvolution (v 0)).comp continuous_real_toNNReal
+  have hpoint (t : ℝ) (ht : t ∈ Icc 0 T) (x : Torus2) : f t x ≤ P t x := by
+    rw [← hv t ht]
+    refine comparison_subsolution_le_flatHeat hT v hvc ?_ t ht x
+    intro ψ hψ hcψ hsψ hpψ
+    refine le_trans (le_of_eq ?_) (hweak ψ hψ hcψ hsψ hpψ)
+    apply intervalIntegral.integral_congr
+    rw [uIcc_of_le hT.le]
+    intro s hs
+    change (∫ y, v s y * (-deriv (fun r => ψ r y) s - flatLap (ψ s) y)) =
+      ∫ y, f s y * (-deriv (fun r => ψ r y) s - flatLap (ψ s) y)
+    rw [hv s hs]
+  have hsup (t : ℝ) (ht : t ∈ Icc 0 T) : (⨆ x : Torus2, f t x) = ‖v t‖ := by
+    rw [ContinuousMap.norm_eq_iSup_norm]
+    simp_rw [Real.norm_eq_abs, congrFun (hv t ht), abs_of_nonneg (hfpos t ht _)]
+  have hint : IntervalIntegrable (fun t => (⨆ x : Torus2, f t x) ^ 2) volume 0 T :=
+    ((hvc.norm.continuousOn.congr hsup).pow 2).intervalIntegrable_of_Icc hT.le
+  have hbound : (∫ t in (0 : ℝ)..T, (⨆ x : Torus2, f t x) ^ 2) ≤
+      ∫ t in (0 : ℝ)..T, ‖P t‖ ^ 2 := by
+    apply intervalIntegral.integral_mono_on hT.le hint ((hPc.norm.pow 2).intervalIntegrable 0 T)
+    intro t ht
+    apply pow_le_pow_left₀ (Real.iSup_nonneg (hfpos t ht)) _ 2
+    exact ciSup_le fun x => (hpoint t ht x).trans
+      ((Real.le_norm_self _).trans ((P t).norm_coe_le_norm x))
+  have htT := right_mem_Icc.2 hT.le
+  have hterminal : E₁ ≤ ∫ x, P T x ^ 2 := by
+    have hfc : Continuous (f T) := by rw [← hv T htT]; exact (v T).continuous
+    exact integral_mono ((hfc.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))
+      (((P T).continuous.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))
+      (fun x => pow_le_pow_left₀ (hfpos T htT x) (hpoint T htT x) 2)
+  have hinitial : (∫ x, v 0 x ^ 2) = E₀ := by rw [hv 0 (left_mem_Icc.2 hT.le)]
+  have hdrop : 0 ≤ E₀ - E₁ := by
+    apply sub_nonneg.2 (hterminal.trans _)
+    have h := comparison_integral_sq_flatHeatEvolution_le (v 0)
+      (t := Real.toNNReal T) (by rwa [Real.coe_toNNReal _ hT.le])
+    simpa only [hinitial] using h
+  have hinitNonneg : 0 ≤ T * E₀ := mul_nonneg hT.le (integral_nonneg fun _ => sq_nonneg _)
+  have hlogNonneg : 0 ≤ |Real.log T| * (E₀ - E₁) := mul_nonneg (abs_nonneg _) hdrop
+  have hsq :
+      (∫ t in (0 : ℝ)..T, (⨆ x : Torus2, f t x) ^ 2) ≤
+        c * 104 * (T * E₀ + |Real.log T| * (E₀ - E₁)) := calc
+    _ ≤ ∫ t in (0 : ℝ)..T, ‖P t‖ ^ 2 := hbound
+    _ ≤ c * (T * E₀ + 104 * |Real.log T| * (E₀ - ∫ x, P T x ^ 2)) := by
+      simpa only [hinitial] using integral_sq_norm_flatHeatEvolution_le_of_energy_decrease
+        (v 0) hT hThalf
+    _ ≤ c * (T * E₀ + 104 * |Real.log T| * (E₀ - E₁)) :=
+      mul_le_mul_of_nonneg_left
+        (add_le_add le_rfl (mul_le_mul_of_nonneg_left (sub_le_sub_left hterminal E₀)
+          (by positivity))) hc.le
+    _ ≤ c * 104 * (T * E₀ + |Real.log T| * (E₀ - E₁)) := by
+      rw [mul_assoc c 104]
+      apply mul_le_mul_of_nonneg_left _ hc.le
+      linarith only [hinitNonneg]
+  have hsqrt : Real.sqrt (T * E₀ + |Real.log T| * (E₀ - E₁)) ≤
+      Real.sqrt (T * E₀) + Real.sqrt (|Real.log T| * (E₀ - E₁)) := by
+    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+    nlinarith only [Real.sq_sqrt hinitNonneg, Real.sq_sqrt hlogNonneg,
+      mul_nonneg (Real.sqrt_nonneg (T * E₀)) (Real.sqrt_nonneg (|Real.log T| * (E₀ - E₁)))]
+  calc
+    _ ≤ Real.sqrt (c * 104 * (T * E₀ + |Real.log T| * (E₀ - E₁))) := Real.sqrt_le_sqrt hsq
+    _ ≤ _ := by
+      rw [Real.sqrt_mul hc'.le, ← Real.sqrt_mul hT.le, ← Real.sqrt_mul (abs_nonneg _)]
+      exact mul_le_mul_of_nonneg_left hsqrt (Real.sqrt_nonneg _)
+
+end DistributionalFlatHeat
 
 end YangMillsGlobal.Proofs
