@@ -415,6 +415,8 @@ public import YangMillsGlobal.Global.OrdinaryCertificateMeasurability
 public import YangMillsGlobal.Global.OrdinaryCertificateMeasurabilityTwo
 public import YangMillsGlobal.Global.OrdinaryCertificateSize
 public import YangMillsGlobal.Global.OrdinaryCertificateSizeTwo
+public import YangMillsGlobal.Global.OrdinaryIterationTerms
+public import YangMillsGlobal.Global.OrdinaryIterationTermsTwo
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart

@@ -239,6 +239,18 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 58: #100 C7 measurable iteration terms (internal)
+
+- **C7 support.** `measurableOrdinaryIterationTerms_internal_thm` (new
+  `Global/OrdinaryIterationTerms.lean`, `…Two.lean`). It gives an a.e.-measurable observable at
+  the random restart times, equal to `iterationTerms` for every valid transfer row; rows exist
+  a.s.
+  - The research contract was false twice, both times with Lean-verified counterexamples. It is
+    repaired with the standing Wiener hypothesis and an a.s. `IsYMFlowOn` premise for the second
+    slab's smooth background (implied by `IsPrepared`), plus `κ < 1/2`.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave58.md)
+
 ### 2026-11-26 — wave 57: #100 H13 concrete, the measurable causal certificate (internal)
 
 - **H13 concrete.** `exists_measurable_causal_ordinaryCertificate_internal` and

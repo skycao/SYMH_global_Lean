@@ -272,6 +272,10 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 58 landed (all internal): the C7 measurable actual iteration terms at random times
+    (`Global/OrdinaryIterationTerms{,Two}.lean`). The research contract was false twice and is
+    repaired by adding the Wiener hypothesis and the second-slab YM-flow premise.
+
     Wave 57 landed (all internal): H13 concrete. Four files `Global/OrdinaryCertificate{Measurability,MeasurabilityTwo,Size,SizeTwo}.lean`
     give measurable causal certificate sections and a measurable causal lifetime equal a.s. to
     `ordinaryLifetime`, and with them the adapted certificate and stopping-time property. This
