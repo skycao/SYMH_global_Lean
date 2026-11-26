@@ -239,6 +239,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 56: #100 packet vocabulary, weak preparation selection, C7 signed forecast (internal)
+
+- **Vocabulary.** New `Global/OrdinaryPacketVocabulary.lean`: the reviewed vocabulary of the
+  C3–C7 stopping-time packet, verbatim from the research draft, definitions only. The packet
+  statements themselves await author approval.
+- **Preparation selection.** `selectPreparationForIteration_weak_internal_thm` (new
+  `Global/OrdinaryPreparationSelection.lean`). The requested exact version is false (finding
+  F-§11-slab-constant); the proved version carries `√(2π)·T^{−a}` in one clause.
+- **C7 support.** `signedRestartForecast_internal_thm` (new
+  `Global/OrdinarySignedForecast.lean`): the generalized conditional-expectation bound from a
+  fresh-law forecast, for any sub-σ-algebra, including #98's mixed history.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave56.md)
+
 ### 2026-11-26 — wave 55: #100 H12 forecast, C4 support (internal)
 
 - **H12, deterministic half.** `measurableSmoothForecast_internal_thm` (new
