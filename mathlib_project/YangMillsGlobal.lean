@@ -553,6 +553,12 @@ public import YangMillsGlobal.Stochastic.CutoffParaMeanDefectTwo
 public import YangMillsGlobal.Stochastic.CutoffParaMeanDefectThree
 public import YangMillsGlobal.Stochastic.CutoffParaMeanDefectFour
 public import YangMillsGlobal.Stochastic.CutoffParaMeanDefectRate
+public import YangMillsGlobal.Stochastic.CutoffPowerTwo
+public import YangMillsGlobal.Stochastic.CutoffQuadraticWickJets
+public import YangMillsGlobal.Stochastic.CutoffDerivativeWickRows
+public import YangMillsGlobal.Stochastic.CutoffDerivativeWick
+public import YangMillsGlobal.Stochastic.CutoffDerivativeWickTwo
+public import YangMillsGlobal.Stochastic.CutoffDerivativeWickThree
 public import YangMillsGlobal.Stochastic.CutoffEnhancementClassical
 public import YangMillsGlobal.Stochastic.CutoffEnhancementSoftLimit
 public import YangMillsGlobal.Stochastic.CylindricalHiggsCutoffClosedSlab
