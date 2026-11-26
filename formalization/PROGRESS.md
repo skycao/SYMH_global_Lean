@@ -239,6 +239,21 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 68: #98 three more decay components (internal)
+
+Three more components of the full-slab near-YM decay estimate (decay plan jobs 2, 3 and 6a; plan
+review READY WITH FIXES):
+- `Stochastic/NearYMWholeSlabWindow.lean`: `nearYMWholeSlab_exists_window`, the absolute-time
+  short-window selection with R-054's ordering (L12850–12873). Its output matches the hypotheses
+  of the landed short-window estimate literally.
+- `Stochastic/NearYMWholeSlabSemisimple.lean`: `nearYMWholeSlab_adCurvature_lower`, the central
+  exclusion and the semisimple L¹ lower bound (`le:semisimple_part`, L13025–13068), via the
+  covariant Nash inequality.
+- `Stochastic/NearYMWholeSlabScalar.lean`: `nearYMWholeSlab_jensen_sq_exp` (Jensen with the actual
+  torus volume, which the display at L13088 omits) and `nearYMWholeSlab_scalar_asymptotics`.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave68.md)
+
 ### 2026-11-26 — wave 67: #98 lollipop difference and the first decay components (internal)
 
 - `Stochastic/LollipopDifference.lean`: `lollipopDifference_internal` (`le:lollipop_difference`,
