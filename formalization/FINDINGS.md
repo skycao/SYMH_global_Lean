@@ -197,3 +197,44 @@ bound `e:iteration_deterministic_bounds_rmk` (L7273–7278) drops the decrease t
 give that line. The proof calculation at L7315–7319 bounds the correction terms before the
 decrease is dropped, so it does give `E ≤ E₀ − ½·Dec + C t^{−7/4}`. The frozen §5.3 statement
 carries this form as an excess clause, next to the printed bound.
+
+## F-§11-log — Typo in the near–Yang–Mills endpoint lemma at L14087
+
+**ERRATUM** (typo; found by the #100 audit of `close_YM_connection_internal`). The pinned source
+writes log|T^{(L)}| at L14087; the argument needs |log T^{(L)}|. The internal Lean statement uses
+`|Real.log T|`.
+
+## F-§11-prep — Measurability of the ordinary preparation
+
+**OPEN** (for #100). The ordinary iteration takes the rough background "as in Proposition
+`pr:admissible_timescale`" (L13456). That proposition, and the general A-033 version, give the
+background, gauge and kernels only existentially. The source does not show that the restart
+preparation can be chosen measurably, or predictably, in the incoming state.
+
+The conditional laws of §11.1–11.2 need a jointly measurable preparation. The formalization
+constructs one internally as H7. The method: parameterize the landed construction, use countable
+choices of slab lengths and bounds, and take measurable Picard limits. Uniqueness then identifies
+the limits with the witnesses that carry the estimates. No author decision is needed unless that
+identification fails.
+
+## F-§11-stop — Stopping-time property of the ordinary lifetime
+
+**OPEN** (for #100). The ordinary lifetime τ^{(L)} is called a stopping time (L13452). Its event
+uses the local existence event E(T) from the proof of `main:thm-covariant-local`. The source does
+not show that E(T) is downward-closed in T, and the enhanced data and cutoff sums are built anew at
+each horizon. The tail proof (L13474ff) uses only K⁻¹ ∈ the set.
+
+Planned completion, from a research check of the landed definitions: for a fixed preparation and
+noise path, the local event is downward-closed in its horizon.
+- At a shorter horizon T′, every removed block has N²T′ ≤ 1/32. Its lag-localized linear and
+  Duhamel fields therefore vanish on the shorter slab (early support,
+  `LocalTheory/LocalCutoffAnsatzSupport.lean`).
+- So the reconstructed enhanced fields agree on [0, T′], and their size and Cauchy distance can
+  only decrease under restriction.
+- The second clause keeps its fixed reference horizon.
+
+This makes the certificate sections downward-closed. The printed supremum is kept, and
+`LifetimeBounds`' rational-section criterion gives the stopping-time property.
+
+Still to be proved in Lean: the full enhanced-data comparison, the adapted measurability of the
+sections, and certification at the positive supremum endpoint.

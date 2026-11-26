@@ -3,6 +3,9 @@ module
 public import YangMillsGlobal.Global.OrdinaryRestart
 public import YangMillsGlobal.Global.LifetimeBounds
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Data.Nat.Find
+
 /-!
 # Measurable composition of ordinary restarts (internal helpers)
 
@@ -310,6 +313,79 @@ theorem IsCylindricalWiener.exists_measurable_ordinaryRestartChain [𝓕.IsRight
     rw [heqT, heqS]
     exact ⟨hW.isStoppingTime_ordinaryRestartEndpoint hTm hm hDm hD,
       hW.measurable_ordinaryRestartEndpointState hTm hm hDm hD hnextm hnext⟩
+
+/-- Internal (#100; TeX L13668–13678). The least admissible positive integer
+is a measurable function of the energy and the two rough norms. -/
+@[expose] def measurable_leastRestartIndex_internal : Prop :=
+  ∀ {X : Type*} [MeasurableSpace X] {E A H : X → ℝ≥0∞} {a : ℝ},
+    0 < a → Measurable E → Measurable A → Measurable H →
+    ∃ L : X → ℕ, Measurable L ∧
+      ∀ x, E x < ⊤ → A x < ⊤ → H x < ⊤ →
+        IsLeast {k : ℕ | 1 ≤ k ∧ E x ^ (1 / 10 : ℝ) ≤ (k : ℝ≥0∞) ∧
+          max (A x) (H x) ≤ (k : ℝ≥0∞) ^ a} (L x)
+
+/-- Internal (#100; TeX L13668–13678). Select the first successful test, using
+zero if no test succeeds. Each fiber excludes the finitely many earlier tests. -/
+theorem measurable_leastRestartIndex_internal_thm : measurable_leastRestartIndex_internal := by
+  classical
+  intro X mX E A H a ha hE hA hH
+  let test (k : ℕ) : Set X := {x | 1 ≤ k ∧ E x ^ (1 / 10 : ℝ) ≤ (k : ℝ≥0∞) ∧
+    max (A x) (H x) ≤ (k : ℝ≥0∞) ^ a}
+  have htest (k : ℕ) : MeasurableSet (test k) := by
+    by_cases hk : 1 ≤ k
+    · have henergy : Measurable (fun x => E x ^ (1 / 10 : ℝ)) :=
+        ENNReal.continuous_rpow_const.measurable.comp hE
+      simpa only [test, hk, ofPred_and, ofPred_true, univ_inter] using
+        (measurableSet_le henergy (measurable_const (a := (k : ℝ≥0∞)))).inter
+          (measurableSet_le (hA.max hH) (measurable_const (a := (k : ℝ≥0∞) ^ a)))
+    · simp [test, hk]
+  let candidate (k : ℕ) : Set X := test k ∪ if k = 0 then (⋃ j, test j)ᶜ else ∅
+  have hcandidate (k : ℕ) : MeasurableSet (candidate k) := by
+    apply (htest k).union
+    split
+    · exact (MeasurableSet.iUnion htest).compl
+    · exact MeasurableSet.empty
+  have hexists (x : X) : ∃ k, x ∈ candidate k := by
+    by_cases hx : x ∈ ⋃ j, test j
+    · obtain ⟨k, hk⟩ := mem_iUnion.mp hx
+      exact ⟨k, Or.inl hk⟩
+    · refine ⟨0, Or.inr ?_⟩
+      rw [ite_eq_left rfl]
+      exact hx
+  let L (x : X) := Nat.find (hexists x)
+  refine ⟨L, measurable_to_countable' fun k => ?_, ?_⟩
+  · have hfiber : L ⁻¹' {k} = candidate k \ ⋃ (j : ℕ) (_ : j < k), candidate j := by
+      ext x
+      simp only [L, mem_preimage, mem_singleton_iff, Nat.find_eq_iff, mem_sdiff,
+        mem_iUnion, not_exists]
+    rw [hfiber]
+    exact (hcandidate k).diff ((finite_Iio k).measurableSet_biUnion fun j _ => hcandidate j)
+  · intro x hEx hAx hHx
+    let bound := max 1 (max (E x ^ (1 / 10 : ℝ)) ((max (A x) (H x)) ^ a⁻¹))
+    have hbound : bound < ⊤ :=
+      max_lt_iff.mpr ⟨ENNReal.one_lt_top, max_lt_iff.mpr
+        ⟨ENNReal.rpow_lt_top_of_nonneg (by positivity) hEx.ne,
+         ENNReal.rpow_lt_top_of_nonneg (inv_nonneg.mpr ha.le) (max_lt_iff.mpr ⟨hAx, hHx⟩).ne⟩⟩
+    obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hbound.ne
+    have hk' := max_le_iff.mp hk.le
+    have hnorm := max_le_iff.mp hk'.2
+    have htestk : x ∈ test k :=
+      ⟨by exact_mod_cast hk'.1, hnorm.1, (ENNReal.rpow_inv_le_iff ha).mp hnorm.2⟩
+    have hx : x ∈ ⋃ j, test j := mem_iUnion.mpr ⟨k, htestk⟩
+    have hiff (j : ℕ) : x ∈ candidate j ↔ x ∈ test j := by
+      simp only [candidate, mem_union]
+      apply or_iff_left
+      split
+      · exact fun h => h hx
+      · exact notMem_empty x
+    exact ⟨(hiff _).mp (Nat.find_spec (hexists x)), fun j hj =>
+      Nat.find_min' (hexists x) ((hiff j).mpr hj)⟩
+
+/-- Internal (#100; TeX L13379–13395). Express the integer restart bound in the
+real-power form used by A-023. -/
+theorem restartIndex_rpow_eq_ofReal_internal (k : ℕ) {a : ℝ} (ha : 0 ≤ a) :
+    (k : ℝ≥0∞) ^ a = ENNReal.ofReal ((k : ℝ) ^ a) := by
+  simpa only [ENNReal.ofReal_natCast] using ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg k) ha
 
 end YangMillsGlobal
 

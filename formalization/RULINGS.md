@@ -339,6 +339,23 @@ Bjoern Bringmann decided these on 2026-11-25 ([#103](https://github.com/skycao/S
 4. **Local readings (Q6 (a)).** The non-divided mid4 form, with the a/10 loss absorbed. The codifferential norm, which equals ‖∇F‖ exactly in two dimensions. Real values, with explicit finiteness clauses.
 5. **Defaults (Q2, Q5).** The eventual binders are nested in the order C₀, γ₀, γ₁, a, ϰ (L2524). The frozen propagation predicates identify the heat evolutions (R-021, R-050).
 
+### R-052 #100 §11.2: measurability of the forecast quantities
+
+Bjoern Bringmann decided this on 2026-11-25 ([#100](https://github.com/skycao/SYMH_global_Lean/issues/100#issuecomment-7183669466)); he chose reading A of the reviewed question. The remark at L13951–13953 is read as follows:
+- The deterministic forecast, its energy-only index, its time and `Dec★` are 𝓕_{t_{m−1}}-measurable.
+- The agreement event 𝓔_m (L13925–13929) and the forecast noise fields may depend on later noise.
+- On 𝓔_m the smooth state and the four stochastic terms equal the ordinary ones, and `Dec★ ≤ Dec`. Equality fails because the ordinary `Dec` (L13820–13825) takes the max with the Higgs dissipation term.
+
+Both printed definitions are kept. §11.4 uses `Dec` directly (L14910–14972), so nothing downstream needs equality.
+
+### R-053 #100 §11.2: scope of the small cap in the near-YM lemma
+
+Bjoern Bringmann decided this on 2026-11-25 ([#100](https://github.com/skycao/SYMH_global_Lean/issues/100#issuecomment-7183739776)), choosing reading A of the reviewed question.
+- In `le:close_YM_connection` (L14055–14090), one cap threshold δ₀ is quantified before both conclusions. It depends on ε₀, the Higgs decrease coefficient, C_change and γ₀.
+- The strict fixed-cap test Tᴸ < 1/L only excludes the integer branch in the curvature inversion.
+- This matches §11.3 (L14141, L14758). The two branch exclusions (L14069–14080) also need the smallness.
+- The internal `close_YM_connection_internal` has this form.
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |

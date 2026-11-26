@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Noise.StoppedWiener
@@ -210,5 +211,34 @@ theorem IsCylindricalWiener.measurable_clippedOrdinaryRestart_on_stoppedSlab
   have hX' : Measurable (fun ω : stoppedSlab σ τ t =>
       clippedOrdinaryRestartPath W σ t ω.val) := hX.comp measurable_subtype_coe
   exact hK.comp (hθ'.prodMk hX')
+
+/-- Internal (#100; TeX L14022–14028). On an agreement event, a signed forecast
+is conditionally bounded by an integrable nonnegative majorant. -/
+@[expose] def condExp_signed_forecast_internal : Prop :=
+  ∀ {Ω : Type*} [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+    {m : MeasurableSpace Ω} {G : Set Ω} {X Y Z : Ω → ℝ},
+    m ≤ mΩ → MeasurableSet[mΩ] G → Integrable X P → Integrable Y P → Integrable Z P →
+    (∀ sample ∈ G, X sample = Y sample) → (∀ sample, 0 ≤ Z sample) →
+    (∀ sample, Y sample ≤ Z sample) →
+    Filter.Eventually (fun sample =>
+      (MeasureTheory.condExp m P (G.indicator X)) sample ≤
+        (MeasureTheory.condExp m P Z) sample) (MeasureTheory.ae P)
+
+/-- Internal (#100; TeX L14022–14028). Replace the forecast on the agreement event
+and apply monotonicity of conditional expectation. -/
+theorem condExp_signed_forecast_internal_thm : condExp_signed_forecast_internal := by
+  classical
+  intro Ω mΩ P hP m G X Y Z _hm hG _hX hY hZ hagree hnonneg hmajorant
+  have hindicator : G.indicator X = G.indicator Y := by
+    funext sample
+    by_cases hs : sample ∈ G
+    · simpa only [indicator_of_mem hs] using hagree sample hs
+    · simp only [indicator_of_notMem hs]
+  rw [hindicator]
+  apply condExp_mono (hY.indicator hG) hZ
+  refine Filter.Eventually.of_forall fun sample => ?_
+  by_cases hs : sample ∈ G
+  · simpa only [indicator_of_mem hs] using hmajorant sample
+  · simpa only [indicator_of_notMem hs] using hnonneg sample
 
 end YangMillsGlobal

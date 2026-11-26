@@ -3,6 +3,7 @@ module
 public import Mathlib.Probability.Process.Stopping
 
 import Mathlib.Algebra.Order.Archimedean.Basic
+import Mathlib.Topology.Order.Monotone
 
 /-!
 # Supremum lifetime of a capped certificate (internal helper)
@@ -57,6 +58,26 @@ theorem certifiedLifetime_pos_iff :
     exact lt_irrefl 0 hpos
   · rintro ⟨S, hS0, hScap, hS⟩
     exact hS0.trans_le (le_certifiedLifetime hS0 hScap hS)
+
+/-- Internal (#100; TeX L13452–13461). Closedness after adjoining zero
+ensures that a positive supremum lifetime is certified at the endpoint. -/
+@[expose] def certifiedLifetime_attained_of_isClosed_internal : Prop :=
+  ∀ {X : Type*} {cap : ℝ≥0} {good : ℝ≥0 → Set X} {x : X},
+    IsClosed {t : ℝ≥0 | t = 0 ∨ (t ≤ cap ∧ x ∈ good t)} →
+    0 < certifiedLifetime cap good x → x ∈ good (certifiedLifetime cap good x)
+
+/-- Internal (#100; TeX L13452–13461). The supremum of the positive certified
+lengths lies in their closure, and positivity excludes the adjoined zero. -/
+theorem certifiedLifetime_attained_of_isClosed_internal_thm :
+    certifiedLifetime_attained_of_isClosed_internal := by
+  intro X cap good x hclosed hpos
+  have hnonempty : {t : ℝ≥0 | 0 < t ∧ t ≤ cap ∧ x ∈ good t}.Nonempty :=
+    certifiedLifetime_pos_iff.mp hpos
+  have hsubset : {t : ℝ≥0 | 0 < t ∧ t ≤ cap ∧ x ∈ good t} ⊆
+      {t : ℝ≥0 | t = 0 ∨ (t ≤ cap ∧ x ∈ good t)} := fun _ ht => Or.inr ht.2
+  have hmem := closure_minimal hsubset hclosed
+    (csSup_mem_closure hnonempty (bddAbove_certifiedLengths cap good x))
+  exact (hmem.resolve_left hpos.ne').2
 
 /-- Cap-equality case: a certificate at the positive cap gives lifetime equal to the cap. -/
 theorem certifiedLifetime_eq_cap (hcap : 0 < cap) (h : ω ∈ good cap) :
