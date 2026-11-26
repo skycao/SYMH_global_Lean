@@ -520,6 +520,8 @@ public import YangMillsGlobal.Global.ModifiedTransferExpansion
 public import YangMillsGlobal.Global.ModifiedRemainder
 public import YangMillsGlobal.Global.ModifiedShortenedMoments
 public import YangMillsGlobal.Global.ModifiedAdjacentBasic
+public import YangMillsGlobal.Global.ModifiedCompletedMoments
+public import YangMillsGlobal.Global.ModifiedEnergyExpansion
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
