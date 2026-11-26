@@ -253,8 +253,22 @@ three have their statements complete and their tracking issues closed.
     - H13, the causal closed-step kernel (`Global/OrdinaryRestartCausalKernel.lean`);
     - the plan vocabulary `Split` and `IsPrepared` (`Global/OrdinaryPreparation.lean`).
 
-    In progress: the H7 assembly; H4 closure, which tests whether the reviewed H4 target needs
-    `IsInitialClassFlow … (2 * cap) … Bext`; H8; and H6.
+    Wave 53 landed (all internal):
+    - H7 is complete: `measurable_deterministic_preparation_internal_thm`
+      (`Global/MeasurableOrdinaryPreparation.lean`, with `IsLAdmissible`);
+    - H4 closure (`Global/OrdinaryCertificateClosure.lean`). The reviewed target was false
+      without `IsInitialClassFlow … (2 * cap) … Bext`; the repaired version is proved. See
+      F-§11-stop;
+    - H8, the closed local solution (`Global/OrdinaryClosedStep.lean`, with `StepPath`,
+      `IsClosedStep`, `PathwiseLinearFacts`).
+
+    In progress:
+    - H6: the last gap is a uniform box-moment constant;
+    - C4 core: pathwise remainder bounds;
+    - H13 concrete: measurable certificate sections, which also discharge H4's `hadapted`;
+    - a draft restatement of C3, C4, C6, C7 and H12 as one-step results at a stopping time,
+      as the plan review asked. These are source-facing and need author approval before any
+      freeze.
 
     Bjoern decided both author readings, choosing A each time:
     - R-052: forecast measurability, with Dec★ ≤ Dec on agreement;

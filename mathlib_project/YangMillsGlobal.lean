@@ -398,6 +398,9 @@ public import YangMillsGlobal.Global.OrdinaryDyadicProjection
 public import YangMillsGlobal.Global.OrdinaryPreparation
 public import YangMillsGlobal.Global.OrdinaryRestartResponse
 public import YangMillsGlobal.Global.OrdinaryRestartCausalKernel
+public import YangMillsGlobal.Global.MeasurableOrdinaryPreparation
+public import YangMillsGlobal.Global.OrdinaryCertificateClosure
+public import YangMillsGlobal.Global.OrdinaryClosedStep
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
