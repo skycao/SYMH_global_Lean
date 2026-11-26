@@ -272,6 +272,15 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 61 landed (all internal):
+    - C3 at a random stopped state (`Global/OrdinaryLifetimeAt{,Two,Three}.lean`): the conditional
+      lifetime tail and stopping property, with a jointly measurable checkpoint event;
+    - the C6 core (`Global/OrdinaryStepEnergy{,Two}.lean`): the mid-step energy inequality and the
+      absolute replacement. Its proof applies the sealed §5 provider at exponent 2a, which absorbs
+      F-§11-slab-constant (option A works in Lean);
+    - a provability check of the source-facing C3 candidate (`Global/OrdinaryTauTailCheck.lean`):
+      `tauTailAt_candidate` is proved verbatim, ready to freeze upon approval.
+
     Wave 60 landed (all internal):
     - the C7 quantitative rough-jump input (`Global/OrdinaryRoughJump{,Two,…,Seven}.lean`):
       `roughJumpForecastSquare_internal_thm` and the deterministic forecast budgets;

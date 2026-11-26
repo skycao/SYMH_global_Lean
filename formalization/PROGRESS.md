@@ -239,6 +239,23 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 61: #100 C3 at a random stopped state, C6 core, C3 candidate check (internal)
+
+- **C3.** `universalLifetimeAtSmallCap_internal_thm` and `ordinaryJointCheckpoints_internal_thm`
+  (new `Global/OrdinaryLifetimeAt.lean`, `…Two.lean`, `…Three.lean`). They give the conditional
+  lower tail (strong-Markov form of `le:tau_tail_bound`), positivity, certification at the
+  supremum, and the absolute stopping property of the raw lifetime at a random stopped state. A
+  jointly measurable full-Wiener checkpoint event carries pathwise identifications.
+- **C6 core.** `restartEnergyAndReplacement_internal_thm` (new `Global/OrdinaryStepEnergy.lean`,
+  `…Two.lean`). It gives the mid-step energy inequality and the absolute replacement (TeX
+  L13801–13850), under the packet prefix with the weak slab bounds. The sealed §5 provider is
+  applied at exponent 2a, which absorbs the √(2π) of F-§11-slab-constant (option A).
+- **C3 candidate check.** `tauTailAt_internal_thm` (new `Global/OrdinaryTauTailCheck.lean`): the
+  source-facing candidate `tauTailAt_candidate`, copied verbatim, is provable. This is evidence
+  for the author review; the candidate itself is not frozen.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave61.md)
+
 ### 2026-11-26 — wave 60: #100 C7 rough-jump input and forecast rows (internal)
 
 - **C7 quantitative input.** `roughJumpForecastSquare_internal_thm` and
