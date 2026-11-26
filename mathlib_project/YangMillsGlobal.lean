@@ -359,6 +359,7 @@ public import YangMillsGlobal.Frozen.Section11.Agreement
 public import YangMillsGlobal.Frozen.Section11.CapOf
 public import YangMillsGlobal.Frozen.Section11.CertifiedAt
 public import YangMillsGlobal.Frozen.Section11.CertifiedLifetime
+public import YangMillsGlobal.Frozen.Section11.CloseYMConnection
 public import YangMillsGlobal.Frozen.Section11.CurvatureL2
 public import YangMillsGlobal.Frozen.Section11.DataAt
 public import YangMillsGlobal.Frozen.Section11.DistanceAt
@@ -407,6 +408,7 @@ public import YangMillsGlobal.Frozen.Section11.StateCap
 public import YangMillsGlobal.Frozen.Section11.StepEnergyBounds
 public import YangMillsGlobal.Frozen.Section11.StepPath
 public import YangMillsGlobal.Frozen.Section11.TauTailAt
+public import YangMillsGlobal.Frozen.Section11.TauSmallness
 public import YangMillsGlobal.Frozen.Section11.TauTailAtCandidate
 public import YangMillsGlobal.Frozen.Section11.TestedWienerPath
 public import YangMillsGlobal.Frozen.Section11.TestedWienerPathEval

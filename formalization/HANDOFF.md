@@ -21,7 +21,21 @@ three have their statements complete and their tracking issues closed.
 
 ## Current state (2026-11-25, lead orchestrator session for Bjoern Bringmann)
 
-- **Anchors.** 389 SEALED. Only two are `DRAFT_SORRY`: `global_soft_v1` and `global_hard_v1`.
+- **Anchors.** 391 SEALED. Only two are `DRAFT_SORRY`: `global_soft_v1` and `global_hard_v1`.
+- **#100 complete (2026-11-26).** All source-facing statements are frozen and sealed:
+  - C2, C3 and the C3–C7 packet (A-036, below);
+  - C1 `tau_smallness` and C8 `close_YM_connection` (A-037).
+
+  C5 stays internal by author decision. #100 is closed after this landing.
+- **#97 closed (2026-11-26).** Every job of the reviewed plan landed as an internal result. Bjoern
+  decided to close it with the Hessian identity as an internal result, with no source-facing
+  §3.1–3.4 anchor ([closing comment](https://github.com/skycao/SYMH_global_Lean/issues/97#issuecomment-7200152015)).
+- **Open batches:**
+  - #98 (§11.3 modified iteration; the critical path; it consumes the #100 packet);
+  - #104 (`global_soft`) and #95 (`global_hard`), both after #98;
+  - #108 (§4 parametrices; status needs a scan).
+
+  None is claimed.
 - **#100 C2, C3 and the C3–C7 packet: frozen and sealed (2026-11-26, A-036).**
   - Bjoern approved the packet with option A of F-§11-slab-constant (R-055), the signed
     conditional bound of C7 with the σ-finiteness hardening (R-056), and C2 with smooth dyadic
@@ -31,12 +45,6 @@ three have their statements complete and their tracking issues closed.
     through its provider in `Proofs/Section11/`.
   - The `Global/` modules now import the frozen vocabulary, so internal work must not redefine
     those names.
-  - **Next for #100:**
-    - author approval of C1 (`le:tau_smallness`) and C8 (`le:close_YM_connection`). Both are
-      proved internally, and their statement review is READY (C1) or READY once the vocabulary is
-      frozen (C8; `capOf` and `curvatureL2` are now frozen);
-    - C5 stays internal (`exists_measurable_ordinaryRestartChain`);
-    - after C1 and C8, #100 can be closed.
 - **Local well-posedness sealed (wave 47, A-029).** `covariant_local_wellposedness_v1`
   (`main:thm-covariant-local`, L1795–1814) is PROVED. Its provider
   `Proofs/Main/CovariantLocalWellposedness.lean` applies
