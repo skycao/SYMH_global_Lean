@@ -272,6 +272,13 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 63 landed (internal conditional helpers): the stopped clauses of the C3–C7 packet, for
+    every restart map family that satisfies the C5 interface conclusion
+    (`Global/OrdinaryPacketC4C6.lean`, `Global/OrdinaryPacketC7.lean`).
+    - C4, C7 (reading A) and the endpoint clause are proved.
+    - The exact C6 candidate is false (F-§11-slab-constant); its option-A variant with
+      `PreparedSlabBoundsWeak` is proved.
+
     Wave 62 landed (all internal): the C7 forecast majorant (`Global/OrdinaryForecastMajorant{,Two,…,Five}.lean`).
     It gives the fixed-history bound of `pr:expectation_one_step`, with a coefficient independent of the
     cap and the history. It also contains the re-quantified rough-jump estimate (C₀ first) and the

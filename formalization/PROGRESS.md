@@ -239,6 +239,22 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 63: #100 stopped clauses of the C3–C7 packet (internal, conditional on the C5 interface)
+
+- **C4.** `remainderAt_of_closeAndSelect_internal` (new `Global/OrdinaryPacketC4C6.lean`). The packet
+  clause `remainderAt` is copied verbatim and proved for every `M` satisfying the C5 interface
+  conclusion.
+- **C6.** The exact clause `ordinaryStepEstimatesAt` is false, because its first conjunct is the
+  exact slab bound (F-§11-slab-constant). The option-A variant `ordinaryStepEstimatesAtWeak` is
+  proved (`ordinaryStepEstimatesAtWeak_of_closeAndSelect_internal`).
+- **C7 and endpoint.** `expectationOneStepAt_of_closeAndSelect_internal` (reading A of the signed
+  conditional expectation) and `RestartEndpointAt_of_closeAndSelect_internal` (new
+  `Global/OrdinaryPacketC7.lean`).
+- These are conditional internal helpers. They become unconditional once the C5 interface
+  `ordinaryCloseAndSelect_internal_thm` lands (in progress).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave63.md)
+
 ### 2026-11-26 — wave 62: #100 C7 forecast majorant (internal)
 
 - **C7.** `ordinaryForecastMajorant_internal_thm` and `ordinaryForecastMomentControls_internal_thm`
