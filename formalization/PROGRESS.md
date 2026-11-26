@@ -239,6 +239,17 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 59: #100 C6 incoming basic bounds (internal)
+
+- **C6 support.** `ordinaryAdjacentBasic_internal_thm` (new `Global/OrdinaryAdjacentBasic.lean`):
+  the ordinary incoming basic bounds (TeX `le:iteration_basic_bounds`, L13719–13752) for the
+  second slab, from the first accepted step, both preparations and the order-zero remainder.
+  - Stated under the packet prefix (χ first, then the eventual C₀, γ₀, a, ϰ, then ∃ ε₀). The
+    fixed-parameter research contract is false (counterexample at a = 1/50, ϰ = 1/1024).
+  - It takes the weak slab bounds; the √(2π) clause is never used.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave59.md)
+
 ### 2026-11-26 — wave 58: #100 C7 measurable iteration terms (internal)
 
 - **C7 support.** `measurableOrdinaryIterationTerms_internal_thm` (new
