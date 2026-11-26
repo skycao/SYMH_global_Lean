@@ -785,6 +785,9 @@ public import YangMillsGlobal.Stochastic.HiggsDuhamelClosedRows
 public import YangMillsGlobal.Stochastic.HiggsQuadraticBandMoments
 public import YangMillsGlobal.Stochastic.JumpCurlSplit
 public import YangMillsGlobal.Stochastic.LinearObjectNegHolderSummation
+public import YangMillsGlobal.Stochastic.LollipopDifference
+public import YangMillsGlobal.Stochastic.NearYMWholeSlabComposition
+public import YangMillsGlobal.Stochastic.NearYMWholeSlabCurvatureJets
 public import YangMillsGlobal.Stochastic.MixedDerivativeWickTime
 public import YangMillsGlobal.Stochastic.MovingTestedCutoffWick
 public import YangMillsGlobal.Stochastic.NearYMDecay
