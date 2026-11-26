@@ -239,6 +239,21 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 72: #98 shortened-step moments and the modified basic bounds (internal)
+
+- `Global/ModifiedShortenedMoments.lean`: `modifiedShortenedGoal_internal_thm` (J10, the
+  shortened-step contribution, L14723–14740).
+  - It uses an equivalent route to the printed one: the deterministic certification threshold plus
+    C3's restricted inverse moment, where the source uses the uniform 2p sup moment and Hölder.
+  - The constant is uniform in δ.
+- `Global/ModifiedAdjacentBasic.lean`: `modifiedBasicGoal_internal_thm` (J7,
+  `le:iteration_basic_bounds_mod`, L14449–14489).
+  - It uses J5b's crude bound on active completions and J6's remainder bound throughout.
+  - It keeps R-055's √(2π) factor in `PreparedSlabBounds`.
+  - Its constant depends on ε but not on `Cchange` or ρ.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave72.md)
+
 ### 2026-11-26 — wave 71: #98 construction of the modified scheme complete; wave-2 statement sheet, transfer expansion, modified remainder (internal)
 
 - **Construction of the modified scheme (J0a–J0d) is complete.**
