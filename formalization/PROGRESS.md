@@ -239,6 +239,29 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 52: #100 H7 pieces, C2 candidate, H5, H13 (internal)
+
+- **H7 restart and terminal gauge.** `measurable_terminalRoughBackground_internal`, in the new
+  `Global/MeasurableRoughRestart.lean` and `Global/MeasurableTerminalGauge.lean`. It gives a
+  jointly measurable rough background, linear comparison and terminal gauge on one admissible
+  witness, with a measurable smooth extension to twice the cap.
+- **H7 deterministic pair.** `measurable_deterministicSystem_internal`, in the new
+  `Global/MeasurableDeterministicPair{,Graph}.lean`. The proof is a Lusin–Souslin graph argument
+  with sealed uniqueness.
+- **C2 (candidate).** `heat_flow_norm_sol_norm_internal` proves
+  `heat_flow_norm_sol_norm_candidate` over the full range `2δ_loss ≤ β < ν ≤ 1`, with the
+  𝔤-valued connection clause (new `Global/OrdinaryDyadicProjection.lean`; TeX L13557–13569).
+- **H5.** `measurable_closed_restartResponse_internal_thm` (new
+  `Global/OrdinaryRestartResponse.lean`). The review-corrected statement was false for arbitrary
+  paths, so the lead accepted two path conditions (distribution-valued and time-continuous),
+  which every cylindrical Wiener sample satisfies.
+- **H13.** `measurable_causal_closedStep_internal_thm` (new
+  `Global/OrdinaryRestartCausalKernel.lean`).
+- **Vocabulary.** `Split` and `IsPrepared`, verbatim from the reviewed plan (new
+  `Global/OrdinaryPreparation.lean`).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave52.md)
+
 ### 2026-11-25 — wave 51: #100 measurable kernels and H4 ordinary certificate (internal)
 
 - **Kernels.** `measurable_preparationKernels_internal` (new `Global/MeasurableKernels.lean`).
