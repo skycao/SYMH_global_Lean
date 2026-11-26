@@ -219,7 +219,7 @@ identification fails.
 
 ## F-§11-stop — Stopping-time property of the ordinary lifetime
 
-**OPEN** (for #100). The ordinary lifetime τ^{(L)} is called a stopping time (L13452). Its event
+**RESOLVED in Lean** (internal, #100; the repaired closure statement is recorded below). The ordinary lifetime τ^{(L)} is called a stopping time (L13452). Its event
 uses the local existence event E(T) from the proof of `main:thm-covariant-local`. The source does
 not show that E(T) is downward-closed in T, and the enhanced data and cutoff sums are built anew at
 each horizon. The tail proof (L13474ff) uses only K⁻¹ ∈ the set.
@@ -246,7 +246,12 @@ The reviewed internal closure statement was false as written. The certificate's 
 
 Every shorter certificate is unchanged, but at T = cap the terminal covariant Higgs term becomes arbitrarily large, or no propagation exists. So τ = cap is not attained. The proved version assumes that `Bext` is an initial-class flow on (0, 2·cap]. This is the setting of the source, where the extension is the flow itself, and it is exactly what the measurable preparation (H7) provides. The proved version also assumes cap ≤ 1/128, which the chain supplies. A finite-size bound enters the Cauchy-only alternative; on the explicit-event branch it is automatic.
 
-Still open: the adapted measurability of the certificate sections (`hadapted` in `ordinaryLifetime_isStoppingTime_of_data_restrict_internal`).
+The adapted measurability of the certificate sections (`hadapted`) is now proved as well
+(`exists_measurable_causal_ordinaryCertificate_internal`, `Global/OrdinaryCertificateSizeTwo.lean`).
+It gives measurable causal rational sections and a measurable causal lifetime equal a.s. to
+`ordinaryLifetime`. Under the project's null-set convention on `𝓕 0`, it also gives the exact
+stopping-time property. The stopping-time claim of L13452 is therefore fully formalized
+(internal).
 
 ## F-§11-slab-constant — A √(2π) factor in the ordinary chain's rough-Higgs L⁴ budget
 
