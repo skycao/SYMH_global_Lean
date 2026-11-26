@@ -239,6 +239,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 65: #100 C5 interface and the unconditional option-A packet (internal)
+
+- **C5 interface.** `ordinaryCloseAndSelect_internal_thm` (new `Global/OrdinaryCloseAndSelect.lean`
+  through `…Five.lean`). For the prepared data it gives concrete measurable, causal restart maps:
+  duration, path and next state. On a measurable full-Wiener event they give
+  - the duration as the ordinary lifetime, with certification and the linear facts;
+  - a closed step, and the endpoint split with its least admissible index.
+- **Packet.** `ordinaryRestartAtWeak_internal_thm` (new `Global/OrdinaryPacketWeak.lean`). The
+  source-facing packet `ordinaryRestartAt_candidates` holds in Lean, verbatim except for the
+  option-A C6 clause (`PreparedSlabBoundsWeak`). This is evidence for the author review; nothing
+  is frozen.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave65.md)
+
 ### 2026-11-26 — wave 64: #100 provability check of the stopping-time packet (internal, conditional on C5)
 
 - `ordinaryRestartAtWeak_of_closeAndSelect_internal` (new `Global/OrdinaryPacketCheck.lean`). The
