@@ -7,7 +7,9 @@ public import YangMillsGlobal.Frozen.Initial.CovariantHeatJetOrderTwoNormCurv
 public import YangMillsGlobal.Frozen.Noise.NoiseSpace
 public import YangMillsGlobal.Frozen.Params.DeltaLossOf
 public import YangMillsGlobal.Frozen.Params.KappaOf
+public import YangMillsGlobal.Frozen.Params.LambdaOf
 public import YangMillsGlobal.Frozen.Params.Lambda1Of
+public import YangMillsGlobal.Frozen.Params.Lambda2Of
 public import YangMillsGlobal.Frozen.Params.ROf
 public import YangMillsGlobal.Frozen.Section11.CertifiedAt
 public import YangMillsGlobal.Frozen.Section11.IsCapPreparation
@@ -31,7 +33,10 @@ import YangMillsGlobal.Deterministic.WeightedBackground
 import YangMillsGlobal.Deterministic.WeightedBackgroundExistence
 import YangMillsGlobal.Global.Admissibility
 import YangMillsGlobal.Global.AdmissibleRestartSmallness
+import YangMillsGlobal.Global.OrdinaryRestartContinuation
+import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.InvNorm.GaugeInvNormMeasurability
 import YangMillsGlobal.LocalTheory.LocalMainAllPairs
 import YangMillsGlobal.LocalTheory.NonlinearEstimates
 import YangMillsGlobal.LocalTheory.WeightedSchauder
@@ -835,6 +840,124 @@ theorem covariantHeatJetOrderTwoNormCurv_add_three_le_of_component_bounds
   simpa only [add_assoc] using hJetsTotal
 
 end CurvedPropagationSum
+
+/-- TeX L15418–15430. An actual cap preparation bounds the unshifted order-zero
+curvature factor and the order-two perturbation loss of every positive shift. -/
+theorem exists_selectedSlab_shifted_connection_loss_le (S : YMHSetting n 𝔤 V) :
+    ∃ D > (0 : ℝ), ∀ {C₀ ϰ τ : ℝ} {cap : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S}
+        {Bext : ℝ → Torus2 → OneFormVal 𝔤},
+      0 ≤ C₀ → 0 ≤ ϰ → roughDataWeightOf ϰ ≤ 1 → 0 < τ → τ ≤ 1 → τ ≤ (cap : ℝ) →
+      IsCapPreparation S C₀ ϰ cap z d Bext →
+      (let F := fun t => curvature S (Bext t)
+       gronwallFactor C₀ F 0 τ * (1 + curvNorm S Bext F 0 τ 0) ^ (100 : ℕ) ≤
+         ENNReal.ofReal (τ ^ (-deltaLossOf ϰ))) ∧
+      ∀ t ∈ Ioc 0 τ,
+        IsYMFlowOn S (Icc 0 τ) (fun s => Bext (t + s)) ∧
+        gronwallPertLoss S C₀ τ (fun s => Bext (t + s)) 2 ≤
+          ENNReal.ofReal (D * τ ^ (-deltaLossOf ϰ)) := by
+  obtain ⟨D, hD, hShift⟩ := exists_gronwallPertLoss_shift_le_of_isYMFlowOn S
+  refine ⟨D, hD, ?_⟩
+  intro C₀ ϰ τ cap z d Bext hC₀ hϰ hWeight hτ hτ₁ hτcap hPrep
+  let δ := deltaLossOf ϰ
+  let F := fun t => curvature S (Bext t)
+  have hδ : 0 ≤ δ := pow_nonneg hϰ _
+  have hAgree : EqOn Bext d.B (Ioc 0 τ) :=
+    hPrep.2.1.mono (Ioc_subset_Ioc_right hτcap)
+  have hLoss : lossFactor S C₀ ϰ τ Bext ≤ ENNReal.ofReal (τ ^ (-δ)) := by
+    rw [lossFactor_congr_on_restart_horizon S hAgree]
+    exact ((lossFactor_mono_time S hC₀ hWeight d.B hτcap).trans hPrep.2.2.2).trans
+      (ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos hτ hτcap (neg_nonpos.mpr hδ)))
+  have hBase : gronwallFactor C₀ F 0 τ * (1 + curvNorm S Bext F 0 τ 0) ^ (100 : ℕ) ≤
+      ENNReal.ofReal (τ ^ (-δ)) := by
+    refine le_trans ?_ hLoss
+    unfold lossFactor
+    refine mul_le_mul' le_rfl (pow_le_pow_left' ?_ 100)
+    exact (add_le_add le_rfl (curvNorm_mono_k S Bext F 0 τ (by decide : (0 : ℕ) ≤ 100))).trans
+      le_self_add
+  refine ⟨hBase, ?_⟩
+  intro t ht
+  have hB : IsYMFlowOn S (Ioc 0 (2 * (cap : ℝ))) Bext := hPrep.2.2.1.1.2.1
+  have hSub : Ioc (0 : ℝ) (t + τ) ⊆ Ioc 0 (2 * (cap : ℝ)) :=
+    Ioc_subset_Ioc_right (by linarith [ht.2, hτcap])
+  obtain ⟨hFlow, _, hJet⟩ := hShift hC₀ ht.1 hτ hτ₁ (hB.mono hSub)
+  refine ⟨hFlow, hJet.trans ?_⟩
+  rw [ENNReal.ofReal_mul hD.le]
+  exact mul_le_mul' le_rfl hBase
+
+/-- TeX L15436–15457. Pay the common restart loss for the linear, deterministic,
+and local remainder terms, and absorb the resulting powers into the size budget. -/
+theorem eventually_selectedSlab_connection_coefficients_le {γ₀ a : ℝ}
+    (hγ₀ : 2 < γ₀) (ha : a < 1 / 20) :
+    ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+      let r := rOf ϰ
+      let δ := deltaLossOf ϰ
+      let lam := lambda1Of ϰ
+      let ν := (1 - lambdaOf ϰ) / 2 - γ₀⁻¹ - lambda2Of ϰ
+      ∀ {T A L D : ℝ}, 0 < T → T ≤ 1 → 0 ≤ D → L ≤ D * T ^ (-δ) →
+        L * (T ^ (-lam) + (T ^ (1 / 2 - 2 / r - δ) * A ^ 2 + T ^ (1 / 2 - 10 * a)) +
+          T ^ ν) ≤ 3 * D * (T ^ (1 / 2 - 3 / r) * A ^ 2 + T ^ (-2 * lam)) := by
+  let p (ϰ : ℝ) := (1 - ϰ ^ (4 : ℕ)) / 2 - γ₀⁻¹ - ϰ - ϰ ^ (256 : ℕ)
+  let q (ϰ : ℝ) := 1 / 2 - 10 * a - ϰ ^ (256 : ℕ)
+  have hp : Continuous p := by dsimp only [p]; fun_prop
+  have hq : Continuous q := by dsimp only [q]; fun_prop
+  have hInv : γ₀⁻¹ < 1 / 2 := by
+    simpa using inv_strictAnti₀ (by norm_num : (0 : ℝ) < 2) hγ₀
+  have hp₀ : 0 < p 0 := by norm_num [p]; linarith
+  have hq₀ : 0 < q 0 := by norm_num [q]; linarith
+  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2),
+    (hp.continuousAt.tendsto.eventually_const_lt hp₀).filter_mono nhdsWithin_le_nhds,
+    (hq.continuousAt.tendsto.eventually_const_lt hq₀).filter_mono nhdsWithin_le_nhds]
+    with ϰ hϰ hpPos hqPos
+  intro r δ lam ν T A L D hT hT₁ hD hL
+  have hϰone : ϰ ≤ 1 := hϰ.2.le.trans (by norm_num)
+  have hPower128 : ϰ ^ (128 : ℕ) ≤ 1 / 2 :=
+    (pow_le_of_le_one hϰ.1.le hϰone (by decide)).trans hϰ.2.le
+  have hInvR : 1 / r = ϰ ^ (128 : ℕ) := by
+    change 1 / ϰ ^ (-(128 : ℤ)) = _
+    rw [one_div, zpow_neg, inv_inv]
+    rfl
+  have hδr : 2 * δ ≤ 1 / r := by
+    rw [hInvR, show δ = (ϰ ^ (128 : ℕ)) ^ (2 : ℕ) by rw [← pow_mul]; rfl]
+    rw [pow_two, ← mul_assoc]
+    exact (mul_le_mul_of_nonneg_right (by linarith only [hPower128])
+      (pow_nonneg hϰ.1.le 128)).trans_eq (one_mul _)
+  have hδLam : δ ≤ lam := pow_le_pow_of_le_one hϰ.1.le hϰone (by decide)
+  have hLam : 0 ≤ lam := pow_nonneg hϰ.1.le _
+  have hRoughExp : 0 ≤ 1 / 2 - 10 * a - δ := hqPos.le
+  have hRemExp : 0 ≤ ν - δ := hpPos.le
+  have hUnit : 1 ≤ T ^ (-2 * lam) := by
+    simpa only [Real.rpow_zero] using
+      Real.rpow_le_rpow_of_exponent_ge hT hT₁ (show -2 * lam ≤ 0 by linarith)
+  have hLin : T ^ (-δ) * T ^ (-lam) ≤ T ^ (-2 * lam) := by
+    rw [← Real.rpow_add hT]
+    exact Real.rpow_le_rpow_of_exponent_ge hT hT₁ (by linarith)
+  have hDet : T ^ (-δ) * (T ^ (1 / 2 - 2 / r - δ) * A ^ 2) ≤
+      T ^ (1 / 2 - 3 / r) * A ^ 2 := by
+    rw [← mul_assoc, ← Real.rpow_add hT]
+    apply mul_le_mul_of_nonneg_right _ (sq_nonneg _)
+    apply Real.rpow_le_rpow_of_exponent_ge hT hT₁
+    rw [show 2 / r = 2 * (1 / r) by ring, show 3 / r = 3 * (1 / r) by ring]
+    linarith
+  have hRough : T ^ (-δ) * T ^ (1 / 2 - 10 * a) ≤ T ^ (-2 * lam) := by
+    rw [← Real.rpow_add hT]
+    exact (Real.rpow_le_one hT.le hT₁ (by linarith)).trans hUnit
+  have hRem : T ^ (-δ) * T ^ ν ≤ T ^ (-2 * lam) := by
+    rw [← Real.rpow_add hT]
+    exact (Real.rpow_le_one hT.le hT₁ (by linarith)).trans hUnit
+  let terms := T ^ (-lam) + (T ^ (1 / 2 - 2 / r - δ) * A ^ 2 + T ^ (1 / 2 - 10 * a)) + T ^ ν
+  change L * terms ≤ _
+  calc
+    _ ≤ (D * T ^ (-δ)) * terms := mul_le_mul_of_nonneg_right hL (by dsimp only [terms]; positivity)
+    _ = D * (T ^ (-δ) * T ^ (-lam) +
+        (T ^ (-δ) * (T ^ (1 / 2 - 2 / r - δ) * A ^ 2) + T ^ (-δ) * T ^ (1 / 2 - 10 * a)) +
+          T ^ (-δ) * T ^ ν) := by dsimp only [terms]; ring
+    _ ≤ D * (T ^ (-2 * lam) +
+        (T ^ (1 / 2 - 3 / r) * A ^ 2 + T ^ (-2 * lam)) + T ^ (-2 * lam)) :=
+      mul_le_mul_of_nonneg_left (add_le_add (add_le_add hLin (add_le_add hDet hRough)) hRem) hD
+    _ ≤ _ := by
+      have hRegular : 0 ≤ T ^ (1 / 2 - 3 / r) * A ^ 2 :=
+        mul_nonneg (Real.rpow_nonneg hT.le _) (sq_nonneg A)
+      nlinarith only [mul_nonneg hD hRegular]
 
 end YangMillsGlobal
 
