@@ -154,8 +154,11 @@ three have their statements complete and their tracking issues closed.
       `formalization/candidates/Enhancement106/`. The #105 assembly plan is in `…/Assembly105/`.
     - **Landed (wave 39):** the shared interface `Stochastic/CutoffEnhancementDefs.lean`, the
       abstract tail lemma, and the third-chaos bound `Stochastic/CylindricalThirdChaosBounds.lean`.
-    - **In progress:** Job 1 (realizing the linear blocks) and Job 14a (the algebra of the six
-      derivative entries).
+    - **Landed (wave 40):** Job 1 (realizing the linear blocks), Jobs 2–3 (the classical equations
+      on the common event, soft limits) and Job 14a (the algebra of the six derivative entries; no
+      sign or factor discrepancy with the TeX).
+    - **In progress:** Job 4 (the modified linear norm), Job 5 (multipliers), Job 9 (the quadratic
+      Duhamel fields) and Job 10a (the subtracted paracontrolled mean).
 
   The classical linear equations are landed (wave 38, `Stochastic/CutoffLinearEquations.lean`,
   `Proofs.ae_cutoffLinearSum_classical_internal`). They hold on one a.s. event for every cutoff,
@@ -181,10 +184,11 @@ three have their statements complete and their tracking issues closed.
     identity.
   - **Final assembly.** A research plan names six glue jobs (J1–J6) and the provider. It found no
     new source gap. The heat kernels for the canonical background come from the sealed ∃! anchors.
-    - Landed (wave 39): J1 (deterministic block finiteness), J2 (support of the frozen inputs and
-      the capped linear sum) and J6 (the negative Hölder sum).
-    - In progress: J3 (the remainders), J4 (identifying the continuous linear versions with
-      `cutoffLinearSum`) and J5 (the recovery wrapper).
+    - All six are landed:
+      - wave 39: J1 (deterministic block finiteness), J2 (support of the frozen inputs and the
+        capped linear sum) and J6 (the negative Hölder sum);
+      - wave 40: J3 (the closed remainders), J4 (identifying the continuous linear versions with
+        `cutoffLinearSum`) and J5 (from a guarded fixed point to `IsSYMHEpsSol`).
     - The provider follows, once the #106 size tail lands.
 
 ## Regularized SYMH uniqueness
