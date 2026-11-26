@@ -448,4 +448,126 @@ theorem intervalIntegral_actualLocalizedMehlerRemainderSkew_pairing_eq_sub
 
 end GenericRemainderDuhamel
 
+section GenericTerminalEndpoint
+
+variable {n : ℕ} {𝔤 V E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+  (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+  {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+  (hB : IsYMFlowOn S (Icc 0 T) B)
+  {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+  (hq : IsCovHeatKernelCurv S act T B q) (y : Fin 2 → ℝ) (e : OneFormVal E)
+  {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+  {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
+  (hχ : ContDiff ℝ 2 χ) (hχs : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+
+include hq hψ hρ hψρ hχ hχs in
+/-- The residual of the actual localized Mehler remainder paired with the
+backward phased column is integrable up to its terminal time on every window
+with positive lower endpoint. -/
+theorem intervalIntegrable_actualLocalizedMehler_residual_pairing_skew_terminal
+    {a b : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ∈ Ioo 0 T)
+    (x : Fin 2 → ℝ) (w : OneFormVal E) :
+    let u := localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ
+    let X₀ := curvature S (B 0) (torusProj y) 0 1
+    let X := act X₀
+    let hX := hskew X₀
+    let v (s : ℝ) (z : Fin 2 → ℝ) := (stationaryMehlerFTheta X hX s z b x).adjoint w
+    let g (s : ℝ) (z : Fin 2 → ℝ) :=
+      deriv (fun r => u r z) s - stationaryPhasedOpV X (u s) z
+    IntervalIntegrable (fun s => ∫ z, inner ℝ (g s z) (v s z)) volume a b := by
+  intro u X₀ X hX v g
+  let K : Set (Fin 2 → ℝ) := Metric.closedBall 0 (1 / 10)
+  have hK : IsCompact K := isCompact_closedBall 0 (1 / 10)
+  obtain ⟨hG, hGzero⟩ := continuousOn_and_eq_zero_localizedMehlerTimeZeroResidualSkew
+    S act hskew hB hq y e hψ hρ hψρ hχ
+  have hsub : Icc a b ⊆ Ioo 0 T := by
+    intro s hs
+    exact ⟨ha.trans_le hs.1, hs.2.trans_lt hb.2⟩
+  obtain ⟨C, hC⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn
+    (hG.mono (prod_mono hsub (subset_univ _)))
+  have hV : ContinuousOn (Function.uncurry v) (Iio b ×ˢ univ) :=
+    (contDiffOn_adjoint_stationaryMehlerFTheta_column hX b x w).continuousOn
+  have hPair : ContinuousOn
+      (fun p : ℝ × (Fin 2 → ℝ) => inner ℝ (g p.1 p.2) (v p.1 p.2))
+      (Ioo a b ×ˢ univ) :=
+    (hG.mono (prod_mono (fun s hs => hsub (Ioo_subset_Icc_self hs)) Subset.rfl)).inner
+      (hV.mono (prod_mono Ioo_subset_Iio_self Subset.rfl))
+  have hIntegral : ContinuousOn
+      (fun s => ∫ z, inner ℝ (g s z) (v s z)) (Ioo a b) :=
+    continuousOn_integral_of_compact_support hK hPair (fun s z hs hz => by
+      have hgz : g s z = 0 := by
+        simpa only [g, u, X, X₀] using
+          hGzero s (hsub (Ioo_subset_Icc_self hs)) z (fun hm => hz (hχs hm))
+      rw [hgz, inner_zero_left])
+  let M := max C 0 * (Real.exp (2 * ‖X.toContinuousLinearMap‖ * (b - a)) * ‖w‖)
+  refine (intervalIntegrable_const (c := M)).mono_fun' ?_ ?_
+  · rw [uIoc_of_le hab.le, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+    exact hIntegral.aestronglyMeasurable measurableSet_Ioo
+  · rw [uIoc_of_le hab.le, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
+    have hs' := hsub (Ioo_subset_Icc_self hs)
+    have hGs : Continuous (g s) :=
+      hG.comp_continuous (continuous_const.prodMk continuous_id) (fun z => ⟨hs', mem_univ z⟩)
+    have hGcs : HasCompactSupport (g s) := HasCompactSupport.intro hK fun z hz => by
+      have hgz : g s z = 0 := by
+        simpa only [g, u, X, X₀] using hGzero s hs' z (fun hm => hz (hχs hm))
+      exact hgz
+    have hGnorm (z : Fin 2 → ℝ) : ‖g s z‖ ≤ max C 0 := by
+      by_cases hz : z ∈ K
+      · exact (hC (s, z) ⟨Ioo_subset_Icc_self hs, hz⟩).trans (le_max_left _ _)
+      · have hgz : g s z = 0 := by
+          simpa only [g, u, X, X₀] using hGzero s hs' z (fun hm => hz (hχs hm))
+        rw [hgz, norm_zero]
+        exact le_max_right _ _
+    have hBound := norm_integral_inner_stationaryMehlerFTheta_adjoint_le hX hs.2 x w
+      hGs hGcs hGnorm
+    refine hBound.trans (mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr ?_) (norm_nonneg w))
+      (le_max_right _ _))
+    exact mul_le_mul_of_nonneg_left (sub_le_sub_left hs.1.le b)
+      (mul_nonneg zero_le_two (norm_nonneg _))
+
+include hq hψ hρ hψρ hχ hχs in
+/-- The actual skew-action remainder pairing converges to its terminal value
+against the backward phased column as the time variable tends up to the
+terminal time. -/
+theorem tendsto_integral_inner_actualLocalizedMehlerRemainderSkew_terminal
+    {b : ℝ} (hb : b ∈ Ioo 0 T)
+    (x : Fin 2 → ℝ) (w : OneFormVal E) :
+    Tendsto (fun s => ∫ z, inner ℝ
+      (localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ s z)
+      ((stationaryMehlerFTheta (act (curvature S (B 0) (torusProj y) 0 1))
+        (hskew (curvature S (B 0) (torusProj y) 0 1)) s z b x).adjoint w))
+      (𝓝[<] b) (𝓝 (inner ℝ
+        (localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ b x) w)) := by
+  let u := localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ
+  let X₀ := curvature S (B 0) (torusProj y) 0 1
+  let X := act X₀
+  let hX := hskew X₀
+  have ha : 0 < b / 2 := half_pos hb.1
+  have hab : b / 2 < b := half_lt_self hb.1
+  have hsub : Icc (b / 2) b ⊆ Ioo 0 T := by
+    intro s hs
+    exact ⟨ha.trans_le hs.1, hs.2.trans_lt hb.2⟩
+  have hU : ContDiffOn ℝ 2 (Function.uncurry u) (Ioo 0 T ×ˢ univ) := by
+    change ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) =>
+      localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ p.1 p.2)
+      (Ioo 0 T ×ˢ univ)
+    exact contDiffOn_localizedMehlerTimeZeroRemainderSkew S act hskew hB hq y e
+      hψ hρ hψρ hχ
+  have hSupport (s : ℝ) : tsupport (u s) ⊆ Metric.closedBall 0 (1 / 10) :=
+    (tsupport_localizedMehlerTimeZeroRemainderSkew_subset S act hskew hB
+      (q := q) y e ψ χ s).trans hχs
+  have hTendsto := tendsto_integral_inner_stationaryMehlerFTheta_adjoint hX hab
+    (isCompact_closedBall (0 : Fin 2 → ℝ) (1 / 10))
+    (hU.continuousOn.mono (prod_mono hsub Subset.rfl))
+    (fun s _ => hSupport s) x w
+  simpa only [u, X, X₀, hX] using hTendsto
+
+end GenericTerminalEndpoint
+
 end YangMillsGlobal
