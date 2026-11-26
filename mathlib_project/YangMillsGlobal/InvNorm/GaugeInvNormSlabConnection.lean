@@ -44,6 +44,8 @@ import YangMillsGlobal.Stochastic.LinearObjectNegHolderSummation
 import YangMillsGlobal.Stochastic.ShiftedLinearField
 import YangMillsGlobal.YMFlow.FlowCalculus
 import YangMillsGlobal.YMFlow.Gauge.ChartSmoothBootstrap
+import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
+import YangMillsGlobal.YMFlow.RoughBackgroundPrescribedHorizon
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -115,20 +117,22 @@ private theorem linearLimit_higgs_eq_internal {S : YMHSetting n 𝔤 V} {ϰ T : 
 /-! The hypotheses are the exact pathwise fields carried by `RunStepData`, supplied as
 projections so this module does not import the modified map construction and create a cycle. -/
 
-theorem firstSlabPerturbation_and_linearJet_internal
-    {S : YMHSetting n 𝔤 V} (C₀ ϰ : ℝ) (cap τ : ℝ≥0) (χ ρ : ℝ → ℝ) (d : Prepared S)
+/-- The certified connection heat-jet bound has a single constant for all
+selected slabs and positive slice times. -/
+private theorem exists_firstSlabPerturbation_and_linearJet_uniform_internal
+    {S : YMHSetting n 𝔤 V} :
+    ∃ Cjet : ℝ, 0 < Cjet ∧
+    ∀ (C₀ ϰ : ℝ) (cap τ : ℝ≥0) (χ ρ : ℝ → ℝ) (d : Prepared S)
     (z : Split 𝔤 V) (Bext : ℝ → Torus2 → OneFormVal 𝔤)
     (w : ℝ → TestDual (NoiseSpace 𝔤 V)) (u : StepPath S)
-    (fullA : ℝ → TestDual (OneFormVal 𝔤))
-    (hCert : certifiedAt S ϰ cap τ χ ρ d Bext w)
-    (hClosed : IsClosedStep S ϰ (τ : ℝ) χ ρ d w u)
-    (hCap : IsCapPreparation S C₀ ϰ cap z d Bext)
-    (hTauCap : (τ : ℝ) ≤ (cap : ℝ))
-    (hFullA : EqOn u.U fullA (Icc 0 (τ : ℝ)))
-    (hκ : 0 < kappaOf ϰ) (hκ' : kappaOf ϰ < 1 / 2)
-    (hCapOne : (cap : ℝ) ≤ 1)
-    (hC₀ : 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀)
-    {t : ℝ} (ht : t ∈ Ioc 0 (τ : ℝ)) :
+    (fullA : ℝ → TestDual (OneFormVal 𝔤)) {t : ℝ},
+    certifiedAt S ϰ cap τ χ ρ d Bext w →
+    IsClosedStep S ϰ (τ : ℝ) χ ρ d w u →
+    IsCapPreparation S C₀ ϰ cap z d Bext →
+    (τ : ℝ) ≤ (cap : ℝ) → EqOn u.U fullA (Icc 0 (τ : ℝ)) →
+    0 < kappaOf ϰ → kappaOf ϰ < 1 / 2 →
+    (cap : ℝ) ≤ 1 → 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ →
+    t ∈ Ioc 0 (τ : ℝ) →
     ∃ Bslice Cslice : C(Torus2, OneFormVal 𝔤),
       (∀ x, Bslice x = d.B t x) ∧ (∀ x, Cslice x = d.C t x) ∧
       u.A t - torusContinuousTestDual Bslice =
@@ -138,12 +142,16 @@ theorem firstSlabPerturbation_and_linearJet_internal
     covHolderNorm (higgsAct S) (kappaOf ϰ) (-kappaOf ϰ) (τ : ℝ)
       (fun s => Bext (t + s)) (u.Z t) ≤
       ENNReal.ofReal (((τ : ℝ) ^ (-lambda1Of ϰ)) / 2) ∧
-    ∃ Cjet : ℝ, 0 < Cjet ∧
       covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ) (τ : ℝ)
         (fun s => Bext (t + s)) (u.U t) ≤
         ENNReal.ofReal (Cjet * (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2 *
           (gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2).toReal *
           (((τ : ℝ) ^ (-lambda1Of ϰ)) / 2)) := by
+  obtain ⟨Cjet, hCjet, hJet⟩ :=
+    exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_of_horizon_le
+      (n := n) (𝔤 := 𝔤) (V := V)
+  refine ⟨Cjet, hCjet, ?_⟩
+  intro C₀ ϰ cap τ χ ρ d z Bext w u fullA t hCert hClosed hCap hTauCap hFullA hκ hκ' hCapOne hC₀ ht
   classical
   obtain ⟨_, ⟨Ucert, Zcert, hLinCert, hCertBound⟩⟩ := hCert
   obtain ⟨_, _, _, _, _, _, hLinClosed, hSplits⟩ := hClosed
@@ -238,9 +246,6 @@ theorem firstSlabPerturbation_and_linearJet_internal
     have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top hCurvLeTau
     have hqNonneg : 0 ≤ ((τ : ℝ) ^ (-lambda1Of ϰ)) / 2 := by positivity
     simpa only [ENNReal.toReal_ofReal hqNonneg] using h
-  obtain ⟨Cjet, hCjet, hJet⟩ :=
-    exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_of_horizon_le
-      (n := n) (𝔤 := 𝔤) (V := V)
   have hJetBound := hJet S hκ hκ' hTauPos le_rfl
     (hTauCap.trans hCapOne) hShiftFlowTau hU₀ hC₀
   have hCoeff : 0 ≤ Cjet * (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2 *
@@ -270,8 +275,45 @@ theorem firstSlabPerturbation_and_linearJet_internal
           (((τ : ℝ) ^ (-lambda1Of ϰ)) / 2) := by
     simpa only [hLinEq] using hFinalFactor
   refine ⟨Bslice, Cslice, hBslice, hCslice, hDecomp, hExtEq, hFullEq, hScalarBound,
-    Cjet, hCjet, ?_⟩
+    ?_⟩
   exact hJetBoundU.trans (ENNReal.ofReal_le_ofReal hFinalFactorU)
+
+theorem firstSlabPerturbation_and_linearJet_internal
+    {S : YMHSetting n 𝔤 V} (C₀ ϰ : ℝ) (cap τ : ℝ≥0) (χ ρ : ℝ → ℝ) (d : Prepared S)
+    (z : Split 𝔤 V) (Bext : ℝ → Torus2 → OneFormVal 𝔤)
+    (w : ℝ → TestDual (NoiseSpace 𝔤 V)) (u : StepPath S)
+    (fullA : ℝ → TestDual (OneFormVal 𝔤))
+    (hCert : certifiedAt S ϰ cap τ χ ρ d Bext w)
+    (hClosed : IsClosedStep S ϰ (τ : ℝ) χ ρ d w u)
+    (hCap : IsCapPreparation S C₀ ϰ cap z d Bext)
+    (hTauCap : (τ : ℝ) ≤ (cap : ℝ))
+    (hFullA : EqOn u.U fullA (Icc 0 (τ : ℝ)))
+    (hκ : 0 < kappaOf ϰ) (hκ' : kappaOf ϰ < 1 / 2)
+    (hCapOne : (cap : ℝ) ≤ 1)
+    (hC₀ : 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀)
+    {t : ℝ} (ht : t ∈ Ioc 0 (τ : ℝ)) :
+    ∃ Bslice Cslice : C(Torus2, OneFormVal 𝔤),
+      (∀ x, Bslice x = d.B t x) ∧ (∀ x, Cslice x = d.C t x) ∧
+      u.A t - torusContinuousTestDual Bslice =
+        u.U t + torusContinuousTestDual Cslice + ((u.state t).Aminus - u.U t) ∧
+    Bext t = d.B t ∧
+    u.U t = fullA t ∧
+    covHolderNorm (higgsAct S) (kappaOf ϰ) (-kappaOf ϰ) (τ : ℝ)
+      (fun s => Bext (t + s)) (u.Z t) ≤
+      ENNReal.ofReal (((τ : ℝ) ^ (-lambda1Of ϰ)) / 2) ∧
+    ∃ Cjet : ℝ, 0 < Cjet ∧
+      covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ) (τ : ℝ)
+        (fun s => Bext (t + s)) (u.U t) ≤
+        ENNReal.ofReal (Cjet * (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2 *
+          (gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2).toReal *
+          (((τ : ℝ) ^ (-lambda1Of ϰ)) / 2)) := by
+  obtain ⟨Cjet, hCjet, hUniform⟩ :=
+    exists_firstSlabPerturbation_and_linearJet_uniform_internal (S := S)
+  obtain ⟨Bslice, Cslice, hBslice, hCslice, hDecomp, hExtEq, hFullEq, hScalarBound, hJet⟩ :=
+    hUniform C₀ ϰ cap τ χ ρ d z Bext w u fullA hCert hClosed hCap hTauCap hFullA
+      hκ hκ' hCapOne hC₀ ht
+  exact ⟨Bslice, Cslice, hBslice, hCslice, hDecomp, hExtEq, hFullEq, hScalarBound,
+    Cjet, hCjet, hJet⟩
 
 /-- TeX L15456–15463. A short selected slab makes the actual order-two jet
 budget admissible under the paper's frozen parameter scales. The smooth
@@ -958,6 +1000,185 @@ theorem eventually_selectedSlab_connection_coefficients_le {γ₀ a : ℝ}
       have hRegular : 0 ≤ T ^ (1 / 2 - 3 / r) * A ^ 2 :=
         mul_nonneg (Real.rpow_nonneg hT.le _) (sq_nonneg A)
       nlinarith only [mul_nonneg hD hRegular]
+
+/-- Internal assembly for the three actual connection terms. The three inputs are the
+certified linear cap, deterministic cap, and a continuous represented local
+remainder with its spatial supremum bound. -/
+private theorem firstSlab_threeTerm_curvedJet_of_remainder_internal
+    (S : YMHSetting n 𝔤 V) (C₀ ϰ a : ℝ) (cap τ : ℝ≥0) (χ ρ : ℝ → ℝ)
+    (d : Prepared S) (z : Split 𝔤 V) (Bext : ℝ → Torus2 → OneFormVal 𝔤)
+    (w : ℝ → TestDual (NoiseSpace 𝔤 V)) (u : StepPath S)
+    (fullA : ℝ → TestDual (OneFormVal 𝔤))
+    (hCert : certifiedAt S ϰ cap τ χ ρ d Bext w)
+    (hClosed : IsClosedStep S ϰ (τ : ℝ) χ ρ d w u)
+    (hCap : IsCapPreparation S C₀ ϰ cap z d Bext)
+    (hTauCap : (τ : ℝ) ≤ (cap : ℝ))
+    (hFullA : EqOn u.U fullA (Icc 0 (τ : ℝ)))
+    (hκ : 0 < kappaOf ϰ) (hκ' : kappaOf ϰ < 1 / 2)
+    (hCapOne : (cap : ℝ) ≤ 1)
+    (hC₀ : 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀)
+    {t : ℝ} (ht : t ∈ Ioc 0 (τ : ℝ))
+    {Cjet : ℝ} (hCjet : 0 < Cjet)
+    (hJetU : covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ)
+      (τ : ℝ) (fun s => Bext (t + s)) (u.U t) ≤
+      ENNReal.ofReal (Cjet * (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2 *
+        (gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2).toReal *
+        ((τ : ℝ) ^ (-lambda1Of ϰ) / 2)))
+    {A Kdet Kgauss Rmax : ℝ} (hKdet : 0 < Kdet) (hKgauss : 0 < Kgauss)
+    (hRmax : 0 ≤ Rmax)
+    (hDet : ∃ f : C(Torus2, OneFormVal 𝔤), (⇑f = d.C t) ∧
+      covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ) (τ : ℝ)
+        (fun s => Bext (t + s)) (torusContinuousTestDual f) ≤
+        ENNReal.ofReal (Kdet * ((τ : ℝ) ^
+          (1 / 2 - 2 / rOf ϰ - deltaLossOf ϰ) * A ^ 2 +
+          (τ : ℝ) ^ (1 / 2 - 10 * a))) *
+          gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2)
+    (hGaussian : ∀ {T : ℝ}, 0 < T → T ≤ 1 →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T) B →
+      ∀ f : C(Torus2, OneFormVal 𝔤),
+        covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ) T B
+          (torusContinuousTestDual f) ≤
+          ENNReal.ofReal (Kgauss * ‖f‖) * gronwallPertLoss S C₀ T B 2)
+    (hRemainder : ∃ R : C(Torus2, OneFormVal 𝔤),
+      IsRepresentedBy ((u.state t).Aminus - u.U t) R ∧ ‖R‖ ≤ Rmax) :
+    ∃ Bslice Cslice R : C(Torus2, OneFormVal 𝔤),
+      (∀ x, Bslice x = d.B t x) ∧ (∀ x, Cslice x = d.C t x) ∧
+      (∀ x, Bslice x = Bext t x) ∧
+      u.U t = fullA t ∧
+      IsRepresentedBy ((u.state t).Aminus - u.U t) R ∧ ‖R‖ ≤ Rmax ∧
+      u.A t - torusContinuousTestDual Bslice =
+        u.U t + torusContinuousTestDual Cslice + ((u.state t).Aminus - u.U t) ∧
+      u.A t - torusContinuousTestDual Bslice =
+        u.U t + torusContinuousTestDual Cslice + torusContinuousTestDual R ∧
+      ∃ v : ℝ → Torus2 → OneFormVal 𝔤,
+        IsCovHeatPropagationCurv S S.bracket (kappaOf ϰ) (τ : ℝ)
+          (fun s => Bext (t + s)) (u.A t - torusContinuousTestDual Bslice) v ∧
+        covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ) (τ : ℝ)
+          (fun s => Bext (t + s)) (u.A t - torusContinuousTestDual Bslice) ≤
+          ENNReal.ofReal (4 * (gronwallPertLoss S C₀ (τ : ℝ)
+            (fun s => Bext (t + s)) 2).toReal *
+            (Cjet * (max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)) ^ 2 *
+                ((τ : ℝ) ^ (-lambda1Of ϰ) / 2) +
+              Kdet * ((τ : ℝ) ^ (1 / 2 - 2 / rOf ϰ - deltaLossOf ϰ) * A ^ 2 +
+                (τ : ℝ) ^ (1 / 2 - 10 * a)) +
+              Kgauss * Rmax)) := by
+  classical
+  obtain ⟨Bslice, Cslice, hBslice, hCslice, hDecomp, hExtEq, hFullEq, _, _⟩ :=
+    firstSlabPerturbation_and_linearJet_internal (S := S) C₀ ϰ cap τ χ ρ d z Bext w u fullA
+      hCert hClosed hCap hTauCap hFullA hκ hκ' hCapOne hC₀ ht
+  obtain ⟨R, hRrep, hRbound⟩ := hRemainder
+  have hBextSlice : ∀ x, Bslice x = Bext t x := by
+    intro x
+    calc
+      Bslice x = d.B t x := hBslice x
+      _ = Bext t x := by rw [hExtEq]
+  obtain ⟨f, hf, hJetC⟩ := hDet
+  have hfEq : f = Cslice := by
+    apply ContinuousMap.ext
+    intro x
+    exact (congrFun hf x).trans (hCslice x).symm
+  have hJetC' : covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ)
+      (τ : ℝ) (fun s => Bext (t + s)) (torusContinuousTestDual Cslice) ≤
+      ENNReal.ofReal (Kdet * ((τ : ℝ) ^
+        (1 / 2 - 2 / rOf ϰ - deltaLossOf ϰ) * A ^ 2 +
+        (τ : ℝ) ^ (1 / 2 - 10 * a))) *
+        gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2 := by
+    simpa only [hfEq] using hJetC
+  have hBaseFlow : IsYMFlowOn S (Ioc 0 (2 * (cap : ℝ))) Bext := hCap.2.2.1.1.2.1
+  have hFlowSubset : Icc (0 : ℝ) (cap : ℝ) ⊆
+      (fun s => t + s) ⁻¹' Ioc 0 (2 * (cap : ℝ)) := by
+    intro s hs
+    simp only [mem_preimage, mem_Ioc]
+    constructor
+    · linarith [ht.1, hs.1]
+    · linarith [ht.2.trans hTauCap, hs.2]
+  have hShiftFlow : IsYMFlowOn S (Icc 0 (cap : ℝ)) (fun s => Bext (t + s)) :=
+    (hBaseFlow.comp_const_add t).mono hFlowSubset
+  have hTauSubset : Icc (0 : ℝ) (τ : ℝ) ⊆ Icc 0 (cap : ℝ) :=
+    Icc_subset_Icc_right hTauCap
+  have hShiftFlowTau : IsYMFlowOn S (Icc 0 (τ : ℝ)) (fun s => Bext (t + s)) :=
+    hShiftFlow.mono hTauSubset
+  have hτpos : 0 < (τ : ℝ) := lt_of_lt_of_le ht.1 ht.2
+  have hτone : (τ : ℝ) ≤ 1 := hTauCap.trans hCapOne
+  have hκn : -kappaOf ϰ < 0 := neg_lt_zero.mpr hκ
+  have hU₀ : u.U t ∈ negHolderSpace (-kappaOf ϰ) := by
+    obtain ⟨_, _, _, _, _, _, hLinClosed, _⟩ := hClosed
+    exact hLinClosed.1.1 t (Ioc_subset_Icc_self ht)
+  have hLossFin := gronwallPertLoss_ne_top_of_isYMFlowOn S (C₀ := C₀) hτpos hShiftFlowTau
+  let L : ℝ := (gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2).toReal
+  have hLossEq : gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2 = ENNReal.ofReal L :=
+    (ENNReal.ofReal_toReal hLossFin).symm
+  have hL : 0 ≤ L := ENNReal.toReal_nonneg
+  let M : ℝ := max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)
+  let X : ℝ := (τ : ℝ) ^ (-lambda1Of ϰ) / 2
+  let P : ℝ := (τ : ℝ) ^ (1 / 2 - 2 / rOf ϰ - deltaLossOf ϰ) * A ^ 2 +
+    (τ : ℝ) ^ (1 / 2 - 10 * a)
+  let K₁ : ℝ := Cjet * M ^ 2 * L * X
+  let K₂ : ℝ := Kdet * P * L
+  let K₃ : ℝ := Kgauss * Rmax * L
+  have hK₁ : 0 ≤ K₁ := by dsimp [K₁, M, X]; positivity
+  have hK₂ : 0 ≤ K₂ := by dsimp [K₂, P]; positivity
+  have hK₃ : 0 ≤ K₃ := by dsimp [K₃]; positivity
+  have hJetCcap : covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ)
+      (τ : ℝ) (fun s => Bext (t + s)) (torusContinuousTestDual Cslice) ≤ ENNReal.ofReal K₂ := by
+    calc
+      _ ≤ ENNReal.ofReal (Kdet * P) *
+          gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2 := by
+        simpa only [P] using hJetC'
+      _ = ENNReal.ofReal K₂ := by
+        rw [hLossEq]
+        rw [← ENNReal.ofReal_mul (mul_nonneg hKdet.le (by dsimp [P]; positivity))]
+  have hJetRraw := hGaussian hτpos hτone hShiftFlowTau R
+  have hJetRcap : covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ)
+      (τ : ℝ) (fun s => Bext (t + s)) (torusContinuousTestDual R) ≤ ENNReal.ofReal K₃ := by
+    calc
+      _ ≤ ENNReal.ofReal (Kgauss * ‖R‖) *
+          gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2 := hJetRraw
+      _ ≤ ENNReal.ofReal (Kgauss * Rmax) *
+          gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2 :=
+        mul_le_mul' (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hRbound hKgauss.le)) le_rfl
+      _ = ENNReal.ofReal K₃ := by
+        rw [hLossEq]
+        rw [← ENNReal.ofReal_mul (mul_nonneg hKgauss.le hRmax)]
+  obtain ⟨vU, hvU⟩ := (existsUnique_isCovHeatPropagationCurv_of_isYMFlowOn_Icc
+    S hκ hκ' hτpos hτone hShiftFlowTau hU₀).1
+  have hC₀mem : torusContinuousTestDual Cslice ∈ negHolderSpace (-kappaOf ϰ) :=
+    torusContinuousTestDual_mem_negHolderSpace hκn Cslice
+  obtain ⟨vC, hvC⟩ := (existsUnique_isCovHeatPropagationCurv_of_isYMFlowOn_Icc
+    S hκ hκ' hτpos hτone hShiftFlowTau hC₀mem).1
+  have hR₀mem : torusContinuousTestDual R ∈ negHolderSpace (-kappaOf ϰ) :=
+    torusContinuousTestDual_mem_negHolderSpace hκn R
+  obtain ⟨vR, hvR⟩ := (existsUnique_isCovHeatPropagationCurv_of_isYMFlowOn_Icc
+    S hκ hκ' hτpos hτone hShiftFlowTau hR₀mem).1
+  have hRrepEq : (u.state t).Aminus - u.U t = torusContinuousTestDual R :=
+    hRrep.testDual_eq (isRepresentedBy_torusContinuousTestDual R)
+  have hInitialEq : u.A t - torusContinuousTestDual Bslice =
+      u.U t + torusContinuousTestDual Cslice + torusContinuousTestDual R := by
+    rw [hDecomp, hRrepEq]
+  have hSum := covariantHeatJetOrderTwoNormCurv_add_three_le_of_component_bounds
+    S hκ hκ' hτpos hτone hShiftFlowTau hvU hvC hvR hK₁ hK₂ hK₃ hJetU hJetCcap hJetRcap
+  have hTotalProp : IsCovHeatPropagationCurv S S.bracket (kappaOf ϰ) (τ : ℝ)
+      (fun s => Bext (t + s)) (u.A t - torusContinuousTestDual Bslice)
+      (fun s x => (vU s x + vC s x) + vR s x) := by
+    rw [hInitialEq]
+    exact hSum.1
+  have hFactor : 4 * (K₁ + K₂ + K₃) = 4 * L *
+      (Cjet * M ^ 2 * X + Kdet * P + Kgauss * Rmax) := by
+    dsimp [K₁, K₂, K₃]
+    ring
+  have hTotalJet : covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ)
+      (τ : ℝ) (fun s => Bext (t + s)) (u.A t - torusContinuousTestDual Bslice) ≤
+      ENNReal.ofReal (4 * L * (Cjet * M ^ 2 * X + Kdet * P + Kgauss * Rmax)) := by
+    calc
+      _ ≤ ENNReal.ofReal (4 * (K₁ + K₂ + K₃)) := by
+        simpa only [← hInitialEq] using hSum.2.1
+      _ = ENNReal.ofReal (4 * L * (Cjet * M ^ 2 * X + Kdet * P + Kgauss * Rmax)) := by
+        rw [hFactor]
+  refine ⟨Bslice, Cslice, R, ?_, ?_, hBextSlice, hFullEq, hRrep, hRbound,
+    hDecomp, hInitialEq, ?_⟩
+  · exact hBslice
+  · exact hCslice
+  · exact ⟨(fun s x => (vU s x + vC s x) + vR s x), hTotalProp, hTotalJet⟩
 
 end YangMillsGlobal
 
