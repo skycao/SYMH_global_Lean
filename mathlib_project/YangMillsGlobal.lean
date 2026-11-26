@@ -506,6 +506,9 @@ public import YangMillsGlobal.Global.OrdinaryCloseAndSelectThree
 public import YangMillsGlobal.Global.OrdinaryCloseAndSelectFour
 public import YangMillsGlobal.Global.OrdinaryCloseAndSelectFive
 public import YangMillsGlobal.Global.OrdinaryPacketWeak
+public import YangMillsGlobal.Global.UniformMomentBounds
+public import YangMillsGlobal.Global.OneStepEstimates
+public import YangMillsGlobal.Global.ModifiedLinearWindows
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
@@ -831,6 +834,7 @@ public import YangMillsGlobal.YMFlow.RoughBackgroundRestartIdentification
 public import YangMillsGlobal.YMFlow.RoughBackgroundSameGaugeComparison
 public import YangMillsGlobal.YMFlow.RoughBackgroundSameGaugeComparisonTwo
 public import YangMillsGlobal.YMFlow.RoughBackgroundShiftedCurvedComparison
+public import YangMillsGlobal.YMFlow.RoughBackgroundSameWitnessCurvature
 public import YangMillsGlobal.YMFlow.RoughBackgroundTerminalGradientEnergy
 
 /-!

@@ -383,6 +383,13 @@ Bjoern Bringmann decided this on 2026-11-26 ([#100](https://github.com/skycao/SY
 - Both consumers (L13540–13554, L14443) apply the lemma to the dyadic pieces of `local:prop-main`, which are smooth. C4's `RemainderBounds` proves `IsDyadicSum` for them.
 - The one-form clause is stated for 𝔤-valued one-forms with `S.bracket`, and ε₁ is chosen before β and ν.
 
+### R-058 #98 §11.3: the first admissibility level of the modified scheme
+
+Bjoern Bringmann decided this on 2026-11-26 ([#98](https://github.com/skycao/SYMH_global_Lean/issues/98#issuecomment-7200965222)): "Round up (B)".
+- The source allows a real initial level L̃₀ ≥ 1 (L14169–14174, L14299–14310, L15353–15357). The modified scheme starts from ⌈L̃₀⌉ for the first cap, so its initial state is a frozen `RestartState` and every sealed ordinary result applies already at the first step.
+- ⌈L̃₀⌉ is still admissible, and since L̃₀ ≥ 1 gives ⌈L̃₀⌉ ≤ 2L̃₀, the initial moment bounds lose at most the factor 2^{4p}. Neither the consumers of `prop:modified-iteration-uniform-bounds` nor the global theorems mention L̃₀.
+- See finding F-§11-initial-level.
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |

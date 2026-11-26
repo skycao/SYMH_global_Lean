@@ -31,11 +31,20 @@ three have their statements complete and their tracking issues closed.
   decided to close it with the Hessian identity as an internal result, with no source-facing
   §3.1–3.4 anchor ([closing comment](https://github.com/skycao/SYMH_global_Lean/issues/97#issuecomment-7200152015)).
 - **Open batches:**
-  - #98 (§11.3 modified iteration; the critical path; it consumes the #100 packet);
-  - #104 (`global_soft`) and #95 (`global_hard`), both after #98;
-  - #108 (§4 parametrices; status needs a scan).
-
-  None is claimed.
+  - **#98** (§11.3 modified iteration; the critical path), **claimed for Bjoern (2026-11-26)**.
+    - Plans: two research scans (`out-J241`, `out-J242`) and an independent plan review
+      (READY WITH FIXES), kept in the lead session's scratchpad.
+    - R-058: the scheme starts from ⌈L̃₀⌉. Two readings are to be confirmed in the statement
+      review: one common `Cchange`, and the literal real-horizon supremum for deterministic data.
+    - Wave 66 landed the inverse moments, the transfer jet with the curvature identity, the
+      same-witness curvature bound, and the midpoint transfer identity (on an initial-class
+      background).
+    - In progress: the merged scheme interface, the lollipop difference, and an inventory of the
+      full-slab decay
+      estimate. #98 owns `main:prop-YM-connection-decay-mechanism` and `le:lollipop_difference`
+      as internal work; their anchor status is an author question for the statement review.
+  - #104 (`global_soft`) and #95 (`global_hard`), both after #98; unclaimed.
+  - #108 (§4 parametrices; status needs a scan); unclaimed.
 - **#100 C2, C3 and the C3–C7 packet: frozen and sealed (2026-11-26, A-036).**
   - Bjoern approved the packet with option A of F-§11-slab-constant (R-055), the signed
     conditional bound of C7 with the σ-finiteness hardening (R-056), and C2 with smooth dyadic
