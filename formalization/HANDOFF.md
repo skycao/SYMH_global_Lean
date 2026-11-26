@@ -272,6 +272,12 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 59 landed (all internal): the C6 incoming basic bounds
+    (`Global/OrdinaryAdjacentBasic.lean`, TeX `le:iteration_basic_bounds`). They are restated under
+    the packet's parameter prefix: a counterexample showed the fixed-parameter contract false
+    without the small-parameter hierarchy. They hold with the weak slab bounds and never use the
+    √(2π) clause.
+
     Wave 58 landed (all internal): the C7 measurable actual iteration terms at random times
     (`Global/OrdinaryIterationTerms{,Two}.lean`). The research contract was false twice and is
     repaired by adding the Wiener hypothesis and the second-slab YM-flow premise.
