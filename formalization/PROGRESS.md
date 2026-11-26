@@ -239,6 +239,34 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 71: #98 construction of the modified scheme complete; wave-2 statement sheet, transfer expansion, modified remainder (internal)
+
+- **Construction of the modified scheme (J0a–J0d) is complete.**
+  - `Global/ModifiedIterationWindowMaps.lean` and `Global/ModifiedIterationMaps.lean`
+    (`modifiedLargeHiggsFrom_internal_thm`, `modifiedMapsFrom_internal_thm`, J0a). These give the
+    large-Higgs selection and the modified maps on a fixed ordinary base, as follows:
+    - the decrease is measurable on the planned slab;
+    - the transfer factors through the clipped connection tests;
+    - one measurable Wiener-full event carries the window and transfer laws, through the per-slab
+      `transferIdentity_internal`;
+    - the endpoint is the least admissible index;
+    - strict causality holds.
+  - `Global/ModifiedIterationExists.lean` (`modifiedConstructionFrom_internal_thm`,
+    `modifiedConstructionCandidate_internal_thm`, J0d): the existence of the modified scheme from
+    ⌈L̃₀⌉ (R-058) on one ordinary base for every coefficient record, with the ordinary C3, C4, C6
+    and C7 rows on that base.
+- **Wave-2 statement sheet** `Global/ModifiedContracts.lean`. It states the main theorems of the
+  remaining #98 jobs (J5b–J12, F–L, J13/M, D) over the vocabulary. An independent review returned
+  READY WITH FIXES, with two docstring citations corrected; it found no false statement and checked
+  that the main recursion follows from the rows.
+- `Global/ModifiedTransferExpansion.lean`: `transferExpansionGoal_internal_thm` (J5b,
+  `pr:expansion_iteration_mod`, the energy expansion under the midpoint transfer with the crude
+  T⁻⁴ bound).
+- `Global/ModifiedRemainder.lean`: `modifiedRemainderGoal_internal_thm` (J6,
+  `le:remainder_estimate_mod`, through the sealed C2 projection estimate).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave71.md)
+
 ### 2026-11-26 — wave 70: #98 full-slab decay estimate and the measurable term selections (internal)
 
 - `Stochastic/NearYMWholeSlabDecay.lean`: `wholeSlabDecay_internal` (decay plan job 6). The decay
