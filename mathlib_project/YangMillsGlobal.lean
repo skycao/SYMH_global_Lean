@@ -527,6 +527,7 @@ public import YangMillsGlobal.LocalTheory.TrichotomyOne
 public import YangMillsGlobal.Noise.PartialHistory
 public import YangMillsGlobal.Prelim.PerturbedSupermartingale
 public import YangMillsGlobal.Prelim.StoppingTimeMoments
+public import YangMillsGlobal.Prelim.CovariantSobolev
 public import YangMillsGlobal.Probability.ConditionalMoments
 public import YangMillsGlobal.Probability.ConditionalStopping
 public import YangMillsGlobal.Stochastic.CubicBandMoments

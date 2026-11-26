@@ -1,15 +1,20 @@
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import YangMillsGlobal.Frozen.Heat.CovLap
+public import YangMillsGlobal.Frozen.Section5.CovariantCurl
 public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TorusProj
+public import YangMillsGlobal.Frozen.SYMHEps.CovCodiff
 public import YangMillsGlobal.YMFlow.Defs
 
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.YMFlow.Bracket
+import YangMillsGlobal.YMFlow.Curvature2d
 import YangMillsGlobal.YMFlow.TorusCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
@@ -136,7 +141,8 @@ theorem torusPartial_commute_lift {E : Type*} [NormedAddCommGroup E] [NormedSpac
   exact (hf.contDiffAt.isSymmSndFDerivAt (by norm_num)).eq _ _
 
 /-- The commutator of adjoint covariant derivatives acts by the curvature. -/
-theorem covD_commutator_eq_bracket_curvature (S : YMHSetting n 𝔤 V) (A : Torus2 → OneFormVal 𝔤)
+theorem covD_commutator_eq_bracket_curvature (S : YMHSetting n 𝔤 V)
+    (A : Torus2 → OneFormVal 𝔤)
     (hA : ∀ i, Differentiable ℝ ((fun y : Torus2 => A y i) ∘ torusProj))
     (f : Torus2 → 𝔤) (hf : ContDiff ℝ 2 (f ∘ torusProj)) (j k : Fin 2) (x : Torus2) :
     covD S.bracket A j (covD S.bracket A k f) x -
@@ -159,6 +165,151 @@ theorem covD_commutator_eq_bracket_curvature (S : YMHSetting n 𝔤 V) (A : Toru
   simp only [covD, curvature, map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply]
   rw [S.bracket_leibniz (A x j) (A x k) (f x)]
   abel
+
+section Hessian
+
+open MeasureTheory
+
+/-- Internal (#97; TeX L2859–2871). Move an adjoint curvature action across the pairing. -/
+private theorem hessian_inner_bracket_eq_neg (S : YMHSetting n 𝔤 V) (X Y Z : 𝔤) :
+    inner ℝ Y (S.bracket X Z) = -inner ℝ X (S.bracket Y Z) := by
+  rw [S.bracket_swap Z X, inner_neg_right, ← S.inner_bracket_left Z Y X,
+    real_inner_comm X (S.bracket Z Y), S.bracket_swap Y Z, inner_neg_right]
+
+omit [FiniteDimensional ℝ 𝔤] in
+/-- Internal (#97; TeX L2859–2871). The signed covariant Hessian identities on the two-torus. -/
+theorem two_mul_integral_inner_curvature_bracket_eq [FiniteDimensional ℝ 𝔤]
+    (S : YMHSetting n 𝔤 V) (A C : Torus2 → OneFormVal 𝔤)
+    (_hA : ContDiff ℝ 2 (A ∘ torusProj)) (_hC : ContDiff ℝ 2 (C ∘ torusProj)) :
+    let curlSq := ∫ x, ‖covariantCurl S A C x‖ ^ 2
+    let divSq := ∫ x, ‖covCodiff S.bracket A C x‖ ^ 2
+    let gradSq := ∑ i : Fin 2, ∑ j : Fin 2,
+      ∫ x, ‖covD S.bracket A j (fun y => C y i) x‖ ^ 2
+    let work := ∑ i : Fin 2, ∫ x, inner ℝ (C x i)
+      (covLap S.bracket A (fun y => C y i) x +
+        (2 : ℝ) • ∑ j : Fin 2, S.bracket (curvature S A x i j) (C x j))
+    let bracketWork := 2 * ∫ x, inner ℝ (curvature S A x 0 1) (S.bracket (C x 0) (C x 1))
+    bracketWork = curlSq + divSq - gradSq ∧
+      bracketWork = -curlSq - divSq - work := by
+  intro curlSq divSq gradSq work bracketWork
+  let c (i : Fin 2) (x : Torus2) := C x i
+  let d (j i : Fin 2) := covD S.bracket A j (c i)
+  let p (x : Torus2) := inner ℝ (curvature S A x 0 1) (S.bracket (c 0 x) (c 1 x))
+  have hA₁ : ContDiff ℝ 1 (A ∘ torusProj) := _hA.of_le one_le_two
+  have hAc (i : Fin 2) : ContDiff ℝ 1 ((fun y : Torus2 => A y i) ∘ torusProj) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i).contDiff.comp hA₁
+  have hC₂ (i : Fin 2) : ContDiff ℝ 2 (c i ∘ torusProj) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i).contDiff.comp _hC
+  have hC₁ (i : Fin 2) : ContDiff ℝ 1 (c i ∘ torusProj) := (hC₂ i).of_le one_le_two
+  have hD₁ (j i : Fin 2) : ContDiff ℝ 1 (d j i ∘ torusProj) :=
+    contDiff_covD_comp_torusProj S.bracket hA₁
+      (by simpa only [one_add_one_eq_two] using hC₂ i) j
+  have hCc (i : Fin 2) : Continuous (c i) :=
+    continuous_of_continuous_comp_torusProj (hC₁ i).continuous
+  have hDc (j i : Fin 2) : Continuous (d j i) :=
+    continuous_of_continuous_comp_torusProj (hD₁ j i).continuous
+  have hDDc (j k i : Fin 2) : Continuous (covD S.bracket A j (d k i)) := by
+    apply continuous_of_continuous_comp_torusProj
+    apply (contDiff_covD_comp_torusProj S.bracket (m := 0) (hA₁.of_le zero_le) ?_ j).continuous
+    simpa only [zero_add] using hD₁ k i
+  have hInt (f : Torus2 → ℝ) (hf : Continuous f) : Integrable f volume :=
+    hf.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hSq (j i : Fin 2) : Integrable (fun x => ‖d j i x‖ ^ 2) volume :=
+    hInt _ ((hDc j i).norm.pow 2)
+  have hPair (j k i l : Fin 2) :
+      Integrable (fun x => inner ℝ (d j i x) (d k l x)) volume :=
+    hInt _ ((hDc j i).inner (hDc k l))
+  have hIBP (j k i l : Fin 2) :
+      (∫ x, inner ℝ (d j i x) (d k l x)) =
+        -(∫ x, inner ℝ (c i x) (covD S.bracket A j (d k l) x)) :=
+    integral_inner_covD_eq_neg_of_skew S.bracket S.inner_bracket_left hA₁ (hC₁ i) (hD₁ k l) j
+  -- The difference of the cross terms is the signed derivative commutator.
+  have hCross :
+      (∫ x, inner ℝ (d 0 0 x) (d 1 1 x)) - (∫ x, inner ℝ (d 1 0 x) (d 0 1 x)) =
+        ∫ x, p x := by
+    rw [hIBP 0 1 0 1, hIBP 1 0 0 1, neg_sub_neg,
+      ← integral_sub (hInt _ ((hCc 0).inner (hDDc 1 0 1)))
+        (hInt _ ((hCc 0).inner (hDDc 0 1 1)))]
+    apply integral_congr_ae
+    refine Filter.Eventually.of_forall fun x => ?_
+    dsimp only
+    rw [← inner_sub_right]
+    have hAd (i : Fin 2) : Differentiable ℝ ((fun y : Torus2 => A y i) ∘ torusProj) :=
+      (hAc i).differentiable (by simp)
+    change inner ℝ (c 0 x)
+      (covD S.bracket A 1 (covD S.bracket A 0 (c 1)) x -
+        covD S.bracket A 0 (covD S.bracket A 1 (c 1)) x) = p x
+    rw [covD_commutator_eq_bracket_curvature S A hAd (c 1) (hC₂ 1) 1 0,
+      hessian_inner_bracket_eq_neg, curvature_swap S A x 0 1, inner_neg_left, neg_neg]
+  have hCurl : curlSq =
+      (∫ x, ‖d 0 1 x‖ ^ 2) - 2 * (∫ x, inner ℝ (d 1 0 x) (d 0 1 x)) +
+        (∫ x, ‖d 1 0 x‖ ^ 2) := by
+    change (∫ x, ‖d 0 1 x - d 1 0 x‖ ^ 2) = _
+    simp only [norm_sub_sq_real, real_inner_comm (d 1 0 _) (d 0 1 _)]
+    rw [integral_add ((hSq 0 1).sub' ((hPair 1 0 0 1).const_mul 2)) (hSq 1 0),
+      integral_sub (hSq 0 1) ((hPair 1 0 0 1).const_mul 2), integral_const_mul]
+  have hDiv : divSq =
+      (∫ x, ‖d 0 0 x‖ ^ 2) + 2 * (∫ x, inner ℝ (d 0 0 x) (d 1 1 x)) +
+        (∫ x, ‖d 1 1 x‖ ^ 2) := by
+    change (∫ x, ‖-(∑ j : Fin 2, d j j x)‖ ^ 2) = _
+    simp only [Fin.sum_univ_two, norm_neg, norm_add_sq_real]
+    rw [integral_add ((hSq 0 0).fun_add ((hPair 0 1 0 1).const_mul 2)) (hSq 1 1),
+      integral_add (hSq 0 0) ((hPair 0 1 0 1).const_mul 2), integral_const_mul]
+  have hFirst : bracketWork = curlSq + divSq - gradSq := by
+    change 2 * (∫ x, p x) = curlSq + divSq - (∑ i : Fin 2, ∑ j : Fin 2, ∫ x, ‖d j i x‖ ^ 2)
+    rw [hCurl, hDiv, ← hCross]
+    simp only [Fin.sum_univ_two]
+    ring
+  -- Pairing the Laplacian against each component gives the negative derivative energy.
+  have hLapInt (i : Fin 2) :
+      Integrable (fun x => inner ℝ (c i x) (covLap S.bracket A (c i) x)) volume := by
+    simp only [covLap, Fin.sum_univ_two, inner_add_right]
+    exact (hInt _ ((hCc i).inner (hDDc 0 0 i))).add (hInt _ ((hCc i).inner (hDDc 1 1 i)))
+  have hLap (i : Fin 2) :
+      (∫ x, inner ℝ (c i x) (covLap S.bracket A (c i) x)) =
+        -(∑ j : Fin 2, ∫ x, ‖d j i x‖ ^ 2) := by
+    simp only [covLap, Fin.sum_univ_two, inner_add_right]
+    rw [integral_add (hInt _ ((hCc i).inner (hDDc 0 0 i))) (hInt _ ((hCc i).inner (hDDc 1 1 i))),
+      ← neg_eq_iff_eq_neg.mpr (hIBP 0 0 i i), ← neg_eq_iff_eq_neg.mpr (hIBP 1 1 i i)]
+    simp only [real_inner_self_eq_norm_sq, neg_add]
+  -- The two off-diagonal curvature terms contribute with the same sign.
+  let q (i : Fin 2) (x : Torus2) := (2 : ℝ) • ∑ j : Fin 2, S.bracket (curvature S A x i j) (c j x)
+  have hFc (i j : Fin 2) : Continuous (fun x => curvature S A x i j) :=
+    ((continuous_torusPartial (hAc j) i).sub (continuous_torusPartial (hAc i) j)).add
+      ((S.bracket.toContinuousBilinearMap.continuous.comp
+        (continuous_of_continuous_comp_torusProj (hAc i).continuous)).clm_apply
+        (continuous_of_continuous_comp_torusProj (hAc j).continuous))
+  have hPotInt (i : Fin 2) : Integrable (fun x => inner ℝ (c i x) (q i x)) volume := by
+    have hTerm (j : Fin 2) : Continuous (fun x => S.bracket (curvature S A x i j) (c j x)) :=
+      (S.bracket.toContinuousBilinearMap.continuous.comp (hFc i j)).clm_apply (hCc j)
+    have hq : Continuous (q i) := by
+      simpa only [q, Fin.sum_univ_two] using
+        ((hTerm 0).fun_add (hTerm 1)).fun_const_smul (2 : ℝ)
+    exact hInt _ ((hCc i).inner hq)
+  have hPot : (∑ i : Fin 2, ∫ x, inner ℝ (c i x) (q i x)) = -4 * (∫ x, p x) := by
+    rw [Fin.sum_univ_two, ← integral_add (hPotInt 0) (hPotInt 1), ← integral_const_mul]
+    apply integral_congr_ae
+    refine Filter.Eventually.of_forall fun x => ?_
+    simp only [q, Fin.sum_univ_two, curvature_self, curvature_swap S A x 0 1,
+      map_zero, LinearMap.zero_apply, zero_add, add_zero, map_neg, LinearMap.neg_apply,
+      inner_smul_right, inner_neg_right, p]
+    rw [hessian_inner_bracket_eq_neg S _ (c 0 x) (c 1 x),
+      hessian_inner_bracket_eq_neg S _ (c 1 x) (c 0 x),
+      S.bracket_swap (c 0 x) (c 1 x), inner_neg_right]
+    ring
+  have hWorkRow (i : Fin 2) :
+      (∫ x, inner ℝ (c i x) (covLap S.bracket A (c i) x + q i x)) =
+        -(∑ j : Fin 2, ∫ x, ‖d j i x‖ ^ 2) + (∫ x, inner ℝ (c i x) (q i x)) := by
+    simp only [inner_add_right, integral_add (hLapInt i) (hPotInt i), hLap i]
+  have hWork : work = -gradSq - 2 * bracketWork := by
+    change (∑ i : Fin 2, ∫ x, inner ℝ (c i x) (covLap S.bracket A (c i) x + q i x)) = _
+    simp only [hWorkRow, Finset.sum_add_distrib, Finset.sum_neg_distrib, hPot]
+    change -gradSq + -4 * (∫ x, p x) = -gradSq - 2 * (2 * (∫ x, p x))
+    ring
+  refine ⟨hFirst, ?_⟩
+  linarith only [hFirst, hWork]
+
+end Hessian
 
 
 section Bochner

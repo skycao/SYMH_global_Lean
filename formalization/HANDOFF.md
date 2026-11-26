@@ -193,8 +193,22 @@ three have their statements complete and their tracking issues closed.
 
   The quadratic identity is landed (wave 36, `LocalTheory/CutoffAnsatzQuadratic.lean`), given
   continuity of the linear field on positive times.
-- **Unowned issues.** Sky released #100, #104 and #108 for pickup. #97 and #98 are also
-  unassigned. Whoever starts work there claims the issue first (CONTRIBUTING §2).
+- **#100 and #97 claimed for Bjoern (2026-11-25).** For each, a research scan and an independent
+  review returned READY WITH FIXES. The plans are in the session scratchpad.
+  - **#97, wave 1 landed** (internal):
+    - the signed covariant Hessian identities (L2859–2871);
+    - the curvature-magnitude endpoint on a translated slab (L3481);
+    - the covariant Nash inequality (L13063–13066).
+
+    Next: G1 (Gagliardo–Nirenberg–Sobolev, L3420–3444), H2, and E1–E3.
+  - **#100, first wave in progress**, internal helpers: first crossing, Higgs Young absorption,
+    least-integer selector, supremum attainment, signed-indicator majorization, and the smooth
+    curvature smallness.
+
+    The critical path is the measurable deterministic preparation and the restart map. A
+    research probe of the measurable-selection route is running.
+- **Unowned issues.** #104 and #108 are released for pickup. #98 is also unassigned. Whoever
+  starts work there claims the issue first (CONTRIBUTING §2).
 - **Toward `covariant_local_wellposedness_v1` (#105).** A gap analysis, independently audited,
   split the remaining work.
   - **Landed:**

@@ -239,6 +239,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — #97 wave 1: Hessian identities, curvature endpoint, covariant Nash (internal)
+
+- `two_mul_integral_inner_curvature_bracket_eq` (`Prelim/GeometricIdentities.lean`) gives the two
+  signed covariant Hessian identities of TeX L2859–2871 on 𝕋². #100 and #98 consume them. A
+  source-facing anchor will be proposed separately for statement review.
+- `Proofs.exists_curvature_endpoint_of_energy_decrease` (`Prelim/DiamagneticComparison.lean`)
+  gives the squared form of L3481 for |F₀₁(B)| on a translated slab, with the energy drop
+  (K = 312/(2π)²).
+- `exists_covariantNashConstant` (new `Prelim/CovariantSobolev.lean`) gives
+  ‖φ‖₂ ≲ ‖φ‖₁ + ‖φ‖₁^{1/2}‖∇_Bφ‖₂^{1/2} for skew actions. This is the GN/Nash step at
+  L13063–13066.
+
+[Proof audits](audits/2026-11-25-proof-audits-97-wave1.md)
+
 ### 2026-11-25 — local well-posedness sealed (A-029); wave 47: the end of the #106 size tail
 
 - **Seal.** `covariant_local_wellposedness_v1` (`main:thm-covariant-local`, L1795–1814) is
