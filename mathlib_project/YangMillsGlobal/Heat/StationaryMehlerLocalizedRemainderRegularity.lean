@@ -291,6 +291,17 @@ theorem continuousOn_deriv_localizedMehlerTimeZeroRemainderSkew :
   have hd := (hu.contDiffAt (ho.mem_nhds hp)).differentiableAt (by norm_num)
   exact (hd.hasFDerivAt.comp_hasDerivAt_of_eq p.1 hline rfl).deriv
 
+/-- The time derivative shares the cutoff support of every positive-time slice. -/
+theorem tsupport_deriv_localizedMehlerTimeZeroRemainderSkew_subset (t : ℝ) :
+    tsupport (fun z => deriv
+      (fun r => localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ r z) t) ⊆
+      tsupport χ := by
+  refine closure_minimal (fun z hz => ?_) isClosed_closure
+  by_contra hzχ
+  have hχ0 : χ z = 0 := image_eq_zero_of_notMem_tsupport hzχ
+  apply hz
+  simp only [localizedMehlerTimeZeroRemainderSkew, hχ0, zero_smul, deriv_const]
+
 end GenericActualRemainder
 
 end YangMillsGlobal
