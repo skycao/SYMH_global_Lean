@@ -239,6 +239,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 57: #100 H13 concrete, the measurable causal certificate (internal)
+
+- **H13 concrete.** `exists_measurable_causal_ordinaryCertificate_internal` and
+  `exists_measurable_causal_ordinarySize_internal` (new
+  `Global/OrdinaryCertificateMeasurability.lean`, `…MeasurabilityTwo.lean`, `…Size.lean`,
+  `…SizeTwo.lean`).
+  - Measurable causal reconstructions of every certificate norm: the linear tests, the enhanced
+    data size from bands, quadratic Duhamel blocks, derivative and paracontrolled fields, and
+    Wick powers.
+  - The rational sections `G q`, and a measurable causal lifetime with `D =ᵐ ordinaryLifetime`.
+  - Adaptedness and the stopping-time property (H4's `hadapted`; F-§11-stop resolved).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave57.md)
+
 ### 2026-11-26 — wave 56: #100 packet vocabulary, weak preparation selection, C7 signed forecast (internal)
 
 - **Vocabulary.** New `Global/OrdinaryPacketVocabulary.lean`: the reviewed vocabulary of the

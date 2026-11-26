@@ -272,6 +272,11 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 57 landed (all internal): H13 concrete. Four files `Global/OrdinaryCertificate{Measurability,MeasurabilityTwo,Size,SizeTwo}.lean`
+    give measurable causal certificate sections and a measurable causal lifetime equal a.s. to
+    `ordinaryLifetime`, and with them the adapted certificate and stopping-time property. This
+    discharges H4's `hadapted`; F-§11-stop is resolved.
+
     Wave 56 landed (all internal):
     - the packet vocabulary (`Global/OrdinaryPacketVocabulary.lean`), a verbatim copy of the
       reviewed draft, definitions only;
