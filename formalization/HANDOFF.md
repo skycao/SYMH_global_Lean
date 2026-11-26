@@ -159,13 +159,17 @@ three have their statements complete and their tracking issues closed.
       sign or factor discrepancy with the TeX).
     - **Landed (wave 41):** Job 4 (the full `Control` of the linear norm, the first completed size
       component) and Job 5 (the multipliers).
+    - **Landed (wave 42):** Job 6 (the renormalized covariance defect).
     - **In progress, partially proved:**
-      - Job 6, the covariance defect: one covariant-remainder estimate remains;
-      - Job 9, the quadratic fields: waits for Job 6;
-      - Job 10a, the paracontrolled mean: one bare three-leg envelope remains;
-      - Job 11, the centered cubic: the actual-kernel L² estimate remains;
+      - Job 9, the quadratic fields: the centered outer-jet bound at the paper's scaling (an
+        earlier, stronger intermediate target was refuted by a flat counterexample), then the
+        assembly given the weighted mean;
+      - Job 10a, the paracontrolled mean: envelope, band estimate, joint integrability and rate
+        are proved; the final assembly remains;
+      - Job 11, the centered cubic: the covariance identification and the four-index expansion
+        remain;
       - Job 12, contractions (12) and (13): the outer Wiener realization and the weighted mean
-        estimate remain.
+        (shared with Job 9) remain.
 
       The workers state each remaining step in Lean.
 

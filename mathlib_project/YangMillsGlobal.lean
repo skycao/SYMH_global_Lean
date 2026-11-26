@@ -544,6 +544,9 @@ public import YangMillsGlobal.Stochastic.CutoffLinearJetMoments
 public import YangMillsGlobal.Stochastic.CutoffLinearModSolNormTwo
 public import YangMillsGlobal.Stochastic.CutoffLinearModSolNorm
 public import YangMillsGlobal.Stochastic.CutoffLinearMultiplier
+public import YangMillsGlobal.Stochastic.CutoffVarianceCovariantRows
+public import YangMillsGlobal.Stochastic.CutoffVarianceDefect
+public import YangMillsGlobal.Stochastic.CutoffVarianceDefectTwo
 public import YangMillsGlobal.Stochastic.CutoffEnhancementClassical
 public import YangMillsGlobal.Stochastic.CutoffEnhancementSoftLimit
 public import YangMillsGlobal.Stochastic.CylindricalHiggsCutoffClosedSlab
