@@ -2,11 +2,27 @@ module
 
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagation
 public import YangMillsGlobal.Frozen.Initial.CovHolderNorm
+public import YangMillsGlobal.Frozen.Initial.IsInitialClassFlow
+public import YangMillsGlobal.Frozen.Section11.IsClosedStep
+public import YangMillsGlobal.Frozen.Section11.IsPrepared
+public import YangMillsGlobal.Frozen.Section11.PreparedSlabBounds
 public import YangMillsGlobal.Frozen.Section5.DeterministicContinuityNorm
+public import YangMillsGlobal.Frozen.Section5.HiggsRemainderNorm
+public import YangMillsGlobal.Frozen.Section5.IsDeterministicBackground
 public import YangMillsGlobal.Frozen.Section5.IsDeterministicSystemSol
+public import YangMillsGlobal.Frozen.Section5.IsLargeHiggs
+public import YangMillsGlobal.Frozen.Section5.RoughAdmissibleWitness
+public import YangMillsGlobal.Frozen.Section5.RoughSameGaugeHeatBounds
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
+public import YangMillsGlobal.Heat.RoughPropagation
 
+import YangMillsGlobal.Deterministic.HiggsEvolution
+import YangMillsGlobal.Deterministic.IterationBackground
+import YangMillsGlobal.Deterministic.IterationSystemBounds
 import YangMillsGlobal.Deterministic.SystemNormTransfer
+import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
+import YangMillsGlobal.Frozen.Section5.DeterministicSystemUniqueness
+import YangMillsGlobal.Frozen.Section5.LargeHiggsAprioriBounds
 import YangMillsGlobal.Gauge.GaugeActionApproximation
 import YangMillsGlobal.Gauge.NegHolderCompleteness
 import YangMillsGlobal.Heat.CovariantHolderNormBounds
@@ -16,20 +32,26 @@ import YangMillsGlobal.Heat.CovHeatPropagationLinear
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.PositiveTimeEvolution
-import YangMillsGlobal.Heat.RoughPropagation
 import YangMillsGlobal.Heat.RoughStartScalarDomination
+import YangMillsGlobal.Heat.RoughStartScalarLp
 import YangMillsGlobal.YMFlow.DeTurck.RoughDifference
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
 import YangMillsGlobal.YMFlow.RoughBackgroundScalarDuhamel
+import YangMillsGlobal.YMFlow.TorusCalculus
+import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-! # Higgs heat value estimates on a selected short slab -/
 
 public section
 
-open MeasureTheory Set
-open scoped ContDiff ENNReal
+open Filter MeasureTheory Set
+open scoped ContDiff ENNReal NNReal Topology
 
 namespace YangMillsGlobal
 
@@ -321,5 +343,359 @@ theorem exists_higgs_heat_of_deterministic_stochastic_split (S : YMHSetting n �
     _ = t ^ (κ / 2) * ‖d t x‖ + t ^ (κ / 2) * ‖z t x‖ + t ^ (κ / 2) * ‖r t x‖ := by
       simp only [mul_add]
     _ ≤ _ := add_le_add (add_le_add (hDet t ht x) (hzValue t ht x)) (hrValue t ht x)
+
+private theorem enorm_le_mixedTopNorm_on_positive_slab {T : ℝ} (hT : 0 < T)
+    {v : ℝ → Torus2 → V} (hv : Continuous (fun q : Ioc 0 T × Torus2 => v q.1 q.2))
+    {t : ℝ} (ht : t ∈ Ioc 0 T) (x : Torus2) :
+    ‖v t x‖ₑ ≤
+      eLpNorm (fun s => eLpNorm (v s) ⊤ volume) ⊤ (volume.restrict (Ioc 0 T)) := by
+  let F : C(Ioc (0 : ℝ) T × Torus2, V) := ⟨_, hv⟩
+  let N (s : ℝ) := eLpNorm (v s) ⊤ volume
+  let μ : Measure ℝ := volume.restrict (Ioc 0 T)
+  have hN (s : Ioc (0 : ℝ) T) : N s = ‖F.curry s‖ₑ := by
+    have hs : Continuous (v s) := (F.curry s).continuous
+    change eLpNorm (v s) ⊤ volume = _
+    rw [eLpNorm_exponent_top hs.aestronglyMeasurable, ContinuousMap.enorm_eq_iSup_enorm]
+    refine le_antisymm (eLpNormEssSup_le_of_ae_enorm_bound (ae_of_all _ (le_iSup _))) ?_
+    refine iSup_le fun y => ?_
+    let M := eLpNormEssSup (v s) volume
+    have heq : (fun z => min ‖v s z‖ₑ M) =ᵐ[volume] (fun z => ‖v s z‖ₑ) :=
+      (ae_le_eLpNormEssSup (f := v s)).mono fun _ hz => min_eq_left hz
+    exact min_eq_left_iff.mp (congrFun ((Continuous.ae_eq_iff_eq volume
+      (hs.enorm.min continuous_const) hs.enorm).mp heq) y)
+  have hn : Continuous (fun s : Ioc (0 : ℝ) T => N s) :=
+    F.curry.continuous.enorm.congr (fun s => (hN s).symm)
+  have hNc : ContinuousOn N (Ioc 0 T) := continuousOn_iff_continuous_domRestrict.mpr hn
+  have hNm : AEStronglyMeasurable N μ :=
+    (aemeasurable_restrict_of_measurable_subtype
+      measurableSet_Ioc hn.measurable).aestronglyMeasurable
+  change ‖v t x‖ₑ ≤ eLpNorm N ⊤ μ
+  rw [eLpNorm_exponent_top hNm]
+  let M := eLpNormEssSup N μ
+  have hAE : (fun s => min (N s) M) =ᵐ[μ] N :=
+    (ae_le_eLpNormEssSup (f := N) (μ := μ)).mono fun s hs => by
+      rw [enorm_eq_self] at hs
+      exact min_eq_left hs
+  have hClosure : Ioc (0 : ℝ) T ⊆ closure (interior (Ioc 0 T)) := by
+    rw [interior_Ioc, closure_Ioo hT.ne]
+    exact Ioc_subset_Icc_self
+  have htN : N t ≤ M := min_eq_left_iff.mp
+    (Measure.eqOn_of_ae_eq hAE (hNc.inf continuousOn_const) hNc hClosure ht)
+  refine le_trans ?_ htN
+  rw [hN ⟨t, ht⟩, ContinuousMap.enorm_eq_iSup_enorm]
+  exact le_iSup (fun y => ‖F.curry ⟨t, ht⟩ y‖ₑ) x
+
+/-- For a continuous Higgs field on the positive slab, a bound on the
+zeroth-order mixed norm bounds every weighted pointwise value, including the
+terminal slice. -/
+theorem weighted_higgs_value_le_of_mixedNorm_le (S : YMHSetting n 𝔤 V)
+    {T M : ℝ} (hT : 0 < T) (hM : 0 ≤ M) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {v : ℝ → Torus2 → V} {w : ℝ → ℝ}
+    (hv : Continuous (fun q : Ioc 0 T × Torus2 => v q.1 q.2))
+    (hw : ContinuousOn w (Ioc 0 T)) (hw₀ : ∀ t ∈ Ioc 0 T, 0 ≤ w t)
+    (hNorm : weightedDerivativeMixedNorm (higgsAct S) B T ⊤ ⊤ w v 0 ≤ ENNReal.ofReal M)
+    {t : ℝ} (ht : t ∈ Ioc 0 T) (x : Torus2) :
+    w t * ‖v t x‖ ≤ M := by
+  have hW : Continuous (fun q : Ioc 0 T × Torus2 => w q.1) :=
+    (continuousOn_iff_continuous_domRestrict.mp hw).comp continuous_fst
+  have h := enorm_le_mixedTopNorm_on_positive_slab hT
+    (v := fun s y => w s • v s y) (hW.smul hv) ht x
+  rw [← ofReal_norm, norm_smul, Real.norm_of_nonneg (hw₀ t ht)] at h
+  apply (ENNReal.ofReal_le_ofReal_iff hM).mp
+  refine h.trans ?_
+  simpa only [weightedDerivativeMixedNorm, weightedWordMixedNorm, covariantDerivativeWords,
+    covariantDerivativeWord, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+    add_zero] using hNorm
+
+/-- The Section 5 remainder norm bounds the actual value of the remainder
+at every positive time. -/
+theorem norm_higgsRemainder_le_of_higgsRemainderNorm_le (S : YMHSetting n 𝔤 V)
+    {T M : ℝ} (hT : 0 < T) (hM : 0 ≤ M) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    {v : ℝ → Torus2 → V} (hv : Continuous (fun q : Ioc 0 T × Torus2 => v q.1 q.2))
+    (hNorm : higgsRemainderNorm S T B v ≤ ENNReal.ofReal M)
+    {t : ℝ} (ht : t ∈ Ioc 0 T) (x : Torus2) : ‖v t x‖ ≤ M := by
+  have hValue : weightedDerivativeMixedNorm (higgsAct S) B T ⊤ ⊤ (fun _ => 1) v 0 ≤
+      higgsRemainderNorm S T B v := le_self_add
+  simpa only [one_mul] using weighted_higgs_value_le_of_mixedNorm_le S hT hM hv
+    continuousOn_const (fun _ _ => zero_le_one) (hValue.trans hNorm) ht x
+
+/-- TeX L15489–15503. Apply the deterministic iteration estimates to the
+admissible background used by the actual prepared field. Finite-norm
+uniqueness identifies the comparison solution with the prepared one on the
+entire positive slab, so the early-time decomposition is of the actual Higgs. -/
+theorem exists_prepared_higgs_split_with_remainder_bound (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ : ℝ in 𝓝[>] 2, ∀ᶠ γ₁ : ℝ in 𝓝[>] 4,
+    ∀ᶠ a : ℝ in 𝓝[>] 0, ∀ᶠ ϰ : ℝ in 𝓝[>] 0,
+      ∀ Krough > (0 : ℝ), ∃ e ∈ Ioc (0 : ℝ) (1 / 128), ∃ K > (0 : ℝ),
+        ∀ {z : Split 𝔤 V} {d : Prepared S} {T : ℝ≥0}, (T : ℝ) ∈ Ioc 0 e →
+          IsPrepared S ϰ T z d → PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
+          (∃ U L, RoughAdmissibleWitness S (kappaOf ϰ) C₀ T (T ^ (-2 * a)) Krough
+            d.Bplus z.Aminus d.B U L d.g (d.g 0) ∧
+            RoughSameGaugeHeatBounds S (kappaOf ϰ) C₀ T (T ^ (-2 * a)) Krough
+              d.Bplus d.B d.g (d.g 0)) →
+          let h₀ := fun x => S.ρ (d.g 0 x) (z.Hplus x)
+          (∃ B₀, IsDeterministicBackground S (kappaOf ϰ) T B₀ d.B) ∧
+          ∃ h L : ℝ → Torus2 → V,
+            IsLargeHiggs S (rOf ϰ) T d.B d.C h₀ h ∧ h 0 = h₀ ∧
+            IsCovHeatPropagation (higgsAct S) (kappaOf ϰ) T d.B d.Hrough L ∧
+            (∀ t ∈ Ioc (0 : ℝ) T, ∀ x,
+              t ^ (kappaOf ϰ / 2) * ‖L t x‖ ≤ (T : ℝ) ^ (-2 * a)) ∧
+            ∀ t ∈ Ioc (0 : ℝ) T,
+              higgsRemainderNorm S t d.B (d.H - L - h) ≤ ENNReal.ofReal (K * t ^ (γ₁ - 4)) ∧
+              ∀ x, ‖d.H t x - L t x - h t x‖ ≤ K * t ^ (γ₁ - 4) := by
+  filter_upwards [eventually_ge_atTop (0 : ℝ),
+    Proofs.exists_iterationSystemBounds_of_background_internal S] with C₀ hC₀ hSystem
+  filter_upwards [Proofs.eventually_iterationParameterBounds_internal] with γ₀ hp
+  filter_upwards [hp] with γ₁ hp
+  filter_upwards [hp] with a hp
+  filter_upwards [hp, hSystem, deterministicSystemSol_eqOn_of_continuityNorm_lt_top S]
+    with ϰ hp hSystem hUni
+  intro Krough hKrough
+  let κ := kappaOf ϰ
+  let r := rOf ϰ
+  obtain ⟨KB, hKB, hBackground⟩ :=
+    Proofs.exists_iterationBackgroundBounds_of_admissible_witness_internal S hC₀ hp hKrough
+  obtain ⟨e, he, K, hK, hBuild⟩ := hSystem hp hKB
+  refine ⟨e, he, K, hK, ?_⟩
+  intro z d T hT hPrep hSlab hWitness h₀
+  have hT₁ : (T : ℝ) ≤ 1 := hT.2.trans (he.2.trans (by norm_num))
+  obtain ⟨_, _, _, _, hSmooth, _, _, _, hInit, _, _, _, hSol, hC, hH, _⟩ := hPrep
+  obtain ⟨_, _, hSplit, _, hLoss, hJets, hReg, hRough, _⟩ := hSlab
+  obtain ⟨U, P, hW, hHeat⟩ := hWitness
+  obtain ⟨X, hX, hX₀, _⟩ := hW.2.2.2.2.2.2.2.2.1.2.1
+  have hAminus : z.Aminus ∈ negHolderSpace (-κ) := hX₀ ▸ hX.1 0 ⟨le_rfl, hT.1.le⟩
+  have hBg := hBackground ⟨hT.1, hT.2.trans he.2⟩
+    (show IsSmoothYMFlowFrom S (d.Bplus 0) d.Bplus from ⟨hSmooth.1, rfl⟩)
+    hAminus hLoss hJets ⟨hW, hHeat⟩
+  obtain ⟨C, H, h, L, _, hSol', hh, hh₀, hC', hH', hL, _, _, _, _, hEst⟩ :=
+    hBuild hT hLoss hBg hSplit hReg hRough
+  obtain ⟨B₀, hBg₀⟩ := hBg.background
+  have hPaths := hUni hT.1 hT₁ hBg₀ hSol' hSol hC' hC hH' hH
+  have hh' : IsLargeHiggs S r T d.B d.C h₀ h := by
+    refine ⟨⟨hh.1.1, fun s hs x => ?_⟩, hh.2⟩
+    simpa only [(hPaths s (interior_subset hs)).1] using hh.1.2 s hs x
+  have hMem : d.Hrough ∈ negHolderSpace (-κ) := by
+    obtain ⟨W, hW, hW₀, _⟩ := hL.2.1
+    rw [← hW₀]
+    exact hW.1 0 ⟨le_rfl, hT.1.le⟩
+  have hFlow := hInit.1.2.1
+  have hUniL := (exists_isCovHeatPropagation_with_estimate_of_roughEvolution
+    S hp.kappa_pos hp.kappa_lt_half hT.1 hFlow hInit.2.2 hMem).2.2
+  obtain ⟨p, hpL, hpValue⟩ := exists_higgs_heat_with_weighted_value_of_covHolderNorm_le
+    S hp.kappa_pos hp.kappa_lt_half hT.1 hT₁ (Real.rpow_nonneg hT.1.le _)
+    hFlow hInit.2.2 hRough
+  have hValue (s : ℝ) (hs : s ∈ Ioc 0 (T : ℝ)) (x : Torus2) :
+      s ^ (κ / 2) * ‖L s x‖ ≤ (T : ℝ) ^ (-2 * a) := by
+    rw [hUniL L p hL hpL s hs]
+    exact hpValue s hs x
+  refine ⟨⟨B₀, hBg₀⟩, h, L, hh', hh₀, hL, hValue, fun t ht => ?_⟩
+  have hRem := (hEst t ht).2.2.2.1
+  have hEq : higgsRemainderNorm S t d.B (d.H - L - h) =
+      higgsRemainderNorm S t d.B (H - L - h) := by
+    unfold higgsRemainderNorm weightedDerivativeMixedNorm weightedWordMixedNorm
+    congr 1 <;> apply congrArg List.sum <;> apply List.map_congr_left <;> intro w _ <;>
+      apply eLpNorm_congr_ae <;>
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs <;>
+      simp only [Pi.sub_apply, (hPaths s (Ioc_subset_Ioc_right ht.2 hs)).2]
+  have hNorm := hEq.trans_le hRem
+  refine ⟨hNorm, fun x => ?_⟩
+  have hSub : Ioc (0 : ℝ) t ⊆ Ioc 0 (T : ℝ) := Ioc_subset_Ioc_right ht.2
+  have hSlab := ((hSol.2.2.1.1.sub hL.1.1).sub hh'.1.1).mono (prod_mono_left hSub)
+  have hCont : Continuous (fun p : Ioc (0 : ℝ) t × Torus2 => (d.H - L - h) p.1 p.2) :=
+    continuous_torusLift_slab hSlab.continuousOn
+  exact norm_higgsRemainder_le_of_higgsRemainderNorm_le S ht.1
+    (mul_nonneg hK.le (Real.rpow_nonneg ht.1.le _)) hCont hNorm ⟨ht.1, le_rfl⟩ x
+
+/-- TeX L15400 and L15485–15519. For the actual closed step, the scalar
+propagation of the three certified input pieces is the propagation from
+the Higgs field of that step at the chosen time. -/
+theorem exists_higgs_heat_of_closedStep_with_weighted_value (S : YMHSetting n 𝔤 V)
+    {ϰ τ t D Z : ℝ} (hκ : 0 < kappaOf ϰ) (hκ' : kappaOf ϰ < 1 / 2)
+    (hτ : 0 < τ) (hτ₁ : τ ≤ 1) (ht : t ∈ Ioc 0 τ) (hZ : 0 ≤ Z)
+    {χ ρ : ℝ → ℝ} {d : Prepared S} {w : ℝ → TestDual (NoiseSpace 𝔤 V)} {u : StepPath S}
+    (hClosed : IsClosedStep S ϰ τ χ ρ d w u)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 τ) B)
+    (hDF : ∃ C : ℝ, ∀ s ∈ Ioc 0 τ, ∀ x : Torus2,
+      s ^ ((2 + kappaOf ϰ) / 2) * ‖covDivCurvature S (B s) x‖ ≤ C)
+    {D₀ : TestDual V} {v : ℝ → Torus2 → V} {f : C(Torus2, V)}
+    (hD₀ : IsRepresentedBy D₀ (d.H t))
+    (hv : IsCovHeatPropagation (higgsAct S) (kappaOf ϰ) τ B D₀ v)
+    (hD : ∀ s ∈ Ioc 0 τ, ∀ x, s ^ (kappaOf ϰ / 2) * ‖v s x‖ ≤ D)
+    (hLin : covHolderNorm (higgsAct S) (kappaOf ϰ) (-(kappaOf ϰ)) τ B (u.Z t) ≤
+      ENNReal.ofReal Z)
+    (hRem : IsRepresentedBy ((u.state t).Hminus - u.Z t) f) :
+    ∃ q, IsCovHeatPropagation (higgsAct S) (kappaOf ϰ) τ B (u.H t) q ∧
+      ∀ s ∈ Ioc 0 τ, ∀ x, s ^ (kappaOf ϰ / 2) * ‖q s x‖ ≤ D + Z + τ ^ (kappaOf ϰ / 2) * ‖f‖ := by
+  obtain ⟨_, _, _, _, _, _, _, hState⟩ := hClosed
+  obtain ⟨_, hPlus, _, hRep⟩ := hState t ht
+  rw [hPlus] at hRep
+  have hEq : D₀ + u.Z t + ((u.state t).Hminus - u.Z t) = u.H t := by
+    rw [← IsRepresentedBy.testDual_eq hRep hD₀]
+    abel
+  obtain ⟨q, hq, hValue⟩ := exists_higgs_heat_of_deterministic_stochastic_split
+    S hκ hκ' hτ hτ₁ hZ hB hDF hv hD hLin hRem
+  exact ⟨q, hEq ▸ hq, hValue⟩
+
+private theorem eLpNorm_toReal_eq_integral_rpow_root
+    {V : Type*} [NormedAddCommGroup V] {f : Torus2 → V} {r : ℝ}
+    (hr : 0 < r) (hf : MemLp f (ENNReal.ofReal r) volume) :
+    (eLpNorm f (ENNReal.ofReal r) volume).toReal =
+      (∫ x, ‖f x‖ ^ r) ^ (1 / r) := by
+  rw [hf.eLpNorm_eq_integral_rpow_norm (by simp [hr]) ENNReal.ofReal_ne_top]
+  rw [show (ENNReal.ofReal r).toReal = r from ENNReal.toReal_ofReal hr.le]
+  rw [ENNReal.toReal_ofReal]
+  · simp [one_div]
+  · exact Real.rpow_nonneg
+      (integral_nonneg fun x => Real.rpow_nonneg (norm_nonneg (f x)) _) _
+
+/-- Internal #104 estimate for the actual large Higgs slice. The heat propagation is the
+linear evolution from the continuous slice `h a` on the shifted initial-class background;
+the nonlinear path `h` enters only through the proved large-Higgs Lp contraction. -/
+theorem eventually_exists_largeHiggs_shifted_covHeat_weighted_bound
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+      let κ := kappaOf ϰ
+      let r := rOf ϰ
+      ∃ C : ℝ, 1 ≤ C ∧
+        ∀ {T : ℝ}, 0 < T → T ≤ 1 →
+        ∀ {B₀ : TestDual (OneFormVal 𝔤)}
+          {B Cdet : ℝ → Torus2 → OneFormVal 𝔤}
+          {H h : ℝ → Torus2 → V} {H₀ : TestDual V} {h₀ : Torus2 → V},
+          IsDeterministicBackground S κ T B₀ B →
+          IsDeterministicSystemSol S T B Cdet H H₀ →
+          IsLargeHiggs S r T B Cdet h₀ h →
+          ∀ {Bshift : ℝ → ℝ → Torus2 → OneFormVal 𝔤},
+            (∀ a ∈ Ioc 0 T, ∃ A₀ : TestDual (OneFormVal 𝔤),
+              IsInitialClassFlow S κ T A₀ (Bshift a)) →
+            ∀ a ∈ Ioc 0 T,
+              ∃ f : C(Torus2, V), (∀ x, f x = h a x) ∧
+              ∃ v : ℝ → Torus2 → V,
+                IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar)
+                  κ T (Bshift a) (torusContinuousTestDual f) v ∧
+                ∀ s ∈ Ioc 0 T, ∀ x : Torus2,
+                  s ^ (κ / 2) * ‖v s x‖ ≤
+                    C * T ^ (κ / 2 - 1 / r) *
+                      (eLpNorm h₀ (ENNReal.ofReal r) volume).toReal := by
+  have hNear : ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ), ϰ ∈ Ioc 0 (1 / 2) :=
+    Ioc_mem_nhdsGT (by norm_num)
+  filter_upwards [hNear, largeHiggs_apriori_bounds S] with ϰ hϰ hApriori
+  dsimp only at hApriori
+  let κ := kappaOf ϰ
+  let r := rOf ϰ
+  have hκ : 0 < κ := by dsimp [κ, kappaOf]; exact pow_pos hϰ.1 64
+  have hκhalf : κ < 1 / 2 := by
+    have hpow62 : ϰ ^ (62 : ℕ) ≤ 1 :=
+      pow_le_one₀ hϰ.1.le (hϰ.2.trans (by norm_num))
+    have hpow2 : ϰ ^ (2 : ℕ) ≤ (1 / 2 : ℝ) ^ 2 :=
+      pow_le_pow_left₀ hϰ.1.le hϰ.2 2
+    have hpow64 : ϰ ^ (64 : ℕ) ≤ 1 / 4 := by
+      calc
+        ϰ ^ (64 : ℕ) = ϰ ^ (62 : ℕ) * ϰ ^ (2 : ℕ) := by
+          rw [← pow_add]
+        _ ≤ 1 * (1 / 2 : ℝ) ^ 2 :=
+          mul_le_mul hpow62 hpow2 (pow_nonneg hϰ.1.le _) (by norm_num)
+        _ = 1 / 4 := by norm_num
+    dsimp [κ, kappaOf]
+    nlinarith
+  have hr2 : 2 ≤ r := by
+    change 2 ≤ (ϰ ^ (128 : ℕ))⁻¹
+    rw [le_inv_comm₀ (by norm_num) (pow_pos hϰ.1 128)]
+    calc
+      ϰ ^ (128 : ℕ) = ϰ ^ (127 : ℕ) * ϰ := by rw [pow_succ]
+      _ ≤ 1 * ϰ := mul_le_mul_of_nonneg_right
+        (pow_le_one₀ hϰ.1.le (hϰ.2.trans (by norm_num))) hϰ.1.le
+      _ ≤ 1 / 2 := by simpa using hϰ.2
+      _ ≤ 2⁻¹ := by norm_num
+  have hr1 : 1 ≤ r := by linarith
+  have hrpos : 0 < r := by linarith
+  have hpow64le : ϰ ^ (64 : ℕ) ≤ 1 / 2 := hκhalf.le
+  have hκr : 1 / r ≤ κ / 2 := by
+    have hR : r = (ϰ ^ (128 : ℕ))⁻¹ := by
+      change ϰ ^ (-128 : ℤ) = (ϰ ^ (128 : ℕ))⁻¹
+      rfl
+    have hK : κ = ϰ ^ (64 : ℕ) := by rfl
+    rw [one_div, hR, hK, inv_inv]
+    have hpow : ϰ ^ (128 : ℕ) = ϰ ^ (64 : ℕ) * ϰ ^ (64 : ℕ) := by
+      rw [← pow_add]
+    rw [hpow]
+    calc
+      ϰ ^ (64 : ℕ) * ϰ ^ (64 : ℕ) ≤
+          (1 / 2 : ℝ) * ϰ ^ (64 : ℕ) :=
+        mul_le_mul_of_nonneg_right hpow64le (pow_nonneg hϰ.1.le _)
+      _ = ϰ ^ (64 : ℕ) / 2 := by ring
+  obtain ⟨K, hK, hLargeBounds⟩ := hApriori
+  obtain ⟨C, hC, hFlat⟩ := exists_integral_torusHeatKernel_smul_norm_le_rpow
+  refine ⟨C, hC, ?_⟩
+  intro T hT hT₁ B₀ B Cdet H h H₀ h₀ hBG hSys hLarge Bshift hShift a ha
+  let hContract := hLargeBounds hT hT₁ hBG hSys hLarge |>.1
+  have hRpow (t : ℝ) (ht : t ∈ Ioc 0 T) :
+      eLpNorm (h t) (ENNReal.ofReal r) volume ≤
+        eLpNorm h₀ (ENNReal.ofReal r) volume := by
+    have hp : 1 ≤ ENNReal.ofReal r := by
+      simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hr1
+    exact hContract (ENNReal.ofReal r) hp t ht
+  have hf0 : MemLp h₀ (ENNReal.ofReal r) volume := hLarge.2.1
+  have hf0ne : eLpNorm h₀ (ENNReal.ofReal r) volume ≠ ⊤ := hf0.eLpNorm_ne_top
+  have hSliceContinuous (t : ℝ) (ht : t ∈ Ioc 0 T) : Continuous (fun x => h t x) :=
+    continuous_of_continuous_comp_torusProj
+      (contDiff_torus_slice_of_contDiffOn_lift hLarge.1.1 ht).continuous
+  let f : C(Torus2, V) := ⟨fun x => h a x, hSliceContinuous a ha⟩
+  have hfLp : MemLp (fun x : Torus2 => h a x) (ENNReal.ofReal r) volume :=
+    ((hSliceContinuous a ha).memLp_top_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _) volume).mono_exponent le_top
+  have hroot : (∫ y, ‖h a y‖ ^ r) ^ (1 / r) ≤
+      (eLpNorm h₀ (ENNReal.ofReal r) volume).toReal := by
+    rw [← eLpNorm_toReal_eq_integral_rpow_root hrpos hfLp]
+    exact ENNReal.toReal_mono hf0ne (hRpow a ha)
+  obtain ⟨A₀, hInitial⟩ := hShift a ha
+  rcases hInitial with ⟨⟨_, hB, ⟨W, hW, hW₀, hRepB⟩⟩, hF, hDF⟩
+  have hRep : IsRepresentedBy (torusContinuousTestDual f) (fun x => h a x) := by
+    change IsRepresentedBy (torusContinuousTestDual f) (fun x => f x)
+    exact isRepresentedBy_torusContinuousTestDual f
+  have hHolder : torusContinuousTestDual f ∈ negHolderSpace (-κ) :=
+    torusContinuousTestDual_mem_negHolderSpace (neg_lt_zero.mpr hκ) f
+  obtain ⟨v, hv⟩ := (existsUnique_isCovHeatPropagation S hκ hκhalf hT hB
+    ⟨W, hW, hRepB⟩ hF hDF hHolder).1
+  refine ⟨f, ?_, v, hv, ?_⟩
+  · intro x
+    rfl
+  intro s hs x
+  have hs0 : 0 < s := hs.1
+  have hs1 : s ≤ 1 := hs.2.trans hT₁
+  have hfInt : Integrable (fun y => h a y) := hfLp.integrable (by
+    simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hr1)
+  have hDom := norm_le_torusHeatKernel_convolution_of_isCovHeatPropagation_of_integrable
+    S hκ hκhalf hT hB hDF hfInt hRep hv hs x
+  have hFlat := hFlat hr1 hs0 hs1 (f := fun y => h a y) hfLp x
+  have hNorm : ‖v s x‖ ≤
+      C * s ^ (-(1 / r)) * (∫ y, ‖h a y‖ ^ r) ^ (1 / r) := hDom.trans hFlat
+  have hexp : 0 ≤ κ / 2 - 1 / r := by linarith
+  have htime : s ^ (κ / 2 - 1 / r) ≤ T ^ (κ / 2 - 1 / r) :=
+    Real.rpow_le_rpow hs0.le hs.2 hexp
+  have hroot0 : 0 ≤ (∫ y, ‖h a y‖ ^ r) ^ (1 / r) :=
+    Real.rpow_nonneg (integral_nonneg fun y => Real.rpow_nonneg (norm_nonneg (h a y)) _) _
+  have hNorm0 : 0 ≤ (eLpNorm h₀ (ENNReal.ofReal r) volume).toReal := ENNReal.toReal_nonneg
+  have hC0 : 0 ≤ C := by linarith
+  have hWeighted : s ^ (κ / 2) * ‖v s x‖ ≤
+      C * s ^ (κ / 2 - 1 / r) * (∫ y, ‖h a y‖ ^ r) ^ (1 / r) := by
+    calc
+      s ^ (κ / 2) * ‖v s x‖ ≤
+          s ^ (κ / 2) *
+            (C * s ^ (-(1 / r)) * (∫ y, ‖h a y‖ ^ r) ^ (1 / r)) :=
+        mul_le_mul_of_nonneg_left hNorm (Real.rpow_nonneg hs0.le _)
+      _ = C * (s ^ (κ / 2) * s ^ (-(1 / r))) *
+          (∫ y, ‖h a y‖ ^ r) ^ (1 / r) := by ring
+      _ = C * s ^ (κ / 2 + -(1 / r)) *
+          (∫ y, ‖h a y‖ ^ r) ^ (1 / r) := by rw [← Real.rpow_add hs0]
+      _ = _ := by rw [show κ / 2 + -(1 / r) = κ / 2 - 1 / r by ring]
+  calc
+    _ ≤ C * s ^ (κ / 2 - 1 / r) * (∫ y, ‖h a y‖ ^ r) ^ (1 / r) := hWeighted
+    _ = (C * (∫ y, ‖h a y‖ ^ r) ^ (1 / r)) * s ^ (κ / 2 - 1 / r) := by ring
+    _ ≤ (C * (∫ y, ‖h a y‖ ^ r) ^ (1 / r)) * T ^ (κ / 2 - 1 / r) :=
+      mul_le_mul_of_nonneg_left htime (mul_nonneg hC0 hroot0)
+    _ = C * T ^ (κ / 2 - 1 / r) * (∫ y, ‖h a y‖ ^ r) ^ (1 / r) := by ring
+    _ ≤ C * T ^ (κ / 2 - 1 / r) *
+        (eLpNorm h₀ (ENNReal.ofReal r) volume).toReal :=
+      mul_le_mul_of_nonneg_left hroot (mul_nonneg hC0 (Real.rpow_nonneg hT.le _))
 
 end YangMillsGlobal
