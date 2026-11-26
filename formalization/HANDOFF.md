@@ -242,8 +242,19 @@ three have their statements complete and their tracking issues closed.
       from the lollipop pairing-continuity results;
     - `hadapted`: 𝓕_T-measurability of the certificate sections.
 
-    Remaining H7 steps: the measurable restart and terminal gauge (in progress), the deterministic
-    pair (in progress), and the assembly.
+    Wave 52 landed (all internal):
+    - H7 pieces: the measurable rough restart and terminal gauge
+      (`Global/MeasurableRoughRestart.lean`, `Global/MeasurableTerminalGauge.lean`) and the
+      measurable deterministic pair (`Global/MeasurableDeterministicPair{,Graph}.lean`);
+    - C2, the full-range dyadic projection (`Global/OrdinaryDyadicProjection.lean`), still a
+      candidate: the freeze review must settle the smooth-piece narrowing of `IsDyadicSum`;
+    - H5, the restart response (`Global/OrdinaryRestartResponse.lean`). Its statement is repaired
+      with two path conditions, because the reviewed version was false for arbitrary paths;
+    - H13, the causal closed-step kernel (`Global/OrdinaryRestartCausalKernel.lean`);
+    - the plan vocabulary `Split` and `IsPrepared` (`Global/OrdinaryPreparation.lean`).
+
+    In progress: the H7 assembly; H4 closure, which tests whether the reviewed H4 target needs
+    `IsInitialClassFlow … (2 * cap) … Bext`; H8; and H6.
 
     Bjoern decided both author readings, choosing A each time:
     - R-052: forecast measurability, with Dec★ ≤ Dec on agreement;
