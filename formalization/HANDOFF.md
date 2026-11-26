@@ -146,9 +146,16 @@ three have their statements complete and their tracking issues closed.
 - **#106 claimed for Bjoern (2026-11-25).** The five inputs are frozen with A-034 as pathwise
   definitions from the noise path. What remains is their probabilistic theory on one
   full-measure event, which the proof of `covariant_local_wellposedness_v1` uses:
-  - the size tail and the two-cutoff Cauchy bound. A 17-job dispatch plan (scan and plan by a
-    research job, under independent review) covers the §10–§11 stochastic estimates of every
-    component of `enhancedDataSize` and `enhancedDataDistance`.
+  - the size tail and the two-cutoff Cauchy bound. A 17-job dispatch plan covers the §10–§11
+    stochastic estimates of every component of `enhancedDataSize` and `enhancedDataDistance`. A
+    research scan wrote it and an independent review passed it: READY WITH FIXES, with fix F1 for
+    Jobs 10a, 5 and 13.
+    - The plan, scan and review fixes are in the git-ignored
+      `formalization/candidates/Enhancement106/`. The #105 assembly plan is in `…/Assembly105/`.
+    - **Landed (wave 39):** the shared interface `Stochastic/CutoffEnhancementDefs.lean`, the
+      abstract tail lemma, and the third-chaos bound `Stochastic/CylindricalThirdChaosBounds.lean`.
+    - **In progress:** Job 1 (realizing the linear blocks) and Job 14a (the algebra of the six
+      derivative entries).
 
   The classical linear equations are landed (wave 38, `Stochastic/CutoffLinearEquations.lean`,
   `Proofs.ae_cutoffLinearSum_classical_internal`). They hold on one a.s. event for every cutoff,
@@ -172,7 +179,13 @@ three have their statements complete and their tracking issues closed.
 
     They take the #106 facts as premises: the linear equations, smoothness and the quadratic
     identity.
-  - **After that:** the final assembly, which needs the #106 inputs.
+  - **Final assembly.** A research plan names six glue jobs (J1–J6) and the provider. It found no
+    new source gap. The heat kernels for the canonical background come from the sealed ∃! anchors.
+    - Landed (wave 39): J1 (deterministic block finiteness), J2 (support of the frozen inputs and
+      the capped linear sum) and J6 (the negative Hölder sum).
+    - In progress: J3 (the remainders), J4 (identifying the continuous linear versions with
+      `cutoffLinearSum`) and J5 (the recovery wrapper).
+    - The provider follows, once the #106 size tail lands.
 
 ## Regularized SYMH uniqueness
 
