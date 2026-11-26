@@ -272,6 +272,13 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 56 landed (all internal):
+    - the packet vocabulary (`Global/OrdinaryPacketVocabulary.lean`), a verbatim copy of the
+      reviewed draft, definitions only;
+    - the weak preparation selection (`Global/OrdinaryPreparationSelection.lean`). The exact
+      `PreparedSlabBounds` is false by a factor √(2π); see F-§11-slab-constant;
+    - the C7 signed conditional forecast transfer (`Global/OrdinarySignedForecast.lean`).
+
     Wave 55 landed (all internal):
     - H12's deterministic forecast (`Global/OrdinaryForecast.lean`, with `forecastIndex`,
       `forecastCap`, `forecastDecrease`). It needs `4 < γ₁`: without it the least-index clause is

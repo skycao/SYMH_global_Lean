@@ -248,6 +248,28 @@ Every shorter certificate is unchanged, but at T = cap the terminal covariant Hi
 
 Still open: the adapted measurability of the certificate sections (`hadapted` in `ordinaryLifetime_isStoppingTime_of_data_restrict_internal`).
 
+## F-§11-slab-constant — A √(2π) factor in the ordinary chain's rough-Higgs L⁴ budget
+
+**OPEN** (for #100; author question pending). `le:iteration_basic_bounds` (L13719–13722) asserts
+that the hypotheses of `pr:iteration_detarministic_bounds` hold at the ordinary cap
+T = T^{(L_m)}. Among them is e:phi_0_smallness_global (L7246–7249),
+‖t^{κ/2} e^{tΔ₊}(g₀⁻¹·Φ^rough₀)‖_{L^∞_t L^4_x([0,T])} ≤ T^{−a}. Its proof (L13753–13754) refers
+back to admissibility.
+
+Admissibility and the cap give the Hölder-norm bound ≤ L^a ≤ T^{−a}. The L⁴ norm, however,
+picks up vol(𝕋²)^{1/4} = √(2π), so the route gives only √(2π)·T^{−a}. This is sharp: constant
+data at T = L⁻¹ attain it for every ε and δ₀, as a Lean-verified counterexample shows. The
+other three §5 budgets hold with coefficient 1.
+
+Options:
+- (A) apply the sealed §5 proposition with exponent 2a, which absorbs the constant on a small
+  cap and changes no printed or sealed statement;
+- (B) tighten L-admissibility to (2π)^{−1/2} L^a;
+- (C) allow the factor at L7248.
+
+In Lean, the selection is proved with this clause weakened to √(2π)·T^{−a}
+(`selectPreparationForIteration_weak_internal`, `PreparedSlabBoundsWeak`).
+
 ## F-§10-gap — The time gap in `cor:decrease_expectataion_mono` (L12974)
 
 **AUTHOR_RULED** under R-054 (for #98). The corollary assumes t₀ + T/8 < t_{1/2}. At its only use
