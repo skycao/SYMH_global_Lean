@@ -239,6 +239,25 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 51: #100 measurable kernels and H4 ordinary certificate (internal)
+
+- **Kernels.** `measurable_preparationKernels_internal` (new `Global/MeasurableKernels.lean`).
+  For a measurable family of YM backgrounds, the curvature, one-form and Higgs covariant heat
+  kernels can be chosen jointly measurable. The proof is a Lusin–Souslin graph argument on the
+  lifted mild paths, with mild-path uniqueness.
+- **H4.** New `Global/OrdinaryCertificate.lean`:
+  - the vocabulary `explicitLocalEvent` and `certifiedAt`;
+  - `certifiedAt_downward_of_data_restrict_internal`, with removed blocks vanishing by lag
+    support;
+  - `windowSup_sizeAt_eq_of_data_restrict_internal`;
+  - `ordinaryLifetime_attained_of_cap_internal_thm`, with dyadic-boundary handling and Fatou;
+  - `ordinaryLifetime_isStoppingTime_of_data_restrict_internal`.
+
+  This addresses F-§11-stop in substance. Two internal conditionals (`hTestLim`, `hadapted`)
+  remain to be discharged.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave51.md)
+
 ### 2026-11-25 — wave 50: #100 H7 threading and identification (internal)
 
 - **Threading.** Companions of the curvature-bounds and prescribed-horizon theorems carry the

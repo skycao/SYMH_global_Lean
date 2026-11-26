@@ -230,12 +230,20 @@ three have their statements complete and their tracking issues closed.
     - the identification of the measurable slab solution with the estimate-carrying first-exit
       witness, including positive-time uniqueness (`Global/MeasurableRoughIdentification.lean`).
 
-    The gate report's remaining steps are, in order:
-    - the measurable restart;
-    - the terminal gauge;
-    - the moving-window kernels;
-    - the deterministic pair;
-    - the assembly.
+    Wave 51 landed:
+    - the measurable covariant heat kernels for a measurable background family
+      (`Global/MeasurableKernels.lean`);
+    - H4, the ordinary certificate (`Global/OrdinaryCertificate.lean`). It contains the
+      vocabulary, horizon restriction, downward closure, window bound, endpoint attainment and
+      the stopping-time property of τ^{(L)}.
+
+    H4 keeps two internal conditionals:
+    - `hTestLim`: left lower-semicontinuity of the running linear-test norms, to be discharged
+      from the lollipop pairing-continuity results;
+    - `hadapted`: 𝓕_T-measurability of the certificate sections.
+
+    Remaining H7 steps: the measurable restart and terminal gauge (in progress), the deterministic
+    pair (in progress), and the assembly.
 
     Bjoern decided both author readings, choosing A each time:
     - R-052: forecast measurability, with Dec★ ≤ Dec on agreement;
