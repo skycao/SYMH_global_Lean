@@ -238,3 +238,20 @@ This makes the certificate sections downward-closed. The printed supremum is kep
 
 Still to be proved in Lean: the full enhanced-data comparison, the adapted measurability of the
 sections, and certification at the positive supremum endpoint.
+
+## F-§10-gap — The time gap in `cor:decrease_expectataion_mono` (L12974)
+
+**AUTHOR_RULED** under R-054 (for #98). The corollary assumes t₀ + T/8 < t_{1/2}. At its only use
+(L13079), the times come from `le:exists_YM_close_interval` (L12811–12822), where
+t_{1/2} − t₀ = a₀T/|log T|. This is below T/c for every fixed c once T is small. So the
+hypothesis fails at the use, and no smaller fixed fraction would help.
+
+The proof (L12986–13025) never uses a lower bound on t_{1/2} − t₀:
+- the split needs t₀ < t_{1/2} ≤ T/2;
+- the outer terms use (T − t₀)⁻¹ and (T/2)⁻¹;
+- the middle term shifts only the noise, so `le:DF_bound`'s t^{-1/2} is taken at t ≥ t₁ > T/8;
+- the Gronwall prefactors of the final step carry positive powers of the gap.
+
+The corrected hypothesis is `T/8 ≤ t₀ < t_{1/2} < t_{1/2} + T^{1+κ} ≤ t₁ ≤ 3T/8`. With it, the
+corollary covers L13079. The remark at L13006 ("t₀, t_{1/2} ∈ [T/8, 3T/8]") uses only T − t₀ ≳ T
+and t_{1/2} ≤ T/2.

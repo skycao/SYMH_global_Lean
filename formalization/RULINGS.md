@@ -356,6 +356,13 @@ Bjoern Bringmann decided this on 2026-11-25 ([#100](https://github.com/skycao/SY
 - This matches §11.3 (L14141, L14758). The two branch exclusions (L14069–14080) also need the smallness.
 - The internal `close_YM_connection_internal` has this form.
 
+### R-054 #98 §10: the time gap in `cor:decrease_expectataion_mono`
+
+Bjoern Bringmann decided this on 2026-11-25 ([#98](https://github.com/skycao/SYMH_global_Lean/issues/98#issuecomment-7184283826)): "simply drop the hypothesis".
+- The corollary at L12974 is read with `T/8 ≤ t₀ < t_{1/2} < t_{1/2} + T^{1+κ} ≤ t₁ ≤ 3T/8`; the conclusion is unchanged.
+- The printed gap `t₀ + T/8 < t_{1/2}` fails at the only use, L13079. Its proof (L12986–13025) uses no lower bound on t_{1/2} − t₀, as an independent check confirmed.
+- See finding F-§10-gap.
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |

@@ -2,13 +2,23 @@ module
 
 public import YangMillsGlobal.Global.OrdinaryRestart
 public import YangMillsGlobal.Frozen.SYMHEps.PairKernel
+public import YangMillsGlobal.Frozen.SmoothData.TimeScale1
+public import YangMillsGlobal.Frozen.SmoothData.TimeScale2
+public import YangMillsGlobal.Global.Admissibility
 public import YangMillsGlobal.Gauge.FourierDensity
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Data.Fintype.Pi
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Function.Floor
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import YangMillsGlobal.Frozen.SmoothData.TimeScale2Eq
+import YangMillsGlobal.InvNorm.GaugeInvNormMeasurability
+import YangMillsGlobal.YMFlow.FlowCalculus
 
 /-! # Restart limits of jointly measurable approximants
 
@@ -679,6 +689,355 @@ theorem IsCylindricalWiener.map_restrict_ordinaryRestart_movingTimeTest
     (hG.comp (measurable_fst.prodMk (measurable_fourierTimeTestedEval hd hcos hsin e))) hA
 
 end Wiener
+
+end YangMillsGlobal
+
+end
+
+/-! # Parametric slab Picard iteration -/
+
+public section
+
+open Filter Function MeasureTheory Set
+open scoped NNReal Topology
+
+namespace YangMillsGlobal
+
+/-- Internal (#100; measurable preparation (H7)). Pointwise Picard limits on complete invariant
+sets are measurable in the parameter and unique on each set. -/
+theorem exists_measurable_picard_fixedPoint_internal
+    {X E : Type*} [MeasurableSpace X] [MetricSpace E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] (F : X × E → E) (hF : Measurable F)
+    (D : X → Set E) (a : X → E) (ha : Measurable a)
+    (haD : ∀ x, a x ∈ D x) (hcomplete : ∀ x, IsComplete (D x))
+    (hmap : ∀ x, MapsTo (fun y => F (x, y)) (D x) (D x))
+    (q : X → ℝ≥0)
+    (hcontract : ∀ x, ContractingWith (q x)
+      ((hmap x).restrict (fun y => F (x, y)) (D x) (D x))) :
+    ∃ u : X → E, Measurable u ∧
+      ∀ x, u x ∈ D x ∧ F (x, u x) = u x ∧
+        Tendsto (fun k => (fun y => F (x, y))^[k] (a x)) atTop (𝓝 (u x)) ∧
+        ∀ v ∈ D x, F (x, v) = v → v = u x := by
+  have hpoint (x : X) :
+      ∃ u ∈ D x, F (x, u) = u ∧
+        Tendsto (fun k => (fun y => F (x, y))^[k] (a x)) atTop (𝓝 u) := by
+    obtain ⟨v, hv, hfix, ht, _⟩ := ContractingWith.exists_fixedPoint'
+      (hcomplete x) (hmap x) (hcontract x) (haD x) (edist_ne_top _ _)
+    exact ⟨v, hv, hfix, ht⟩
+  choose u hu hfix ht using hpoint
+  have hm : ∀ k : ℕ, Measurable (fun x => (fun y => F (x, y))^[k] (a x)) := by
+    intro k
+    induction k with
+    | zero => exact ha
+    | succ k hk =>
+      rw [show (fun x => (fun y => F (x, y))^[k + 1] (a x)) =
+        F ∘ (fun x => (x, (fun y => F (x, y))^[k] (a x))) by
+          funext x
+          exact Function.iterate_succ_apply' (fun y => F (x, y)) k (a x)]
+      exact hF.comp (measurable_id.prodMk hk)
+  refine ⟨u, measurable_of_tendsto_metrizable hm (tendsto_pi_nhds.mpr ht), ?_⟩
+  intro x
+  refine ⟨hu x, hfix x, ht x, ?_⟩
+  intro v hv hfv
+  have hv' : IsFixedPt ((hmap x).restrict _ _ _) ⟨v, hv⟩ := Subtype.ext hfv
+  have hu' : IsFixedPt ((hmap x).restrict _ _ _) ⟨u x, hu x⟩ := Subtype.ext (hfix x)
+  exact congrArg Subtype.val ((hcontract x).fixedPoint_unique' hv' hu')
+
+/-- Internal (#100; measurable preparation (H7)). Continuity in the path and measurable
+evaluations in the parameter give a jointly measurable continuous-map-valued operator. -/
+private theorem measurable_parametric_continuousMap_internal
+    {X E K Z : Type*} [mX : MeasurableSpace X]
+    [MetricSpace E] [SecondCountableTopology E] [mE : MeasurableSpace E] [BorelSpace E]
+    [TopologicalSpace K] [SecondCountableTopology K] [LocallyCompactSpace K]
+    [MetricSpace Z] [SecondCountableTopology Z] [mZ : MeasurableSpace Z] [BorelSpace Z]
+    (F : X → E → C(K, Z)) (hc : ∀ x, Continuous (F x))
+    (hm : ∀ e t, Measurable[mX, mZ] fun x => F x e t) :
+    Measurable[mX.prod mE, borel C(K, Z)] (Function.uncurry F) := by
+  have h := measurable_uncurry_of_continuous_of_measurable
+    (u := fun e x => F x e) hc (fun e => ContinuousMap.measurable_iff_eval.mpr (hm e))
+  exact h.comp measurable_swap
+
+/-- Internal (#100; measurable preparation (H7)). The slab mild path is a measurable
+function of the parameters and is unique in the prescribed ball. -/
+theorem measurable_slabMildPath_of_lipschitz_internal
+    {P Xs Y : Type*} [MeasurableSpace P]
+    [NormedAddCommGroup Xs] [NormedSpace ℝ Xs] [SecondCountableTopology Xs]
+    [MeasurableSpace Xs] [BorelSpace Xs]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y] [SecondCountableTopology Y]
+    [MeasurableSpace Y] [BorelSpace Y] {T : ℝ}
+    (R L : P → ℝ) (hR : ∀ p, 0 ≤ R p) (hL : ∀ p, 0 ≤ L p)
+    (Q : P → C(Icc (0 : ℝ) T, Xs) →L[ℝ] C(Icc (0 : ℝ) T, Y))
+    (a : P → C(Icc (0 : ℝ) T, Y)) (N : P → C(Icc (0 : ℝ) T × Y, Xs))
+    (hQm : ∀ f, Measurable fun p => Q p f) (ham : Measurable a)
+    (hNm : ∀ z, Measurable fun p => N p z)
+    (hN₀ : ∀ p t, N p (t, 0) = 0)
+    (hLip : ∀ p t u v, ‖u‖ ≤ R p → ‖v‖ ≤ R p →
+      ‖N p (t, u) - N p (t, v)‖ ≤ L p * ‖u - v‖)
+    (hBall : ∀ p, ‖a p‖ + (‖Q p‖ * L p) * R p ≤ R p) (hSmall : ∀ p, ‖Q p‖ * L p < 1) :
+    ∃ u : P → C(Icc (0 : ℝ) T, Y), Measurable u ∧ ∀ p, ‖u p‖ ≤ R p ∧
+      u p = a p + Q p ((N p).comp ((ContinuousMap.id _).prodMk (u p))) ∧
+      ∀ v : C(Icc (0 : ℝ) T, Y), ‖v‖ ≤ R p →
+        v = a p + Q p ((N p).comp ((ContinuousMap.id _).prodMk v)) → v = u p := by
+  let I := Icc (0 : ℝ) T
+  let Path := C(I, Y)
+  let f (p : P) (u : Path) := (N p).comp ((ContinuousMap.id I).prodMk u)
+  let Φ (z : P × Path) := a z.1 + Q z.1 (f z.1 z.2)
+  have hf : Measurable (Function.uncurry f) := by
+    apply measurable_parametric_continuousMap_internal f
+    · intro p
+      apply ContinuousMap.continuous_of_continuous_uncurry
+      exact (N p).continuous.comp (continuous_snd.prodMk continuous_eval)
+    · exact fun u t => hNm (t, u t)
+  have hQ : Measurable (Function.uncurry fun p f => Q p f) :=
+    measurable_parametric_continuousMap_internal (fun p f => Q p f)
+      (fun p => (Q p).continuous) (fun g t => (ContinuousMap.measurable_eval t).comp (hQm g))
+  have hΦ : Measurable Φ := (ham.comp measurable_fst).add
+    (hQ.comp (measurable_fst.prodMk hf))
+  let D (p : P) := Metric.closedBall (0 : Path) (R p)
+  have hD (p : P) (u : Path) : u ∈ D p ↔ ‖u‖ ≤ R p := by
+    simp only [D, Metric.mem_closedBall, dist_eq_norm, sub_zero]
+  have hNorm (p : P) (u : Path) (hu : u ∈ D p) (t : I) : ‖u t‖ ≤ R p :=
+    (u.norm_coe_le_norm t).trans ((hD p u).1 hu)
+  have hForce (p : P) (u : Path) (hu : u ∈ D p) : ‖f p u‖ ≤ L p * R p := by
+    apply (ContinuousMap.norm_le _ (mul_nonneg (hL p) (hR p))).2
+    intro t
+    change ‖N p (t, u t)‖ ≤ _
+    have h := hLip p t (u t) 0 (hNorm p u hu t) (by simpa only [norm_zero] using hR p)
+    rw [hN₀, sub_zero, sub_zero] at h
+    exact h.trans (mul_le_mul_of_nonneg_left (hNorm p u hu t) (hL p))
+  have hDiff (p : P) (u v : Path) (hu : u ∈ D p) (hv : v ∈ D p) :
+      ‖f p u - f p v‖ ≤ L p * ‖u - v‖ := by
+    apply (ContinuousMap.norm_le _ (mul_nonneg (hL p) (norm_nonneg _))).2
+    intro t
+    change ‖N p (t, u t) - N p (t, v t)‖ ≤ _
+    exact (hLip p t (u t) (v t) (hNorm p u hu t) (hNorm p v hv t)).trans
+      (mul_le_mul_of_nonneg_left ((u - v).norm_coe_le_norm t) (hL p))
+  have hMaps (p : P) : MapsTo (fun u => Φ (p, u)) (D p) (D p) := by
+    intro u hu
+    apply (hD p _).2
+    calc
+      ‖Φ (p, u)‖ ≤ ‖a p‖ + ‖Q p (f p u)‖ := norm_add_le _ _
+      _ ≤ ‖a p‖ + ‖Q p‖ * (L p * R p) := add_le_add le_rfl
+        (((Q p).le_opNorm _).trans
+          (mul_le_mul_of_nonneg_left (hForce p u hu) (norm_nonneg (Q p))))
+      _ ≤ R p := by rw [← mul_assoc]; exact hBall p
+  let q (p : P) : ℝ≥0 := ⟨‖Q p‖ * L p, mul_nonneg (norm_nonneg (Q p)) (hL p)⟩
+  have hContr (p : P) : ContractingWith (q p) ((hMaps p).restrict _ _ _) := by
+    refine ⟨hSmall p, LipschitzWith.of_dist_le_mul ?_⟩
+    intro u v
+    change dist (Φ (p, u.1)) (Φ (p, v.1)) ≤ (‖Q p‖ * L p) * dist u.1 v.1
+    simp only [Φ, dist_eq_norm, add_sub_add_left_eq_sub, ← map_sub]
+    calc
+      _ ≤ ‖Q p‖ * ‖f p u.1 - f p v.1‖ := (Q p).le_opNorm _
+      _ ≤ ‖Q p‖ * (L p * ‖u.1 - v.1‖) := mul_le_mul_of_nonneg_left
+        (hDiff p _ _ u.2 v.2) (norm_nonneg (Q p))
+      _ = _ := (mul_assoc _ _ _).symm
+  obtain ⟨u, hum, hu⟩ := exists_measurable_picard_fixedPoint_internal Φ hΦ D
+    (fun _ => 0) measurable_const (fun p => (hD p 0).2 (by simpa only [norm_zero] using hR p))
+    (fun _ => Metric.isClosed_closedBall.isComplete) hMaps q hContr
+  refine ⟨u, hum, fun p => ⟨(hD p _).1 (hu p).1, (hu p).2.1.symm, ?_⟩⟩
+  exact fun v hv hfix => (hu p).2.2.2 v ((hD p v).2 hv) hfix.symm
+
+end YangMillsGlobal
+
+end
+
+/-! # Measurability of the restart time scales -/
+
+public section
+
+open Function MeasureTheory Set
+open scoped ContDiff ENNReal NNReal
+
+namespace YangMillsGlobal
+
+/-- Internal (#100; TeX L13282–13291). The real first-crossing infimum agrees with the
+rational infimum. -/
+theorem iInf_firstCrossing_eq_rat_internal (P : ℝ → Prop)
+    (hOne : P 1)
+    (hUp : ∀ {s t}, 0 < s → s ≤ t → t ≤ 1 → P s → P t) :
+    (⨅ (t : ℝ) (_ : 0 < t ∧ P t), ENNReal.ofReal t) =
+      ⨅ (q : ℚ) (_ : 0 < (q : ℝ) ∧ P q), ENNReal.ofReal q := by
+  apply le_antisymm
+  · exact le_iInf fun q => le_iInf fun hq => iInf₂_le (q : ℝ) hq
+  · let R : ℝ≥0∞ := ⨅ (q : ℚ) (_ : 0 < (q : ℝ) ∧ P q), ENNReal.ofReal q
+    have hR : R ≤ ENNReal.ofReal 1 := by
+      simpa using (show R ≤ ENNReal.ofReal ((1 : ℚ) : ℝ) from
+        iInf₂_le (1 : ℚ) (by exact_mod_cast And.intro (show (0 : ℝ) < 1 by norm_num) hOne))
+    refine le_iInf fun t => le_iInf fun ht => ?_
+    change R ≤ ENNReal.ofReal t
+    by_cases h : 1 ≤ t
+    · exact hR.trans (ENNReal.ofReal_le_ofReal h)
+    · by_contra! hlt
+      have htop : R ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hR
+      have htr := (ENNReal.toReal_lt_toReal ENNReal.ofReal_ne_top htop).2 hlt
+      rw [ENNReal.toReal_ofReal ht.1.le] at htr
+      obtain ⟨q, htq, hq⟩ := exists_rat_btwn (lt_min (lt_of_not_ge h) htr)
+      have hpos := ht.1.trans htq
+      have hqp : P q := hUp ht.1 htq.le (hq.trans_le (min_le_left _ _)).le ht.2
+      have hle : R ≤ ENNReal.ofReal q := iInf₂_le q ⟨hpos, hqp⟩
+      have hreal := ENNReal.toReal_mono ENNReal.ofReal_ne_top hle
+      rw [ENNReal.toReal_ofReal hpos.le] at hreal
+      exact (not_lt_of_ge hreal) (hq.trans_le (min_le_right _ _))
+
+/-- Internal (#100; TeX L13282–13291). Rational crossing events make the first crossing
+measurable. -/
+theorem measurable_firstCrossing_internal
+    {X : Type*} [MeasurableSpace X] (P : X → ℝ → Prop)
+    (hOne : ∀ x, P x 1)
+    (hUp : ∀ x {s t}, 0 < s → s ≤ t → t ≤ 1 → P x s → P x t)
+    (hP : ∀ q : ℚ, MeasurableSet {x | P x q}) :
+    Measurable (fun x => ⨅ (t : ℝ) (_ : 0 < t ∧ P x t), ENNReal.ofReal t) := by
+  classical
+  let f (q : ℚ) (x : X) : ℝ≥0∞ :=
+    if 0 < (q : ℝ) ∧ P x q then ENNReal.ofReal q else ⊤
+  have hf (q : ℚ) : Measurable (f q) := by
+    by_cases hq : 0 < (q : ℝ)
+    · have heq : {x | 0 < (q : ℝ) ∧ P x q} = {x | P x q} := by
+        ext x
+        simp [hq]
+      exact Measurable.ite (heq ▸ hP q) measurable_const measurable_const
+    · simpa only [f, hq, false_and, ite_false] using (measurable_const (a := (⊤ : ℝ≥0∞)))
+  convert Measurable.iInf hf using 1
+  funext x
+  rw [iInf_firstCrossing_eq_rat_internal (P x) (hOne x) (hUp x)]
+  congr 1
+  funext q
+  by_cases hq : 0 < q ∧ P x q <;> simp [f, hq]
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+local notation "Conn" => OneFormVal 𝔤
+
+/-- Internal (#100; TeX L13282–13291). The second time scale is a measurable first
+crossing when the dissipation integrals at rational times are measurable. -/
+theorem measurable_timeScale2_of_dissipation_internal
+    {X : Type*} [MeasurableSpace X] (S : YMHSetting n 𝔤 V) (ε : ℝ) (hε : 0 ≤ ε)
+    (A : X → Torus2 → Conn) (B : X → ℝ → Torus2 → Conn)
+    (hB : ∀ x, IsSmoothYMFlowFrom S (A x) (B x))
+    (hD : ∀ q : ℚ, Measurable (fun x =>
+      ∫⁻ s in Icc (0 : ℝ) (q : ℝ), ∫⁻ y, ‖covDivCurvature S (B x s) y‖ₑ ^ 2)) :
+    Measurable (fun x => timeScale2 S ε (A x)) := by
+  let D (x : X) (t : ℝ) : ℝ≥0∞ :=
+    ∫⁻ s in Icc (0 : ℝ) t, ∫⁻ y, ‖covDivCurvature S (B x s) y‖ₑ ^ 2
+  let P (x : X) (t : ℝ) : Prop := ENNReal.ofReal (ε * t⁻¹ * Real.log t⁻¹) ≤ 2 * D x t
+  have hOne (x : X) : P x 1 := by simp [P]
+  have hUp (x : X) {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (ht₁ : t ≤ 1)
+      (hPs : P x s) : P x t := by
+    have ht := hs.trans_le hst
+    have hinv := (inv_le_inv₀ ht hs).2 hst
+    have htinv : 1 ≤ t⁻¹ := by simpa using (inv_le_inv₀ zero_lt_one ht).2 ht₁
+    have hlog := Real.log_le_log (inv_pos.mpr ht) hinv
+    have hDmon : D x s ≤ D x t := lintegral_mono_set (Icc_subset_Icc_right hst)
+    have hleft : ε * t⁻¹ * Real.log t⁻¹ ≤ ε * s⁻¹ * Real.log s⁻¹ := by
+      rw [mul_assoc, mul_assoc]
+      exact mul_le_mul_of_nonneg_left
+        (mul_le_mul hinv hlog (Real.log_nonneg htinv) (inv_nonneg.mpr hs.le)) hε
+    have hRight : 2 * D x s ≤ 2 * D x t := by gcongr
+    exact (ENNReal.ofReal_le_ofReal hleft).trans (hPs.trans hRight)
+  have hP (q : ℚ) : MeasurableSet {x | P x q} :=
+    measurableSet_le measurable_const (measurable_const.mul (hD q))
+  have hEq : (fun x => timeScale2 S ε (A x)) =
+      fun x => ⨅ (t : ℝ) (_ : 0 < t ∧ P x t), ENNReal.ofReal t := by
+    funext x
+    exact timeScale2_eq S ε (hB x)
+  rw [hEq]
+  exact measurable_firstCrossing_internal P hOne hUp hP
+
+/-- Internal (#100; TeX L13375–13389). The capped horizon is measurable given the
+measurability of the two time scales and the admissibility parameter. -/
+theorem measurable_capOf_of_timeScales_internal
+    {X : Type*} [MeasurableSpace X] (S : YMHSetting n 𝔤 V) (ε δ r γ₀ : ℝ)
+    (A : X → Torus2 → Conn) (H : X → Torus2 → V) (L : X → ℕ)
+    (h₁ : Measurable (fun x => timeScale1 S ε δ r γ₀ (A x) (H x)))
+    (h₂ : Measurable (fun x => timeScale2 S ε (A x))) (hL : Measurable L) :
+    Measurable (fun x => capOf S ε δ r γ₀ (A x) (H x) (L x)) := by
+  have hInv : Measurable (fun k : ℕ => ENNReal.ofReal ((k : ℝ)⁻¹)) :=
+    measurable_of_countable _
+  exact continuous_real_toNNReal.measurable.comp
+    (ENNReal.measurable_toReal.comp ((h₁.min h₂).min (hInv.comp hL)))
+
+/-- Internal (#100; measurable preparation (H7)). Continuous fields with measurable point
+evaluations have measurable extended `Lp` seminorms for every finite exponent. -/
+private theorem measurable_eLpNorm_of_ne_top_internal
+    {X K E : Type*} [mX : MeasurableSpace X] [mK : MeasurableSpace K]
+    [TopologicalSpace K] [TopologicalSpace.MetrizableSpace K]
+    [SecondCountableTopology K] [OpensMeasurableSpace K]
+    [NormedAddCommGroup E] [SecondCountableTopology E] [mE : MeasurableSpace E] [BorelSpace E]
+    {μ : Measure K} [SFinite μ] {p : ℝ≥0∞} (hp : p ≠ ⊤) {f : X → K → E}
+    (hc : ∀ x, Continuous (f x)) (hm : ∀ y, Measurable[mX, mE] fun x => f x y) :
+    Measurable[mX, borel ℝ≥0∞] (fun x => eLpNorm (f x) p μ) := by
+  have hf : Measurable[mX.prod mK, mE] (Function.uncurry f) :=
+    (measurable_uncurry_of_continuous_of_measurable (u := fun y x => f x y) hc hm).comp
+      measurable_swap
+  have hs (x : X) : AEStronglyMeasurable (f x) μ :=
+    (hf.comp measurable_prodMk_left).stronglyMeasurable.aestronglyMeasurable
+  by_cases hp₀ : p = 0
+  · simp only [hp₀, eLpNorm_exponent_zero (hs _)]
+    exact measurable_const
+  · simp only [eLpNorm_eq_lintegral_rpow_enorm_toReal hp₀ hp (hs _)]
+    exact ENNReal.continuous_rpow_const.measurable.comp
+      ((ENNReal.continuous_rpow_const.measurable.comp hf.enorm).lintegral_prod_right' (ν := μ))
+
+/-- Internal (#100; TeX L13274–13280). Smooth connections with measurable point evaluations
+have measurable curvature seminorms. -/
+private theorem measurable_curvatureL2_internal (S : YMHSetting n 𝔤 V)
+    {X : Type*} [mX : MeasurableSpace X] (A : X → Torus2 → OneFormVal 𝔤)
+    (hA : ∀ x, ContDiff ℝ (⊤ : ℕ∞) (A x ∘ torusProj))
+    (hAm : ∀ y, Measurable[mX, borel (OneFormVal 𝔤)] fun x => A x y) :
+    Measurable[mX, borel ℝ≥0∞] (fun x =>
+      eLpNorm (fun y => twoFormNorm (curvature S (A x) y)) 2 volume) := by
+  let : MeasurableSpace 𝔤 := borel 𝔤
+  let : BorelSpace 𝔤 := ⟨rfl⟩
+  let : MeasurableSpace (OneFormVal 𝔤) := borel (OneFormVal 𝔤)
+  let : BorelSpace (OneFormVal 𝔤) := ⟨rfl⟩
+  let F (x : X) (y : Torus2) := twoFormNorm (curvature S (A x) y)
+  have hCurvCont (x : X) : Continuous (curvature S (A x)) := by
+    refine continuous_pi fun j => continuous_pi fun k => ?_
+    exact continuous_of_continuous_comp_torusProj
+      (contDiff_curvature S (A := A x) (m := 0) ((hA x).of_le (by simp)) j k).continuous
+  have hFc (x : X) : Continuous (F x) := continuous_twoFormNorm.comp (hCurvCont x)
+  have hEval (y : Torus2) (i : Fin 2) : Measurable[mX, borel 𝔤] (fun x => A x y i) :=
+    (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i).continuous.measurable.comp (hAm y)
+  have hCurv (y : Torus2) : Measurable (fun x => curvature S (A x) y) :=
+    Measurable.of_eval fun j => Measurable.of_eval fun k =>
+      measurable_curvature_apply S (A := A) hEval (fun x => (hA x).differentiable (by simp)) y j k
+  have hFm (y : Torus2) : Measurable fun x => F x y :=
+    continuous_twoFormNorm.measurable.comp (hCurv y)
+  change Measurable fun x => eLpNorm (F x) 2 volume
+  exact measurable_eLpNorm_of_ne_top_internal ENNReal.ofNat_ne_top hFc hFm
+
+/-- Internal (#100; TeX L13274–13280). The first time scale is measurable for samplewise
+smooth fields with measurable point evaluations. -/
+theorem measurable_timeScale1_internal (S : YMHSetting n 𝔤 V) (ε δ r γ₀ : ℝ)
+    {X : Type*} [MeasurableSpace X] (A : X → Torus2 → OneFormVal 𝔤) (H : X → Torus2 → V)
+    (hA : ∀ x, ContDiff ℝ (⊤ : ℕ∞) (A x ∘ torusProj))
+    (hH : ∀ x, ContDiff ℝ (⊤ : ℕ∞) (H x ∘ torusProj))
+    (hAm : ∀ y, Measurable[_, borel (OneFormVal 𝔤)] fun x => A x y)
+    (hHm : ∀ y, Measurable[_, borel V] fun x => H x y) :
+    Measurable fun x => timeScale1 S ε δ r γ₀ (A x) (H x) := by
+  let : MeasurableSpace V := borel V
+  let : BorelSpace V := ⟨rfl⟩
+  have hHc (x : X) : Continuous (H x) :=
+    continuous_of_continuous_comp_torusProj (hH x).continuous
+  let Fnorm (x : X) := eLpNorm (fun y => twoFormNorm (curvature S (A x) y)) 2 volume
+  let Hnorm (x : X) := eLpNorm (H x) (ENNReal.ofReal r) volume
+  have hFnorm : Measurable Fnorm := measurable_curvatureL2_internal S A hA hAm
+  have hHnorm : Measurable Hnorm :=
+    measurable_eLpNorm_of_ne_top_internal ENNReal.ofReal_ne_top hHc hHm
+  have hFreal : Measurable fun x => (Fnorm x).toReal := ENNReal.measurable_toReal.comp hFnorm
+  have hFterm : Measurable (fun x =>
+      ENNReal.ofReal (ε * (Fnorm x).toReal⁻¹ * Real.log (max (Fnorm x).toReal 2))) :=
+    ENNReal.measurable_ofReal.comp
+      ((hFreal.inv.const_mul ε).mul (Real.measurable_log.comp (hFreal.max measurable_const)))
+  have hHterm : Measurable (fun x => Hnorm x ^ (-γ₀)) :=
+    ENNReal.continuous_rpow_const.measurable.comp hHnorm
+  classical
+  exact (Measurable.ite (measurableSet_eq_fun hFnorm measurable_const) measurable_const hFterm).min
+    ((Measurable.ite (measurableSet_eq_fun hHnorm measurable_const) measurable_const hHterm).min
+      (measurable_const (a := min (ENNReal.ofReal δ) (ENNReal.ofReal ε))))
 
 end YangMillsGlobal
 

@@ -214,17 +214,31 @@ three have their statements complete and their tracking issues closed.
     - the near-YM scale with endpoint curvature, together with `capOf`.
 
     The critical path is the measurable deterministic preparation H7 (F-§11-prep), with an
-    independently reviewed hybrid route. Its groundwork job, the measurable Picard fixed point and
-    measurable time scales, is landed. The identification gate passed: the same first-exit flat
+    independently reviewed hybrid route. The identification gate passed: the same first-exit flat
     history is exposed and identified by short-slab contraction (about 2,500–4,450 lines). The
     H4 check found the local event downward-closed in its horizon (F-§11-stop).
+
+    Wave 49 landed:
+    - the groundwork (measurable Picard, time scales, cap);
+    - the measurable smooth flow;
+    - the measurable initial rough slab for the actual DeTurck force;
+    - the first-exit flat-history companion.
+
+    The gate report's remaining steps are, in order:
+    - thread the companion through `RoughBackgroundCurvatureBounds` and
+      `RoughBackgroundPrescribedHorizon`;
+    - the measurable restart;
+    - the terminal gauge;
+    - the moving-window kernels;
+    - the deterministic pair;
+    - the assembly.
 
     Bjoern decided both author readings, choosing A each time:
     - R-052: forecast measurability, with Dec★ ≤ Dec on agreement;
     - R-053: one cap threshold before both conclusions of the near-YM lemma.
 
-    One author question for #98 (L12974, the T/8 gap in `cor:decrease_expectataion_mono`) is
-    queued.
+    For #98, Bjoern decided to drop the T/8 gap in `cor:decrease_expectataion_mono` at L12974
+    (R-054, F-§10-gap). A #98 freeze should use the corrected hypothesis.
 - **Unowned issues.** #104 and #108 are released for pickup. #98 is also unassigned. Whoever
   starts work there claims the issue first (CONTRIBUTING §2).
 - **Toward `covariant_local_wellposedness_v1` (#105).** A gap analysis, independently audited,
