@@ -239,6 +239,26 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 77: #98 first fluctuations (internal); #104 and #108 collaborator PRs
+
+- `Global/ModifiedFirstFluctuations{,Two,Three}.lean`: `firstFluctuationGoal_internal_thm` (H,
+  `le:itobjectsmod_1_expectation` and its neighbours, L15096–15225).
+  - One measurable forecast kernel is identified with the fixed-carrier rows under the fresh product
+    law, for every moment order.
+  - The rare part is bounded through F with conditional Jensen. The cutoff event is local and
+    `H`-measurable.
+  - The three connection rows use the sealed Section 10 lemmas.
+  - The Higgs row uses the Gaussian chaos lemma and G's pointwise bound instead of the source's
+    `phi_cross_term_estimate` with L⁶ interpolation. This needs `γ₁ − 2 ≤ γ₀(1 − 2κ)`, which the
+    proof derives from the parameter regime. The √T window factor is kept.
+- Collaborator PRs landed on the same combined state:
+  - #640 (#104, shifted connection witnesses and inverse gauge-step bounds);
+  - #648 (#104, selected-slab connection splitting and admissibility, in
+    `InvNorm/GaugeInvNormSlabConnection.lean`);
+  - #649 (#108, generic skew Mehler remainder regularity and zero trace).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave77.md)
+
 ### 2026-11-26 — wave 76: #98 rare errors (internal); #104 collaborator PR
 
 - `Global/ModifiedRareErrors{,Two}.lean`: `rareErrorsGoal_internal_thm` (F; `le:Decmod_rare_event`
