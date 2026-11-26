@@ -6,7 +6,13 @@ public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormWellDefined
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Semicontinuity.Basic
+import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
+import YangMillsGlobal.Global.AdmissibleHorizonHeatJets
+import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.CurvatureMidpointRestart
+import YangMillsGlobal.Heat.PointwiseKernelBounds
+import YangMillsGlobal.Heat.RoughStartCurvatureSup
+import YangMillsGlobal.InvNorm.GaugeInvNormWitnessExistence
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.YMFlow.RoughBackgroundAdmissibleCurvatureNorm
 import YangMillsGlobal.YMFlow.RoughBackgroundInitialClass
@@ -606,6 +612,149 @@ theorem aemeasurable_gaugeInvNorm_of_witness
   filter_upwards [hW] with ω hw
   obtain ⟨hA, hΦ, g, A, Φ, h⟩ := hw
   exact (gaugeInvNorm_eq_gaugeInvNormOf_of_witness S hκ hκ' hA hΦ h).symm
+
+private theorem norm_scalarPropagation_le_of_slice_bound (S : YMHSetting n 𝔤 V)
+    {κ U : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} {Φ₀ : TestDual V} {Ψ : ℝ → Torus2 → V}
+    (hB : IsYMFlowOn S (Ioc 0 U) B)
+    (hΨ : IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ U B Φ₀ Ψ)
+    {s t M : ℝ} (hs : 0 < s) (hst : s ≤ t) (ht : t ≤ U)
+    (hM : ∀ x, ‖Ψ s x‖ ≤ M) (x : Torus2) : ‖Ψ t x‖ ≤ M := by
+  let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+  have hsub : Icc s t ⊆ Ioc 0 U := fun r hr => ⟨hs.trans_le hr.1, hr.2.trans ht⟩
+  have hClass : IsClassicalSolOn (fun r => covLap act (B r)) (Icc s t) Ψ :=
+    ⟨hΨ.1.1.mono (prod_mono hsub Subset.rfl), fun r hr => hΨ.1.2 r (interior_mono hsub hr)⟩
+  obtain ⟨u, _, hu, huc⟩ := Proofs.kernel_bundle_classical hst hClass
+  have hSmooth (r : ℝ) (hr : r ∈ Ioo s t) : ContDiff ℝ 1 (B r ∘ torusProj) :=
+    (contDiff_torusLift_slice hB.1 (hsub (Ioo_subset_Icc_self hr))).of_le (by simp)
+  have hdom := Proofs.norm_le_flatHeatEvolution_of_isClassicalSolOn_covLap
+    act S.inner_rhoStar_left hst hSmooth huc x
+  rw [congrFun (hu t ⟨hst, le_rfl⟩) x] at hdom
+  refine hdom.trans ((Proofs.pointwise_flatHeat_mono _ (g := ContinuousMap.const Torus2 M)
+    (fun y => ?_) x).trans_eq ?_)
+  · change ‖u s y‖ ≤ M
+    rw [congrFun (hu s ⟨le_rfl, hst⟩) y]
+    exact hM y
+  · rw [flatHeatEvolution_const, ContinuousMap.const_apply]
+
+private theorem weighted_profile_bound_to_one {T a C : ℝ} (hT : 0 < T) (hT₁ : T ≤ 1)
+    (ha : 0 ≤ a) {f : ℝ → Torus2 → ℝ} (hf : ∀ s x, 0 ≤ f s x)
+    (hShort : ∀ s ∈ Ioc 0 T, ∀ x, s ^ a * f s x ≤ C)
+    (hTail : ∀ t ∈ Ioc T 1,
+      (∀ x, f T x ≤ T ^ (-a) * C) → ∀ x, f t x ≤ T ^ (-a) * C) :
+    ∀ t ∈ Ioc (0 : ℝ) 1, ∀ x, t ^ a * f t x ≤ T ^ (-a) * C := by
+  have hC : 0 ≤ C :=
+    (mul_nonneg (Real.rpow_nonneg hT.le _) (hf T 0)).trans (hShort T ⟨hT, le_rfl⟩ 0)
+  have hScale := Real.one_le_rpow_of_pos_of_le_one_of_nonpos hT hT₁ (neg_nonpos.mpr ha)
+  intro t ht x
+  by_cases hle : t ≤ T
+  · exact (hShort t ⟨ht.1, hle⟩ x).trans
+      (by simpa only [one_mul] using mul_le_mul_of_nonneg_right hScale hC)
+  · have hAtT (y : Torus2) : f T y ≤ T ^ (-a) * C := by
+      calc
+        f T y = T ^ (-a) * (T ^ a * f T y) := by
+          rw [← mul_assoc, ← Real.rpow_add hT, neg_add_cancel, Real.rpow_zero, one_mul]
+        _ ≤ _ := mul_le_mul_of_nonneg_left (hShort T ⟨hT, le_rfl⟩ y)
+          (Real.rpow_nonneg hT.le _)
+    exact (mul_le_of_le_one_left (hf t x) (Real.rpow_le_one ht.1.le ht.2 ha)).trans
+      (hTail t ⟨lt_of_not_ge hle, ht.2⟩ hAtT x)
+
+/-- Internal (#104, TeX L15466–15470 and L15522–15527). Continue the
+initial-class flow and scalar solution to the unit horizon. Both trajectories
+agree on the short slab. The two weighted bounds have the stated inverse
+powers of the short horizon. -/
+theorem IsInitialClassFlow.exists_unit_extension_with_weighted_profiles
+    (S : YMHSetting n 𝔤 V) {κ T : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT₁ : T ≤ 1)
+    {A₀ : TestDual (OneFormVal 𝔤)} {Φ₀ : TestDual V}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {Ψ : ℝ → Torus2 → V}
+    (hB : IsInitialClassFlow S κ T A₀ B)
+    (hΨ : IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B Φ₀ Ψ)
+    {C_F C_Ψ : ℝ}
+    (hF : ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+      t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B t) x) ≤ C_F)
+    (hV : ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2, t ^ (κ / 2) * ‖Ψ t x‖ ≤ C_Ψ) :
+    ∃ (B' : ℝ → Torus2 → OneFormVal 𝔤) (Ψ' : ℝ → Torus2 → V),
+      IsInitialClassFlow S κ 1 A₀ B' ∧
+      IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ 1 B' Φ₀ Ψ' ∧
+      covHolderNorm ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ (-κ) 1 B' Φ₀ < ⊤ ∧
+      EqOn B' B (Ioc 0 T) ∧ EqOn Ψ' Ψ (Ioc 0 T) ∧
+      (∀ t ∈ Ioc (0 : ℝ) 1, ∀ x : Torus2,
+        t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B' t) x) ≤
+          T ^ (-((1 + κ) / 2)) * C_F) ∧
+      ∀ t ∈ Ioc (0 : ℝ) 1, ∀ x : Torus2, t ^ (κ / 2) * ‖Ψ' t x‖ ≤ T ^ (-(κ / 2)) * C_Ψ := by
+  let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+  have hT : 0 < T := hB.1.1
+  have hΦ₀ : Φ₀ ∈ negHolderSpace (-κ) := by
+    obtain ⟨w, hw, hw₀, _⟩ := hΨ.2.1
+    rw [← hw₀]
+    exact hw.1 0 ⟨le_rfl, hT.le⟩
+  obtain ⟨B', hB', hAgreeB⟩ := hB.exists_extend S hκ hT₁
+  obtain ⟨Ψ', hΨ', hNorm⟩ :=
+    hB'.exists_scalarPropagation_covHolderNorm_lt_top S hκ hκ' le_rfl hΦ₀
+  have hRest : IsPropagationFrom (fun r => covLap act (B' r)) κ T Φ₀ Ψ' :=
+    isPropagationFrom_of_horizon_le hT₁ hΨ'
+  have hShort : IsCovHeatPropagation act κ T B Φ₀ Ψ' := by
+    refine ⟨⟨hRest.1.1, fun r hr x => ?_⟩, hRest.2⟩
+    simpa only [hAgreeB (interior_subset hr)] using hRest.1.2 r hr x
+  obtain ⟨Z, hZ, _, hZrep⟩ := hB.1.2.2
+  have hAgreeΨ : EqOn Ψ' Ψ (Ioc 0 T) :=
+    (existsUnique_isCovHeatPropagation S hκ hκ' hT hB.1.2.1 ⟨Z, hZ, hZrep⟩
+      hB.2.1 hB.2.2 hΦ₀).2 Ψ' Ψ hShort hΨ
+  have hFlow : IsYMFlowOn S (Ioc 0 1) B' := hB'.1.2.1
+  refine ⟨B', Ψ', hB', hΨ', hNorm, hAgreeB, hAgreeΨ, ?_, ?_⟩
+  · let f (t : ℝ) (x : Torus2) := twoFormNorm (curvature S (B' t) x)
+    have hExponent : 0 ≤ (1 + κ) / 2 := div_nonneg (add_nonneg zero_le_one hκ.le) zero_le_two
+    refine weighted_profile_bound_to_one hT hT₁ hExponent (f := f)
+      (fun t x => Real.sqrt_nonneg _) (fun t ht x => ?_) (fun t ht hAtT x => ?_)
+    · simpa only [f, hAgreeB ht] using hF t ht x
+    · have hNonneg : 0 ≤ T ^ (-((1 + κ) / 2)) * C_F :=
+        (Real.sqrt_nonneg _).trans (hAtT 0)
+      have hMono := Proofs.antitoneOn_iSup_twoFormNorm_curvature_of_isYMFlowOn S hFlow
+        ⟨hT, hT₁⟩ ⟨hT.trans ht.1, ht.2⟩ ht.1.le
+      exact (ENNReal.ofReal_le_ofReal_iff hNonneg).mp
+        ((le_iSup (fun y => ENNReal.ofReal (f t y)) x).trans
+          (hMono.trans (iSup_le fun y => ENNReal.ofReal_le_ofReal (hAtT y))))
+  · refine weighted_profile_bound_to_one hT hT₁ (div_nonneg hκ.le zero_le_two)
+      (f := fun t x => ‖Ψ' t x‖)
+      (fun _ _ => norm_nonneg _) (fun t ht x => ?_) (fun t ht hAtT x => ?_)
+    · simpa only [hAgreeΨ ht] using hV t ht x
+    · exact norm_scalarPropagation_le_of_slice_bound S hFlow hΨ' hT ht.1.le ht.2 hAtT x
+
+/-- A short weighted witness in a fixed gauge bounds the time-one
+gauge-invariant norm with the explicit loss in the short horizon. -/
+theorem exists_gaugeInvNorm_le_of_short_weighted_witness
+    (S : YMHSetting n 𝔤 V) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {κ T : ℝ}, 0 < κ → κ < 1 / 2 → T ≤ 1 →
+      ∀
+      {A₀ A : TestDual (OneFormVal 𝔤)} {Φ₀ Φ : TestDual V} {g : Torus2 → S.G}
+      {B : ℝ → Torus2 → OneFormVal 𝔤} {Ψ : ℝ → Torus2 → V},
+      IsGaugeActionConn S κ g A₀ A → IsGaugeActionHiggs S κ g Φ₀ Φ →
+      IsInitialClassFlow S κ T A B →
+      IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B Φ Ψ →
+      ∀ {C_F C_Ψ : ℝ}, 0 ≤ C_F →
+      (∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+        t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B t) x) ≤ C_F) →
+      (∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2, t ^ (κ / 2) * ‖Ψ t x‖ ≤ C_Ψ) →
+      let A_F := T ^ (-((1 + κ) / 2)) * C_F
+      let A_Ψ := T ^ (-(κ / 2)) * C_Ψ
+      let D := ENNReal.ofReal C * (1 + ENNReal.ofReal (6 * A_F)) * ENNReal.ofReal (2 * A_F)
+      gaugeInvNorm S κ A₀ Φ₀ ≤ ENNReal.ofReal A_F + (D + D) + ENNReal.ofReal A_Ψ := by
+  obtain ⟨C, hC, hBound⟩ := exists_gaugeInvNorm_le_of_weighted_curvature_and_higgs_witness S
+  refine ⟨C, hC, ?_⟩
+  intro κ T hκ hκ' hT₁ A₀ A Φ₀ Φ g B Ψ hgA hgΦ hB hΨ C_F C_Ψ hC_F hF hV
+  obtain ⟨B', Ψ', hB', hΨ', hNorm, _, _, hF', hV'⟩ :=
+    hB.exists_unit_extension_with_weighted_profiles S hκ hκ' hT₁ hΨ hF hV
+  have hA : A ∈ negHolderSpace (-κ) := by
+    obtain ⟨hT, _, W, hW, hW₀, _⟩ := hB'.1
+    rw [← hW₀]
+    exact hW.1 0 ⟨le_rfl, hT.le⟩
+  have hΦ : Φ ∈ negHolderSpace (-κ) := by
+    obtain ⟨w, hw, hw₀, _⟩ := hΨ'.2.1
+    rw [← hw₀]
+    exact hw.1 0 (by simp)
+  have hw : IsGaugeInvNormWitness S κ A₀ Φ₀ g A Φ B' Ψ' :=
+    ⟨hgA, hgΦ, ⟨hA, hΦ, B', hB', hNorm⟩, hB', hΨ'⟩
+  exact hBound hκ hκ' (mul_nonneg (Real.rpow_nonneg hB.1.1.le _) hC_F) hw
+    (fun t ht x => by simpa only [twoFormNorm_curvature_eq_norm] using hF' t ht x) hV'
 
 end YangMillsGlobal
 
