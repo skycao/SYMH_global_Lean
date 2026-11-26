@@ -5,6 +5,7 @@ public import YangMillsGlobal.Global.ModifiedContracts
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
+import YangMillsGlobal.Frozen.Renorm.MollifierClassNonempty
 import YangMillsGlobal.Global.AdmissibleHorizonHeatJets
 import YangMillsGlobal.Global.InitialClassHorizon
 import YangMillsGlobal.Global.ModifiedAdjacentBasic
@@ -48,6 +49,71 @@ variable {n : ℕ} {𝔤 V : Type*}
 local notation "Conn" => OneFormVal 𝔤
 local notation "Noise" => NoiseSpace 𝔤 V
 local notation "State" => RestartState
+
+/-- Internal (#98; J13). The uniform C3 conclusion at a fixed cap and tail coefficient. -/
+@[expose] def StepLifetimeOn (S : YMHSetting n 𝔤 V) (χ : ℝ → ℝ)
+    (C₀ ϰ T₀ c : ℝ) : Prop :=
+  ∀ ρ ∈ mollifierClass, ∀ (a ε δ γ₀ : ℝ), 0 < ε → 0 < δ →
+  ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+    (𝓕 : Filtration ℝ≥0 mΩ) [𝓕.IsRightContinuous] (W : Ω → ℝ → TestDual Noise),
+    IsCylindricalWiener 𝓕 P W → (∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N) →
+    ∀ (σ : Ω → WithTop ℝ≥0) (hσ : IsStoppingTime 𝓕 σ),
+      (∀ᵐ x ∂P, σ x ≠ ⊤) → ∀ b : Ω → State S ϰ a ε δ γ₀, Measurable[hσ.measurableSpace] b →
+      let T := stateCap S ϰ a ε δ γ₀ ∘ b
+      (∀ x, (T x : ℝ) ∈ Ioc 0 T₀) →
+      ∀ (d : Ω → Prepared S) (Bext : Ω → ℝ → Torus2 → Conn),
+        (∀ x, IsCapPreparation S C₀ ϰ (T x) (b x).val.1 (d x) (Bext x)) →
+        (letI : MeasurableSpace Ω := hσ.measurableSpace
+         MeasurablePreparation S d Bext) →
+        LifetimeAtConclusion χ ρ c P W σ hσ b d Bext
+
+/-- Internal (#98; J13). Select the ordinary tail coefficient from the uniform C3 row
+at the fixed dyadic cutoff and exponents, before the mollifier and cap parameter. -/
+@[expose] noncomputable def stepLifetimeCoefficient (S : YMHSetting n 𝔤 V) (χ : ℝ → ℝ)
+    (C₀ ϰ : ℝ) : ℝ := by
+  classical
+  exact if h : ∃ c > (0 : ℝ), ∃ T₀ ∈ Ioc (0 : ℝ) (1 / 128),
+      StepLifetimeOn.{uLaw} S χ C₀ ϰ T₀ c then h.choose else 1
+
+private theorem eventually_stepLifetime (S : YMHSetting n 𝔤 V) {χ : ℝ → ℝ}
+    (hχ : χ ∈ dyadicCutoffClass) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] 0,
+      ∃ T₀ ∈ Ioc (0 : ℝ) (1 / 128), 0 < stepLifetimeCoefficient.{uLaw} S χ C₀ ϰ ∧
+        StepLifetimeOn.{uLaw} S χ C₀ ϰ T₀ (stepLifetimeCoefficient.{uLaw} S χ C₀ ϰ) := by
+  filter_upwards [universalLifetimeAtSmallCap_internal_thm.{uLaw} S χ hχ] with C₀ hTail
+  filter_upwards [hTail] with ϰ hTail
+  obtain ⟨T₀, hT₀, c, hc, hTail⟩ := hTail
+  classical
+  have h : ∃ c > (0 : ℝ), ∃ T₀ ∈ Ioc (0 : ℝ) (1 / 128),
+      StepLifetimeOn.{uLaw} S χ C₀ ϰ T₀ c := ⟨c, hc, T₀, hT₀, hTail⟩
+  obtain ⟨hc, T₀, hT₀, hTail⟩ := h.choose_spec
+  exact ⟨T₀, hT₀, by simpa only [stepLifetimeCoefficient, dite_eq_left h] using hc,
+    by simpa only [stepLifetimeCoefficient, dite_eq_left h] using hTail⟩
+
+private theorem stepLifetimeAt_of_ordinaryMapData
+    {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ C₀ Krough T₀ c : ℝ} {χ ρ : ℝ → ℝ}
+    {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
+    {E : Set (Input S ϰ a ε δ γ₀)}
+    {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {𝓕 : Filtration ℝ≥0 mΩ} [𝓕.IsRightContinuous] {W : Ω → ℝ → TestDual Noise}
+    (hTail : StepLifetimeOn.{uLaw} S χ C₀ ϰ T₀ c) (hε : ε ∈ Ioc 0 T₀) (hδ : 0 < δ)
+    (hρ : ρ ∈ mollifierClass) (hOrd : OrdinaryMapData.{uLaw} D k χ ρ C₀ Krough E)
+    (hW : IsCylindricalWiener 𝓕 P W) (hNull : ∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N)
+    (σ : Ω → WithTop ℝ≥0) (hσ : IsStoppingTime 𝓕 σ) (hFinite : ∀ᵐ x ∂P, σ x ≠ ⊤)
+    (b : Ω → State S ϰ a ε δ γ₀) (hb : Measurable[hσ.measurableSpace] b) :
+    LifetimeAtConclusion χ ρ c P W σ hσ b (D.base.plan ∘ b) (D.base.continuation ∘ b) := by
+  have hMeas := hOrd.1
+  have hData := hOrd.2.2.2.1
+  have hCap (x : Ω) := ordinaryRestart_preparedCap_range_internal hε (b x) (hData (b x)).1.1
+  apply hTail ρ hρ a ε δ γ₀ hε.1 hδ P 𝓕 W hW hNull σ hσ hFinite b hb hCap
+    (D.base.plan ∘ b) (D.base.continuation ∘ b) (fun x => (hData (b x)).1)
+  let : MeasurableSpace Ω := hσ.measurableSpace
+  have hProd {X : Type} [MeasurableSpace X] : Measurable (fun q : Ω × X => (b q.1, q.2)) :=
+    (hb.comp measurable_fst).prodMk measurable_snd
+  exact ⟨fun φ => ⟨(hMeas.1 φ).1.comp hb, (hMeas.1 φ).2.comp hb⟩,
+    fun F hF => (hMeas.2.1 F hF).comp hProd, hMeas.2.2.1.comp hProd,
+    hMeas.2.2.2.1.comp hProd, hMeas.2.2.2.2.1.comp hProd,
+    fun F hF => (hMeas.2.2.2.2.2.1 F hF).comp hProd, hMeas.2.2.2.2.2.2.comp hProd⟩
 
 section Moments
 
@@ -518,10 +584,12 @@ private theorem stepEnergyBounds_mono_error {S : YMHSetting n 𝔤 V}
   exact ⟨by linarith only [hMid, hError], by linarith only [hReplace, hError],
     by linarith only [hFinal, hError]⟩
 
-/-- Internal (#98; TeX L14335–14740). The step estimates hold on one modified run
-whose ordinary restart satisfies C3, C4, C6 and C7 at the selected coefficients. -/
-theorem modifiedStepEstimatesGoal_internal_thm (S : YMHSetting n 𝔤 V) :
-    modifiedStepEstimatesGoal.{uLaw, _, _} S := by
+/-- Internal (#98; J13). The step estimates hold on every lawful run in the common
+parameter ranges, with the ordinary C3 coefficient fixed before the mollifier and δ. -/
+theorem stepEstimates_forModifiedRuns_internal (S : YMHSetting n 𝔤 V) :
+    ForModifiedRuns.{uLaw} S StepBounds
+      (fun C₀ χ _ B _ _ {ϰ _ _ _ _ _} [_] _ D k R P W =>
+        StepEstimatesAt D k R P W (stepLifetimeCoefficient.{uLaw} S χ C₀ ϰ) C₀ B) := by
   classical
   intro χ hχ
   have hTransfer := transferExpansionGoal_internal_thm.{uLaw, _, _} S
@@ -542,27 +610,107 @@ theorem modifiedStepEstimatesGoal_internal_thm (S : YMHSetting n 𝔤 V) :
     (forModifiedRuns_prod hRemainder (forModifiedRuns_prod hBasic
       (forModifiedRuns_prod hExpansion (forModifiedRuns_prod hCompleted
         (forModifiedRuns_prod hShortened hRare)))))
+  filter_upwards [hRows χ hχ, eventually_stepLifetime.{uLaw} S hχ] with C₀ hRows hTail
+  filter_upwards [hRows, inverseCap_internal S, Proofs.eventually_iterationParameterBounds_internal]
+    with γ₀ hRows hInverse hParams
+  filter_upwards [hRows, hInverse, hParams] with γ₁ hRows hInverse hParams
+  filter_upwards [hRows, hInverse, hParams] with a hRows hInverse hParams
+  filter_upwards [hRows, hInverse, hParams, hTail] with ϰ hRows hInverse hParams hTail
+  obtain ⟨T₀, hT₀, hc, hTail⟩ := hTail
+  obtain ⟨c₄max, cᵣmax, hc₄max, hcᵣmax, hRows⟩ := hRows
+  refine ⟨c₄max, cᵣmax, hc₄max, hcᵣmax, fun c₄ hc₄ cᵣ hcᵣ Krough hKrough => ?_⟩
+  obtain ⟨KmidMin, hKmidMin, hRows⟩ := hRows c₄ hc₄ cᵣ hcᵣ Krough hKrough
+  refine ⟨KmidMin, hKmidMin, fun Kmid hKmid => ?_⟩
+  obtain ⟨εRows, hεRows, hRows⟩ := hRows Kmid hKmid
+  refine ⟨min T₀ εRows, ⟨lt_min hT₀.1 hεRows.1, (min_le_right _ _).trans hεRows.2⟩, ?_⟩
+  intro ε hε
+  have hεTail : ε ∈ Ioc 0 T₀ := Ioc_subset_Ioc_right (min_le_left _ _) hε
+  have hε' : ε ∈ Ioc 0 εRows := Ioc_subset_Ioc_right (min_le_right _ _) hε
+  have hεSource : ε ∈ Ioc (0 : ℝ) (10 ^ (-10 : ℤ)) := ⟨hε'.1, hε'.2.trans hεRows.2⟩
+  obtain ⟨Cmin, hCmin, hRows⟩ := hRows ε hε'
+  obtain ⟨δInv, hδInv, hInvCap⟩ := hInverse ε hεSource
+  have hℓ : 0 < lambda1Of ϰ := pow_pos hParams.base_pos _
+  choose Cshort hCshort hInv using fun p : ℝ =>
+    inverseMomentsOfLifetime (S := S) (ϰ := ϰ) _ (max 1 p) hc (le_max_left _ _) hℓ
+  refine ⟨Cmin, hCmin, fun Cchange hCchange => ?_⟩
+  obtain ⟨δRows, hδRows, hRows⟩ := hRows Cchange hCchange
+  refine ⟨min δRows δInv, lt_min hδRows hδInv, fun ρ hρ => ?_⟩
+  obtain ⟨b, hRows⟩ := hRows ρ hρ
+  obtain ⟨Ctransfer, Kremainder, Cbasic, Cexpansion, Ccompleted, Cshortened, crare, Crare⟩ := b
+  let B : StepBounds :=
+    { transfer := Ctransfer
+      remainder := Kremainder
+      basic := Cbasic
+      expansion := Cexpansion
+      rareCoefficient := crare
+      rareConstant := Crare
+      inverseShortened := Cshort
+      completed := Ccompleted
+      shortened := Cshortened
+      moments := fun δ p =>
+        (Ccompleted δ * Real.sqrt (max 2 p)) ^ (max 2 p) + 2 + Cshortened δ p }
+  refine ⟨B, ?_⟩
+  intro δ hδ D E hOrd Ω mΩ P hP 𝓕 hRight W hW hNull L₀ hL₀ z hz hA hH R hRun
+  obtain ⟨⟨hCT, hTransfer⟩, ⟨hKR, hRemainder⟩, ⟨hCB, hBasic⟩, ⟨hCE, hExpansion⟩,
+    hCompleted, hShortened, hRare⟩ :=
+    hRows δ (Ioc_subset_Ioc_right (min_le_left _ _) hδ) D E hOrd
+      P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hRun
+  have hCap (x : Ω) (m : ℕ) : R.T (m + 1) x ∈ Ioc 0 T₀ :=
+    ordinaryRestart_preparedCap_range_internal hεTail (R.state m x)
+      (hOrd.2.2.2.1 (R.state m x)).1.1
+  have hMoment := combinedMoments hOrd hRun hW hNull hParams.kappa_pos hParams.kappa_lt_half
+    hεSource hδ.1 hχ hρ hCompleted hShortened
+  refine ⟨hCT, hCB, hCE, hKR, ?_, hTransfer, hRemainder, hBasic, hExpansion, hCompleted,
+    hShortened, hRare, hMoment⟩
+  refine ⟨hc, fun m x => hInvCap δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ) (R.state m x),
+    fun p hp => ⟨hCshort p, ?_⟩⟩
+  intro m
+  have hLife := stepLifetimeAt_of_ordinaryMapData hTail hεTail hδ.1 hρ hOrd hW hNull
+    (R.t m) (R.stop m) (clock_ne_top hRun.1 m) (R.state m) (hRun.1.2.2.2.1 m).1
+  simpa only [max_eq_right hp] using hInv p hRun.1 m
+    (fun x => (hCap x m).2.trans (hT₀.2.trans (by norm_num))) hLife
+
+/-- Internal (#98; J13/M). Intersect the requested row ranges with the ordinary
+C3, C4, C6 and C7 ranges, then evaluate the rows on the run built by J0d. -/
+theorem withModifiedRun_of_forModifiedRuns_internal (S : YMHSetting n 𝔤 V) {A B : Type}
+    {row : _}
+    {conclusion : (ℝ → ℝ) → (ℝ → ℝ) → ℝ → ℝ → ℝ → ℝ → (ℝ → ℝ) → B → ℝ → Split 𝔤 V →
+      ∀ {ϰ a ε δ γ₀ : ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω]
+        (𝓕 : Filtration ℝ≥0 mΩ), ModifiedData S ϰ a ε δ γ₀ → Coefficients →
+        ModifiedRun S ϰ a ε δ γ₀ 𝓕 → Measure Ω → (Ω → ℝ → TestDual Noise) → Prop}
+    (hRows : ForModifiedRuns.{uLaw} S A row) (pack : A → B)
+    (finish : ∀ (χ ρ : ℝ → ℝ) (C₀ Krough C : ℝ) (Krem : ℝ → ℝ) (b : A)
+      (L₀ : ℝ) (z : Split 𝔤 V) {ϰ a ε δ γ₀ : ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω]
+      (𝓕 : Filtration ℝ≥0 mΩ) (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients)
+      (R : ModifiedRun S ϰ a ε δ γ₀ 𝓕) (P : Measure Ω) (W : Ω → ℝ → TestDual Noise),
+      row C₀ χ ρ b L₀ z 𝓕 D k R P W →
+      conclusion χ ρ C₀ Krough (stepLifetimeCoefficient.{uLaw} S χ C₀ ϰ) C Krem
+        (pack b) L₀ z 𝓕 D k R P W) :
+    WithModifiedRun.{uLaw} S ((ℝ → ℝ) → B)
+      (fun χ ρ C₀ Krough c C Krem bounds L₀ z {_ _ _ _ _ _} [_] 𝓕 D k R P W =>
+        conclusion χ ρ C₀ Krough c C Krem (bounds ρ) L₀ z 𝓕 D k R P W) := by
+  classical
+  intro χ hχ
   specialize hRows χ hχ
   have hBuild := modifiedConstructionFrom_internal_thm.{uLaw, _, _} S χ hχ
-  have hTail := universalLifetimeAtSmallCap_internal_thm.{uLaw, _, _} S χ hχ
+  have hTail := eventually_stepLifetime.{uLaw} S hχ
   have hRem := closedStepRemaindersAtThreshold_internal_thm S χ hχ
   have hOrdBasic := ordinaryAdjacentBasic_internal_thm S χ hχ
   have hEnergy := ordinaryEnergyInCoefficientRanges S χ hχ
   have hChange := expectationOneStepAt_of_closeAndSelect_internal.{uLaw, _, _} S χ hχ
   filter_upwards [hRows, hBuild, hTail, hRem, hOrdBasic, hEnergy, hChange,
     eventually_ge_atTop (0 : ℝ)] with C₀ hRows hBuild hTail hRem hOrdBasic hEnergy hChange hC₀
-  filter_upwards [hRows, hBuild, hRem, hOrdBasic, hEnergy, hChange, inverseCap_internal S,
-    Proofs.eventually_iterationParameterBounds_internal,
+  filter_upwards [hRows, hBuild, hRem, hOrdBasic, hEnergy, hChange,
     self_mem_nhdsWithin (a := (2 : ℝ)) (s := Ioi 2)]
-    with γ₀ hRows hBuild hRem hOrdBasic hEnergy hChange hInverse hParams hγ₀
-  filter_upwards [hRows, hBuild, hEnergy, hChange, hInverse, hParams]
-    with γ₁ hRows hBuild hEnergy hChange hInverse hParams
+    with γ₀ hRows hBuild hRem hOrdBasic hEnergy hChange hγ₀
+  filter_upwards [hRows, hBuild, hEnergy, hChange]
+    with γ₁ hRows hBuild hEnergy hChange
   obtain ⟨hγ₁, hChange⟩ := hChange
-  filter_upwards [hRows, hBuild, hRem, hOrdBasic, hEnergy, hChange, hInverse, hParams]
-    with a hRows hBuild hRem hOrdBasic hEnergy hChange hInverse hParams
-  filter_upwards [hRows, hBuild, hTail, hRem, hOrdBasic, hEnergy, hChange, hInverse, hParams,
+  filter_upwards [hRows, hBuild, hRem, hOrdBasic, hEnergy, hChange]
+    with a hRows hBuild hRem hOrdBasic hEnergy hChange
+  filter_upwards [hRows, hBuild, hTail, hRem, hOrdBasic, hEnergy, hChange,
     Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / 4 by norm_num)]
-    with ϰ hRows hBuild hTail hRem hOrdBasic hEnergy hChange hInverse hParams hϰ
+    with ϰ hRows hBuild hTail hRem hOrdBasic hEnergy hChange hϰ
   have hβRoom : 2 * deltaLossOf ϰ < 1 - lambdaOf ϰ := by
     have hϰ₁ : ϰ ≤ 1 := hϰ.2.le.trans (by norm_num)
     have hΔ : deltaLossOf ϰ ≤ ϰ := pow_le_of_le_one hϰ.1.le hϰ₁ (by decide)
@@ -570,7 +718,7 @@ theorem modifiedStepEstimatesGoal_internal_thm (S : YMHSetting n 𝔤 V) :
     linarith only [hΔ, hΛ, hϰ.2]
   have hγ₀pos : 0 < γ₀ := (by norm_num : (0 : ℝ) < 2).trans hγ₀
   obtain ⟨Krough, hKrough, εBuild, hεBuild, hBuild⟩ := hBuild
-  obtain ⟨T₀, hT₀, c, hc, hTail⟩ := hTail
+  obtain ⟨T₀, hT₀, hc, hTail⟩ := hTail
   obtain ⟨εRem, hεRem₀, Krem, hKrem, hRem⟩ := hRem
   obtain ⟨εBasic, hεBasic₀, hBasic⟩ := hOrdBasic
   obtain ⟨c₄E, hc₄E, cᵣE, hcᵣE, hEnergy⟩ := hEnergy
@@ -597,7 +745,6 @@ theorem modifiedStepEstimatesGoal_internal_thm (S : YMHSetting n 𝔤 V) :
       ε ≤ εChange ∧ ε ≤ εRows := by
     simpa only [ε₀, le_min_iff] using hε.2
   obtain ⟨heBuild, heTail, heRem, heBasic, heEnergy, heChange, heRows⟩ := hεAll
-  have hεSource : ε ∈ Ioc (0 : ℝ) (10 ^ (-10 : ℤ)) := ⟨hε.1, hε.2.trans hε₀source⟩
   have hεTail : ε ∈ Ioc 0 T₀ := ⟨hε.1, heTail⟩
   have hεRem : ε ∈ Ioc 0 εRem := ⟨hε.1, heRem⟩
   obtain ⟨C₇, hC₇, hChange⟩ := hChange Krough hKrough ε ⟨hε.1, heChange⟩ 1 zero_lt_one
@@ -605,32 +752,15 @@ theorem modifiedStepEstimatesGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   let Cchange := max (C₇ Kmid) Cmin
   have hCchange : 0 < Cchange := (hC₇ Kmid hKmid).trans_le (le_max_left _ _)
   obtain ⟨δRows, hδRows, hRows⟩ := hRows Cchange (le_max_right _ _)
-  obtain ⟨δInv, hδInv, hInvCap⟩ := hInverse ε hεSource
-  let δ₀ := min 1 (min δRows δInv)
-  have hδ₀ : 0 < δ₀ := lt_min zero_lt_one (lt_min hδRows hδInv)
-  have hδAll (δ : ℝ) (hδ : δ ∈ Ioc 0 δ₀) : δ ≤ 1 ∧ δ ≤ δRows ∧ δ ≤ δInv := by
-    simpa only [δ₀, le_min_iff] using hδ.2
-  have hℓ : 0 < lambda1Of ϰ := pow_pos hParams.base_pos _
-  choose Cshort hCshort hInv using fun p : ℝ =>
-    inverseMomentsOfLifetime (S := S) (ϰ := ϰ) c (max 1 p) hc (le_max_left _ _) hℓ
-  -- The choice for each mollifier precedes δ and the probability space.
+  let δ₀ := min 1 δRows
+  have hδ₀ : 0 < δ₀ := lt_min zero_lt_one hδRows
   choose bounds hRows using hRows
-  let B (ρ : ℝ → ℝ) : StepBounds :=
-    let b := if hρ : ρ ∈ mollifierClass then bounds ρ hρ else default
-    { transfer := b.1
-      remainder := b.2.1
-      basic := b.2.2.1
-      expansion := b.2.2.2.1
-      rareCoefficient := b.2.2.2.2.2.2.1
-      rareConstant := b.2.2.2.2.2.2.2
-      inverseShortened := Cshort
-      completed := b.2.2.2.2.1
-      shortened := b.2.2.2.2.2.1
-      moments := fun δ p =>
-        (b.2.2.2.2.1 δ * Real.sqrt (max 2 p)) ^ (max 2 p) + 2 + b.2.2.2.2.2.1 δ p }
+  obtain ⟨ρ₀, hρ₀⟩ := mollifierClass_nonempty
+  let packed (ρ : ℝ → ℝ) : B :=
+    pack (if hρ : ρ ∈ mollifierClass then bounds ρ hρ else bounds ρ₀ hρ₀)
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  refine ⟨k, rfl, hc₄, hcᵣ, hKmid, hCchange, Krough, c, δ₀, hKrough, hc,
-    hδ₀, Krem, B, hKrem, ?_⟩
+  refine ⟨k, rfl, hc₄, hcᵣ, hKmid, hCchange, Krough, _, δ₀, hKrough, hc,
+    hδ₀, Krem, packed, hKrem, ?_⟩
   intro ρ hρ
   obtain ⟨Cb, hCb, hBasic⟩ := hBasic ε ⟨hε.1, heBasic⟩ ρ hρ
     γ₁ Krough δ₀ Krem hγ₁ hKrough hδ₀ hKrem
@@ -639,8 +769,7 @@ theorem modifiedStepEstimatesGoal_internal_thm (S : YMHSetting n 𝔤 V) :
     Kmid (le_max_left _ _)
   refine ⟨max Cb Ce, hCe.trans_le (le_max_right ..), ?_⟩
   intro δ hδ
-  obtain ⟨hd₁, hdRows, hdInv⟩ := hδAll δ hδ
-  have hδOne : δ ∈ Ioc (0 : ℝ) 1 := ⟨hδ.1, hd₁⟩
+  have hδOne : δ ∈ Ioc (0 : ℝ) 1 := Ioc_subset_Ioc_right (min_le_left _ _) hδ
   obtain ⟨base, large, E, hBuild⟩ := hBuild ε ⟨hε.1, heBuild⟩ δ hδOne ρ hρ
   obtain ⟨D, Emod, _, _, hOrd, hMod, hCausalMod, hRun⟩ := hBuild k rfl hCchange
   refine ⟨D, E, Emod, hOrd, hMod, hCausalMod, ?_⟩
@@ -694,22 +823,7 @@ theorem modifiedStepEstimatesGoal_internal_thm (S : YMHSetting n 𝔤 V) :
       ((D.base.path i).state t) ((D.base.path i).U t) ((D.base.path i).Z t)
     rw [hState, hU, hZ]
     exact huRem β hβ hβ' t ht'
-  have hLifetime : ∀ (σ : Ω → WithTop ℝ≥0) (hσ : IsStoppingTime 𝓕 σ),
-      (∀ᵐ x ∂P, σ x ≠ ⊤) → ∀ b : Ω → State S ϰ a ε δ γ₀,
-      Measurable[hσ.measurableSpace] b → LifetimeAtConclusion χ ρ c P W σ hσ b
-        (D.base.plan ∘ b) (D.base.continuation ∘ b) := by
-    intro σ hσ hFinite b hb
-    have hCap (x : Ω) := ordinaryRestart_preparedCap_range_internal
-      hεTail (b x) (hData (b x)).1.1
-    apply hTail ρ hρ a ε δ γ₀ hε.1 hδ.1 P 𝓕 W hW hNull σ hσ hFinite b hb hCap
-      (D.base.plan ∘ b) (D.base.continuation ∘ b) (fun x => (hData (b x)).1)
-    let : MeasurableSpace Ω := hσ.measurableSpace
-    have hProd {X : Type} [MeasurableSpace X] : Measurable (fun q : Ω × X => (b q.1, q.2)) :=
-      (hb.comp measurable_fst).prodMk measurable_snd
-    exact ⟨fun φ => ⟨(hMeas.1 φ).1.comp hb, (hMeas.1 φ).2.comp hb⟩,
-      fun F hF => (hMeas.2.1 F hF).comp hProd, hMeas.2.2.1.comp hProd,
-      hMeas.2.2.2.1.comp hProd, hMeas.2.2.2.2.1.comp hProd,
-      fun F hF => (hMeas.2.2.2.2.2.1 F hF).comp hProd, hMeas.2.2.2.2.2.2.comp hProd⟩
+  have hLifetime := stepLifetimeAt_of_ordinaryMapData hTail hεTail hδ.1 hρ hOrd hW hNull
   refine ⟨⟨hLifetime, hEnd, hRemainder, ?_, ?_⟩, ?_⟩
   · intro _ σ hσ hFinite b hb
     obtain ⟨hπ, hNext, hEndpoint⟩ := hEnd hγ₁ σ hσ hFinite b hb
@@ -753,22 +867,22 @@ theorem modifiedStepEstimatesGoal_internal_thm (S : YMHSetting n 𝔤 V) :
         D.base E hClose P 𝓕 W hW hNull Kmid hKmid)
   · intro L₀ hL₀ z hz hA hH
     obtain ⟨R, hR⟩ := hRun P 𝓕 W hW hNull L₀ hL₀ z hz hA hH
-    obtain ⟨⟨hCT, hTransfer⟩, ⟨hKR, hRemainder⟩, ⟨hCB, hBasic⟩, ⟨hCE, hExpansion⟩,
-      hCompleted, hShortened, hRare⟩ := hRows ρ hρ δ ⟨hδ.1, hdRows⟩ D E hOrd
-        P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hR
-    have hCap (x : Ω) (m : ℕ) : R.T (m + 1) x ∈ Ioc 0 T₀ :=
-      ordinaryRestart_preparedCap_range_internal hεTail (R.state m x) (hData (R.state m x)).1.1
-    have hMoment := combinedMoments hOrd hR hW hNull hParams.kappa_pos hParams.kappa_lt_half
-      hεSource hδ.1 hχ hρ hCompleted hShortened
     refine ⟨R, hR, ?_⟩
-    simp only [B, dite_eq_left hρ]
-    refine ⟨hCT, hCB, hCE, hKR, ?_, hTransfer, hRemainder, hBasic, hExpansion, hCompleted,
-      hShortened, hRare, hMoment⟩
-    refine ⟨hc, fun m x => hInvCap δ ⟨hδ.1, hdInv⟩ (R.state m x), fun p hp => ⟨hCshort p, ?_⟩⟩
-    intro m
-    have hLife := hLifetime (R.t m) (R.stop m) (clock_ne_top hR.1 m) (R.state m)
-      (hR.1.2.2.2.1 m).1
-    simpa only [max_eq_right hp] using hInv p hR.1 m
-      (fun x => (hCap x m).2.trans (hT₀.2.trans (by norm_num))) hLife
+    simp only [packed, dite_eq_left hρ]
+    exact finish χ ρ C₀ Krough (max Cb Ce) Krem (bounds ρ hρ) L₀ z 𝓕 D k R P W
+      (hRows ρ hρ δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ) D E hOrd
+        P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hR)
+
+/-- Internal (#98; TeX L14335–14740). The step estimates hold on one modified run
+whose ordinary restart satisfies C3, C4, C6 and C7 at the selected coefficients. -/
+theorem modifiedStepEstimatesGoal_internal_thm (S : YMHSetting n 𝔤 V) :
+    modifiedStepEstimatesGoal.{uLaw, _, _} S := by
+  unfold modifiedStepEstimatesGoal
+  refine withModifiedRun_of_forModifiedRuns_internal.{uLaw} S
+    (conclusion := fun _ _ C₀ _ c _ _ B _ _ {_ _ _ _ _ _} [_] _ D k R P W =>
+      StepEstimatesAt D k R P W c C₀ B)
+    (stepEstimates_forModifiedRuns_internal S) id ?_
+  intros
+  assumption
 
 end YangMillsGlobal.Modified

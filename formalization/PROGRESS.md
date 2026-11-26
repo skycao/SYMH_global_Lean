@@ -239,6 +239,36 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 78: #98 J, I, K, L and the full packet M (internal); #104 collaborator PR
+
+With this wave every row of the #98 statement sheet is proved unconditionally (internal; no anchors yet).
+
+- `Global/ModifiedSecondFluctuations{,Two}.lean`: `secondFluctuationGoal_internal_thm` (J, L15239–15300).
+  - Centering is at `G j`, and the strict-subcap excess at `G (j−1)`.
+  - The unsigned scale bounds shared with I are reproved locally.
+- `Global/ModifiedNearYMExpectation{,Two,Three,Four}.lean`: `nearYMExpectationGoal_internal_thm`
+  (I, `pr:itobjectsmod_expectation`, L14757–14879).
+  - The uncentered curl-square step (L14857–14868) re-proves C7's five-term bound with its outgoing-cap
+    hypothesis replaced by the growth inequality that the cap supplied. That inequality is discharged
+    from the prepared slab.
+  - The bound holds at every `C₀ ≥ 108‖bracket‖`, so it fits the order of `ForModifiedRuns`.
+  - The deterministic trace is identified with the stochastic mean by the Wiener isometry on the same
+    first-half noise.
+  - The leading coefficient and the logarithmic exponent are chosen before δ.
+- `Global/ModifiedMainIteration.lean`: `mainIterationGoal_internal_thm` (K, L14883–14952).
+  - It covers the four drift branches and the initial step with R-058's `2^(4p)`.
+  - The witness `Y = ΔX + 3·Cchange/T` gives `K = 0`. The content is the proved positive-part moment
+    bound, which matches L14315–14331.
+- `Global/ModifiedUniformMoments.lean`: `uniformIterationGoal_internal_thm` (L, L15298–15344, via #87).
+- `Global/ModifiedPacket.lean`: `modifiedPacketGoal_internal_thm` (M). Every row is evaluated on one
+  J0d run, with the coefficients chosen in the common ranges before ε and δ₀.
+  - `Global/ModifiedStepPacket.lean` gains the universal form `stepEstimates_forModifiedRuns_internal`.
+  - `modifiedStepEstimatesGoal_internal_thm` keeps its statement.
+- Collaborator PR landed on the same combined state: #651 (#104, prepared-slab Higgs decomposition and
+  heat bounds).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave78.md)
+
 ### 2026-11-26 — wave 77: #98 first fluctuations (internal); #104 and #108 collaborator PRs
 
 - `Global/ModifiedFirstFluctuations{,Two,Three}.lean`: `firstFluctuationGoal_internal_thm` (H,
