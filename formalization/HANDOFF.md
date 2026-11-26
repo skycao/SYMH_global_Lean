@@ -163,15 +163,17 @@ three have their statements complete and their tracking issues closed.
     - **Landed (wave 43):** Job 10a (the paracontrolled mean defect, with its rate).
     - **Landed (wave 44):** Job 7 (the renormalized quadratic power), Job 11 (the centered
       cubic), and the Job 9 helper module `CutoffQuadraticWickJets`, which Job 11 imports.
+    - **Landed (wave 45):** Job 8 (the renormalized cubic power), Job 12 (contractions (12)
+      and (13)), and the weighted quadratic mean `cutoffQuadraticWeightedMean_bound` (TeX
+      L11248–11256) with its Job 9 module `CutoffQuadraticMean`.
     - **In progress, partially proved:**
-      - Job 8, the renormalized cubic power: started;
       - Job 9, the quadratic fields: the spacetime supremum estimate is proved; the assembly
-        waits for the weighted mean from Job 12;
-      - Job 10b, the paracontrolled tensor: started;
-      - Job 12, contractions (12) and (13): the realization of (13) is proved; the weighted mean
-        (shared with Job 9) and the final assembly remain;
-      - Job 13, the subtracted contraction (23): the principal term's `Control` and the
-        reduction are proved; the commutator estimate remains.
+        now uses the landed weighted mean;
+      - Job 10b, the paracontrolled tensor: the mean part is proved; the centered Wick products
+        remain;
+      - Job 13, the subtracted contraction (23): the low side and the principal term are
+        proved; the high bands remain;
+      - Job 14, the six derivative entries: started; it waits for Job 13 for its final step.
 
       The workers state each remaining step in Lean.
 

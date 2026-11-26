@@ -239,6 +239,24 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 45: #106 Jobs 8 and 12, and the weighted quadratic mean (internal)
+
+- **Job 8.** `Proofs.CutoffEnhancement.cutoffPowerThree_control`
+  (`Stochastic/CutoffPowerThree{,Two}.lean`) gives `Control` of the renormalized cubic power in
+  `timeNorm (−3κ/2)` at chaos degree 3. The frozen power splits exactly into a centered
+  third-chaos cubic and three variance-defect insertions. The varying defect multiplier is
+  telescoped through Job 5, at the cost of one log T, which T^{−λ₁/2} absorbs.
+- **Job 12.** `Proofs.CutoffEnhancement.cutoffDerivativeContractions12and13_control`
+  (`Stochastic/CutoffDerivativeCrossContractionRows.lean`,
+  `CutoffDerivativeFirstContractions{,Two,Three,Four,Five,Six}.lean`) gives `Control` of the
+  slot contractions (12) and (13) at degree 1 and the cubic scale.
+- **Weighted mean.** `Proofs.CutoffEnhancement.cutoffQuadraticWeightedMean_bound`
+  (`Stochastic/CutoffQuadraticWeightedMean.lean`, with `CutoffQuadraticMean.lean`) is the
+  logarithmic weighted bound of TeX L11248–11256 together with its regulator-free limit. Jobs 9
+  and 12 use it.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave45.md)
+
 ### 2026-11-25 — wave 44: #106 Jobs 7 and 11 (internal)
 
 - **Job 7.** `Proofs.CutoffEnhancement.cutoffPowerTwo_control` (`Stochastic/CutoffPowerTwo.lean`)
