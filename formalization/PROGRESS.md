@@ -239,6 +239,28 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 40: #106 linear realizations and entry algebra; #105 assembly glue (internal)
+
+- **#106, size-tail plan.**
+  - Job 1: `Proofs.CutoffEnhancement.ae_cutoffLinearRealizations`
+    (`Stochastic/CutoffEnhancementRealizations.lean`). It gives jointly measurable versions of every
+    actual linear block on one full-measure event, the jets as Wiener rows, and integrability
+    exports.
+  - Jobs 2–3: `ae_cutoffLinearEquationsAndQuadraticIdentity` and `ae_cutoffSoftLimit`
+    (`Stochastic/CutoffEnhancement{Classical,SoftLimit}.lean`). On one event for every cutoff they
+    give the classical equations, both noise approximations, the quadratic identity, early support,
+    and the soft linear limit.
+  - Job 14a: `Stochastic/CutoffDerivativeEntryAlgebra.lean`. It proves the decomposition and
+    counterterm identities of the six frozen derivative entries, with trace, equivariance and the
+    Wick split. There is **no sign or factor discrepancy** with the TeX.
+- **#105, final assembly.** J3 `Proofs.localAssembly_exists_closedRemainders`
+  (`LocalTheory/LocalAssemblyRemainders.lean`). J4 `Proofs.ae_cutoffLinearSum_eq_pathwiseResponse` and
+  `Proofs.ae_cutoffLinearSum_closed_negHolderLimit` (`Stochastic/CutoffLinearLimit.lean`). J5
+  `Proofs.isSYMHEpsSol_of_guardedCutoff_with_closedRemainder` (`LocalTheory/LocalCutoffRecovery.lean`).
+  All six glue jobs are now landed.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave40.md)
+
 ### 2026-11-25 — wave 39: #106 enhancement interface and third chaos; #105 assembly glue (internal)
 
 - **#106, size tail and Cauchy bound.** A 17-job plan exists (a research scan, then an independent
