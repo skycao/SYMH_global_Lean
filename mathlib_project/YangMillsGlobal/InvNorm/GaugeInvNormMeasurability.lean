@@ -3,13 +3,19 @@ module
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormOf
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNorm
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormWellDefined
+public import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
+public import YangMillsGlobal.Frozen.Initial.CovariantHeatJetOrderTwoNormCurv
+public import YangMillsGlobal.Heat.RoughPropagation
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Semicontinuity.Basic
+public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
+import YangMillsGlobal.Global.AdmissibleInitialClassFlow
 import YangMillsGlobal.Global.AdmissibleHorizonHeatJets
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.CurvatureMidpointRestart
+import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.RoughStartCurvatureSup
 import YangMillsGlobal.InvNorm.GaugeInvNormWitnessExistence
@@ -613,6 +619,182 @@ theorem aemeasurable_gaugeInvNorm_of_witness
   obtain ⟨hA, hΦ, g, A, Φ, h⟩ := hw
   exact (gaugeInvNorm_eq_gaugeInvNormOf_of_witness S hκ hκ' hA hΦ h).symm
 
+/-- Internal (#104, TeX L15418–15430 and L15472–15478). At a positive shift the
+background is smooth on the closed slab and its curvature supremum decreases.
+The shifted order-two perturbation factor is controlled by the unshifted
+Gronwall factor and order-zero curvature norm. -/
+theorem exists_gronwallPertLoss_shift_le_of_isYMFlowOn
+    (S : YMHSetting n 𝔤 V) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {C₀ a T : ℝ}, 0 ≤ C₀ → 0 < a → 0 < T → T ≤ 1 →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 (a + T)) B →
+      let B' := fun t => B (a + t)
+      let F := fun t => curvature S (B t)
+      IsYMFlowOn S (Icc 0 T) B' ∧
+        (∀ r ∈ Ioc 0 T,
+          (⨆ x : Torus2, ENNReal.ofReal (twoFormNorm (curvature S (B' r) x))) ≤
+            ⨆ x : Torus2, ENNReal.ofReal (twoFormNorm (F r x))) ∧
+        gronwallPertLoss S C₀ T B' 2 ≤ ENNReal.ofReal C *
+          (gronwallFactor C₀ F 0 T * (1 + curvNorm S B F 0 T 0) ^ (100 : ℕ)) := by
+  obtain ⟨D, hD, hHigher⟩ := exists_curvNorm_curvature_le_factorial S 2
+  refine ⟨(1 + 2 * D) ^ 2, by positivity, ?_⟩
+  intro C₀ a T hC₀ ha hT hT₁ B hB B' F
+  have hFlow : IsYMFlowOn S (Icc 0 T) B' := by
+    refine ⟨hB.1.comp ((contDiff_const.add contDiff_fst).prodMk contDiff_snd).contDiffOn
+      (fun q hq => ⟨⟨add_pos_of_pos_of_nonneg ha hq.1.1, add_le_add_right hq.1.2 a⟩, hq.2⟩),
+      fun r hr x => ?_⟩
+    rw [interior_Icc] at hr
+    have hAr : a + r ∈ interior (Ioc (0 : ℝ) (a + T)) := by
+      rw [interior_Ioc]
+      exact ⟨add_pos ha hr.1, add_lt_add_right hr.2 a⟩
+    simpa only [B', Function.comp_def, one_smul] using
+      (hB.2 (a + r) hAr x).scomp r ((hasDerivAt_id r).const_add a)
+  let F' := fun t => curvature S (B' t)
+  have hAntitone := Proofs.antitoneOn_iSup_twoFormNorm_curvature_of_isYMFlowOn S hB
+  have hSup (r : ℝ) (hr : r ∈ Ioc 0 T) :
+      (⨆ x : Torus2, ENNReal.ofReal (twoFormNorm (F' r x))) ≤
+        ⨆ x : Torus2, ENNReal.ofReal (twoFormNorm (F r x)) :=
+    hAntitone ⟨hr.1, hr.2.trans (le_add_of_nonneg_left ha.le)⟩
+      ⟨add_pos ha hr.1, add_le_add_right hr.2 a⟩ (le_add_of_nonneg_left ha.le)
+  refine ⟨hFlow, hSup, ?_⟩
+  have hGr : gronwallFactor C₀ F' 0 T ≤ gronwallFactor C₀ F 0 T := by
+    unfold gronwallFactor
+    apply ennrealExpMul_mono_right hC₀
+    rw [twoFormL1LinfNorm_eq_Ioc, twoFormL1LinfNorm_eq_Ioc]
+    exact setLIntegral_mono' measurableSet_Ioc hSup
+  have hW (r : ℝ) (hr : r ∈ Ioc 0 T) (b : ℝ) :
+      weightedTwoFormSup S B' F' [] b 0 r ≤ weightedTwoFormSup S B F [] b 0 r := by
+    simp only [weightedTwoFormSup]
+    exact mul_le_mul' le_rfl (hSup r hr)
+  have hZero : curvNorm S B' F' 0 T 0 ≤ curvNorm S B F 0 T 0 := by
+    rw [curvNorm_eq_Ioc, curvNorm_eq_Ioc]
+    simp only [zero_add, Finset.sum_range_one, covariantDerivativeWords, List.map_cons,
+      List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    refine add_le_add (ENNReal.rpow_le_rpow (setLIntegral_mono' measurableSet_Ioc ?_) (by norm_num))
+      (setLIntegral_mono' measurableSet_Ioc fun r hr => hW r hr _)
+    exact fun r hr => ENNReal.rpow_le_rpow (hW r hr _) (by norm_num)
+  let Z := curvNorm S B F 0 T 0
+  have hOpen : IsYMFlowOn S (Ioc 0 T) B' :=
+    ⟨hFlow.1.mono (prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun r hr => hFlow.2 r (interior_mono Ioc_subset_Icc_self hr)⟩
+  have hH : curvNorm S B' F' 0 T 2 ≤ ENNReal.ofReal D * (Z + Z ^ (6 : ℕ)) := by
+    have h := hHigher hT hT₁ hOpen
+    exact h.trans (mul_le_mul' le_rfl (add_le_add hZero (pow_le_pow_left' hZero 6)))
+  have hQ : 1 ≤ 1 + Z := le_self_add
+  have hZ : Z ≤ 1 + Z := le_add_of_nonneg_left zero_le
+  have hSix : Z + Z ^ (6 : ℕ) ≤ 2 * (1 + Z) ^ (6 : ℕ) := by
+    rw [two_mul]
+    exact add_le_add
+      (hZ.trans (by
+        simpa only [pow_one] using (pow_le_pow_right₀ hQ (show (1 : ℕ) ≤ 6 by decide))))
+      (pow_le_pow_left' hZ 6)
+  have hC : 1 + curvNorm S B' F' 0 T 2 ≤
+      ENNReal.ofReal (1 + 2 * D) * (1 + Z) ^ (6 : ℕ) := by
+    calc
+      _ ≤ 1 + ENNReal.ofReal D * (2 * (1 + Z) ^ (6 : ℕ)) :=
+        add_le_add le_rfl (hH.trans (mul_le_mul' le_rfl hSix))
+      _ ≤ (1 + 2 * ENNReal.ofReal D) * (1 + Z) ^ (6 : ℕ) := by
+        rw [add_mul, one_mul]
+        refine add_le_add (one_le_pow₀ hQ) ?_
+        exact le_of_eq (by ac_rfl)
+      _ = _ := by
+        rw [ENNReal.ofReal_add zero_le_one (by positivity),
+          ENNReal.ofReal_one, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2), ENNReal.ofReal_ofNat]
+  unfold gronwallPertLoss
+  calc
+    _ ≤ gronwallFactor C₀ F 0 T *
+        (ENNReal.ofReal (1 + 2 * D) * (1 + Z) ^ (6 : ℕ)) ^ (2 : ℕ) :=
+      mul_le_mul' hGr (pow_le_pow_left' hC 2)
+    _ = ENNReal.ofReal ((1 + 2 * D) ^ (2 : ℕ)) *
+        (gronwallFactor C₀ F 0 T * (1 + Z) ^ (12 : ℕ)) := by
+      rw [mul_pow, ← pow_mul, ← ENNReal.ofReal_pow (by positivity : 0 ≤ 1 + 2 * D)]
+      ac_rfl
+    _ ≤ _ := mul_le_mul' le_rfl (mul_le_mul' le_rfl (pow_le_pow_right₀ hQ (by decide)))
+
+/-- Internal (#104, TeX L15456–15466). A perturbation of the shifted background
+produces the short connection witness in its initial gauge. The input heat-jet
+bound and unshifted Gronwall cap suffice for smallness on the shifted slab. -/
+theorem exists_initialClassFlow_after_shift_of_perturbation_bound
+    (S : YMHSetting n 𝔤 V) {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ C c₀ : ℝ, 0 < C ∧ 0 < c₀ ∧ c₀ ≤ 1 ∧
+      ∀ {C₀ a T M K : ℝ}, 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ →
+        0 < a → 0 < T → T ≤ 1 → 1 ≤ K →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 (a + T)) B →
+      ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
+      let B' := fun r => B (a + r)
+      let F := fun r => curvature S (B r)
+      covariantHeatJetOrderTwoNormCurv S κ (-κ) T B' u₀ ≤ ENNReal.ofReal K →
+      gronwallFactor C₀ F 0 T * (1 + curvNorm S B F 0 T 0) ^ (100 : ℕ) ≤ ENNReal.ofReal M →
+      C * M * T ^ ((1 - κ) / 2) * K ≤ c₀ →
+      ∃ (g : Torus2 → S.G) (B₀ : C(Torus2, OneFormVal 𝔤))
+        (A : TestDual (OneFormVal 𝔤)) (B_g : ℝ → Torus2 → OneFormVal 𝔤),
+        ⇑B₀ = B a ∧ IsHolderGauge S (1 - κ) g ∧
+        IsGaugeActionConn S κ g (torusContinuousTestDual B₀ + u₀) A ∧
+        IsInitialClassFlow S κ T A B_g ∧
+        ∀ {C_F : ℝ},
+          (∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+            t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B t) x) ≤ C_F) →
+          ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+            t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B_g t) x) ≤
+              C_F + (2 + ‖S.bracket.toContinuousBilinearMap‖) * (2 * K) := by
+  obtain ⟨C, hC, hShift⟩ := exists_gronwallPertLoss_shift_le_of_isYMFlowOn S
+  obtain ⟨c₀, hc₀, hc₁, hSolve⟩ := S.exists_isInitialClassFlow_on_admissible_horizon hκ hκ'
+  refine ⟨C, c₀, hC, hc₀, hc₁, ?_⟩
+  intro C₀ a T M K hC₀ ha hT hT₁ hK B hB u₀ hu₀ B' F hJet hGr hSmall
+  have hC₀' : 0 ≤ C₀ := (by positivity : 0 ≤ 108 * ‖S.bracket.toContinuousBilinearMap‖).trans hC₀
+  obtain ⟨hB', hSup, hPert⟩ := hShift hC₀' ha hT hT₁ hB
+  have hM : 0 ≤ M := by
+    have hLe : 1 ≤ ENNReal.ofReal M := calc
+      _ ≤ gronwallFactor C₀ F 0 T * (1 + curvNorm S B F 0 T 0) ^ (100 : ℕ) := by
+        simpa only [one_mul] using mul_le_mul'
+          (one_le_gronwallFactor hC₀' F 0 T)
+          (one_le_pow₀ (show (1 : ℝ≥0∞) ≤ 1 + curvNorm S B F 0 T 0 from le_self_add)
+            (n := 100))
+      _ ≤ _ := hGr
+    exact (ENNReal.ofReal_pos.mp (zero_lt_one.trans_le hLe)).le
+  have hReal : (gronwallPertLoss S C₀ T B' 2).toReal ≤ C * M := by
+    have hBound : gronwallPertLoss S C₀ T B' 2 ≤ ENNReal.ofReal (C * M) :=
+      hPert.trans ((mul_le_mul' le_rfl hGr).trans_eq (ENNReal.ofReal_mul hC.le).symm)
+    exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hBound).trans_eq
+      (ENNReal.toReal_ofReal (mul_nonneg hC.le hM))
+  have hSmall' : (gronwallPertLoss S C₀ T B' 2).toReal * T ^ ((1 - κ) / 2) * K ≤ c₀ :=
+    (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right hReal (Real.rpow_nonneg hT.le _)) (zero_le_one.trans hK)).trans
+        hSmall
+  obtain ⟨g, u, B₀, A, hB₀, _, hg, hgA, hInit, hCurv⟩ :=
+    hSolve hT hT₁ hB' hu₀ hC₀ hK hJet hSmall'
+  let B_g (r : ℝ) := S.matrixGaugeActionConn (g r) (B' r + ⇑(u r))
+  refine ⟨g 0, B₀, A, B_g, ?_, hg 0 ⟨le_rfl, hT.le⟩, hgA, hInit, ?_⟩
+  · simpa only [B', add_zero] using hB₀
+  intro C_F hF t ht x
+  let w := (1 + κ) / 2
+  have hWeight : 0 ≤ t ^ w := Real.rpow_nonneg ht.1.le _
+  have hC_F : 0 ≤ C_F := (mul_nonneg hWeight (Real.sqrt_nonneg _)).trans (hF t ht x)
+  have hShifted : t ^ w * ‖curvature S (B' t) x 0 1‖ ≤ C_F := by
+    apply (ENNReal.ofReal_le_ofReal_iff hC_F).mp
+    rw [ENNReal.ofReal_mul hWeight, ← twoFormNorm_curvature_eq_norm]
+    refine (mul_le_mul' le_rfl ((le_iSup (fun z : Torus2 =>
+      ENNReal.ofReal (twoFormNorm (curvature S (B' t) z))) x).trans (hSup t ht))).trans ?_
+    rw [ENNReal.mul_iSup]
+    refine iSup_le fun z => ?_
+    rw [← ENNReal.ofReal_mul hWeight]
+    exact ENNReal.ofReal_le_ofReal (hF t ht z)
+  rw [twoFormNorm_curvature_eq_norm]
+  calc
+    _ ≤ t ^ w * (‖curvature S (B' t) x 0 1‖ +
+          (2 + ‖S.bracket.toContinuousBilinearMap‖) * ((2 * K) * t ^ (-w))) :=
+      mul_le_mul_of_nonneg_left (hCurv t ht x) hWeight
+    _ = t ^ w * ‖curvature S (B' t) x 0 1‖ +
+          (2 + ‖S.bracket.toContinuousBilinearMap‖) * (2 * K) := by
+      have hMul : t ^ w * t ^ (-w) = 1 := by
+        rw [← Real.rpow_add ht.1, add_neg_cancel, Real.rpow_zero]
+      rw [mul_add]
+      congr 1
+      calc
+        _ = ((2 + ‖S.bracket.toContinuousBilinearMap‖) * (2 * K)) *
+            (t ^ w * t ^ (-w)) := by ring
+        _ = _ := by rw [hMul, mul_one]
+    _ ≤ _ := add_le_add hShifted le_rfl
+
 private theorem norm_scalarPropagation_le_of_slice_bound (S : YMHSetting n 𝔤 V)
     {κ U : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} {Φ₀ : TestDual V} {Ψ : ℝ → Torus2 → V}
     (hB : IsYMFlowOn S (Ioc 0 U) B)
@@ -755,6 +937,218 @@ theorem exists_gaugeInvNorm_le_of_short_weighted_witness
     ⟨hgA, hgΦ, ⟨hA, hΦ, B', hB', hNorm⟩, hB', hΨ'⟩
   exact hBound hκ hκ' (mul_nonneg (Real.rpow_nonneg hB.1.1.le _) hC_F) hw
     (fun t ht x => by simpa only [twoFormNorm_curvature_eq_norm] using hF' t ht x) hV'
+
+/-- Internal (#104, TeX L15373–15401, L15475, L15525–15527). A short
+initial-class flow and its scalar heat profile, with the short weighted caps
+appearing at the end of the source proof, give the inverse-step gauge norm
+bound. The resulting constant depends on the cap constants and the fixed
+setting, but not on `T`, `κ`, or `γ₀`. -/
+theorem exists_gaugeInvNorm_le_of_short_flow_log_caps
+    (S : YMHSetting n 𝔤 V) {C_F C_Ψ : ℝ}
+    (hC_F : 0 ≤ C_F) (hC_Ψ : 0 ≤ C_Ψ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {κ T γ₀ : ℝ}, 0 < κ → κ < 1 / 2 → 0 < T →
+      T ≤ Real.exp (-1) → 2 < γ₀ →
+      ∀ {A₀ A : TestDual (OneFormVal 𝔤)} {Φ₀ Φ : TestDual V} {g : Torus2 → S.G}
+        {B : ℝ → Torus2 → OneFormVal 𝔤} {Ψ : ℝ → Torus2 → V},
+      IsGaugeActionConn S κ g A₀ A → IsGaugeActionHiggs S κ g Φ₀ Φ →
+      IsInitialClassFlow S κ T A B →
+      IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B Φ Ψ →
+      (∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+        t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B t) x) ≤
+          C_F * T ^ (-(1 : ℝ)) * |Real.log T|) →
+      (∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+        t ^ (κ / 2) * ‖Ψ t x‖ ≤ C_Ψ * T ^ (-(1 / γ₀))) →
+      gaugeInvNorm S κ A₀ Φ₀ ≤ ENNReal.ofReal (C * T ^ (-(3 + κ)) * |Real.log T| ^ 2) := by
+  obtain ⟨Cw, hCw, hBound⟩ := exists_gaugeInvNorm_le_of_short_weighted_witness S
+  let Cout : ℝ := 1 + C_F * (1 + 4 * Cw) + 24 * Cw * C_F ^ 2 + C_Ψ
+  have hCout : 0 < Cout := by
+    dsimp [Cout]
+    positivity
+  refine ⟨Cout, hCout, ?_⟩
+  intro κ T γ₀ hκ hκ' hT hTsmall hγ₀ A₀ A Φ₀ Φ g B Ψ hgA hgΦ hB hΨ hF hV
+  let hlogAbs : ℝ := |Real.log T|
+  let capF : ℝ := C_F * T ^ (-(1 : ℝ)) * hlogAbs
+  let capΨ : ℝ := C_Ψ * T ^ (-(1 / γ₀))
+  let AF : ℝ := T ^ (-((1 + κ) / 2)) * capF
+  let AΨ : ℝ := T ^ (-(κ / 2)) * capΨ
+  let p : ℝ := (3 + κ) / 2
+  let α : ℝ := κ / 2 + 1 / γ₀
+  let X : ℝ := T ^ (-p) * hlogAbs
+  let Q : ℝ := T ^ (-(3 + κ)) * hlogAbs ^ 2
+  let D : ℝ≥0∞ := ENNReal.ofReal Cw * (1 + ENNReal.ofReal (6 * AF)) *
+    ENNReal.ofReal (2 * AF)
+  have hT₁ : T ≤ 1 := hTsmall.trans
+    (by simpa only [Real.exp_zero] using
+      (Real.exp_le_exp.mpr (show (-1 : ℝ) ≤ 0 by norm_num)))
+  have hlogT : Real.log T ≤ -1 := by
+    calc
+      Real.log T ≤ Real.log (Real.exp (-1)) := Real.log_le_log hT hTsmall
+      _ = -1 := Real.log_exp _
+  have hlog_ge_one : 1 ≤ hlogAbs := by
+    dsimp [hlogAbs]
+    rw [abs_of_nonpos (hlogT.trans (by norm_num))]
+    linarith
+  have hcapF : 0 ≤ capF := by
+    dsimp [capF]
+    exact mul_nonneg (mul_nonneg hC_F (Real.rpow_nonneg hT.le _)) (abs_nonneg _)
+  have hcapΨ : 0 ≤ capΨ := by
+    dsimp [capΨ]
+    exact mul_nonneg hC_Ψ (Real.rpow_nonneg hT.le _)
+  have hAFcap : ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+      t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B t) x) ≤ capF := by
+    simpa only [capF, hlogAbs] using hF
+  have hVcap : ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+      t ^ (κ / 2) * ‖Ψ t x‖ ≤ capΨ := by
+    simpa only [capΨ] using hV
+  have hInv := hBound hκ hκ' hT₁ hgA hgΦ hB hΨ hcapF hAFcap hVcap
+  have hAFeq : AF = C_F * X := by
+    dsimp [AF, capF, X, hlogAbs]
+    calc
+      T ^ (-((1 + κ) / 2)) * (C_F * T ^ (-(1 : ℝ)) * |Real.log T|) =
+          C_F * (T ^ (-((1 + κ) / 2)) * T ^ (-(1 : ℝ))) * |Real.log T| := by ring
+      _ = C_F * T ^ (-((1 + κ) / 2) + (-(1 : ℝ))) * |Real.log T| := by
+        rw [← Real.rpow_add hT]
+      _ = C_F * (T ^ (-((3 + κ) / 2)) * |Real.log T|) := by
+        rw [show -((1 + κ) / 2) + (-(1 : ℝ)) = -((3 + κ) / 2) by ring]
+        ring
+      _ = C_F * (T ^ (-p) * |Real.log T|) := by
+        rw [show -p = -((3 + κ) / 2) by dsimp [p]]
+  have hQeq : Q = X ^ 2 := by
+    dsimp [Q, X]
+    have hexp : -(3 + κ) = -p + -p := by dsimp [p]; ring
+    calc
+      T ^ (-(3 + κ)) * |Real.log T| ^ 2 =
+          T ^ (-p + -p) * |Real.log T| ^ 2 := by rw [hexp]
+      _ = (T ^ (-p) * T ^ (-p)) * |Real.log T| ^ 2 := by
+        rw [Real.rpow_add hT]
+      _ = (T ^ (-p) * |Real.log T|) ^ 2 := by ring
+  have hXone : 1 ≤ X := by
+    dsimp [X]
+    have hp : 0 ≤ p := by dsimp [p]; positivity
+    have hpow : 1 ≤ T ^ (-p) :=
+      Real.one_le_rpow_of_pos_of_le_one_of_nonpos hT hT₁ (neg_nonpos.mpr hp)
+    calc
+      1 = 1 * 1 := by norm_num
+      _ ≤ T ^ (-p) * hlogAbs := mul_le_mul hpow hlog_ge_one (by norm_num)
+        (le_trans (by norm_num) hpow)
+  have hXnonneg : 0 ≤ X := le_trans (by norm_num) hXone
+  have hXleQ : X ≤ Q := by
+    rw [hQeq]
+    calc
+      X = X * 1 := by ring
+      _ ≤ X * X := mul_le_mul_of_nonneg_left hXone hXnonneg
+      _ = X ^ 2 := by ring
+  have hγ₀inv : 1 / γ₀ ≤ (1 : ℝ) / 2 :=
+    one_div_le_one_div_of_le (by norm_num) (by linarith)
+  have hαp : α ≤ p := by dsimp [α, p]; nlinarith [hκ'.le, hγ₀inv]
+  have hpowα : T ^ (-α) ≤ T ^ (-p) :=
+    Real.rpow_le_rpow_of_exponent_ge hT hT₁ (by linarith)
+  have hpowToX : T ^ (-p) ≤ X := by
+    dsimp [X]
+    calc
+      T ^ (-p) = T ^ (-p) * 1 := by ring
+      _ ≤ T ^ (-p) * hlogAbs := mul_le_mul_of_nonneg_left hlog_ge_one
+        (Real.rpow_nonneg hT.le _)
+  have hAΨeq : AΨ = C_Ψ * T ^ (-α) := by
+    dsimp [AΨ, capΨ, α]
+    calc
+      T ^ (-(κ / 2)) * (C_Ψ * T ^ (-(1 / γ₀))) =
+          C_Ψ * (T ^ (-(κ / 2)) * T ^ (-(1 / γ₀))) := by ring
+      _ = C_Ψ * T ^ (-(κ / 2) + (-(1 / γ₀))) := by rw [← Real.rpow_add hT]
+      _ = C_Ψ * T ^ (-((κ / 2) + 1 / γ₀)) := by congr 2; ring
+  have hAFQ : AF ≤ C_F * Q := by
+    rw [hAFeq]
+    exact mul_le_mul_of_nonneg_left hXleQ hC_F
+  have hAFsq : AF ^ 2 = C_F ^ 2 * Q := by
+    rw [hAFeq, hQeq]
+    ring
+  have hAΨQ : AΨ ≤ C_Ψ * Q := by
+    rw [hAΨeq]
+    calc
+      C_Ψ * T ^ (-α) ≤ C_Ψ * T ^ (-p) :=
+        mul_le_mul_of_nonneg_left hpowα hC_Ψ
+      _ ≤ C_Ψ * X := mul_le_mul_of_nonneg_left hpowToX hC_Ψ
+      _ ≤ C_Ψ * Q := mul_le_mul_of_nonneg_left hXleQ hC_Ψ
+  have hAF0 : 0 ≤ AF := by positivity
+  have hAΨ0 : 0 ≤ AΨ := by positivity
+  have hP0 : 0 ≤ Cw * (1 + 6 * AF) * (2 * AF) := by positivity
+  have hD : D = ENNReal.ofReal (Cw * (1 + 6 * AF) * (2 * AF)) := by
+    dsimp [D]
+    have hsum : (1 : ℝ≥0∞) + ENNReal.ofReal (6 * AF) =
+        ENNReal.ofReal (1 + 6 * AF) := by
+      simpa only [ENNReal.ofReal_one] using
+        (ENNReal.ofReal_add (p := (1 : ℝ)) (q := 6 * AF) (by norm_num) (by positivity)).symm
+    rw [hsum, ← ENNReal.ofReal_mul hCw.le,
+      ← ENNReal.ofReal_mul (by positivity : 0 ≤ Cw * (1 + 6 * AF))]
+  have hTotal : ENNReal.ofReal AF + (D + D) + ENNReal.ofReal AΨ =
+      ENNReal.ofReal (AF + 4 * Cw * AF + 24 * Cw * AF ^ 2 + AΨ) := by
+    let P : ℝ := Cw * (1 + 6 * AF) * (2 * AF)
+    have hP0' : 0 ≤ P := by dsimp [P]; exact hP0
+    rw [hD]
+    calc
+      ENNReal.ofReal AF + (ENNReal.ofReal P + ENNReal.ofReal P) + ENNReal.ofReal AΨ =
+          ENNReal.ofReal (AF + (P + P) + AΨ) := by
+        rw [← ENNReal.ofReal_add hP0' hP0', ← ENNReal.ofReal_add hAF0 (add_nonneg hP0' hP0'),
+          ← ENNReal.ofReal_add (add_nonneg hAF0 (add_nonneg hP0' hP0')) hAΨ0]
+      _ = ENNReal.ofReal (AF + 4 * Cw * AF + 24 * Cw * AF ^ 2 + AΨ) := by
+        congr 1
+        dsimp [P]
+        ring
+  have hQ0 : 0 ≤ Q := by positivity
+  have hAFterm : 4 * Cw * AF ≤ (4 * Cw * C_F) * Q := by
+    calc
+      4 * Cw * AF ≤ 4 * Cw * (C_F * Q) :=
+        mul_le_mul_of_nonneg_left hAFQ (by positivity)
+      _ = (4 * Cw * C_F) * Q := by ring
+  have hAFsqterm : 24 * Cw * AF ^ 2 = (24 * Cw * C_F ^ 2) * Q := by
+    rw [hAFsq]
+    ring
+  have hTerms : AF + 4 * Cw * AF + 24 * Cw * AF ^ 2 + AΨ ≤
+      (C_F + 4 * Cw * C_F + 24 * Cw * C_F ^ 2 + C_Ψ) * Q := by
+    nlinarith [hAFQ, hAFterm, hAFsqterm, hAΨQ]
+  have hRealBound : AF + 4 * Cw * AF + 24 * Cw * AF ^ 2 + AΨ ≤ Cout * Q := by
+    calc
+      AF + 4 * Cw * AF + 24 * Cw * AF ^ 2 + AΨ ≤
+          (C_F + 4 * Cw * C_F + 24 * Cw * C_F ^ 2 + C_Ψ) * Q := hTerms
+      _ ≤ Cout * Q := by
+        apply mul_le_mul_of_nonneg_right _ hQ0
+        dsimp [Cout]
+        nlinarith [hC_F, hC_Ψ, hCw.le]
+  calc
+    gaugeInvNorm S κ A₀ Φ₀ ≤ ENNReal.ofReal AF + (D + D) + ENNReal.ofReal AΨ := hInv
+    _ = ENNReal.ofReal (AF + 4 * Cw * AF + 24 * Cw * AF ^ 2 + AΨ) := hTotal
+    _ ≤ ENNReal.ofReal (Cout * Q) :=
+      (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hCout.le hQ0)).2 hRealBound
+    _ = ENNReal.ofReal (Cout * T ^ (-(3 + κ)) * |Real.log T| ^ 2) := by
+      congr 1
+      dsimp [Q, hlogAbs]
+      ring
+
+/-- The inverse-step logarithmic weight is bounded by a fourth inverse power
+on the capped window used in the deterministic-time moment proof. -/
+theorem rpow_neg_three_add_mul_log_sq_le_inv_four {κ T : ℝ}
+    (hκ : κ ≤ 1 / 2) (hT : 0 < T) (hT₁ : T ≤ 1) :
+    T ^ (-(3 + κ)) * |Real.log T| ^ 2 ≤ 16 * (T⁻¹) ^ (4 : ℕ) := by
+  have hLog : |Real.log T| = Real.log T⁻¹ := by
+    rw [Real.log_inv, abs_of_nonpos (Real.log_nonpos hT.le hT₁)]
+  have hQuarter : |Real.log T| ≤ 4 * T ^ (-(1 / 4 : ℝ)) := calc
+    _ ≤ (T⁻¹) ^ (1 / 4 : ℝ) / (1 / 4 : ℝ) := by
+      rw [hLog]
+      exact Real.log_le_rpow_div (inv_nonneg.mpr hT.le) (by norm_num)
+    _ = _ := by rw [← Real.rpow_neg_eq_inv_rpow]; ring
+  have hHalf : (T ^ (-(1 / 4 : ℝ))) ^ 2 = T ^ (-(1 / 2 : ℝ)) := by
+    rw [pow_two, ← Real.rpow_add hT]
+    congr 1
+    norm_num
+  calc
+    _ ≤ T ^ (-(3 + κ)) * (4 * T ^ (-(1 / 4 : ℝ))) ^ (2 : ℕ) :=
+      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) hQuarter 2) (Real.rpow_nonneg hT.le _)
+    _ = 16 * T ^ (-(3 + κ) + -(1 / 2 : ℝ)) := by
+      rw [mul_pow, hHalf, Real.rpow_add hT]
+      ring
+    _ ≤ 16 * T ^ (-4 : ℝ) :=
+      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_ge hT hT₁ (by linarith)) (by norm_num)
+    _ = _ := by rw [Real.rpow_neg_eq_inv_rpow, Real.rpow_ofNat]
 
 end YangMillsGlobal
 
