@@ -239,6 +239,27 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 46: #106 Jobs 9 and 10b; conditional assemblies of Jobs 14 and 15 (internal)
+
+- **Job 9.** `Proofs.CutoffEnhancement.cutoffQuadraticSolNorms_control`
+  (`Stochastic/CutoffQuadraticSolNorm{,Two,Three}.lean`, `CutoffQuadraticFieldsAssembly.lean`)
+  gives `Control` of the three quadratic Duhamel fields in `solNorm … (1 − 2κ) 0` at chaos
+  degree 2. The mean enters through `cutoffQuadraticWeightedMean_bound`.
+- **Job 10b.** `Proofs.CutoffEnhancement.cutoffParacontrolled_control`
+  (`Stochastic/CutoffParacontrolledTensor{,Two,Three}.lean`) gives `Control` of the
+  paracontrolled tensors in `timeNorm (−θ)` at degree 2, with the mean from Job 10a.
+- **Job 14, conditional.** `cutoffDerivativeEntries_control_of_contraction23`
+  (`Stochastic/CutoffDerivativeEntries.lean`) gives the six frozen derivative entries. Its only
+  extra hypothesis is the fixed Job 13 conclusion, verbatim.
+- **Job 15, conditional.** `cutoffEnhancedData_size_tail_and_cauchy_of_components`
+  (`Stochastic/CutoffEnhancedDataTail.lean`) gives the Gaussian size tail and the two-cutoff
+  distance limit of the frozen enhanced data. Its only extra hypotheses are the fixed Job 9 and
+  Job 14 conclusions, verbatim. All eight frozen size terms are covered.
+
+These conditional helpers are internal and are not reported as the fixed theorems.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave46.md)
+
 ### 2026-11-25 — wave 45: #106 Jobs 8 and 12, and the weighted quadratic mean (internal)
 
 - **Job 8.** `Proofs.CutoffEnhancement.cutoffPowerThree_control`
