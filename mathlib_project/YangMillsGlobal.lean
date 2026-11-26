@@ -526,6 +526,7 @@ public import YangMillsGlobal.Global.ModifiedRareEvents
 public import YangMillsGlobal.Global.ModifiedFirstMeanTwo
 public import YangMillsGlobal.Global.ModifiedForecastMomentsFour
 public import YangMillsGlobal.Global.ModifiedStepPacket
+public import YangMillsGlobal.Global.ModifiedRareErrors
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
