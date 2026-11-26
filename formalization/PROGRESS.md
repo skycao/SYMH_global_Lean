@@ -239,6 +239,23 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — freeze and seal #100: C1 and C8 (A-037); #100 complete, #97 closed
+
+- **Two theorem anchors under `Frozen/Section11/`, SEALED at once** (A-037):
+  - `tau_smallness` (C1, `le:tau_smallness`);
+  - `close_YM_connection` (C8, `le:close_YM_connection`).
+
+  Each statement is the body of its landed internal definition, including `0 ≤ γ₁` in C8.
+  The providers under `Proofs/Section11/` apply `tau_smallness_internal_thm` and
+  `close_YM_connection_internal_thm`.
+- **C5 stays internal** by author decision (`exists_measurable_ordinaryRestartChain`). This
+  completes the source-facing statements of #100.
+- **Record fix.** The A-036 file-set hash is corrected to the landed files. The `RestartState`
+  instance was named during that landing.
+- **#97 closed** with its internal results, by author decision.
+
+[Freeze and seal audit](audits/2026-11-26-freeze-seal-100-c1c8.md)
+
 ### 2026-11-26 — freeze and seal #100: C2, C3 and the C3–C7 packet (A-036)
 
 - **58 anchors under `Frozen/Section11/`, all SEALED at once** (A-036, implementing R-055, R-056,
