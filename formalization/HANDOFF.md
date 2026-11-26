@@ -272,6 +272,11 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 64 landed (internal): a provability check of the whole packet (`Global/OrdinaryPacketCheck.lean`).
+    The packet `ordinaryRestartAt_candidates`, verbatim except for the option-A C6 clause, is proved
+    from the C5 interface contract, keeping its quantifier order. Once the C5 interface lands, the
+    option-A packet is unconditional.
+
     Wave 63 landed (internal conditional helpers): the stopped clauses of the C3–C7 packet, for
     every restart map family that satisfies the C5 interface conclusion
     (`Global/OrdinaryPacketC4C6.lean`, `Global/OrdinaryPacketC7.lean`).

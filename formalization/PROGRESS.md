@@ -239,6 +239,18 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 64: #100 provability check of the stopping-time packet (internal, conditional on C5)
+
+- `ordinaryRestartAtWeak_of_closeAndSelect_internal` (new `Global/OrdinaryPacketCheck.lean`). The
+  source-facing packet candidate `ordinaryRestartAt_candidates` is copied token for token, except
+  that its C6 clause uses `PreparedSlabBoundsWeak` (option A of F-§11-slab-constant).
+  - It is proved from the C5 interface contract, with the candidate's exact quantifier order.
+  - The C6 constant is uniform in δ and ρ.
+  - One restart map family serves all clauses.
+  This is evidence for the author review; nothing is frozen.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave64.md)
+
 ### 2026-11-26 — wave 63: #100 stopped clauses of the C3–C7 packet (internal, conditional on the C5 interface)
 
 - **C4.** `remainderAt_of_closeAndSelect_internal` (new `Global/OrdinaryPacketC4C6.lean`). The packet
