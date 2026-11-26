@@ -1,6 +1,7 @@
 module
 
 public import YangMillsGlobal.Global.OrdinaryPacketVocabulary
+public import YangMillsGlobal.Frozen.Section11.PreparedSlabBounds
 
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import YangMillsGlobal.Deterministic.HiggsEvolution
@@ -62,28 +63,6 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 local notation "Conn" => OneFormVal 𝔤
 
-/-- Internal (#100; C4/C6 support). The slab budgets with the sharp factor
-`vol(𝕋²) ^ (1 / 4)` in the last bound, due to the unnormalized spatial measure. -/
-@[expose] def PreparedSlabBoundsWeak (S : YMHSetting n 𝔤 V) (C₀ ϰ a γ₀ T : ℝ)
-    (z : Split 𝔤 V) (d : Prepared S) : Prop :=
-  let κ := kappaOf ϰ
-  let r := rOf ϰ
-  let h₀ := fun x => S.ρ (d.g 0 x) (z.Hplus x)
-  InitialClass S κ T d.A₀ d.H₀ ∧
-  lossFactor S C₀ ϰ T d.B ≤ ENNReal.ofReal (T ^ (-deltaLossOf ϰ)) ∧
-  IsHiggsDataSplit r d.H₀ h₀ d.Hrough ∧
-  max (eLpNorm h₀ (ENNReal.ofReal r) volume)
-      (covHolderNorm (higgsAct S) κ (-κ) T d.B d.Hrough) ≤ ENNReal.ofReal (T ^ (-γ₀⁻¹)) ∧
-  gronwallPertLoss S C₀ T d.Bplus 100 ≤ ENNReal.ofReal (T ^ (-a)) ∧
-  covariantHeatJetOrderTwoNormCurv S κ (-κ) T d.Bplus z.Aminus ≤
-    ENNReal.ofReal (T ^ (-2 * a)) ∧
-  ENNReal.ofReal (T ^ (1 / 2 : ℝ)) * eLpNorm h₀ (ENNReal.ofReal r) volume ≤
-    ENNReal.ofReal (T ^ ((γ₀ - 2) / 100)) ∧
-  covHolderNorm (higgsAct S) κ (-κ) T d.B d.Hrough ≤ ENNReal.ofReal (T ^ (-2 * a)) ∧
-  ∃ p, IsCovHeatPropagation (higgsAct S) κ T d.Bplus z.Hminus p ∧
-    weightedDerivativeMixedNorm (higgsAct S) d.Bplus T ⊤ 4 (fun s => s ^ (κ / 2)) p 0 ≤
-      ENNReal.ofReal (Real.sqrt (2 * Real.pi) * T ^ (-a))
-
 /-- Internal (#100; C4/C6 support). A measurable preparation preserving the exact cap and
 its comparison witness, with the sharp mixed-norm Higgs budget. -/
 @[expose] def selectPreparationForIteration_weak_internal (S : YMHSetting n 𝔤 V) : Prop :=
@@ -97,7 +76,7 @@ its comparison witness, with the sharp mixed-norm Higgs budget. -/
       (∀ φ, Measurable[_, borel V] (fun b => (d b).Hrough φ)) ∧
       ∀ b, let T := stateCap S ϰ a ε δ γ₀ b
         IsCapPreparation S C₀ ϰ T b.val.1 (d b) (Bext b) ∧
-        PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
+        PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
         HasIterationWitness S C₀ ϰ a Krough T b.val.1 (d b)
 
 /-- Internal (#100; C4/C6 support). The weak selection with the rough witness and heat
@@ -114,7 +93,7 @@ comparison stated explicitly. -/
       (∀ φ, Measurable[_, borel V] (fun b => (d b).Hrough φ)) ∧
       ∀ b, let T := stateCap S ϰ a ε δ γ₀ b
         IsCapPreparation S C₀ ϰ T b.val.1 (d b) (Bext b) ∧
-        PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
+        PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
         (∃ U L, RoughAdmissibleWitness S (kappaOf ϰ) C₀ T (T ^ (-2 * a)) Krough
             (d b).Bplus b.val.1.Aminus (d b).B U L (d b).g ((d b).g 0) ∧
           RoughSameGaugeHeatBounds S (kappaOf ϰ) C₀ T (T ^ (-2 * a)) Krough
@@ -1112,8 +1091,8 @@ theorem selectPreparationForIteration_weak_expanded_internal_thm (S : YMHSetting
       (ENNReal.ofReal_le_ofReal hInverseBudget)
     have hMixed := preparation_higgsMixed_internal S hκ hκ' (hT₁ x) (hWin x)
       (hHm x) hSmoothHiggsNorm
-    have hSlab : PreparedSlabBoundsWeak S C₀ ϰ a γ₀ (T x) (z x) (d x) := by
-      unfold PreparedSlabBoundsWeak
+    have hSlab : PreparedSlabBounds S C₀ ϰ a γ₀ (T x) (z x) (d x) := by
+      unfold PreparedSlabBounds
       rw [show -2 * a = -(2 * a) by ring]
       exact ⟨⟨hInitA, hInitH, B x, hInit x, hInitialHNorm⟩, hLB x, hSplit x,
         max_le (hReg x) (hNormR x), hSmooth100, hJetBound x, hHiggsBudget x, hNormR₂ x, hMixed⟩

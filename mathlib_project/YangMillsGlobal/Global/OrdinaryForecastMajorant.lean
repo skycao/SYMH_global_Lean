@@ -56,7 +56,7 @@ local notation "ConnKernel" => (ℝ → Torus2 → ℝ → Torus2 → Conn →L[
         let tstar := forecastCap S ϰ ε δ γ₀ γ₁ zstar.Aplus zstar.Hplus
         0 < T → 0 < tstar →
         IsCapPreparation S C₀ ϰ T z d Bext →
-        PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+        PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
         HasIterationWitness S C₀ ϰ a Krough T z d →
         IsSmoothYMFlowFrom S zstar.Aplus Bstar →
         (∀ᵐ x ∂P, ∃ (U : ℝ → TestDual Conn) (Z : ℝ → TestDual V) (Hplus : TestDual V),
@@ -611,7 +611,7 @@ contribution to the majorant. -/
         let tstar := forecastCap S ϰ ε δ γ₀ γ₁ zstar.Aplus zstar.Hplus
         0 < T → 0 < tstar →
         IsCapPreparation S C₀ ϰ T z d Bext →
-        PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+        PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
         HasIterationWitness S C₀ ϰ a Krough T z d →
         IsSmoothYMFlowFrom S zstar.Aplus Bstar →
         (∀ᵐ x ∂P, ∃ (U : ℝ → TestDual Conn) (Z : ℝ → TestDual V) (Hplus : TestDual V),

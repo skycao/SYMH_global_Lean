@@ -7,6 +7,9 @@ public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNormCurv
 public import YangMillsGlobal.Frozen.Section5.HiggsAct
 public import YangMillsGlobal.Frozen.Local.OneFormAct
 public import YangMillsGlobal.YMFlow.TorusCalculus
+public import YangMillsGlobal.Frozen.Section11.DyadicJetBound
+public import YangMillsGlobal.Frozen.Section11.HeatFlowNormSolNormCandidate
+public import YangMillsGlobal.Frozen.Section11.IsDyadicSum
 
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -45,47 +48,11 @@ open scoped ContDiff ENNReal Topology
 
 namespace YangMillsGlobal
 
-/-- Internal (#100; TeX L13557–13569). A distribution represented by a dyadic tail
-of smooth fields. -/
-@[expose] def IsDyadicSum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (J : ℕ) (f : ℕ → Torus2 → E) (u : TestDual E) : Prop :=
-  (∀ j, ContDiff ℝ (⊤ : ℕ∞) (f j ∘ torusProj)) ∧
-  IsRepresentedBy u (fun x => ∑' j : ℕ, f (J + j) x)
-
-/-- Internal (#100; TeX L13574–13577). The supremum of the two weighted initial
-jet sizes over the dyadic tail. -/
-@[expose] noncomputable def dyadicJetBound {E : Type*} [NormedAddCommGroup E]
-    (D : Fin 2 → (Torus2 → E) → Torus2 → E) (J : ℕ) (ν : ℝ)
-    (f : ℕ → Torus2 → E) : ℝ≥0∞ :=
-  ⨆ j : ℕ, max (ENNReal.ofReal ((2 : ℝ) ^ ((J + j : ℕ) * ν)) *
-      (⨆ x, ‖f (J + j) x‖ₑ))
-    (ENNReal.ofReal ((2 : ℝ) ^ ((J + j : ℕ) * (ν - 1))) *
-      ∑ i : Fin 2, ⨆ x, ‖D i (f (J + j)) x‖ₑ)
-
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 local notation "Conn" => OneFormVal 𝔤
-
-/-- Internal (#100; TeX L13557–13569). The two projection estimates on the
-zero-Higgs admissible horizon. -/
-@[expose] def heat_flow_norm_sol_norm_candidate (S : YMHSetting n 𝔤 V) : Prop :=
-  ∀ᶠ ϰ : ℝ in 𝓝[>] 0,
-    ∃ ε₁ > (0 : ℝ), ∀ β ν : ℝ, 2 * deltaLossOf ϰ ≤ β → β < ν → ν ≤ 1 →
-      ∃ C > (0 : ℝ),
-      ∀ {ε δ r γ₀ : ℝ} {A : Torus2 → Conn},
-        0 < ε → ε ≤ ε₁ → 0 < δ → ContDiff ℝ (⊤ : ℕ∞) (A ∘ torusProj) →
-        let T := (min (timeScale1 S ε δ r γ₀ A 0) (timeScale2 S ε A)).toReal
-        (∀ (J : ℕ) (f : ℕ → Torus2 → Conn) (u : TestDual Conn), IsDyadicSum J f u →
-          let M := (2 : ℝ) ^ J
-          globalCovHolderNormCurv S S.bracket (kappaOf ϰ) (β - 2 * deltaLossOf ϰ) ε δ r γ₀ A u ≤
-            ENNReal.ofReal (C * M ^ (-ν) * (M ^ β + T ^ (-β / 2))) *
-              dyadicJetBound (covDOneForm S.bracket A) J ν f) ∧
-        (∀ (J : ℕ) (h : ℕ → Torus2 → V) (v : TestDual V), IsDyadicSum J h v →
-          let M := (2 : ℝ) ^ J
-          globalCovHolderNorm S (higgsAct S) (kappaOf ϰ) (β - 2 * deltaLossOf ϰ) ε δ r γ₀ A v ≤
-            ENNReal.ofReal (C * M ^ (β - ν)) * dyadicJetBound (covD (higgsAct S) A) J ν h)
 
 section Summation
 

@@ -255,7 +255,8 @@ stopping-time property. The stopping-time claim of L13452 is therefore fully for
 
 ## F-§11-slab-constant — A √(2π) factor in the ordinary chain's rough-Higgs L⁴ budget
 
-**OPEN** (for #100; author question pending). `le:iteration_basic_bounds` (L13719–13722) asserts
+**AUTHOR_RULED** under R-055 (option A; for #100). Proof-level erratum: §11's use of §5 needs the
+doubled exponent a_det = 2a. `le:iteration_basic_bounds` (L13719–13722) asserts
 that the hypotheses of `pr:iteration_detarministic_bounds` hold at the ordinary cap
 T = T^{(L_m)}. Among them is e:phi_0_smallness_global (L7246–7249),
 ‖t^{κ/2} e^{tΔ₊}(g₀⁻¹·Φ^rough₀)‖_{L^∞_t L^4_x([0,T])} ≤ T^{−a}. Its proof (L13753–13754) refers
@@ -273,7 +274,17 @@ Options:
 - (C) allow the factor at L7248.
 
 In Lean, the selection is proved with this clause weakened to √(2π)·T^{−a}
-(`selectPreparationForIteration_weak_internal`, `PreparedSlabBoundsWeak`).
+(`selectPreparationForIteration_weak_internal`). Under R-055 the frozen packet vocabulary
+`PreparedSlabBounds` (A-036) carries √(2π)·T^{−a} in its last clause, and the C6 core applies the
+sealed §5 provider at a_det = 2a.
+
+## F-§11-dyadic-smooth — Smooth pieces in `le:heat_flow_norm_sol_norm` (L13557–13569)
+
+**AUTHOR_RULED** under R-057 (deviation of the formalization; for #100). The lemma assumes a
+decomposition A = Σ_{N ≥ M} A_N without stating the regularity of the pieces; its right-hand side
+uses ‖∇_A A_N‖_{L^∞}. The frozen `IsDyadicSum` (A-036) requires every piece to be C^∞. Both
+consumers (L13540–13554 and L14443) apply the lemma to the dyadic pieces of `local:prop-main`,
+which are smooth, and C4's `RemainderBounds` proves `IsDyadicSum` for them.
 
 ## F-§10-rough-jump-power — The rough lag power of `le:curl_square_expectation` (L12590)
 

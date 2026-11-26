@@ -2,6 +2,8 @@ module
 
 public import YangMillsGlobal.Global.Admissibility
 public import YangMillsGlobal.Frozen.Initial.IsSmoothYMFlowFrom
+public import YangMillsGlobal.Frozen.Section11.ForecastCap
+public import YangMillsGlobal.Frozen.Section11.ForecastIndex
 import YangMillsGlobal.Global.MeasurableSmoothFlow
 import YangMillsGlobal.Global.OrdinaryRestartMeasurability
 import YangMillsGlobal.Heat.PositiveTimeEvolution
@@ -28,16 +30,6 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 local notation "Conn" => OneFormVal 𝔤
-
-/-- Internal (#100; H12; TeX `defn:star_objects`, L13911–13949). The energy-only index L★. -/
-@[expose] noncomputable def forecastIndex (S : YMHSetting n 𝔤 V) (ϰ γ₁ : ℝ)
-    (A : Torus2 → Conn) (H : Torus2 → V) : ℕ :=
-  max 1 ⌈((covEnergy S (rOf ϰ) γ₁ 3 A H).toReal ^ (1 / 10 : ℝ))⌉₊
-
-/-- Internal (#100; H12; TeX `defn:star_objects`, L13911–13949). The two-star duration τ★★. -/
-@[expose] noncomputable def forecastCap (S : YMHSetting n 𝔤 V) (ϰ ε δ γ₀ γ₁ : ℝ)
-    (A : Torus2 → Conn) (H : Torus2 → V) : ℝ≥0 :=
-  capOf S ε δ (rOf ϰ) γ₀ A H (forecastIndex S ϰ γ₁ A H)
 
 /-- Internal (#100; H12; TeX L13937–13947, R-052). The forecast decrease Dec★. -/
 @[expose] noncomputable def forecastDecrease (S : YMHSetting n 𝔤 V) (r γ₁ c₄ cᵣ T : ℝ)

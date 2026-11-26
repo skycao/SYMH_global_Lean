@@ -6,6 +6,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.Stopping
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
 public import YangMillsGlobal.Frozen.Noise.ShiftNoise
+public import YangMillsGlobal.Frozen.Section11.TestedWienerPathEval
 
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -817,12 +818,6 @@ theorem measure_eq_of_map_finset_restrict {I : Type*} {E : I → Type*}
     simpa only [Measure.map_apply (Finset.measurable_restrict (∅ : Finset I)) MeasurableSet.univ,
       preimage_univ] using he
 
-
-/-- The full collection of scalar evaluations of cylindrical noise, equipped with the product
-σ-algebra. -/
-@[expose] noncomputable def testedWienerPath (W : Ω → ℝ → TestDual Y)
-    (ω : Ω) (i : ℝ≥0 × testFunctions × Y) : ℝ :=
-  inner ℝ (W ω i.1 i.2.1) i.2.2
 
 /-- All scalar path evaluations are measurable. -/
 theorem IsCylindricalWiener.measurable_testedWienerPath (hW : IsCylindricalWiener 𝓕 P W) :

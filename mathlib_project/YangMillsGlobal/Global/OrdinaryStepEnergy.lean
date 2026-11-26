@@ -49,7 +49,7 @@ local notation "Noise" => NoiseSpace 𝔤 V
     let T₂ := capOf S ε δ (rOf ϰ) γ₀ z₂.Aplus z₂.Hplus L
     IsLAdmissible S ϰ a ε δ γ₀ L z₂ → 0 < τ → 0 < t → t ≤ T₂ →
     IsCapPreparation S C₀ ϰ T₂ z₂ d₂ B₂ →
-    PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T₂ z₂ d₂ →
+    PreparedSlabBounds S C₀ ϰ a γ₀ T₂ z₂ d₂ →
     HasIterationWitness S C₀ ϰ a Krough T₂ z₂ d₂ →
     IsClosedStep S ϰ t χ ρ d₂ w₂ u₂ →
     OrdinaryBasicBounds S ϰ a ε δ γ₀ Cbasic T₂ τ L d₂ z₂ U Z →
@@ -177,7 +177,7 @@ theorem ordinaryStep_midEnergy_internal (S : YMHSetting n 𝔤 V) :
     ∃ Kmid > (0 : ℝ), ∃ e ∈ Ioc (0 : ℝ) 1,
     ∀ {z : Split 𝔤 V} {d : Prepared S} {T : ℝ≥0},
       (T : ℝ) ∈ Ioc 0 e → ContDiff ℝ (⊤ : ℕ∞) (z.Hplus ∘ torusProj) →
-      IsPrepared S ϰ T z d → PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+      IsPrepared S ϰ T z d → PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
       HasIterationWitness S C₀ ϰ a Krough T z d →
       let h₀ := fun x => S.ρ (d.g 0 x) (z.Hplus x)
       ∃ (h : ℝ → Torus2 → V) (Hplus : TestDual V) (v : TransferRows 𝔤 V),

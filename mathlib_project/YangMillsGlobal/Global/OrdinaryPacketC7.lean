@@ -3,6 +3,8 @@ module
 public import YangMillsGlobal.Global.OrdinaryPreparationSelection
 public import YangMillsGlobal.Global.OrdinaryCertificateClosure
 public import YangMillsGlobal.Global.OrdinaryClosedStep
+public import YangMillsGlobal.Frozen.Section11.ExpectationOneStepAtCandidate
+public import YangMillsGlobal.Frozen.Section11.RestartEndpointAt
 
 import YangMillsGlobal.Global.MeasurableRestartState
 import YangMillsGlobal.Global.OrdinaryForecastMajorantFive
@@ -39,55 +41,6 @@ variable {n : ℕ} {𝔤 V : Type*}
 local notation "Conn" => OneFormVal 𝔤
 local notation "Noise" => NoiseSpace 𝔤 V
 
-/-- Internal (#100; packet clauses). The four actual terms restricted to agreement,
-conditioned at the forecast base. -/
-@[expose] def expectationOneStepAt_internal {Ω : Type*} [mΩ : MeasurableSpace Ω]
-    {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ : ℝ} (γ₁ K Cchange : ℝ)
-    (P : Measure Ω) (𝓕 : Filtration ℝ≥0 mΩ) (W : Ω → ℝ → TestDual Noise)
-    (M : RestartMaps S ϰ a ε δ γ₀) : Prop :=
-  4 < γ₁ →
-  ∀ (σ : Ω → WithTop ℝ≥0) (hσ : IsStoppingTime 𝓕 σ),
-    (∀ᵐ x ∂P, σ x ≠ ⊤) →
-    ∀ b : Ω → RestartState S ϰ a ε δ γ₀, Measurable[hσ.measurableSpace] b →
-    let T := stateCap S ϰ a ε δ γ₀ ∘ b
-    let zstar := fun x => plannedSplit (M.plan (b x)) (T x)
-    let Lstar := fun x => forecastIndex S ϰ γ₁ (zstar x).Aplus (zstar x).Hplus
-    let tstar := fun x => forecastCap S ϰ ε δ γ₀ γ₁ (zstar x).Aplus (zstar x).Hplus
-    let p := adjacentSlabs W σ b M
-    let G := agreement (fun x => M.duration (p x).first) T
-      (fun x => M.duration (p x).second) tstar (fun x => (p x).second.1.val.2) Lstar
-    MeasurableSet G ∧ (∀ᵐ x ∂P, 0 < tstar x) ∧
-    ∃ X : Ω → ℝ, AEMeasurable X P ∧
-      (∀ᵐ x ∂P,
-        let j := p x
-        let z := j.second.1.val.1
-        let d := M.plan j.second.1
-        let τ := M.duration j.first
-        let t := M.duration j.second
-        let u := M.path j.first
-        let Row := IsStepEnergyTransfer S ϰ t d z (u.U τ) (u.Z τ)
-        (∃ h Hplus v vlin, Row h Hplus v vlin) ∧
-        ∀ h Hplus v vlin, Row h Hplus v vlin →
-          X x = iterationTerms S γ₁ K t d.Bplus z.Hplus vlin) ∧
-      SignedConditionalBound P hσ.measurableSpace (G.indicator X)
-        (fun x => Cchange * (tstar x : ℝ)⁻¹)
-
-/-- Internal (#100; packet clauses). The next-state identification for the ordinary restart. -/
-@[expose] def RestartEndpointAt_internal {Ω : Type*} [mΩ : MeasurableSpace Ω]
-    {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ : ℝ} (γ₁ : ℝ)
-    (P : Measure Ω) (𝓕 : Filtration ℝ≥0 mΩ) (W : Ω → ℝ → TestDual Noise)
-    (M : RestartMaps S ϰ a ε δ γ₀) : Prop :=
-  4 < γ₁ →
-  ∀ (σ : Ω → WithTop ℝ≥0) (hσ : IsStoppingTime 𝓕 σ),
-    (∀ᵐ x ∂P, σ x ≠ ⊤) →
-    ∀ b : Ω → RestartState S ϰ a ε δ γ₀, Measurable[hσ.measurableSpace] b →
-    ∃ hπ : IsStoppingTime 𝓕 (restartEnd M W σ b),
-      Measurable[hπ.measurableSpace] (fun x => M.next (restartInput W σ b x)) ∧
-      (∀ᵐ x ∂P,
-        let i := restartInput W σ b x
-        (M.next i).val.1 = (M.path i).state (M.duration i) ∧
-          IsLeast (endpointIndices S ϰ a ε δ γ₀ γ₁ (M.next i).val.1) (M.next i).val.2)
-
 variable {S : YMHSetting n 𝔤 V} {C₀ ϰ a ε δ γ₀ γ₁ Krough : ℝ}
   {χ ρ : ℝ → ℝ}
 
@@ -118,7 +71,7 @@ theorem RestartEndpointAt_of_closeAndSelect_internal
     (_hHrough : ∀ φ, Measurable[_, borel V] (fun b => (d b).Hrough φ))
     (_hData : ∀ b, let T := stateCap S ϰ a ε δ γ₀ b
       IsCapPreparation S C₀ ϰ T b.val.1 (d b) (Bext b) ∧
-      PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
+      PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
       HasIterationWitness S C₀ ϰ a Krough T b.val.1 (d b))
     (M : RestartMaps S ϰ a ε δ γ₀) (E : Set Input)
     (hClose : M.plan = d ∧ M.continuation = Bext ∧ M.IsCausal ∧ M.IsPathMeasurable ∧
@@ -133,7 +86,7 @@ theorem RestartEndpointAt_of_closeAndSelect_internal
           PathwiseLinearFacts S ϰ τ χ ρ (d b) w ∧ IsClosedStep S ϰ τ χ ρ (d b) w u ∧
           (M.next i).val.1 = u.state τ ∧
           IsLeast (endpointIndices S ϰ a ε δ γ₀ γ₁ (u.state τ)) (M.next i).val.2) :
-    RestartEndpointAt_internal γ₁ P 𝓕 W M := by
+    RestartEndpointAt γ₁ P 𝓕 W M := by
   intro _hγ₁ σ hσ hfin b hb
   obtain ⟨_, _, hC, _, hE, hFull, hPath⟩ := hClose
   have hStrict := fun q x x' r hp hd => (hC.2.2 q x x' r hp hd).1
@@ -332,7 +285,7 @@ private def PacketForecastBound_internal
       let t := forecastCap S ϰ ε δ γ₀ γ₁ zstar.Aplus zstar.Hplus
       (T : ℝ) ∈ Ioc 0 (1 / 128) → (t : ℝ) ∈ Ioc 0 (1 / 128) →
       IsCapPreparation S C₀ ϰ T b.val.1 d Bext →
-      PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 d →
+      PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 d →
       HasIterationWitness S C₀ ϰ a Krough T b.val.1 d →
       IsSmoothYMFlowFrom S zstar.Aplus Bstar →
       (∀ᵐ x ∂P, ∃ (U : ℝ → TestDual Conn) (Z : ℝ → TestDual V) (Hplus : TestDual V),
@@ -406,7 +359,7 @@ private theorem packetExpectationAt_internal
     (hPrep : MeasurablePreparation S d Bext)
     (hData : ∀ b, let T := stateCap S ϰ a ε δ γ₀ b
       IsCapPreparation S C₀ ϰ T b.val.1 (d b) (Bext b) ∧
-      PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
+      PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
       HasIterationWitness S C₀ ϰ a Krough T b.val.1 (d b))
     (hLargeOn : ∀ q : State, ∃ h,
       IsLargeHiggs S (rOf ϰ) (stateCap S ϰ a ε δ γ₀ q) (d q).B (d q).C
@@ -424,7 +377,7 @@ private theorem packetExpectationAt_internal
           PathwiseLinearFacts S ϰ τ χ ρ (d b) w ∧ IsClosedStep S ϰ τ χ ρ (d b) w u ∧
           (M.next i).val.1 = u.state τ ∧
           IsLeast (endpointIndices S ϰ a ε δ γ₀ γ₁ (u.state τ)) (M.next i).val.2)
-    : expectationOneStepAt_internal γ₁ K Cchange P 𝓕 W M := by
+    : expectationOneStepAt_candidate γ₁ K Cchange P 𝓕 W M := by
   intro hγ₁ σ hσ hfin b hb
   obtain ⟨hPlan, hContinuation, hC, hPath, hE, hFull, hClosed⟩ := hClose
   let T := stateCap S ϰ a ε δ γ₀
@@ -611,7 +564,7 @@ theorem expectationOneStepAt_of_closeAndSelect_internal (S : YMHSetting n 𝔤 V
       (∀ φ, Measurable[_, borel V] (fun b => (d b).Hrough φ)) →
       (∀ b, let T := stateCap S ϰ a ε δ γ₀ b
         IsCapPreparation S C₀ ϰ T b.val.1 (d b) (Bext b) ∧
-        PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
+        PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
         HasIterationWitness S C₀ ϰ a Krough T b.val.1 (d b)) →
     ∀ (M : RestartMaps S ϰ a ε δ γ₀)
       (E : Set (RestartState S ϰ a ε δ γ₀ × TestedWienerPath Noise)),
@@ -630,7 +583,7 @@ theorem expectationOneStepAt_of_closeAndSelect_internal (S : YMHSetting n 𝔤 V
     ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
       (𝓕 : Filtration ℝ≥0 mΩ) [𝓕.IsRightContinuous] (W : Ω → ℝ → TestDual Noise),
       IsCylindricalWiener 𝓕 P W → (∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N) →
-      ∀ K > (0 : ℝ), expectationOneStepAt_internal γ₁ K (Cchange K) P 𝓕 W M := by
+      ∀ K > (0 : ℝ), expectationOneStepAt_candidate γ₁ K (Cchange K) P 𝓕 W M := by
   intro χ hχ
   have hBound := packetUniformForecastBound_internal.{uLaw, _, _} S χ hχ
   filter_upwards [hBound] with C₀ hBound

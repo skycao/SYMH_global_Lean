@@ -1,6 +1,7 @@
 module
 
 public import YangMillsGlobal.Global.OrdinaryPacketVocabulary
+public import YangMillsGlobal.Frozen.Section11.TauTailAtCandidate
 
 import Mathlib.Tactic.NormNum
 import YangMillsGlobal.Global.Admissibility
@@ -22,28 +23,8 @@ variable {n : ℕ} {𝔤 V : Type*}
 local notation "Conn" => OneFormVal 𝔤
 local notation "Noise" => NoiseSpace 𝔤 V
 
-/-- Internal (#100; C3 candidate check). The proposed ordinary lifetime tail at a stopped state. -/
-@[expose] def tauTailAt_internal (S : YMHSetting n 𝔤 V) : Prop :=
-  ∀ χ ∈ dyadicCutoffClass, ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ : ℝ in 𝓝[>] 2,
-    ∀ᶠ a : ℝ in 𝓝[>] 0, ∀ᶠ ϰ : ℝ in 𝓝[>] 0,
-    ∃ ε ∈ Ioc (0 : ℝ) (10 ^ (-10 : ℤ)), ∃ δ₀ > (0 : ℝ), ∃ c > (0 : ℝ),
-    ∀ δ ∈ Ioc 0 δ₀, ∀ ρ ∈ mollifierClass,
-    ∀ {Ω : Type*} [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
-      (𝓕 : Filtration ℝ≥0 mΩ) [𝓕.IsRightContinuous]
-      (W : Ω → ℝ → TestDual Noise), IsCylindricalWiener 𝓕 P W →
-      (∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N) →
-      ∀ (σ : Ω → WithTop ℝ≥0) (hσ : IsStoppingTime 𝓕 σ),
-        (∀ᵐ x ∂P, σ x ≠ ⊤) →
-        ∀ b : Ω → RestartState S ϰ a ε δ γ₀, Measurable[hσ.measurableSpace] b →
-        let T := stateCap S ϰ a ε δ γ₀ ∘ b
-        ∀ (d : Ω → Prepared S) (Bext : Ω → ℝ → Torus2 → Conn),
-          (∀ x, IsCapPreparation S C₀ ϰ (T x) (b x).val.1 (d x) (Bext x)) →
-          (letI : MeasurableSpace Ω := hσ.measurableSpace
-           MeasurablePreparation S d Bext) →
-          LifetimeAtConclusion χ ρ c P W σ hσ b d Bext
-
 /-- Internal (#100; C3 candidate check). The uniform tail applies on the smaller cap range. -/
-theorem tauTailAt_internal_thm (S : YMHSetting n 𝔤 V) : tauTailAt_internal S := by
+theorem tauTailAt_internal_thm (S : YMHSetting n 𝔤 V) : tauTailAt_candidate S := by
   have hUniform := universalLifetimeAtSmallCap_internal_thm S
   unfold universalLifetimeAtSmallCap_internal at hUniform
   intro χ hχ

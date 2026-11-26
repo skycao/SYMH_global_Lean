@@ -4,6 +4,8 @@ public import YangMillsGlobal.Frozen.Initial.InitialClass
 public import YangMillsGlobal.Frozen.Main.IsSYMHLimitOn
 public import YangMillsGlobal.Global.OrdinaryPreparation
 public import YangMillsGlobal.Stochastic.CutoffEnhancementDefs
+public import YangMillsGlobal.Frozen.Section11.IsClosedStep
+public import YangMillsGlobal.Frozen.Section11.StepPath
 
 import Mathlib.Tactic.Choose
 import Mathlib.Tactic.Linarith
@@ -45,28 +47,6 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 local notation "Conn" => OneFormVal 𝔤
 local notation "Noise" => NoiseSpace 𝔤 V
-
-/-- Internal (#100; H8). The solution, linear limit and restart state of a closed step. -/
-structure StepPath (S : YMHSetting n 𝔤 V) where
-  A : ℝ → TestDual Conn
-  H : ℝ → TestDual V
-  U : ℝ → TestDual Conn
-  Z : ℝ → TestDual V
-  state : ℝ → Split 𝔤 V
-
-/-- Internal (#100; H8). The closed-cylinder limit and its positive-time restart split. -/
-@[expose] def IsClosedStep (S : YMHSetting n 𝔤 V) (ϰ T : ℝ) (χ ρ : ℝ → ℝ) (d : Prepared S)
-    (w : ℝ → TestDual Noise) (u : StepPath S) : Prop :=
-  InitialClass S (kappaOf ϰ) T d.A₀ d.H₀ ∧
-  u.A 0 = d.A₀ ∧ u.H 0 = d.H₀ ∧
-  IsContNegHolderOn (-kappaOf ϰ) (Icc 0 T) u.A ∧
-  IsContNegHolderOn (-kappaOf ϰ) (Icc 0 T) u.H ∧
-  IsSYMHLimitOn S (kappaOf ϰ) ρ T d.A₀ d.H₀ w u.A u.H ∧
-  IsLinearLimit ϰ T χ ρ d.q d.p w u.U u.Z ∧
-  ∀ t ∈ Ioc 0 T,
-    (u.state t).Aplus = d.B t + d.C t ∧ (u.state t).Hplus = d.H t ∧
-    IsRepresentedBy (u.A t - (u.state t).Aminus) (u.state t).Aplus ∧
-    IsRepresentedBy (u.H t - (u.state t).Hminus) (u.state t).Hplus
 
 /-- Internal (#100; H8). Cutoff linear facts evaluated on a single noise path. -/
 @[expose] def PathwiseLinearFacts (S : YMHSetting n 𝔤 V) (ϰ T : ℝ) (χ ρ : ℝ → ℝ)

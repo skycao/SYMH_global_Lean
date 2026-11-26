@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Probability.Process.Stopping
+public import YangMillsGlobal.Frozen.Section11.CertifiedLifetime
 
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Topology.Order.Monotone
@@ -23,12 +24,6 @@ open scoped NNReal
 namespace YangMillsGlobal
 
 variable {Ω : Type*} {cap T : ℝ≥0} {good : ℝ≥0 → Set Ω} {ω : Ω}
-
-/-- The supremum of the positive certified lengths not exceeding the planned cap.
-It is zero when no positive length up to the cap is certified. -/
-@[expose] noncomputable def certifiedLifetime (cap : ℝ≥0) (good : ℝ≥0 → Set Ω)
-    (ω : Ω) : ℝ≥0 :=
-  sSup {S : ℝ≥0 | 0 < S ∧ S ≤ cap ∧ ω ∈ good S}
 
 private theorem bddAbove_certifiedLengths (cap : ℝ≥0) (good : ℝ≥0 → Set Ω) (ω : Ω) :
     BddAbove {S : ℝ≥0 | 0 < S ∧ S ≤ cap ∧ ω ∈ good S} :=

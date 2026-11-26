@@ -2,6 +2,7 @@ module
 
 public import YangMillsGlobal.Global.OrdinaryPacketC4C6
 public import YangMillsGlobal.Global.OrdinaryPacketC7
+public import YangMillsGlobal.Frozen.Section11.OrdinaryRestartAtCandidates
 
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Tactic.FieldSimp
@@ -87,7 +88,7 @@ local notation "Noise" => NoiseSpace 𝔤 V
     (∀ φ, Measurable[_, borel V] (fun b => (d b).Hrough φ)) →
     (∀ b, let T := stateCap S ϰ a ε δ γ₀ b
       IsCapPreparation S C₀ ϰ T b.val.1 (d b) (Bext b) ∧
-      PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
+      PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
       HasIterationWitness S C₀ ϰ a Krough T b.val.1 (d b)) →
     ∃ (M : RestartMaps S ϰ a ε δ γ₀)
       (E : Set (RestartState S ϰ a ε δ γ₀ × TestedWienerPath Noise)),
@@ -103,33 +104,6 @@ local notation "Noise" => NoiseSpace 𝔤 V
           PathwiseLinearFacts S ϰ τ χ ρ (d b) w ∧ IsClosedStep S ϰ τ χ ρ (d b) w u ∧
           (M.next i).val.1 = u.state τ ∧
           IsLeast (endpointIndices S ϰ a ε δ γ₀ γ₁ (u.state τ)) (M.next i).val.2
-
-/-- Internal (#100; packet check). Option A of the ordinary stopping-time packet. -/
-@[expose] def ordinaryRestartAtWeak_internal (S : YMHSetting n 𝔤 V) : Prop :=
-  ∀ χ ∈ dyadicCutoffClass, ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ : ℝ in 𝓝[>] 2,
-    ∀ᶠ γ₁ : ℝ in 𝓝[>] 4, 4 < γ₁ ∧
-    ∀ᶠ a : ℝ in 𝓝[>] 0, ∀ᶠ ϰ : ℝ in 𝓝[>] 0,
-    ∃ ε ∈ Ioc (0 : ℝ) (10 ^ (-10 : ℤ)), ∃ c > (0 : ℝ),
-    ∃ c₄ > (0 : ℝ), ∃ cᵣ > (0 : ℝ), ∃ Kmid > (0 : ℝ), ∃ C > (0 : ℝ), ∃ δ₀ > (0 : ℝ),
-    ∃ Krem : ℝ → ℝ, (∀ β, 0 < Krem β) ∧
-    ∃ Cchange : ℝ → ℝ, (∀ K > (0 : ℝ), 0 < Cchange K) ∧
-    ∀ δ ∈ Ioc 0 δ₀, ∀ ρ ∈ mollifierClass,
-    ∃ M : RestartMaps S ϰ a ε δ γ₀,
-      (∀ b, IsCapPreparation S C₀ ϰ (stateCap S ϰ a ε δ γ₀ b)
-        b.val.1 (M.plan b) (M.continuation b)) ∧
-      MeasurablePreparation S M.plan M.continuation ∧
-      M.IsCausal ∧ M.IsPathMeasurable ∧
-      ∀ {Ω : Type*} [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
-        (𝓕 : Filtration ℝ≥0 mΩ) [𝓕.IsRightContinuous] (W : Ω → ℝ → TestDual Noise),
-        IsCylindricalWiener 𝓕 P W → (∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N) →
-        (∀ (σ : Ω → WithTop ℝ≥0) (hσ : IsStoppingTime 𝓕 σ),
-          (∀ᵐ x ∂P, σ x ≠ ⊤) →
-          ∀ b : Ω → RestartState S ϰ a ε δ γ₀, Measurable[hσ.measurableSpace] b →
-          LifetimeAtConclusion χ ρ c P W σ hσ b (M.plan ∘ b) (M.continuation ∘ b)) ∧
-        RestartEndpointAt_internal γ₁ P 𝓕 W M ∧
-        remainderAt_internal χ ρ Krem P 𝓕 W M ∧
-        ordinaryStepEstimatesAtWeak_internal C₀ γ₁ c₄ cᵣ Kmid C P 𝓕 W M ∧
-        ∀ K > (0 : ℝ), expectationOneStepAt_internal γ₁ K (Cchange K) P 𝓕 W M
 
 /-- Internal (#100; packet check). Small exponents for the scalar power comparisons. -/
 private theorem adjacent_parameters_internal :
@@ -361,7 +335,7 @@ private theorem adjacent_inverse_internal {X : ℝ≥0∞} {t M p : ℝ}
 private theorem adjacent_prepared_curvatures_internal (S : YMHSetting n 𝔤 V)
     {C₀ ϰ a γ₀ : ℝ} (hC₀ : 0 ≤ C₀) (ha : 0 ≤ a) (hd : 0 ≤ deltaLossOf ϰ)
     {T : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S}
-    (hP : IsPrepared S ϰ T z d) (hSlab : PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d) :
+    (hP : IsPrepared S ϰ T z d) (hSlab : PreparedSlabBounds S C₀ ϰ a γ₀ T z d) :
     ∀ s ∈ Ioc (0 : ℝ) (T : ℝ), ∀ x,
       twoFormNorm (curvature S (d.Bplus s) x) ≤ s ^ (-1 - a) ∧
       twoFormNorm (curvature S (d.B s) x) ≤ s ^ (-1 - deltaLossOf ϰ) := by
@@ -747,8 +721,8 @@ private theorem packetPrepared_mono_internal {S : YMHSetting n 𝔤 V} {ϰ : ℝ
 private theorem packetSlab_mono_internal {S : YMHSetting n 𝔤 V} {C₀ ϰ a γ₀ t T : ℝ}
     {z : Split 𝔤 V} {d : Prepared S} (hC₀ : 0 ≤ C₀) (hκ : kappaOf ϰ < 1 / 2)
     (ha : 0 ≤ a) (hγ₀ : γ₀ ∈ Ioo (2 : ℝ) 3) (ht : 0 < t) (hle : t ≤ T)
-    (h : PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d) :
-    PreparedSlabBoundsWeak S C₀ ϰ a γ₀ t z d := by
+    (h : PreparedSlabBounds S C₀ ϰ a γ₀ T z d) :
+    PreparedSlabBounds S C₀ ϰ a γ₀ t z d := by
   obtain ⟨hInit, hLoss, hSplit, hHiggs, hGr, hJet, hReg, hRough, p, hp, hpNorm⟩ := h
   have hWeight : roughDataWeightOf ϰ ≤ 1 := by
     change 2 * kappaOf ϰ ≤ 1
@@ -815,8 +789,8 @@ private theorem packetAdjacentBasic_uniform_internal (S : YMHSetting n 𝔤 V) :
     let z₂ := b₂.val.1
     0 < τ → τ ≤ T₁ →
     IsPrepared S ϰ T₁ z₁ d₁ → IsPrepared S ϰ T₂ z₂ d₂ →
-    PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T₁ z₁ d₁ →
-    PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T₂ z₂ d₂ →
+    PreparedSlabBounds S C₀ ϰ a γ₀ T₁ z₁ d₁ →
+    PreparedSlabBounds S C₀ ϰ a γ₀ T₂ z₂ d₂ →
     z₂.Aplus = d₁.B τ + d₁.C τ → z₂.Hplus = d₁.H τ → z₂ = u₁.state τ →
     RemainderBounds S ϰ ε δ γ₀ (Krem (2 * deltaLossOf ϰ)) τ (2 * deltaLossOf ϰ) u₁ →
     OrdinaryBasicBounds S ϰ a ε δ γ₀ C T₂ τ b₂.val.2 d₂ z₂ (u₁.U τ) (u₁.Z τ) := by
@@ -1148,7 +1122,7 @@ private theorem packetEnergy_uniform_internal (S : YMHSetting n 𝔤 V) :
     let T₂ := capOf S ε δ (rOf ϰ) γ₀ z₂.Aplus z₂.Hplus L
     IsLAdmissible S ϰ a ε δ γ₀ L z₂ → 0 < τ → 0 < t → t ≤ T₂ →
     IsPrepared S ϰ T₂ z₂ d₂ →
-    PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T₂ z₂ d₂ →
+    PreparedSlabBounds S C₀ ϰ a γ₀ T₂ z₂ d₂ →
     HasIterationWitness S C₀ ϰ a Krough T₂ z₂ d₂ →
     zd.Aplus = d₂.B t + d₂.C t → zd.Hplus = d₂.H t →
     OrdinaryBasicBounds S ϰ a ε δ γ₀ Cbasic T₂ τ L d₂ z₂ U Z →
@@ -1304,7 +1278,7 @@ private theorem packetStepEnergyBounds_mono_internal {S : YMHSetting n 𝔤 V}
 /-- Internal (#100; packet check). The C5 interface supplies one family of maps for
 the lifetime, endpoint, remainder, step estimates and signed expectation clauses. -/
 theorem ordinaryRestartAtWeak_of_closeAndSelect_internal (S : YMHSetting n 𝔤 V) :
-    closeAndSelectContract.{uLaw, _, _} S → ordinaryRestartAtWeak_internal.{_, _, uLaw} S := by
+    closeAndSelectContract.{uLaw, _, _} S → ordinaryRestartAt_candidates.{_, _, uLaw} S := by
   intro hClose χ hχ
   have hPrep := selectPreparationForIteration_uniform_internal_thm S
   have hTail := universalLifetimeAtSmallCap_internal_thm.{uLaw, _, _} S χ hχ
@@ -1367,7 +1341,7 @@ theorem ordinaryRestartAtWeak_of_closeAndSelect_internal (S : YMHSetting n 𝔤 
   intro Ω mΩ P _hP 𝓕 _hRight W hW hNull
   have hEnd := RestartEndpointAt_of_closeAndSelect_internal P 𝓕 W hW d Bext hd hHrough hData M E hM
   -- Apply the C4 core at the rough budget already chosen by the preparation selection.
-  have hRemainder : remainderAt_internal χ ρ Krem P 𝓕 W M := by
+  have hRemainder : remainderAt_candidate χ ρ Krem P 𝓕 W M := by
     intro σ hσ hFinite b hb
     have hHit : ∀ᵐ x ∂P, restartInput W σ b x ∈ E := by
       apply hW.ae_ordinaryRestart_mem_of_ae_ae hσ hFinite hb hEm

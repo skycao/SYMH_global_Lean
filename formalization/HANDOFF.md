@@ -1,6 +1,6 @@
 # Handoff (read this first in a new session)
 
-Updated 2026-11-25. Read together with
+Updated 2026-11-26. Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator for the next phase — Bjoern Bringmann (`bbringmann`).**
@@ -21,7 +21,22 @@ three have their statements complete and their tracking issues closed.
 
 ## Current state (2026-11-25, lead orchestrator session for Bjoern Bringmann)
 
-- **Anchors.** 331 SEALED. Only two are `DRAFT_SORRY`: `global_soft_v1` and `global_hard_v1`.
+- **Anchors.** 389 SEALED. Only two are `DRAFT_SORRY`: `global_soft_v1` and `global_hard_v1`.
+- **#100 C2, C3 and the C3–C7 packet: frozen and sealed (2026-11-26, A-036).**
+  - Bjoern approved the packet with option A of F-§11-slab-constant (R-055), the signed
+    conditional bound of C7 with the σ-finiteness hardening (R-056), and C2 with smooth dyadic
+    pieces (R-057).
+  - There are 58 anchors under `Frozen/Section11/`: the theorems `tauTailAt`,
+    `ordinaryRestartAt` and `heatFlowNormSolNorm`, and 55 definitions. Each theorem is proved
+    through its provider in `Proofs/Section11/`.
+  - The `Global/` modules now import the frozen vocabulary, so internal work must not redefine
+    those names.
+  - **Next for #100:**
+    - author approval of C1 (`le:tau_smallness`) and C8 (`le:close_YM_connection`). Both are
+      proved internally, and their statement review is READY (C1) or READY once the vocabulary is
+      frozen (C8; `capOf` and `curvatureL2` are now frozen);
+    - C5 stays internal (`exists_measurable_ordinaryRestartChain`);
+    - after C1 and C8, #100 can be closed.
 - **Local well-posedness sealed (wave 47, A-029).** `covariant_local_wellposedness_v1`
   (`main:thm-covariant-local`, L1795–1814) is PROVED. Its provider
   `Proofs/Main/CovariantLocalWellposedness.lean` applies

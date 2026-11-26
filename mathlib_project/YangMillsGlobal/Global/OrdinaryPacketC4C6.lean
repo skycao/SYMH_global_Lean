@@ -1,6 +1,8 @@
 module
 
 public import YangMillsGlobal.Global.OrdinaryPreparationSelection
+public import YangMillsGlobal.Frozen.Section11.OrdinaryStepEstimatesAtCandidate
+public import YangMillsGlobal.Frozen.Section11.RemainderAtCandidate
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -33,55 +35,6 @@ variable {n : ℕ} {𝔤 V : Type*}
 local notation "Conn" => OneFormVal 𝔤
 local notation "Noise" => NoiseSpace 𝔤 V
 
-/-- Internal (#100; packet clauses). C4. The chosen maps use the ordinary closed slab and give
-one common remainder version. -/
-@[expose] def remainderAt_internal {Ω : Type*} [mΩ : MeasurableSpace Ω]
-    {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ : ℝ} (χ ρ : ℝ → ℝ) (Krem : ℝ → ℝ)
-    (P : Measure Ω) (𝓕 : Filtration ℝ≥0 mΩ) (W : Ω → ℝ → TestDual Noise)
-    (M : RestartMaps S ϰ a ε δ γ₀) : Prop :=
-  ∀ (σ : Ω → WithTop ℝ≥0) (hσ : IsStoppingTime 𝓕 σ),
-    (∀ᵐ x ∂P, σ x ≠ ⊤) →
-    ∀ b : Ω → RestartState S ϰ a ε δ γ₀, Measurable[hσ.measurableSpace] b →
-    ∀ᵐ x ∂P,
-      let i := restartInput W σ b x
-      let T := stateCap S ϰ a ε δ γ₀ (b x)
-      let d := M.plan (b x)
-      let Bext := M.continuation (b x)
-      let w := shiftNoise W σ x
-      let τ := M.duration i
-      let u := M.path i
-      0 < τ ∧ τ ≤ T ∧ τ = ordinaryLifetime S ϰ T χ ρ d Bext w ∧
-      certifiedAt S ϰ T τ χ ρ d Bext w ∧ IsClosedStep S ϰ τ χ ρ d w u ∧
-      ∀ β, 2 * deltaLossOf ϰ ≤ β → β < 1 - lambdaOf ϰ →
-        RemainderBounds S ϰ ε δ γ₀ (Krem β) τ β u
-
-/-- Internal (#100; packet clauses). C6. The estimates for one expansion with the preceding
-accepted slab computed at the base. -/
-@[expose] def ordinaryStepEstimatesAt_internal {Ω : Type*} [mΩ : MeasurableSpace Ω]
-    {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ : ℝ} (C₀ γ₁ c₄ cᵣ Kmid C : ℝ)
-    (P : Measure Ω) (𝓕 : Filtration ℝ≥0 mΩ) (W : Ω → ℝ → TestDual Noise)
-    (M : RestartMaps S ϰ a ε δ γ₀) : Prop :=
-  4 < γ₁ →
-  ∀ (σ : Ω → WithTop ℝ≥0) (hσ : IsStoppingTime 𝓕 σ),
-    (∀ᵐ x ∂P, σ x ≠ ⊤) →
-    ∀ b : Ω → RestartState S ϰ a ε δ γ₀, Measurable[hσ.measurableSpace] b →
-    ∀ᵐ x ∂P,
-      let p := adjacentSlabs W σ b M x
-      let z := p.second.1.val.1
-      let L := p.second.1.val.2
-      let d := M.plan p.second.1
-      let T := stateCap S ϰ a ε δ γ₀ p.second.1
-      let τ := M.duration p.first
-      let t := M.duration p.second
-      let zd := (M.path p.second).state t
-      let U := (M.path p.first).U τ
-      let Z := (M.path p.first).Z τ
-      PreparedSlabBounds S C₀ ϰ a γ₀ (stateCap S ϰ a ε δ γ₀ p.first.1)
-        p.first.1.val.1 (M.plan p.first.1) ∧
-      PreparedSlabBounds S C₀ ϰ a γ₀ T z d ∧
-      OrdinaryBasicBounds S ϰ a ε δ γ₀ C T τ L d z U Z ∧
-      StepEnergyBounds S ϰ γ₁ c₄ cᵣ Kmid C t d z zd U Z
-
 /-- Internal (#100; packet clauses). A stopped C5 input belongs to its common full event,
 so closed-step uniqueness transfers the uniform remainder bounds to the selected path. -/
 theorem remainderAt_of_closeAndSelect_internal (S : YMHSetting n 𝔤 V) :
@@ -97,7 +50,7 @@ theorem remainderAt_of_closeAndSelect_internal (S : YMHSetting n 𝔤 V) :
       (∀ φ, Measurable[_, borel V] (fun b => (d b).Hrough φ)) →
       (∀ b, let T := stateCap S ϰ a ε δ γ₀ b
         IsCapPreparation S C₀ ϰ T b.val.1 (d b) (Bext b) ∧
-        PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
+        PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
         HasIterationWitness S C₀ ϰ a Krough T b.val.1 (d b)) →
       ∀ (M : RestartMaps S ϰ a ε δ γ₀)
         (E : Set (RestartState S ϰ a ε δ γ₀ × TestedWienerPath Noise)),
@@ -116,7 +69,7 @@ theorem remainderAt_of_closeAndSelect_internal (S : YMHSetting n 𝔤 V) :
       ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
         (𝓕 : Filtration ℝ≥0 mΩ) [𝓕.IsRightContinuous] (W : Ω → ℝ → TestDual Noise),
         IsCylindricalWiener 𝓕 P W → (∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N) →
-        remainderAt_internal χ ρ Krem P 𝓕 W M := by
+        remainderAt_candidate χ ρ Krem P 𝓕 W M := by
   intro χ hχ
   have hRemainder := closedStepRemaindersAtThreshold_internal_thm S χ hχ
   have hSelection := selectPreparationForIteration_uniform_internal_thm S
@@ -189,32 +142,6 @@ theorem remainderAt_of_closeAndSelect_internal (S : YMHSetting n 𝔤 V) :
   rw [hState, hU, hZ]
   exact huRemainder β hβ hβ' t ht
 
-/-- Internal (#100; packet clauses). C6 with the weak preparation bounds at the two caps. -/
-@[expose] def ordinaryStepEstimatesAtWeak_internal {Ω : Type*} [mΩ : MeasurableSpace Ω]
-    {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ : ℝ} (C₀ γ₁ c₄ cᵣ Kmid C : ℝ)
-    (P : Measure Ω) (𝓕 : Filtration ℝ≥0 mΩ) (W : Ω → ℝ → TestDual Noise)
-    (M : RestartMaps S ϰ a ε δ γ₀) : Prop :=
-  4 < γ₁ →
-  ∀ (σ : Ω → WithTop ℝ≥0) (hσ : IsStoppingTime 𝓕 σ),
-    (∀ᵐ x ∂P, σ x ≠ ⊤) →
-    ∀ b : Ω → RestartState S ϰ a ε δ γ₀, Measurable[hσ.measurableSpace] b →
-    ∀ᵐ x ∂P,
-      let p := adjacentSlabs W σ b M x
-      let z := p.second.1.val.1
-      let L := p.second.1.val.2
-      let d := M.plan p.second.1
-      let T := stateCap S ϰ a ε δ γ₀ p.second.1
-      let τ := M.duration p.first
-      let t := M.duration p.second
-      let zd := (M.path p.second).state t
-      let U := (M.path p.first).U τ
-      let Z := (M.path p.first).Z τ
-      PreparedSlabBoundsWeak S C₀ ϰ a γ₀ (stateCap S ϰ a ε δ γ₀ p.first.1)
-        p.first.1.val.1 (M.plan p.first.1) ∧
-      PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d ∧
-      OrdinaryBasicBounds S ϰ a ε δ γ₀ C T τ L d z U Z ∧
-      StepEnergyBounds S ϰ γ₁ c₄ cᵣ Kmid C t d z zd U Z
-
 /-- Internal (#100; packet clauses). The basic bounds persist when their constant increases. -/
 private theorem packetBasicBounds_mono_internal {S : YMHSetting n 𝔤 V}
     {ϰ a ε δ γ₀ C C' : ℝ} {T τ : ℝ≥0} {L : ℕ} {d : Prepared S} {z : Split 𝔤 V}
@@ -264,7 +191,7 @@ theorem ordinaryStepEstimatesAtWeak_of_closeAndSelect_internal (S : YMHSetting n
       (∀ φ, Measurable[_, borel V] (fun b => (d b).Hrough φ)) →
       (∀ b, let T := stateCap S ϰ a ε δ γ₀ b
         IsCapPreparation S C₀ ϰ T b.val.1 (d b) (Bext b) ∧
-        PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
+        PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
         HasIterationWitness S C₀ ϰ a Krough T b.val.1 (d b)) →
       ∀ (M : RestartMaps S ϰ a ε δ γ₀)
         (E : Set (RestartState S ϰ a ε δ γ₀ × TestedWienerPath Noise)),
@@ -283,7 +210,7 @@ theorem ordinaryStepEstimatesAtWeak_of_closeAndSelect_internal (S : YMHSetting n
       ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
         (𝓕 : Filtration ℝ≥0 mΩ) [𝓕.IsRightContinuous] (W : Ω → ℝ → TestDual Noise),
         IsCylindricalWiener 𝓕 P W → (∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N) →
-        ordinaryStepEstimatesAtWeak_internal C₀ γ₁ c₄ cᵣ Kmid C P 𝓕 W M := by
+        ordinaryStepEstimatesAt_candidate C₀ γ₁ c₄ cᵣ Kmid C P 𝓕 W M := by
   intro χ hχ
   have hC4 := remainderAt_of_closeAndSelect_internal S χ hχ
   have hAdjacent := ordinaryAdjacentBasic_internal_thm S χ hχ

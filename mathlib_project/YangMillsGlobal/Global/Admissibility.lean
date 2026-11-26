@@ -7,6 +7,8 @@ public import YangMillsGlobal.Frozen.SmoothData.CovEnergy
 public import YangMillsGlobal.Frozen.SmoothData.TimeScale1
 public import YangMillsGlobal.Frozen.SmoothData.TimeScale2
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import YangMillsGlobal.Frozen.Section11.CapOf
+public import YangMillsGlobal.Frozen.Section11.CurvatureL2
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.MeanInequalities
@@ -277,10 +279,6 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 local notation "Conn" => OneFormVal 𝔤
-
-/-- Internal (#100; TeX L13279–13298). The real spatial `L²` norm of curvature. -/
-@[expose] noncomputable def curvatureL2 (S : YMHSetting n 𝔤 V) (A : Torus2 → Conn) : ℝ :=
-  (eLpNorm (fun x => twoFormNorm (curvature S A x)) 2 volume).toReal
 
 /-- Internal (#100; TeX L13283–13299). The first crossing and lower bound for `T^{(2)}`. -/
 @[expose] def timeScale2_firstCrossing_internal (S : YMHSetting n 𝔤 V) : Prop :=
@@ -638,13 +636,6 @@ theorem ordinary_endpoint_scale_internal_thm (S : YMHSetting n 𝔤 V) :
     _ ≤ _ := mul_le_mul_of_nonneg_left hroot (by positivity)
 
 /-! ### Active near-Yang–Mills scale -/
-
-/-- Internal (#100; TeX L13375–13389). The smooth horizon with the inverse
-admissibility cap. -/
-@[expose] noncomputable def capOf (S : YMHSetting n 𝔤 V) (ε δ r γ₀ : ℝ) (A : Torus2 → Conn)
-    (H : Torus2 → V) (L : ℕ) : ℝ≥0 :=
-  Real.toNNReal (min (min (timeScale1 S ε δ r γ₀ A H) (timeScale2 S ε A))
-    (ENNReal.ofReal ((L : ℝ)⁻¹))).toReal
 
 /-- Internal (#100; TeX L14053–14064). A small decrease forces the horizon to
 equal the curvature-only first scale and gives a curvature lower bound at the endpoint. -/
