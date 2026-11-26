@@ -239,6 +239,25 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 67: #98 lollipop difference and the first decay components (internal)
+
+- `Stochastic/LollipopDifference.lean`: `lollipopDifference_internal` (`le:lollipop_difference`,
+  L13102ff.). The stochastic convolution of the gauge-rotated rough-background kernel minus the
+  smooth kernel over (0, T/2] is a jointly measurable a.s. limit, with the source's L² bound. Its
+  #98 use at L14805 still needs the conditional version, with the law of Ad_g̃ ξ given 𝓕_{t_m}.
+- Full-slab decay estimate (`main:prop-YM-connection-decay-mechanism`, now owned by #98 as internal
+  work). An inventory and a six-job split (decay plan) are in the lead session's scratchpad. This
+  wave lands two components:
+  - `Stochastic/NearYMWholeSlabCurvatureJets.lean`: the shared dissipation norm
+    `nearYMWholeSlab_dissipation` (L2209) and `nearYMWholeSlab_curvatureDerivativeJets`
+    (positive-time smoothing of the curvature derivative, L12854–12873);
+  - `Stochastic/NearYMWholeSlabComposition.lean`: `nearYMWholeSlab_midpointPropagation_eq`. The
+    propagation of the tested midpoint distribution equals the direct same-noise kernel field at
+    every spatial point on one a.s. event (L12983, L14787–14798). This is the composition bridge
+    the plan review asked for.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave67.md)
+
 ### 2026-11-26 — wave 66: #98 first wave (internal)
 
 - **#98 claimed for Bjoern.** Two research scans (L14119–14745, L14746–15344) and an independent
