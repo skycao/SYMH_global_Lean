@@ -6,6 +6,11 @@ public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormWellDefined
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Semicontinuity.Basic
+import YangMillsGlobal.Heat.CurvatureMidpointRestart
+import YangMillsGlobal.SmoothData.EnergyIdentity
+import YangMillsGlobal.YMFlow.RoughBackgroundAdmissibleCurvatureNorm
+import YangMillsGlobal.YMFlow.RoughBackgroundInitialClass
+import Mathlib.Tactic.Ring
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.YMFlow.FlowCalculus
 import YangMillsGlobal.YMFlow.Gauge.ChartSmoothBootstrap
@@ -435,6 +440,138 @@ theorem measurable_gaugeInvNormOf_of_contDiffOn_torusLift {Ω : Type*} [Measurab
       (fun ω => (hSlice ω hs).differentiable (by simp))
   · exact fun i s hs => measurable_covDTwoForm_curvature_apply S (hBm s hs)
       (fun ω => hSlice ω hs) i
+
+private theorem curvNorm_zero_le_of_weighted_curvature (S : YMHSetting n 𝔤 V)
+    {κ A : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hA : 0 ≤ A)
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hF : ∀ s ∈ Ioc (0 : ℝ) 1, ∀ x,
+      s ^ ((1 + κ) / 2) * ‖curvature S (B s) x 0 1‖ ≤ A) :
+    curvNorm S B (fun r => curvature S (B r)) 0 1 0 ≤ ENNReal.ofReal (6 * A) := by
+  have hFlat : curvature S (0 : Torus2 → OneFormVal 𝔤) = 0 := by
+    funext x i j
+    simp [curvature, torusPartial]
+  have hFlatNorm : curvNorm S 0 0 0 1 0 = 0 := by
+    have hW (c t : ℝ) : weightedTwoFormSup S 0 0 [] c 0 t = 0 := by
+      simp [weightedTwoFormSup, twoFormDerivativeWord, covariantDerivativeWord, twoFormNorm]
+    simp [curvNorm, show covariantDerivativeWords 0 = [[]] from rfl, hW]
+  have h := curvNorm_curvature_zero_le_add_of_pointwise_le
+    (B := (0 : ℝ → Torus2 → OneFormVal 𝔤)) (B' := B) (a := 1) (K := A)
+    S hκ hκ' zero_lt_one zero_le_one hA (isYMFlowOn_zero S (Icc 0 1)) (by
+      intro s hs x
+      simp only [Pi.zero_apply, hFlat, norm_zero, zero_add, one_mul]
+      rw [Real.rpow_neg hs.1.le, ← div_eq_mul_inv]
+      exact (le_div_iff₀ (Real.rpow_pos_of_pos hs.1 _)).2 (by
+        rw [mul_comm]
+        exact hF s hs x))
+  simpa only [Pi.zero_apply, hFlat, ← Pi.zero_def, hFlatNorm, zero_add, mul_one,
+    Real.one_rpow] using h
+
+/-- The weighted curvature value and Higgs profile control the frozen norm
+quantity on the unit slab. The curvature derivative is estimated by restarting
+the actual curvature equation at half the evaluation time (TeX L15383–15395). -/
+theorem exists_gaugeInvNormOf_le_of_weighted_curvature_and_higgs (S : YMHSetting n 𝔤 V) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {κ A H : ℝ} (_hκ : 0 < κ) (_hκ' : κ < 1 / 2) (_hA : 0 ≤ A)
+      {B : ℝ → Torus2 → OneFormVal 𝔤} {Ψ : ℝ → Torus2 → V},
+      IsYMFlowOn S (Ioc 0 1) B →
+      (∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, s ^ ((1 + κ) / 2) * ‖curvature S (B s) x 0 1‖ ≤ A) →
+      (∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, s ^ (κ / 2) * ‖Ψ s x‖ ≤ H) →
+      let D := ENNReal.ofReal C * (1 + ENNReal.ofReal (6 * A)) * ENNReal.ofReal (2 * A)
+      gaugeInvNormOf S κ B Ψ ≤ ENNReal.ofReal A + (D + D) + ENNReal.ofReal H := by
+  obtain ⟨C, hC, hMidpoint⟩ := exists_ofReal_sqrt_pow_mul_twoFormNorm_curvature_midpoint_le S 1
+  refine ⟨C, hC, ?_⟩
+  intro κ A H hκ hκ' hA B Ψ hFlow hF hΨ D
+  have hCurv := curvNorm_zero_le_of_weighted_curvature S hκ hκ' hA hF
+  let w := (1 + κ) / 2
+  have hTwo : (2 : ℝ) ^ w ≤ 2 := by
+    calc
+      _ ≤ (2 : ℝ) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le
+        (by norm_num) (by change (1 + κ) / 2 ≤ 1; linarith)
+      _ = 2 := Real.rpow_one _
+  unfold gaugeInvNormOf
+  refine iSup₂_le fun s hs => ?_
+  have hhalf : s / 2 ∈ Ioc (0 : ℝ) 1 := ⟨half_pos hs.1, (half_lt_self hs.1).le.trans hs.2⟩
+  have hScale : s ^ w = (2 : ℝ) ^ w * (s / 2) ^ w := by
+    rw [← Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) hhalf.1.le]
+    congr 1
+    ring
+  have hMidSup : ENNReal.ofReal (s ^ w) *
+      ENNReal.ofReal (⨆ y : Torus2, ‖curvature S (B (s / 2)) y 0 1‖) ≤
+        ENNReal.ofReal (2 * A) := by
+    rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hs.1.le _)]
+    apply ENNReal.ofReal_le_ofReal
+    rw [Real.mul_iSup_of_nonneg (Real.rpow_nonneg hs.1.le _)]
+    refine ciSup_le fun y => ?_
+    rw [hScale, mul_assoc]
+    exact (mul_le_mul_of_nonneg_left (hF _ hhalf y) (Real.rpow_nonneg (by norm_num) _)).trans
+      (mul_le_mul_of_nonneg_right hTwo hA)
+  have hWeight (a : ℝ) : ENNReal.ofReal (s ^ (κ / 2)) * ENNReal.ofReal (s ^ a) =
+      ENNReal.ofReal (s ^ (κ / 2 + a)) := by
+    rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hs.1.le _), Real.rpow_add hs.1]
+  have hWeightF : ENNReal.ofReal (s ^ (κ / 2)) * ENNReal.ofReal (s ^ (1 / 2 : ℝ)) =
+      ENNReal.ofReal (s ^ w) := by
+    rw [hWeight, show κ / 2 + 1 / 2 = w by dsimp only [w]; ring]
+  have hWeightD : ENNReal.ofReal (s ^ (κ / 2)) * ENNReal.ofReal s =
+      ENNReal.ofReal (s ^ ((2 + κ) / 2)) := by
+    calc
+      _ = ENNReal.ofReal (s ^ (κ / 2)) * ENNReal.ofReal (s ^ (1 : ℝ)) := by rw [Real.rpow_one]
+      _ = _ := by rw [hWeight, show κ / 2 + 1 = (2 + κ) / 2 by ring]
+  have hScaleD : s ^ w * Real.sqrt s = s ^ ((2 + κ) / 2) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add hs.1,
+      show w + 1 / 2 = (2 + κ) / 2 by dsimp only [w]; ring]
+  have hGrad (i : Fin 2) : ENNReal.ofReal (s ^ ((2 + κ) / 2)) *
+      (⨆ x : Torus2, ENNReal.ofReal
+        (twoFormNorm (covDTwoForm S.bracket (B s) i (curvature S (B s)) x))) ≤ D := by
+    rw [ENNReal.mul_iSup]
+    refine iSup_le fun x => ?_
+    let d := twoFormNorm (covDTwoForm S.bracket (B s) i (curvature S (B s)) x)
+    let X := curvNorm S B (fun r => curvature S (B r)) 0 1 0
+    let f := ENNReal.ofReal (⨆ y : Torus2, ‖curvature S (B (s / 2)) y 0 1‖)
+    have hWord :
+        twoFormDerivativeWord S B (fun r => curvature S (B r)) [i] s x =
+          covDTwoForm S.bracket (B s) i (curvature S (B s)) x := rfl
+    have hMid : ENNReal.ofReal (Real.sqrt s * d) ≤ ENNReal.ofReal C * (1 + X) * f := by
+      simpa only [pow_one, Nat.sub_self, hWord] using
+        hMidpoint (T := 1) le_rfl hFlow s hs [i] rfl x
+    calc
+      _ = ENNReal.ofReal (s ^ ((2 + κ) / 2) * d) :=
+        (ENNReal.ofReal_mul (Real.rpow_nonneg hs.1.le _)).symm
+      _ = ENNReal.ofReal (s ^ w) * ENNReal.ofReal (Real.sqrt s * d) := by
+        rw [← hScaleD, mul_assoc, ENNReal.ofReal_mul (Real.rpow_nonneg hs.1.le _)]
+      _ ≤ ENNReal.ofReal (s ^ w) * (ENNReal.ofReal C * (1 + X) * f) :=
+        mul_le_mul' le_rfl hMid
+      _ = ENNReal.ofReal C * (1 + X) * (ENNReal.ofReal (s ^ w) * f) := by ac_rfl
+      _ ≤ D := mul_le_mul' (mul_le_mul' le_rfl (add_le_add le_rfl hCurv)) hMidSup
+  rw [mul_add, mul_add, ← mul_assoc, hWeightF, ← mul_assoc, hWeightD, Fin.sum_univ_two, mul_add]
+  refine add_le_add (add_le_add ?_ (add_le_add (hGrad 0) (hGrad 1))) ?_
+  · rw [ENNReal.mul_iSup]
+    refine iSup_le fun x => ?_
+    rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hs.1.le _), twoFormNorm_curvature_eq_norm]
+    exact ENNReal.ofReal_le_ofReal (hF s hs x)
+  · rw [ENNReal.mul_iSup]
+    refine iSup_le fun x => ?_
+    rw [← ofReal_norm, ← ENNReal.ofReal_mul (Real.rpow_nonneg hs.1.le _)]
+    exact ENNReal.ofReal_le_ofReal (hΨ s hs x)
+
+/-- The unit-slab weighted profiles of an admissible gauge witness bound the
+frozen gauge-invariant norm, with no separate derivative profile bound. -/
+theorem exists_gaugeInvNorm_le_of_weighted_curvature_and_higgs_witness
+    (S : YMHSetting n 𝔤 V) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {κ A H : ℝ} (_hκ : 0 < κ) (_hκ' : κ < 1 / 2) (_hA : 0 ≤ A)
+      {A₀ A' : TestDual (OneFormVal 𝔤)} {Φ₀ Φ' : TestDual V} {g : Torus2 → S.G}
+      {B : ℝ → Torus2 → OneFormVal 𝔤} {Ψ : ℝ → Torus2 → V},
+      IsGaugeInvNormWitness S κ A₀ Φ₀ g A' Φ' B Ψ →
+      (∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, s ^ ((1 + κ) / 2) * ‖curvature S (B s) x 0 1‖ ≤ A) →
+      (∀ s ∈ Ioc (0 : ℝ) 1, ∀ x, s ^ (κ / 2) * ‖Ψ s x‖ ≤ H) →
+      let D := ENNReal.ofReal C * (1 + ENNReal.ofReal (6 * A)) * ENNReal.ofReal (2 * A)
+      gaugeInvNorm S κ A₀ Φ₀ ≤ ENNReal.ofReal A + (D + D) + ENNReal.ofReal H := by
+  obtain ⟨C, hC, hBound⟩ := exists_gaugeInvNormOf_le_of_weighted_curvature_and_higgs S
+  refine ⟨C, hC, ?_⟩
+  intro κ A H hκ hκ' hA A₀ A' Φ₀ Φ' g B Ψ hw hF hΨ D
+  have hle : gaugeInvNorm S κ A₀ Φ₀ ≤ gaugeInvNormOf S κ B Ψ := by
+    unfold gaugeInvNorm
+    exact iInf_le_of_le g (iInf_le_of_le A' (iInf_le_of_le Φ'
+      (iInf_le_of_le B (iInf_le_of_le Ψ (iInf_le _ hw)))))
+  exact hle.trans (hBound hκ hκ' hA hw.2.2.2.1.1.2.1 hF hΨ)
 
 /-- A witness evaluates the frozen gauge-invariant norm. -/
 theorem gaugeInvNorm_eq_gaugeInvNormOf_of_witness

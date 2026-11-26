@@ -179,6 +179,101 @@ theorem exists_stoppedEndpoint_Ico (he : StrictMono e) (hzero : e 0 = 0)
     · have h1 := Nat.find_spec h
       rwa [hn] at h1
 
+open Classical in
+/-- The restart after the first endpoint at or above a deterministic threshold.
+The restart time is infinite on paths which never reach the threshold. -/
+@[expose] noncomputable def stoppedFirstCrossingRestart
+    (T : ℕ → Ω → WithTop ℝ≥0) (s : ℝ≥0) (ω : Ω) : WithTop ℝ≥0 :=
+  if h : ∃ m, (s : WithTop ℝ≥0) ≤ T m ω then T (Nat.find h + 1) ω else ⊤
+
+open MeasureTheory in
+/-- The restart following the first crossing is a stopping time. Before a given
+time, it is enough to see one qualifying crossing and its successor. -/
+theorem isStoppingTime_stoppedFirstCrossingRestart {mΩ : MeasurableSpace Ω}
+    {𝓕 : Filtration ℝ≥0 mΩ} (hT : ∀ m, IsStoppingTime 𝓕 (T m))
+    (hmono : ∀ ω, Monotone (fun m => T m ω)) (s : ℝ≥0) :
+    IsStoppingTime 𝓕 (stoppedFirstCrossingRestart T s) := by
+  classical
+  intro t
+  have heq : {ω | stoppedFirstCrossingRestart T s ω ≤ (t : WithTop ℝ≥0)} =
+      ⋃ m, {ω | (s : WithTop ℝ≥0) ≤ T m ω} ∩ {ω | T (m + 1) ω ≤ (t : WithTop ℝ≥0)} := by
+    ext ω
+    constructor
+    · intro hω
+      change stoppedFirstCrossingRestart T s ω ≤ (t : WithTop ℝ≥0) at hω
+      by_cases h : ∃ m, (s : WithTop ℝ≥0) ≤ T m ω
+      · rw [stoppedFirstCrossingRestart, dite_eq_left h] at hω
+        exact mem_iUnion.mpr ⟨Nat.find h, Nat.find_spec h, hω⟩
+      · rw [stoppedFirstCrossingRestart, dite_eq_right h] at hω
+        exact (WithTop.coe_ne_top (top_le_iff.mp hω)).elim
+    · intro hω
+      obtain ⟨m, hm, hnext⟩ := mem_iUnion.mp hω
+      have h : ∃ n, (s : WithTop ℝ≥0) ≤ T n ω := ⟨m, hm⟩
+      change stoppedFirstCrossingRestart T s ω ≤ (t : WithTop ℝ≥0)
+      rw [stoppedFirstCrossingRestart, dite_eq_left h]
+      exact (hmono ω (Nat.succ_le_succ (Nat.find_min' h hm))).trans hnext
+  rw [heq]
+  let : MeasurableSpace Ω := 𝓕 t
+  by_cases hst : s ≤ t
+  · exact MeasurableSet.iUnion fun m =>
+      (𝓕.mono hst _ ((hT m).measurableSet_ge s)).inter (hT (m + 1) t)
+  · have hempty : (⋃ m, {ω | (s : WithTop ℝ≥0) ≤ T m ω} ∩
+        {ω | T (m + 1) ω ≤ (t : WithTop ℝ≥0)}) = ∅ := by
+      apply eq_empty_iff_forall_notMem.mpr
+      intro ω hω
+      obtain ⟨m, hm, hnext⟩ := mem_iUnion.mp hω
+      exact hst (WithTop.coe_le_coe.mp (hm.trans ((hmono ω (Nat.le_succ m)).trans hnext)))
+    rw [hempty]
+    exact MeasurableSet.empty
+
+open Classical in
+/-- Internal pathwise step in TeX L15610–15614. After the first crossing of
+`t - 3 * δ`, the next endpoint leaves between one and three step caps before
+the target, so the target belongs to the five-cap window of that restart. -/
+theorem stoppedFirstCrossingRestart_elapsed_mem_Icc
+    (he : Monotone e) (hzero : e 0 = 0) (hcof : ∀ r : ℝ≥0, ∃ m, r ≤ e m)
+    (hT : ∀ m, T m ω = (e m : WithTop ℝ≥0))
+    {δ t : ℝ} (hδ : 0 < δ) (ht : 3 * δ < t)
+    (hcap : ∀ m, (e (m + 1) : ℝ) - (e m : ℝ) ≤ δ) :
+    let s := (t - 3 * δ).toNNReal
+    ∃ h : ∃ m, (s : WithTop ℝ≥0) ≤ T m ω,
+      let M := Nat.find h
+      M = sInf {m | (s : WithTop ℝ≥0) ≤ T m ω} ∧
+      (e M : ℝ) ∈ Icc (t - 3 * δ) (t - 2 * δ) ∧
+      stoppedFirstCrossingRestart T s ω = (e (M + 1) : WithTop ℝ≥0) ∧
+      t - (e (M + 1) : ℝ) ∈ Icc δ (3 * δ) ∧
+      t - (e (M + 1) : ℝ) ∈ Ioc 0 (5 * δ) := by
+  intro s
+  have hgap : 0 < t - 3 * δ := sub_pos.mpr ht
+  have hs : (s : ℝ) = t - 3 * δ := Real.coe_toNNReal _ hgap.le
+  obtain ⟨m, hleft, hright⟩ := exists_stoppedEndpoint_Ioc hzero hcof hgap
+  have hbefore : (e m : WithTop ℝ≥0) < (s : WithTop ℝ≥0) := WithTop.coe_lt_coe.mpr
+    (NNReal.coe_lt_coe.mp (by rw [hs]; exact hleft))
+  have hhit : (s : WithTop ℝ≥0) ≤ T (m + 1) ω := by
+    rw [hT, WithTop.coe_le_coe, ← NNReal.coe_le_coe, hs]
+    exact hright
+  have h : ∃ i, (s : WithTop ℝ≥0) ≤ T i ω := ⟨m + 1, hhit⟩
+  have hM : Nat.find h = m + 1 := (Nat.find_eq_iff h).2 ⟨hhit, fun j hj => by
+    rw [hT]
+    exact not_le_of_gt ((WithTop.coe_le_coe.mpr (he (Nat.le_of_lt_succ hj))).trans_lt hbefore)⟩
+  have hMin : Nat.find h = sInf {i | (s : WithTop ℝ≥0) ≤ T i ω} := by
+    let A : Set ℕ := {i | (s : WithTop ℝ≥0) ≤ T i ω}
+    have hA : A.Nonempty := h
+    change Nat.find h = sInf A
+    exact le_antisymm (Nat.find_min' h (Nat.sInf_mem hA))
+      (Nat.sInf_le (show Nat.find h ∈ A from Nat.find_spec h))
+  have hcross : (e (m + 1) : ℝ) ∈ Icc (t - 3 * δ) (t - 2 * δ) :=
+    ⟨hright, by linarith only [hleft, hcap m]⟩
+  have hinc : (e (m + 1) : ℝ) ≤ e (m + 1 + 1) :=
+    NNReal.coe_le_coe.mpr (he (Nat.le_succ (m + 1)))
+  have hlag : t - (e (m + 1 + 1) : ℝ) ∈ Icc δ (3 * δ) :=
+    ⟨by linarith only [hcross.2, hcap (m + 1)], by linarith only [hcross.1, hinc]⟩
+  refine ⟨h, hMin, ?_⟩
+  rw [hM]
+  refine ⟨hcross, ?_, hlag, hδ.trans_le hlag.1, ?_⟩
+  · rw [stoppedFirstCrossingRestart, dite_eq_left h, hM, hT]
+  · linarith only [hlag.2, hδ]
+
 /-- A real time in the `m`-th left-open, right-closed interval puts the path in that slab. -/
 theorem mem_stoppedSlab_toNNReal (hT : ∀ m, T m ω = (e m : WithTop ℝ≥0)) {m : ℕ} {s : ℝ}
     (hs : s ∈ Ioc (e m : ℝ) (e (m + 1))) :
