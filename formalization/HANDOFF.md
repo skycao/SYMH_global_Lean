@@ -272,6 +272,11 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 62 landed (all internal): the C7 forecast majorant (`Global/OrdinaryForecastMajorant{,Two,…,Five}.lean`).
+    It gives the fixed-history bound of `pr:expectation_one_step`, with a coefficient independent of the
+    cap and the history. It also contains the re-quantified rough-jump estimate (C₀ first) and the
+    uniform preparation selection (Krough before ε), which resolve the packet's quantifier order.
+
     Wave 61 landed (all internal):
     - C3 at a random stopped state (`Global/OrdinaryLifetimeAt{,Two,Three}.lean`): the conditional
       lifetime tail and stopping property, with a jointly measurable checkpoint event;

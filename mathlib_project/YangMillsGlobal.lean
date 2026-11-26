@@ -432,6 +432,11 @@ public import YangMillsGlobal.Global.OrdinaryLifetimeAtThree
 public import YangMillsGlobal.Global.OrdinaryStepEnergy
 public import YangMillsGlobal.Global.OrdinaryStepEnergyTwo
 public import YangMillsGlobal.Global.OrdinaryTauTailCheck
+public import YangMillsGlobal.Global.OrdinaryForecastMajorant
+public import YangMillsGlobal.Global.OrdinaryForecastMajorantTwo
+public import YangMillsGlobal.Global.OrdinaryForecastMajorantThree
+public import YangMillsGlobal.Global.OrdinaryForecastMajorantFour
+public import YangMillsGlobal.Global.OrdinaryForecastMajorantFive
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
