@@ -788,6 +788,9 @@ public import YangMillsGlobal.Stochastic.LinearObjectNegHolderSummation
 public import YangMillsGlobal.Stochastic.LollipopDifference
 public import YangMillsGlobal.Stochastic.NearYMWholeSlabComposition
 public import YangMillsGlobal.Stochastic.NearYMWholeSlabCurvatureJets
+public import YangMillsGlobal.Stochastic.NearYMWholeSlabScalar
+public import YangMillsGlobal.Stochastic.NearYMWholeSlabSemisimple
+public import YangMillsGlobal.Stochastic.NearYMWholeSlabWindow
 public import YangMillsGlobal.Stochastic.MixedDerivativeWickTime
 public import YangMillsGlobal.Stochastic.MovingTestedCutoffWick
 public import YangMillsGlobal.Stochastic.NearYMDecay
