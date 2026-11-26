@@ -21,8 +21,14 @@ three have their statements complete and their tracking issues closed.
 
 ## Current state (2026-11-25, lead orchestrator session for Bjoern Bringmann)
 
-- **Anchors.** 330 SEALED. Only three are `DRAFT_SORRY`: `global_soft_v1`, `global_hard_v1` and
-  `covariant_local_wellposedness_v1`.
+- **Anchors.** 331 SEALED. Only two are `DRAFT_SORRY`: `global_soft_v1` and `global_hard_v1`.
+- **Local well-posedness sealed (wave 47, A-029).** `covariant_local_wellposedness_v1`
+  (`main:thm-covariant-local`, L1795–1814) is PROVED. Its provider
+  `Proofs/Main/CovariantLocalWellposedness.lean` applies
+  `Proofs.covariant_local_wellposedness_internal` (`LocalTheory/LocalAssemblyProviderTwo.lean`).
+  That theorem combines the sealed `localPropMain` with the #106 event
+  `exists_cutoffEnhancedData_event` (`Stochastic/CutoffEnhancedDataEventTwo.lean`). This closes
+  the proof work of #105 and #106.
 - **#101 complete and closed.** All six A-031 anchors are sealed (PRs #553, #558, #559).
 - **#105 `local:prop-main`: frozen and sealed (A-034, R-046, R-049).** Bjoern approved the exact
   text. There are 57 anchors under `Frozen/Section8/`:
@@ -32,7 +38,7 @@ three have their statements complete and their tracking issues closed.
     (`pathwiseResponse`, the `cutoff*` family and `cutoffEnhancedAnsatz`);
   - the theorem `localPropMain`, SEALED through `Proofs/Section8/LocalPropMain.lean`.
 
-  What remains for #105 is the proof of `covariant_local_wellposedness_v1` (see below).
+  `covariant_local_wellposedness_v1` is now sealed as well (wave 47; see above).
 - **#105 history (§8.5 local map, scan S34-T, rulings R-046).**
   - **Landed:** the map (`LocalTheory/LocalMap.lean`), its row identities and every row bound,
     including G7. G7 is in `LocalRemainderRows.lean` and covers the landed blockwise map.
@@ -144,8 +150,8 @@ three have their statements complete and their tracking issues closed.
 
   - The exact #102 text is approved and frozen (A-033), and so is the #105 text (A-034).
 - **#106 claimed for Bjoern (2026-11-25).** The five inputs are frozen with A-034 as pathwise
-  definitions from the noise path. What remains is their probabilistic theory on one
-  full-measure event, which the proof of `covariant_local_wellposedness_v1` uses:
+  definitions from the noise path. Their probabilistic theory on one full-measure event, which
+  the proof of `covariant_local_wellposedness_v1` uses, is complete (waves 36–47):
   - the size tail and the two-cutoff Cauchy bound. A 17-job dispatch plan covers the §10–§11
     stochastic estimates of every component of `enhancedDataSize` and `enhancedDataDistance`. A
     research scan wrote it and an independent review passed it: READY WITH FIXES, with fix F1 for
@@ -172,16 +178,13 @@ three have their statements complete and their tracking issues closed.
         Job 13 conclusion) and Job 15 (`…_of_components`, given the fixed Job 9 and Job 14
         conclusions).
 
-      Once Job 13 lands, the fixed Job 14 and Job 15 theorems are one-line applications.
-    - **In progress, partially proved:**
-      - Job 13, the subtracted contraction (23): the low side, the principal term, the
-        measurability and the inside high band are proved; the derivative-outside band
-        moments remain;
-      - Job 16, the event: its conditional assembly (given Job 15) is under audit;
-      - the #105 provider of `covariant_local_wellposedness_v1`: written as an internal
-        conditional, given Job 16's event.
+    - **Landed (wave 47):**
+      - Job 13 (contraction (23), `cutoffDerivativeContraction23_control`);
+      - the conditional Job 16 event and the #105 conditional provider;
+      - the fixed Job 14, 15 and 16 theorems, as one-line applications in `…Two.lean` files;
+      - the seal of `covariant_local_wellposedness_v1`.
 
-      The workers state each remaining step in Lean.
+      The #106 size-tail plan is complete.
 
   The classical linear equations are landed (wave 38, `Stochastic/CutoffLinearEquations.lean`,
   `Proofs.ae_cutoffLinearSum_classical_internal`). They hold on one a.s. event for every cutoff,
@@ -212,7 +215,8 @@ three have their statements complete and their tracking issues closed.
         capped linear sum) and J6 (the negative Hölder sum);
       - wave 40: J3 (the closed remainders), J4 (identifying the continuous linear versions with
         `cutoffLinearSum`) and J5 (from a guarded fixed point to `IsSYMHEpsSol`).
-    - The provider follows, once the #106 size tail lands.
+    - The provider landed in wave 47 (`LocalTheory/LocalAssemblyProvider{,Two}.lean`), and the
+      anchor is sealed.
 
 ## Regularized SYMH uniqueness
 
