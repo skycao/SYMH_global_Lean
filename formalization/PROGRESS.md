@@ -239,6 +239,17 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 42: #106 Job 6, the renormalized covariance defect (internal)
+
+- `Proofs.CutoffEnhancement.cutoffVarianceDefect_control` and
+  `cutoffVarianceDefect_covariantRemainder_control`
+  (`Stochastic/CutoffVariance{CovariantRows,Defect,DefectTwo}.lean`). They control the renormalized
+  covariance defect E[L⊗L] − σ·cov of the actual cutoff sum in `L^{8/κ}_t L^∞_x`, with the bound
+  C·T^{−2δ} and a two-cutoff rate. They also export the pointwise integrability and
+  measurability that Jobs 7 and 8 use.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave42.md)
+
 ### 2026-11-25 — wave 41: #106 Jobs 4 and 5, the linear norm and the multipliers (internal)
 
 - **Job 4.** `Proofs.CutoffEnhancement.cutoffLinearModSolNorm_control`
