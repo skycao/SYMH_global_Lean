@@ -1114,6 +1114,162 @@ theorem exists_actual_prepared_deterministic_higgs_slice_restart_cap
             _ = _ := by ring
         exact add_le_add (add_le_add hfirst le_rfl) le_rfl
 
+/-- Consume the actual deterministic split from the prepared-slab estimate.
+The large-Higgs pointwise profile is recovered from the proved Section 5
+mixed-norm estimate, and the shifted heat profile is recovered from the
+proved shifted large-Higgs estimate using the cap's actual initial-class
+flow on each selected slice. -/
+theorem eventually_exists_prepared_deterministic_higgs_slice_restart_from_split
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+      let κ := kappaOf ϰ
+      let r := rOf ϰ
+      ∃ Cw Kh : ℝ, 1 ≤ Cw ∧ 0 < Kh ∧
+        ∀ {C₀ a γ₁ : ℝ} {cap : ℝ≥0} {τ : ℝ}
+          {z : Split 𝔤 V} {d : Prepared S}
+          {Bext : ℝ → Torus2 → OneFormVal 𝔤}
+          (_ha : 0 < a) (_hcap₁ : (cap : ℝ) ≤ 1)
+          (_hτ : 0 < τ) (_hτcap : τ ≤ (cap : ℝ))
+          (_hPrep : IsCapPreparation S C₀ ϰ cap z d Bext)
+          (_hSys : IsDeterministicSystemSol S (cap : ℝ) d.B d.C d.H d.H₀)
+          {K : ℝ} (_hK : 0 ≤ K),
+          let h₀ := fun x => S.ρ (d.g 0 x) (z.Hplus x)
+          (hSplit :
+            (∃ B₀, IsDeterministicBackground S κ (cap : ℝ) B₀ d.B) ∧
+            ∃ h L : ℝ → Torus2 → V,
+              IsLargeHiggs S r (cap : ℝ) d.B d.C h₀ h ∧ h 0 = h₀ ∧
+              IsCovHeatPropagation (higgsAct S) κ (cap : ℝ) d.B d.Hrough L ∧
+              (∀ s ∈ Ioc (0 : ℝ) (cap : ℝ), ∀ x,
+                s ^ (κ / 2) * ‖L s x‖ ≤ (cap : ℝ) ^ (-2 * a)) ∧
+              ∀ s ∈ Ioc (0 : ℝ) (cap : ℝ),
+                (higgsRemainderNorm S s d.B (d.H - L - h) ≤
+                  ENNReal.ofReal (K * s ^ (γ₁ - 4)) ∧
+                  ∀ x, ‖d.H s x - L s x - h s x‖ ≤ K * s ^ (γ₁ - 4))) →
+          ∀ t ∈ Ioc (0 : ℝ) τ,
+            ∃ Ht : TestDual V, IsRepresentedBy Ht (d.H t) ∧
+              ∃ v : ℝ → Torus2 → V,
+                IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar)
+                  κ τ (fun s => Bext (t + s)) Ht v ∧
+                ∀ s ∈ Ioc (0 : ℝ) τ, ∀ x,
+                  s ^ (κ / 2) * ‖v s x‖ ≤
+                    (Cw + 2 * Kh) * τ ^ (κ / 2 - 1 / r) *
+                        (eLpNorm h₀ (ENNReal.ofReal r) volume).toReal +
+                      (2 : ℝ) ^ (κ / 2) * τ ^ (-2 * a) +
+                      K * τ ^ (κ / 2) * t ^ (γ₁ - 4) := by
+  have hNear : ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ), ϰ ∈ Ioc 0 (1 / 2) :=
+    Ioc_mem_nhdsGT (by norm_num)
+  filter_upwards [hNear, largeHiggs_apriori_bounds S,
+    eventually_exists_largeHiggs_shifted_covHeat_weighted_bound S]
+    with ϰ hϰ hApriori hShifted
+  dsimp only at hApriori hShifted
+  let κ := kappaOf ϰ
+  let r := rOf ϰ
+  have hκ : 0 < κ := by dsimp [κ, kappaOf]; exact pow_pos hϰ.1 64
+  have hκhalf : κ < 1 / 2 := by
+    have hpow62 : ϰ ^ (62 : ℕ) ≤ 1 :=
+      pow_le_one₀ hϰ.1.le (hϰ.2.trans (by norm_num))
+    have hpow2 : ϰ ^ (2 : ℕ) ≤ (1 / 2 : ℝ) ^ 2 :=
+      pow_le_pow_left₀ hϰ.1.le hϰ.2 2
+    have hpow64 : ϰ ^ (64 : ℕ) ≤ 1 / 4 := by
+      calc
+        ϰ ^ (64 : ℕ) = ϰ ^ (62 : ℕ) * ϰ ^ (2 : ℕ) := by rw [← pow_add]
+        _ ≤ 1 * (1 / 2 : ℝ) ^ 2 :=
+          mul_le_mul hpow62 hpow2 (pow_nonneg hϰ.1.le _) (by norm_num)
+        _ = 1 / 4 := by norm_num
+    dsimp [κ, kappaOf]
+    nlinarith
+  have hr₂ : 2 ≤ r := by
+    change 2 ≤ (ϰ ^ (128 : ℕ))⁻¹
+    rw [le_inv_comm₀ (by norm_num) (pow_pos hϰ.1 128)]
+    calc
+      ϰ ^ (128 : ℕ) = ϰ ^ (127 : ℕ) * ϰ := by rw [pow_succ]
+      _ ≤ 1 * ϰ := mul_le_mul_of_nonneg_right
+        (pow_le_one₀ hϰ.1.le (hϰ.2.trans (by norm_num))) hϰ.1.le
+      _ ≤ 1 / 2 := by simpa using hϰ.2
+      _ ≤ 2⁻¹ := by norm_num
+  have hr : 1 ≤ r := by linarith
+  have hκr : 1 / r ≤ κ / 2 := by
+    have hR : r = (ϰ ^ (128 : ℕ))⁻¹ := by
+      change ϰ ^ (-128 : ℤ) = (ϰ ^ (128 : ℕ))⁻¹
+      rfl
+    have hK : κ = ϰ ^ (64 : ℕ) := by rfl
+    rw [one_div, hR, hK, inv_inv]
+    have hpow : ϰ ^ (128 : ℕ) = ϰ ^ (64 : ℕ) * ϰ ^ (64 : ℕ) := by
+      rw [← pow_add]
+    rw [hpow]
+    calc
+      ϰ ^ (64 : ℕ) * ϰ ^ (64 : ℕ) ≤
+          (1 / 2 : ℝ) * ϰ ^ (64 : ℕ) :=
+        mul_le_mul_of_nonneg_right hκhalf.le (pow_nonneg hϰ.1.le _)
+      _ = ϰ ^ (64 : ℕ) / 2 := by ring
+  obtain ⟨Kh, hKh, hLargeBounds⟩ := hApriori
+  obtain ⟨Cw, hCw, hShiftBounds⟩ := hShifted
+  refine ⟨Cw, Kh, hCw, hKh, ?_⟩
+  intro C₀ a γ₁ cap τ z d Bext ha hcap₁ hτ hτcap hPrep hSys K hK h₀ hSplit
+  rcases hSplit with ⟨⟨B₀, hBG⟩, hRest⟩
+  rcases hRest with ⟨h, L, hLarge, hh₀, hL, hLValue, hRemValue⟩
+  have hCapPos : 0 < (cap : ℝ) := hτ.trans_le hτcap
+  have hAprioriCap := hLargeBounds hCapPos hcap₁ hBG hSys hLarge
+  have hLpENorm : eLpNorm h₀ (ENNReal.ofReal r) volume ≠ ⊤ :=
+    hLarge.2.1.eLpNorm_ne_top
+  let A := (eLpNorm h₀ (ENNReal.ofReal r) volume).toReal
+  have hA : 0 ≤ A := ENNReal.toReal_nonneg
+  have hMixReal : weightedDerivativeMixedNorm (higgsAct S) d.B (cap : ℝ)
+        ⊤ ⊤ (fun s => s ^ (1 / r)) h 0 ≤ ENNReal.ofReal (Kh * A) := by
+    have hMix := hAprioriCap.2.1
+    have hEq : ENNReal.ofReal Kh * eLpNorm h₀ (ENNReal.ofReal r) volume =
+        ENNReal.ofReal (Kh * A) := by
+      rw [← ENNReal.ofReal_toReal hLpENorm, ← ENNReal.ofReal_mul hKh.le]
+    rw [hEq] at hMix
+    exact hMix
+  have hSlabContinuous : Continuous
+      (fun q : Ioc (0 : ℝ) (cap : ℝ) × Torus2 => h q.1 q.2) :=
+    continuous_torusLift_slab hLarge.1.1.continuousOn
+  have hWeight : ContinuousOn (fun s : ℝ => s ^ (1 / r))
+      (Ioc (0 : ℝ) (cap : ℝ)) :=
+    continuousOn_id.rpow_const (fun _ hs => Or.inl hs.1.ne')
+  have hWeightNonneg : ∀ s ∈ Ioc (0 : ℝ) (cap : ℝ), 0 ≤ s ^ (1 / r) :=
+    fun s hs => Real.rpow_nonneg hs.1.le _
+  have hLpValue : ∀ s ∈ Ioc (0 : ℝ) (cap : ℝ), ∀ x,
+      s ^ (1 / r) * ‖h s x‖ ≤ Kh * A := by
+    intro s hs x
+    exact weighted_higgs_value_le_of_mixedNorm_le S hCapPos
+      (mul_nonneg hKh.le hA) hSlabContinuous hWeight hWeightNonneg hMixReal hs x
+  have hBGu : IsDeterministicBackground S κ τ B₀ d.B :=
+    Proofs.isDeterministicBackground_mono_horizon hBG hτ hτcap
+  have hSysu : IsDeterministicSystemSol S τ d.B d.C d.H d.H₀ :=
+    Proofs.isDeterministicSystemSol_mono_horizon hSys hτ hτcap
+  have hSub : Ioc (0 : ℝ) τ ⊆ Ioc 0 (cap : ℝ) := Ioc_subset_Ioc_right hτcap
+  have hLargeu : IsLargeHiggs S r τ d.B d.C h₀ h := by
+    refine ⟨⟨hLarge.1.1.mono (prod_mono_left hSub),
+      fun s hs x => hLarge.1.2 s (interior_mono hSub hs) x⟩,
+      ⟨hLarge.2.1, ?_⟩⟩
+    exact hLarge.2.2.mono_left (nhdsWithin_mono 0 hSub)
+  have hInitial : ∀ b ∈ Ioc (0 : ℝ) τ,
+      ∃ A₀ : TestDual (OneFormVal 𝔤),
+        IsInitialClassFlow S κ τ A₀ (fun s => Bext (b + s)) := by
+    intro b hb
+    obtain ⟨A₀, _, hFlow⟩ := capPreparation_shifted_initialClassFlow
+      S hPrep hκ hcap₁ hτ hτcap b hb
+    exact ⟨A₀, hFlow⟩
+  have hShiftCap := hShiftBounds hτ (hτcap.trans hcap₁)
+    hBGu hSysu hLargeu (Bshift := fun b s => Bext (b + s)) hInitial
+  have hHHeat : ∀ t ∈ Ioc (0 : ℝ) τ,
+      ∃ fH : C(Torus2, V), (∀ x, fH x = h t x) ∧
+        ∃ vH : ℝ → Torus2 → V,
+          IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ τ
+            (fun s => Bext (t + s)) (torusContinuousTestDual fH) vH ∧
+          ∀ s ∈ Ioc (0 : ℝ) τ, ∀ x,
+            s ^ (κ / 2) * ‖vH s x‖ ≤
+              Cw * τ ^ (κ / 2 - 1 / r) * A := by
+    intro t ht
+    simpa only [A] using hShiftCap t ht
+  intro t ht
+  simpa only [A] using exists_actual_prepared_deterministic_higgs_slice_restart_cap
+    S hPrep hcap₁ hτ hτcap hκ hκhalf hr hκr ha hK (zero_le_one.trans hCw) hKh.le
+    hSys hLarge hL
+    hLValue (fun s hs x => (hRemValue s hs).2 x) hLpValue hHHeat ht
+
 end CapPreparation
 
 end YangMillsGlobal
