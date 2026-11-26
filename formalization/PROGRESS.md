@@ -239,6 +239,21 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 44: #106 Jobs 7 and 11 (internal)
+
+- **Job 7.** `Proofs.CutoffEnhancement.cutoffPowerTwo_control` (`Stochastic/CutoffPowerTwo.lean`)
+  gives `Control` of the renormalized quadratic power `powerTwo` in the negative temporal norm at
+  chaos degree 2. Job 15 consumes it.
+- **Job 11.** `Proofs.CutoffEnhancement.cutoffDerivativeWick_control`
+  (`Stochastic/CutoffDerivativeWick{Rows,,Two,Three}.lean`) gives `Control` of the centered
+  derivative cubic, minus its three slot contractions, at chaos degree 3. It uses the trace
+  hypothesis of fix F3. Third-chaos membership is proved through the pairing identity. Job 14
+  consumes it.
+- **Job 9 helper.** `Stochastic/CutoffQuadraticWickJets.lean` (internal lemmas, imported by
+  Job 11).
+
+[Proof audits](audits/2026-11-25-proof-audits-wave44.md)
+
 ### 2026-11-25 — wave 43: #106 Job 10a, the paracontrolled mean defect (internal)
 
 - `Proofs.CutoffEnhancement.cutoffParaMeanDefect_rate`

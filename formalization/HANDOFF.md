@@ -161,12 +161,13 @@ three have their statements complete and their tracking issues closed.
       component) and Job 5 (the multipliers).
     - **Landed (wave 42):** Job 6 (the renormalized covariance defect).
     - **Landed (wave 43):** Job 10a (the paracontrolled mean defect, with its rate).
-    - **Done and audited, not landed:** Job 11, the centered cubic. It imports a Job 9 module
-      that is still being edited, so it lands with Job 9.
+    - **Landed (wave 44):** Job 7 (the renormalized quadratic power), Job 11 (the centered
+      cubic), and the Job 9 helper module `CutoffQuadraticWickJets`, which Job 11 imports.
     - **In progress, partially proved:**
-      - Job 7, the renormalized quadratic power: just started;
-      - Job 9, the quadratic fields: the spacetime supremum estimate and the assembly, given the
-        weighted mean;
+      - Job 8, the renormalized cubic power: started;
+      - Job 9, the quadratic fields: the spacetime supremum estimate is proved; the assembly
+        waits for the weighted mean from Job 12;
+      - Job 10b, the paracontrolled tensor: started;
       - Job 12, contractions (12) and (13): the realization of (13) is proved; the weighted mean
         (shared with Job 9) and the final assembly remain;
       - Job 13, the subtracted contraction (23): the principal term's `Control` and the
