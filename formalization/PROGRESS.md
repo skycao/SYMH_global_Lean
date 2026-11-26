@@ -239,6 +239,27 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 74: #98 rare events, unrestricted forecast moments and the first-group mean (internal)
+
+- `Global/ModifiedRareEvents.lean`: `modifiedRareGoal_internal_thm` (J12, L14643–14710 and
+  L15019–15024). The three rare-event bounds (shortening, level excess, next-step shortening) have
+  constants independent of δ. The level-excess bound is proved at `H j` before the tower to `G m`.
+- `Global/ModifiedForecastMoments{,Two,Three,Four}.lean`: `unrestrictedForecastGoal_internal_thm`
+  (E/J11, L15026–15028, L15141–15147, L15256–15262).
+  - The active forecast energy at `G m` is bounded at scale T^{−10p}, and the first forecast at `H j`
+    by an absolute 2p-moment at scale T₂^{−4p}.
+  - The measurable first-forecast kernel is identified with the fixed-carrier rows under the fresh
+    product law.
+- `Global/ModifiedFirstMean{,Two}.lean`: `firstMeanGoal_internal_thm` (G).
+  - The two first-group observables are identified with their forecasts on agreement, and the signed
+    conditional mean is bounded at `H j` for both offsets.
+  - The geometry constants are chosen before `Kmid`, ε, `Cchange` and ρ, so `CchangeMin` does not
+    depend on them.
+- Module order: E's first two files, then G, then E's last two (G uses two of E's lemmas, and E's
+  last step uses G's adapters).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave74.md)
+
 ### 2026-11-26 — wave 73: #98 completed-step moments and the modified energy expansion (internal); #104 and #108 collaborator PRs
 
 - `Global/ModifiedCompleted{Kernels,Bands,Moments}.lean`: `modifiedCompletedGoal_internal_thm` (J9, the
