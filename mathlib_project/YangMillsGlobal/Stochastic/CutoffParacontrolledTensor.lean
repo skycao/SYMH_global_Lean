@@ -353,42 +353,6 @@ theorem paraTensor_resonantWeight_le {T θ : ℝ} (hθ : 0 < θ) (hθ₁ : θ �
   have hsum' := mul_le_mul_of_nonpos_left hsum (show -θ / 8 ≤ 0 by linarith)
   linarith only [hnum, hsum']
 
-/-- Internal (#106). The weights of all resonant Duhamel triples have finite total mass. -/
-theorem paraTensor_resonantWeight_tsum_lt_top {T θ : ℝ} (hθ : 0 < θ) (hθ₁ : θ ≤ 1 / 2) :
-    (∑' w : ParacontrolledResonantPairs T θ × ℕ,
-      ENNReal.ofReal ((((2 : ℝ) ^ w.1.1.2) ^ (1 - 3 * θ / 2)) /
-        max ((2 : ℝ) ^ w.1.1.1) ((2 : ℝ) ^ w.2))) < ⊤ := by
-  let b := ENNReal.ofReal ((2 : ℝ) ^ (-θ / 8))
-  have hb : b < 1 := ENNReal.ofReal_lt_one.2
-    ((Real.rpow_lt_rpow_left_iff (by norm_num : (1 : ℝ) < 2)).2
-      (by linarith : -θ / 8 < 0) |>.trans_eq (Real.rpow_zero _))
-  let ι := ParacontrolledResonantPairs T θ × ℕ
-  let e : ι ↪ ℕ × ℕ × ℕ :=
-    ⟨fun w => (w.1.1.1, w.2, w.1.1.2), fun w w' h => by
-      apply Prod.ext
-      · apply Subtype.ext
-        exact Prod.ext (congrArg (fun z : ℕ × ℕ × ℕ => z.1) h)
-          (congrArg (fun z : ℕ × ℕ × ℕ => z.2.2) h)
-      · exact congrArg (fun z : ℕ × ℕ × ℕ => z.2.1) h⟩
-  let g (w : ℕ × ℕ × ℕ) := b ^ w.1 * (b ^ w.2.1 * b ^ w.2.2)
-  have hsum : (∑' w, g w) = (∑' k : ℕ, b ^ k) ^ 3 := by
-    rw [tsum_prod' (f := g)]
-    have hPair : (∑' k : ℕ × ℕ, b ^ k.1 * b ^ k.2) =
-        (∑' k : ℕ, b ^ k) * (∑' k : ℕ, b ^ k) := by
-      rw [tsum_prod' (f := fun k : ℕ × ℕ => b ^ k.1 * b ^ k.2)]
-      simp_rw [ENNReal.tsum_mul_left]
-      rw [ENNReal.tsum_mul_right]
-    simp_rw [g, ENNReal.tsum_mul_left, hPair]
-    rw [ENNReal.tsum_mul_right, pow_succ, pow_two, mul_comm]
-  have hfin : (∑' w, g w) < ⊤ := hsum ▸
-    (ENNReal.pow_lt_top (tsum_geometric_lt_top.mpr hb))
-  refine lt_of_le_of_lt (le_trans (tsum_le_tsum (g := fun w => g (e w)) (fun w => ?_))
-    (tsum_comp_le_tsum_of_injective e.injective g)) hfin
-  have h := ENNReal.ofReal_le_ofReal (paraTensor_resonantWeight_le hθ hθ₁ w.1 w.2)
-  rw [ENNReal.ofReal_pow (Real.rpow_nonneg (by norm_num) _)] at h
-  change _ ≤ b ^ w.1.1.1 * (b ^ w.2 * b ^ w.1.1.2)
-  simpa only [pow_add, mul_assoc] using h
-
 section Bands
 
 variable {S : YMHSetting n 𝔤 V} {χ : ℝ → ℝ} {Ω : Type u} [MeasurableSpace Ω]
@@ -620,56 +584,6 @@ end Bands
     {Ω : Type u} [MeasurableSpace Ω] (I : Inputs S χ Ω) (ϰ : ℝ) (i l : Fin 2)
     (ω : Ω) (m : ℕ) : ℝ → Torus2 → Y₂ :=
   (I.D ϰ ω m).paracontrolled i l - paraMeanDefect I ϰ i l m
-
-/-- Internal (#106). Pointwise Wiener integrability of the individual products allows
-centering to commute with the finite resonant sum. -/
-theorem eventually_ae_cutoffParaCentered_eq_sum_of_integrable (S : YMHSetting n 𝔤 V)
-    {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) :
-    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
-      ∀ {Ω : Type u} [MeasurableSpace Ω] (I : Inputs S χ Ω) {T₀ : ℝ},
-        T₀ ≤ 1 / 128 → 0 < kappaOf ϰ → kappaOf ϰ < 1 → thetaOf ϰ ≤ 1 / 2 →
-        I.Admissible C₀ ϰ T₀ → ∀ (m : ℕ) (i l : Fin 2) {t : ℝ},
-          t ∈ Ioc (0 : ℝ) I.T → ∀ x : Torus2,
-          let R := paracontrolledResonantFinset I.T (thetaOf ϰ) (m + 1)
-          let J := (Finset.range (m + 2)).filter (fun k => lowDyadicScale I.T ≤ (2 : ℝ) ^ k)
-          (∀ v ∈ R, ∀ k ∈ J, Integrable (fun ω =>
-            covD (yAct S) (I.B t) i (dyadicDuhamel (yKernel I.p' I.p) χ ((2 : ℝ) ^ v.1.1)
-              ((I.D ϰ ω m).ansatz.linear k) t) x ⊗ₜ[ℝ]
-            covD (yAct S) (I.B t) l ((I.D ϰ ω m).ansatz.linear v.1.2 t) x) I.P) →
-          ∀ᵐ ω ∂I.P, cutoffParacontrolledCentered I ϰ i l ω m t x =
-            ∑ v ∈ R, ∑ k ∈ J, cutoffParaTensorBand I ϰ i l m v.1.1 k v.1.2 ω t x := by
-  filter_upwards [eventually_ae_cutoffParaDuhamel_split S hχ] with C₀ hC₀
-  filter_upwards [hC₀] with ϰ hϰ
-  intro Ω _ I T₀ hT₀ hκ hκ₁ hθ hI m i l t ht x R J hInt
-  let : IsProbabilityMeasure I.P := hI.1
-  let E (v : ParacontrolledResonantPairs I.T (thetaOf ϰ)) (k : ℕ) (ω : Ω) :=
-    covD (yAct S) (I.B t) i (dyadicDuhamel (yKernel I.p' I.p) χ ((2 : ℝ) ^ v.1.1)
-      ((I.D ϰ ω m).ansatz.linear k) t) x ⊗ₜ[ℝ]
-    covD (yAct S) (I.B t) l ((I.D ϰ ω m).ansatz.linear v.1.2 t) x
-  let C := (if i = l then (sigmaSq I.ρ (((2 : ℝ) ^ m)⁻¹) + cRho I.ρ (((2 : ℝ) ^ m)⁻¹)) / 4
-    else 0) • noiseCovarianceTensor 𝔤 V
-  have hE : (fun ω => (I.D ϰ ω m).paracontrolled i l t x) =ᵐ[I.P]
-      fun ω => (∑ v ∈ R, ∑ k ∈ J, E v k ω) - C := by
-    filter_upwards [hϰ I hT₀ hκ hκ₁ hI] with ω hω
-    rw [paraCutoffTensor_eq_finset I hθ]
-    congr 1
-    apply Finset.sum_congr rfl
-    intro v _
-    rw [hω m v.1.1 v.2.1 i t ht x, TensorProduct.sum_tmul]
-  have hM : paraMeanDefect I ϰ i l m t x =
-      (∑ v ∈ R, ∑ k ∈ J, ∫ ω, E v k ω ∂I.P) - C := by
-    unfold paraMeanDefect
-    rw [integral_congr_ae hE, integral_sub
-      (integrable_finsetSum R fun v hv => integrable_finsetSum J (hInt v hv))
-      (integrable_const C), integral_const]
-    simp only [probReal_univ, one_smul]
-    congr 1
-    rw [integral_finsetSum R (fun v hv => integrable_finsetSum J (hInt v hv))]
-    exact Finset.sum_congr rfl fun v hv => integral_finsetSum J (hInt v hv)
-  filter_upwards [hE] with ω hω
-  change (I.D ϰ ω m).paracontrolled i l t x - paraMeanDefect I ϰ i l m t x = _
-  rw [hω, hM, sub_sub_sub_cancel_right]
-  simp only [← Finset.sum_sub_distrib, cutoffParaTensorBand, E]
 
 /-- Internal (#106). A centered supremum moment and a centered two-cutoff limit suffice
 for the full tensor control. The mean contribution and cutoff measurability are unconditional. -/

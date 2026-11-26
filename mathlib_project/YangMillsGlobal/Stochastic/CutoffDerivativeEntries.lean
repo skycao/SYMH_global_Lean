@@ -8,9 +8,7 @@ import YangMillsGlobal.Stochastic.CutoffDerivativeWickThree
 import YangMillsGlobal.Stochastic.CutoffLinearMultiplier
 import YangMillsGlobal.LocalTheory.SolutionNorms
 import Mathlib.Analysis.Normed.Operator.Bilinear
-import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
-import Mathlib.MeasureTheory.Integral.SetToL1.DominatedConvergence
 
 /-! # Moment and convergence assembly for the six cutoff derivative entries -/
 

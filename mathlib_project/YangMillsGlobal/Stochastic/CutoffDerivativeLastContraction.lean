@@ -412,69 +412,6 @@ theorem cutoffLastPrincipal_control (S : YMHSetting n 𝔤 V) {χ : ℝ → ℝ}
     exact ENNReal.mul_lt_top (ENNReal.mul_lt_top ofReal_lt_top
       (ENNReal.mul_lt_top (by norm_num) hB)) (tsum_geometric_lt_top.2 hτ)
 
-/-- Internal. Assemble the two contributions once the commutator estimate, pointwise
-integrability, and measurability of the exact cutoff norm are available. -/
-theorem renorm23_control_of_commutator (I : Inputs S χ Ω) [IsProbabilityMeasure I.P]
-    {ϰ A B : ℝ} (hθ : 0 < thetaOf ϰ) (hr : 1 ≤ rOf ϰ) (hA : 0 ≤ A) (hB : 0 ≤ B)
-    (Q : Y →ₗ[ℝ] Y →ₗ[ℝ] Y) (k l : Fin 2)
-    (hTrip : ∀ᵐ ω ∂I.P, ∀ m t, t ∈ Ioc 0 I.T → ∀ x,
-      Integrable (fun η => derivativeTriple I ϰ Q k l m ω η η t x) I.P)
-    (hPara : ∀ m t, t ∈ Ioc 0 I.T → ∀ x,
-      Integrable (fun η => (I.D ϰ η m).paracontrolled k l t x) I.P)
-    (hMeas : ∀ m, AEMeasurable (fun ω => timeNorm I ϰ (-thetaOf ϰ)
-      (renorm23 I ϰ Q k l ω m)) I.P)
-    (hComm : Control I.P (cutoffLastCommutator I ϰ Q k l)
-      (timeNorm I ϰ (-thetaOf ϰ)) 1 A)
-    (hPrincipal : Control I.P (cutoffLastPrincipal I ϰ Q k l)
-      (timeNorm I ϰ (-thetaOf ϰ)) 1 B) :
-    Control I.P (renorm23 I ϰ Q k l) (timeNorm I ϰ (-thetaOf ϰ)) 1 (A + B) := by
-  let N := timeNorm (F := Y₂) I ϰ (-thetaOf ϰ)
-  let X := renorm23 I ϰ Q k l
-  let U := cutoffLastCommutator I ϰ Q k l
-  let V := cutoffLastPrincipal I ϰ Q k l
-  have hr' : 1 ≤ ofReal (rOf ϰ) := ENNReal.one_le_ofReal.2 hr
-  have hAdd (f g : ℝ → Torus2 → Y₂) : N (f + g) ≤ N f + N g :=
-    timeRegLrENorm_add_le I.T (-thetaOf ϰ) hr' f g
-  have hCongr {f g : ℝ → Torus2 → Y₂} (h : ∀ t ∈ Ioc 0 I.T, f t = g t) :
-      N f = N g := timeRegLrENorm_congr_of_neg _ (neg_neg_of_pos hθ) h
-  have hEq : ∀ᵐ ω ∂I.P, ∀ m t, t ∈ Ioc 0 I.T → X ω m t = (U ω m + V ω m) t := by
-    filter_upwards [hTrip] with ω hω
-    intro m t ht
-    funext x
-    exact renorm23_eq_cutoffLastCommutator_add_principal I ϰ Q k l ω m t x
-      (hω m t ht x) (hPara m t ht x)
-  have hSup : AEMeasurable (fun ω => ⨆ m, N (X ω m)) I.P := AEMeasurable.iSup hMeas
-  refine ⟨⟨hSup, fun p hp => ?_⟩, hMeas, ?_⟩
-  · let J (ω : Ω) := ⨆ m, N (U ω m)
-    let K (ω : Ω) := ⨆ m, N (V ω m)
-    have hDom : ∀ᵐ ω ∂I.P, (⨆ m, N (X ω m)) ≤ J ω + K ω := by
-      filter_upwards [hEq] with ω hω
-      refine iSup_le fun m => ?_
-      rw [hCongr (hω m)]
-      exact (hAdd _ _).trans (add_le_add (le_iSup (fun j => N (U ω j)) m)
-        (le_iSup (fun j => N (V ω j)) m))
-    have hp₁ : 1 ≤ ofReal p := ENNReal.one_le_ofReal.2 (by linarith)
-    calc
-      _ ≤ eLpNorm (J + K) (ofReal p) I.P := eLpNorm_mono_enorm_ae hSup.aestronglyMeasurable
-        (hDom.mono fun _ h => by simpa only [Pi.add_apply, enorm_eq_self] using h)
-      _ ≤ eLpNorm J (ofReal p) I.P + eLpNorm K (ofReal p) I.P := eLpNorm_add_le hp₁
-      _ ≤ _ := by
-        rw [add_mul, ENNReal.ofReal_add (by positivity) (by positivity)]
-        exact add_le_add (hComm.1.2 p hp) (hPrincipal.1.2 p hp)
-  · filter_upwards [hEq, hComm.2.2, hPrincipal.2.2] with ω hω hU hV
-    have hSum := hU.add hV
-    rw [add_zero] at hSum
-    apply tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hSum (fun _ => zero_le)
-    intro mm
-    have he : N (X ω mm.1 - X ω mm.2) =
-        N ((U ω mm.1 + V ω mm.1) - (U ω mm.2 + V ω mm.2)) := by
-      apply hCongr
-      intro t ht
-      simp only [Pi.sub_apply, hω mm.1 t ht, hω mm.2 t ht]
-    change N (X ω mm.1 - X ω mm.2) ≤ N (U ω mm.1 - U ω mm.2) + N (V ω mm.1 - V ω mm.2)
-    rw [he, add_sub_add_comm]
-    exact hAdd _ _
-
 /-- Internal. The low-inner-band frequency factor is summable using only the
 outer resonance inequality. No support claim is needed before taking expectation. -/
 theorem cutoffLast_low_frequency_gain {ϰ K L M N : ℝ}

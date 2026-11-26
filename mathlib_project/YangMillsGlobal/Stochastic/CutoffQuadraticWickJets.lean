@@ -1276,8 +1276,8 @@ theorem cutoffQuadraticLagGaussian_contraction_sq_le {c M N₁ N₂ : ℝ}
         _ = D N₁ ^ 2 * D M * D N₂ := by ac_rfl
         _ = _ := (hEq h₁ hM h₂).trans (congrArg ENNReal.ofReal (by ring))
 
-/-- Internal. The three normalized kernel masses give inverse largest-band decay after taking
-the square root of the squared contraction bound. -/
+/-- Internal. For positive `M`, `N₁`, and `N₂`, the minimum of `N₂ ^ 2 / M ^ 4`,
+`N₂ ^ 2 / N₁ ^ 4`, and `1 / N₂ ^ 2` is at most `1 / (max M (max N₁ N₂)) ^ 2`. -/
 theorem cutoffQuadratic_threeKernel_scale_sq_le {M N₁ N₂ : ℝ}
     (hM : 0 < M) (h₁ : 0 < N₁) (h₂ : 0 < N₂) :
     min (N₂ ^ 2 / M ^ 4) (min (N₂ ^ 2 / N₁ ^ 4) (1 / N₂ ^ 2)) ≤
