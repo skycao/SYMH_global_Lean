@@ -296,6 +296,14 @@ the weaker −3/8−2κ, which is consistent with L12590 since t < 1. The formal
 rough-jump input with −3/8−2κ (`roughJumpForecastSquare_internal_thm`,
 `Global/OrdinaryRoughJump*.lean`). A freeze of the sharper parent lemma would need its own check.
 
+## F-§11-initial-level — Rounding the first level of the modified scheme (L14169–14174)
+
+**AUTHOR_RULED** under R-058 (deviation of the formalization; for #98). The modified scheme allows
+a real initial level L̃₀ ≥ 1 for the first cap (L14169–14174, L15353–15357), while all frozen
+ordinary vocabulary indexes states by natural levels. The formalization starts from ⌈L̃₀⌉, which
+is still admissible; the initial moment bounds change by at most the factor 2^{4p}, and no
+downstream statement mentions L̃₀.
+
 ## F-§10-gap — The time gap in `cor:decrease_expectataion_mono` (L12974)
 
 **AUTHOR_RULED** under R-054 (for #98). The corollary assumes t₀ + T/8 < t_{1/2}. At its only use

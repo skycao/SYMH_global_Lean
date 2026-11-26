@@ -239,6 +239,32 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 66: #98 first wave (internal)
+
+- **#98 claimed for Bjoern.** Two research scans (L14119–14745, L14746–15344) and an independent
+  review of both plans: READY WITH FIXES; the shared scheme interface is being merged. Author
+  decision R-058: the modified scheme starts from ⌈L̃₀⌉ (finding F-§11-initial-level).
+- `Global/UniformMomentBounds.lean`:
+  - `inverseMoment_layerCake_internal` (conditional layer cake for the strict lifetime tail at a
+    random planned horizon, L14335–14362; its tail hypothesis is the last clause of the frozen
+    `LifetimeAtConclusion`);
+  - `inverseTail_moments_internal` (full and shortened-only inverse moments, with `condMoment`);
+  - `inverseCap_internal` (the inverse cap is at most 2/ε·E + δ⁻¹ + ε⁻¹ + L, L14363–14393).
+- `Global/OneStepEstimates.lean`: `transferJet_internal` (the completed positive-lag jet of the
+  midpoint transfer from the running test, L14394–14448) and `transferCurvatureIdentity_internal`
+  (the exact six-term expansion of ‖F_{C+v}‖², L14490–14526).
+- `Global/ModifiedLinearWindows.lean`: `transferIdentity_internal` (the cutoff-limit convolution
+  splits at a positive midpoint into the propagated first half and the restarted second half,
+  L14169–14258). The reviewed draft assumed only a YM flow on (0, T]; a worker counterexample on
+  𝔰𝔬(3) (a spatially constant flow whose propagation grows like √(t/s)) showed that the noise
+  window near time zero is then uncontrolled, so the statement assumes the initial-class property
+  `IsInitialClassFlow`, which the ordinary preparation carries.
+- `YMFlow/RoughBackgroundSameWitnessCurvature.lean`: `sameWitnessCurvature_internal`
+  (‖F_B − Ad_g F_{B⁺}‖_∞ ≲ K t^{−κ/2}(t^{−1/2}+1) on the same frozen `RoughAdmissibleWitness`,
+  from the proof of `le:pertrubted_YMHF_curvature`; used at L14820–14823 and L15277).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave66.md)
+
 ### 2026-11-26 — freeze and seal #100: C1 and C8 (A-037); #100 complete, #97 closed
 
 - **Two theorem anchors under `Frozen/Section11/`, SEALED at once** (A-037):
