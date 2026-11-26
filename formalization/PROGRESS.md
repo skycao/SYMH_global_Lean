@@ -239,6 +239,22 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 53: #100 H7 assembly, H4 closure, H8 (internal)
+
+- **H7 complete.** `measurable_deterministic_preparation_internal_thm` (new
+  `Global/MeasurableOrdinaryPreparation.lean`). It gives a jointly measurable preparation
+  `d`, `Bext` at the exact admissible cap for a measurable admissible state family, with
+  `IsPrepared`, the initial-class continuation to twice the cap, and the loss bound.
+- **H4 closure.** `certifiedAt_mono_and_closed_internal_thm` and
+  `linearTests_tendsto_left_internal` (new `Global/OrdinaryCertificateClosure.lean`). The
+  reviewed statement was false without `IsInitialClassFlow … (2 * cap) … Bext`
+  (counterexample in F-§11-stop). The proved version adds that hypothesis, `cap ≤ 1/128`, and
+  a finite-size bound in the Cauchy-only alternative.
+- **H8.** `exists_closedOrdinaryStep_of_certificate_internal_thm` (new
+  `Global/OrdinaryClosedStep.lean`), via the sealed `localPropMain` at the accepted duration.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave53.md)
+
 ### 2026-11-26 — wave 52: #100 H7 pieces, C2 candidate, H5, H13 (internal)
 
 - **H7 restart and terminal gauge.** `measurable_terminalRoughBackground_internal`, in the new

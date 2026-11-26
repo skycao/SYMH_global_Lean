@@ -236,8 +236,17 @@ noise path, the local event is downward-closed in its horizon.
 This makes the certificate sections downward-closed. The printed supremum is kept, and
 `LifetimeBounds`' rational-section criterion gives the stopping-time property.
 
-Still to be proved in Lean: the full enhanced-data comparison, the adapted measurability of the
-sections, and certification at the positive supremum endpoint.
+Proved in Lean (internal, #100):
+- the enhanced-data comparison and downward closure (`Global/OrdinaryCertificate.lean`);
+- endpoint attainment, and the closure statement `certifiedAt_mono_and_closed_internal_thm` (`Global/OrdinaryCertificateClosure.lean`).
+
+The reviewed internal closure statement was false as written. The certificate's linear test at horizon T reads the extended background on (t, t + cap] for t ≤ T, so up to 2·cap, but the statement only fixed `Bext = B` on (0, cap]. A counterexample:
+- take a flat SO(2) background and a small nonzero path;
+- change `Bext` only at the single time 2·cap.
+
+Every shorter certificate is unchanged, but at T = cap the terminal covariant Higgs term becomes arbitrarily large, or no propagation exists. So τ = cap is not attained. The proved version assumes that `Bext` is an initial-class flow on (0, 2·cap]. This is the setting of the source, where the extension is the flow itself, and it is exactly what the measurable preparation (H7) provides. The proved version also assumes cap ≤ 1/128, which the chain supplies. A finite-size bound enters the Cauchy-only alternative; on the explicit-event branch it is automatic.
+
+Still open: the adapted measurability of the certificate sections (`hadapted` in `ordinaryLifetime_isStoppingTime_of_data_restrict_internal`).
 
 ## F-§10-gap — The time gap in `cor:decrease_expectataion_mono` (L12974)
 
