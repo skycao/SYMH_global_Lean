@@ -61,7 +61,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.localPropMain` (`localPropMain_v1`) | `local:prop-main`, L9218–9235, every noise path, with the #106 inputs (R-046, R-049) | SEALED (2026-11-25) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-25-seal-local-prop-main-105.md) |
 | `YangMillsGlobal.deterministicIterationEnergy` (`deterministicIterationEnergy_v1`) | `pr:iteration_detarministic_bounds`, L7235–7287 (R-051) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [freeze audits](audits/2026-11-25-freeze-section5-iteration-103.md) · [seal audit](audits/2026-11-25-seal-section5-iteration-103.md) |
 | `YangMillsGlobal.deterministicIterationCurvatureDerivative` (`deterministicIterationCurvatureDerivative_v1`) | `le:D_BS_F_BS`, L7611–7619, with the energy bounds on the same path (R-051) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [freeze audits](audits/2026-11-25-freeze-section5-iteration-103.md) · [seal audit](audits/2026-11-25-seal-section5-iteration-103.md) |
-| `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | DRAFT_SORRY (2026-11-24) | **FROZEN_UNPROVED** | [seal audit](audits/2026-11-24-seal-trichotomy-one.md) (freeze checks) |
+| `YangMillsGlobal.covariant_local_wellposedness` (`covariant_local_wellposedness_v1`) | `main:thm-covariant-local`, L1795–1814 (R-043) | SEALED (2026-11-25) | **PROVED** (independent proof and seal audits and full gate) | [freeze checks](audits/2026-11-24-seal-trichotomy-one.md) · [seal audit](audits/2026-11-25-seal-covariant-local-wellposedness-105.md) |
 
 | `YangMillsGlobal.Section7Draft.covariant_schauder_one` (`covariant_schauder_one_v1`) | `local:eq-covariant-Schauder-1`, L8383–8384 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
 | `YangMillsGlobal.Section7Draft.covariant_schauder_two` (`covariant_schauder_two_v1`) | `local:eq-covariant-Schauder-2`, L8385–8386 | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section7-schauder.md) |
@@ -238,6 +238,34 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-25 — local well-posedness sealed (A-029); wave 47: the end of the #106 size tail
+
+- **Seal.** `covariant_local_wellposedness_v1` (`main:thm-covariant-local`, L1795–1814) is
+  SEALED. Its provider `Proofs/Main/CovariantLocalWellposedness.lean` applies
+  `Proofs.covariant_local_wellposedness_internal` (`LocalTheory/LocalAssemblyProviderTwo.lean`),
+  which proves the frozen statement verbatim. Only two anchors remain `DRAFT_SORRY`:
+  `global_soft_v1` and `global_hard_v1`.
+- **#105 conditional provider.** `Proofs.covariant_local_wellposedness_of_enhancementEvent`
+  (`LocalTheory/LocalAssemblyProvider.lean`) assembles the result from the #106 event:
+  - it fixes one cutoff χ and builds the `Inputs` record from the frozen kernels;
+  - it proves admissibility from the frozen loss smallness;
+  - it intersects the event with the a.s. linear facts;
+  - it applies the sealed `localPropMain`, recovers each cutoff solution, and transfers the
+    closed convergence through `isSYMHLimitOn_of_canonicalFamily`.
+- **#106 Job 13.** `Proofs.CutoffEnhancement.cutoffDerivativeContraction23_control`
+  (`Stochastic/CutoffDerivativeLastContraction{Rows,,Two,Three,Four}.lean`) controls the
+  subtracted contraction (23).
+- **#106 Job 16, conditional.** `exists_cutoffEnhancedData_event_of_tail`
+  (`Stochastic/CutoffEnhancedDataEvent.lean`) builds the measurable full-measure event and the
+  high-probability size sublevel from the Job 15 tail.
+- **Fixed theorems of Jobs 14, 15 and 16.** These are one-line applications:
+  `cutoffDerivativeEntries_control`, `cutoffEnhancedData_size_tail_and_cauchy` and
+  `exists_cutoffEnhancedData_event` (`Stochastic/CutoffDerivativeEntriesTwo.lean`,
+  `CutoffEnhancedDataTailTwo.lean`, `CutoffEnhancedDataEventTwo.lean`). Each statement is
+  the plan text verbatim.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave47.md) · [Seal audit](audits/2026-11-25-seal-covariant-local-wellposedness-105.md)
 
 ### 2026-11-25 — wave 46: #106 Jobs 9 and 10b; conditional assemblies of Jobs 14 and 15 (internal)
 

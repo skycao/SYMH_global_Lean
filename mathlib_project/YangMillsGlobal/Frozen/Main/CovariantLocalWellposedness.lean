@@ -69,7 +69,7 @@ theorem covariant_local_wellposedness (S : YMHSetting n 𝔤 V) :
                 IsContNegHolderOn (-κ) (Icc 0 T) H ∧ H 0 = H₀ ∧
                 IsSYMHLimitOn S κ ρ T A₀ H₀ (W ω) A H :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.covariant_local_wellposedness S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

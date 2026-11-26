@@ -98,6 +98,7 @@ public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormOf
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormWellDefined
 public import YangMillsGlobal.Frozen.InvNorm.IsGaugeInvNormWitness
 public import YangMillsGlobal.Frozen.Main.IsGlobalSYMHSol
+public import YangMillsGlobal.Frozen.Main.CovariantLocalWellposedness
 public import YangMillsGlobal.Frozen.Main.IsSYMHLimitOn
 public import YangMillsGlobal.Frozen.Main.IsSmoothRoughSplit
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
@@ -579,6 +580,17 @@ public import YangMillsGlobal.Stochastic.CutoffQuadraticSolNormThree
 public import YangMillsGlobal.Stochastic.CutoffQuadraticFieldsAssembly
 public import YangMillsGlobal.Stochastic.CutoffDerivativeEntries
 public import YangMillsGlobal.Stochastic.CutoffEnhancedDataTail
+public import YangMillsGlobal.Stochastic.CutoffDerivativeLastContractionRows
+public import YangMillsGlobal.Stochastic.CutoffDerivativeLastContraction
+public import YangMillsGlobal.Stochastic.CutoffDerivativeLastContractionTwo
+public import YangMillsGlobal.Stochastic.CutoffDerivativeLastContractionThree
+public import YangMillsGlobal.Stochastic.CutoffDerivativeLastContractionFour
+public import YangMillsGlobal.Stochastic.CutoffDerivativeEntriesTwo
+public import YangMillsGlobal.Stochastic.CutoffEnhancedDataTailTwo
+public import YangMillsGlobal.Stochastic.CutoffEnhancedDataEvent
+public import YangMillsGlobal.Stochastic.CutoffEnhancedDataEventTwo
+public import YangMillsGlobal.LocalTheory.LocalAssemblyProvider
+public import YangMillsGlobal.LocalTheory.LocalAssemblyProviderTwo
 public import YangMillsGlobal.Stochastic.CutoffEnhancementClassical
 public import YangMillsGlobal.Stochastic.CutoffEnhancementSoftLimit
 public import YangMillsGlobal.Stochastic.CylindricalHiggsCutoffClosedSlab
