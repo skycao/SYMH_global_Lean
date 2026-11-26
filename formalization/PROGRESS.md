@@ -239,6 +239,21 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 75: #98 step packet (internal); #104 and #108 collaborator PRs
+
+- `Global/ModifiedStepPacket.lean`: `modifiedStepEstimatesGoal_internal_thm` (J13, the step
+  packet over J5b–J12 and J0d on one common run).
+  - The ordinary C6 midpoint bound transfers by monotonicity in the coefficients. Its absolute
+    replacement bound is proved again at the selected coefficients.
+  - The C6 constant is uniform in δ.
+- Collaborator PRs landed on the same combined state:
+  - #636 (#108, generic forced Mehler remainder equation);
+  - #642 (#108, scalar source-zero derivative and generic inverse-transport and cutoff bounds;
+    the existing exports keep their statements);
+  - #638 (#104, short gauge witnesses continued to the unit horizon).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave75.md)
+
 ### 2026-11-26 — wave 74: #98 rare events, unrestricted forecast moments and the first-group mean (internal)
 
 - `Global/ModifiedRareEvents.lean`: `modifiedRareGoal_internal_thm` (J12, L14643–14710 and
