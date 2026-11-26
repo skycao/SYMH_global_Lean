@@ -224,9 +224,13 @@ three have their statements complete and their tracking issues closed.
     - the measurable initial rough slab for the actual DeTurck force;
     - the first-exit flat-history companion.
 
-    The gate report's remaining steps are, in order:
-    - thread the companion through `RoughBackgroundCurvatureBounds` and
+    Wave 50 landed:
+    - the threading of the flat history through `RoughBackgroundCurvatureBounds` and
       `RoughBackgroundPrescribedHorizon`;
+    - the identification of the measurable slab solution with the estimate-carrying first-exit
+      witness, including positive-time uniqueness (`Global/MeasurableRoughIdentification.lean`).
+
+    The gate report's remaining steps are, in order:
     - the measurable restart;
     - the terminal gauge;
     - the moving-window kernels;
