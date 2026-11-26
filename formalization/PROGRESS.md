@@ -239,6 +239,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 62: #100 C7 forecast majorant (internal)
+
+- **C7.** `ordinaryForecastMajorant_internal_thm` and `ordinaryForecastMomentControls_internal_thm`
+  (new `Global/OrdinaryForecastMajorant.lean` through `…Five.lean`). This is the fixed-history
+  `ForecastRowsBound` with mean ≤ `Cchange / τ★★` (TeX `pr:expectation_one_step`,
+  L13958–14040). `Cchange` is chosen before δ, the law, the cap and the history.
+- **Side results.**
+  - `roughJumpForecastSquare_uniform_internal_thm`: the rough-jump bound in packet order. The C₀
+    threshold depends only on S.
+  - `selectPreparationForIteration_uniform_internal_thm`: the weak preparation selection with
+    Krough before ε. H7 fixes the witness constant first.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave62.md)
+
 ### 2026-11-26 — wave 61: #100 C3 at a random stopped state, C6 core, C3 candidate check (internal)
 
 - **C3.** `universalLifetimeAtSmallCap_internal_thm` and `ordinaryJointCheckpoints_internal_thm`
