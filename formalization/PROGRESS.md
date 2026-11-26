@@ -239,6 +239,26 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 39: #106 enhancement interface and third chaos; #105 assembly glue (internal)
+
+- **#106, size tail and Cauchy bound.** A 17-job plan exists (a research scan, then an independent
+  review: READY WITH FIXES). Landed so far:
+  - the shared interface `Stochastic/CutoffEnhancementDefs.lean`: `Inputs`, `Admissible` (source
+    data only), `UniformBound`, `Moment`, `Control` (with per-cutoff measurability) and the defect
+    and contraction objects;
+  - the abstract tail lemma `Stochastic/CutoffEnhancedDataTailAbstract.lean`: a Gaussian tail for
+    roots of finite sums of controlled components, and a.s. Cauchy convergence;
+  - the third-chaos bound `Stochastic/CylindricalThirdChaosBounds.lean`:
+    ‖U‖_p ≤ 192 p^{3/2} ‖U‖₂ on the closed span of cubic Wick products, closed under parameter
+    integrals.
+- **#105, final assembly of `covariant_local_wellposedness_v1`.** A research plan names six glue
+  jobs and the provider. Landed: J1 `Proofs.localAssembly_detBlockSize_lt_top`, J2
+  `Proofs.cutoffEnhancedAnsatz_vanishesEarly` and `Proofs.localAssembly_cappedLinear_eq`, and J6
+  `Proofs.localAssembly_negHolder` (`LocalTheory/LocalAssembly{DetBlockFinite,NegHolder}.lean`,
+  `LocalCutoffAnsatzSupport.lean`).
+
+[Proof audits](audits/2026-11-25-proof-audits-wave39.md)
+
 ### 2026-11-25 — #103 §5.3 sealed; wave 38: the §5.3 assembly and the #106 linear equations
 
 - **§5.3 sealed (A-035).** `deterministicIterationEnergy` and
