@@ -275,6 +275,16 @@ Options:
 In Lean, the selection is proved with this clause weakened to √(2π)·T^{−a}
 (`selectPreparationForIteration_weak_internal`, `PreparedSlabBoundsWeak`).
 
+## F-§10-rough-jump-power — The rough lag power of `le:curl_square_expectation` (L12590)
+
+**NOTE** (typographic; no gap for the formalization). `le:curl_square_expectation` (L12583ff.,
+not frozen) prints the terminal lag exponent −3/8−κ at L12590. In the printed proof, the
+undifferentiated bracket at L12642 carries −1/8−κ, and its square does not give that sharper
+common factor directly. The downstream uses, C7 at L13993 and the modified scheme at L14862, use
+the weaker −3/8−2κ, which is consistent with L12590 since t < 1. The formalization proves C7's
+rough-jump input with −3/8−2κ (`roughJumpForecastSquare_internal_thm`,
+`Global/OrdinaryRoughJump*.lean`). A freeze of the sharper parent lemma would need its own check.
+
 ## F-§10-gap — The time gap in `cor:decrease_expectataion_mono` (L12974)
 
 **AUTHOR_RULED** under R-054 (for #98). The corollary assumes t₀ + T/8 < t_{1/2}. At its only use

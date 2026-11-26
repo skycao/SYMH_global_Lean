@@ -239,6 +239,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 60: #100 C7 rough-jump input and forecast rows (internal)
+
+- **C7 quantitative input.** `roughJumpForecastSquare_internal_thm` and
+  `ordinaryForecastDeterministicBounds_internal_thm` (new `Global/OrdinaryRoughJump.lean` through
+  `…Seven.lean`). They give the integrated rough-to-smooth jump bound of TeX L13989–13993, with
+  lag power −3/8−2κ, and the budgets L13997–13999. Only standing parameter ranges are needed. See
+  F-§10-rough-jump-power for the §10 exponent.
+- **C7 support.** `jointForecastWindowRows_internal_thm` (new `Global/OrdinaryForecastRows.lean`):
+  jointly measurable forecast rows identified on one full-Wiener event. The research contract was
+  false for a non-integrable forecast Higgs field (Lean-verified counterexample), so the proved
+  version assumes smoothness of that field.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave60.md)
+
 ### 2026-11-26 — wave 59: #100 C6 incoming basic bounds (internal)
 
 - **C6 support.** `ordinaryAdjacentBasic_internal_thm` (new `Global/OrdinaryAdjacentBasic.lean`):
