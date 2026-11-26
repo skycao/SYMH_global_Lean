@@ -405,6 +405,9 @@ public import YangMillsGlobal.Global.RoughRestartMoments
 public import YangMillsGlobal.Global.RoughRestartMomentsBox
 public import YangMillsGlobal.Global.OrdinaryRemainder
 public import YangMillsGlobal.Global.OrdinaryLifetimeTail
+public import YangMillsGlobal.Global.OrdinaryForecast
+public import YangMillsGlobal.Global.OrdinaryPathwiseFacts
+public import YangMillsGlobal.Global.OrdinaryRemainderUniform
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart

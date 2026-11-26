@@ -272,12 +272,24 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 55 landed (all internal):
+    - H12's deterministic forecast (`Global/OrdinaryForecast.lean`, with `forecastIndex`,
+      `forecastCap`, `forecastDecrease`). It needs `4 < γ₁`: without it the least-index clause is
+      false;
+    - the pathwise linear facts on all horizons, almost surely (`Global/OrdinaryPathwiseFacts.lean`);
+    - the uniform C4 remainder with a common ε ceiling, and the identification of closed steps
+      (`Global/OrdinaryRemainderUniform.lean`).
+
     In progress:
-    - H13 concrete: measurable certificate sections, which also discharge H4's `hadapted`;
-    - H12's deterministic forecast (with `4 < γ₁`);
-    - the pathwise linear facts on all horizons, a C4 support lemma;
-    - the C3–C7 restatement as one stopping-time packet, revised after an independent review
-      (READY WITH FIXES). It is source-facing and needs author approval before any freeze.
+    - H13 concrete: the size observation is the last input; it also discharges H4's
+      `hadapted`;
+    - the shared packet vocabulary;
+    - a scoping study of C7's rough-jump estimate.
+
+    For Bjoern (author decision):
+    - the stopping-time packet that restates C3, C4, C6, C7 and H12. The independent review was
+      READY WITH FIXES, all applied, and the approval addendum is complete;
+    - one question on C7's signed conditional expectation, with recommendation A.
 
     Bjoern decided both author readings, choosing A each time:
     - R-052: forecast measurability, with Dec★ ≤ Dec on agreement;

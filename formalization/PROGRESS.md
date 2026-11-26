@@ -239,6 +239,21 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 55: #100 H12 forecast, C4 support (internal)
+
+- **H12, deterministic half.** `measurableSmoothForecast_internal_thm` (new
+  `Global/OrdinaryForecast.lean`). It gives the measurable smooth forecast, index L★, cap τ★★
+  and decrease Dec★ (TeX `defn:star_objects`, L13911–13949; R-052). It assumes the source's
+  `4 < γ₁`: without it the energy can be ⊤ and the least-index clause fails.
+- **C4 support.**
+  - `pathwiseLinearFacts_allHorizons_internal_thm` (new `Global/OrdinaryPathwiseFacts.lean`):
+    one a.s. event giving H8's linear facts at every horizon up to the cap.
+  - `closedRestart_eqOn_internal_thm` and `closedStepRemaindersAtThreshold_internal_thm` (new
+    `Global/OrdinaryRemainderUniform.lean`): identification of closed steps, and the C4 core
+    with a common ε ceiling and one step for all β.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave55.md)
+
 ### 2026-11-26 — wave 54: #100 H6, C4 core, C3 core (internal)
 
 - **H6.** `normalized_rough_restart_moments_internal_thm` (new
