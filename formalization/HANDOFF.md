@@ -166,14 +166,20 @@ three have their statements complete and their tracking issues closed.
     - **Landed (wave 45):** Job 8 (the renormalized cubic power), Job 12 (contractions (12)
       and (13)), and the weighted quadratic mean `cutoffQuadraticWeightedMean_bound` (TeX
       L11248–11256) with its Job 9 module `CutoffQuadraticMean`.
+    - **Landed (wave 46):**
+      - Job 9 (the quadratic fields) and Job 10b (the paracontrolled tensor);
+      - the internal conditional assemblies of Job 14 (`…_of_contraction23`, given the fixed
+        Job 13 conclusion) and Job 15 (`…_of_components`, given the fixed Job 9 and Job 14
+        conclusions).
+
+      Once Job 13 lands, the fixed Job 14 and Job 15 theorems are one-line applications.
     - **In progress, partially proved:**
-      - Job 9, the quadratic fields: the spacetime supremum estimate is proved; the assembly
-        now uses the landed weighted mean;
-      - Job 10b, the paracontrolled tensor: the mean part is proved; the centered Wick products
-        remain;
-      - Job 13, the subtracted contraction (23): the low side and the principal term are
-        proved; the high bands remain;
-      - Job 14, the six derivative entries: started; it waits for Job 13 for its final step.
+      - Job 13, the subtracted contraction (23): the low side, the principal term, the
+        measurability and the inside high band are proved; the derivative-outside band
+        moments remain;
+      - Job 16, the event: its conditional assembly (given Job 15) is under audit;
+      - the #105 provider of `covariant_local_wellposedness_v1`: written as an internal
+        conditional, given Job 16's event.
 
       The workers state each remaining step in Lean.
 
