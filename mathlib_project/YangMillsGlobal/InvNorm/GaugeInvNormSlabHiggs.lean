@@ -3,6 +3,7 @@ module
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagation
 public import YangMillsGlobal.Frozen.Initial.CovHolderNorm
 public import YangMillsGlobal.Frozen.Initial.IsInitialClassFlow
+public import YangMillsGlobal.Frozen.Section11.IsCapPreparation
 public import YangMillsGlobal.Frozen.Section11.IsClosedStep
 public import YangMillsGlobal.Frozen.Section11.IsPrepared
 public import YangMillsGlobal.Frozen.Section11.PreparedSlabBounds
@@ -20,6 +21,7 @@ import YangMillsGlobal.Deterministic.HiggsEvolution
 import YangMillsGlobal.Deterministic.IterationBackground
 import YangMillsGlobal.Deterministic.IterationSystemBounds
 import YangMillsGlobal.Deterministic.SystemNormTransfer
+import YangMillsGlobal.Deterministic.SystemRestriction
 import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
 import YangMillsGlobal.Frozen.Section5.DeterministicSystemUniqueness
 import YangMillsGlobal.Frozen.Section5.LargeHiggsAprioriBounds
@@ -36,6 +38,7 @@ import YangMillsGlobal.Heat.RoughStartScalarDomination
 import YangMillsGlobal.Heat.RoughStartScalarLp
 import YangMillsGlobal.YMFlow.DeTurck.RoughDifference
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantComparison
+import YangMillsGlobal.YMFlow.RoughBackgroundPrescribedHorizon
 import YangMillsGlobal.YMFlow.RoughBackgroundScalarDuhamel
 import YangMillsGlobal.YMFlow.TorusCalculus
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
@@ -697,5 +700,114 @@ theorem eventually_exists_largeHiggs_shifted_covHeat_weighted_bound
     _ ≤ C * T ^ (κ / 2 - 1 / r) *
         (eLpNorm h₀ (ENNReal.ofReal r) volume).toReal :=
       mul_le_mul_of_nonneg_left hroot (mul_nonneg hC0 (Real.rpow_nonneg hT.le _))
+
+section CapPreparation
+
+local notation "Conn" => OneFormVal 𝔤
+
+/-- An actual cap preparation supplies a represented initial-class flow at every
+positive selected time, for the exact translated background `Bext (t + ·)`. -/
+theorem capPreparation_shifted_initialClassFlow
+    (S : YMHSetting n 𝔤 V) {C₀ ϰ : ℝ} {cap : ℝ≥0}
+    {τ : ℝ} {z : Split 𝔤 V} {d : Prepared S}
+    {Bext : ℝ → Torus2 → Conn}
+    (hPrep : IsCapPreparation S C₀ ϰ cap z d Bext)
+    (hκ : 0 < kappaOf ϰ) (hcap : (cap : ℝ) ≤ 1)
+    (hτ : 0 < τ) (hτcap : τ ≤ (cap : ℝ)) :
+    ∀ t ∈ Ioc 0 τ, ∃ A₀ : TestDual Conn,
+      IsRepresentedBy A₀ (Bext t) ∧
+      IsInitialClassFlow S (kappaOf ϰ) τ A₀ (fun s => Bext (t + s)) := by
+  have hCapFlow : IsInitialClassFlow S (kappaOf ϰ) (2 * (cap : ℝ)) d.A₀ Bext :=
+    hPrep.2.2.1
+  have hExt : IsYMFlowOn S (Ioc 0 (2 * (cap : ℝ))) Bext := hCapFlow.1.2.1
+  intro t ht
+  have hShift : IsYMFlowOn S (Icc 0 τ) (fun s => Bext (t + s)) := by
+    refine ⟨hExt.1.comp ((contDiff_const.add contDiff_fst).prodMk contDiff_snd).contDiffOn
+      (fun q hq => ?_), fun s hs x => ?_⟩
+    · exact ⟨⟨add_pos_of_pos_of_nonneg ht.1 hq.1.1,
+        by nlinarith [ht.2, hq.1.2, hτcap]⟩, hq.2⟩
+    · rw [interior_Icc] at hs
+      have hts : t + s ∈ interior (Ioc (0 : ℝ) (2 * (cap : ℝ))) := by
+        rw [interior_Ioc]
+        refine ⟨add_pos ht.1 hs.1, ?_⟩
+        calc
+          t + s < t + τ := by nlinarith [hs.2]
+          _ ≤ 2 * (cap : ℝ) := by nlinarith [ht.2, hτcap]
+      simpa only [Function.comp_def, one_smul] using
+        (hExt.2 (t + s) hts x).scomp s ((hasDerivAt_id s).const_add t)
+  have hτone : τ ≤ 1 := hτcap.trans hcap
+  have hShiftPos : IsYMFlowOn S (Ioc 0 τ) (fun s => Bext (t + s)) :=
+    ⟨hShift.1.mono (prod_mono Ioc_subset_Icc_self Subset.rfl),
+      fun s hs => hShift.2 s (interior_mono Ioc_subset_Icc_self hs)⟩
+  obtain ⟨A, hA, hRep⟩ := exists_contNegHolderOn_of_contDiffOn_torusLift
+    (neg_neg_of_pos hκ) (I := Icc 0 τ) (B := fun s => Bext (t + s)) hShift.1
+  obtain ⟨M, N, _, _, hBounds⟩ :=
+    exists_uniform_curvature_covDiv_bounds_of_isYMFlowOn_Icc S hτ hShift
+  refine ⟨A 0, ?_, ?_⟩
+  · simpa only [add_zero] using hRep 0 ⟨le_rfl, hτ.le⟩
+  · refine ⟨⟨hτ, hShiftPos, ⟨A, hA, rfl,
+      fun s hs => hRep s (Ioc_subset_Icc_self hs)⟩⟩, ⟨M, ?_⟩, ⟨N, ?_⟩⟩
+    · intro s hs x
+      refine (mul_le_mul_of_nonneg_right
+        (Real.rpow_le_one hs.1.le (hs.2.trans hτone)
+          (by positivity)) (Real.sqrt_nonneg _)).trans ?_
+      simpa only [one_mul, twoFormNorm] using (hBounds s (Ioc_subset_Icc_self hs) x).1
+    · intro s hs x
+      refine (mul_le_mul_of_nonneg_right
+        (Real.rpow_le_one hs.1.le (hs.2.trans hτone)
+          (by positivity)) (norm_nonneg _)).trans ?_
+      simpa only [one_mul] using (hBounds s (Ioc_subset_Icc_self hs) x).2
+
+omit [FiniteDimensional ℝ 𝔤] in
+/-- A covariant heat propagation depends on the background only through its
+positive-time generator. -/
+theorem covHeatPropagation_congr_of_background_eqOn
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {κ T : ℝ}
+    {B B' : ℝ → Torus2 → Conn} {u₀ : TestDual E} {v : ℝ → Torus2 → E}
+    (hv : IsCovHeatPropagation act κ T B u₀ v)
+    (hEq : EqOn B B' (Ioc 0 T)) :
+    IsCovHeatPropagation act κ T B' u₀ v := by
+  change IsPropagationFrom (fun t => covLap act (B t)) κ T u₀ v at hv
+  change IsPropagationFrom (fun t => covLap act (B' t)) κ T u₀ v
+  rcases hv with ⟨⟨hSmooth, hEquation⟩, hTrace, hBound⟩
+  refine ⟨⟨hSmooth, fun t ht x => ?_⟩, hTrace, hBound⟩
+  change HasDerivAt (fun r => v r x) (covLap act (B' t) (v t) x) t
+  rw [← hEq (interior_subset ht)]
+  exact hEquation t ht x
+
+/-- Transfer a propagation on a prepared background to the cap's extension at
+any shorter positive horizon, using only the cap's positive-time `EqOn`. -/
+theorem capPreparation_transfer_covHeatPropagation
+    (S : YMHSetting n 𝔤 V) {C₀ ϰ : ℝ} {cap : ℝ≥0} {T : ℝ}
+    {z : Split 𝔤 V} {d : Prepared S} {Bext : ℝ → Torus2 → Conn}
+    (hPrep : IsCapPreparation S C₀ ϰ cap z d Bext)
+    (hTcap : T ≤ (cap : ℝ))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {κ : ℝ} {u₀ : TestDual E}
+    {v : ℝ → Torus2 → E}
+    (hv : IsCovHeatPropagation act κ T d.B u₀ v) :
+    IsCovHeatPropagation act κ T Bext u₀ v := by
+  apply covHeatPropagation_congr_of_background_eqOn act hv
+  intro s hs
+  have hsCap : s ∈ Ioc 0 (cap : ℝ) := ⟨hs.1, hs.2.trans hTcap⟩
+  exact (hPrep.2.1 hsCap).symm
+
+/-- Restrict a propagation on `d.B` from the cap horizon to the selected
+positive horizon, then transfer it to the cap's exact extension. -/
+theorem capPreparation_restrict_transfer_covHeatPropagation
+    (S : YMHSetting n 𝔤 V) {C₀ ϰ : ℝ} {cap : ℝ≥0} {τ : ℝ}
+    {z : Split 𝔤 V} {d : Prepared S} {Bext : ℝ → Torus2 → Conn}
+    (hPrep : IsCapPreparation S C₀ ϰ cap z d Bext)
+    (hτ : 0 < τ) (hτcap : τ ≤ (cap : ℝ))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {κ : ℝ} {u₀ : TestDual E}
+    {v : ℝ → Torus2 → E}
+    (hv : IsCovHeatPropagation act κ cap d.B u₀ v) :
+    IsCovHeatPropagation act κ τ Bext u₀ v := by
+  exact capPreparation_transfer_covHeatPropagation S hPrep hτcap act
+    (Proofs.isCovHeatPropagation_mono_horizon hτ hτcap hv)
+
+end CapPreparation
 
 end YangMillsGlobal
