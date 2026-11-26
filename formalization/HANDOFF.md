@@ -272,6 +272,12 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 60 landed (all internal):
+    - the C7 quantitative rough-jump input (`Global/OrdinaryRoughJump{,Two,…,Seven}.lean`):
+      `roughJumpForecastSquare_internal_thm` and the deterministic forecast budgets;
+    - the jointly measurable forecast window rows (`Global/OrdinaryForecastRows.lean`), with a
+      smoothness premise on the forecast Higgs field.
+
     Wave 59 landed (all internal): the C6 incoming basic bounds
     (`Global/OrdinaryAdjacentBasic.lean`, TeX `le:iteration_basic_bounds`). They are restated under
     the packet's parameter prefix: a counterexample showed the fixed-parameter contract false
