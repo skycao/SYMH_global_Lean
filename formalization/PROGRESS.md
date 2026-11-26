@@ -239,6 +239,31 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 49: #100 measurable preparation H7, first pieces (internal)
+
+These are internal steps toward the measurable deterministic preparation (F-§11-prep). The route
+was reviewed and passed an identification gate.
+- **Groundwork** (`Global/OrdinaryRestartMeasurability.lean`):
+  - `exists_measurable_picard_fixedPoint_internal`, the measurable Picard fixed point with
+    uniqueness;
+  - `measurable_slabMildPath_of_lipschitz_internal`, the parametric slab mild path;
+  - measurability of the first crossing, of `timeScale1` and `timeScale2`, and of `capOf`.
+- **Measurable smooth YM flow** (`Global/MeasurableSmoothFlow.lean`):
+  - `measurable_smoothYMFlow_internal`, by a Lusin–Souslin graph argument with sealed uniqueness;
+  - `measurable_timeScale2_of_smooth_family_internal`.
+- **Measurable initial rough slab** (`Global/MeasurableRoughSlab.lean`):
+  - `measurable_roughFlatMild_internal`, with the slab length the least absolute dyadic that
+    passes the tests;
+  - `exists_measurable_backgroundDeturck_roughMild_internal`, for the actual background DeTurck
+    force.
+- **First-exit flat history** (`YMFlow/RoughBackgroundJetRecurrence.lean`):
+  - `HasBackgroundRoughFlatMildJet_internal`;
+  - `runningJet_classical_firstExit_on_prescribed_horizon_with_flatMildJet_internal`, which
+    returns the same flat mild history alongside the existing outputs. The existing theorem
+    is now its projection; its statement is unchanged.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave49.md)
+
 ### 2026-11-25 — wave 48: #100 first wave and #97 wave 2 (internal)
 
 - **#100** (`Global/`):

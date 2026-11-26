@@ -385,6 +385,8 @@ public import YangMillsGlobal.Global.DeterministicTimeMoments
 public import YangMillsGlobal.Global.InitialClassHorizon
 public import YangMillsGlobal.Global.LifetimeBounds
 public import YangMillsGlobal.Global.OrdinarySmoothSmallness
+public import YangMillsGlobal.Global.MeasurableSmoothFlow
+public import YangMillsGlobal.Global.MeasurableRoughSlab
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
