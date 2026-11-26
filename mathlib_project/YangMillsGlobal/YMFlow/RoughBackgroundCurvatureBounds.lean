@@ -292,7 +292,7 @@ theorem sum_eLpNorm_covariantCurvatureDirections_le_of_weighted_jets (S : YMHSet
   intro C M F_B F_M d₁ d₂
   obtain ⟨hFB, hDB⟩ := continuous_curvature_and_gradient S hB
   obtain ⟨_, hDM⟩ := continuous_curvature_and_gradient S hM
-  have hC : 0 ≤ C := norm_nonneg _
+  have hC : 0 ≤ C := norm_nonneg S.bracket.toContinuousBilinearMap
   have hBs : ContDiff ℝ 2 ((B + u) ∘ torusProj) := hB.add hu
   let E := ENNReal.ofReal d₁ * eLpNorm (fun _ : Torus2 => (1 : ℝ)) p volume +
     ENNReal.ofReal d₂ * eLpNorm F_B p volume
@@ -327,6 +327,136 @@ local notation "GaugeMatrixDerivWithinAt" =>
     Matrix.linftyOpNormedAddCommGroup.toAddCommGroup Matrix.linftyOpNormedSpace.toModule
     (@UniformSpace.toTopologicalSpace _
       Matrix.linftyOpNormedAddCommGroup.toMetricSpace.toPseudoMetricSpace.toUniformSpace) _
+
+namespace YMHSetting
+
+/-- Internal (#100; H7 measurable preparation). Retain the flat mild history and represented
+perturbation trace for the trajectory used in the curvature bounds. -/
+theorem exists_rough_yangMills_with_curvature_bounds_on_prescribed_horizon_with_flatMildJet_internal
+    (S : YMHSetting n 𝔤 V) {κ : ℝ}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ Cstar : ℝ, 0 ≤ Cstar ∧
+    ∀ {T₀ : ℝ} (hT₀ : 0 < T₀), T₀ ≤ 1 →
+    ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T₀) B →
+    ∀ {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+      IsCovHeatKernelCurv S S.bracket T₀ B q →
+    ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
+    ∀ {v : ℝ → Torus2 → OneFormVal 𝔤},
+      IsCovHeatPropagationCurv S S.bracket κ T₀ B u₀ v →
+    ∀ {C₀ Kv : ℝ}, 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ → 0 < Kv →
+    (∀ t ∈ Ioc 0 T₀, ∀ x, t ^ (κ / 2) * ‖v t x‖ ≤ Kv) →
+    (∀ t ∈ Ioc 0 T₀, ∀ x, t ^ ((1 + κ) / 2) *
+      ‖covariantGradientOneForm S.bracket (B t) (v t) x‖ ≤ Kv) →
+    (∀ t ∈ Ioc 0 T₀, ∀ x, t ^ (1 + κ / 2) *
+      ‖covariantHessianOneForm S.bracket (B t) (v t) x‖ ≤ Kv) →
+    (Cstar + 1) * (gronwallPertLoss S C₀ T₀ B 2).toReal *
+      T₀ ^ ((1 - κ) / 2) * Kv ≤ 1 / 10000 →
+      ∃ u : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ W : ℝ → TestDual (OneFormVal 𝔤),
+      ∃ G : ℝ → C(Torus2, OneFormVal 𝔤),
+      ∃ g : ℝ → Torus2 → S.G,
+      ∃ B₀ : C(Torus2, OneFormVal 𝔤),
+      ∃ Z : ℝ → TestDual (OneFormVal 𝔤),
+        let B_g (t : ℝ) := S.matrixGaugeActionConn (g t) (B t + ⇑(u t))
+        HasBackgroundRoughFlatMildJet_internal S κ T₀ hT₀ B u₀ (fun t => u t) ∧
+        ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => u z.1 (torusProj z.2))
+          (Ioc 0 T₀ ×ˢ univ) ∧
+        IsContNegHolderOn (-κ) (Icc 0 T₀) W ∧ W 0 = u₀ ∧
+        ContinuousOn G (Ioc 0 T₀) ∧ IntervalIntegrable (fun s => ‖G s‖) volume 0 T₀ ∧
+        (∀ s ∈ Ioc 0 T₀, ∀ x, G s x = backgroundDeturckForce S (B s) (u s) x) ∧
+        (∀ t ∈ Ioc 0 T₀, IsRepresentedBy (W t) (u t) ∧
+          ContDiff ℝ 2 (u t ∘ torusProj) ∧ ∀ x,
+            u t x - v t x = ∫ s in 0..t, ∫ y, q s y t x (G s y)) ∧
+        (∀ t ∈ Ioc 0 T₀, ∀ x : Torus2,
+          let R := 12 * (Cstar * (gronwallPertLoss S C₀ T₀ B 2).toReal) *
+            t ^ ((1 - κ) / 2) * Kv ^ 2
+          t ^ (κ / 2) * ‖u t x - v t x‖ ≤ R ∧
+          t ^ ((1 + κ) / 2) *
+            ‖covariantGradientOneForm S.bracket (B t) (fun y => u t y - v t y) x‖ ≤ R ∧
+          t ^ (κ / 2) * (t *
+            ‖covariantHessianOneForm S.bracket (B t) (fun y => u t y - v t y) x‖) ≤ R) ∧
+        ContDiffOn ℝ ∞ (fun z : ℝ × (Fin 2 → ℝ) => gaugeMatrix S (g z.1) (torusProj z.2))
+          (Ioc 0 T₀ ×ˢ univ) ∧
+        (∀ x, g T₀ x = 1) ∧
+        (∀ t ∈ Ioc 0 T₀, ∀ x, GaugeMatrixDerivWithinAt (fun s => S.matrixOf (g s x))
+          (S.matrixOf (g t x) * S.ι (backgroundCovDivergence S (B t) (u t) x)) (Ioc 0 T₀) t) ∧
+        (∀ t ∈ Icc 0 T₀, IsHolderGauge S (1 - κ) (g t)) ∧
+        (∀ t ∈ Icc 0 T₀, Tendsto
+          (fun s => holderNormLtOne (1 - κ) (gaugeMatrix S (g s) - gaugeMatrix S (g t)))
+          (𝓝[Icc 0 T₀] t) (𝓝 0)) ∧
+        IsYMFlowOn S (Ioc 0 T₀) B_g ∧
+        (∀ t ∈ Ioc 0 T₀, ∀ x, HasDerivWithinAt (fun s => B_g s x)
+          (-covDivCurvature S (B_g t) x) (Ioc 0 T₀) t) ∧
+        ⇑B₀ = B 0 ∧ IsContNegHolderOn (-κ) (Icc 0 T₀) Z ∧
+        IsGaugeActionConn S κ (g 0) (torusContinuousTestDual B₀ + u₀) (Z 0) ∧
+        (∀ t ∈ Ioc 0 T₀, IsRepresentedBy (Z t) (B_g t)) ∧
+        ∀ t ∈ Ioc 0 T₀,
+          let c := ‖S.bracket.toContinuousBilinearMap‖
+          let e₀ := (2 + c) * ((2 * Kv) * t ^ (-((1 + κ) / 2)))
+          let e₁ := 2 * ((2 + 4 * c + c ^ 2) * ((2 * Kv) * t ^ (-((2 + κ) / 2))))
+          let e₂ := 2 * (c * ((2 * Kv) * t ^ (-(κ / 2))))
+          let F₀ (x : Torus2) := curvature S (B t) x 0 1
+          let F₁ (x : Torus2) := curvature S (B_g t) x 0 1
+          let D₀ := covariantGradient S.bracket (B t) F₀
+          let D₁ := covariantGradient S.bracket (B_g t) F₁
+          (∀ x, ‖F₁ x‖ ≤ ‖F₀ x‖ + e₀ ∧ ‖D₁ x‖ ≤ ‖D₀ x‖ + e₁ + e₂ * ‖F₀ x‖) ∧
+          ∀ p : ℝ≥0∞, 1 ≤ p →
+            let vₚ := eLpNorm (fun _ : Torus2 => (1 : ℝ)) p volume
+            eLpNorm F₁ p volume ≤ eLpNorm F₀ p volume + ENNReal.ofReal e₀ * vₚ ∧
+            eLpNorm D₁ p volume ≤ eLpNorm D₀ p volume +
+              ENNReal.ofReal e₁ * vₚ + ENNReal.ofReal e₂ * eLpNorm F₀ p volume := by
+  obtain ⟨Cstar, hCstar, hSolve⟩ :=
+    runningJet_classical_firstExit_on_prescribed_horizon_with_flatMildJet_internal S hκ hκ'
+  refine ⟨Cstar, hCstar, ?_⟩
+  intro T₀ hT₀ hT₁ B hB q hq u₀ hu₀ v hv C₀ Kv hC₀ hKv hv₀ hv₁ hv₂ hSmall
+  obtain ⟨u, W, G, A, D, H, X, hFlat, hu, hPDE, hX₀, _, hRun, _, hJets, hW, hW₀, hG, hInt,
+    hForce, hMild, hRemainder, hRunning⟩ :=
+    hSolve hT₀ hT₁ hB hq hu₀ hv hC₀ hKv hv₀ hv₁ hv₂ hSmall
+  obtain ⟨g, hg, hEnd, hODE, hHolder, hCont⟩ :=
+    S.exists_backgroundTerminalGauge_with_littleHolderTrace hT₀ hT₁ hκ hκ'
+      (B := B) (u := fun t => u t) hB.1 hu A D H X hX₀
+      (fun s => hRun s s ⟨s.2.1, le_rfl⟩) (fun s hs x => (hJets s hs x).2)
+  have hYM := S.isYMFlowOn_matrixGaugeActionConn_of_background_ode
+    (B := B) (u := fun t => u t) (g := g) hB.1 hu hg hPDE hODE
+  have h0 : (0 : ℝ) ∈ Icc 0 T₀ := ⟨le_rfl, hT₀.le⟩
+  obtain ⟨B₀, hB₀, Z, hZ, hInitial, hRepZ⟩ := S.exists_backgroundGaugeAction_negHolderTrace
+    (B := B) (u := fun t => u t) (g := g) hT₀ hκ hB.1 hu hg (hHolder 0 h0) (hCont 0 h0)
+      hW (fun t ht => (hMild t ht).1)
+  rw [hW₀] at hInitial
+  have hSize (s : Icc (0 : ℝ) T₀) : ‖(A s, D s, H s)‖ ≤ 2 * Kv :=
+    (hRun s s ⟨s.2.1, le_rfl⟩).trans (hRunning s s.2).1.le
+  have hSmooth (t : ℝ) (ht : t ∈ Ioc 0 T₀) : IsSmoothGauge S (g t) :=
+    contDiff_torus_slice (f := fun s => gaugeMatrix S (g s)) hg ht
+  have hPointwise := S.pointwise_curvature_bounds_of_running_weighted_jets hT₀
+    (hκ'.trans (by norm_num)) hCstar ((by positivity : 0 ≤
+      108 * ‖S.bracket.toContinuousBilinearMap‖).trans hC₀) hKv.le
+    (B := B) (u := fun t => u t) (g := g) hB hu hSmooth A D H hSize hJets hSmall
+  refine ⟨u, W, G, g, B₀, Z, hFlat, hu, hW, hW₀, hG, hInt, hForce, hMild, hRemainder, hg,
+    hEnd, hODE, hHolder, hCont, hYM, (fun t ht x => hasDerivWithinAt_YMFlow_Ioc S hYM ht x),
+    hB₀, hZ, hInitial, hRepZ, ?_⟩
+  intro t ht c e₀ e₁ e₂ F₀ F₁ D₀ D₁
+  have hCurv (x : Torus2) :
+      twoFormNorm (curvature S (S.matrixGaugeActionConn (g t) (B t + ⇑(u t))) x) ≤
+        twoFormNorm (curvature S (B t) x) + e₀ := (hPointwise t ht x).1
+  have hGrad (x : Torus2) : ‖D₁ x‖ ≤
+      ‖D₀ x‖ + e₁ + e₂ * twoFormNorm (curvature S (B t) x) := by
+    simpa only [D₁, D₀, e₁, e₂, F₁, F₀, c, mul_add, mul_assoc, add_assoc]
+      using (hPointwise t ht x).2
+  refine ⟨fun x => ⟨?_, ?_⟩, fun p hp => ?_⟩
+  · simpa only [twoFormNorm_curvature_eq_norm] using hCurv x
+  · simpa only [twoFormNorm_curvature_eq_norm] using hGrad x
+  · have hBslice : ContDiff ℝ 2 (B t ∘ torusProj) :=
+      (contDiff_torusLift_slice hB.1 (Ioc_subset_Icc_self ht)).of_le (by simp)
+    have hGs : ContDiff ℝ 2
+        (S.matrixGaugeActionConn (g t) (B t + ⇑(u t)) ∘ torusProj) :=
+      (contDiff_torusLift_slice (f := fun s => S.matrixGaugeActionConn (g s) (B s + ⇑(u s)))
+        (m := (⊤ : ℕ∞)) hYM.1 ht).of_le (by simp)
+    have htPos : 0 < t := ht.1
+    exact eLpNorm_curvature_bounds_of_pointwise S hBslice hGs
+      (by dsimp [e₀, c]; positivity) (by dsimp [e₁, c]; positivity)
+      (by dsimp [e₂, c]; positivity) hCurv hGrad hp
+
+end YMHSetting
 
 /-- The prescribed Yang–Mills trajectory carries the pointwise and spatial
 norm comparisons for curvature and its first covariant derivative. -/
@@ -402,54 +532,14 @@ theorem YMHSetting.exists_rough_yangMills_with_curvature_bounds_on_prescribed_ho
             eLpNorm F₁ p volume ≤ eLpNorm F₀ p volume + ENNReal.ofReal e₀ * vₚ ∧
             eLpNorm D₁ p volume ≤ eLpNorm D₀ p volume +
               ENNReal.ofReal e₁ * vₚ + ENNReal.ofReal e₂ * eLpNorm F₀ p volume := by
-  obtain ⟨Cstar, hCstar, hSolve⟩ := runningJet_classical_firstExit_on_prescribed_horizon S hκ hκ'
+  obtain ⟨Cstar, hCstar, hSolve⟩ :=
+    S.exists_rough_yangMills_with_curvature_bounds_on_prescribed_horizon_with_flatMildJet_internal
+      hκ hκ'
   refine ⟨Cstar, hCstar, ?_⟩
   intro T₀ hT₀ hT₁ B hB q hq u₀ hu₀ v hv C₀ Kv hC₀ hKv hv₀ hv₁ hv₂ hSmall
-  obtain ⟨u, W, G, A, D, H, X, hu, hPDE, hX₀, _, hRun, _, hJets, hW, hW₀, hG, hInt, hForce,
-    hMild, hRemainder, hRunning⟩ := hSolve hT₀ hT₁ hB hq hu₀ hv hC₀ hKv hv₀ hv₁ hv₂ hSmall
-  obtain ⟨g, hg, hEnd, hODE, hHolder, hCont⟩ :=
-    S.exists_backgroundTerminalGauge_with_littleHolderTrace hT₀ hT₁ hκ hκ'
-      (B := B) (u := fun t => u t) hB.1 hu A D H X hX₀
-      (fun s => hRun s s ⟨s.2.1, le_rfl⟩) (fun s hs x => (hJets s hs x).2)
-  have hYM := S.isYMFlowOn_matrixGaugeActionConn_of_background_ode
-    (B := B) (u := fun t => u t) (g := g) hB.1 hu hg hPDE hODE
-  have h0 : (0 : ℝ) ∈ Icc 0 T₀ := ⟨le_rfl, hT₀.le⟩
-  obtain ⟨B₀, hB₀, Z, hZ, hInitial, hRepZ⟩ := S.exists_backgroundGaugeAction_negHolderTrace
-    (B := B) (u := fun t => u t) (g := g) hT₀ hκ hB.1 hu hg (hHolder 0 h0) (hCont 0 h0)
-      hW (fun t ht => (hMild t ht).1)
-  rw [hW₀] at hInitial
-  have hSize (s : Icc (0 : ℝ) T₀) : ‖(A s, D s, H s)‖ ≤ 2 * Kv :=
-    (hRun s s ⟨s.2.1, le_rfl⟩).trans (hRunning s s.2).1.le
-  have hSmooth (t : ℝ) (ht : t ∈ Ioc 0 T₀) : IsSmoothGauge S (g t) :=
-    contDiff_torus_slice (f := fun s => gaugeMatrix S (g s)) hg ht
-  have hPointwise := S.pointwise_curvature_bounds_of_running_weighted_jets hT₀
-    (hκ'.trans (by norm_num)) hCstar ((by positivity : 0 ≤
-      108 * ‖S.bracket.toContinuousBilinearMap‖).trans hC₀) hKv.le
-    (B := B) (u := fun t => u t) (g := g) hB hu hSmooth A D H hSize hJets hSmall
-  refine ⟨u, W, G, g, B₀, Z, hu, hW, hW₀, hG, hInt, hForce, hMild, hRemainder, hg, hEnd, hODE,
-    hHolder, hCont, hYM, (fun t ht x => hasDerivWithinAt_YMFlow_Ioc S hYM ht x),
-    hB₀, hZ, hInitial, hRepZ, ?_⟩
-  intro t ht c e₀ e₁ e₂ F₀ F₁ D₀ D₁
-  have hCurv (x : Torus2) :
-      twoFormNorm (curvature S (S.matrixGaugeActionConn (g t) (B t + ⇑(u t))) x) ≤
-        twoFormNorm (curvature S (B t) x) + e₀ := (hPointwise t ht x).1
-  have hGrad (x : Torus2) : ‖D₁ x‖ ≤
-      ‖D₀ x‖ + e₁ + e₂ * twoFormNorm (curvature S (B t) x) := by
-    simpa only [D₁, D₀, e₁, e₂, F₁, F₀, c, mul_add, mul_assoc, add_assoc]
-      using (hPointwise t ht x).2
-  refine ⟨fun x => ⟨?_, ?_⟩, fun p hp => ?_⟩
-  · simpa only [twoFormNorm_curvature_eq_norm] using hCurv x
-  · simpa only [twoFormNorm_curvature_eq_norm] using hGrad x
-  · have hBslice : ContDiff ℝ 2 (B t ∘ torusProj) :=
-      (contDiff_torusLift_slice hB.1 (Ioc_subset_Icc_self ht)).of_le (by simp)
-    have hGs : ContDiff ℝ 2
-        (S.matrixGaugeActionConn (g t) (B t + ⇑(u t)) ∘ torusProj) :=
-      (contDiff_torusLift_slice (f := fun s => S.matrixGaugeActionConn (g s) (B s + ⇑(u s)))
-        (m := (⊤ : ℕ∞)) hYM.1 ht).of_le (by simp)
-    have htPos : 0 < t := ht.1
-    exact eLpNorm_curvature_bounds_of_pointwise S hBslice hGs
-      (by dsimp [e₀, c]; positivity) (by dsimp [e₁, c]; positivity)
-      (by dsimp [e₂, c]; positivity) hCurv hGrad hp
+  obtain ⟨u, W, G, g, B₀, Z, _, h⟩ :=
+    hSolve hT₀ hT₁ hB hq hu₀ hv hC₀ hKv hv₀ hv₁ hv₂ hSmall
+  exact ⟨u, W, G, g, B₀, Z, h⟩
 
 end YangMillsGlobal
 

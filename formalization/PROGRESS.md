@@ -239,6 +239,27 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 50: #100 H7 threading and identification (internal)
+
+- **Threading.** Companions of the curvature-bounds and prescribed-horizon theorems carry the
+  first-exit flat certificate, plus the represented trace W, for the same perturbation.
+  - The companions are
+    `YMHSetting.exists_rough_yangMills_with_curvature_bounds_on_prescribed_horizon_with_flatMildJet_internal`
+    and `YMHSetting.exists_rough_yangMills_on_admissible_horizon_with_gauge_velocity_and_flatMildJet_internal`.
+  - The files are `YMFlow/RoughBackgroundCurvatureBounds.lean` and
+    `YMFlow/RoughBackgroundPrescribedHorizon.lean`.
+  - All 18 existing statements in these files are unchanged; the originals now project from the
+    companions.
+- **Identification** (new `Global/MeasurableRoughIdentification.lean`):
+  - `backgroundRoughFlatMild_eqOn_internal`: short-slab contraction plus continuation.
+  - `backgroundClassical_eqOn_positiveSlab_internal`: positive-time uniqueness via the landed
+    restart theorem.
+  - `exists_measurable_backgroundDeturck_roughMild_identified_internal`: the measurable slab
+    solution equals the first-exit witness on the measurable slab. It carries the witness's
+    value, gradient and Hessian bounds, its `2Kv` bounds, its trace and its remainder formula.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave50.md)
+
 ### 2026-11-25 — wave 49: #100 measurable preparation H7, first pieces (internal)
 
 These are internal steps toward the measurable deterministic preparation (F-§11-prep). The route
