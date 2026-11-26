@@ -239,6 +239,16 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 43: #106 Job 10a, the paracontrolled mean defect (internal)
+
+- `Proofs.CutoffEnhancement.cutoffParaMeanDefect_rate`
+  (`Stochastic/CutoffPara{CovariantRows,MeanDefect,MeanDefectTwo,MeanDefectThree,MeanDefectFour,
+  MeanDefectRate}.lean`). The renormalized paracontrolled mean defects are jointly measurable and
+  bounded by C·T^{−3δ} in `L^{8/κ}_t L^∞_x`. They converge to a measurable limit with rate
+  exponent κ/8 (plan §10a with audit fix F1). Jobs 10b and 13 consume it.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave43.md)
+
 ### 2026-11-25 — wave 42: #106 Job 6, the renormalized covariance defect (internal)
 
 - `Proofs.CutoffEnhancement.cutoffVarianceDefect_control` and

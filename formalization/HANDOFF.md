@@ -160,16 +160,17 @@ three have their statements complete and their tracking issues closed.
     - **Landed (wave 41):** Job 4 (the full `Control` of the linear norm, the first completed size
       component) and Job 5 (the multipliers).
     - **Landed (wave 42):** Job 6 (the renormalized covariance defect).
+    - **Landed (wave 43):** Job 10a (the paracontrolled mean defect, with its rate).
+    - **Done and audited, not landed:** Job 11, the centered cubic. It imports a Job 9 module
+      that is still being edited, so it lands with Job 9.
     - **In progress, partially proved:**
-      - Job 9, the quadratic fields: the centered outer-jet bound at the paper's scaling (an
-        earlier, stronger intermediate target was refuted by a flat counterexample), then the
-        assembly given the weighted mean;
-      - Job 10a, the paracontrolled mean: envelope, band estimate, joint integrability and rate
-        are proved; the final assembly remains;
-      - Job 11, the centered cubic: the covariance identification and the four-index expansion
-        remain;
-      - Job 12, contractions (12) and (13): the outer Wiener realization and the weighted mean
-        (shared with Job 9) remain.
+      - Job 7, the renormalized quadratic power: just started;
+      - Job 9, the quadratic fields: the spacetime supremum estimate and the assembly, given the
+        weighted mean;
+      - Job 12, contractions (12) and (13): the realization of (13) is proved; the weighted mean
+        (shared with Job 9) and the final assembly remain;
+      - Job 13, the subtracted contraction (23): the principal term's `Control` and the
+        reduction are proved; the commutator estimate remains.
 
       The workers state each remaining step in Lean.
 
