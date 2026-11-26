@@ -239,6 +239,23 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 54: #100 H6, C4 core, C3 core (internal)
+
+- **H6.** `normalized_rough_restart_moments_internal_thm` (new
+  `Global/RoughRestartMoments.lean` and `Global/RoughRestartMomentsBox.lean`). It gives the
+  uniform rough-start moments of the running linear tests. The constants come before the
+  probability space: the joint law of the tested Wiener rows is the same for every cylindrical
+  Wiener process.
+- **C4 core.** `closedStep_remainderBounds_internal_thm` (new `Global/OrdinaryRemainder.lean`).
+  It gives pathwise `RemainderBounds` for the closed step of H8 at the actual admissible cap
+  (TeX L13525–13541).
+- **C3 core.** `ordinaryLifetimeFixedInputTail_internal_thm` (new
+  `Global/OrdinaryLifetimeTail.lean`): P(τ < K⁻¹) ≤ c⁻¹ exp(−c K^{λ₁}) for a fixed
+  preparation (TeX L13468–13475). The cutoff quantifier comes first, because the sealed #106
+  exports choose their thresholds per cutoff.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave54.md)
+
 ### 2026-11-26 — wave 53: #100 H7 assembly, H4 closure, H8 (internal)
 
 - **H7 complete.** `measurable_deterministic_preparation_internal_thm` (new

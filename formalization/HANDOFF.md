@@ -262,13 +262,22 @@ three have their statements complete and their tracking issues closed.
     - H8, the closed local solution (`Global/OrdinaryClosedStep.lean`, with `StepPath`,
       `IsClosedStep`, `PathwiseLinearFacts`).
 
+    Wave 54 landed (all internal):
+    - H6, the uniform rough-start norm moments (`Global/RoughRestartMoments{,Box}.lean`). The
+      constants are made uniform by transferring the law of the tested Wiener rows from a
+      reference process;
+    - the C4 core, the pathwise remainder bounds for a closed step
+      (`Global/OrdinaryRemainder.lean`, with `RemainderBounds`);
+    - the C3 core, the exponential lifetime tail for a fixed preparation
+      (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
+      exports choose their thresholds per cutoff.
+
     In progress:
-    - H6: the last gap is a uniform box-moment constant;
-    - C4 core: pathwise remainder bounds;
     - H13 concrete: measurable certificate sections, which also discharge H4's `hadapted`;
-    - a draft restatement of C3, C4, C6, C7 and H12 as one-step results at a stopping time,
-      as the plan review asked. These are source-facing and need author approval before any
-      freeze.
+    - H12's deterministic forecast (with `4 < γ₁`);
+    - the pathwise linear facts on all horizons, a C4 support lemma;
+    - the C3–C7 restatement as one stopping-time packet, revised after an independent review
+      (READY WITH FIXES). It is source-facing and needs author approval before any freeze.
 
     Bjoern decided both author readings, choosing A each time:
     - R-052: forecast measurability, with Dec★ ≤ Dec on agreement;

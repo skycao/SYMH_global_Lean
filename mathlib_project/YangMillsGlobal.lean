@@ -401,6 +401,10 @@ public import YangMillsGlobal.Global.OrdinaryRestartCausalKernel
 public import YangMillsGlobal.Global.MeasurableOrdinaryPreparation
 public import YangMillsGlobal.Global.OrdinaryCertificateClosure
 public import YangMillsGlobal.Global.OrdinaryClosedStep
+public import YangMillsGlobal.Global.RoughRestartMoments
+public import YangMillsGlobal.Global.RoughRestartMomentsBox
+public import YangMillsGlobal.Global.OrdinaryRemainder
+public import YangMillsGlobal.Global.OrdinaryLifetimeTail
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
