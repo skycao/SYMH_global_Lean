@@ -239,6 +239,21 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 76: #98 rare errors (internal); #104 collaborator PR
+
+- `Global/ModifiedRareErrors{,Two}.lean`: `rareErrorsGoal_internal_thm` (F; `le:Decmod_rare_event`
+  L14956–14975, `le:taumod_rare_event` L14978–15054, `e:Lmod_expectation_bound`).
+  - J12's three branches and E's crude forecast moments are used. The integer-cap event stays the
+    literal `T (j+1) = (L j)⁻¹`.
+  - The internal energy and first-group envelopes use coarser inverse powers than the source,
+    absorbed by C3's moments of every order; the output is exactly the fixed rows.
+  - The level-moment row uses a pointwise least-level bound plus the J9/J10 endpoint moments, an
+    equivalent route to the source's rare-event split.
+- Collaborator PR landed on the same combined state: #646 (#104, selected-slab Higgs heat value
+  estimates, in the newly approved module `InvNorm/GaugeInvNormSlabHiggs.lean`).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave76.md)
+
 ### 2026-11-26 — wave 75: #98 step packet (internal); #104 and #108 collaborator PRs
 
 - `Global/ModifiedStepPacket.lean`: `modifiedStepEstimatesGoal_internal_thm` (J13, the step
