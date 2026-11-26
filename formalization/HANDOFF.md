@@ -157,8 +157,17 @@ three have their statements complete and their tracking issues closed.
     - **Landed (wave 40):** Job 1 (realizing the linear blocks), Jobs 2–3 (the classical equations
       on the common event, soft limits) and Job 14a (the algebra of the six derivative entries; no
       sign or factor discrepancy with the TeX).
-    - **In progress:** Job 4 (the modified linear norm), Job 5 (multipliers), Job 9 (the quadratic
-      Duhamel fields) and Job 10a (the subtracted paracontrolled mean).
+    - **Landed (wave 41):** Job 4 (the full `Control` of the linear norm, the first completed size
+      component) and Job 5 (the multipliers).
+    - **In progress, partially proved:**
+      - Job 6, the covariance defect: one covariant-remainder estimate remains;
+      - Job 9, the quadratic fields: waits for Job 6;
+      - Job 10a, the paracontrolled mean: one bare three-leg envelope remains;
+      - Job 11, the centered cubic: the actual-kernel L² estimate remains;
+      - Job 12, contractions (12) and (13): the outer Wiener realization and the weighted mean
+        estimate remain.
+
+      The workers state each remaining step in Lean.
 
   The classical linear equations are landed (wave 38, `Stochastic/CutoffLinearEquations.lean`,
   `Proofs.ae_cutoffLinearSum_classical_internal`). They hold on one a.s. event for every cutoff,

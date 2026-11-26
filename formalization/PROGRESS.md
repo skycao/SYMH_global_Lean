@@ -239,6 +239,19 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-25 — wave 41: #106 Jobs 4 and 5, the linear norm and the multipliers (internal)
+
+- **Job 4.** `Proofs.CutoffEnhancement.cutoffLinearModSolNorm_control`
+  (`Stochastic/CutoffLinear{JetMoments,ModSolNorm,ModSolNormTwo}.lean`). It is the full `Control` of
+  the frozen linear component of `enhancedDataSize`: the moment of the cutoff supremum,
+  measurability at every cutoff, and the a.s. two-cutoff limit. It is the first size component
+  completed.
+- **Job 5.** `Proofs.CutoffEnhancement.cutoffLinearMultiplier_bounds` and the varying-pair version
+  (`Stochastic/CutoffLinearMultiplier.lean`): deterministic multipliers of the linear response in
+  `L^{8/κ}_t L^∞_x`, at both temporal exponents needed by Jobs 8 and 13.
+
+[Proof audits](audits/2026-11-25-proof-audits-wave41.md)
+
 ### 2026-11-25 — wave 40: #106 linear realizations and entry algebra; #105 assembly glue (internal)
 
 - **#106, size-tail plan.**
