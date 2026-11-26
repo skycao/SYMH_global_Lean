@@ -239,6 +239,27 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 70: #98 full-slab decay estimate and the measurable term selections (internal)
+
+- `Stochastic/NearYMWholeSlabDecay.lean`: `wholeSlabDecay_internal` (decay plan job 6). The decay
+  mechanism `main:prop-YM-connection-decay-mechanism` (L2205–2224) on the whole first-half slab. For
+  a smooth YM flow on the closed slab with Assumption B, the Hilbert dissipation bound C₁/√T and the
+  curvature lower bound C₂|log T|/T, there is a jointly measurable L² field Z with these properties:
+  - it is the a.s. lower-cutoff limit of the direct kernel integral over (0, T/2];
+  - on one a.s. event, it equals the propagation of every tested midpoint distribution for every
+    propagation exponent κ′ ∈ (0, 2];
+  - it satisfies E⟨F_B(T), [Z, Z]⟩ ≤ −b|log T|^{1+η}/T, with b, η and T₀ chosen before the data.
+
+  This completes the six-job decay split. Whether it gets a source-facing anchor is an author
+  question for the statement review.
+- `Global/ModifiedIterationTerms.lean`: `modifiedTermsFrom_internal_thm` (J0c), the measurable
+  selections:
+  - the actual first-group terms Ĩ⁽¹⁾ at `G (j+1)`;
+  - the forecast rows Ĩ⁽¹⁾⋆, factored through the partial history `H j`, the delayed connection
+    window and the whole Higgs window.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave70.md)
+
 ### 2026-11-26 — wave 69: #98 scheme vocabulary, the modified chain, the bracket-trace comparison (internal)
 
 - **Shared vocabulary of the modified scheme** (`Global/ModifiedIteration.lean`,
