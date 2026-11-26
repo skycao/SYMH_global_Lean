@@ -728,10 +728,10 @@ private theorem actualParametrixResidualBound_le_weights (k : ℕ)
   calc _ ≤ _ := add_le_add (add_le_add h₁ h₂) h₃
     _ = _ := by ring
 
-/-- The actual localized residual has three spatial envelopes on a positive slab.
+/-- The actual localized residual has three spatial envelopes on a closed smooth slab.
 The coefficients use the time derivative and curvature norms on the whole slab
 (TeX L5224–5268). -/
-private theorem exists_norm_localizedRayParametrix_residual_le_weights_on_slab {n : ℕ} {V : Type*}
+theorem exists_norm_localizedRayParametrix_residual_le_weights_on_slab {n : ℕ} {V : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
     (k : ℕ) {c : ℝ} (hc : 0 < c) {χ : (Fin 2 → ℝ) → ℝ}
     (hχs : ContDiff ℝ (⊤ : ℕ∞) χ) (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
