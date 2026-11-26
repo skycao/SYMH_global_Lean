@@ -4,6 +4,7 @@ public import YangMillsGlobal.Heat.LocalizedRayTransport
 public import YangMillsGlobal.Heat.OperatorColumnLaplacian
 public import YangMillsGlobal.Heat.StationaryMehlerClosedSource
 public import YangMillsGlobal.Heat.StationaryMehlerLocalized
+public import YangMillsGlobal.Heat.StationaryMehlerLocalizedRemainderRegularity
 public import YangMillsGlobal.YMFlow.Bracket
 import YangMillsGlobal.Heat.ParametrixInitialTrace
 import Mathlib.MeasureTheory.Constructions.Pi
@@ -710,6 +711,389 @@ theorem tendsto_integral_inner_phased_test_localizedMehlerRemainder_zero
   filter_upwards [Ioc_mem_nhdsGT (half_pos hb)] with t ht
   exact integral_congr_ae (Eventually.of_forall fun z => by
     simp only [φ, min_eq_left ht.2])
+
+variable {n : ℕ} {𝔤 V E : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+private theorem continuousOn_timeZeroLocalizedRayTransportSkew
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B) (y : Fin 2 → ℝ)
+    {ψ : (Fin 2 → ℝ) → ℝ} (hψ : Continuous ψ) {ρ : ℝ} (hρ : ρ < Real.pi)
+    (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ}) :
+    ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) =>
+      localizedRayTransportOperator (oneFormDiagonalAction act)
+        (oneFormDiagonalAction_inner_skew act hskew) hB.1.continuousOn ψ y
+        p.1 (torusProj p.2)) (Icc 0 T ×ˢ univ) := by
+  apply continuousOn_clm_apply.mpr
+  intro w
+  simpa only [localizedRayTransportOperator, localizedRayTransportField, smul_apply, sub_zero]
+    using continuousOn_localizedRayTransportField_torusProj_lagWalls
+      (oneFormDiagonalAction act) (oneFormDiagonalAction_inner_skew act hskew)
+      hB.1 y hT w hψ hρ hψρ
+
+private theorem localizedRayTransportOperator_timeZero_pole_apply_skew
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B) (y : Fin 2 → ℝ)
+    {ψ : (Fin 2 → ℝ) → ℝ} (hψ0 : ψ 0 = 1) (w : OneFormVal E) :
+    localizedRayTransportOperator (oneFormDiagonalAction act)
+      (oneFormDiagonalAction_inner_skew act hskew) hB.1.continuousOn ψ y 0
+      (torusProj y) w = w := by
+  have hy : centredCellLift y (torusProj y) = y := centredCellLift_torusProj fun i =>
+    ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
+  simp only [localizedRayTransportOperator, hy, sub_self, hψ0, one_smul]
+  obtain ⟨M, -, hM⟩ := exists_norm_transportAlongRay_apply_sub_self_le
+    (oneFormDiagonalAction act) (oneFormDiagonalAction_inner_skew act hskew) hB.1.continuousOn
+  have hzero : (0 : ℝ) ∈ Icc 0 (T - 0) := by simp only [sub_zero]; exact ⟨le_rfl, hT.le⟩
+  have h := hM y 0 hzero w
+  simpa only [Pi.zero_apply, abs_zero, Finset.sum_const_zero, mul_zero, zero_mul,
+    norm_le_zero_iff, sub_eq_zero] using h
+
+theorem integrable_and_tendsto_integral_inner_cutoff_transportConjugated_timeZeroTrace_movingSkew
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (y : Fin 2 → ℝ) (e : OneFormVal E)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : Continuous ψ) {ρ : ℝ} (hρ : ρ < Real.pi)
+    (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ}) (hψ0 : ψ 0 = 1)
+    (hχ : Continuous χ) (hχs : tsupport χ ⊆ Metric.closedBall 0 (1 / 10)) (hχ0 : χ 0 = 1)
+    {φ : ℝ → (Fin 2 → ℝ) → OneFormVal E}
+    (hφ : ContinuousOn (Function.uncurry φ) (Icc 0 T ×ˢ univ)) :
+    let _ : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+    let P (t : ℝ) (z : Torus2) := localizedRayTransportOperator (oneFormDiagonalAction act)
+      (oneFormDiagonalAction_inner_skew act hskew) hB.1.continuousOn ψ y t z
+    let v (t : ℝ) (z : Fin 2 → ℝ) := (P t (torusProj (y + z))).adjoint
+      (Proofs.curvatureKernelTimeZeroTrace q t (torusProj y) (torusProj (y + z)) e)
+    Tendsto (fun t => ∫ z, inner ℝ (φ t z) (χ z • v t z)) (𝓝[>] 0)
+      (𝓝 (inner ℝ (φ 0 0) e)) ∧
+      ∀ t ∈ Ioc 0 T, Integrable (fun z => inner ℝ (φ t z) (χ z • v t z)) volume := by
+  intro _ P v
+  let g (t : ℝ) (z : Fin 2 → ℝ) := χ z • φ t z
+  let Φ (t : ℝ) (z : Fin 2 → ℝ) := P t (torusProj (y + z)) (g t z)
+  have hP := continuousOn_timeZeroLocalizedRayTransportSkew S act hskew hT hB y hψ hρ hψρ
+  have hΦ : ContinuousOn (Function.uncurry Φ) (Icc 0 T ×ˢ univ) := by
+    have hmap : Continuous (fun p : ℝ × (Fin 2 → ℝ) => (p.1, y + p.2)) :=
+      continuous_fst.prodMk (continuous_const.add continuous_snd)
+    have hmaps : MapsTo (fun p : ℝ × (Fin 2 → ℝ) => (p.1, y + p.2))
+        (Icc 0 T ×ˢ univ) (Icc 0 T ×ˢ univ) := fun p hp => ⟨hp.1, mem_univ _⟩
+    exact (hP.comp hmap.continuousOn hmaps).clm_apply
+      ((hχ.comp continuous_snd).continuousOn.smul hφ)
+  have hΦs (t : ℝ) : tsupport (Φ t) ⊆ Metric.closedBall 0 (1 / 10) := by
+    refine closure_minimal (fun z hz => ?_) Metric.isClosed_closedBall
+    by_contra hn
+    have hzχ : χ z = 0 := image_eq_zero_of_notMem_tsupport (fun h => hn (hχs h))
+    exact hz (by simp only [Φ, g, hzχ, zero_smul, map_zero])
+  obtain ⟨f, hfc, hfEq⟩ := exists_continuous_centredCellTest_extension y hT.le hΦ hΦs
+  have hf : Tendsto f (𝓝[>] 0) (𝓝 (f 0)) :=
+    (hfc.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hy : centredCellLift y (torusProj y) = y := centredCellLift_torusProj fun i =>
+    ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
+  have hf0 : f 0 (torusProj y) = φ 0 0 := by
+    have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT.le⟩
+    rw [hfEq 0 h0, hy, sub_self]
+    simp only [Φ, g, hχ0, one_smul, add_zero]
+    exact localizedRayTransportOperator_timeZero_pole_apply_skew S act hskew hT hB y hψ0
+      (φ 0 0)
+  let Q (t : ℝ) (z : Fin 2 → ℝ) :=
+    Proofs.curvatureKernelTimeZeroTrace q t (torusProj y) (torusProj (y + z)) e
+  let A (t : ℝ) (z : Fin 2 → ℝ) := inner ℝ (Φ t z) (Q t z)
+  have hPair (t : ℝ) (z : Fin 2 → ℝ) : inner ℝ (φ t z) (χ z • v t z) = A t z := by
+    simp only [v, A, Φ, g, Q, real_inner_smul_right, map_smul, real_inner_smul_left,
+      ContinuousLinearMap.adjoint_inner_right]
+  have hAs (t : ℝ) : tsupport (A t) ⊆ Metric.closedBall 0 (1 / 10) := by
+    refine closure_minimal (fun z hz => ?_) Metric.isClosed_closedBall
+    by_contra hn
+    have hzΦ : Φ t z = 0 := image_eq_zero_of_notMem_tsupport (fun h => hn (hΦs t h))
+    exact hz (by simp only [A, hzΦ, inner_zero_left])
+  have hAc (t : ℝ) (ht : t ∈ Ioc 0 T) : Continuous (A t) := by
+    have hTrace := Proofs.contDiff_curvatureKernelTimeZeroTrace_of_skewAction S act hskew hB hq ht
+    have hQ : Continuous (Q t) :=
+      (hTrace.continuous.comp
+        (continuous_const.prodMk (continuous_const.add continuous_id))).clm_apply continuous_const
+    have hΦt := continuous_timeSlice hΦ (Ioc_subset_Icc_self ht)
+    exact hΦt.inner hQ
+  refine ⟨?_, fun t ht => ?_⟩
+  · have h := Proofs.tendsto_integral_inner_curvatureKernelTimeZeroTrace_of_skewAction
+        S act hskew hT hB hq hf (torusProj y) e
+    rw [hf0] at h
+    refine h.congr' ?_
+    filter_upwards [Ioc_mem_nhdsGT hT] with t ht
+    have hp (x : Torus2) : torusProj (y + (centredCellLift y x - y)) = x := by
+      rw [add_sub_cancel, torusProj_centredCellLift]
+    calc
+      _ = ∫ x : Torus2, A t (centredCellLift y x - y) :=
+        integral_congr_ae (Eventually.of_forall fun x => by
+          rw [hfEq t (Ioc_subset_Icc_self ht) x]
+          simp only [A, Q, hp])
+      _ = ∫ z, A t z := integral_torus_comp_centredCellLift_sub y (hAc t ht) (hAs t)
+      _ = _ := integral_congr_ae (Eventually.of_forall fun z => (hPair t z).symm)
+  · have hcompact : HasCompactSupport (A t) :=
+      (isCompact_closedBall _ _).of_isClosed_subset isClosed_closure (hAs t)
+    simpa only [hPair] using (hAc t ht).integrable_of_hasCompactSupport hcompact
+
+private theorem exists_continuousTest_uniform_error_skew {F : Type*} [NormedAddCommGroup F]
+    {T : ℝ} (hT : 0 ≤ T) {g : ℝ → (Fin 2 → ℝ) → F}
+    (hg : ContinuousOn (Function.uncurry g) (Icc 0 T ×ˢ univ))
+    (hgs : ∀ t, tsupport (g t) ⊆ Metric.closedBall 0 (1 / 10)) :
+    ∃ δ : ℝ → ℝ, Tendsto δ (𝓝[>] 0) (𝓝 0) ∧
+      ∀ t ∈ Icc 0 T, ∀ z, ‖g t z - g 0 z‖ ≤ δ t := by
+  obtain ⟨F₀, hF₀, hEq⟩ := exists_continuous_centredCellTest_extension 0 hT hg hgs
+  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT⟩
+  refine ⟨fun t => ‖F₀ t - F₀ 0‖, ?_, fun t ht z => ?_⟩
+  · have hC : Continuous (fun t => ‖F₀ t - F₀ 0‖) := (hF₀.sub continuous_const).norm
+    have h : Tendsto (fun t => ‖F₀ t - F₀ 0‖) (𝓝[>] 0) (𝓝 ‖F₀ 0 - F₀ 0‖) :=
+      (hC.tendsto 0).mono_left nhdsWithin_le_nhds
+    simpa only [sub_self, norm_zero] using h
+  · by_cases hz : z ∈ Metric.closedBall 0 (1 / 10)
+    · have hnorm (i : Fin 2) : |z i| ≤ 1 / 10 :=
+        (Real.norm_eq_abs _).symm ▸ (norm_le_pi_norm z i).trans (mem_closedBall_zero_iff.mp hz)
+      have hw : centredCellLift 0 (torusProj z) = z := by
+        apply centredCellLift_torusProj
+        intro i
+        have hi := abs_le.mp (hnorm i)
+        simp only [Pi.zero_apply, zero_add, zero_sub]
+        exact ⟨by linarith [Real.pi_gt_three, hi.1], by linarith [Real.pi_gt_three, hi.2]⟩
+      simpa only [ContinuousMap.sub_apply, hEq t ht, hEq 0 h0, hw, sub_zero] using
+        ContinuousMap.norm_coe_le_norm (F₀ t - F₀ 0) (torusProj z)
+    · have hzero (s : ℝ) : g s z = 0 :=
+        image_eq_zero_of_notMem_tsupport (fun hs => hz (hgs s hs))
+      simp only [hzero, sub_self, norm_zero, norm_nonneg]
+
+private theorem integrable_stationaryMehlerF_apply_supported_skew
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {X : E →ₗ[ℝ] E} (hX : ∀ u v, inner ℝ (X u) v = -inner ℝ u (X v))
+    (t : ℝ) {g : (Fin 2 → ℝ) → OneFormVal E} (hg : Continuous g)
+    (hgs : tsupport g ⊆ Metric.closedBall 0 (1 / 10)) :
+    Integrable (fun z => stationaryMehlerF X hX t z (g z)) volume := by
+  have hM : Continuous (stationaryMehlerF X hX t) :=
+    continuous_clm_apply.mpr fun w => (contDiff_stationaryMehlerF_column hX t w).continuous
+  refine (hM.clm_apply hg).integrable_of_hasCompactSupport
+    (HasCompactSupport.intro (isCompact_closedBall (0 : Fin 2 → ℝ) (1 / 10)) fun z hz => ?_)
+  rw [image_eq_zero_of_notMem_tsupport (fun h => hz (hgs h)), map_zero]
+
+private theorem tendsto_integral_stationaryMehlerF_moving_skew
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {X : E →ₗ[ℝ] E} (hX : ∀ u v, inner ℝ (X u) v = -inner ℝ u (X v))
+    {T : ℝ} (hT : 0 < T) {g : ℝ → (Fin 2 → ℝ) → OneFormVal E}
+    (hg : ContinuousOn (Function.uncurry g) (Icc 0 T ×ˢ univ))
+    (hgs : ∀ t, tsupport (g t) ⊆ Metric.closedBall 0 (1 / 10)) :
+    Tendsto (fun t => ∫ z, stationaryMehlerF X hX t z (g t z)) (𝓝[>] 0) (𝓝 (g 0 0)) := by
+  let _ : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+  let M := stationaryMehlerF X hX
+  let amp (t : ℝ) := Real.exp (2 * ‖X.toContinuousLinearMap‖ * t)
+  let H (t : ℝ) := ∫ z, M t z (g t z)
+  let H₀ (t : ℝ) := ∫ z, M t z (g 0 z)
+  obtain ⟨δ, hδ, hδbound⟩ := exists_continuousTest_uniform_error_skew hT.le hg hgs
+  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT.le⟩
+  have hgc : HasCompactSupport (g 0) :=
+    (isCompact_closedBall _ _).of_isClosed_subset isClosed_closure (hgs 0)
+  have hFixed : Tendsto H₀ (𝓝[>] 0) (𝓝 (g 0 0)) :=
+    tendsto_integral_stationaryMehlerF hX (continuous_timeSlice hg h0) hgc
+  have hMass : Tendsto (fun t => ∫ z, mehlerKernel 0 t z) (𝓝[>] 0) (𝓝 1) := by
+    simpa only [smul_eq_mul, mul_one] using tendsto_integral_mehlerKernel_smul 0
+      (g := fun _ => (1 : ℝ)) continuous_const (M := 1) (fun _ => by simp)
+  have hAmp : Tendsto amp (𝓝[>] 0) (𝓝 1) := by
+    have ha : Continuous amp := Real.continuous_exp.comp (continuous_const.mul continuous_id)
+    simpa only [amp, mul_zero, Real.exp_zero] using (ha.tendsto 0).mono_left
+      (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+  have hBound : Tendsto (fun t => (amp t * δ t) * ∫ z, mehlerKernel 0 t z)
+      (𝓝[>] 0) (𝓝 0) := by
+    simpa only [mul_zero, zero_mul] using (hAmp.mul hδ).mul hMass
+  have hError : Tendsto (fun t => H t - H₀ t) (𝓝[>] 0) (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ hBound
+    filter_upwards [Ioc_mem_nhdsGT hT] with t ht
+    have hti := Ioc_subset_Icc_self ht
+    have htInt := integrable_stationaryMehlerF_apply_supported_skew hX t
+      (continuous_timeSlice hg hti) (hgs t)
+    have h0Int := integrable_stationaryMehlerF_apply_supported_skew hX t
+      (continuous_timeSlice hg h0) (hgs 0)
+    have hHeat : Integrable (mehlerKernel 0 t) := by
+      simpa only [smul_eq_mul, mul_one] using integrable_mehlerKernel_smul 0 ht.1
+        (g := fun _ => (1 : ℝ)) continuous_const (M := 1) (fun _ => by simp)
+    change ‖(∫ z, M t z (g t z)) - ∫ z, M t z (g 0 z)‖ ≤ _
+    rw [← integral_sub htInt h0Int]
+    simp only [← map_sub]
+    calc
+      _ ≤ ∫ z, ‖M t z (g t z - g 0 z)‖ := norm_integral_le_integral_norm _
+      _ ≤ ∫ z, (amp t * δ t) * mehlerKernel 0 t z := by
+        refine integral_mono_of_nonneg (Eventually.of_forall (fun _ => norm_nonneg _))
+          (hHeat.const_mul _) (Eventually.of_forall fun z => ?_)
+        change ‖M t z (g t z - g 0 z)‖ ≤ (amp t * δ t) * mehlerKernel 0 t z
+        rw [mul_right_comm (amp t)]
+        exact (((M t z).le_opNorm _).trans (mul_le_mul_of_nonneg_right
+          (norm_stationaryMehlerF_le hX ht.1 z) (norm_nonneg _))).trans
+          (mul_le_mul_of_nonneg_left (hδbound t hti z)
+            (mul_nonneg (Real.exp_nonneg _) (mehlerKernel_pos 0 ht.1 z).le))
+      _ = _ := integral_const_mul _ _
+  simpa only [Pi.add_apply, sub_add_cancel, zero_add, H, M] using hError.add hFixed
+
+theorem tendsto_integral_inner_cutoff_transportConjugated_sub_stationaryMehlerF_zero_movingSkew
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (y : Fin 2 → ℝ) (e : OneFormVal E)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : Continuous ψ) {ρ : ℝ} (hρ : ρ < Real.pi)
+    (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ}) (hψ0 : ψ 0 = 1)
+    (hχ : Continuous χ) (hχs : tsupport χ ⊆ Metric.closedBall 0 (1 / 10)) (hχ0 : χ 0 = 1)
+    {φ : ℝ → (Fin 2 → ℝ) → OneFormVal E}
+    (hφ : ContinuousOn (Function.uncurry φ) (Icc 0 T ×ˢ univ)) :
+    let _ : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+    let P (t : ℝ) (z : Torus2) := localizedRayTransportOperator (oneFormDiagonalAction act)
+      (oneFormDiagonalAction_inner_skew act hskew) hB.1.continuousOn ψ y t z
+    let v (t : ℝ) (z : Fin 2 → ℝ) := (P t (torusProj (y + z))).adjoint
+      (Proofs.curvatureKernelTimeZeroTrace q t (torusProj y) (torusProj (y + z)) e)
+    let X₀ := curvature S (B 0) (torusProj y) 0 1
+    Tendsto (fun t => ∫ z,
+      inner ℝ (φ t z) (χ z • (v t z - stationaryMehlerF (act X₀) (hskew X₀) t z e)))
+      (𝓝[>] 0) (𝓝 0) := by
+  intro _ P v X₀
+  let M := stationaryMehlerF (act X₀) (hskew X₀)
+  let g (t : ℝ) (z : Fin 2 → ℝ) := χ z • φ t z
+  have hg : ContinuousOn (Function.uncurry g) (Icc 0 T ×ˢ univ) :=
+    (hχ.comp continuous_snd).continuousOn.smul hφ
+  have hgs (t : ℝ) : tsupport (g t) ⊆ Metric.closedBall 0 (1 / 10) :=
+    (tsupport_smul_subset_left χ (φ t)).trans hχs
+  have hInt (t : ℝ) (ht : t ∈ Ioc 0 T) :
+      Integrable (fun z => M t z (g t z)) volume :=
+    integrable_stationaryMehlerF_apply_supported_skew (hskew X₀) t
+      (continuous_timeSlice hg (Ioc_subset_Icc_self ht)) (hgs t)
+  have hPair (t : ℝ) (z : Fin 2 → ℝ) :
+      inner ℝ e (M t z (g t z)) = inner ℝ (φ t z) (χ z • M t z e) := by
+    simp only [g, map_smul, real_inner_smul_right]
+    rw [← real_inner_comm e (M t z (φ t z)), ← inner_stationaryMehlerF_comm
+      (hskew X₀) t z (φ t z) e]
+  have hModelInt (t : ℝ) (ht : t ∈ Ioc 0 T) :
+      Integrable (fun z => inner ℝ (φ t z) (χ z • M t z e)) volume :=
+    ((hInt t ht).const_inner e).congr (Eventually.of_forall (hPair t))
+  have hModel : Tendsto
+      (fun t => ∫ z, inner ℝ (φ t z) (χ z • M t z e)) (𝓝[>] 0)
+      (𝓝 (inner ℝ (φ 0 0) e)) := by
+    have hInner : Continuous (fun w : OneFormVal E => inner ℝ e w) :=
+      continuous_const.inner continuous_id
+    rw [← real_inner_comm (φ 0 0) e]
+    have h := (hInner.tendsto (g 0 0)).comp
+      (tendsto_integral_stationaryMehlerF_moving_skew (hskew X₀) hT hg hgs)
+    simp only [g, hχ0, one_smul] at h
+    refine h.congr' ?_
+    filter_upwards [Ioc_mem_nhdsGT hT] with t ht
+    change inner ℝ e (∫ z, M t z (g t z)) = _
+    rw [← integral_inner (hInt t ht) e]
+    exact integral_congr_ae (Eventually.of_forall (hPair t))
+  obtain ⟨hActual, hActualInt⟩ :=
+    integrable_and_tendsto_integral_inner_cutoff_transportConjugated_timeZeroTrace_movingSkew
+      S act hskew hT hB hq y e hψ hρ hψρ hψ0 hχ hχs hχ0 hφ
+  have hDiff := hActual.sub hModel
+  rw [sub_self] at hDiff
+  refine hDiff.congr' ?_
+  filter_upwards [Ioc_mem_nhdsGT hT] with t ht
+  change (∫ z, inner ℝ (φ t z) (χ z • v t z)) -
+    (∫ z, inner ℝ (φ t z) (χ z • M t z e)) = _
+  rw [← integral_sub (hActualInt t ht) (hModelInt t ht)]
+  exact integral_congr_ae (Eventually.of_forall fun z => by
+    simp only [v, P, M, smul_sub, inner_sub_right])
+
+private theorem continuousOn_mehlerKernel_positive_skew (ν : ℝ) :
+    ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) => mehlerKernel ν p.1 p.2)
+      (Ioi 0 ×ˢ univ) := by
+  have ha : ContinuousOn (mehlerAmp ν) (Ioi 0) := fun _ ht =>
+    (hasDerivAt_mehlerAmp ν ht).continuousAt.continuousWithinAt
+  have hb : ContinuousOn (mehlerRate ν) (Ioi 0) := fun _ ht =>
+    (hasDerivAt_mehlerRate ν ht).continuousAt.continuousWithinAt
+  have htime : MapsTo (Prod.fst : ℝ × (Fin 2 → ℝ) → ℝ) (Ioi 0 ×ˢ univ) (Ioi 0) :=
+    fun _ hp => hp.1
+  have hrate := hb.comp continuous_fst.continuousOn htime
+  have hspace : Continuous (fun p : ℝ × (Fin 2 → ℝ) => planeSq p.2) :=
+    continuous_planeSq.comp continuous_snd
+  exact (ha.comp continuous_fst.continuousOn htime).mul
+    (Real.continuous_exp.comp_continuousOn (hrate.mul hspace.continuousOn).neg)
+
+private theorem continuousOn_stationaryMehlerFTheta_backward_test_skew
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {X : E →ₗ[ℝ] E} (hX : ∀ u v, inner ℝ (X u) v = -inner ℝ u (X v))
+    (b : ℝ) (x₁ : Fin 2 → ℝ) (w : OneFormVal E) :
+    ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) =>
+      stationaryMehlerFTheta X hX p.1 x₁ b p.2 w) (Iio b ×ˢ univ) := by
+  simp only [stationaryMehlerFTheta_apply]
+  refine continuousOn_finsetSum _ fun i _ => ?_
+  let ν := rotEigVal X hX i
+  let e := rotEigBasis X hX i
+  have hLag : Continuous (fun p : ℝ × (Fin 2 → ℝ) => b - p.1) :=
+    continuous_const.sub continuous_fst
+  have hArg : Continuous (fun p : ℝ × (Fin 2 → ℝ) => (b - p.1, p.2 - x₁)) :=
+    hLag.prodMk (continuous_snd.sub continuous_const)
+  have hMaps : MapsTo (fun p : ℝ × (Fin 2 → ℝ) => (b - p.1, p.2 - x₁))
+      (Iio b ×ˢ univ) (Ioi 0 ×ˢ univ) := fun _ h => ⟨sub_pos.mpr h.1, mem_univ _⟩
+  have hKernel := (continuousOn_mehlerKernel_positive_skew ν).comp hArg.continuousOn hMaps
+  have hExp : Continuous (fun p : ℝ × (Fin 2 → ℝ) => Real.exp (2 * ν * (b - p.1))) :=
+    Real.continuous_exp.comp (continuous_const.mul hLag)
+  let ang (p : ℝ × (Fin 2 → ℝ)) := ν / 2 * (p.2 0 * x₁ 1 - p.2 1 * x₁ 0)
+  have hAng : Continuous ang := continuous_const.mul
+    ((((continuous_apply (0 : Fin 2)).comp continuous_snd).mul continuous_const).sub
+      (((continuous_apply (1 : Fin 2)).comp continuous_snd).mul continuous_const))
+  have hc : Continuous (fun p => Real.cos (ang p) • e) :=
+    (Real.continuous_cos.comp hAng).smul (continuous_const (y := e))
+  have hs : Continuous (fun p => Real.sin (ang p) • blockJ e) :=
+    (Real.continuous_sin.comp hAng).smul (continuous_const (y := blockJ e))
+  have hPhase : Continuous (fun p => inner ℝ e w •
+      (Real.cos (ang p) • e - Real.sin (ang p) • blockJ e)) :=
+    (continuous_const (y := inner ℝ e w)).smul (hc.sub hs)
+  exact (hExp.continuousOn.mul hKernel).smul hPhase.continuousOn
+
+private theorem continuous_stationaryMehlerFTheta_clamped_test_skew
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {X : E →ₗ[ℝ] E} (hX : ∀ u v, inner ℝ (X u) v = -inner ℝ u (X v))
+    {b : ℝ} (hb : 0 < b) (x₁ : Fin 2 → ℝ) (w : OneFormVal E) :
+    Continuous (fun p : ℝ × (Fin 2 → ℝ) =>
+      stationaryMehlerFTheta X hX (min p.1 (b / 2)) x₁ b p.2 w) := by
+  let f (p : ℝ × (Fin 2 → ℝ)) := (min p.1 (b / 2), p.2)
+  have hf : Continuous f := (continuous_fst.min continuous_const).prodMk continuous_snd
+  have hmaps (p : ℝ × (Fin 2 → ℝ)) : f p ∈ Iio b ×ˢ (univ : Set (Fin 2 → ℝ)) :=
+    ⟨(min_le_right p.1 (b / 2)).trans_lt (half_lt_self hb), mem_univ _⟩
+  have h := (continuousOn_stationaryMehlerFTheta_backward_test_skew hX b x₁ w).comp_continuous
+    hf hmaps
+  simpa only [Function.comp_def, f] using h
+
+theorem tendsto_integral_inner_phased_test_localizedMehlerRemainder_zero_skew
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T : ℝ} (hT : 0 < T) {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (y : Fin 2 → ℝ) (e : OneFormVal E)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : Continuous ψ) {ρ : ℝ} (hρ : ρ < Real.pi)
+    (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ}) (hψ0 : ψ 0 = 1)
+    (hχ : Continuous χ) (hχs : tsupport χ ⊆ Metric.closedBall 0 (1 / 10)) (hχ0 : χ 0 = 1)
+    {b : ℝ} (hb : 0 < b) (x₁ : Fin 2 → ℝ) (w : OneFormVal E) :
+    let _ : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+    let P (t : ℝ) (z : Torus2) := localizedRayTransportOperator (oneFormDiagonalAction act)
+      (oneFormDiagonalAction_inner_skew act hskew) hB.1.continuousOn ψ y t z
+    let v (t : ℝ) (z : Fin 2 → ℝ) := (P t (torusProj (y + z))).adjoint
+      (Proofs.curvatureKernelTimeZeroTrace q t (torusProj y) (torusProj (y + z)) e)
+    let X₀ := curvature S (B 0) (torusProj y) 0 1
+    Tendsto (fun t => ∫ z,
+        inner ℝ (stationaryMehlerFTheta (act X₀) (hskew X₀) t x₁ b z w)
+          (χ z • (v t z - stationaryMehlerF (act X₀) (hskew X₀) t z e)))
+      (𝓝[>] 0) (𝓝 0) := by
+  intro _ P v X₀
+  let φ (t : ℝ) (z : Fin 2 → ℝ) :=
+    stationaryMehlerFTheta (act X₀) (hskew X₀) (min t (b / 2)) x₁ b z w
+  have hφ : ContinuousOn (Function.uncurry φ) (Icc 0 T ×ˢ univ) :=
+    (continuous_stationaryMehlerFTheta_clamped_test_skew (hskew X₀) hb x₁ w).continuousOn
+  have h := tendsto_integral_inner_cutoff_transportConjugated_sub_stationaryMehlerF_zero_movingSkew
+    S act hskew hT hB hq y e hψ hρ hψρ hψ0 hχ hχs hχ0 hφ
+  refine h.congr' ?_
+  filter_upwards [Ioc_mem_nhdsGT (half_pos hb)] with t ht
+  exact integral_congr_ae (Eventually.of_forall fun z => by
+    simp only [φ, min_eq_left ht.2, P, v, X₀])
 
 end TimeZero
 
