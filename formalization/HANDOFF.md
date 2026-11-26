@@ -272,6 +272,16 @@ three have their statements complete and their tracking issues closed.
       (`Global/OrdinaryLifetimeTail.lean`), with `∀ χ` first, because the sealed #106 tail
       exports choose their thresholds per cutoff.
 
+    Wave 65 landed (internal):
+    - the C5 interface, i.e. the concrete measurable causal restart maps
+      (`Global/OrdinaryCloseAndSelect{,Two,…,Five}.lean`);
+    - the **option-A stopping-time packet, proved unconditionally**
+      (`ordinaryRestartAtWeak_internal_thm`, `Global/OrdinaryPacketWeak.lean`).
+
+    Every clause of the reviewed C3–C7 packet is proved in Lean, with C6's slab bound in the
+    √(2π) form. Freezing it as a source-facing anchor awaits author approval of the packet and of
+    option A (F-§11-slab-constant).
+
     Wave 64 landed (internal): a provability check of the whole packet (`Global/OrdinaryPacketCheck.lean`).
     The packet `ordinaryRestartAt_candidates`, verbatim except for the option-A C6 clause, is proved
     from the C5 interface contract, keeping its quantifier order. Once the C5 interface lands, the
