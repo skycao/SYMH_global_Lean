@@ -194,7 +194,7 @@ for every ε below the chosen ceiling and every cap parameter in `Ioc 0 1`. -/
       (∀ φ, Measurable[_, borel V] (fun b => (d b).Hrough φ)) ∧
       ∀ b, let T := stateCap S ϰ a ε δ γ₀ b
         IsCapPreparation S C₀ ϰ T b.val.1 (d b) (Bext b) ∧
-        PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
+        PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
         HasIterationWitness S C₀ ϰ a Krough T b.val.1 (d b)
 
 /-- Internal (#100; C7). Choose the smooth forecast and measure the resulting cap. -/
@@ -1189,8 +1189,8 @@ theorem selectPreparationForIteration_uniform_internal_thm (S : YMHSetting n �
       (ENNReal.ofReal_le_ofReal hInverseBudget)
     have hMixed := preparation_higgsMixed_internal S hκ hκ' (hT₁ x) (hWin x)
       (hHm x) hSmoothHiggsNorm
-    have hSlab : PreparedSlabBoundsWeak S C₀ ϰ a γ₀ (T x) (z x) (d x) := by
-      unfold PreparedSlabBoundsWeak
+    have hSlab : PreparedSlabBounds S C₀ ϰ a γ₀ (T x) (z x) (d x) := by
+      unfold PreparedSlabBounds
       rw [show -2 * a = -(2 * a) by ring]
       exact ⟨⟨hInitA, hInitH, B x, hInit x, hInitialHNorm⟩, hLB x, hSplit x,
         max_le (hReg x) (hNormR x), hSmooth100, hJetBound x, hHiggsBudget x, hNormR₂ x, hMixed⟩
@@ -1255,7 +1255,7 @@ theorem forecastWeakConnectionJump_internal_thm (S : YMHSetting n 𝔤 V) :
         ∃ ε₀ > (0 : ℝ), ∃ D > (0 : ℝ),
           ∀ (T : ℝ≥0) (z : Split 𝔤 V) (d : Prepared S),
             (T : ℝ) ∈ Ioc 0 ε₀ → IsPrepared S ϰ T z d →
-            PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+            PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
             let t := (T : ℝ)
             let α := deltaLossOf ϰ
             (⨆ y, ‖d.C t y‖) ^ 2 ≤ D * t ^ (-2 * α) *
@@ -1359,7 +1359,7 @@ theorem ordinaryForecastSquareControls_internal_thm (S : YMHSetting n 𝔤 V) :
         let t := forecastCap S ϰ ε δ γ₀ γ₁ zstar.Aplus zstar.Hplus
         0 < T → 0 < t →
         IsCapPreparation S C₀ ϰ T z d Bext →
-        PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+        PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
         HasIterationWitness S C₀ ϰ a Krough T z d →
         IsSmoothYMFlowFrom S zstar.Aplus Bstar →
         (∀ᵐ sample ∂P, ∃ (U : ℝ → TestDual Conn) (Z : ℝ → TestDual V),

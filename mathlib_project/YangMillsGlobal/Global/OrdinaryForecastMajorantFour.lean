@@ -349,7 +349,7 @@ private theorem forecast_eLpNorm_internal {E : Type*} [NormedAddCommGroup E]
 private theorem forecast_prepared_curvatures_internal (S : YMHSetting n 𝔤 V)
     {C₀ ϰ a γ₀ : ℝ} (hC₀ : 0 ≤ C₀) (ha : 0 ≤ a) (hd : 0 ≤ deltaLossOf ϰ)
     {T : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S}
-    (hP : IsPrepared S ϰ T z d) (hSlab : PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d) :
+    (hP : IsPrepared S ϰ T z d) (hSlab : PreparedSlabBounds S C₀ ϰ a γ₀ T z d) :
     ∀ s ∈ Ioc (0 : ℝ) (T : ℝ), ∀ x,
       twoFormNorm (curvature S (d.Bplus s) x) ≤ s ^ (-1 - a) ∧
       twoFormNorm (curvature S (d.B s) x) ≤ s ^ (-1 - deltaLossOf ϰ) := by
@@ -382,7 +382,7 @@ private theorem forecast_prepared_endpoint_internal (S : YMHSetting n 𝔤 V) :
       ∃ ε₀ > (0 : ℝ), ∃ M > (0 : ℝ),
       ∀ {T : ℝ≥0} {t : ℝ} {z : Split 𝔤 V} {d : Prepared S},
       0 < t → t ≤ (T : ℝ) → (T : ℝ) ≤ ε₀ →
-      IsPrepared S ϰ T z d → PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+      IsPrepared S ϰ T z d → PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
       (∀ x, twoFormNorm (curvature S (d.B t + d.C t) x) ≤ M * t ^ (-2 : ℝ)) ∧
       (∀ x, ‖d.H t x‖ ≤ M * t ^ (-(γ₀⁻¹ + (rOf ϰ)⁻¹ + deltaLossOf ϰ))) := by
   filter_upwards [eventually_ge_atTop (0 : ℝ), exists_deterministicSystemSol_with_estimates S]
@@ -495,7 +495,7 @@ theorem ordinaryForecastEndpoint_internal_thm (S : YMHSetting n 𝔤 V) :
       ∃ e > (0 : ℝ), ∃ M > (0 : ℝ),
         ∀ {T : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S},
           0 < T → (T : ℝ) ≤ e → IsPrepared S ϰ T z d →
-          PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+          PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
           let zstar := plannedSplit d T
           ContDiff ℝ (⊤ : ℕ∞) (zstar.Aplus ∘ torusProj) ∧
           ContDiff ℝ (⊤ : ℕ∞) (zstar.Hplus ∘ torusProj) ∧
@@ -670,7 +670,7 @@ theorem ordinaryForecastCrossControls_internal_thm (S : YMHSetting n 𝔤 V) :
         let t := forecastCap S ϰ ε δ γ₀ γ₁ zstar.Aplus zstar.Hplus
         0 < T → 0 < t →
         IsCapPreparation S C₀ ϰ T z d Bext →
-        PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+        PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
         IsSmoothYMFlowFrom S zstar.Aplus Bstar →
         let curvSup (B : ℝ → Torus2 → Conn) r := ⨆ x, ‖curvature S (B r) x 0 1‖
         let growth := Real.exp (2 * ‖S.bracket.toContinuousBilinearMap‖ *

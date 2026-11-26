@@ -4,6 +4,7 @@ public import YangMillsGlobal.Global.OrdinaryPreparation
 public import YangMillsGlobal.Global.Admissibility
 public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNorm
 public import YangMillsGlobal.Frozen.SmoothData.GlobalCovHolderNormCurv
+public import YangMillsGlobal.Frozen.Section11.IsLAdmissible
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Prod
@@ -53,16 +54,6 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 local notation "Conn" => OneFormVal 𝔤
 local notation "Kernel" F => (ℝ → Torus2 → ℝ → Torus2 → F →L[ℝ] F)
-
-/-- Internal (#100; H7). A smooth and rough split at admissibility level `L`. -/
-@[expose] def IsLAdmissible (S : YMHSetting n 𝔤 V) (ϰ a ε δ γ₀ : ℝ)
-    (L : ℕ) (z : Split 𝔤 V) : Prop :=
-  1 ≤ L ∧ ContDiff ℝ (⊤ : ℕ∞) (z.Aplus ∘ torusProj) ∧
-  ContDiff ℝ (⊤ : ℕ∞) (z.Hplus ∘ torusProj) ∧
-  globalCovHolderNormCurv S S.bracket (kappaOf ϰ) (-kappaOf ϰ) ε δ
-      (rOf ϰ) γ₀ z.Aplus z.Aminus ≤ (L : ℝ≥0∞) ^ a ∧
-  globalCovHolderNorm S (higgsAct S) (kappaOf ϰ) (-kappaOf ϰ) ε δ
-      (rOf ϰ) γ₀ z.Aplus z.Hminus ≤ (L : ℝ≥0∞) ^ a
 
 /-- Internal (#100; H7). Measurable deterministic preparation at the exact admissible cap. -/
 @[expose] def measurable_deterministic_preparation_internal (S : YMHSetting n 𝔤 V) : Prop :=

@@ -192,7 +192,7 @@ theorem exists_ordinaryLifetimeAtVersion_internal (S : YMHSetting n 𝔤 V)
 measured lifetime's stopping property and tail to the raw lifetime. -/
 theorem lifetimeAtConclusion_of_version_internal {Ω : Type uLaw} [mΩ : MeasurableSpace Ω]
     {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ : ℝ} {χ ρ : ℝ → ℝ} {c : ℝ}
-    {P : Measure Ω} {𝓕 : Filtration ℝ≥0 mΩ} {W : Ω → ℝ → TestDual Noise}
+    {P : Measure Ω} [IsFiniteMeasure P] {𝓕 : Filtration ℝ≥0 mΩ} {W : Ω → ℝ → TestDual Noise}
     {σ : Ω → WithTop ℝ≥0} (hσ : IsStoppingTime 𝓕 σ)
     {b : Ω → RestartState S ϰ a ε δ γ₀} {d : Ω → Prepared S}
     {Bext : Ω → ℝ → Torus2 → Conn}
@@ -213,7 +213,7 @@ theorem lifetimeAtConclusion_of_version_internal {Ω : Type uLaw} [mΩ : Measura
   let T := stateCap S ϰ a ε δ γ₀ ∘ b
   let τ := fun x => ordinaryLifetime S ϰ (T x) χ ρ (d x) (Bext x) (shiftNoise W σ x)
   have hEq : Dσ =ᵐ[P] τ := hRaw.mono fun _ h => h.1
-  refine ⟨hT, fun t => ?_, ?_, ?_⟩
+  refine ⟨⟨hσ.measurableSpace_le, inferInstance⟩, hT, fun t => ?_, ?_, ?_⟩
   · apply measurableSet_certificate_of_ae_eq_internal hComplete (hStop t)
     filter_upwards [hEq] with x hx
     change (σ x + (Dσ x : WithTop ℝ≥0) ≤ t) = (σ x + (τ x : WithTop ℝ≥0) ≤ t)

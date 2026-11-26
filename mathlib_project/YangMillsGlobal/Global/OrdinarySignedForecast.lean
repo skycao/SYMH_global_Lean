@@ -204,7 +204,8 @@ private theorem signedRestartForecast_of_rows_internal
     filter_upwards [hdu, hdv, hall] with x hu hv hx
     obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt (max_lt hu hv.1).ne
     exact (hx n hn.le).trans hv.2
-  refine ⟨?_, ?_⟩
+  letI : IsFiniteMeasure (P.trim m.property) := isFiniteMeasure_trim m.property
+  refine ⟨⟨m.property, IsFiniteMeasure.toSigmaFinite _⟩, ?_, ?_⟩
   · filter_upwards [hdu, huPos, huNeg, hsigned] with x hu hpos hneg hx
     exact ⟨hpos.trans_lt hu, hneg.trans_lt hu, hx⟩
   · intro hi

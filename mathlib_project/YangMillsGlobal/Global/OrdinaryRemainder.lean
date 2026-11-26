@@ -6,6 +6,7 @@ public import YangMillsGlobal.Global.OrdinaryClosedStep
 public import YangMillsGlobal.Global.OrdinaryDyadicProjection
 public import YangMillsGlobal.Global.MeasurableOrdinaryPreparation
 public import YangMillsGlobal.Heat.RoughPropagation
+public import YangMillsGlobal.Frozen.Section11.RemainderBounds
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Group.Tannery
@@ -53,21 +54,6 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 local notation "Conn" => OneFormVal 𝔤
 local notation "Noise" => NoiseSpace 𝔤 V
-
-/-- Internal (#100; C4 core). Positive-time covariant bounds after subtracting the linear part. -/
-@[expose] def RemainderBounds (S : YMHSetting n 𝔤 V) (ϰ ε δ γ₀ K T β : ℝ)
-    (u : StepPath S) : Prop :=
-  ∀ t ∈ Ioc 0 T,
-    let z := u.state t
-    let α := β - 2 * deltaLossOf ϰ
-    let κ := kappaOf ϰ
-    let r := rOf ϰ
-    let Tplus := (min (timeScale1 S ε δ r γ₀ z.Aplus 0) (timeScale2 S ε z.Aplus)).toReal
-    globalCovHolderNormCurv S S.bracket κ α ε δ r γ₀ z.Aplus (z.Aminus - u.U t) ≤
-      ENNReal.ofReal (K * T ^ ((1 - lambdaOf ϰ) / 2 - γ₀⁻¹ - lambda2Of ϰ) *
-        (T ^ (-β / 2) + Tplus ^ (-β / 2))) ∧
-    globalCovHolderNorm S (higgsAct S) κ α ε δ r γ₀ z.Aplus (z.Hminus - u.Z t) ≤
-      ENNReal.ofReal (K * T ^ ((1 - lambdaOf ϰ - β) / 2 - γ₀⁻¹ - lambda2Of ϰ))
 
 /-- Internal (#100; C4 core). Close a certified step and bound the two covariant remainders. -/
 @[expose] def closedStep_remainderBounds_internal (S : YMHSetting n 𝔤 V) : Prop :=

@@ -10,6 +10,16 @@ public import YangMillsGlobal.Frozen.Section8.CutoffEnhancedAnsatz
 public import YangMillsGlobal.Frozen.Section8.CutoffLinearSum
 public import YangMillsGlobal.Frozen.Section8.MakeEnhancedData
 public import YangMillsGlobal.Global.LifetimeBounds
+public import YangMillsGlobal.Frozen.Section11.CertifiedAt
+public import YangMillsGlobal.Frozen.Section11.DataAt
+public import YangMillsGlobal.Frozen.Section11.DistanceAt
+public import YangMillsGlobal.Frozen.Section11.ExplicitLocalEvent
+public import YangMillsGlobal.Frozen.Section11.IsLinearLimit
+public import YangMillsGlobal.Frozen.Section11.LinearConnTest
+public import YangMillsGlobal.Frozen.Section11.LinearHiggsTest
+public import YangMillsGlobal.Frozen.Section11.OrdinaryLifetime
+public import YangMillsGlobal.Frozen.Section11.Prepared
+public import YangMillsGlobal.Frozen.Section11.SizeAt
 
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
@@ -113,85 +123,6 @@ theorem cutoffEnhancedAnsatz_restrict_internal (S : YMHSetting n 𝔤 V)
     apply dyadicDuhamel_congr_Ioo
     intro s hs
     rw [hL (show s ∈ Icc 0 T' from ⟨hs.1.le, hs.2.le.trans ht.2⟩)]
-
-/-- Internal (#100; preparation). The fields kept fixed across restart horizons. -/
-structure Prepared (S : YMHSetting n 𝔤 V) where
-  Bplus : ℝ → Torus2 → Conn
-  B : ℝ → Torus2 → Conn
-  g : ℝ → Torus2 → S.G
-  A₀ : TestDual Conn
-  H₀ : TestDual V
-  Hrough : TestDual V
-  C : ℝ → Torus2 → Conn
-  H : ℝ → Torus2 → V
-  q : Kernel Conn
-  p' : Kernel Conn
-  p : Kernel V
-
-/-- Internal (#100; certificate). Represented cutoff sums converge on the closed slab. -/
-@[expose] def IsLinearLimit (ϰ T : ℝ) (χ ρ : ℝ → ℝ) (q : Kernel Conn) (p : Kernel V)
-    (w : ℝ → TestDual Noise) (U : ℝ → TestDual Conn) (Z : ℝ → TestDual V) : Prop :=
-  IsContNegHolderOn (-kappaOf ϰ) (Icc 0 T) U ∧ U 0 = 0 ∧
-  IsContNegHolderOn (-kappaOf ϰ) (Icc 0 T) Z ∧ Z 0 = 0 ∧
-  ∃ (A : ℕ → ℝ → TestDual Conn) (H : ℕ → ℝ → TestDual V),
-    (∀ m, A m 0 = 0 ∧ H m 0 = 0 ∧
-      IsContNegHolderOn (-kappaOf ϰ) (Icc 0 T) (A m) ∧
-      IsContNegHolderOn (-kappaOf ϰ) (Icc 0 T) (H m) ∧
-      ∀ t ∈ Ioc 0 T,
-        IsRepresentedBy (A m t) (fun x => (cutoffLinearSum T χ ρ q p w m t x).fst) ∧
-        IsRepresentedBy (H m t) (fun x => (cutoffLinearSum T χ ρ q p w m t x).snd)) ∧
-    TendstoNegHolderUniformlyOn (-kappaOf ϰ) (Icc 0 T) A U atTop ∧
-    TendstoNegHolderUniformlyOn (-kappaOf ϰ) (Icc 0 T) H Z atTop
-
-/-- Internal (#100; certificate). The enhanced data of one cutoff on the given slab. -/
-@[expose] noncomputable def dataAt (S : YMHSetting n 𝔤 V) (ϰ T : ℝ) (χ ρ : ℝ → ℝ)
-    (d : Prepared S) (w : ℝ → TestDual Noise) (m : ℕ) : EnhancedData 𝔤 V :=
-  makeEnhancedData S d.B ϰ T (yKernel d.p' d.p) χ ρ m
-    (cutoffEnhancedAnsatz S d.B T χ ρ d.q d.p w m)
-
-/-- Internal (#100; certificate). The supremum of the sizes of the cutoff enhancements. -/
-@[expose] noncomputable def sizeAt (S : YMHSetting n 𝔤 V) (ϰ T : ℝ) (χ ρ : ℝ → ℝ)
-    (d : Prepared S) (w : ℝ → TestDual Noise) : ℝ≥0∞ :=
-  ⨆ m, enhancedDataSize S d.B ϰ T (dataAt S ϰ T χ ρ d w m)
-
-/-- Internal (#100; certificate). The distance between two cutoff enhancements on the given slab. -/
-@[expose] noncomputable def distanceAt (S : YMHSetting n 𝔤 V) (ϰ T : ℝ) (χ ρ : ℝ → ℝ)
-    (d : Prepared S) (w : ℝ → TestDual Noise) (mm : ℕ × ℕ) : ℝ≥0∞ :=
-  enhancedDataDistance S d.B ϰ T
-    (dataAt S ϰ T χ ρ d w mm.1) (dataAt S ϰ T χ ρ d w mm.2)
-
-/-- Internal (#100; certificate). The three pathwise tests of the local event. -/
-@[expose] def explicitLocalEvent (S : YMHSetting n 𝔤 V) (ϰ T : ℝ) (χ ρ : ℝ → ℝ)
-    (d : Prepared S) (w : ℝ → TestDual Noise) : Prop :=
-  sizeAt S ϰ T χ ρ d w ≤ ENNReal.ofReal (T ^ (-lambda1Of ϰ)) ∧
-  Tendsto (distanceAt S ϰ T χ ρ d w) atTop (𝓝 0) ∧
-  ∃ U Z, IsLinearLimit ϰ T χ ρ d.q d.p w U Z
-
-/-- Internal (#100; certificate). The running curvature test with fixed reference cap. -/
-@[expose] noncomputable def linearConnTest (S : YMHSetting n 𝔤 V) (ϰ cap T : ℝ)
-    (B : ℝ → Torus2 → Conn) (U : ℝ → TestDual Conn) : ℝ≥0∞ :=
-  ⨆ t ∈ Ioc 0 T, covHolderNormCurv S S.bracket (kappaOf ϰ) (-kappaOf ϰ)
-    cap (fun s => B (t + s)) (U t)
-
-/-- Internal (#100; certificate). The running Higgs propagation test with fixed reference cap. -/
-@[expose] noncomputable def linearHiggsTest (S : YMHSetting n 𝔤 V) (ϰ cap T : ℝ)
-    (B : ℝ → Torus2 → Conn) (Z : ℝ → TestDual V) : ℝ≥0∞ :=
-  ⨆ t ∈ Ioc 0 T, covHolderNorm (higgsAct S) (kappaOf ϰ) (-kappaOf ϰ)
-    cap (fun s => B (t + s)) (Z t)
-
-/-- Internal (#100; certificate). The local event and the fixed-reference linear smallness test. -/
-@[expose] def certifiedAt (S : YMHSetting n 𝔤 V) (ϰ : ℝ) (cap T : ℝ≥0) (χ ρ : ℝ → ℝ)
-    (d : Prepared S) (Bext : ℝ → Torus2 → Conn) (w : ℝ → TestDual Noise) : Prop :=
-  explicitLocalEvent S ϰ T χ ρ d w ∧
-    ∃ U Z, IsLinearLimit ϰ T χ ρ d.q d.p w U Z ∧
-      max (linearConnTest S ϰ cap T Bext U) (linearHiggsTest S ϰ cap T Bext Z) ≤
-        ENNReal.ofReal (((T : ℝ) ^ (-lambda1Of ϰ)) / 2)
-
-/-- Internal (#100; certificate). The supremum of positive certified horizons bounded by the cap. -/
-@[expose] noncomputable def ordinaryLifetime (S : YMHSetting n 𝔤 V) (ϰ : ℝ) (cap : ℝ≥0)
-    (χ ρ : ℝ → ℝ) (d : Prepared S) (Bext : ℝ → Torus2 → Conn)
-    (w : ℝ → TestDual Noise) : ℝ≥0 :=
-  certifiedLifetime cap (fun T => {w' | certifiedAt S ϰ cap T χ ρ d Bext w'}) w
 
 /-- Internal (#100; horizon restriction). Negative Hölder continuity restricts to a subset. -/
 private theorem isContNegHolderOn_subset {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

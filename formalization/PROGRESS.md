@@ -239,6 +239,36 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — freeze and seal #100: C2, C3 and the C3–C7 packet (A-036)
+
+- **58 anchors under `Frozen/Section11/`, all SEALED at once** (A-036, implementing R-055, R-056,
+  R-057). Three are theorems:
+  - `tauTailAt` (C3: `defn:tau_L`, `le:tau_tail_bound`);
+  - `ordinaryRestartAt` (the C3–C7 packet, L13451–13965);
+  - `heatFlowNormSolNorm` (C2: `le:heat_flow_norm_sol_norm`).
+- **Providers** under `Proofs/Section11/` apply the landed internal theorems
+  `tauTailAt_internal_thm`, `ordinaryRestartAtWeak_internal_thm` and
+  `heat_flow_norm_sol_norm_internal`.
+- **Definitions.** There are 55: the statement bodies, the new packet vocabulary, and the
+  supporting definitions moved unchanged from `Global/` and `Noise/StoppedWiener`, under the
+  A-034/R-046 precedent. The changes from the landed text are all approved:
+  - the renames of the internal clause names to the candidate names;
+  - option A in the last clause of `PreparedSlabBounds` (R-055);
+  - the σ-finiteness conjuncts in `SignedConditionalBound` and `LifetimeAtConclusion` (R-056);
+  - `@[expose]` on the `RestartState` instance.
+- **Internal refactor.** The 28 `Global/`/`Noise/` modules now import the frozen definitions.
+  - The false exact `PreparedSlabBounds` and `ordinaryStepEstimatesAt_internal` are deleted.
+  - `lifetimeAtConclusion_of_version_internal` gains `[IsFiniteMeasure P]`; its only caller has a
+    probability measure.
+- **Findings.** F-§11-slab-constant is AUTHOR_RULED (R-055). F-§11-dyadic-smooth (R-057) is new.
+- **Not frozen:**
+  - C1 and C8 are proved internally and their statement review is done, so the next author
+    approval is pending;
+  - C5, the ordinary chain, stays internal (`exists_measurable_ordinaryRestartChain`), as the
+    statement review recommends.
+
+[Freeze and seal audits](audits/2026-11-26-freeze-seal-100.md)
+
 ### 2026-11-26 — wave 65: #100 C5 interface and the unconditional option-A packet (internal)
 
 - **C5 interface.** `ordinaryCloseAndSelect_internal_thm` (new `Global/OrdinaryCloseAndSelect.lean`

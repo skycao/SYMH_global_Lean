@@ -477,7 +477,7 @@ theorem ordinaryForecastHiggsControls_internal_thm (S : YMHSetting n 𝔤 V) :
           let t := forecastCap S ϰ ε δ γ₀ γ₁ zstar.Aplus zstar.Hplus
           0 < T → 0 < t →
           IsCapPreparation S C₀ ϰ T z d Bext →
-          PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+          PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
           IsSmoothYMFlowFrom S zstar.Aplus Bstar →
           (∀ᵐ sample ∂P, ∃ (U : ℝ → TestDual Conn) (Z : ℝ → TestDual V) (Hplus : TestDual V),
             IsLinearLimit ϰ T χ ρ d.q d.p (W sample) U Z ∧ IsRepresentedBy Hplus zstar.Hplus ∧

@@ -70,8 +70,8 @@ local notation "Noise" => NoiseSpace 𝔤 V
     let z₂ := b₂.val.1
     0 < τ → τ ≤ T₁ →
     IsCapPreparation S C₀ ϰ T₁ z₁ d₁ B₁ → IsCapPreparation S C₀ ϰ T₂ z₂ d₂ B₂ →
-    PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T₁ z₁ d₁ →
-    PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T₂ z₂ d₂ →
+    PreparedSlabBounds S C₀ ϰ a γ₀ T₁ z₁ d₁ →
+    PreparedSlabBounds S C₀ ϰ a γ₀ T₂ z₂ d₂ →
     HasIterationWitness S C₀ ϰ a Krough T₁ z₁ d₁ →
     HasIterationWitness S C₀ ϰ a Krough T₂ z₂ d₂ →
     IsClosedStep S ϰ τ χ ρ d₁ w₁ u₁ → z₂ = u₁.state τ →
@@ -487,7 +487,7 @@ private theorem adjacent_inverse_internal {X : ℝ≥0∞} {t M p : ℝ}
 private theorem adjacent_prepared_curvatures_internal (S : YMHSetting n 𝔤 V)
     {C₀ ϰ a γ₀ : ℝ} (hC₀ : 0 ≤ C₀) (ha : 0 ≤ a) (hd : 0 ≤ deltaLossOf ϰ)
     {T : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S}
-    (hP : IsPrepared S ϰ T z d) (hSlab : PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d) :
+    (hP : IsPrepared S ϰ T z d) (hSlab : PreparedSlabBounds S C₀ ϰ a γ₀ T z d) :
     ∀ s ∈ Ioc (0 : ℝ) (T : ℝ), ∀ x,
       twoFormNorm (curvature S (d.Bplus s) x) ≤ s ^ (-1 - a) ∧
       twoFormNorm (curvature S (d.B s) x) ≤ s ^ (-1 - deltaLossOf ϰ) := by
@@ -520,7 +520,7 @@ private theorem adjacent_prepared_endpoint_internal (S : YMHSetting n 𝔤 V) :
       ∃ ε₀ > (0 : ℝ), ∃ M > (0 : ℝ),
       ∀ {T : ℝ≥0} {t : ℝ} {z : Split 𝔤 V} {d : Prepared S},
       0 < t → t ≤ (T : ℝ) → (T : ℝ) ≤ ε₀ →
-      IsPrepared S ϰ T z d → PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+      IsPrepared S ϰ T z d → PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
       (∀ x, twoFormNorm (curvature S (d.B t + d.C t) x) ≤ M * t ^ (-2 : ℝ)) ∧
       (∀ x, ‖d.H t x‖ ≤ M * t ^ (-(γ₀⁻¹ + (rOf ϰ)⁻¹ + deltaLossOf ϰ))) := by
   filter_upwards [eventually_ge_atTop (0 : ℝ), exists_deterministicSystemSol_with_estimates S]

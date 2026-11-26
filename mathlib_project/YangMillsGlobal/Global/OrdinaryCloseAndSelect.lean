@@ -51,7 +51,7 @@ path space. -/
     (∀ φ, Measurable[_, borel V] (fun b => (d b).Hrough φ)) →
     (∀ b, let T := stateCap S ϰ a ε δ γ₀ b
       IsCapPreparation S C₀ ϰ T b.val.1 (d b) (Bext b) ∧
-      PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
+      PreparedSlabBounds S C₀ ϰ a γ₀ T b.val.1 (d b) ∧
       HasIterationWitness S C₀ ϰ a Krough T b.val.1 (d b)) →
     ∃ (M : RestartMaps S ϰ a ε δ γ₀)
       (E : Set (RestartState S ϰ a ε δ γ₀ × TestedWienerPath Noise)),
@@ -416,7 +416,7 @@ theorem ordinaryRestart_closedStepAtSmallCap_internal (S : YMHSetting n 𝔤 V) 
       ∀ {a : ℝ} {cap τ : ℝ≥0} {ρ : ℝ → ℝ} {z : Split 𝔤 V} {d : Prepared S}
         {Bext : ℝ → Torus2 → Conn} {w : ℝ → TestDual Noise},
         0 < τ → τ ≤ cap → (cap : ℝ) ≤ T₀ → ρ ∈ mollifierClass →
-        IsPrepared S ϰ cap z d → PreparedSlabBoundsWeak S C₀ ϰ a γ₀ cap z d →
+        IsPrepared S ϰ cap z d → PreparedSlabBounds S C₀ ϰ a γ₀ cap z d →
         PathwiseLinearFacts S ϰ τ χ ρ d w → certifiedAt S ϰ cap τ χ ρ d Bext w →
         ∃ v : StepPath S, IsClosedStep S ϰ τ χ ρ d w v := by
   have hH8 := exists_closedOrdinaryStep_of_certificate_internal_thm S

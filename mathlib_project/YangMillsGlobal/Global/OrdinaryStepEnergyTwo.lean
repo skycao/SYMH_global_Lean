@@ -215,7 +215,7 @@ rough fields by the incoming linear fields. -/
       {U : TestDual Conn} {Z : TestDual V},
     let T := capOf S ε δ (rOf ϰ) γ₀ z.Aplus z.Hplus L
     IsLAdmissible S ϰ a ε δ γ₀ L z → 0 < τ → 0 < t → t ≤ T →
-    IsPrepared S ϰ T z d → PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+    IsPrepared S ϰ T z d → PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
     OrdinaryBasicBounds S ϰ a ε δ γ₀ Cbasic T τ L d z U Z →
     (∀ β, 2 * deltaLossOf ϰ ≤ β → β < 1 - lambdaOf ϰ →
       RemainderAtSplit S ϰ ε δ γ₀ (Krem β) τ β z U Z) →
@@ -236,7 +236,7 @@ rough fields by the incoming linear fields. -/
       {U : TestDual Conn} {Z : TestDual V},
     let T := capOf S ε δ (rOf ϰ) γ₀ z.Aplus z.Hplus L
     IsLAdmissible S ϰ a ε δ γ₀ L z → 0 < τ → 0 < t → t ≤ T →
-    IsPrepared S ϰ T z d → PreparedSlabBoundsWeak S C₀ ϰ a γ₀ T z d →
+    IsPrepared S ϰ T z d → PreparedSlabBounds S C₀ ϰ a γ₀ T z d →
     OrdinaryBasicBounds S ϰ a ε δ γ₀ Cbasic T τ L d z U Z →
     (∀ β, 2 * deltaLossOf ϰ ≤ β → β < 1 - lambdaOf ϰ →
       RemainderAtSplit S ϰ ε δ γ₀ (Krem β) τ β z U Z) →

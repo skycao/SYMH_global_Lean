@@ -4,6 +4,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Noise.StoppedWiener
+public import YangMillsGlobal.Frozen.Section11.TestedWienerPath
 
 import YangMillsGlobal.Noise.PartialHistory
 
@@ -22,9 +23,6 @@ open MeasureTheory Set
 open scoped ENNReal NNReal
 
 namespace YangMillsGlobal
-
-/-- The scalar cylindrical evaluations used by `testedWienerPath`. -/
-abbrev TestedWienerPath (Y : Type*) := (ℝ≥0 × testFunctions × Y) → ℝ
 
 variable {Ω Y H Z : Type*} [mΩ : MeasurableSpace Ω]
   [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
