@@ -136,7 +136,7 @@ a right limit at its left endpoint.
 public section
 
 open Filter Set
-open scoped Topology NNReal
+open scoped ENNReal Topology NNReal
 
 namespace YangMillsGlobal
 
@@ -159,6 +159,23 @@ theorem exists_stoppedEndpoint_Ioc (hzero : e 0 = 0) (hcof : ∀ r : ℝ≥0, �
     · exact Nat.find_min h (by rw [hn]; exact Nat.lt_succ_self k) hk
     · have h1 := Nat.find_spec h
       rwa [hn] at h1
+
+/-- In the first five step caps after a restart, the slab containing the evaluation
+time ends within six caps of the restart (TeX L15610–15613). -/
+theorem exists_stoppedEndpoint_Ioc_of_mem_shortWindow
+    (he : StrictMono e) (hzero : e 0 = 0) (hcof : ∀ r : ℝ≥0, ∃ m, r ≤ e m)
+    {δ : ℝ} (hcap : ∀ m, (e (m + 1) : ℝ) - (e m : ℝ) ≤ δ)
+    (k : ℕ) {u : ℝ} (hu : u ∈ Ioc 0 (5 * δ)) :
+    ∃ m, k ≤ m ∧ (e k : ℝ) + u ∈ Ioc (e m : ℝ) (e (m + 1) : ℝ) ∧
+      (e (m + 1) : ℝ) ≤ (e k : ℝ) + 6 * δ := by
+  have ht : 0 < (e k : ℝ) + u := add_pos_of_nonneg_of_pos (NNReal.coe_nonneg _) hu.1
+  obtain ⟨m, hleft, hright⟩ := exists_stoppedEndpoint_Ioc hzero hcof ht
+  refine ⟨m, ?_, ⟨hleft, hright⟩, ?_⟩
+  · refine le_of_not_gt fun hmk => ?_
+    have hend : (e (m + 1) : ℝ) ≤ e k :=
+      NNReal.coe_le_coe.mpr (he.monotone (Nat.succ_le_of_lt hmk))
+    exact (not_lt_of_ge (hright.trans hend)) (lt_add_of_pos_right _ hu.1)
+  · linarith only [hleft, hu.2, hcap m]
 
 /-- A nonnegative time lies in a left-closed, right-open interval of the endpoints. -/
 theorem exists_stoppedEndpoint_Ico (he : StrictMono e) (hzero : e 0 = 0)
@@ -210,6 +227,32 @@ theorem glueStoppedSlabs_toNNReal_eq_of_mem_Ioc {initial : Ω → E}
   have hne : s.toNNReal ≠ 0 := (Real.toNNReal_pos.mpr hpos).ne'
   have hmem := mem_stoppedSlab_toNNReal hT hs
   rw [glueStoppedSlabs_eq_on_slab hmono hne hmem, hv m _ hmem, Real.coe_toNNReal s hpos.le]
+
+/-- The pathwise step in TeX L15612–15613. A per-slab inverse-length bound
+controls the supremum of the observable of the glued path in the five-cap window.
+Only slabs starting at or after the restart and ending within ten caps enter the bound. -/
+theorem iSup_glueStoppedSlabs_shortWindow_le_iSup_invLength {initial : Ω → E}
+    {slab : ∀ m t, stoppedSlab (T m) (T (m + 1)) t → E} {cemetery : E} {v : ℕ → ℝ → E}
+    (he : StrictMono e) (hzero : e 0 = 0) (hcof : ∀ r : ℝ≥0, ∃ m, r ≤ e m)
+    (hT : ∀ m, T m ω = (e m : WithTop ℝ≥0))
+    (hv : ∀ m (s : ℝ≥0) (h : ω ∈ stoppedSlab (T m) (T (m + 1)) s), slab m s ⟨ω, h⟩ = v m s)
+    {δ : ℝ} (hcap : ∀ m, (e (m + 1) : ℝ) - (e m : ℝ) ≤ δ)
+    (F : E → ℝ≥0∞) {C : ℝ≥0∞} {p : ℝ}
+    (hbound : ∀ m t, t ∈ Ioc (e m : ℝ) (e (m + 1)) →
+      F (v m t) ≤ C * ENNReal.ofReal (((e (m + 1) : ℝ) - (e m : ℝ)) ^ (-p)))
+    (k : ℕ) :
+    (⨆ (u : ℝ) (_ : u ∈ Ioc 0 (5 * δ)),
+      F (glueStoppedSlabs T initial slab cemetery ((e k : ℝ) + u).toNNReal ω)) ≤
+      C * ⨆ (m : ℕ) (_ : k ≤ m ∧ (e (m + 1) : ℝ) ≤ (e k : ℝ) + 10 * δ),
+        ENNReal.ofReal (((e (m + 1) : ℝ) - (e m : ℝ)) ^ (-p)) := by
+  refine iSup₂_le fun u hu => ?_
+  obtain ⟨m, hkm, hmem, hend⟩ := exists_stoppedEndpoint_Ioc_of_mem_shortWindow he hzero hcof hcap k hu
+  have hindex : k ≤ m ∧ (e (m + 1) : ℝ) ≤ (e k : ℝ) + 10 * δ :=
+    ⟨hkm, by linarith only [hend, hu.1, hu.2]⟩
+  rw [glueStoppedSlabs_toNNReal_eq_of_mem_Ioc he hT hv hmem]
+  refine (hbound m _ hmem).trans ?_
+  apply mul_le_mul_right
+  exact le_iSup₂_of_le m hindex le_rfl
 
 /-- Just to the left of a time in the `m`-th interval, the glued path is the `m`-th slab path.
 This covers restart endpoints `t = e (m + 1)`. -/

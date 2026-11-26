@@ -1,5 +1,6 @@
 module
 
+public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNorm
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
@@ -11,6 +12,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import YangMillsGlobal.InvNorm.GaugeInvNormMeasurability
 
 /-! # Conditional bounds for early restart endpoints
 
@@ -314,6 +316,29 @@ theorem condLExp_iSup_inverse_time_steps_le {Ω : Type*} [mΩ : MeasurableSpace 
     filter_upwards [condLExp_congr_ae (mΩ := 𝓖) he, h₂ n] with ω hEq hLe
     exact hEq.le.trans hLe
   exact condLExp_iSup_early_endpoint_le (mΩ := mΩ) (P := P) 𝓖 hT hp A hA X hX hTail hSquare
+
+/-- The time-zero case of the deterministic-time gauge moment bound (TeX L15610).
+The prescribed initial datum gives the same finite value under initial conditioning. -/
+theorem condLExp_gaugeInvNorm_at_zero {n : ℕ} {𝔤 V Ω : Type*}
+    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+    (𝓖 : MeasurableSpace Ω) (h𝓖 : 𝓖 ≤ mΩ)
+    (S : YMHSetting n 𝔤 V) {κ p : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hp : 1 ≤ p)
+    {A₀ : TestDual (OneFormVal 𝔤)} {Φ₀ : TestDual V}
+    (hA₀ : A₀ ∈ negHolderSpace (-κ)) (hΦ₀ : Φ₀ ∈ negHolderSpace (-κ))
+    {A : Ω → ℝ → TestDual (OneFormVal 𝔤)} {Φ : Ω → ℝ → TestDual V}
+    (hzero : ∀ ω, A ω 0 = A₀ ∧ Φ ω 0 = Φ₀) :
+    condLExp 𝓖 P (fun ω => gaugeInvNorm S κ (A ω 0) (Φ ω 0) ^ p) =
+        (fun _ => gaugeInvNorm S κ A₀ Φ₀ ^ p) ∧
+      gaugeInvNorm S κ A₀ Φ₀ ^ p < ⊤ := by
+  have hconst : (fun ω => gaugeInvNorm S κ (A ω 0) (Φ ω 0) ^ p) =
+      (fun _ => gaugeInvNorm S κ A₀ Φ₀ ^ p) := by
+    funext ω
+    rw [(hzero ω).1, (hzero ω).2]
+  rw [hconst, condLExp_const h𝓖 P]
+  exact ⟨rfl, ENNReal.rpow_lt_top_of_nonneg (zero_le_one.trans hp)
+    (gaugeInvNorm_lt_top S hκ hκ' hA₀ hΦ₀).ne⟩
 
 end YangMillsGlobal
 

@@ -9,11 +9,15 @@ public import Mathlib.Topology.Semicontinuity.Basic
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.YMFlow.FlowCalculus
 import YangMillsGlobal.YMFlow.Gauge.ChartSmoothBootstrap
+import YangMillsGlobal.YMFlow.Curvature2d
+import YangMillsGlobal.YMFlow.RoughComparison
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Ring
 
 /-!
 # Measurability of the gauge-invariant norm quantity (internal, #104)
@@ -453,6 +457,73 @@ theorem gaugeInvNorm_eq_gaugeInvNormOf_of_witness
       le_iInf fun B' => le_iInf fun Ψ' => le_iInf fun hw' => ?_
     exact ((gaugeInvNorm_wellDefined S hκ hκ' hA₀ hΦ₀).2
       g A Φ B Ψ g' A' Φ' B' Ψ' hw hw').le
+
+/-- The time-one weighted bounds on curvature, its divergence and the scalar
+propagation make the gauge norm quantity finite. -/
+theorem gaugeInvNormOf_lt_top_of_initialClassFlow
+    (S : YMHSetting n 𝔤 V) {κ : ℝ}
+    {A : TestDual (OneFormVal 𝔤)} {Φ : TestDual V}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {Ψ : ℝ → Torus2 → V}
+    (hB : IsInitialClassFlow S κ 1 A B)
+    (hΨ : IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ 1 B Φ Ψ) :
+    gaugeInvNormOf S κ B Ψ < ⊤ := by
+  obtain ⟨CF, hF⟩ := hB.2.1
+  obtain ⟨CD, hD⟩ := hB.2.2
+  obtain ⟨CΨ, hValue⟩ := hΨ.2.2
+  have hGrad (s : ℝ) (hs : s ∈ Ioc 0 1) (i : Fin 2) (x : Torus2) :
+      s ^ ((2 + κ) / 2) * twoFormNorm (covDTwoForm S.bracket (B s) i (curvature S (B s)) x)
+        ≤ CD := by
+    rw [twoFormNorm_covDTwoForm_curvature_eq_norm]
+    refine (mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg hs.1.le _)).trans (hD s hs x)
+    fin_cases i
+    · have h := PiLp.norm_apply_le (covDivCurvature S (B s) x) 1
+      rwa [covDivCurvature_apply_one, norm_neg] at h
+    · have h := PiLp.norm_apply_le (covDivCurvature S (B s) x) 0
+      rwa [covDivCurvature_apply_zero] at h
+  refine lt_of_le_of_lt ?_ (show ENNReal.ofReal CF + (ENNReal.ofReal CD + ENNReal.ofReal CD) +
+    ENNReal.ofReal CΨ < ⊤ by simp)
+  unfold gaugeInvNormOf
+  refine iSup₂_le fun s hs => ?_
+  have hWeight (a : ℝ) : ENNReal.ofReal (s ^ (κ / 2)) * ENNReal.ofReal (s ^ a) =
+      ENNReal.ofReal (s ^ (κ / 2 + a)) := by
+    rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hs.1.le _), Real.rpow_add hs.1]
+  have hWeightF : ENNReal.ofReal (s ^ (κ / 2)) * ENNReal.ofReal (s ^ (1 / 2 : ℝ)) =
+      ENNReal.ofReal (s ^ ((1 + κ) / 2)) := by
+    rw [hWeight, show κ / 2 + 1 / 2 = (1 + κ) / 2 by ring]
+  have hWeightD : ENNReal.ofReal (s ^ (κ / 2)) * ENNReal.ofReal s =
+      ENNReal.ofReal (s ^ ((2 + κ) / 2)) := by
+    calc
+      _ = ENNReal.ofReal (s ^ (κ / 2)) * ENNReal.ofReal (s ^ (1 : ℝ)) := by
+        rw [Real.rpow_one]
+      _ = _ := by rw [hWeight, show κ / 2 + 1 = (2 + κ) / 2 by ring]
+  have hGradSup (i : Fin 2) :
+      ENNReal.ofReal (s ^ ((2 + κ) / 2)) *
+        (⨆ x : Torus2, ENNReal.ofReal
+          (twoFormNorm (covDTwoForm S.bracket (B s) i (curvature S (B s)) x))) ≤
+        ENNReal.ofReal CD := by
+    rw [ENNReal.mul_iSup]
+    refine iSup_le fun x => ?_
+    rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hs.1.le _)]
+    exact ENNReal.ofReal_le_ofReal (hGrad s hs i x)
+  rw [mul_add, mul_add, ← mul_assoc, hWeightF, ← mul_assoc, hWeightD, Fin.sum_univ_two, mul_add]
+  refine add_le_add (add_le_add ?_ (add_le_add (hGradSup 0) (hGradSup 1))) ?_
+  · rw [ENNReal.mul_iSup]
+    refine iSup_le fun x => ?_
+    rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hs.1.le _)]
+    exact ENNReal.ofReal_le_ofReal (hF s hs x)
+  · rw [ENNReal.mul_iSup]
+    refine iSup_le fun x => ?_
+    rw [← ofReal_norm, ← ENNReal.ofReal_mul (Real.rpow_nonneg hs.1.le _)]
+    exact ENNReal.ofReal_le_ofReal (hValue s hs x)
+
+/-- Little negative Hölder data have finite frozen gauge-invariant norm. -/
+theorem gaugeInvNorm_lt_top (S : YMHSetting n 𝔤 V) {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2)
+    {A₀ : TestDual (OneFormVal 𝔤)} {Φ₀ : TestDual V}
+    (hA₀ : A₀ ∈ negHolderSpace (-κ)) (hΦ₀ : Φ₀ ∈ negHolderSpace (-κ)) :
+    gaugeInvNorm S κ A₀ Φ₀ < ⊤ := by
+  obtain ⟨_, _, _, _, _, hw⟩ := (gaugeInvNorm_wellDefined S hκ hκ' hA₀ hΦ₀).1
+  rw [gaugeInvNorm_eq_gaugeInvNormOf_of_witness S hκ hκ' hA₀ hΦ₀ hw]
+  exact gaugeInvNormOf_lt_top_of_initialClassFlow S hw.2.2.2.1 hw.2.2.2.2
 
 /-- A measurable norm representative carried by an almost-sure family of
 witnesses yields measurability of the frozen gauge-invariant norm. -/
