@@ -239,6 +239,24 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 73: #98 completed-step moments and the modified energy expansion (internal); #104 and #108 collaborator PRs
+
+- `Global/ModifiedCompleted{Kernels,Bands,Moments}.lean`: `modifiedCompletedGoal_internal_thm` (J9, the
+  completed-step contribution, L14709–14722, strengthened).
+  - The point moments come from composing the kernels at lag R/2 (a Wiener integral with a
+    Chapman–Kolmogorov heat majorant). The band supremum follows by heat-kernel smoothing and Fubini,
+    with √p growth kept.
+  - The constant is fixed before ρ, δ and the run.
+  - The dominating event is the conull smoothness event (as at L14709), not a size-certified event.
+- `Global/ModifiedEnergyExpansion.lean`: `modifiedExpansionGoal_internal_thm` (J8,
+  `pr:expansion_iteration_mod`, L14514–14518). It applies the ordinary C6 to the modified split with
+  J7 and J6 as inputs.
+- Collaborator PRs landed on the same combined state: #632 and #635 (#104, internal gauge-moment and
+  stopped-pasting steps) and #633 (#108, closed-source kernel and parametrix results; the existing
+  exports keep their statement types).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave73.md)
+
 ### 2026-11-26 — wave 72: #98 shortened-step moments and the modified basic bounds (internal)
 
 - `Global/ModifiedShortenedMoments.lean`: `modifiedShortenedGoal_internal_thm` (J10, the
