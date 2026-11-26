@@ -472,9 +472,63 @@ theorem cutoff_sub_stationaryMehlerF_hasDerivAt_transportConjugated_of_tsupport
   exact cutoff_sub_stationaryMehlerF_hasDerivAt_of_classicalTransportColumn S act hSkew ht hat hB Q hKcl y e hψ hρ hψρ hχ x
     (hplateau x)
 
-/-- The cutoff remainder formed from the actual source-time-zero curvature kernel
+/-- The cutoff remainder formed from the actual source-time-zero curvature kernel of a skew action
 satisfies the forced stationary Mehler equation for every positive interior terminal time
 (L5705–5723). The transport cutoff is one near the spatial support of the remainder cutoff. -/
+theorem cutoff_sub_stationaryMehlerF_hasDerivAt_timeZeroTransportConjugated_of_skewAction
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hSkew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {t T : ℝ}
+    (ht : t ∈ Ioo 0 T) (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (y : Fin 2 → ℝ) (e : OneFormVal E)
+    {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
+    {χ : (Fin 2 → ℝ) → ℝ} (hχ : ContDiff ℝ 2 χ) (x : Fin 2 → ℝ)
+    (hplateau : ∀ x' ∈ tsupport χ,
+      ∀ᶠ z in 𝓝 (torusProj (y + x')), ψ (centredCellLift y z - y) = 1) :
+    let _ : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+    let D := oneFormDiagonalAction act
+    let P (r : ℝ) (z : Torus2) := localizedRayTransportOperator D
+      (oneFormDiagonalAction_inner_skew act hSkew)
+        hB.1.continuousOn ψ y r z
+    let Q (r : ℝ) (z : Torus2) := Proofs.curvatureKernelTimeZeroTrace q r (torusProj y) z e
+    let u (r : ℝ) (z : Torus2) := (P r z).adjoint (Q r z)
+    let v (r : ℝ) (z : Fin 2 → ℝ) := u r (torusProj (y + z))
+    let θ := torusProj (y + x)
+    let X := act (curvature S (B 0) (torusProj y) 0 1)
+    let hX : ∀ u v : E, inner ℝ (X u) v = -inner ℝ u (X v) := hSkew _
+    let G : OneFormVal E :=
+      -(P t θ).adjoint ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ)
+          (v t x))
+        + (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
+            (covD (leftOperatorAct D) (B t) j (P t) θ (planePartialV j (v t) x)))
+        + (2 : ℝ) • (P t θ).adjoint (curvAct S act (B t) θ (Q t θ))
+        - ((2 : ℝ) • rotBlock X (v t x) + (planeSq x / 4) • diagBlock (X ∘ₗ X) (v t x)
+          + diagBlock X (planeAngularV (v t) x))
+    HasDerivAt (fun r => χ x • (v r x - stationaryMehlerF X hX r x e))
+      (planeLapV (fun z => χ z • (v t z - stationaryMehlerF X hX t z e)) x
+        + (2 : ℝ) • rotBlock X (χ x • (v t x - stationaryMehlerF X hX t x e))
+        + (planeSq x / 4) •
+            diagBlock (X ∘ₗ X) (χ x • (v t x - stationaryMehlerF X hX t x e))
+        + diagBlock X
+            (planeAngularV (fun z => χ z • (v t z - stationaryMehlerF X hX t z e)) x)
+        + χ x • G
+        - ∑ j : Fin 2, (2 * planePartial j χ x) •
+            planePartialV j (fun z => v t z - stationaryMehlerF X hX t z e) x
+        - planeLap χ x • (v t x - stationaryMehlerF X hX t x e)
+        - planeAngularV χ x •
+            diagBlock X (v t x - stationaryMehlerF X hX t x e)) t := by
+  let Q (r : ℝ) (z : Torus2) := Proofs.curvatureKernelTimeZeroTrace q r (torusProj y) z e
+  have hat : t / 2 < t := half_lt_self ht.1
+  have hKcl : IsClassicalSolOn (fun r => covLapCurv S act (B r)) (Icc (t / 2) T) Q :=
+    Proofs.isClassicalSolOn_curvatureKernelTimeZeroTrace_column_of_skewAction S act hSkew hB hq
+      (half_pos ht.1) (hat.trans ht.2) le_rfl (torusProj y) e
+  simpa only [sub_zero] using
+    cutoff_sub_stationaryMehlerF_hasDerivAt_of_classicalTransportColumn
+      S act hSkew ht hat hB.1 Q hKcl y e hψ hρ hψρ hχ x (hplateau x)
+
+/-- The actual source-zero forced Mehler remainder equation for the adjoint action. -/
 theorem cutoff_sub_stationaryMehlerF_hasDerivAt_timeZeroTransportConjugated
     (S : YMHSetting n 𝔤 V) {B : ℝ → Torus2 → OneFormVal 𝔤} {t T : ℝ}
     (ht : t ∈ Ioo 0 T) (hB : IsYMFlowOn S (Icc 0 T) B)
@@ -516,15 +570,9 @@ theorem cutoff_sub_stationaryMehlerF_hasDerivAt_timeZeroTransportConjugated
             planePartialV j (fun z => v t z - stationaryMehlerF X hX t z e) x
         - planeLap χ x • (v t x - stationaryMehlerF X hX t x e)
         - planeAngularV χ x •
-            diagBlock X (v t x - stationaryMehlerF X hX t x e)) t := by
-  let Q (r : ℝ) (z : Torus2) := Proofs.curvatureKernelTimeZeroTrace q r (torusProj y) z e
-  have hat : t / 2 < t := half_lt_self ht.1
-  have hKcl : IsClassicalSolOn (fun r => covLapCurv S S.bracket (B r)) (Icc (t / 2) T) Q :=
-    Proofs.isClassicalSolOn_curvatureKernelTimeZeroTrace_column S hB hq
-      (half_pos ht.1) (hat.trans ht.2) le_rfl (torusProj y) e
-  simpa only [sub_zero] using
-    cutoff_sub_stationaryMehlerF_hasDerivAt_of_classicalTransportColumn S S.bracket S.inner_bracket_left ht hat
-      hB.1 Q hKcl y e hψ hρ hψρ hχ x (hplateau x)
+            diagBlock X (v t x - stationaryMehlerF X hX t x e)) t :=
+  cutoff_sub_stationaryMehlerF_hasDerivAt_timeZeroTransportConjugated_of_skewAction
+    S S.bracket S.inner_bracket_left ht hB hq y e hψ hρ hψρ hχ x hplateau
 
 end ActualTransport
 
