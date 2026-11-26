@@ -512,6 +512,12 @@ public import YangMillsGlobal.Global.ModifiedLinearWindows
 public import YangMillsGlobal.Global.ModifiedIteration
 public import YangMillsGlobal.Global.ModifiedIterationChain
 public import YangMillsGlobal.Global.ModifiedIterationTerms
+public import YangMillsGlobal.Global.ModifiedIterationWindowMaps
+public import YangMillsGlobal.Global.ModifiedIterationMaps
+public import YangMillsGlobal.Global.ModifiedIterationExists
+public import YangMillsGlobal.Global.ModifiedContracts
+public import YangMillsGlobal.Global.ModifiedTransferExpansion
+public import YangMillsGlobal.Global.ModifiedRemainder
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
