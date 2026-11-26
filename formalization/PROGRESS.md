@@ -239,6 +239,35 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 69: #98 scheme vocabulary, the modified chain, the bracket-trace comparison (internal)
+
+- **Shared vocabulary of the modified scheme** (`Global/ModifiedIteration.lean`,
+  `namespace YangMillsGlobal.Modified`). It defines `defn:time_steps_mod` (L14134–14258) and
+  `defn:star_objects_mod` (L14601–14641) as data structures and construction laws:
+  - `ModifiedData`, `ModifiedRun`, `OrdinaryMapData`, `ModifiedMapData`, `RunData`,
+    `PartialData`, `TermData`, `IsModifiedRun`;
+  - the four construction propositions J0a–J0d;
+  - the packet wrapper `WithModifiedRun`;
+  - small clock, crossing and energy lemmas.
+
+  History:
+  - It merges the two scans' drafts.
+  - Two independent reviews: READY WITH FIXES, all eight fixes applied, and an audit: PASS once
+    one line was fixed.
+  - The lead fixed that line: in `ModifiedConstructionFrom`, δ ranges over (0, 1], the range of
+    the uniform preparation provider, and `Krough` is chosen before ε.
+  - The initial state uses ⌈L̃₀⌉ (R-058). `Cchange` is one common coefficient chosen before δ.
+- `Global/ModifiedIterationChain.lean`: `modifiedChainFrom_internal_thm` (J0b). It builds the
+  stopped chain with the ordinary duration and the modified next map, lifts both Wiener events at
+  each stop, keeps the actual and planned midpoints distinct, and constructs the partial-history
+  forecast.
+- `Stochastic/NearYMWholeSlabComparison.lean` (decay plan job 5): `nearYMWholeSlab_bracketTrace` (the
+  signed terminal bracket expectation in Itô-isometry form) and
+  `nearYMWholeSlab_bracketTrace_compare` (the R-054 comparison of the whole-window and
+  short-window traces, L12972–13025).
+
+[Proof audits](audits/2026-11-26-proof-audits-wave69.md)
+
 ### 2026-11-26 — wave 68: #98 three more decay components (internal)
 
 Three more components of the full-slab near-YM decay estimate (decay plan jobs 2, 3 and 6a; plan

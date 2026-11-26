@@ -509,6 +509,8 @@ public import YangMillsGlobal.Global.OrdinaryPacketWeak
 public import YangMillsGlobal.Global.UniformMomentBounds
 public import YangMillsGlobal.Global.OneStepEstimates
 public import YangMillsGlobal.Global.ModifiedLinearWindows
+public import YangMillsGlobal.Global.ModifiedIteration
+public import YangMillsGlobal.Global.ModifiedIterationChain
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
@@ -788,6 +790,7 @@ public import YangMillsGlobal.Stochastic.LinearObjectNegHolderSummation
 public import YangMillsGlobal.Stochastic.LollipopDifference
 public import YangMillsGlobal.Stochastic.NearYMWholeSlabComposition
 public import YangMillsGlobal.Stochastic.NearYMWholeSlabCurvatureJets
+public import YangMillsGlobal.Stochastic.NearYMWholeSlabComparison
 public import YangMillsGlobal.Stochastic.NearYMWholeSlabScalar
 public import YangMillsGlobal.Stochastic.NearYMWholeSlabSemisimple
 public import YangMillsGlobal.Stochastic.NearYMWholeSlabWindow
