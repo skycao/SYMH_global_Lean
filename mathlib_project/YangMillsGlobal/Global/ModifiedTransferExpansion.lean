@@ -535,8 +535,8 @@ theorem transferExpansionGoal_internal_thm (S : YMHSetting n 𝔤 V) :
     ⟨1, zero_lt_one, fun Kmid _ => ⟨ε₀, hε₀, fun ε hε =>
       ⟨1, zero_lt_one, fun Cchange _ => ?_⟩⟩⟩⟩
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  refine ⟨1, zero_lt_one, fun ρ _ => ⟨C, ?_⟩⟩
-  intro δ _ D E hOrd Ω mΩ P hProb 𝓕 hRC W _ _ L₀ _ z hz _ _ R hRun
+  refine ⟨1, zero_lt_one, C, ?_⟩
+  intro ρ _ δ _ D E hOrd Ω mΩ P hProb 𝓕 hRC W _ _ L₀ _ z hz _ _ R hRun
   have hPrepare := hOrd.2.2.2.1
   refine ⟨hC, fun m => ?_⟩
   obtain ⟨_, _, _, _, _, _, _, _, hSmooth, _⟩ := hRun.2.1 m

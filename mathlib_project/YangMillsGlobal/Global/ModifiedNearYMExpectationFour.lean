@@ -1200,8 +1200,8 @@ private theorem nearYM_signedWindowRun (S : YMHSetting n 𝔤 V) :
     positivity
   obtain ⟨C, hC, hAbs⟩ := nearYM_logarithmic_absorption_internal
     (b := 2 * b) (by positivity) (show 0 < 1 + η by positivity) hA
-  refine ⟨δD, hδD, fun ρ hρ => ⟨(b, η, C), ?_⟩⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+  refine ⟨δD, hδD, (b, η, C), ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
   refine ⟨hb, hη, hC, ?_⟩
   have hPrepared (q : RestartState S ϰ a ε δ γ₀) := (hOrd.2.2.2.1 q).1
   have hTcap (q : RestartState S ϰ a ε δ γ₀) {s : ℝ} (hs : ε ≤ s) :
@@ -1259,8 +1259,8 @@ private theorem nearYM_completionRegime (S : YMHSetting n 𝔤 V) :
   refine ⟨1, 1, zero_lt_one, zero_lt_one, fun c₄ hc₄ cᵣ hcᵣ Krough hKrough =>
     ⟨1, zero_lt_one, fun Kmid hKmid =>
     ⟨e, he, fun ε hε => ⟨1, zero_lt_one, fun Cchange hChange =>
-    ⟨1, zero_lt_one, fun ρ hρ => ⟨(c, K), ?_⟩⟩⟩⟩⟩⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+    ⟨1, zero_lt_one, (c, K), ?_⟩⟩⟩⟩⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
   have hPrepared (q : RestartState S ϰ a ε δ γ₀) := (hOrd.2.2.2.1 q).1
   have hTcap (q : RestartState S ϰ a ε δ γ₀) : (stateCap S ϰ a ε δ γ₀ q : ℝ) ∈ Ioc 0 T₀ :=
     ordinaryRestart_preparedCap_range_internal ⟨hε.1, hε.2.trans (min_le_right _ _)⟩
@@ -1308,13 +1308,11 @@ theorem nearYMExpectationGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   refine ⟨ε₀, hε₀, fun ε hε => ?_⟩
   obtain ⟨Cmin, hCmin, hRows⟩ := hRows ε hε
   refine ⟨Cmin, hCmin, fun Cchange hChange => ?_⟩
-  obtain ⟨δ₀, hδ₀, hRows⟩ := hRows Cchange hChange
-  refine ⟨δ₀, hδ₀, fun ρ hρ => ?_⟩
-  obtain ⟨⟨⟨c, K⟩, ⟨b, η, C⟩, Cp, _⟩, hRows⟩ := hRows ρ hρ
-  refine ⟨(b, η, fun δ => C + (K + Cp δ 1)), ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+  obtain ⟨δ₀, hδ₀, ⟨⟨c, K⟩, ⟨b, η, C⟩, Cp, _⟩, hRows⟩ := hRows Cchange hChange
+  refine ⟨δ₀, hδ₀, (b, η, fun δ => C + (K + Cp δ 1)), ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
   obtain ⟨⟨hK, hKpow, hT, hLife⟩, ⟨hb, hη, hC, hMean⟩, hForecast, _⟩ :=
-    hRows δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+    hRows ρ hρ δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hAz hHz R hRun
   exact nearYMExpectationAt_of_unmasked_internal hRun.1 hForecast hK hKpow hb hη hC hT hLife hMean
 
 end YangMillsGlobal.Modified

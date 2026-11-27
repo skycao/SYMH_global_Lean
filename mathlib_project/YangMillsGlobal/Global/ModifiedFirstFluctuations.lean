@@ -554,8 +554,8 @@ private theorem firstFluctuation_fixed_rows_internal (S : YMHSetting n 𝔤 V) :
   let Cp (p : ℕ) := (C₁ p + 2 * C₂ p + 2 * C₁ p + C₄ p) ^ (p : ℝ)
   refine ⟨1, zero_lt_one, fun Cchange _ => ?_⟩
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  refine ⟨1, zero_lt_one, fun ρ hρ => ⟨fun _ => Cp, ?_⟩⟩
-  intro δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
+  refine ⟨1, zero_lt_one, fun _ => Cp, ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
   refine ⟨fun p => Real.rpow_pos_of_pos (by positivity) _, ?_⟩
   obtain ⟨_, _, hWindows⟩ := hWin ρ hρ hεW hOrd
   obtain ⟨hWindows, _⟩ := hWindows hW

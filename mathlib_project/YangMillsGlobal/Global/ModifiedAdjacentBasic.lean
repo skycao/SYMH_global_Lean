@@ -21,6 +21,10 @@ import YangMillsGlobal.Frozen.SmoothData.TimeScalePos
 import YangMillsGlobal.Gauge.GaugeActionApproximation
 import YangMillsGlobal.Global.AdmissibleRestartHiggs
 import YangMillsGlobal.Global.AdmissibleRestartSmallness
+import YangMillsGlobal.Global.InitialClassHorizon
+import YangMillsGlobal.Global.OrdinaryAdjacentBasic
+import YangMillsGlobal.Global.OrdinaryRemainderUniform
+import YangMillsGlobal.Global.OrdinaryRestartMeasurability
 import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.CovHeatPropagationLinear
 import YangMillsGlobal.Heat.KernelUniqueness
@@ -908,6 +912,23 @@ private theorem adjacent_cap_internal (S : YMHSetting n 𝔤 V)
 
 /-! ## Bounds along a modified run -/
 
+/-- Increase the coefficient in the ordinary adjacent-slab rows. -/
+private theorem adjacent_basicBounds_mono {S : YMHSetting n 𝔤 V}
+    {ϰ a ε δ γ₀ C C' : ℝ} {T τ : ℝ≥0} {L : ℕ} {d : Prepared S} {z : Split 𝔤 V}
+    {U : TestDual Conn} {Z : TestDual V} (hC : C ≤ C')
+    (h : OrdinaryBasicBounds S ϰ a ε δ γ₀ C T τ L d z U Z) :
+    OrdinaryBasicBounds S ϰ a ε δ γ₀ C' T τ L d z U Z := by
+  obtain ⟨hCurv, hL2, hDiss, hTime, hScale, hConn, hHiggs, hRemConn, hRemHiggs⟩ := h
+  exact ⟨fun s hs => (hCurv s hs).trans hC,
+    fun s hs => (hL2 s hs).trans (mul_le_mul_of_nonneg_right hC (by positivity)),
+    hDiss.trans (mul_le_mul_of_nonneg_right hC (le_min (by positivity) ENNReal.toReal_nonneg)),
+    hTime.trans (mul_le_mul' (ENNReal.ofReal_le_ofReal hC) le_rfl),
+    hScale.trans (mul_le_mul_of_nonneg_right hC (by positivity)),
+    hConn.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hC (by positivity))),
+    hHiggs.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hC (by positivity))),
+    hRemConn.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hC (by positivity))),
+    hRemHiggs.trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hC (by positivity)))⟩
+
 /-- Internal (#98; TeX L14449–14484). Prepared-slab estimates and adjacent-slab bounds
 for the actual modified endpoint and its selected linear fields. -/
 theorem modifiedBasicGoal_internal_thm (S : YMHSetting n 𝔤 V) :
@@ -916,6 +937,8 @@ theorem modifiedBasicGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   intro χ hχ
   have hTransfer := transferExpansionGoal_internal_thm.{uLaw, _, _} S
   have hRemainder := modifiedRemainderGoal_internal_thm.{uLaw, _, _} S
+  have hOrdBasic := ordinaryAdjacentBasic_uniform_internal_thm S χ hχ
+  have hOrdRem := closedStepRemaindersAtThreshold_internal_thm S χ hχ
   have hScale := ordinary_endpoint_scale_internal_thm S
   unfold transferExpansionGoal ForModifiedRuns at hTransfer
   unfold modifiedRemainderGoal ForModifiedRuns at hRemainder
@@ -923,21 +946,25 @@ theorem modifiedBasicGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   specialize hTransfer χ hχ
   specialize hRemainder χ hχ
   filter_upwards [eventually_ge_atTop (0 : ℝ), adjacent_prepared_endpoint_internal S,
-    hTransfer, hRemainder] with C₀ hC₀ hEndpoint hTransfer hRemainder
-  filter_upwards [adjacent_parameters_internal, hScale, hTransfer, hRemainder] with
-    γ₀ hParam hScale hTransfer hRemainder
+    hTransfer, hRemainder, hOrdBasic, hOrdRem] with
+    C₀ hC₀ hEndpoint hTransfer hRemainder hOrdBasic hOrdRem
+  filter_upwards [adjacent_parameters_internal, hScale, hTransfer, hRemainder,
+    hOrdBasic, hOrdRem] with γ₀ hParam hScale hTransfer hRemainder hOrdBasic hOrdRem
   obtain ⟨hγgt, _, hParam⟩ := hParam
   have hγ₀ : 0 < γ₀ := by linarith
   filter_upwards [Ioo_mem_nhdsGT (show (4 : ℝ) < 5 by norm_num), hScale,
     hTransfer, hRemainder] with γ₁ hγ hScale hTransfer hRemainder
-  filter_upwards [hParam, hTransfer, hRemainder] with a hParam hTransfer hRemainder
+  filter_upwards [hParam, hTransfer, hRemainder, hOrdBasic, hOrdRem] with
+    a hParam hTransfer hRemainder hOrdBasic hOrdRem
   obtain ⟨ha, ha₁, hParam⟩ := hParam
-  filter_upwards [hParam, hEndpoint, hScale, hTransfer, hRemainder,
+  filter_upwards [hParam, hEndpoint, hScale, hTransfer, hRemainder, hOrdBasic, hOrdRem,
     Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with
-    ϰ hp hEndpoint hScale hTransfer hRemainder hϰ
+    ϰ hp hEndpoint hScale hTransfer hRemainder hOrdBasic hOrdRem hϰ
   obtain ⟨hκ, hκ₂, hd, hda, hr, hSmallA, hSmallR, hrκ, hRough, hExp⟩ := hp
   obtain ⟨e, he, M₀, hM₀, hEndpoint⟩ :=
     hEndpoint ha.le hγ₀ hd.le (hda.trans ha₁.le) hSmallA hSmallR hrκ hRough
+  obtain ⟨eOrd, heOrd, hOrdBasic⟩ := hOrdBasic
+  obtain ⟨eRem, heRem, Kord, hKord, hOrdRem⟩ := hOrdRem
   obtain ⟨c₄T, cᵣT, hc₄T, hcᵣT, hTransfer⟩ := hTransfer
   obtain ⟨c₄R, cᵣR, hc₄R, hcᵣR, hRemainder⟩ := hRemainder
   refine ⟨min c₄T c₄R, min cᵣT cᵣR, lt_min hc₄T hc₄R, lt_min hcᵣT hcᵣR, ?_⟩
@@ -952,23 +979,24 @@ theorem modifiedBasicGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   intro Kmid hKmid
   obtain ⟨eT, heT, hTransfer⟩ := hTransfer Kmid ((le_max_left _ _).trans hKmid)
   obtain ⟨eR, heR, hRemainder⟩ := hRemainder Kmid ((le_max_right _ _).trans hKmid)
-  let e₀ := min (min e (1 / 2)) (min eT eR)
-  refine ⟨e₀, ⟨lt_min (lt_min he (by norm_num)) (lt_min heT.1 heR.1),
-    ((min_le_right _ _).trans (min_le_left _ _)).trans heT.2⟩, ?_⟩
+  let e₀ := min (min e (1 / 2)) (min (min eT eR) (min eOrd eRem))
+  refine ⟨e₀, ⟨lt_min (lt_min he (by norm_num))
+    (lt_min (lt_min heT.1 heR.1) (lt_min heOrd heRem)),
+    ((min_le_right _ _).trans ((min_le_left _ _).trans (min_le_left _ _))).trans heT.2⟩, ?_⟩
   intro ε hε
-  obtain ⟨changeT, hchangeT, hTransfer⟩ :=
-    hTransfer ε ⟨hε.1, hε.2.trans ((min_le_right _ _).trans (min_le_left _ _))⟩
-  obtain ⟨changeR, hchangeR, hRemainder⟩ :=
-    hRemainder ε ⟨hε.1, hε.2.trans ((min_le_right _ _).trans (min_le_right _ _))⟩
+  have hεBounds : (ε ≤ e ∧ ε ≤ 1 / 2) ∧ (ε ≤ eT ∧ ε ≤ eR) ∧ (ε ≤ eOrd ∧ ε ≤ eRem) := by
+    simpa only [e₀, le_min_iff] using hε.2
+  obtain ⟨⟨hεe, hεhalf⟩, ⟨hεT, hεR⟩, hεOrd, hεRem⟩ := hεBounds
+  obtain ⟨changeT, hchangeT, hTransfer⟩ := hTransfer ε ⟨hε.1, hεT⟩
+  obtain ⟨changeR, hchangeR, hRemainder⟩ := hRemainder ε ⟨hε.1, hεR⟩
   refine ⟨max changeT changeR, hchangeT.trans_le (le_max_left _ _), ?_⟩
   intro Cchange hChange
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  obtain ⟨δT, hδT, hTransfer⟩ := hTransfer Cchange ((le_max_left _ _).trans hChange)
-  obtain ⟨δR, hδR, hRemainder⟩ := hRemainder Cchange ((le_max_right _ _).trans hChange)
+  obtain ⟨δT, hδT, Ctransfer, hTransfer⟩ := hTransfer Cchange ((le_max_left _ _).trans hChange)
+  obtain ⟨δR, hδR, Krem, hRemainder⟩ := hRemainder Cchange ((le_max_right _ _).trans hChange)
   refine ⟨min δT δR, lt_min hδT hδR, ?_⟩
-  intro ρ hρ
-  obtain ⟨Ctransfer, hTransfer⟩ := hTransfer ρ hρ
-  obtain ⟨Krem, hRemainder⟩ := hRemainder ρ hρ
+  obtain ⟨COrd, hCOrd, hOrdBasic⟩ := hOrdBasic ε ⟨hε.1, hεOrd⟩ γ₁ Krough (min δT δR) Kord
+    hγ.1 hKrough (lt_min hδT hδR) hKord
   let κ := kappaOf ϰ
   let b := deltaLossOf ϰ
   let r := rOf ϰ
@@ -984,13 +1012,11 @@ theorem modifiedBasicGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   have hK : 0 < K := by dsimp [K]; positivity
   have hRemainderPos : 0 < remainderConstant := zero_lt_one.trans_le (le_max_left _ _)
   have hεPos := hε.1
-  have hεe := hε.2.trans ((min_le_left _ _).trans (min_le_left _ _))
-  have hεhalf := hε.2.trans ((min_le_left _ _).trans (min_le_right _ _))
   have hε₁ : ε ≤ 1 := hεhalf.trans (by norm_num)
   obtain ⟨Dscale, hDscale, hScale⟩ := hScale hK hεPos
   let J := remainderConstant * (1 + Dscale ^ (10 * b))
   let C := 2 + 2 / a + max 1 (Real.sqrt ((2 * b)⁻¹)) + M ^ (1 / 2 : ℝ) +
-    M₀ ^ p⁻¹ + Dscale + J + 2
+    M₀ ^ p⁻¹ + Dscale + J + 2 + COrd
   have hJ : 0 < J := by dsimp [J]; positivity
   have hC : 0 < C := by dsimp [C]; positivity
   have hCa₀ : 0 ≤ 2 / a := by positivity
@@ -1004,17 +1030,29 @@ theorem modifiedBasicGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   have hCD : Dscale ≤ C := by dsimp only [C]; linarith
   have hCJ : 2 + J ≤ C := by dsimp only [C]; linarith
   have hC₂ : 2 ≤ C := by dsimp only [C]; linarith
+  have hOrdC : COrd ≤ C := by dsimp only [C]; linarith
+  have hβ : 2 * b < 1 - lambdaOf ϰ := by
+    dsimp only [b]
+    linarith [mul_pos (show (0 : ℝ) < 100 by norm_num) ha,
+      inv_pos.mpr hγ₀, show 0 < lambda2Of ϰ from hϰ.1]
   refine ⟨C, ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW hNull L₀ hL₀ z hz hAneg hHneg R hRun
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW hNull L₀ hL₀ z hz hAneg hHneg R hRun
   have hδPos := hδ.1
-  have hPrepare := hOrd.2.2.2.1
-  have hTrows := (hTransfer δ ⟨hδPos, hδ.2.trans (min_le_left _ _)⟩ D E hOrd P 𝓕 W
+  have hTrows := (hTransfer ρ hρ δ ⟨hδPos, hδ.2.trans (min_le_left _ _)⟩ D E hOrd P 𝓕 W
     hW hNull L₀ hL₀ z hz hAneg hHneg R hRun).2
-  have hRrows := (hRemainder δ ⟨hδPos, hδ.2.trans (min_le_right _ _)⟩ D E hOrd P 𝓕 W
+  have hRrows := (hRemainder ρ hρ δ ⟨hδPos, hδ.2.trans (min_le_right _ _)⟩ D E hOrd P 𝓕 W
     hW hNull L₀ hL₀ z hz hAneg hHneg R hRun).2
+  obtain ⟨_, _, _, hPrepare, _, _, hEm, hFull, hPath⟩ := hOrd
   refine ⟨hC, fun m => Eventually.of_forall fun x => (hPrepare (R.state m x)).2.1, fun m => ?_⟩
+  have hSection (b : RestartState S ϰ a ε δ γ₀) :
+      ∀ᵐ y ∂(P.map (testedWienerPath W)), (b, y) ∈ E :=
+    (ae_map_iff hW.measurable_testedWienerPath.aemeasurable
+      (hEm.preimage measurable_prodMk_left)).2 (hFull P 𝓕 W hW b)
+  have hHit : ∀ᵐ x ∂P, R.runInput W m x ∈ E :=
+    hW.ae_ordinaryRestart_mem_of_ae_ae (R.stop m) (clock_ne_top hRun.1 m)
+      (hRun.1.2.2.2.1 m).1 hEm (Eventually.of_forall hSection)
   have hWhole := (hRun.2.1 m).2.2.2.2.2.2.2.2.2
-  filter_upwards [hRun.1.2.2.2.2 m, hTrows m, hRrows m, hWhole] with x hx hTx hRx hWhole
+  filter_upwards [hRun.1.2.2.2.2 m, hTrows m, hRrows m, hWhole, hHit] with x hx hTx hRx hWhole hmem
   dsimp only
   let i := R.runInput W m x
   let τ := R.τNN D W (m + 1) x
@@ -1028,13 +1066,45 @@ theorem modifiedBasicGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   let T₂ := R.TNN (m + 1 + 1) x
   let U := endpointLinear D k i
   let Z := (D.base.path i).Z τ
-  obtain ⟨hτ, hτT, _, _, hClosed, _, _, _, hNext, hSplit, _, _⟩ := hx
-  obtain ⟨hP₁, hS₁, _, _, _⟩ := hPrepare b₁
-  obtain ⟨hP₂, hS₂, _, _, _⟩ := hPrepare b₂
-  let H := (min (timeScale1 S ε δ r γ₀ z₂.Aplus z₂.Hplus) (timeScale2 S ε z₂.Aplus)).toReal
-  let H₀ := (min (timeScale1 S ε δ r γ₀ z₂.Aplus 0) (timeScale2 S ε z₂.Aplus)).toReal
+  obtain ⟨hτ, hτT, _, hCert, hClosed, _, _, _, hNext, hSplit, _, _⟩ := hx
+  obtain ⟨hP₁, hS₁, hW₁, _, _⟩ := hPrepare b₁
+  obtain ⟨hP₂, hS₂, hW₂, _, _⟩ := hPrepare b₂
   have ht : 0 < t := NNReal.coe_pos.mpr hτ
   have htT : t ≤ (T₁ : ℝ) := NNReal.coe_le_coe.mpr hτT
+  have hEndpointEq : z₂ = modifiedSplitAt D k i τ :=
+    (congrArg (fun b : RestartState S ϰ a ε δ γ₀ => b.val.1) hNext).trans hSplit
+  by_cases hActive : plannedHalf D k i.1 ≠ 0 ∧ τ = T₁
+  swap
+  · let w := shiftNoise W (R.t m) x
+    have hw : RegularNoisePath w :=
+      ⟨hW.isDistribution_shiftNoise (R.t m) x, hW.continuous_shiftNoise (R.t m) x⟩
+    have hFacts := (hPath b₁ w hw hmem).2.2.2.2.1
+    obtain ⟨hInitial, hLoss, hHiggsSplit, hHiggsData, _⟩ := hS₁
+    have hWeight : roughDataWeightOf ϰ ≤ 1 := by
+      change 2 * kappaOf ϰ ≤ 1
+      linarith
+    have hLossτ := ((lossFactor_mono_time S hC₀ hWeight _ htT).trans hLoss).trans
+      (ENNReal.ofReal_le_ofReal (AdmissibleRestart.rpow_neg_le_rpow_neg_of_le ht htT hd.le))
+    have hHiggsτ := ((max_le_max le_rfl
+      (covHolderNorm_le_of_horizon_le (higgsAct S) htT d₁.B d₁.Hrough)).trans hHiggsData).trans
+      (ENNReal.ofReal_le_ofReal
+        (AdmissibleRestart.rpow_neg_le_rpow_neg_of_le ht htT (inv_nonneg.mpr hγ₀.le)))
+    obtain ⟨u, huClosed, huRem⟩ := hOrdRem ε ⟨hεPos, hεRem⟩ δ hδPos ρ hρ b₁.property
+      hτ hτT hP₁.1 (hInitial.mono_horizon ht htT) hLossτ hHiggsSplit hHiggsτ hFacts hCert
+    obtain ⟨_, _, huU, huZ, huState⟩ := closedRestart_eqOn_internal_thm S hκ hκ₂ hτ hτT
+      hP₁.1 hClosed huClosed t ⟨ht, le_rfl⟩
+    have hz₂ : z₂ = u.state t := by
+      rw [hEndpointEq, modifiedSplitAt, ite_eq_right (fun h => hActive ⟨h.1, h.2.1⟩)]
+      exact huState
+    have hU : U = u.U t := by
+      unfold U endpointLinear
+      exact (ite_eq_right hActive).trans huU
+    change OrdinaryBasicBounds S ϰ a ε δ γ₀ C T₂ τ b₂.val.2 d₂ z₂ U Z
+    rw [hU, show Z = u.Z t from huZ]
+    exact adjacent_basicBounds_mono hOrdC (hOrdBasic ρ hρ δ hδ (b₁ := b₁) (b₂ := b₂)
+      hτ hτT hP₁ hP₂ (hPrepare b₁).2.1 hS₂ hW₁ hW₂ huClosed hz₂ (huRem (2 * b) le_rfl hβ))
+  let H := (min (timeScale1 S ε δ r γ₀ z₂.Aplus z₂.Hplus) (timeScale2 S ε z₂.Aplus)).toReal
+  let H₀ := (min (timeScale1 S ε δ r γ₀ z₂.Aplus 0) (timeScale2 S ε z₂.Aplus)).toReal
   obtain ⟨_, _, _, _, hBs₁, _⟩ := hP₁.1
   obtain ⟨_, _, _, _, hBs₂, _, _, _, hB₂, _⟩ := hP₂.1
   have hCap₁ := adjacent_cap_internal S hεPos.le hδPos.le b₁ d₁.Bplus hBs₁
@@ -1058,47 +1128,26 @@ theorem modifiedBasicGoal_internal_thm (S : YMHSetting n 𝔤 V) :
     (ENNReal.toReal_mono (ne_top_of_le_ne_top ENNReal.one_ne_top
       (timeScale2_le_one_of_isSmoothYMFlowFrom S ε hBs₂)) (min_le_right _ _))
   have hState := hClosed.2.2.2.2.2.2.2 t ⟨ht, le_rfl⟩
-  have hEndpointEq : z₂ = modifiedSplitAt D k i τ :=
-    (congrArg (fun b : RestartState S ϰ a ε δ γ₀ => b.val.1) hNext).trans hSplit
   have hΦ₂ : z₂.Hplus = d₁.H t := by
     rw [hEndpointEq, modifiedSplitAt]
     split <;> exact hState.2.1
-  obtain ⟨hF, hΦ⟩ := hEndpoint ht htT
+  obtain ⟨_, hΦ⟩ := hEndpoint ht htT
     ((hCap₁.2.2.1.trans (min_le_right _ _)).trans hεe) hP₁.1 hS₁
   have hΦ' : ∀ x, ‖z₂.Hplus x‖ ≤ M₀ * t ^ (-p) := hΦ₂ ▸ hΦ
   have hFreal : ENNReal.ofReal (curvatureL2 S z₂.Aplus) ≤ ENNReal.ofReal (M * t ^ (-2 : ℝ)) := by
-    by_cases hActive : plannedHalf D k i.1 ≠ 0 ∧ τ = T₁
-    · have hSq := (hTx hActive.1 hActive.2).2
-      rw [← (hWhole hActive.2).1] at hSq
-      rw [← show t = R.T (m + 1) x from congrArg (fun s : ℝ≥0 => (s : ℝ)) hActive.2] at hSq
-      apply ENNReal.ofReal_le_ofReal
-      apply (sq_le_sq₀ ENNReal.toReal_nonneg (by positivity)).mp
-      refine hSq.trans ?_
-      rw [mul_pow, ← Real.rpow_natCast (t ^ (-2 : ℝ)), ← Real.rpow_mul ht.le]
-      norm_num
-      have hSqrt : Real.sqrt (max 1 Ctransfer) ≤ M := le_max_right _ _
-      have hCtransfer : Ctransfer ≤ M ^ 2 := (le_max_right _ _).trans
-        ((Real.sq_sqrt (zero_le_one.trans (le_max_left _ _))).symm.le.trans
-          (pow_le_pow_left₀ (Real.sqrt_nonneg _) hSqrt 2))
-      exact mul_le_mul_of_nonneg_right hCtransfer (by positivity)
-    · have hA₂ : z₂.Aplus = d₁.B t + d₁.C t := by
-        rw [hEndpointEq, modifiedSplitAt]
-        split
-        · rename_i h
-          exact (hActive ⟨h.1, h.2.1⟩).elim
-        · exact hState.1
-      have hFc : Continuous (fun x => ‖curvature S z₂.Aplus x 0 1‖) :=
-        (continuous_curvature_zero_one S (b₂.property.2.1.of_le (by simp))).norm
-      have hf (y : Torus2) : ‖‖curvature S z₂.Aplus y 0 1‖‖ ≤ M₀ * t ^ (-2 : ℝ) := by
-        rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _), ← twoFormNorm_curvature_eq_norm, hA₂]
-        exact hF y
-      have hBound : eLpNorm (fun y => twoFormNorm (curvature S z₂.Aplus y)) 2 volume ≤
-          ENNReal.ofReal (q * t ^ (-2 : ℝ)) := by
-        simpa only [twoFormNorm_curvature_eq_norm, q, mul_assoc] using
-          adjacent_eLpNorm_internal hFc (q := 2) (by norm_num) hf
-      rw [curvatureL2, ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hBound)]
-      exact hBound.trans (ENNReal.ofReal_le_ofReal
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)))
+    have hSq := (hTx hActive.1 hActive.2).2
+    rw [← (hWhole hActive.2).1] at hSq
+    rw [← show t = R.T (m + 1) x from congrArg (fun s : ℝ≥0 => (s : ℝ)) hActive.2] at hSq
+    apply ENNReal.ofReal_le_ofReal
+    apply (sq_le_sq₀ ENNReal.toReal_nonneg (by positivity)).mp
+    refine hSq.trans ?_
+    rw [mul_pow, ← Real.rpow_natCast (t ^ (-2 : ℝ)), ← Real.rpow_mul ht.le]
+    norm_num
+    have hSqrt : Real.sqrt (max 1 Ctransfer) ≤ M := le_max_right _ _
+    have hCtransfer : Ctransfer ≤ M ^ 2 := (le_max_right _ _).trans
+      ((Real.sq_sqrt (zero_le_one.trans (le_max_left _ _))).symm.le.trans
+        (pow_le_pow_left₀ (Real.sqrt_nonneg _) hSqrt 2))
+    exact mul_le_mul_of_nonneg_right hCtransfer (by positivity)
   have hFenn : eLpNorm (fun y => twoFormNorm (curvature S z₂.Aplus y)) 2 volume ≤
       ENNReal.ofReal (M * t ^ (-2 : ℝ)) := by
     have hFinite := (eLpNorm_twoFormNorm_curvature_lt_top S
@@ -1127,10 +1176,6 @@ theorem modifiedBasicGoal_internal_thm (S : YMHSetting n 𝔤 V) :
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal (hΦ' x)
   have hHinverse := adjacent_inverse_internal ht hM₀ hp hHenn
-  have hβ : 2 * b < 1 - lambdaOf ϰ := by
-    dsimp only [b]
-    linarith [mul_pos (show (0 : ℝ) < 100 by norm_num) ha,
-      inv_pos.mpr hγ₀, show 0 < lambda2Of ϰ from hϰ.1]
   have hRem := (hRx (2 * b) le_rfl hβ).1
   unfold RemainderAtSplit at hRem
   simp only [b, sub_self] at hRem

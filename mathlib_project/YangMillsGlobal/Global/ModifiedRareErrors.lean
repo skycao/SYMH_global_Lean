@@ -451,12 +451,9 @@ theorem rareErrors_actual_discard_of_envelope {p d M : ℝ} (hp : 0 < p) (hM : 0
     ((hf.indicator hA).aemeasurable.add (hg.indicator hshort).aemeasurable)
     (measurable_const (a := ENNReal.ofReal (M ^ p))) hs)
 
-/-- Internal (#98; F). The forecast discarded on next shortening has bounded
-moments by the unrestricted forecast estimate and J12's shortening tail. The
-forecast cap is pulled out of the stopped history only on previous completion. -/
-theorem rareErrors_forecast_next_shortening (c C Cp p : ℝ) (hc : 0 < c) (hC : 0 < C)
+private theorem rareErrors_forecast_next_shortening_uniform (c C Cp p : ℝ) (hc : 0 < c) (hC : 0 < C)
     (hCp : 0 < Cp) (hp : 0 < p) (hℓ : 0 < lambda1Of ϰ) :
-    ∃ M > (0 : ℝ), ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+    ∃ M > (0 : ℝ), ∀ {ρ : ℝ → ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {𝓕 : Filtration ℝ≥0 mΩ}
       {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
       {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
@@ -474,7 +471,7 @@ theorem rareErrors_forecast_next_shortening (c C Cp p : ℝ) (hc : 0 < c) (hC : 
   obtain ⟨M₀, hM₀, hPoly⟩ := rareErrors_polynomial_exp hc hℓ
     (show 0 ≤ 4 * p by positivity)
   refine ⟨Cp + C * M₀, by positivity, ?_⟩
-  intro Ω mΩ P hP 𝓕 D k R W b₀ hW hRun hRare m j N hFirst hMoment
+  intro ρ Ω mΩ P hP 𝓕 D k R W b₀ hW hRun hRare m j N hFirst hMoment
   let A := R.whole D W j
   let L := fun x => (R.state j x).val.2
   let L' := R.forecastLevel D k W j
@@ -571,11 +568,34 @@ theorem rareErrors_forecast_next_shortening (c C Cp p : ℝ) (hc : 0 < c) (hC : 
     hF ((hb.mono hH le_rfl).aemeasurable) hb₀ hb₁ hcond₁ hcond₂
   simpa only [ENNReal.ofReal_add hCp.le (mul_nonneg hC.le hM₀.le)] using h
 
+/-- Internal (#98; F). The forecast discarded on next shortening has bounded
+moments by the unrestricted forecast estimate and J12's shortening tail. The
+forecast cap is pulled out of the stopped history only on previous completion. -/
+theorem rareErrors_forecast_next_shortening (c C Cp p : ℝ) (hc : 0 < c) (hC : 0 < C)
+    (hCp : 0 < Cp) (hp : 0 < p) (hℓ : 0 < lambda1Of ϰ) :
+    ∃ M > (0 : ℝ), ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+      [IsProbabilityMeasure P] {𝓕 : Filtration ℝ≥0 mΩ}
+      {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
+      {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
+      {b₀ : RestartState S ϰ a ε δ γ₀},
+      IsCylindricalWiener 𝓕 P W → IsModifiedRun D k χ ρ P 𝓕 W b₀ R →
+      RareAt D k R P W c C → ∀ m : ℕ,
+      let j := m + 1
+      let N := R.whole D W j ∩ {x | (R.state j x).val.2 = R.forecastLevel D k W j x} ∩
+        {x | R.τNN D W (j + 1) x ≠ R.T₂NN D k W j x}
+      AEMeasurable (R.firstForecast D k W (j + 1)) P →
+      (condLExp (R.H D k W j) P (absMomentIntegrand (2 * p) (R.firstForecast D k W (j + 1))) ≤ᵐ[P]
+        fun x => ENNReal.ofReal (Cp * R.T₂ D k W j x ^ (-4 * p))) →
+      condLExp (R.G m) P (N.indicator (absMomentIntegrand p (R.firstForecast D k W (j + 1))))
+        ≤ᵐ[P] fun _ => ENNReal.ofReal M :=
+  (rareErrors_forecast_next_shortening_uniform (S := S) (χ := χ) (a := a) (ε := ε) (δ := δ)
+    (γ₀ := γ₀) c C Cp p hc hC hCp hp hℓ).imp fun _ h => ⟨h.1, h.2 (ρ := ρ)⟩
+
 /-- Internal (#98; F). At the preceding history, the actual energy has uniform
 moments on disagreement of the completion and level tests. -/
 theorem rareErrors_actual_energy_on_mismatch (c C M K p : ℝ) (hc : 0 < c) (hC : 0 < C)
     (hM : 0 < M) (hK : 0 ≤ K) (hp : 0 < p) (ha : 0 < a) :
-    ∃ J > (0 : ℝ), ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+    ∃ J > (0 : ℝ), ∀ {ρ : ℝ → ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {𝓕 : Filtration ℝ≥0 mΩ}
       {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
       {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
@@ -591,7 +611,7 @@ theorem rareErrors_actual_energy_on_mismatch (c C M K p : ℝ) (hc : 0 < c) (hC 
         fun _ => ENNReal.ofReal J := by
   obtain ⟨J₀, hJ₀, hPoly⟩ := rareErrors_polynomial_exp hc (show 0 < a / 5 by positivity) hp.le
   refine ⟨M ^ p * K + C * J₀, by positivity, ?_⟩
-  intro Ω mΩ P hP 𝓕 D k R W b₀ hRun hRare hXinv hShort m j A
+  intro ρ Ω mΩ P hP 𝓕 D k R W b₀ hRun hRare hXinv hShort m j A
   let B := R.whole D W j
   let E := B ∩ R.excess D k W j
   let Y := fun x => ENNReal.ofReal (R.τ D W j x ^ (-(40 * p)))
@@ -735,7 +755,7 @@ give the conditional level moment at the preceding stopped history. -/
 theorem rareErrors_level_moment (C₀ Krough C Cc : ℝ) (Cs : ℝ → ℝ) (p : ℝ)
     (hC : 0 < C) (hCc : 0 < Cc) (hCs : ∀ q ≥ 1, 0 < Cs q) (hp : 0 < p) (ha : 0 < a)
     (hκ : kappaOf ϰ ∈ Ioo (0 : ℝ) (1 / 2)) (hε : ε ∈ Ioc (0 : ℝ) 1) (hδ : 0 < δ) :
-    ∃ M > (0 : ℝ), ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+    ∃ M > (0 : ℝ), ∀ {ρ : ℝ → ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {𝓕 : Filtration ℝ≥0 mΩ}
       {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
       {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
@@ -755,7 +775,7 @@ theorem rareErrors_level_moment (C₀ Krough C Cc : ℝ) (Cs : ℝ → ℝ) (p :
   have hCs' := hCs q (one_le_two.trans hq)
   have hCq : 0 < Cp := by dsimp only [Cp]; positivity
   refine ⟨M, by dsimp only [M]; positivity, ?_⟩
-  intro Ω mΩ P hP 𝓕 D k R W b₀ hγ hRun E hOrd hBasic hCompleted hShortened m
+  intro ρ Ω mΩ P hP 𝓕 D k R W b₀ hγ hRun E hOrd hBasic hCompleted hShortened m
   let j := m + 1
   let X := fun x => ENNReal.ofReal (R.X k j x) ^ (p / 10)
   let N := endpointNormPowerSum D k R W q m
@@ -787,7 +807,7 @@ endpoint linear moments. -/
 theorem rareErrors_actual_cap_on_mismatch (C₀ Krough C Cc J p : ℝ) (Cs : ℝ → ℝ)
     (hC : 0 < C) (hCc : 0 < Cc) (hJ : 0 ≤ J) (hCs : ∀ q ≥ 1, 0 < Cs q) (hp : 0 < p)
     (ha : 0 < a) (hκ : kappaOf ϰ ∈ Ioo (0 : ℝ) (1 / 2)) (hε : ε ∈ Ioc (0 : ℝ) 1) (hδ : 0 < δ) :
-    ∃ M > (0 : ℝ), ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+    ∃ M > (0 : ℝ), ∀ {ρ : ℝ → ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {𝓕 : Filtration ℝ≥0 mΩ}
       {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
       {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
@@ -817,7 +837,7 @@ theorem rareErrors_actual_cap_on_mismatch (C₀ Krough C Cc J p : ℝ) (Cs : ℝ
   have hCs' := hCs q (one_le_two.trans hq)
   have hCq : 0 < Cq := by dsimp only [Cq]; positivity
   refine ⟨Q * (1 + K) * (2 + J + Cq), by positivity, ?_⟩
-  intro Ω mΩ P hP 𝓕 D k R W b₀ hγ hRun E hOrd hBasic hCompl hShort hCap m j A hX
+  intro ρ Ω mΩ P hP 𝓕 D k R W b₀ hγ hRun E hOrd hBasic hCompl hShort hCap m j A hX
   let X := fun x => ENNReal.ofReal (R.X k j x ^ p)
   let N := endpointNormPowerSum D k R W q m
   let F := fun x => ENNReal.ofReal (R.T (j + 1) x ^ (-p))
@@ -912,7 +932,7 @@ inverse forecast-cap moment on completion-and-level mismatch. -/
 theorem rareErrors_forecast_disagreement_of_moments (c C Dcap p : ℝ) (Cp : ℝ → ℝ)
     (hc : 0 < c) (hC : 0 < C) (hDcap : 0 < Dcap) (hp : 1 ≤ p)
     (hCp : ∀ q ≥ 1, 0 < Cp q) (ha : 0 < a) (hℓ : 0 < lambda1Of ϰ) :
-    ∃ M > (0 : ℝ), ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+    ∃ M > (0 : ℝ), ∀ {ρ : ℝ → ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {𝓕 : Filtration ℝ≥0 mΩ}
       {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
       {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
@@ -942,10 +962,10 @@ theorem rareErrors_forecast_disagreement_of_moments (c C Dcap p : ℝ) (Cp : ℝ
   obtain ⟨M₁, hM₁, hTail₁⟩ := rareErrors_condTail.{uLaw} c (lambda1Of ϰ) r hc hℓ hr
   obtain ⟨M₂, hM₂, hTail₂⟩ := rareErrors_condTail.{uLaw} c (a / 5) q hc (by positivity)
     (zero_le_one.trans hq)
-  obtain ⟨M₃, hM₃, hNext⟩ := rareErrors_forecast_next_shortening
-    (S := S) (χ := χ) (ρ := ρ) c C (Cp p) p hc hC hCpP hp₀ hℓ
+  obtain ⟨M₃, hM₃, hNext⟩ := rareErrors_forecast_next_shortening_uniform
+    (S := S) (χ := χ) (a := a) (ε := ε) (δ := δ) (γ₀ := γ₀) c C (Cp p) p hc hC hCpP hp₀ hℓ
   refine ⟨(J + C * M₁) + (K + C * M₂) + M₃, by positivity, ?_⟩
-  intro Ω mΩ P hP 𝓕 D k R W b₀ hW hRun hRare hE hT₁ hInv m
+  intro ρ Ω mΩ P hP 𝓕 D k R W b₀ hW hRun hRare hE hT₁ hInv m
   let j := m + 1
   let X := R.Xstar D k W j
   let F := absMomentIntegrand p (R.firstForecast D k W (j + 1))
@@ -1116,7 +1136,7 @@ theorem rareErrors_forecast_disagreement_of_moments (c C Dcap p : ℝ) (Cp : ℝ
 moments once the same decrease is bounded at both elapsed endpoints. -/
 theorem rareErrors_decrease_of_envelope (c C p : ℝ) (hc : 0 < c) (hC : 0 < C)
     (hp : 0 < p) (hℓ : 0 < lambda1Of ϰ) :
-    ∃ M > (0 : ℝ), ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+    ∃ M > (0 : ℝ), ∀ {ρ : ℝ → ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {𝓕 : Filtration ℝ≥0 mΩ}
       {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
       {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
@@ -1129,7 +1149,7 @@ theorem rareErrors_decrease_of_envelope (c C p : ℝ) (hc : 0 < c) (hC : 0 < C)
         ≤ᵐ[P] fun _ => ENNReal.ofReal M := by
   obtain ⟨M₀, hM₀, hPoly⟩ := rareErrors_polynomial_exp hc hℓ (show 0 ≤ 10 * p by positivity)
   refine ⟨C * M₀, mul_pos hC hM₀, ?_⟩
-  intro Ω mΩ P hP 𝓕 D k R W b₀ hRun hRare hDec m
+  intro ρ Ω mΩ P hP 𝓕 D k R W b₀ hRun hRare hDec m
   let j := m + 1
   let B := (R.whole D W (j + 1))ᶜ
   let w := fun x => ENNReal.ofReal (R.T (j + 1) x ^ (-(10 * p)))
@@ -1189,17 +1209,16 @@ private theorem rareErrors_uniform_at (C₀ Krough Cb Cc c C c₀ : ℝ) (Cs Cp 
     (hε : ε ∈ Ioc (0 : ℝ) 1) (hδ : 0 < δ)
     (hCap : ∀ b : RestartState S ϰ a ε δ γ₀,
       (stateCap S ϰ a ε δ γ₀ b : ℝ)⁻¹ ≤ 2 / ε *
-        (covEnergy S (rOf ϰ) k.γ₁ 3 b.val.1.Aplus b.val.1.Hplus).toReal + δ⁻¹ + ε⁻¹ + (b.val.2 : ℝ))
-    (hPrep : ∀ (D : ModifiedData S ϰ a ε δ γ₀) (E : Set (Input S ϰ a ε δ γ₀)),
+        (covEnergy S (rOf ϰ) k.γ₁ 3 b.val.1.Aplus b.val.1.Hplus).toReal + δ⁻¹ + ε⁻¹ + ↑b.val.2) :
+    ∃ B : ℝ → ℝ → ℝ, ∀ {ρ : ℝ → ℝ} (D : ModifiedData S ϰ a ε δ γ₀)
+      {E : Set (Input S ϰ a ε δ γ₀)},
       OrdinaryMapData.{uLaw, _, _} D k χ ρ C₀ Krough E →
-      ∀ b : RestartState S ϰ a ε δ γ₀, ∀ t ∈ Ioc 0 (stateCap S ϰ a ε δ γ₀ b : ℝ),
-      (0 ≤ decrease D k b t ∧ decrease D k b t ≤
-        (covEnergy S (rOf ϰ) k.γ₁ 3 b.val.1.Aplus b.val.1.Hplus).toReal) ∧
-      ∀ {U : TestDual V} {v : ℝ → Torus2 → V}, IsRepresentedBy U b.val.1.Hplus →
-        IsCovHeatPropagation (higgsAct S) (kappaOf ϰ) t (D.base.plan b).Bplus U v →
-        eLpNorm (v t) 4 volume ≤ eLpNorm b.val.1.Hplus 4 volume) :
-    ∃ B : ℝ → ℝ → ℝ, ∀ (D : ModifiedData S ϰ a ε δ γ₀) (E : Set (Input S ϰ a ε δ γ₀)),
-      OrdinaryMapData.{uLaw, _, _} D k χ ρ C₀ Krough E →
+      (∀ b : RestartState S ϰ a ε δ γ₀, ∀ t ∈ Ioc 0 (stateCap S ϰ a ε δ γ₀ b : ℝ),
+        (0 ≤ decrease D k b t ∧ decrease D k b t ≤
+          (covEnergy S (rOf ϰ) k.γ₁ 3 b.val.1.Aplus b.val.1.Hplus).toReal) ∧
+        ∀ {U : TestDual V} {v : ℝ → Torus2 → V}, IsRepresentedBy U b.val.1.Hplus →
+          IsCovHeatPropagation (higgsAct S) (kappaOf ϰ) t (D.base.plan b).Bplus U v →
+          eLpNorm (v t) 4 volume ≤ eLpNorm b.val.1.Hplus 4 volume) →
       ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
         {𝓕 : Filtration ℝ≥0 mΩ} {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕}
         {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)} {b₀ : RestartState S ϰ a ε δ γ₀},
@@ -1218,10 +1237,10 @@ private theorem rareErrors_uniform_at (C₀ Krough Cb Cc c C c₀ : ℝ) (Cs Cp 
   have hγ₀ := hp.gammaZero_gt.le
   have hγ₅ : k.γ₁ ∈ Icc (0 : ℝ) 5 := ⟨hγ, hp.gammaOne_lt.le⟩
   obtain ⟨ME, hME, hEnergy⟩ := rareErrors_energy_le_inverse_previous
-    (S := S) (χ := χ) (ρ := ρ) C₀ Cb hCb hε hp.r_ge_four hγ₀ hγ₅
+    (S := S) (χ := χ) (a := a) (δ := δ) C₀ Cb hCb hε hp.r_ge_four hγ₀ hγ₅
   obtain ⟨MI, hMI, hInt⟩ := rareErrors_integer_cap_on_match (S := S) (k := k) (a := a)
     hε hp.r_ge_four hγ₀ hγ₅
-  obtain ⟨MF, hMF, hFirst⟩ := rareErrors_actual_first_envelope (S := S) (χ := χ) (ρ := ρ)
+  obtain ⟨MF, hMF, hFirst⟩ := rareErrors_actual_first_envelope (S := S) (χ := χ)
     C₀ Krough Cb k.Kmid k.γ₁ hκ ⟨ha.le, ha₁⟩ hε hδ hγ₀ hp.r_ge_four
     ⟨hp.gammaOne_gt.le, hp.gammaOne_lt.le⟩ hCb hK
   let Pos := {q : ℝ // 0 < q}
@@ -1232,25 +1251,25 @@ private theorem rareErrors_uniform_at (C₀ Krough Cb Cc c C c₀ : ℝ) (Cs Cp 
   have hεp : 0 < ε := hε.1
   have hDcap : 0 < Dcap := by dsimp only [Dcap]; positivity
   choose CI hCI hInv using fun q : Pos => rareErrors_inverse_of_lifetime (S := S)
-    (χ := χ) (ρ := ρ) (ϰ := ϰ) (a := a) (ε := ε) (δ := δ) (γ₀ := γ₀) c₀ q hc₀ q.property hℓ
+    (χ := χ) (ϰ := ϰ) (a := a) (ε := ε) (δ := δ) (γ₀ := γ₀) c₀ q hc₀ q.property hℓ
   choose CE hCE hBadE using fun q : Pos => rareErrors_actual_energy_on_mismatch (S := S)
-    (χ := χ) (ρ := ρ) (ϰ := ϰ) (a := a) (ε := ε) (δ := δ) (γ₀ := γ₀)
+    (χ := χ) (ϰ := ϰ) (a := a) (ε := ε) (δ := δ) (γ₀ := γ₀)
       c C ME (CI (q40 q)) q hc hC hME (hCI _) q.property ha
   choose CA hCA hBadA using fun q : Pos => rareErrors_actual_cap_on_mismatch (S := S)
-    (χ := χ) (ρ := ρ) C₀ Krough Cb Cc (CE q) q Cs hCb hCc (hCE _).le hCs q.property ha hκ hε hδ
-  choose CL hCL hLevel using fun q : Pos => rareErrors_level_moment (S := S) (χ := χ) (ρ := ρ)
+    (χ := χ) C₀ Krough Cb Cc (CE q) q Cs hCb hCc (hCE _).le hCs q.property ha hκ hε hδ
+  choose CL hCL hLevel using fun q : Pos => rareErrors_level_moment (S := S) (χ := χ)
     C₀ Krough Cb Cc Cs q hCb hCc hCs q.property ha hκ hε hδ
   choose CF hCF hForecast using fun q : High => rareErrors_forecast_disagreement_of_moments
-    (S := S) (χ := χ) (ρ := ρ) (ϰ := ϰ) (a := a) (ε := ε) (δ := δ) (γ₀ := γ₀)
+    (S := S) (χ := χ) (ϰ := ϰ) (a := a) (ε := ε) (δ := δ) (γ₀ := γ₀)
       c C Dcap q Cp hc hC hDcap q.property hCp ha hℓ
   choose CD hCD hDec using fun q : Pos => rareErrors_decrease_of_envelope (S := S)
-    (χ := χ) (ρ := ρ) (ϰ := ϰ) (a := a) (ε := ε) (δ := δ) (γ₀ := γ₀) c C q hc hC q.property hℓ
+    (χ := χ) (ϰ := ϰ) (a := a) (ε := ε) (δ := δ) (γ₀ := γ₀) c C q hc hC q.property hℓ
   let high (α p : ℝ) : High := ⟨max 1 (max p (α * p)), le_max_left _ _⟩
   let total (q r : Pos) (s : High) := CD q + (CI r + CA r + CF s) + (MI ^ (q : ℝ) + CA q) +
     CL q + MF ^ (q : ℝ) * (CA (q12 q) + CI (q12 q)) + (1 + CF s)
   refine ⟨fun α p => if h : 0 < α ∧ 0 < p then
     total ⟨p, h.2⟩ ⟨α * p, mul_pos h.1 h.2⟩ (high α p) else 1, ?_⟩
-  intro D E hOrd Ω mΩ P hP 𝓕 R W b₀ hW hRun hBasic hComp hShort hRare hE hLife α p hα hp₀
+  intro ρ D E hOrd hPrep Ω mΩ P hP 𝓕 R W b₀ hW hRun hBasic hComp hShort hRare hE hLife α p hα hp₀
   let q : Pos := ⟨p, hp₀⟩
   let r : Pos := ⟨α * p, mul_pos hα hp₀⟩
   let s := high α p
@@ -1304,15 +1323,13 @@ private theorem rareErrors_uniform_at (C₀ Krough Cb Cc c C c₀ : ℝ) (Cs Cp 
   have hDuration₂ := rareErrors_duration_difference_of_cap_moments hp₀ hRun m hA (hAct r) hForCap'
   have hBound := hInt hRun.2.1 m
   have hInteger := rareErrors_integer_moment_of_cap_moment hp₀ m
-    (hBound.mono fun x hx hxA hEq => (hx (not_not.mp hxA).1 (not_not.mp hxA).2).2 hEq)
-    (hAct q)
+    (hBound.mono fun x hx hxA hEq => (hx (not_not.mp hxA).1 (not_not.mp hxA).2).2 hEq) (hAct q)
   have hLv := hLevel q hγ hRun hOrd hBasic hComp hShort m
   have hFirst' := hFirst rfl rfl hRun hOrd hBasic
-    (fun b t ht U v hU hv => (hPrep D E hOrd b t ht).2 hU hv) m
+    (fun b t ht U v hU hv => (hPrep b t ht).2 hU hv) m
   have hActual := rareErrors_actual_discard_of_envelope hp₀ hMF.le hRun m hFirst' hA
     (hAct (q12 q)) (hShortM (q12 q) j)
-  have hDecrease := hDec q hRun.1 hRare (fun m => ae_of_all _ fun x t ht =>
-    (hPrep D E hOrd (R.state m x) t ht).1) m
+  have hDecrease := hDec q hRun.1 hRare (fun m => ae_of_all _ fun x t ht => (hPrep _ t ht).1) m
   have hFor' := rareErrors_condAddBound aemeasurable_const (F := (R.agree D k W j)ᶜ.indicator
     (absMomentIntegrand p (R.firstForecast D k W (j + 1)))) (F₁ := fun _ => 1) (by
       apply ae_of_all P
@@ -1420,12 +1437,10 @@ theorem rareErrorsGoal_of_unrestrictedForecast (S : YMHSetting n 𝔤 V)
   obtain ⟨d₁, hd₁, hInv⟩ := hInv ε ⟨hε.1, hε₂.2.trans he₂.2⟩
   refine ⟨Cmin, hCmin, fun Cchange hChange => ?_⟩
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  obtain ⟨d₂, hd₂, hRows⟩ := hRows Cchange hChange
+  obtain ⟨d₂, hd₂, ⟨Cb, Cc, Cs, ⟨c, C⟩, Cp⟩, hRows⟩ := hRows Cchange hChange
   let d := min d₁ d₂
-  refine ⟨d, lt_min hd₁ hd₂, fun ρ hρ => ?_⟩
-  obtain ⟨⟨Cb, Cc, Cs, ⟨c, C⟩, Cp⟩, hRows⟩ := hRows ρ hρ
   have hLocal (δ : ℝ) (hδ : δ ∈ Ioc 0 d) : ∃ B : ℝ → ℝ → ℝ,
-      ∀ (D : ModifiedData S ϰ a ε δ γ₀) (E : Set (Input S ϰ a ε δ γ₀)),
+      ∀ ρ ∈ mollifierClass, ∀ (D : ModifiedData S ϰ a ε δ γ₀) (E : Set (Input S ϰ a ε δ γ₀)),
       OrdinaryMapData.{uLaw, _, _} D k χ ρ C₀ Krough E →
       ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
         (𝓕 : Filtration ℝ≥0 mΩ) [𝓕.IsRightContinuous] (W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)),
@@ -1435,22 +1450,21 @@ theorem rareErrorsGoal_of_unrestrictedForecast (S : YMHSetting n 𝔤 V)
           ∀ R : ModifiedRun S ϰ a ε δ γ₀ 𝓕,
             IsModifiedRun D k χ ρ P 𝓕 W ⟨(z, ⌈L₀⌉₊), hz⟩ R →
               RareErrorsAt D k R P W B := by
-    specialize hRows δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ)
+    have hδ₂ : δ ∈ Ioc 0 d₂ := Ioc_subset_Ioc_right (min_le_right _ _) hδ
     by_cases hPos : 0 < Cb ∧ 0 < Cc δ ∧ 0 < c ∧ 0 < C ∧
         (∀ p ≥ 1, 0 < Cs δ p) ∧ (∀ p ≥ 1, 0 < Cp δ p)
     · obtain ⟨hb, hcc, hc, hC, hs, hp⟩ := hPos
-      obtain ⟨B, hB⟩ := rareErrors_uniform_at (S := S) (k := k) (χ := χ) (ρ := ρ)
+      obtain ⟨B, hB⟩ := rareErrors_uniform_at (S := S) (k := k) (χ := χ)
         C₀ Krough Cb (Cc δ) c C c₀ (Cs δ) (Cp δ) hb hcc hc hC hc₀ hs hp hParam
         (hKmin.le.trans hKmid) hεsmall hδ.1
         (hInv δ (Ioc_subset_Ioc_right (min_le_left _ _) hδ))
-        (fun D E hOrd => hPrep hε₁ (D := D) (k := k) rfl
-          (Ioc_subset_Ioc_right (min_le_right _ _) hc₄)
-          (Ioc_subset_Ioc_right (min_le_right _ _) hcᵣ) hOrd)
       refine ⟨B, ?_⟩
-      intro D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
-      obtain ⟨⟨_, hBasic⟩, hComp, hShort, hRare, hE⟩ := hRows D E hOrd P 𝓕 W
+      intro ρ hρ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+      obtain ⟨⟨_, hBasic⟩, hComp, hShort, hRare, hE⟩ := hRows ρ hρ δ hδ₂ D E hOrd P 𝓕 W
         hW hNull L₀ hL₀ z hz hAz hHz R hRun
-      refine hB D E hOrd hW hRun hBasic hComp hShort hRare hE fun m => ?_
+      refine hB D hOrd (hPrep hε₁ rfl (Ioc_subset_Ioc_right (min_le_right _ _) hc₄)
+        (Ioc_subset_Ioc_right (min_le_right _ _) hcᵣ) hOrd) hW hRun hBasic hComp hShort hRare hE
+        fun m => ?_
       have hMeas := (hRun.1.2.2.2.1 m).1
       have hPreparing : @MeasurablePreparation _ _ _ _ _ _ _ _ _ Ω (R.stop m).measurableSpace
           S (D.base.plan ∘ R.state m) (D.base.continuation ∘ R.state m) := by
@@ -1467,14 +1481,15 @@ theorem rareErrorsGoal_of_unrestrictedForecast (S : YMHSetting n 𝔤 V)
         (fun x => ordinaryRestart_preparedCap_range_internal hεT (R.state m x) (hPrepared x).1)
         (D.base.plan ∘ R.state m) (D.base.continuation ∘ R.state m) hPrepared hPreparing
     · refine ⟨fun _ _ => 1, ?_⟩
-      intro D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
-      obtain ⟨hBasic, hComp, hShort, hRare, hE⟩ := hRows D E hOrd P 𝓕 W
+      intro ρ hρ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+      obtain ⟨hBasic, hComp, hShort, hRare, hE⟩ := hRows ρ hρ δ hδ₂ D E hOrd P 𝓕 W
         hW hNull L₀ hL₀ z hz hAz hHz R hRun
       exact (hPos ⟨hBasic.1, hComp.1, hRare.1, hRare.2.1,
         fun p hp => (hShort p hp).1, fun p hp => (hE p hp).1⟩).elim
-  refine ⟨fun δ => if hδ : δ ∈ Ioc 0 d then Classical.choose (hLocal δ hδ) else fun _ _ => 1, ?_⟩
-  intro δ hδ
-  simpa only [dite_eq_left hδ] using Classical.choose_spec (hLocal δ hδ)
+  refine ⟨d, lt_min hd₁ hd₂,
+    fun δ => if hδ : δ ∈ Ioc 0 d then Classical.choose (hLocal δ hδ) else fun _ _ => 1, ?_⟩
+  intro ρ hρ δ hδ
+  simpa only [dite_eq_left hδ] using Classical.choose_spec (hLocal δ hδ) ρ hρ
 
 /-- Internal (#98; F). The rare-error and level bounds follow from the
 unrestricted forecast moments on the common parameter range. -/

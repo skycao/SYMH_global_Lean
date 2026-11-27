@@ -700,8 +700,8 @@ theorem modifiedShortenedGoal_internal_thm (S : YMHSetting n 𝔤 V) :
     inverseTail_moments_internal.{uLaw} c (lambda1Of ϰ) (q p) hc hRate (hq p)
   let A (p : ℝ) : ℝ := 2 * (K / 2) ^ p
   have hA (p : ℝ) : 0 < A p := mul_pos (by norm_num) (Real.rpow_pos_of_pos (half_pos hK) _)
-  refine ⟨1, zero_lt_one, fun ρ hρ => ⟨fun _ p => A p * M p + 1, ?_⟩⟩
-  intro δ hδ D E hOrd Ω mΩ P hP 𝓕 hRight W hW hNull L₀ _ z hz _ _ R hRun
+  refine ⟨1, zero_lt_one, fun _ p => A p * M p + 1, ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hP 𝓕 hRight W hW hNull L₀ _ z hz _ _ R hRun
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
   have hPrep (b : RestartState S ϰ a ε δ γ₀) := hOrd.2.2.2.1 b
   intro p hp

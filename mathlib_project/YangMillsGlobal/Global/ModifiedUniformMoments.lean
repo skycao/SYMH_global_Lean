@@ -1014,12 +1014,11 @@ theorem uniformIterationGoal_of_mainIteration (S : YMHSetting n 𝔤 V)
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
   have hChange₀ : 0 < k.Cchange := hCmin.trans_le hChange
   have hγ : 0 ≤ k.γ₁ := by change 0 ≤ γ₁; linarith [hParams.gammaOne_gt]
-  obtain ⟨d₂, hd₂, hRows⟩ := hRows Cchange hChange
+  obtain ⟨d₂, hd₂, ⟨⟨K₀, Cmain⟩, Crare⟩, hRows⟩ := hRows Cchange hChange
   let d := min d₁ d₂
-  refine ⟨d, lt_min hd₁ hd₂, fun ρ hρ => ?_⟩
-  obtain ⟨⟨⟨K₀, Cmain⟩, Crare⟩, hRows⟩ := hRows ρ hρ
   have hℓ : 0 < lambda1Of ϰ := pow_pos hParams.base_pos _
   have hLocal (δ : ℝ) (hδ : δ ∈ Ioc 0 d) : ∃ Cp : ℝ → ℝ,
+      ∀ ρ ∈ mollifierClass,
       ∀ (D : ModifiedData S ϰ a ε δ γ₀) (E : Set (Input S ϰ a ε δ γ₀)),
       OrdinaryMapData.{uLaw, _, _} D k χ ρ C₀ Krough E →
       ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
@@ -1031,7 +1030,7 @@ theorem uniformIterationGoal_of_mainIteration (S : YMHSetting n 𝔤 V)
           IsModifiedRun D k χ ρ P 𝓕 W ⟨(z, ⌈L₀⌉₊), hz⟩ R → UniformAt D k R P W L₀ Cp := by
     have hJ1 (q : ℝ) (hq : 1 ≤ q) :=
       rareErrors_inverse_of_lifetime.{uLaw, _, _} (S := S) (a := a) (ε := ε) (δ := δ)
-        (γ₀ := γ₀) (χ := χ) (ρ := ρ) c q hc (zero_lt_one.trans_le hq) hℓ
+        (γ₀ := γ₀) (χ := χ) c q hc (zero_lt_one.trans_le hq) hℓ
     let J1 (q : ℝ) := if hq : 1 ≤ q then Classical.choose (hJ1 q hq) else 0
     have hJ1non (q : ℝ) (hq : 1 ≤ q) : 0 ≤ J1 q := by
       simpa only [J1, dite_eq_left hq] using (Classical.choose_spec (hJ1 q hq)).1
@@ -1047,8 +1046,8 @@ theorem uniformIterationGoal_of_mainIteration (S : YMHSetting n 𝔤 V)
         (K₀ := K₀ δ) (Cmain := Cmain δ) Xinv hJ hChange₀ hγ r hr
     let Cp (r : ℝ) := if hr : 1 ≤ r then Classical.choose (hMoment r hr) else 1
     refine ⟨Cp, ?_⟩
-    intro D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
-    obtain ⟨hMain, hRare⟩ := hRows δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ)
+    intro ρ hρ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+    obtain ⟨hMain, hRare⟩ := hRows ρ hρ δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ)
       D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hAz hHz R hRun
     -- Reuse the same ordinary base, large-Higgs field and trigger coefficients.
     obtain ⟨D', E', hbase, hlarge, hMod, _, hMap⟩ := hMaps ε hεm δ hδ.1 ρ hρ
@@ -1105,9 +1104,10 @@ theorem uniformIterationGoal_of_mainIteration (S : YMHSetting n 𝔤 V)
     intro r hr
     simpa only [Cp, dite_eq_left hr] using
       And.intro (Classical.choose_spec (hMoment r hr)).1 (hGet r hr).2
-  refine ⟨fun δ => if hδ : δ ∈ Ioc 0 d then Classical.choose (hLocal δ hδ) else fun _ => 1, ?_⟩
-  intro δ hδ
-  simpa only [dite_eq_left hδ] using Classical.choose_spec (hLocal δ hδ)
+  refine ⟨d, lt_min hd₁ hd₂,
+    fun δ => if hδ : δ ∈ Ioc 0 d then Classical.choose (hLocal δ hδ) else fun _ => 1, ?_⟩
+  intro ρ hρ δ hδ
+  simpa only [dite_eq_left hδ] using Classical.choose_spec (hLocal δ hδ) ρ hρ
 
 /-- Internal (#98; L). The main recursion yields uniform moments at discrete steps
 and physical-time crossings. -/

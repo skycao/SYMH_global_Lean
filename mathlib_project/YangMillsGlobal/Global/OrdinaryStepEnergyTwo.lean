@@ -1210,11 +1210,12 @@ private theorem ordinaryStep_replacement_of_curvature_internal (S : YMHSetting n
   rw [hSum, hSum, add_sub_add_comm]
   exact (abs_add_le _ _).trans ((add_le_add hF hH).trans_eq (by ring))
 
-/-- Internal (#100; C6). Assemble the mid-step inequality and the absolute replacement estimate
-once the connection replacement bound is available. -/
-theorem restartEnergyAndReplacement_of_curvatureReplacement_internal (S : YMHSetting n 𝔤 V)
+/-- Internal (#98). Assemble mollifier-uniform energy and absolute replacement bounds from the
+connection replacement bound. -/
+theorem restartEnergyAndReplacement_of_curvatureReplacement_uniform_internal
+    (S : YMHSetting n 𝔤 V)
     (hCurvature : ordinaryStep_curvatureReplacement_internal S) :
-    restartEnergyAndReplacement_internal S := by
+    restartEnergyAndReplacement_uniform_internal S := by
   intro χ _hχ
   have hReplacement := ordinaryStep_replacement_of_curvature_internal S hCurvature
   unfold ordinaryStep_replacement_internal at hReplacement
@@ -1229,13 +1230,13 @@ theorem restartEnergyAndReplacement_of_curvatureReplacement_internal (S : YMHSet
   refine ⟨c₄, hc₄, cᵣ, hcᵣ, fun Krough hKrough => ?_⟩
   obtain ⟨Kmid, hKmid, ε₀, hε₀, hMid⟩ := hMid Krough hKrough
   refine ⟨Kmid, hKmid, ε₀, hε₀.1, ?_⟩
-  intro ε hε ρ _hρ Cbasic δ₀ Krem hCbasic hδ₀ hKrem _hγ₁
+  intro ε hε Cbasic δ₀ Krem hCbasic hδ₀ hKrem _hγ₁
   obtain ⟨C', hC', hReplace⟩ :=
     hReplace ε c₄ cᵣ Kmid Cbasic δ₀ Krem
       ⟨hε.1, hε.2.trans hε₀.2⟩ hc₄ hcᵣ hKmid hCbasic hδ₀ hKrem
   let C := max C' Kmid
   refine ⟨C, hC'.trans_le (le_max_left _ _), ?_⟩
-  intro δ hδ z L d Bext w u τ t U Z T hAdm hτ ht htT hCap hSlab hWitness hClosed hBasic hRem
+  intro ρ _hρ δ hδ z L d Bext w u τ t U Z T hAdm hτ ht htT hCap hSlab hWitness hClosed hBasic hRem
   let κ := kappaOf ϰ
   let r := rOf ϰ
   have ht' : 0 < (t : ℝ) := NNReal.coe_pos.mpr ht
@@ -1326,6 +1327,34 @@ theorem restartEnergyAndReplacement_of_curvatureReplacement_internal (S : YMHSet
     hR.trans (add_le_add_right hMono₂ _)
   have hSigned := (le_abs_self (obj v' - obj vlin')).trans hR'
   exact ⟨hMidI', hR', by linarith only [hMidI', hSigned]⟩
+
+/-- Internal (#98). Mollifier-uniform energy and absolute replacement bounds on the ordinary
+restart cap. -/
+theorem restartEnergyAndReplacement_uniform_internal_thm (S : YMHSetting n 𝔤 V) :
+    restartEnergyAndReplacement_uniform_internal S :=
+  restartEnergyAndReplacement_of_curvatureReplacement_uniform_internal S
+    (ordinaryStep_curvatureReplacement_internal_thm S)
+
+/-- Internal (#100; C6). Assemble the mid-step inequality and the absolute replacement estimate
+once the connection replacement bound is available. -/
+theorem restartEnergyAndReplacement_of_curvatureReplacement_internal (S : YMHSetting n 𝔤 V)
+    (hCurvature : ordinaryStep_curvatureReplacement_internal S) :
+    restartEnergyAndReplacement_internal S := by
+  intro χ hχ
+  have hUniform := restartEnergyAndReplacement_of_curvatureReplacement_uniform_internal
+    S hCurvature χ hχ
+  filter_upwards [hUniform] with C₀ hUniform
+  filter_upwards [hUniform] with γ₀ hUniform
+  filter_upwards [hUniform] with γ₁ hUniform
+  filter_upwards [hUniform] with a hUniform
+  filter_upwards [hUniform] with ϰ hUniform
+  obtain ⟨c₄, hc₄, cᵣ, hcᵣ, hUniform⟩ := hUniform
+  refine ⟨c₄, hc₄, cᵣ, hcᵣ, fun Krough hKrough => ?_⟩
+  obtain ⟨Kmid, hKmid, ε₀, hε₀, hUniform⟩ := hUniform Krough hKrough
+  refine ⟨Kmid, hKmid, ε₀, hε₀, ?_⟩
+  intro ε hε ρ hρ Cbasic δ₀ Krem hCbasic hδ₀ hKrem hγ₁
+  obtain ⟨C, hC, hRows⟩ := hUniform ε hε Cbasic δ₀ Krem hCbasic hδ₀ hKrem hγ₁
+  exact ⟨C, hC, hRows ρ hρ⟩
 
 /-- Internal (#100; C6). The mid-step energy inequality and absolute replacement on the
 ordinary restart cap. -/

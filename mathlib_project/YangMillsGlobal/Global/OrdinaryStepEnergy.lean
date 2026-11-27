@@ -57,6 +57,30 @@ local notation "Noise" => NoiseSpace 𝔤 V
       RemainderAtSplit S ϰ ε δ γ₀ (Krem β) τ β z₂ U Z) →
     StepEnergyBounds S ϰ γ₁ c₄ cᵣ Kmid C t d₂ z₂ (u₂.state t) U Z
 
+/-- Internal (#98). The mid-step energy and absolute replacement bounds with one constant for
+all admissible mollifiers. -/
+@[expose] def restartEnergyAndReplacement_uniform_internal (S : YMHSetting n 𝔤 V) : Prop :=
+  ∀ χ ∈ dyadicCutoffClass, ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ : ℝ in 𝓝[>] 2,
+    ∀ᶠ γ₁ : ℝ in 𝓝[>] 4, ∀ᶠ a : ℝ in 𝓝[>] 0, ∀ᶠ ϰ : ℝ in 𝓝[>] 0,
+    ∃ c₄ > (0 : ℝ), ∃ cᵣ > (0 : ℝ), ∀ Krough > (0 : ℝ),
+    ∃ Kmid > (0 : ℝ), ∃ ε₀ > (0 : ℝ),
+    ∀ ε ∈ Ioc 0 ε₀, ∀ (Cbasic δ₀ : ℝ) (Krem : ℝ → ℝ),
+    0 < Cbasic → 0 < δ₀ → (∀ β, 0 < Krem β) → 4 < γ₁ →
+    ∃ C > (0 : ℝ), ∀ ρ ∈ mollifierClass, ∀ δ ∈ Ioc 0 δ₀,
+    ∀ {z₂ : Split 𝔤 V} {L : ℕ} {d₂ : Prepared S} {B₂ : ℝ → Torus2 → Conn}
+      {w₂ : ℝ → TestDual Noise} {u₂ : StepPath S} {τ t : ℝ≥0}
+      {U : TestDual Conn} {Z : TestDual V},
+    let T₂ := capOf S ε δ (rOf ϰ) γ₀ z₂.Aplus z₂.Hplus L
+    IsLAdmissible S ϰ a ε δ γ₀ L z₂ → 0 < τ → 0 < t → t ≤ T₂ →
+    IsCapPreparation S C₀ ϰ T₂ z₂ d₂ B₂ →
+    PreparedSlabBounds S C₀ ϰ a γ₀ T₂ z₂ d₂ →
+    HasIterationWitness S C₀ ϰ a Krough T₂ z₂ d₂ →
+    IsClosedStep S ϰ t χ ρ d₂ w₂ u₂ →
+    OrdinaryBasicBounds S ϰ a ε δ γ₀ Cbasic T₂ τ L d₂ z₂ U Z →
+    (∀ β, 2 * deltaLossOf ϰ ≤ β → β < 1 - lambdaOf ϰ →
+      RemainderAtSplit S ϰ ε δ γ₀ (Krem β) τ β z₂ U Z) →
+    StepEnergyBounds S ϰ γ₁ c₄ cᵣ Kmid C t d₂ z₂ (u₂.state t) U Z
+
 /-- Internal (#100; C6). Doubling a positive parameter preserves the right-neighborhood filter. -/
 private theorem stepEnergy_eventually_double_internal {P : ℝ → Prop}
     (h : ∀ᶠ a in 𝓝[>] (0 : ℝ), P a) : ∀ᶠ a in 𝓝[>] (0 : ℝ), P (2 * a) := by
