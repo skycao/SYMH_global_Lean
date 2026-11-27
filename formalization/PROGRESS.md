@@ -239,6 +239,18 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 79: #98 interior-time remainder export for #104 (internal)
+
+- `Global/ModifiedInteriorRemainder.lean`: `interiorRemainderGoal_internal_thm`, requested on #104
+  (2026-11-26). On one a.e. event per step and for every `t ∈ (0, τ]`, it gives continuous
+  representatives of `(u.state t).Aminus − u.U t` and `(u.state t).Hminus − u.Z t` with plain sup
+  bounds `Crem·τ^((1−λ)/2 − γ₀⁻¹ − λ₂)`. This is TeX L9230–9232 at `T = τ`, for use at L15451–15454
+  and L15513–15516.
+  - `u` is the run's `D.base.path (R.runInput W m x)`, and `τ` the selected lifetime.
+  - `Crem` is the constant of the sealed `localPropMain`, chosen before the mollifier and δ.
+
+[Proof audit](audits/2026-11-26-proof-audits-wave79.md)
+
 ### 2026-11-26 — wave 78: #98 J, I, K, L and the full packet M (internal); #104 collaborator PR
 
 With this wave every row of the #98 statement sheet is proved unconditionally (internal; no anchors yet).
