@@ -115,6 +115,61 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
+section SkewResidual
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E]
+
+/-- The time-zero residual of a skew action is the localized transport defect
+plus the cutoff commutator in TeX L5714–5722. -/
+
+theorem deriv_localizedMehlerTimeZeroRemainderSkew_sub_stationaryPhasedOpV
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (ht : t ∈ Ioo 0 T) (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (y : Fin 2 → ℝ) (e : OneFormVal E)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
+    (hχ : ContDiff ℝ 2 χ) (x : Fin 2 → ℝ)
+    (hplateau : ∀ z ∈ tsupport χ,
+      ∀ᶠ z' in 𝓝 (torusProj (y + z)), ψ (centredCellLift y z' - y) = 1) :
+    let _ : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+    let D := oneFormDiagonalAction act
+    let P (r : ℝ) (z : Torus2) := localizedRayTransportOperator D
+      (oneFormDiagonalAction_inner_skew act hskew)
+        hB.1.continuousOn ψ y r z
+    let Q (z : Torus2) := Proofs.curvatureKernelTimeZeroTrace q t (torusProj y) z e
+    let v (z : Fin 2 → ℝ) := (P t (torusProj (y + z))).adjoint (Q (torusProj (y + z)))
+    let θ := torusProj (y + x)
+    let F := curvature S (B 0) (torusProj y) 0 1
+    let X := act F
+    let d (z : Fin 2 → ℝ) := v z - stationaryMehlerF X (hskew F) t z e
+    let u := localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ
+    let G : OneFormVal E :=
+      -(P t θ).adjoint ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ)
+        (v x))
+      + (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
+        (covD (leftOperatorAct D) (B t) j (P t) θ (planePartialV j v x)))
+      + (2 : ℝ) • (P t θ).adjoint (curvAct S act (B t) θ (Q θ))
+      - ((2 : ℝ) • rotBlock X (v x) + (planeSq x / 4) • diagBlock (X ∘ₗ X) (v x)
+        + diagBlock X (planeAngularV v x))
+    deriv (fun r => u r x) t - stationaryPhasedOpV X (u t) x =
+      χ x • G - ∑ j : Fin 2, (2 * planePartial j χ x) • planePartialV j d x
+        - planeLap χ x • d x - planeAngularV χ x • diagBlock X (d x) := by
+  intro _ D P Q v θ F X d u G
+  have hDeriv : deriv (fun r => u r x) t =
+      stationaryPhasedOpV X (u t) x + χ x • G
+        - ∑ j : Fin 2, (2 * planePartial j χ x) • planePartialV j d x
+        - planeLap χ x • d x - planeAngularV χ x • diagBlock X (d x) :=
+    (cutoff_sub_stationaryMehlerF_hasDerivAt_timeZeroTransportConjugated_of_skewAction
+      S act hskew ht hB hq y e hψ hρ hψρ hχ x hplateau).deriv
+  rw [hDeriv]
+  abel
+
+end SkewResidual
+
 /-- The residual used in the Duhamel formula is the localized transport defect
 plus the cutoff commutator in TeX L5714–5722. -/
 theorem deriv_localizedMehlerTimeZeroRemainder_sub_stationaryPhasedOpV
@@ -150,15 +205,8 @@ theorem deriv_localizedMehlerTimeZeroRemainder_sub_stationaryPhasedOpV
     deriv (fun r => u r x) t - stationaryPhasedOpV X (u t) x =
       χ x • G - ∑ j : Fin 2, (2 * planePartial j χ x) • planePartialV j d x
         - planeLap χ x • d x - planeAngularV χ x • diagBlock X (d x) := by
-  intro _ D P Q v θ F X d u G
-  have hDeriv : deriv (fun r => u r x) t =
-      stationaryPhasedOpV X (u t) x + χ x • G
-        - ∑ j : Fin 2, (2 * planePartial j χ x) • planePartialV j d x
-        - planeLap χ x • d x - planeAngularV χ x • diagBlock X (d x) :=
-    (cutoff_sub_stationaryMehlerF_hasDerivAt_timeZeroTransportConjugated
-      S ht hB hq y e hψ hρ hψρ hχ x hplateau).deriv
-  rw [hDeriv]
-  abel
+  exact deriv_localizedMehlerTimeZeroRemainderSkew_sub_stationaryPhasedOpV
+    S S.bracket S.inner_bracket_left ht hB hq y e hψ hρ hψρ hχ x hplateau
 
 /-- The smooth closed slab gives uniform bounds on interior time derivatives
 of the connection and on all spatial curvature components. -/
