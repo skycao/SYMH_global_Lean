@@ -409,6 +409,15 @@ Bjoern Bringmann decided these on 2026-11-26 in the lead session, one at a time,
 
 All bounds are chosen before `∀ ρ ∈ mollifierClass`, as the frozen `global_soft` and `global_hard` need (R-029, R-031, TeX L14300).
 
+### R-060 #108 §4.4: the source-zero endpoint of `cor:pB-qB-parametrix`
+
+Bjoern Bringmann decided this on 2026-11-27 in the lead session, answering Sky Cao's question on #108 ([question](https://github.com/skycao/SYMH_global_Lean/issues/108#issuecomment-7210146304)): "Yes, right limit".
+- `cor:pB-qB-parametrix` (L5161–5182) allows source times 0 ≤ s < t, and its numerator 𝒩(B, L, s, t) contains the factor s^{−α}. At s = 0 this factor is read by its right limit.
+- For α = 0 the factor is 1, and the estimate at s = 0 is finite, with numerator L·(t/T) + (‖∂_u B‖_{L¹_u L^∞_x([0,t])} + ‖F‖_{L²_u L^∞_x([0,t])})·t^{1/2}.
+- For α > 0 and t > 0 the right-hand side at s = 0 is +∞, so the estimate has no content there. Finite pointwise estimates are the positive-source ones.
+- The §7 consumers (L10924–10941, L11255–11281, L11721–11745) use the corollary inside Lebesgue source-time integrals, where s = 0 has measure zero, so none of them changes.
+- See finding F-§4-parametrix-zero.
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |
