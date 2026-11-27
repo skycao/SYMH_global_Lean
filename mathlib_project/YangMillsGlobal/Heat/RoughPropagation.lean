@@ -595,16 +595,25 @@ private theorem exists_short_roughDivergenceHeatMild {κ δ T C : ℝ}
     (hB : ∀ j, ContinuousOn (B j) (Ioc 0 T)) (hc : ContinuousOn c (Ioc 0 T))
     (hNormB : ∀ j t, t ∈ Ioc 0 T → ‖B j t‖ ≤ C * t ^ (-(κ / 2)))
     (hNormc : ∀ t ∈ Ioc 0 T, ‖c t‖ ≤ C * t ^ (-δ)) :
-    ∃ τ ∈ Ioc 0 T, ∃ u : ℝ → C(Torus2, E), ContinuousOn u (Ioc 0 τ) ∧
+    ∃ τ : ℝ, ∃ hτ : τ ∈ Ioc 0 T, ∃ u : ℝ → C(Torus2, E), ContinuousOn u (Ioc 0 τ) ∧
       (∃ W, IsContNegHolderOn (-κ) (Icc 0 τ) W ∧ W 0 = u₀ ∧
         ∀ t ∈ Ioc 0 τ, IsRepresentedBy (W t) (u t)) ∧
       (∃ M : ℝ, 0 ≤ M ∧ ∀ t ∈ Ioc 0 τ, ‖u t‖ ≤ M * t ^ (-(κ / 2))) ∧
       (∃ K : ℝ, 0 ≤ K ∧ ∀ t ∈ Ioc 0 τ, ∀ x,
         ‖u t x - heatFlow t u₀ x‖ ≤ K * (t ^ (1 - δ - κ / 2) + t ^ (1 / 2 - κ))) ∧
-      ∀ r ∈ Ioc 0 τ, ∀ t ∈ Ioc 0 τ, r ≤ t →
+      (∀ r ∈ Ioc 0 τ, ∀ t ∈ Ioc 0 τ, r ≤ t →
         u t = flatHeatEvolution (Real.toNNReal (t - r)) (u r) +
           ((∫ s in r..t, flatHeatEvolution (Real.toNNReal (t - s)) (c s (u s))) +
-            ∑ j, ∫ s in r..t, flatHeatEvolutionPartial j (t - s) (B j s (u s))) := by
+            ∑ j, ∫ s in r..t, flatHeatEvolutionPartial j (t - s) (B j s (u s)))) ∧
+      ∃ U : C(Icc (0 : ℝ) τ, C(Torus2, E)),
+        (∀ t, u t = roughHeatUnweight hτ.1.le (κ / 2) U t) ∧
+        ∀ (t : Icc (0 : ℝ) τ) (x : Torus2),
+          U t x = (t : ℝ) ^ (κ / 2) • heatFlow t u₀ x +
+            (((t : ℝ) ^ (κ / 2) • roughHeatVolterraIntegral
+              (fun s => flatHeatEvolution (Real.toNNReal s))
+              (fun s => c s (roughHeatUnweight hτ.1.le (κ / 2) U s)) t) +
+            ∑ j : Fin 2, (t : ℝ) ^ (κ / 2) • roughHeatVolterraIntegral (flatHeatEvolutionPartial j)
+              (fun s => B j s (roughHeatUnweight hτ.1.le (κ / 2) U s)) t) x := by
   obtain ⟨F, _, hF⟩ := exists_weighted_flatHeatDatum hκ hT.le hT₁ hu₀
   obtain ⟨τ, hτ, v, ⟨_, hv, R, hR₀, hR⟩, _⟩ :=
     exists_short_roughDivergenceHeatWeightedMild hκ hκ' hT hδ hδκ hC B c hB hc hNormB hNormc F
@@ -690,13 +699,17 @@ private theorem exists_short_roughDivergenceHeatMild {κ δ T C : ℝ}
       (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (hD none)) hp₂)
   refine ⟨τ, hτ, u, hCont, ⟨W, hW, hW₀, ?_⟩, ⟨‖v‖, norm_nonneg v, hNorm⟩,
     ⟨D none + ∑ j, D (some j), add_nonneg (hD none) hDnn, hEst⟩,
-    fun r hr t ht hrt => ?_⟩
+    (fun r hr t ht hrt => ?_), ⟨v, fun _ => rfl, ?_⟩⟩
   · intro t ht
     rw [hTrace t ht]
     change IsRepresentedBy (W t) (fun x => G t x + R ⟨t, Ioc_subset_Icc_self ht⟩ x)
     simpa only [hFree t ht] using hRep ⟨t, ht⟩
   · exact roughDivergenceHeatMild_restart hκ hτ₁ hu₀ G u B c hFree hMild
       (hIntg none) (fun j => hIntg (some j)) hr ht hrt
+  · intro t x
+    have hvx := congrArg (fun f : C(Torus2, E) => f x) (hv t)
+    simpa only [ContinuousMap.add_apply, hF] using hvx
+
 
 end ShortSlab
 
@@ -735,7 +748,7 @@ private theorem continuous_coefficientAction :
       exact LinearMap.mkContinuous_norm_le _ (norm_nonneg P) (coefficientActionLinear_bound P)
   exact h.continuous
 
-private noncomputable def roughCoefficientAction {T : ℝ} {P : ℝ → Torus2 → E →L[ℝ] E}
+noncomputable def roughCoefficientAction {T : ℝ} {P : ℝ → Torus2 → E →L[ℝ] E}
     (hP : ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) => P p.1 (torusProj p.2)) (Ioc 0 T ×ˢ univ))
     (t : ℝ) : C(Torus2, E) →L[ℝ] C(Torus2, E) :=
   if ht : t ∈ Ioc 0 T then
@@ -743,14 +756,14 @@ private noncomputable def roughCoefficientAction {T : ℝ} {P : ℝ → Torus2 �
       C(Ioc (0 : ℝ) T × Torus2, E →L[ℝ] E)).curry ⟨t, ht⟩)
   else 0
 
-private theorem roughCoefficientAction_apply {T : ℝ} {P : ℝ → Torus2 → E →L[ℝ] E}
+theorem roughCoefficientAction_apply {T : ℝ} {P : ℝ → Torus2 → E →L[ℝ] E}
     (hP : ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) => P p.1 (torusProj p.2)) (Ioc 0 T ×ˢ univ))
     {t : ℝ} (ht : t ∈ Ioc 0 T) (u : C(Torus2, E)) (x : Torus2) :
     roughCoefficientAction hP t u x = P t x (u x) := by
   rw [roughCoefficientAction, dite_eq_left ht, coefficientAction_apply]
   rfl
 
-private theorem continuousOn_roughCoefficientAction {T : ℝ} {P : ℝ → Torus2 → E →L[ℝ] E}
+theorem continuousOn_roughCoefficientAction {T : ℝ} {P : ℝ → Torus2 → E →L[ℝ] E}
     (hP : ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) => P p.1 (torusProj p.2)) (Ioc 0 T ×ˢ univ)) :
     ContinuousOn (roughCoefficientAction hP) (Ioc 0 T) := by
   rw [continuousOn_iff_continuous_domRestrict]
@@ -762,7 +775,7 @@ private theorem continuousOn_roughCoefficientAction {T : ℝ} {P : ℝ → Torus
   rw [roughCoefficientAction, dite_eq_left t.property]
   rfl
 
-private theorem norm_roughCoefficientAction_le {T : ℝ} {P : ℝ → Torus2 → E →L[ℝ] E}
+theorem norm_roughCoefficientAction_le {T : ℝ} {P : ℝ → Torus2 → E →L[ℝ] E}
     (hP : ContinuousOn (fun p : ℝ × (Fin 2 → ℝ) => P p.1 (torusProj p.2)) (Ioc 0 T ×ˢ univ))
     {t C : ℝ} (ht : t ∈ Ioc 0 T) (hC : 0 ≤ C) (hPt : ∀ x, ‖P t x‖ ≤ C) :
     ‖roughCoefficientAction hP t‖ ≤ C := by
@@ -975,7 +988,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- The rough divergence-form evolution has a quantitative correction to free heat
 on a short slab. The decay rates come from the potential and drift Volterra integrals. -/
-theorem exists_isPropagationFrom_torusDivergenceHeatOperator_with_estimate
+theorem exists_isPropagationFrom_torusDivergenceHeatOperator_with_weightedRead_internal
     {κ δ T C : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T)
     (hδ : 0 ≤ δ) (hδκ : δ + κ / 2 < 1) (hC : 0 ≤ C)
     {u₀ : TestDual E} (hu₀ : u₀ ∈ negHolderSpace (-κ))
@@ -987,15 +1000,28 @@ theorem exists_isPropagationFrom_torusDivergenceHeatOperator_with_estimate
     (hNormB : ∀ j t, t ∈ Ioc 0 T → ∀ x, ‖B j t x‖ ≤ C * t ^ (-(κ / 2)))
     (hNormc : ∀ t ∈ Ioc 0 T, ∀ x, ‖c t x‖ ≤ C * t ^ (-δ)) :
     ∃ v : ℝ → Torus2 → E, IsPropagationFrom (torusDivergenceHeatOperator B c) κ T u₀ v ∧
-      ∃ K : ℝ, 0 ≤ K ∧ ∃ τ : ℝ, 0 < τ ∧ τ ≤ T ∧ ∀ t ∈ Ioc 0 τ, ∀ x,
-        ‖v t x - heatFlow t u₀ x‖ ≤ K * (t ^ (1 - δ - κ / 2) + t ^ (1 / 2 - κ)) := by
+      (∃ K : ℝ, 0 ≤ K ∧ ∃ τ : ℝ, 0 < τ ∧ τ ≤ T ∧ ∀ t ∈ Ioc 0 τ, ∀ x,
+        ‖v t x - heatFlow t u₀ x‖ ≤ K * (t ^ (1 - δ - κ / 2) + t ^ (1 / 2 - κ))) ∧
+      ∃ τ : ℝ, ∃ hτ : τ ∈ Ioc 0 (min T 1),
+        ∃ U : C(Icc (0 : ℝ) τ, C(Torus2, E)),
+          (∀ t ∈ Ioc 0 τ, ∀ x, v t x = roughHeatUnweight hτ.1.le (κ / 2) U t x) ∧
+          ∀ (t : Icc (0 : ℝ) τ) (x : Torus2),
+            U t x = (t : ℝ) ^ (κ / 2) • heatFlow t u₀ x +
+              (((t : ℝ) ^ (κ / 2) • roughHeatVolterraIntegral
+                (fun s => flatHeatEvolution (Real.toNNReal s))
+                (fun s => roughCoefficientAction hc.continuousOn s
+                  (roughHeatUnweight hτ.1.le (κ / 2) U s)) t) +
+              ∑ j : Fin 2, (t : ℝ) ^ (κ / 2) • roughHeatVolterraIntegral
+                (flatHeatEvolutionPartial j) (fun s =>
+                  roughCoefficientAction (hB j).continuousOn s
+                    (roughHeatUnweight hτ.1.le (κ / 2) U s)) t) x := by
   let B₀ (j : Fin 2) := roughCoefficientAction (hB j).continuousOn
   let c₀ := roughCoefficientAction hc.continuousOn
   let T₀ := min T 1
   have hT₀ : 0 < T₀ := lt_min hT zero_lt_one
   have hT₀T : T₀ ≤ T := min_le_left _ _
   have hSub₀ : Ioc 0 T₀ ⊆ Ioc 0 T := Ioc_subset_Ioc_right hT₀T
-  obtain ⟨τ, hτ, u, hu, ⟨W, hW, hW₀, hRep⟩, ⟨M, hM, hMNorm⟩, ⟨K, hK, hKEst⟩, hRestart⟩ :=
+  obtain ⟨τ, hτ, u, hu, ⟨W, hW, hW₀, hRep⟩, ⟨M, hM, hMNorm⟩, ⟨K, hK, hKEst⟩, hRestart, U, hUeq, hWeighted⟩ :=
     exists_short_roughDivergenceHeatMild hκ hκ' hT₀ (min_le_right _ _) hδ hδκ hC hu₀ B₀ c₀
       (fun j => (continuousOn_roughCoefficientAction (hB j).continuousOn).mono hSub₀)
       ((continuousOn_roughCoefficientAction hc.continuousOn).mono hSub₀)
@@ -1079,7 +1105,8 @@ theorem exists_isPropagationFrom_torusDivergenceHeatOperator_with_estimate
         (hBD a T ha le_rfl) (hcD a T ha le_rfl) (u a) q hq
   obtain ⟨hClass, hCont⟩ :=
     classical_and_continuous_of_localHeatPaths (torusDivergenceHeatOperator B c) T v hLocal
-  refine ⟨fun t x => v t x, ⟨hClass, ?_, ?_⟩, K, hK, τ, hτ.1, hτT, fun t ht x => ?_⟩
+  refine ⟨fun t x => v t x, ⟨hClass, ?_, ?_⟩,
+    ⟨K, hK, τ, hτ.1, hτT, fun t ht x => ?_⟩, ⟨τ, hτ, U, ?_, hWeighted⟩⟩
   · apply exists_contNegHolderOn_of_short_trace hκ hτ.1 hτT v hCont W hW hW₀
     intro t ht
     rw [hShort t ht]
@@ -1106,6 +1133,28 @@ theorem exists_isPropagationFrom_torusDivergenceHeatOperator_with_estimate
   · change ‖v t x - heatFlow t u₀ x‖ ≤ _
     rw [hShort t ht]
     exact hKEst t ht x
+  · intro t ht x
+    exact congrArg (fun f : C(Torus2, E) => f x) ((hShort t ht).trans (hUeq t))
+
+/-- Positive-time continuation supplies the classical rough heat propagation and
+the short-time remainder estimate. -/
+theorem exists_isPropagationFrom_torusDivergenceHeatOperator_with_estimate
+    {κ δ T C : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T)
+    (hδ : 0 ≤ δ) (hδκ : δ + κ / 2 < 1) (hC : 0 ≤ C)
+    {u₀ : TestDual E} (hu₀ : u₀ ∈ negHolderSpace (-κ))
+    (B : Fin 2 → ℝ → Torus2 → E →L[ℝ] E) (c : ℝ → Torus2 → E →L[ℝ] E)
+    (hB : ∀ j, ContDiffOn ℝ ∞ (fun p : ℝ × (Fin 2 → ℝ) => B j p.1 (torusProj p.2))
+      (Ioc 0 T ×ˢ univ))
+    (hc : ContDiffOn ℝ ∞ (fun p : ℝ × (Fin 2 → ℝ) => c p.1 (torusProj p.2))
+      (Ioc 0 T ×ˢ univ))
+    (hNormB : ∀ j t, t ∈ Ioc 0 T → ∀ x, ‖B j t x‖ ≤ C * t ^ (-(κ / 2)))
+    (hNormc : ∀ t ∈ Ioc 0 T, ∀ x, ‖c t x‖ ≤ C * t ^ (-δ)) :
+    ∃ v : ℝ → Torus2 → E, IsPropagationFrom (torusDivergenceHeatOperator B c) κ T u₀ v ∧
+      ∃ K : ℝ, 0 ≤ K ∧ ∃ τ : ℝ, 0 < τ ∧ τ ≤ T ∧ ∀ t ∈ Ioc 0 τ, ∀ x,
+        ‖v t x - heatFlow t u₀ x‖ ≤ K * (t ^ (1 - δ - κ / 2) + t ^ (1 / 2 - κ)) := by
+  obtain ⟨v, hv, hEst, _⟩ := exists_isPropagationFrom_torusDivergenceHeatOperator_with_weightedRead_internal
+    hκ hκ' hT hδ hδκ hC hu₀ B c hB hc hNormB hNormc
+  exact ⟨v, hv, hEst⟩
 
 /-- Positive-time continuation of the actual short rough evolution gives a
 classical solution with the frozen negative Hölder trace and its weighted
