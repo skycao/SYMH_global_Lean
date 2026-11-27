@@ -9,11 +9,15 @@ public import YangMillsGlobal.Frozen.Analysis.NegHolderSpace
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
 public import YangMillsGlobal.Frozen.Section11.IsCapPreparation
 public import YangMillsGlobal.Frozen.Section11.IsLAdmissible
+public import YangMillsGlobal.Frozen.Section11.ModifiedPublicRunTReal
+public import YangMillsGlobal.Frozen.Section11.ModifiedPublicRunTau
+public import YangMillsGlobal.Frozen.Section11.ModifiedTimeSteps
 public import YangMillsGlobal.Frozen.Section11.PreparedSlabBounds
 public import YangMillsGlobal.Frozen.Section11.RestartInput
 public import YangMillsGlobal.Frozen.Section11.RestartMapsIsPathMeasurable
 public import YangMillsGlobal.Frozen.SmoothData.CovEnergy
 public import YangMillsGlobal.Global.OrdinaryIteration
+public import YangMillsGlobal.Global.SoftAssembly
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 import Mathlib.Tactic.Abel
@@ -27,6 +31,7 @@ import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
 import YangMillsGlobal.Frozen.Initial.ExistsUniqueSmoothYMFlowFrom
 import YangMillsGlobal.Frozen.SmoothData.TimeScalePos
 import YangMillsGlobal.Gauge.GaugeActionApproximation
+import YangMillsGlobal.Gauge.NegHolderCompleteness
 import YangMillsGlobal.Gauge.TraceTransfer
 import YangMillsGlobal.Global.Admissibility
 import YangMillsGlobal.Global.InitialClassHorizon
@@ -370,6 +375,295 @@ theorem representedEndpoint_transfer_total_internal
     simp only [Pi.add_apply, smul_add]
   rw [hPlus'.testDual_eq hSum]
   abel
+
+/-- Internal (#95; clock recursion). Every finite-index clock value is the
+coercion of its nonnegative real projection. -/
+theorem stoppedClock_eq_coe_untopD_internal
+    {Ω : Type*} (θ : ℕ → Ω → WithTop ℝ≥0) (d : ℕ → Ω → ℝ≥0)
+    (hzero : ∀ ω, θ 0 ω = 0)
+    (hadd : ∀ m ω, θ (m + 1) ω = θ m ω + (d m ω : WithTop ℝ≥0)) (ω : Ω) :
+    ∀ m, θ m ω = (((θ m ω).untopD 0 : ℝ≥0) : WithTop ℝ≥0) := by
+  intro m
+  induction m with
+  | zero => simp [hzero]
+  | succ m ih =>
+    have hs : θ (m + 1) ω = (((θ m ω).untopD 0 + d m ω : ℝ≥0) : WithTop ℝ≥0) := by
+      rw [WithTop.coe_add, ← ih, hadd]
+    simp only [hs, WithTop.untopD_coe]
+
+/-- Internal (#95; TeX L14224–14240). Positive durations and divergence give
+one full-measure event with a strictly increasing cofinal finite clock. -/
+theorem stoppedClock_of_positive_durations_internal
+    {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
+    (θ : ℕ → Ω → WithTop ℝ≥0) (d : ℕ → Ω → ℝ≥0)
+    (hzero : ∀ ω, θ 0 ω = 0)
+    (hadd : ∀ m ω, θ (m + 1) ω = θ m ω + (d m ω : WithTop ℝ≥0))
+    (hpos : ∀ m, ∀ᵐ ω ∂P, 0 < d m ω)
+    (hdiv : ∀ᵐ ω ∂P, Tendsto (fun m => θ m ω) atTop (𝓝 ⊤)) :
+    (∀ ω m, θ m ω = (((θ m ω).untopD 0 : ℝ≥0) : WithTop ℝ≥0)) ∧
+    ∀ᵐ ω ∂P,
+      let e : ℕ → ℝ≥0 := fun m => (θ m ω).untopD 0
+      StrictMono e ∧ e 0 = 0 ∧
+        (∀ r : ℝ≥0, ∃ m, r ≤ e m) ∧
+        ∀ m, (e (m + 1) : ℝ) - (e m : ℝ) = (d m ω : ℝ) := by
+  refine ⟨fun ω m => stoppedClock_eq_coe_untopD_internal θ d hzero hadd ω m, ?_⟩
+  filter_upwards [ae_all_iff.mpr hpos, hdiv] with ω hposω hdivω
+  let e (m : ℕ) := (θ m ω).untopD 0
+  have he (m : ℕ) : θ m ω = (e m : WithTop ℝ≥0) :=
+    stoppedClock_eq_coe_untopD_internal θ d hzero hadd ω m
+  have hsucc (m : ℕ) : e (m + 1) = e m + d m ω := by
+    apply WithTop.coe_injective
+    rw [← he (m + 1), WithTop.coe_add, ← he m, hadd]
+  change StrictMono e ∧ e 0 = 0 ∧ (∀ r : ℝ≥0, ∃ m, r ≤ e m) ∧
+    ∀ m, (e (m + 1) : ℝ) - (e m : ℝ) = (d m ω : ℝ)
+  refine ⟨strictMono_nat_of_lt_succ (fun m => ?_), by simp [e, hzero], ?_, fun m => ?_⟩
+  · rw [hsucc]
+    exact lt_add_of_pos_right _ (hposω m)
+  · intro r
+    obtain ⟨m, hm⟩ := ((tendsto_order.mp hdivω).1 (r : WithTop ℝ≥0)
+      (WithTop.coe_lt_top r)).exists
+    rw [he m] at hm
+    exact ⟨m, (WithTop.coe_lt_coe.mp hm).le⟩
+  · rw [hsucc, NNReal.coe_add, add_sub_cancel_left]
+
+/-- Internal (#95; compact slab bound). A continuous negative-Hölder path on a
+closed bounded interval has a finite uniform norm bound. -/
+theorem exists_nnreal_bound_of_isContNegHolderOn_Icc_internal
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {α a b : ℝ} (hα : α < 0) {u : ℝ → TestDual E}
+    (hu : IsContNegHolderOn α (Icc a b) u) :
+    ∃ C : ℝ≥0, ∀ t ∈ Icc a b, negHolderNorm α (u t) ≤ (C : ℝ≥0∞) := by
+  classical
+  let bound (t : ℝ) := (negHolderNorm α (u t)).toNNReal + 1
+  let U (t : ℝ) := {s | negHolderNorm α (u s) ≤ (bound t : ℝ≥0∞)}
+  have hU (t : ℝ) (ht : t ∈ Icc a b) : U t ∈ 𝓝[Icc a b] t := by
+    filter_upwards [eventually_mem_nhdsWithin,
+      ENNReal.tendsto_nhds_zero.mp (hu.2 t ht) 1 one_pos] with s hs hst
+    have hd := (hu.1 s hs).1
+    have htDist := (hu.1 t ht).1
+    have hnorm := negHolderNorm_add_le_of_isDistribution hα (hd.sub htDist) htDist
+    rw [sub_add_cancel] at hnorm
+    change negHolderNorm α (u s) ≤ (((negHolderNorm α (u t)).toNNReal + 1 : ℝ≥0) : ℝ≥0∞)
+    rw [ENNReal.coe_add, ENNReal.coe_one,
+      ENNReal.coe_toNNReal (negHolderNorm_ne_top_of_mem_negHolderSpace hα (hu.1 t ht)), add_comm]
+    exact hnorm.trans (add_le_add hst le_rfl)
+  obtain ⟨centers, _, hcover⟩ := isCompact_Icc.elim_nhdsWithin_subcover U hU
+  refine ⟨centers.sup bound, fun t ht => ?_⟩
+  obtain ⟨s, hs, hts⟩ := mem_iUnion₂.mp (hcover ht)
+  exact hts.trans (ENNReal.coe_le_coe.mpr (Finset.le_sup (f := bound) hs))
+
+/-- Internal (#95; slab translation). Translate a relative-time closed trace to
+its physical slab, including the right limit at the restart time. -/
+theorem regularNegHolderSlab_translate_internal
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {α a b : ℝ} (hα : α < 0) (hab : a < b) {u : ℝ → TestDual E}
+    (hu : IsContNegHolderOn α (Icc 0 (b - a)) u) :
+    RegularNegHolderSlab α a b (fun t => u (t - a)) ∧
+      IsRightLimitNegHolder α (fun t => u (t - a)) a (u 0) := by
+  have hmem (t : ℝ) (ht : t ∈ Icc a b) : t - a ∈ Icc 0 (b - a) :=
+    ⟨sub_nonneg.mpr ht.1, sub_le_sub_right ht.2 _⟩
+  have hshift (t : ℝ) (ht : t ∈ Icc a b) :
+      Tendsto (fun s : ℝ => negHolderNorm α (u (s - a) - u (t - a)))
+        (𝓝[Icc a b] t) (𝓝 0) :=
+    (hu.2 _ (hmem t ht)).comp
+      ((continuous_id.sub continuous_const).continuousWithinAt.tendsto_nhdsWithin
+        (fun {_} hs => hmem _ hs))
+  have hleft (t : ℝ) (ht : t ∈ Ioc a b) : 𝓝[<] t ≤ 𝓝[Icc a b] t := by
+    apply nhdsWithin_le_iff.mpr
+    filter_upwards [nhdsWithin_le_nhds (Ici_mem_nhds ht.1),
+      (self_mem_nhdsWithin : Iio t ∈ 𝓝[<] t)] with s hs hst
+    exact ⟨hs, (mem_Iio.mp hst).le.trans ht.2⟩
+  have hright (t : ℝ) (ht₁ : a ≤ t) (ht₂ : t < b) : 𝓝[>] t ≤ 𝓝[Icc a b] t := by
+    apply nhdsWithin_le_iff.mpr
+    filter_upwards [nhdsWithin_le_nhds (Iic_mem_nhds ht₂),
+      (self_mem_nhdsWithin : Ioi t ∈ 𝓝[>] t)] with s hs hst
+    exact ⟨ht₁.trans (mem_Ioi.mp hst).le, hs⟩
+  obtain ⟨C, hC⟩ := exists_nnreal_bound_of_isContNegHolderOn_Icc_internal hα hu
+  refine ⟨⟨fun t ht => ⟨hu.1 _ (hmem t ⟨ht.1.le, ht.2⟩),
+      (hshift t ⟨ht.1.le, ht.2⟩).mono_left (hleft t ht)⟩,
+    fun t ht => (hshift t ⟨ht.1.le, ht.2.le⟩).mono_left (hright t ht.1.le ht.2),
+    ⟨C, fun t ht => hC _ (hmem t ⟨ht.1.le, ht.2⟩)⟩⟩, ?_⟩
+  refine ⟨hu.1 0 ⟨le_rfl, sub_nonneg.mpr hab.le⟩, ?_⟩
+  simpa only [sub_self] using (hshift a ⟨le_rfl, hab.le⟩).mono_left (hright a le_rfl hab)
+
+section ModifiedSolution
+
+open Modified
+
+variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
+
+/-- Internal endpoint specialization of the Wave A transfer identity. -/
+theorem modifiedSplitAt_represents_total_sub_internal
+    {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ : ℝ}
+    (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients)
+    (i : Input S ϰ a ε δ γ₀) (s : ℝ≥0)
+    (hA : Integrable ((D.base.path i).state s).Aplus)
+    (hArep : IsRepresentedBy
+      ((D.base.path i).A s - ((D.base.path i).state s).Aminus)
+      ((D.base.path i).state s).Aplus)
+    (hHrep : IsRepresentedBy
+      ((D.base.path i).H s - ((D.base.path i).state s).Hminus)
+      ((D.base.path i).state s).Hplus) :
+    let z := modifiedSplitAt D k i s
+    IsRepresentedBy ((D.base.path i).A s - z.Aminus) z.Aplus ∧
+      IsRepresentedBy ((D.base.path i).H s - z.Hminus) z.Hplus := by
+  dsimp only [modifiedSplitAt]
+  split
+  · let z := (D.base.path i).state s
+    let v := D.transfer i
+    let transfer := torusContinuousTestDual v
+    have hv : Integrable ⇑v := integrable_of_continuous_torus v.continuous
+    have hTransfer : IsRepresentedBy transfer ⇑v := isRepresentedBy_integralTestDual _ hv
+    let plus := integralTestDual (z.Aplus + ⇑v) (hA.add hv)
+    have hPlus : IsRepresentedBy plus (z.Aplus + ⇑v) :=
+      isRepresentedBy_integralTestDual _ (hA.add hv)
+    have htotal :=
+      representedEndpoint_transfer_total_internal (rough := z.Aminus) hA hArep hTransfer hPlus
+    rw [sub_add_cancel] at htotal
+    change IsRepresentedBy ((D.base.path i).A s - (z.Aminus - transfer))
+      (z.Aplus + ⇑v) ∧ _
+    rw [← htotal, add_sub_cancel_right]
+    exact ⟨hPlus, hHrep⟩
+  · exact ⟨hArep, hHrep⟩
+
+/-- Internal adapter shared by #95 and #104. Launch compatibility identifies
+the prescribed totals with the initial state. The readback includes the right
+endpoint on one common full-measure event. -/
+theorem exists_globalSolution_of_modifiedTimeSteps_internal
+    (S : YMHSetting n 𝔤 V) {ϰ a ε δ γ₀ C₀ Krough : ℝ} (hκ : 0 < kappaOf ϰ)
+    (χ ρ : ℝ → ℝ) (P : Measure Ω) (W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V))
+    (hW : IsCylindricalWiener 𝓕 P W)
+    (hcomplete : ∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N)
+    (A₀ : TestDual (OneFormVal 𝔤)) (Φ₀ : TestDual V)
+    (hA₀ : A₀ ∈ negHolderSpace (-kappaOf ϰ))
+    (hΦ₀ : Φ₀ ∈ negHolderSpace (-kappaOf ϰ))
+    (b₀ : Ω → RestartState S ϰ a ε δ γ₀)
+    (hstart : ∀ᵐ ω ∂P,
+      let z := (b₀ ω).val.1
+      IsRepresentedBy (A₀ - z.Aminus) z.Aplus ∧
+        IsRepresentedBy (Φ₀ - z.Hminus) z.Hplus)
+    (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients)
+    (R : ModifiedPublicRun S ϰ a ε δ γ₀ 𝓕)
+    (hRun : modifiedTimeSteps C₀ Krough χ ρ P W b₀ D k R)
+    (hdiv : ∀ᵐ ω ∂P, Tendsto (fun m => R.t m ω) atTop (𝓝 ⊤)) :
+    ∃ (A : Ω → ℝ → TestDual (OneFormVal 𝔤)) (Φ : Ω → ℝ → TestDual V),
+      IsGlobalSYMHSol S (kappaOf ϰ) ρ 𝓕 P W A₀ Φ₀ A Φ R.t ∧
+      ∀ᵐ ω ∂P, ∀ m : ℕ, ∀ s ∈ Ioc (0 : ℝ) (R.tau D W (m + 1) ω),
+        A ω (R.tReal m ω + s) = (D.base.path (R.runInput W m ω)).A s ∧
+        Φ ω (R.tReal m ω + s) = (D.base.path (R.runInput W m ω)).H s := by
+  obtain ⟨⟨hzero, hstate₀, hadd, hmeas, hstep⟩, _, hpath, _, hprep⟩ := hRun
+  have hzeroω (ω : Ω) : R.t 0 ω = 0 := congrFun hzero ω
+  have hfinite := stoppedClock_eq_coe_untopD_internal R.t
+    (fun m => R.tauNN D W (m + 1)) hzeroω hadd
+  obtain ⟨_, hclock⟩ := stoppedClock_of_positive_durations_internal P R.t
+    (fun m => R.tauNN D W (m + 1)) hzeroω hadd
+    (fun m => (hstep m).mono fun _ hs => hs.1) hdiv
+  let u (m : ℕ) (ω : Ω) := D.base.path (R.runInput W m ω)
+  let slabA (m : ℕ) (t : ℝ≥0) (ω : stoppedSlab (R.t m) (R.t (m + 1)) t) :=
+    (u m ω.1).A ((t - (R.t m ω.1).untopD 0 : ℝ≥0) : ℝ)
+  let slabΦ (m : ℕ) (t : ℝ≥0) (ω : stoppedSlab (R.t m) (R.t (m + 1)) t) :=
+    (u m ω.1).H ((t - (R.t m ω.1).untopD 0 : ℝ≥0) : ℝ)
+  let vA (ω : Ω) (m : ℕ) (t : ℝ) := (u m ω).A (t - R.tReal m ω)
+  let vΦ (ω : Ω) (m : ℕ) (t : ℝ) := (u m ω).H (t - R.tReal m ω)
+  have had (m : ℕ) (t : ℝ≥0) (φ : testFunctions) :
+      Measurable[(𝓕 t).comap (Subtype.val : stoppedSlab (R.t m) (R.t (m + 1)) t → Ω),
+        borel (OneFormVal 𝔤)] (fun ω => slabA m t ω φ) ∧
+      Measurable[(𝓕 t).comap (Subtype.val : stoppedSlab (R.t m) (R.t (m + 1)) t → Ω), borel V]
+        (fun ω => slabΦ m t ω φ) :=
+    measurable_closedStepTotal_on_stoppedSlab_internal hW (R.stop m) (hmeas m).1 hpath t φ
+  have hslab (ω : Ω) (m : ℕ) (t : ℝ≥0) (ht : ω ∈ stoppedSlab (R.t m) (R.t (m + 1)) t) :
+      slabA m t ⟨ω, ht⟩ = vA ω m t ∧ slabΦ m t ⟨ω, ht⟩ = vΦ ω m t := by
+    have hlt : R.t m ω < (t : WithTop ℝ≥0) := ht.1
+    rw [hfinite ω m, WithTop.coe_lt_coe] at hlt
+    simp only [slabA, slabΦ, vA, vΦ, ModifiedPublicRun.tReal, NNReal.coe_sub hlt.le, and_self]
+  have hα : -kappaOf ϰ < 0 := neg_lt_zero.mpr hκ
+  obtain ⟨A, Φ, hA, hΦ, hsol⟩ := exists_isGlobalSYMHSol_of_regularStoppedSlabs
+    S hκ ρ hcomplete W A₀ Φ₀ hA₀ hΦ₀ R.t R.stop hzeroω slabA slabΦ vA vΦ
+    (fun m t φ => (had m t φ).1) (fun m t φ => (had m t φ).2) (by
+      filter_upwards [hclock, ae_all_iff.mpr hstep, hstart] with ω hclockω hstepω hstartω
+      let e (m : ℕ) := (R.t m ω).untopD 0
+      obtain ⟨he, he₀, hcof, hinc⟩ := hclockω
+      change e 0 = 0 at he₀
+      have hlt (m : ℕ) : (e m : ℝ) < (e (m + 1) : ℝ) :=
+        NNReal.coe_lt_coe.mpr (he (Nat.lt_succ_self m))
+      have hlen (m : ℕ) : (e (m + 1) : ℝ) - e m = R.tau D W (m + 1) ω := hinc m
+      have hclosed (m : ℕ) : IsClosedStep S ϰ (R.tau D W (m + 1) ω) χ ρ
+          (D.base.plan (R.state m ω)) (shiftNoise W (R.t m) ω) (u m ω) :=
+        (hstepω m).2.2.2.2.1
+      have hregA (m : ℕ) := regularNegHolderSlab_translate_internal hα (hlt m)
+        ((hlen m).symm ▸ (hclosed m).2.2.2.1)
+      have hregΦ (m : ℕ) := regularNegHolderSlab_translate_internal hα (hlt m)
+        ((hlen m).symm ▸ (hclosed m).2.2.2.2.1)
+      have hrep (m : ℕ) :
+          let z := (R.state m ω).val.1
+          IsRepresentedBy
+              (glueStoppedSlabs R.t (fun _ => A₀) slabA 0 (e m) ω - z.Aminus) z.Aplus ∧
+            IsRepresentedBy
+              (glueStoppedSlabs R.t (fun _ => Φ₀) slabΦ 0 (e m) ω - z.Hminus) z.Hplus := by
+        cases m with
+        | zero => simpa only [he₀, glueStoppedSlabs_zero, hstate₀] using hstartω
+        | succ j =>
+          let s := R.tauNN D W (j + 1) ω
+          let i := R.runInput W j ω
+          obtain ⟨hpos, hleCap, _, _, _, _, _, _, hstate, hsplit, _⟩ := hstepω j
+          have hs : (s : ℝ) ∈ Ioc 0 (R.tau D W (j + 1) ω) :=
+            ⟨NNReal.coe_pos.mpr hpos, le_rfl⟩
+          obtain ⟨hplus, _, hArep, hHrep⟩ := (hclosed j).2.2.2.2.2.2.2 _ hs
+          have hcap : (s : ℝ) ∈ Ioc 0 (stateCap S ϰ a ε δ γ₀ i.1 : ℝ) :=
+            ⟨hs.1, NNReal.coe_le_coe.mpr hleCap⟩
+          obtain ⟨_, _, _, _, _, _, _, _, hB, _, _, _, hDet, _⟩ := (hprep i.1).1.1
+          have hcontB := continuousOn_torus_slab_of_lift
+            (f := Function.uncurry (D.base.plan i.1).B) hB.1.2.1.1.continuousOn
+          have hcontC := continuousOn_torus_slab_of_lift
+            (f := Function.uncurry (D.base.plan i.1).C) hDet.2.1.1.continuousOn
+          have hintegrable : Integrable ((D.base.path i).state s).Aplus := by
+            rw [show ((D.base.path i).state s).Aplus = _ from hplus]
+            exact integrable_of_continuous_torus ((hcontB.add hcontC).comp_continuous
+              (continuous_const.prodMk continuous_id) (fun x => ⟨hcap, mem_univ x⟩))
+          have hend := modifiedSplitAt_represents_total_sub_internal D k i s hintegrable hArep hHrep
+          have hnext : (R.state (j + 1) ω).val.1 = modifiedSplitAt D k i s :=
+            (congrArg (fun b : RestartState S ϰ a ε δ γ₀ => b.val.1) hstate).trans hsplit
+          have hj : (e (j + 1) : ℝ) ∈ Ioc (e j : ℝ) (e (j + 1)) := ⟨hlt j, le_rfl⟩
+          have hAg := glueStoppedSlabs_toNNReal_eq_of_mem_Ioc
+            (v := vA ω) (initial := fun _ => A₀) (cemetery := 0) he (hfinite ω)
+            (fun m t ht => (hslab ω m t ht).1) hj
+          have hΦg := glueStoppedSlabs_toNNReal_eq_of_mem_Ioc
+            (v := vΦ ω) (initial := fun _ => Φ₀) (cemetery := 0) he (hfinite ω)
+            (fun m t ht => (hslab ω m t ht).2) hj
+          rw [Real.toNNReal_coe] at hAg hΦg
+          dsimp only [vA, vΦ, ModifiedPublicRun.tReal] at hAg hΦg
+          change _ = (u j ω).A ((e (j + 1) : ℝ) - e j) at hAg
+          change _ = (u j ω).H ((e (j + 1) : ℝ) - e j) at hΦg
+          dsimp only
+          rw [hAg, hΦg, hlen, hnext]
+          exact hend
+      refine ⟨e, he, he₀, hcof, hfinite ω, hslab ω, fun m => ⟨(hregA m).1, (hregΦ m).1⟩, ?_⟩
+      intro m
+      let d := D.base.plan (R.state m ω)
+      obtain ⟨Aplus, Hplus, hAplus, hHplus, _, hgA, hgΦ, _⟩ := (hprep (R.state m ω)).1.1
+      rw [hAplus.testDual_eq (hrep m).1, sub_add_cancel] at hgA
+      rw [hHplus.testDual_eq (hrep m).2, sub_add_cancel] at hgΦ
+      obtain ⟨hinit, hA₀trace, hΦ₀trace, _, _, hlim, _⟩ := hclosed m
+      refine ⟨d.g 0, d.A₀, d.H₀, hgA, hgΦ, (hlen m).symm ▸ hinit,
+        hA₀trace ▸ (hregA m).2, hΦ₀trace ▸ (hregΦ m).2, ?_⟩
+      rw [hlen m]
+      simpa only [vA, vΦ, ModifiedPublicRun.tReal, e, add_sub_cancel_left] using hlim)
+  refine ⟨A, Φ, hsol, ?_⟩
+  filter_upwards [hclock, hA, hΦ] with ω hclockω hAω hΦω
+  obtain ⟨he, _, _, hinc⟩ := hclockω
+  intro m s hs
+  have ht : R.tReal m ω + s ∈
+      Ioc (R.tReal m ω) (R.tReal (m + 1) ω) :=
+    ⟨lt_add_of_pos_right _ hs.1, le_sub_iff_add_le'.mp (hs.2.trans_eq (hinc m).symm)⟩
+  refine ⟨(congrFun hAω _).trans ?_, (congrFun hΦω _).trans ?_⟩
+  · simpa only [vA, u, add_sub_cancel_left] using
+      glueStoppedSlabs_toNNReal_eq_of_mem_Ioc (v := vA ω) he (hfinite ω)
+        (fun m t ht => (hslab ω m t ht).1) ht
+  · simpa only [vΦ, u, add_sub_cancel_left] using
+      glueStoppedSlabs_toNNReal_eq_of_mem_Ioc (v := vΦ ω) he (hfinite ω)
+        (fun m t ht => (hslab ω m t ht).2) ht
+
+end ModifiedSolution
 
 end YangMillsGlobal
 

@@ -92,7 +92,7 @@ theorem global_hard (S : YMHSetting n 𝔤 V) :
               (Φrough ω ((τ m ω).untopA : ℝ)) ^ p ∂P) ≤
             ENNReal.ofReal (C p) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by sorry
+  by exact YangMillsGlobal.Proofs.global_hard S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 
