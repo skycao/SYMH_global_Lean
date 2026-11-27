@@ -22,7 +22,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.bil_unique` (`bil_unique_v1`) | `intro:eq-bil`, L1108–1110 (uniqueness of 𝐁) | SEALED (2026-11-17) | **PROVED** (two-key, as above; its provider uses the SEALED `inner_bil`, so the two stay sealed together, seal audit N2) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.casimir_basis_indep` (`casimir_basis_indep_v1`) | `prelim:def-Casimir-induced`, L3303–3320 (basis independence; R-027 (4)) | SEALED (2026-11-17) | **PROVED** (two-key, as above) | seal audit 2026-11-17 (`audits/2026-11-17-seal-renorm.md`) |
 | `YangMillsGlobal.isSYMHEpsSol_unique` (`isSYMHEpsSol_unique_v1`) | `main:eq-data-to-solution`, L1716 (uniqueness of SYMH-ε solutions, R-028 (7), (10)) | SEALED (2026-11-22) | **PROVED** (independent seal audit and full landing gate) | [seal audit](audits/2026-11-22-seal-symh-eps-uniqueness.md) |
-| `YangMillsGlobal.global_soft` (`global_soft_v1`) | `thm:global_soft`, L1940–1954 (R-029) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** | delta re-audit 2026-11-19 (`audits/2026-11-19-delta-reaudit-main-soft-draft2.md`) |
+| `YangMillsGlobal.global_soft` (`global_soft_v1`) | `thm:global_soft`, L1940–1954 (R-029) | SEALED (2026-11-27; frozen 2026-11-19) | **PROVED** (#104: pre-seal audit, seal audit and full gate) | [seal audits](audits/2026-11-27-seal-global-soft.md); delta re-audit 2026-11-19 (`audits/2026-11-19-delta-reaudit-main-soft-draft2.md`) |
 | `YangMillsGlobal.timeScale2_eq` (`timeScale2_eq_v1`) | `main:eq-time-step-2`, L1994–1996 (T^{(2)} independent of the witness flow, R-030 (7)) | SEALED (2026-11-20) | **PROVED** (seal audit and full gate recorded in [PR #114](https://github.com/skycao/SYMH_global_Lean/pull/114)) | [seal audit](audits/2026-11-20-seal-time-scales.md) |
 | `YangMillsGlobal.timeScale_pos` (`timeScale_pos_v1`) | `main:def-time-scales`, L1986–1998 (positive horizon for smooth A, R-030 (8)) | SEALED (2026-11-20) | **PROVED** (seal audit and full gate recorded in [PR #114](https://github.com/skycao/SYMH_global_Lean/pull/114)) | [seal audit](audits/2026-11-20-seal-time-scales.md) |
 | `YangMillsGlobal.global_hard` (`global_hard_v1`) | `thm:global_hard`, L2229–2249 (R-031) | SEALED (2026-11-26; frozen 2026-11-19) | **PROVED** (#95: one independent audit per job, seal audit and full gate) | [seal audits](audits/2026-11-26-seal-global-hard.md); pre-approval audit 2026-11-19 (`audits/2026-11-19-preapproval-stream-f.md`) |
@@ -180,11 +180,12 @@ Main theorems, part 1 (ruling R-029; approval A-014, audits
 lead orchestrator), frozen 2026-11-19 under `Frozen/Main/`: `IsSYMHLimitOn` (item (i) on one
 interval, L1943) and `IsGlobalSYMHSol` (items (i)–(ii), stopping times, adaptedness, path
 regularity; L1940–1944, L1958–1960, L2229–2233; shared with `thm:global_hard`), whole-file SEALED
-definition anchors; the theorem `global_soft` above is `DRAFT_SORRY` with an empty quarantined
+definition anchors; the theorem `global_soft` above is SEALED (2026-11-27, #104) through its
 provider `Proofs/Main/GlobalSoft.lean`. The statement assumes a right-continuous and **complete**
 filtration (R-029 (7)).
 
-**Proof obligations of `global_soft` (audits F4, N3; not hypotheses):** (a) the null-set repair
+**Proof obligations of `global_soft` (audits F4, N3; not hypotheses; historical, since the sealed proof of
+2026-11-27 discharges them):** (a) the null-set repair
 that makes the every-ω clauses of `IsGlobalSYMHSol` hold: on the 𝓕₀-measurable exceptional set,
 constant paths (A₀, Φ₀) and t_m = m (re-audit probes R1–R4: `Measurable.piecewise`,
 `IsStoppingTime` of a piecewise time, `negHolderNorm α 0 = 0` for α < 0,
@@ -238,6 +239,28 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-27 — seal `global_soft` (#104): every frozen anchor is SEALED
+
+- **`global_soft_v1` is SEALED.** The frozen statement (A-014, R-029) is unchanged. Its body is now
+  `by exact YangMillsGlobal.Proofs.global_soft S`, and the root module imports the anchor. All 442
+  anchors in the manifest are now SEALED.
+- **Proof.** Sky Cao's #104 campaign, landed in #662–#681. The provider (PR #681) proves exactly
+  the frozen type on one pasted solution of the modified scheme:
+  - the solution and its stopping times come from the shared #95 adapter;
+  - the uniform and limiting moment bounds come from the deterministic-time estimates, through
+    the initial and later windows and the #98 random-start row;
+  - for fixed-time measurability of the gauge norm, `Heat/MeasurableHiggsPropagation.lean` and
+    `InvNorm/MeasurableGaugeInvNormWitness.lean` build a measurable time-one gauge
+    representative.
+- **Constants and hypotheses.** The constant `C` comes before the law, the data and ρ. The
+  null-set premise of the frozen statement repairs the exceptional set at each fixed time. The
+  recorded proof obligations (a)–(e) of `global_soft` (main theorems paragraph above) are
+  discharged by the proof, which the kernel checks.
+- **Checks.** An independent pre-seal audit (READY WITH NOTES) and a seal-diff audit (PASS WITH
+  NOTES); the full gate and the graph lint on the combined state (recorded in the audit file).
+
+[Audits](audits/2026-11-27-seal-global-soft.md)
 
 ### 2026-11-26 — seal `global_hard` (#95); #98 random-start provider
 

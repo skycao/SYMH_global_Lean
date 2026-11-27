@@ -100,6 +100,7 @@ public import YangMillsGlobal.Frozen.InvNorm.IsGaugeInvNormWitness
 public import YangMillsGlobal.Frozen.Main.IsGlobalSYMHSol
 public import YangMillsGlobal.Frozen.Main.CovariantLocalWellposedness
 public import YangMillsGlobal.Frozen.Main.GlobalHard
+public import YangMillsGlobal.Frozen.Main.GlobalSoft
 public import YangMillsGlobal.Frozen.Main.IsSYMHLimitOn
 public import YangMillsGlobal.Frozen.Main.IsSmoothRoughSplit
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
@@ -999,8 +1000,8 @@ SYMH-ε. It exports the sealed uniqueness theorem `isSYMHEpsSol_unique_v1`.
 
 Main theorems (A-014) under `Frozen/Main/`: item (i) on one interval `IsSYMHLimitOn` and the
 global-solution predicate `IsGlobalSYMHSol` (items (i)–(ii), shared by `thm:global_soft` and
-`thm:global_hard`). The theorem `global_soft` (`global_soft_v1`, `thm:global_soft`) is
-`DRAFT_SORRY` and is not imported here.
+`thm:global_hard`). The theorem `global_soft` (`global_soft_v1`, `thm:global_soft`) is SEALED
+(#104) and imported here.
 
 Stream B (A-015, orchestrator Bjoern Bringmann) under `Frozen/SmoothData/`: the monotone quantity
 `covEnergy` (𝖤), the time scales `timeScale1` (T^{(1)}) and `timeScale2` (T^{(2)}), and the global
