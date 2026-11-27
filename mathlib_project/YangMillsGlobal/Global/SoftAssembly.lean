@@ -3,12 +3,15 @@ module
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNorm
 public import YangMillsGlobal.Frozen.Main.IsGlobalSYMHSol
 public import YangMillsGlobal.Global.ModifiedContracts
+public import YangMillsGlobal.Global.ModifiedRandomStart
 public import YangMillsGlobal.Global.StoppedPasting
 
+import YangMillsGlobal.Global.DeterministicTimeMoments
 import YangMillsGlobal.Global.OrdinaryForecastMajorantFour
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-! # Assembly of the stopped global solution
 
@@ -163,7 +166,7 @@ theorem exists_isGlobalSYMHSol_of_regularStoppedSlabs
 
 namespace Modified
 
-open scoped ENNReal
+open scoped BigOperators ENNReal
 
 variable {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ : ℝ}
   {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients} {χ ρ : ℝ → ℝ}
@@ -213,7 +216,7 @@ private theorem shiftedWindow_crossing_measurable {M : MeasurableSpace Ω}
 
 omit mΩ in
 private theorem shiftedWindow_measurable_at_index {H : MeasurableSpace Ω}
-    {M : Ω → ℕ} (hM : Measurable[H] M) {X : ℕ → Ω → ℝ}
+    {E : Type*} [MeasurableSpace E] {M : Ω → ℕ} (hM : Measurable[H] M) {X : ℕ → Ω → E}
     (hX : ∀ j, Measurable[H] (X j)) :
     Measurable[H] (fun x => X (M x) x) := by
   intro s hs
@@ -377,6 +380,310 @@ theorem actual_run_shifted_shortWindow_gaugeInvNorm_rpow_le_internal
   refine ((ENNReal.rpow_le_rpow hNorm hp).trans_eq hTerm).trans ?_
   apply mul_le_mul_right
   exact hSup
+
+private theorem shifted_realClock_sum_internal
+    (hRun : RunData D k χ ρ P 𝓕 W b₀ R) (J : Ω → ℕ) (r : ℕ) (x : Ω) :
+    R.tReal (J x + r + 1) x - R.tReal (J x) x =
+      ∑ i : Fin (r + 1), R.τ D W (J x + i.val + 1) x := by
+  rw [realClock_sum hRun (J x + r + 1) x, realClock_sum hRun (J x) x]
+  rw [show J x + r + 1 = J x + (r + 1) by omega,
+    Finset.sum_range_add (fun j => R.τ D W (j + 1) x),
+    Fin.sum_univ_eq_sum_range (fun j => R.τ D W (J x + j + 1) x)]
+  exact add_sub_cancel_left _ _
+
+private theorem shifted_level_measurable_internal {m : ℕ}
+    (h : Measurable[R.G m] (R.state m)) : Measurable[R.G m, borel ℝ] (R.L m) := by
+  let : MeasurableSpace (OneFormVal 𝔤) := borel _
+  let : MeasurableSpace V := borel _
+  let coords (b : RestartState S ϰ a ε δ γ₀) :=
+    (b.val.2, b.val.1.Aplus, b.val.1.Hplus,
+      (fun φ : testFunctions => b.val.1.Aminus φ),
+      (fun φ : testFunctions => b.val.1.Hminus φ))
+  have hc : Measurable coords := Measurable.of_comap_le le_rfl
+  exact (measurable_of_countable (f := fun j : ℕ => (j : ℝ))).comp
+    (measurable_fst.comp (hc.comp h))
+
+/-- The source crossing successor is a discrete stopping index. On the null set where the
+clock never reaches `s`, `crossingIndex` takes its frozen value zero; completeness puts that
+exception in the initial sigma algebra, making each finite stopping cell measurable. -/
+private theorem actual_crossing_successor_isStoppingTime_internal
+    (hRun : RunData D k χ ρ P 𝓕 W b₀ R)
+    {L₀ : ℝ} {CU : ℝ → ℝ}
+    (hUniform : UniformAt D k R P W L₀ CU)
+    (hNull : ∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N)
+    {s : ℝ} (hs : 0 < s) :
+    IsStoppingTime R.G (fun x => ((R.crossing D W s x + 1 : ℕ) : WithTop ℕ)) := by
+  let sNN : ℝ≥0 := s.toNNReal
+  have hsNN : 0 < sNN := Real.toNNReal_pos.mpr hs
+  have hsReal : (sNN : ℝ) = s := Real.coe_toNNReal _ hs.le
+  let NoHit : Set Ω := {x | ¬ ∃ m : ℕ, (sNN : WithTop ℝ≥0) ≤ R.t m x}
+  have hCof : ∀ᵐ x ∂P, ∃ m : ℕ, (sNN : WithTop ℝ≥0) ≤ R.t m x := by
+    have hIoi : Ioi (sNN : WithTop ℝ≥0) ∈ 𝓝 (⊤ : WithTop ℝ≥0) :=
+      Ioi_mem_nhds (WithTop.coe_lt_top sNN)
+    filter_upwards [hUniform.1] with x hx
+    obtain ⟨m, hm⟩ := (hx.eventually hIoi).exists
+    exact ⟨m, hm.le⟩
+  have hNoHitNull : P NoHit = 0 := by
+    apply measure_eq_zero_iff_ae_notMem.mpr
+    filter_upwards [hCof] with x hx
+    simpa [NoHit] using hx
+  have hGzero : R.G 0 = 𝓕 0 := by
+    change (R.stop 0).measurableSpace = 𝓕 0
+    have hσ := isStoppingTime_const 𝓕 0
+    rw [← IsStoppingTime.measurableSpace_const 𝓕 0]
+    exact le_antisymm
+      ((R.stop 0).measurableSpace_mono hσ (le_of_eq hRun.1))
+      (hσ.measurableSpace_mono (R.stop 0) (le_of_eq hRun.1.symm))
+  have hNoHitMeas (m : ℕ) : MeasurableSet[R.G (m + 1)] NoHit := by
+    have hF0G : 𝓕 0 ≤ R.G (m + 1) := by
+      rw [← hGzero]
+      exact R.G.mono (Nat.zero_le (m + 1))
+    exact hF0G NoHit (hNull NoHit hNoHitNull)
+  intro m
+  cases m with
+  | zero =>
+      change MeasurableSet[R.G 0]
+        {x | ((R.crossing D W s x + 1 : ℕ) : WithTop ℕ) ≤ 0}
+      have hEmpty :
+          {x | ((R.crossing D W s x + 1 : ℕ) : WithTop ℕ) ≤ 0} = ∅ := by
+        ext x
+        simp
+      rw [hEmpty]
+      exact @MeasurableSet.empty Ω (R.G 0)
+  | succ m =>
+      change MeasurableSet[R.G (m + 1)]
+        {x | ((R.crossing D W s x + 1 : ℕ) : WithTop ℕ) ≤ ((m + 1 : ℕ) : WithTop ℕ)}
+      let Hit (x : Ω) := (sNN : WithTop ℝ≥0) ≤ R.t m x
+      have hTimeMeas : Measurable[R.G m] (R.t m) := by
+        change Measurable[(R.stop m).measurableSpace] (R.t m)
+        exact (R.stop m).measurable
+      have hHitMeas : MeasurableSet[R.G m] {x | Hit x} :=
+        measurableSet_le measurable_const hTimeMeas
+      have hCell :
+          {x | ((R.crossing D W s x + 1 : ℕ) : WithTop ℕ) ≤ ((m + 1 : ℕ) : WithTop ℕ)} =
+            {x | Hit x} ∪ NoHit := by
+        ext x
+        have hCross0 := crossing_eq_clock hRun hsNN x
+        have hCross : R.crossing D W s x =
+            sInf {j | (sNN : WithTop ℝ≥0) ≤ R.t j x} := by
+          rw [← hsReal]
+          exact hCross0
+        change WithTop.some (R.crossing D W s x + 1) ≤ WithTop.some (m + 1) ↔
+          (Hit x ∨ x ∈ NoHit)
+        rw [WithTop.coe_le_coe, Nat.add_le_add_iff_right]
+        let A : Set ℕ := {j | (sNN : WithTop ℝ≥0) ≤ R.t j x}
+        have hCrossA : R.crossing D W s x = sInf A := by
+          simpa [A] using hCross
+        by_cases hA : A.Nonempty
+        · have hMem : R.crossing D W s x ∈ A := by
+            rw [hCrossA]
+            exact Nat.sInf_mem hA
+          constructor
+          · intro hle
+            left
+            exact hMem.trans (R.mono hle x)
+          · intro h
+            rcases h with h | h
+            · rw [hCrossA]
+              exact Nat.sInf_le (by simpa [A, Hit] using h)
+            · change ¬ ∃ j, (sNN : WithTop ℝ≥0) ≤ R.t j x at h
+              exact False.elim (h ⟨R.crossing D W s x, hMem⟩)
+        · have hAempty : A = ∅ := eq_empty_iff_forall_notMem.mpr fun j hj => hA ⟨j, hj⟩
+          have hNo : x ∈ NoHit := by
+            change ¬ ∃ j, (sNN : WithTop ℝ≥0) ≤ R.t j x
+            rintro ⟨j, hj⟩
+            exact hA ⟨j, by simpa [A] using hj⟩
+          rw [hCrossA, hAempty, Nat.sInf_empty]
+          simp [hNo]
+      rw [hCell]
+      have hHitNext : MeasurableSet[R.G (m + 1)] {x | Hit x} :=
+        R.G.mono (Nat.le_succ m) _ hHitMeas
+      exact hHitNext.union (hNoHitMeas m)
+
+private theorem shifted_stoppingIndex_measurable_internal {J : Ω → ℕ}
+    (hJ : IsStoppingTime R.G (fun x => (J x : WithTop ℕ))) : Measurable[mΩ] J := by
+  classical
+  apply @measurable_to_countable' ℕ Ω _ _ mΩ
+  intro m
+  apply R.G.le m
+  convert hJ.measurableSet_eq m using 1
+  ext x
+  change J x = m ↔ WithTop.some (J x) = WithTop.some m
+  exact WithTop.coe_inj.symm
+
+/-- Integrated shifted-window estimate in terms of the actual crossing-successor
+energy and level moments. Its numeric coefficient is fixed before the data. -/
+theorem lintegral_actual_run_shifted_shortWindow_gaugeInvNorm_crossingMoments_internal
+    [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R)
+    {C p : ℝ} (hδ : 0 < δ) (hp : 1 ≤ p) (hC : 0 ≤ C) (hε : 0 ≤ ε)
+    (t : ℝ) (ht : 3 * δ < t)
+    {L₀ : ℝ} {CU : ℝ → ℝ} (hUniform : UniformAt D k R P W L₀ CU)
+    (hNull : ∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N)
+    {Cinv : ℝ → ℝ → ℝ}
+    (hRandomStartRow : ∀ q ≥ (1 : ℝ), 0 < Cinv δ q ∧
+      ∀ (I : Ω → ℕ) (hI : IsStoppingTime R.G (fun x => (I x : WithTop ℕ))),
+        (∀ᵐ x ∂P, 1 ≤ I x) →
+        ∀ᵐ x ∂P,
+          (⨆ r : ℕ, condLExp (stoppingTime_atModifiedIndex hI).measurableSpace P
+            (fun y => ENNReal.ofReal
+              (R.τ D W (I y + r + 1) y ^ (-q))) x) ≤
+            ENNReal.ofReal (Cinv δ q) *
+              (R.XENN k (I x) x ^ (4 * q) +
+                ENNReal.ofReal (R.L (I x) x) ^ (4 * q)))
+    {X : Ω → ℝ → TestDual (OneFormVal 𝔤) × TestDual V}
+    (hGlue : ∀ᵐ x ∂P, ∀ m (t : ℝ),
+      t ∈ Ioc (R.tReal m x) (R.tReal (m + 1) x) →
+      X x t = let u := D.base.path (R.runInput W m x)
+        (u.A (t - R.tReal m x), u.H (t - R.tReal m x)))
+    (hrow : ∀ m : ℕ, ∀ᵐ x ∂P,
+      let u := D.base.path (R.runInput W m x)
+      let τ := R.τ D W (m + 1) x
+      ∀ s ∈ Ioc (0 : ℝ) τ,
+        gaugeInvNorm S (kappaOf ϰ) (u.A s) (u.H s) ≤
+          ENNReal.ofReal (C * τ⁻¹ ^ (4 : ℕ))) :
+    let J : Ω → ℕ := fun x => R.crossing D W (t - 3 * δ) x + 1
+    let K : ℝ := C ^ p *
+      (∑' r : ℕ, (10 * δ / ((r : ℝ) + 1)) ^ (8 * p)) *
+        (Cinv δ (16 * p) + Cinv δ (8 * p))
+    (∫⁻ x, gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p ∂P) ≤
+      ENNReal.ofReal K *
+        ((∫⁻ x, R.XENN k (J x) x ^ (64 * p) ∂P) +
+          (∫⁻ x, ENNReal.ofReal (R.L (J x) x) ^ (64 * p) ∂P)) +
+        ENNReal.ofReal K := by
+  classical
+  intro J K
+  have hp₀ : 0 ≤ p := by linarith
+  have hJ : IsStoppingTime R.G (fun x => (J x : WithTop ℕ)) :=
+    actual_crossing_successor_isStoppingTime_internal hRun.1 hUniform hNull (sub_pos.mpr ht)
+  have hJmeas := shifted_stoppingIndex_measurable_internal hJ
+  have hJpos : ∀ᵐ x ∂P, 1 ≤ J x := ae_of_all _ fun x => Nat.succ_pos _
+  let hStop := stoppingTime_atModifiedIndex hJ
+  have hG : hStop.measurableSpace ≤ mΩ := hStop.measurableSpace_le
+  let τ (r : ℕ) (x : Ω) := R.τ D W (J x + r + 1) x
+  let Z (x : Ω) := ⨆ r : ℕ,
+    ({y | (∑ i : Fin (r + 1), τ i.val y) ≤ 10 * δ} : Set Ω).indicator
+      (fun y => ENNReal.ofReal ((τ r y)⁻¹ ^ (4 * p))) x
+  let F (x : Ω) := gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p
+  let E (x : Ω) := R.XENN k (J x) x ^ (64 * p)
+  let L (x : Ω) := ENNReal.ofReal (R.L (J x) x) ^ (64 * p)
+  let Q (q : ℝ) (x : Ω) := ENNReal.ofReal (Cinv δ q) *
+    (R.XENN k (J x) x ^ (4 * q) + ENNReal.ofReal (R.L (J x) x) ^ (4 * q))
+  let A : ℝ := ∑' r : ℕ, (10 * δ / ((r : ℝ) + 1)) ^ (8 * p)
+  let H : ℝ := A * (Cinv δ (16 * p) + Cinv δ (8 * p))
+  have hτpos : ∀ᵐ x ∂P, ∀ r, 0 < τ r x := by
+    filter_upwards [ae_all_iff.mpr hRun.1.2.2.2.2] with x hx
+    exact fun r => NNReal.coe_pos.mpr (hx (J x + r)).1
+  have hτmeas (r : ℕ) : Measurable[mΩ, borel ℝ] (τ r) := by
+    refine shiftedWindow_measurable_at_index hJmeas
+      (X := fun j x => R.τ D W (j + r + 1) x) ?_
+    intro j
+    exact ((hRun.1.2.2.2.1 (j + r)).2.2.2.1.coe_nnreal_real).mono
+      (R.G.le (j + r + 1)) le_rfl
+  have hEndpoint (r : ℕ) :
+      {y | R.tReal (J y + r + 1) y ≤ R.tReal (J y) y + 10 * δ} =
+        {y | (∑ i : Fin (r + 1), τ i.val y) ≤ 10 * δ} := by
+    ext y
+    simp only [mem_ofPred_eq]
+    change _ ↔ (∑ i : Fin (r + 1), R.τ D W (J y + i.val + 1) y) ≤ _
+    rw [← shifted_realClock_sum_internal hRun.1 J r y]
+    exact sub_le_iff_le_add'.symm
+  have hPath := actual_run_shifted_shortWindow_gaugeInvNorm_rpow_le_internal
+    hRun.1 hUniform hGlue hC hp₀ hε hδ hrow t ht
+  let ZEnd (x : Ω) := ⨆ r : ℕ,
+    ({y | R.tReal (J y + r + 1) y ≤ R.tReal (J y) y + 10 * δ} : Set Ω).indicator
+      (fun y => ENNReal.ofReal ((τ r y)⁻¹ ^ (4 * p))) x
+  have hZEnd : ZEnd = Z := by
+    funext x
+    dsimp only [ZEnd, Z]
+    apply iSup_congr
+    intro r
+    rw [hEndpoint]
+  have hZmeas : Measurable[mΩ] Z := by
+    rw [← hZEnd]
+    exact hPath.1
+  have hPathZ : F ≤ᵐ[P] fun x => (ENNReal.ofReal C) ^ p * Z x := by
+    rw [← hZEnd]
+    filter_upwards [hPath.2] with x hx
+    exact hx.2
+  have hMom (q : ℝ) (hq : 1 ≤ q) (r : ℕ) :
+      condLExp hStop.measurableSpace P
+        (fun x => ENNReal.ofReal ((τ r x)⁻¹ ^ q)) ≤ᵐ[P] Q q := by
+    have hRow := (hRandomStartRow q hq).2 J hJ hJpos
+    have he : (fun x => ENNReal.ofReal ((τ r x)⁻¹ ^ q)) =
+        (fun x => ENNReal.ofReal (τ r x ^ (-q))) := by
+      funext x
+      have hnonneg : 0 ≤ τ r x := NNReal.coe_nonneg _
+      rw [Real.inv_rpow hnonneg, Real.rpow_neg hnonneg]
+    rw [he]
+    filter_upwards [hRow] with x hx
+    exact (le_iSup (fun r => condLExp hStop.measurableSpace P
+      (fun y => ENNReal.ofReal (τ r y ^ (-q))) x) r).trans hx
+  have hShort : condLExp hStop.measurableSpace P Z ≤ᵐ[P] fun x =>
+      ENNReal.ofReal A * (Q (16 * p) x + Q (8 * p) x) := by
+    simpa only [A, Z, show 4 * (4 * p) = 16 * p by ring,
+      show 2 * (4 * p) = 8 * p by ring] using
+      (YangMillsGlobal.condLExp_iSup_inverse_time_steps_le
+        (P := P) hStop.measurableSpace
+        (show 0 < 10 * δ by positivity) (p := 4 * p) (by linarith)
+        τ hτpos hτmeas (fun r => by
+          simpa only [show 4 * (4 * p) = 16 * p by ring] using hMom (16 * p) (by linarith) r)
+        (fun r => by
+          simpa only [show 2 * (4 * p) = 8 * p by ring] using hMom (8 * p) (by linarith) r))
+  have hA : 0 ≤ A := tsum_nonneg fun _ => Real.rpow_nonneg (by positivity) _
+  have hC16 := (hRandomStartRow (16 * p) (by linarith)).1.le
+  have hC8 := (hRandomStartRow (8 * p) (by linarith)).1.le
+  have hLift (x : Ω) : Q (16 * p) x + Q (8 * p) x ≤
+      ENNReal.ofReal (Cinv δ (16 * p) + Cinv δ (8 * p)) * (E x + L x) := by
+    have hX : (1 : ℝ≥0∞) ≤ R.XENN k (J x) x :=
+      (by norm_num : (1 : ℝ≥0∞) ≤ 10).trans
+        (show 10 ≤ R.XENN k (J x) x from le_add_self)
+    have hL : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (R.L (J x) x) := by
+      rw [← ENNReal.ofReal_one]
+      apply ENNReal.ofReal_le_ofReal
+      change (1 : ℝ) ≤ ((R.state (J x) x).val.2 : ℝ)
+      exact_mod_cast (R.state (J x) x).property.1
+    have hexp : 4 * (8 * p) ≤ 64 * p := by linarith
+    have h₂ : Q (8 * p) x ≤ ENNReal.ofReal (Cinv δ (8 * p)) * (E x + L x) :=
+      mul_le_mul_right (add_le_add (ENNReal.rpow_le_rpow_of_exponent_le hX hexp)
+        (ENNReal.rpow_le_rpow_of_exponent_le hL hexp)) _
+    have h₁ : Q (16 * p) x = ENNReal.ofReal (Cinv δ (16 * p)) * (E x + L x) := by
+      simp only [Q, E, L, show 4 * (16 * p) = 64 * p by ring]
+    rw [h₁, ENNReal.ofReal_add hC16 hC8, add_mul]
+    exact add_le_add le_rfl h₂
+  have hE : Measurable[mΩ] E := shiftedWindow_measurable_at_index hJmeas fun m => by
+    have hm := ((hRun.2.2.1 m).2).mono (R.G.le m) le_rfl
+    exact (ENNReal.continuous_rpow_const (y := 64 * p)).measurable.comp hm
+  have hL : Measurable[mΩ] L := shiftedWindow_measurable_at_index hJmeas fun m => by
+    have hm := (shifted_level_measurable_internal (hRun.1.2.2.2.1 m).1).mono
+      (R.G.le m) le_rfl
+    exact (ENNReal.continuous_rpow_const (y := 64 * p)).measurable.comp hm.ennreal_ofReal
+  have hCond : condLExp hStop.measurableSpace P Z ≤ᵐ[P]
+      fun x => ENNReal.ofReal H * (E x + L x) := by
+    filter_upwards [hShort] with x hx
+    exact hx.trans (by
+      rw [show ENNReal.ofReal H = ENNReal.ofReal A *
+        ENNReal.ofReal (Cinv δ (16 * p) + Cinv δ (8 * p)) from ENNReal.ofReal_mul hA,
+        mul_assoc]
+      exact mul_le_mul_right (hLift x) _)
+  have hK : (ENNReal.ofReal C) ^ p * ENNReal.ofReal H = ENNReal.ofReal K := by
+    rw [ENNReal.ofReal_rpow_of_nonneg hC hp₀, ← ENNReal.ofReal_mul (Real.rpow_nonneg hC _)]
+    congr 1
+    dsimp only [K, H, A]
+    ring
+  calc
+    ∫⁻ x, F x ∂P ≤ ∫⁻ x, (ENNReal.ofReal C) ^ p * Z x ∂P := lintegral_mono_ae hPathZ
+    _ = (ENNReal.ofReal C) ^ p * ∫⁻ x, condLExp hStop.measurableSpace P Z x ∂P := by
+      let : IsFiniteMeasure (P.trim hG) := isFiniteMeasure_trim hG
+      rw [lintegral_const_mul _ hZmeas, lintegral_condLExp hG]
+    _ ≤ (ENNReal.ofReal C) ^ p * ∫⁻ x, ENNReal.ofReal H * (E x + L x) ∂P :=
+      mul_le_mul_right (lintegral_mono_ae hCond) _
+    _ = ENNReal.ofReal K * ((∫⁻ x, E x ∂P) + (∫⁻ x, L x ∂P)) := by
+      change _ * (∫⁻ x, ENNReal.ofReal H * (E + L) x ∂P) = _
+      rw [lintegral_const_mul _ (hE.add hL)]
+      change _ * (_ * ∫⁻ x, E x + L x ∂P) = _
+      rw [lintegral_add_left hE L, ← mul_assoc, hK]
+    _ ≤ _ := le_self_add
 
 end Modified
 
