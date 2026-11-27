@@ -18,5 +18,28 @@ statement review returned READY WITH FIXES (F1 and F2 for wave C).
 - The seal: the frozen body is `by exact YangMillsGlobal.Proofs.global_hard S`. The prefix and
   suffix hashes are unchanged, and the manifest state is SEALED. The root module imports the
   anchor.
-- The library build, the anchor guard, and the full gate (`scripts/check_all.sh`, with the kernel
-  replay) on the combined state `main` `211e283` + this landing.
+- The full gate passed on the combined state `main` `211e283` + this landing (commit `bab1513`).
+  `scripts/check_all.sh` printed every success marker: FORBIDDEN-LINT OK (1454 files),
+  `check_lean_modules: PASS`, FROZEN-ANCHOR GUARD OK, a successful library build, AXIOM-AUDIT OK,
+  ROOT-CLOSURE OK (1449 project modules; all 441 SEALED anchors inside), KERNEL-REPLAY OK and
+  CHECK-ALL OK.
+
+## Seal audit
+
+An independent read-only audit by Claude Opus 5.5 of `211e283..bab1513` returned **PASS WITH
+NOTES**:
+- In the frozen file only the proof line changed, and the suffix hash recomputes to the manifest
+  value.
+- In the manifest only the state changed, and the `implementation` field names the provider.
+- The provider's theorem text (36 lines) and the type of `global_hard_internal` are identical to
+  the frozen statement, with `S` as the only binder.
+- No changed or new module reaches `global_soft`'s anchor or provider, transitively.
+- The root imports are correct, and none of the eight changed `.lean` files has a forbidden
+  construct.
+- The records match the code. In particular, C and C′ come before Ω and ρ, C′ depends on A₀ and Φ₀
+  only through L₀, and only `global_soft_v1` remains DRAFT_SORRY.
+
+Notes:
+- N1: a stale "DRAFT_SORRY" sentence about `global_hard` in the PROGRESS main-theorems paragraph is
+  fixed in this documentation commit.
+- N2: the landing owner must confirm the gate markers, which are recorded above.

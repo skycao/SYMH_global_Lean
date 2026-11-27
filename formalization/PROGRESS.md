@@ -223,7 +223,7 @@ Stream F, the hard global theorem (ruling R-031; approval A-016, audit
 under `Frozen/Main/`: `IsSmoothRoughSplit` (item (iii): the parts Ã^±, Φ̃^± as processes in
 L^∞_{t,loc}𝒞^{−κ}, 𝓕_{t̃_m}-measurable at t̃_m, splitting (A, Φ) at the t̃_m with smooth
 representatives; L2229–2235, L13376–13389, L14190–14194), a whole-file SEALED definition anchor;
-the theorem `global_hard` above is `DRAFT_SORRY` with an empty quarantined provider
+the theorem `global_hard` above is SEALED (2026-11-26, #95) through its provider
 `Proofs/Main/GlobalHard.lean`. Same prefix, hypotheses and `IsGlobalSYMHSol` as `global_soft`
 (re-audit N4); the Stream B items F5, F7 above are met (smooth representatives, parenthesized
 sups). **All Phase 2 statements are now frozen.**
