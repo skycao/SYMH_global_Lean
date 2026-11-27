@@ -20,4 +20,5 @@ Carry-over notes for #95's later waves:
 
 ## Lead's checks
 
-The full gate on the combined state (`main` `8b48fdb` + this wave; `scripts/check_all.sh`).
+The full gate on the combined state (`main` `8b48fdb` + this wave; `scripts/check_all.sh`): CHECK-ALL OK.
+This line was added after the gate (documentation only).
