@@ -99,6 +99,7 @@ public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNormWellDefined
 public import YangMillsGlobal.Frozen.InvNorm.IsGaugeInvNormWitness
 public import YangMillsGlobal.Frozen.Main.IsGlobalSYMHSol
 public import YangMillsGlobal.Frozen.Main.CovariantLocalWellposedness
+public import YangMillsGlobal.Frozen.Main.GlobalHard
 public import YangMillsGlobal.Frozen.Main.IsSYMHLimitOn
 public import YangMillsGlobal.Frozen.Main.IsSmoothRoughSplit
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
@@ -582,6 +583,8 @@ public import YangMillsGlobal.Global.ModifiedInteriorRemainder
 public import YangMillsGlobal.Global.ModifiedRestart
 public import YangMillsGlobal.Global.StoppedRepresentative
 public import YangMillsGlobal.Global.HardMoments
+public import YangMillsGlobal.Global.HardAssembly
+public import YangMillsGlobal.Global.ModifiedRandomStart
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
@@ -1007,7 +1010,7 @@ horizon (`timeScale_pos_v1`) are sealed and exported here.
 
 Stream F (A-016, orchestrator Bjoern Bringmann) under `Frozen/Main/`: the smooth/rough split
 `IsSmoothRoughSplit` (item (iii) of `thm:global_hard`). The theorem `global_hard`
-(`global_hard_v1`, `thm:global_hard`) is `DRAFT_SORRY` and is not imported here.
+(`global_hard_v1`, `thm:global_hard`) is SEALED (#95) and imported here.
 
 Shared norms (A-017) are under `Frozen/Params/`, `Frozen/CurvNorm/`, and
 `Frozen/Local/`. The exported definitions give the shared parameter hierarchy,

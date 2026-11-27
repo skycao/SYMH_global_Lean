@@ -25,7 +25,7 @@ Lean proof status lives here, never in the dependency graph.
 | `YangMillsGlobal.global_soft` (`global_soft_v1`) | `thm:global_soft`, L1940–1954 (R-029) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** | delta re-audit 2026-11-19 (`audits/2026-11-19-delta-reaudit-main-soft-draft2.md`) |
 | `YangMillsGlobal.timeScale2_eq` (`timeScale2_eq_v1`) | `main:eq-time-step-2`, L1994–1996 (T^{(2)} independent of the witness flow, R-030 (7)) | SEALED (2026-11-20) | **PROVED** (seal audit and full gate recorded in [PR #114](https://github.com/skycao/SYMH_global_Lean/pull/114)) | [seal audit](audits/2026-11-20-seal-time-scales.md) |
 | `YangMillsGlobal.timeScale_pos` (`timeScale_pos_v1`) | `main:def-time-scales`, L1986–1998 (positive horizon for smooth A, R-030 (8)) | SEALED (2026-11-20) | **PROVED** (seal audit and full gate recorded in [PR #114](https://github.com/skycao/SYMH_global_Lean/pull/114)) | [seal audit](audits/2026-11-20-seal-time-scales.md) |
-| `YangMillsGlobal.global_hard` (`global_hard_v1`) | `thm:global_hard`, L2229–2249 (R-031) | DRAFT_SORRY (2026-11-19) | **FROZEN_UNPROVED** | pre-approval audit 2026-11-19 (`audits/2026-11-19-preapproval-stream-f.md`) |
+| `YangMillsGlobal.global_hard` (`global_hard_v1`) | `thm:global_hard`, L2229–2249 (R-031) | SEALED (2026-11-26; frozen 2026-11-19) | **PROVED** (#95: one independent audit per job, seal audit and full gate) | [seal audits](audits/2026-11-26-seal-global-hard.md); pre-approval audit 2026-11-19 (`audits/2026-11-19-preapproval-stream-f.md`) |
 | `YangMillsGlobal.Section10Draft.remark_curl_square_expectation_smoothB` (`remark_curl_square_expectation_smoothB_v1`) | `remark:curl_square_expectation_smoothB#energy` | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section10-wave9.md) |
 | `YangMillsGlobal.Section10Draft.curl_square_expectation_smoothB` (`curl_square_expectation_smoothB_v1`) | `le:curl_square_expectation_smoothB` | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section10-wave9.md) |
 | `YangMillsGlobal.Section10Draft.uh_estimate_lem` (`uh_estimate_lem_v1`) | `e:uh_estimate_lem` | SEALED (2026-11-24) | **PROVED** (independent seal audit and full gate) | [seal audit](audits/2026-11-24-seal-section10-wave9.md) |
@@ -223,7 +223,7 @@ Stream F, the hard global theorem (ruling R-031; approval A-016, audit
 under `Frozen/Main/`: `IsSmoothRoughSplit` (item (iii): the parts Ã^±, Φ̃^± as processes in
 L^∞_{t,loc}𝒞^{−κ}, 𝓕_{t̃_m}-measurable at t̃_m, splitting (A, Φ) at the t̃_m with smooth
 representatives; L2229–2235, L13376–13389, L14190–14194), a whole-file SEALED definition anchor;
-the theorem `global_hard` above is `DRAFT_SORRY` with an empty quarantined provider
+the theorem `global_hard` above is SEALED (2026-11-26, #95) through its provider
 `Proofs/Main/GlobalHard.lean`. Same prefix, hypotheses and `IsGlobalSYMHSol` as `global_soft`
 (re-audit N4); the Stream B items F5, F7 above are met (smooth representatives, parenthesized
 sups). **All Phase 2 statements are now frozen.**
@@ -238,6 +238,33 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 (a)–(e), shared. Note (audit F1): the zero split makes (iv) trivial; (v) carries the content.
 
 ## Integration log
+
+### 2026-11-26 — seal `global_hard` (#95); #98 random-start provider
+
+- **`global_hard_v1` is SEALED.** The frozen statement (A-016) is unchanged. Its body is now
+  `by exact YangMillsGlobal.Proofs.global_hard S`. The provider applies
+  `YangMillsGlobal.global_hard_internal` in the new `Global/HardAssembly.lean`, which has exactly the
+  frozen type. The anchor is now imported by the root module.
+- **Assembly.** One lawful run of the sealed #98 scheme carries every clause:
+  - `IsGlobalSYMHSol`, through the shared same-run adapter (Job 5, `Global/ModifiedRestart.lean`),
+    which is stated so that `global_soft` (#104) can use it too;
+  - `IsSmoothRoughSplit`, through the four-part split with local bounds and stopped tests (Job 6,
+    `Global/StoppedRepresentative.lean`);
+  - the three a.e.-measurability clauses, through the endpoint transport (M5);
+  - the sup, limsup and rough-sum moment bounds, through the packet from the sealed
+    `modifiedIterationConsumerEstimates` (M4, `Global/HardMoments.lean`).
+
+  The constants come in the frozen order: `C` and `C'` before Ω and ρ, with `C'` depending on
+  `A₀ Φ₀` only through `L₀`. The audit F6 proof obligations (a)–(c) above are discharged by the
+  measurability and representative clauses.
+- **#98 internal provider.** `Global/ModifiedRandomStart.lean` adds `randomStartGoal_internal_thm`
+  for #104's strong-Markov restart (L15610–15624): conditional inverse-length moments of the step
+  durations after a stopping index, uniform over later steps, in the actual energy and level, with
+  the constant chosen before the mollifier. It follows Sky's stopping-index request on #104; the
+  𝓕₀-measurable random-start wording of R-059 decision 4 covers the same internal provider.
+- **Remaining DRAFT_SORRY anchor:** only `global_soft_v1` (#104).
+
+[Audits](audits/2026-11-26-seal-global-hard.md)
 
 ### 2026-11-26 — freeze and seal #98: the modified iteration (A-038)
 

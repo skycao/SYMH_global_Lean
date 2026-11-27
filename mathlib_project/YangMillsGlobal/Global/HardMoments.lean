@@ -3,11 +3,17 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.OuterMeasure.AE
+public import YangMillsGlobal.Frozen.Section11.ModifiedIterationConsumerBounds
+public import YangMillsGlobal.Frozen.Section11.ModifiedIterationStatement
+public import YangMillsGlobal.Frozen.Section11.ModifiedIterationStepBoundsAt
+public import YangMillsGlobal.Frozen.Section11.ModifiedIterationUniformAt
 public import YangMillsGlobal.Frozen.Section11.OrdinaryBasicBounds
 public import YangMillsGlobal.Frozen.Section11.RestartState
+public import YangMillsGlobal.Global.OrdinaryCloseAndSelectTwo
 
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
+import YangMillsGlobal.Frozen.Section11.ModifiedIterationConsumerEstimates
 import YangMillsGlobal.Frozen.SmoothData.TimeScalePos
 import YangMillsGlobal.Global.Admissibility
 import YangMillsGlobal.Global.AdmissibleHorizonHeatJets
@@ -15,6 +21,7 @@ import YangMillsGlobal.Global.AdmissibleRestartHiggs
 import YangMillsGlobal.Heat.CovHeatPropagationLinear
 import YangMillsGlobal.Heat.HigherCovariantCommutation
 import YangMillsGlobal.InvNorm.GaugeInvNormSlabConnection
+import YangMillsGlobal.SmoothData.TimeScaleEstimates
 import YangMillsGlobal.YMFlow.GlobalSmooth
 import YangMillsGlobal.YMFlow.RoughBackgroundRestartIdentification
 
@@ -274,6 +281,35 @@ theorem hardEnergyMoments_of_condLExp_internal {G : MeasurableSpace Ω} (hG : G 
       (fun m => (hM m).1.mono hG le_rfl) hDom (by simpa using hbound)).trans
       ((lintegral_mono_ae (hEnvelope.mono fun _ hω => hω.2)).trans_eq (by simp))
 
+/-- Internal (#95; M4). The same energy envelope controls the initial lower integral. -/
+private theorem hardEnergyMoments_allIndices_of_condLExp_internal
+    {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {G : MeasurableSpace Ω} (hG : G ≤ mΩ)
+    {X M : ℕ → Ω → ℝ≥0∞} {p : ℝ} {bound limit : ℝ≥0∞} (hbound : bound ≠ ⊤)
+    (hM : ∀ m, Measurable[G] (M m) ∧
+      M m =ᵐ[P] condLExp G P (fun ω => X m ω ^ p))
+    (hEnvelope : ∀ᵐ ω ∂P, (⨆ m, M m ω) ≤ bound ∧
+      limsup (fun m => M m ω) atTop ≤ limit) :
+    (⨆ m : ℕ, ∫⁻ ω, X m ω ^ p ∂P) ≤ bound ∧
+      limsup (fun m : ℕ => ∫⁻ ω, X m ω ^ p ∂P) atTop ≤ limit := by
+  obtain ⟨hTail, hLim⟩ :=
+    @hardEnergyMoments_of_condLExp_internal Ω mΩ P _ G hG X M p bound limit hbound hM hEnvelope
+  refine ⟨iSup_le ?_, hLim⟩
+  intro m
+  cases m with
+  | zero =>
+    calc
+      (∫⁻ ω, X 0 ω ^ p ∂P) = ∫⁻ ω, M 0 ω ∂P :=
+        (lintegral_condLExp hG P _).symm.trans (lintegral_congr_ae (hM 0).2.symm)
+      _ ≤ ∫⁻ _, bound ∂P :=
+        lintegral_mono_ae (hEnvelope.mono fun ω hω => (le_iSup (fun j => M j ω) 0).trans hω.1)
+      _ = bound := by simp
+  | succ m =>
+    calc
+      _ ≤ ⨆ j ≥ 1, ∫⁻ ω, X j ω ^ p ∂P :=
+        le_iSup_of_le (m + 1) (le_iSup_of_le (Nat.succ_pos m) le_rfl)
+      _ ≤ bound := hTail
+
 /-- Internal (#95; M4). A conditional bound on the sum of the linear powers and
 a uniform remainder bound control the sum of the two endpoint moment suprema. -/
 theorem hardRoughMoments_of_condLExp_internal
@@ -328,6 +364,159 @@ theorem hardRoughMoments_of_condLExp_internal
   exact (add_le_add hA hH).trans_eq hK
 
 end Unconditioning
+
+open Modified
+open scoped Topology
+
+universe u
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+open scoped ContDiff in
+/-- Internal (#95; M4). Smooth deterministic launch fields have finite covariant energy. -/
+private theorem hardCovEnergy_lt_top_of_smooth_internal
+    (S : YMHSetting n 𝔤 V) {r γ₁ : ℝ} (hγ₁ : 0 ≤ γ₁)
+    {A : Torus2 → OneFormVal 𝔤} {H : Torus2 → V}
+    (hA : ContDiff ℝ (⊤ : ℕ∞) (A ∘ torusProj))
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (H ∘ torusProj)) :
+    covEnergy S r γ₁ 3 A H < ⊤ := by
+  have hF := eLpNorm_twoFormNorm_curvature_lt_top S (hA.of_le (by simp))
+  have hHc := continuous_of_continuous_comp_torusProj hH.continuous
+  have hHlp (p : ℝ≥0∞) := hHc.memLp_of_hasCompactSupport (μ := volume) (p := p)
+    (HasCompactSupport.of_compactSpace _)
+  exact ENNReal.add_lt_top.mpr
+    ⟨ENNReal.add_lt_top.mpr
+      ⟨ENNReal.add_lt_top.mpr
+        ⟨ENNReal.pow_lt_top hF, ENNReal.rpow_lt_top_of_nonneg hγ₁ (hHlp 4).eLpNorm_ne_top⟩,
+        ENNReal.rpow_lt_top_of_nonneg (by norm_num) (hHlp (ENNReal.ofReal r)).eLpNorm_ne_top⟩,
+      ENNReal.ofNat_lt_top⟩
+
+section ModifiedMoments
+
+variable {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ : ℝ}
+  {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
+
+/-- Internal unconditional discrete moments. The energy supremum includes
+index zero. The uniform coefficient already absorbs R-058's rounding loss. -/
+@[expose] def HardIndexedMoments_internal
+    (P : Measure Ω) (k : Coefficients) (R : ModifiedPublicRun S ϰ a ε δ γ₀ 𝓕)
+    (L₀ : ℝ) (z : Split 𝔤 V) (B : ModifiedIterationConsumerBounds) : Prop :=
+  (∀ m, AEMeasurable (R.XENN k m) P) ∧
+  ∀ p : ℝ, 1 ≤ p →
+    (⨆ m : ℕ, ∫⁻ ω, R.XENN k m ω ^ p ∂P) ≤
+      ENNReal.ofReal (B.uniform p) *
+        (covEnergy S (rOf ϰ) k.γ₁ 3 z.Aplus z.Hplus ^ (4 * p) +
+          ENNReal.ofReal L₀ ^ (4 * p)) ∧
+    limsup (fun m : ℕ => ∫⁻ ω, R.XENN k m ω ^ p ∂P) atTop ≤
+      ENNReal.ofReal (B.uniform p) ∧
+    (⨆ m ≥ 1, ∫⁻ ω, (ordinaryEndpointConnectionNorm_internal S ϰ ε δ γ₀
+      (R.state m ω).val.1) ^ p ∂P) +
+    (⨆ m ≥ 1, ∫⁻ ω, (ordinaryEndpointHiggsNorm_internal S ϰ ε δ γ₀
+      (R.state m ω).val.1) ^ p ∂P) ≤
+      ENNReal.ofReal (2 * (2 : ℝ) ^ p * (B.linear p + B.basic ^ p))
+
+/-- Internal fixed-run helper. The companion supplies both rows on this run.
+The real launch law supplies the smoothness used for the finite envelope. -/
+theorem hardIndexedMoments_of_modifiedRows_internal
+    [IsProbabilityMeasure P] {C₀ Krough : ℝ} {χ ρ : ℝ → ℝ}
+    {b₀ : Ω → RestartState S ϰ a ε δ γ₀}
+    (ha : 0 < a) (hκ : 0 < kappaOf ϰ) (hκsmall : kappaOf ϰ < 1 / 2)
+    (hε : ε ∈ Ioc (0 : ℝ) 1) (hδ : 0 < δ)
+    (W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V))
+    (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients) (hγ₁ : 0 ≤ k.γ₁)
+    (R : ModifiedPublicRun S ϰ a ε δ γ₀ 𝓕)
+    (L₀ : ℝ) (z : Split 𝔤 V) (hz : IsModifiedInitialSplit S ϰ a ε δ γ₀ L₀ z)
+    (B : ModifiedIterationConsumerBounds)
+    (hRun : modifiedTimeSteps C₀ Krough χ ρ P W b₀ D k R)
+    (hU : modifiedIterationUniformAt D k R P W L₀ z B.uniform)
+    (hS : modifiedIterationStepBoundsAt D k R P W B.tail B.basic B.linear B.level) :
+    HardIndexedMoments_internal P k R L₀ z B := by
+  constructor
+  · obtain ⟨_, _, _, hZn, _, _⟩ := hU.2.2 1 le_rfl
+    exact fun m => (hZn m).1
+  intro p hp
+  obtain ⟨_, Zn, _, hZn, _, hBounds⟩ := hU.2.2 p hp
+  have hEnergy := hardCovEnergy_lt_top_of_smooth_internal S (r := rOf ϰ) hγ₁ hz.2.1 hz.2.2.1
+  have hPower : 0 ≤ 4 * p := mul_nonneg (by norm_num) (zero_le_one.trans hp)
+  have hFinite : ENNReal.ofReal (B.uniform p) *
+        (covEnergy S (rOf ϰ) k.γ₁ 3 z.Aplus z.Hplus ^ (4 * p) +
+          ENNReal.ofReal L₀ ^ (4 * p)) ≠ ⊤ :=
+    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.add_ne_top.mpr
+      ⟨(ENNReal.rpow_lt_top_of_nonneg hPower hEnergy.ne).ne,
+        (ENNReal.rpow_lt_top_of_nonneg hPower ENNReal.ofReal_ne_top).ne⟩)
+  obtain ⟨hSup, hLim⟩ := hardEnergyMoments_allIndices_of_condLExp_internal (X := R.XENN k)
+    (𝓕.le 0) hFinite (fun m => (hZn m).2) (hBounds.mono fun _ h => ⟨h.1, h.2.1⟩)
+  refine ⟨hSup, hLim, ?_⟩
+  let linearA (m : ℕ) (ω : Ω) :=
+    globalCovHolderNormCurv S S.bracket (kappaOf ϰ) (-kappaOf ϰ)
+      ε δ (rOf ϰ) γ₀ (R.state (m + 1) ω).val.1.Aplus (endpointLinear D k (R.runInput W m ω))
+  let linearH (m : ℕ) (ω : Ω) :=
+    globalCovHolderNorm S (higgsAct S) (kappaOf ϰ) (-kappaOf ϰ)
+      ε δ (rOf ϰ) γ₀ (R.state (m + 1) ω).val.1.Aplus
+      ((D.base.path (R.runInput W m ω)).Z (R.tau D W (m + 1) ω))
+  have hBasic := hS.2.1.le
+  obtain ⟨hLinear, hMoment⟩ := hS.2.2.2.2.2.1 p hp
+  refine hardRoughMoments_of_condLExp_internal (U := linearA) (Z := linearH) R.G.le hp hBasic
+    hLinear.le ?_ hMoment
+  intro m
+  filter_upwards [hRun.1.2.2.2.2 m, hS.2.2.2.2.1 m] with ω hStep hRow
+  have hτ : R.tau D W (m + 1) ω ≤ ε :=
+    (NNReal.coe_le_coe.mpr hStep.2.1).trans
+      (ordinaryRestart_cap_le_epsilon_internal hε.1.le (R.state m ω))
+  exact hardRoughNorms_le_linear_add_basic_internal S ha hκ hκsmall hε.1 hε.2 hδ hBasic hτ
+    (D.base.plan (R.state (m + 1) ω)) (R.state (m + 1) ω)
+    (endpointLinear D k (R.runInput W m ω))
+    ((D.base.path (R.runInput W m ω)).Z (R.tau D W (m + 1) ω)) hRow
+
+end ModifiedMoments
+
+/-- Internal data-only packet for M4, with the original bound record and the
+uniform row retained for the global solution adapter. -/
+theorem modifiedHardIndexedMoments_internal (S : YMHSetting n 𝔤 V) :
+    modifiedIterationStatement.{u} S ModifiedIterationConsumerBounds
+      (fun _ B L₀ z {_ _ _ _ _ _} [_] _𝓕 D k R P W =>
+        modifiedIterationUniformAt D k R P W L₀ z B.uniform ∧
+          HardIndexedMoments_internal P k R L₀ z B) := by
+  have h := modifiedIterationConsumerEstimates.{u} S
+  unfold modifiedIterationConsumerEstimatesStatement modifiedIterationStatement at h
+  unfold modifiedIterationStatement
+  have hκCont : Continuous (fun ϰ : ℝ => 2 * kappaOf ϰ) :=
+    continuous_const.mul (continuous_id.pow 64)
+  have hκNear : ∀ᶠ ϰ : ℝ in 𝓝 0, 2 * kappaOf ϰ < 1 / 2 :=
+    hκCont.continuousAt.eventually
+      (Iio_mem_nhds (show 2 * kappaOf 0 < 1 / 2 by norm_num [kappaOf]))
+  intro χ hχ
+  filter_upwards [h χ hχ] with C₀ h
+  filter_upwards [h] with γ₀ h
+  filter_upwards [h, eventually_mem_nhdsWithin (a := (4 : ℝ)) (s := Ioi 4)] with γ₁ h hγ₁
+  filter_upwards [h, eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0)] with a h ha
+  filter_upwards [h, eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0),
+    hκNear.filter_mono nhdsWithin_le_nhds] with ϰ h hϰ hκnear
+  have hκ : 0 < kappaOf ϰ := pow_pos hϰ 64
+  have hκsmall : kappaOf ϰ < 1 / 2 := by linarith
+  obtain ⟨ε₀, hε₀, h⟩ := h
+  refine ⟨ε₀, hε₀, ?_⟩
+  intro ε hε
+  have hε₁ : ε ∈ Ioc (0 : ℝ) 1 := ⟨hε.1, hε.2.trans (hε₀.2.trans (by norm_num))⟩
+  obtain ⟨k, hγ, h₄, hᵣ, hmid, hchange, Krough, hKr, δ₀, hδ₀, h⟩ := h ε hε
+  have hγnonneg : 0 ≤ k.γ₁ := by
+    rw [hγ]
+    exact le_trans (by norm_num) hγ₁.le
+  refine ⟨k, hγ, h₄, hᵣ, hmid, hchange, Krough, hKr, δ₀, hδ₀, ?_⟩
+  intro δ hδ
+  obtain ⟨B, h⟩ := h δ hδ
+  refine ⟨B, ?_⟩
+  intro ρ hρ
+  obtain ⟨D, h⟩ := h ρ hρ
+  refine ⟨D, ?_⟩
+  intro Ω mΩ P hP 𝓕 h𝓕 W hW hnull L₀ z hz hA hH
+  obtain ⟨b₀, hb₀, hExists, hAll⟩ := h P 𝓕 W hW hnull L₀ z hz hA hH
+  refine ⟨b₀, hb₀, hExists, fun R hRun => ?_⟩
+  obtain ⟨_, hUniform, hStep, _⟩ := hAll R hRun
+  exact ⟨hUniform, hardIndexedMoments_of_modifiedRows_internal ha hκ hκsmall hε₁ hδ.1
+    W D k hγnonneg R L₀ z hz B hRun hUniform hStep⟩
 
 end YangMillsGlobal
 
