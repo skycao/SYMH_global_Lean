@@ -1,6 +1,6 @@
 # Handoff (read this first in a new session)
 
-Updated 2026-11-26. Read together with
+Updated 2026-11-27. Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 **Lead orchestrator for the next phase — Bjoern Bringmann (`bbringmann`).**
@@ -19,9 +19,29 @@ lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com
 [release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); all
 three have their statements complete and their tracking issues closed.
 
-## Current state (2026-11-25, lead orchestrator session for Bjoern Bringmann)
+## Current state (2026-11-27, lead orchestrator session for Bjoern Bringmann)
 
-- **Anchors.** 391 SEALED. Only two are `DRAFT_SORRY`: `global_soft_v1` and `global_hard_v1`.
+- **Anchors.** 441 SEALED. Only `global_soft_v1` (#104) is still `DRAFT_SORRY`.
+- **#95 complete and closed (2026-11-27).** `global_hard_v1` is SEALED ([PR #669](https://github.com/skycao/SYMH_global_Lean/pull/669)).
+  - Its provider applies `global_hard_internal` (`Global/HardAssembly.lean`) on one lawful run of
+    the sealed #98 scheme.
+  - The shared same-run adapter (`Global/ModifiedRestart.lean`) and the stopped measurable
+    representatives (`Global/StoppedRepresentative.lean`) are generic internal exports that #104
+    can use.
+  - Audits: `audits/2026-11-26-seal-global-hard.md`.
+- **#98 complete and closed (2026-11-27).** The 49 source-facing anchors under
+  `Frozen/Section11/` are frozen and sealed ([PR #666](https://github.com/skycao/SYMH_global_Lean/pull/666), A-038, R-059), and both theorem anchors
+  are proved. Two internal exports serve #104:
+  - `interiorRemainder_of_closedStep`, which chooses `Crem` before ε₀;
+  - `randomStartGoal_internal_thm` (`Global/ModifiedRandomStart.lean`), the strong-Markov
+    restart, which needs a stopping index that is ℕ-valued everywhere.
+
+  The non-blocking cleanup notes of `audits/2026-11-26-freeze-98.md` are left for a later
+  documentation-only change.
+- **Open issues:** #104 (`global_soft`, the last DRAFT_SORRY anchor) and #108 (§4 parametrices
+  and the §4.5 comparison). Sky Cao holds both, and the lead lands the PRs as they turn ready.
+  Answer Sky's scope requests on the issue threads at every wave; scope additions need
+  Bjoern's approval.
 - **#100 complete (2026-11-26).** All source-facing statements are frozen and sealed:
   - C2, C3 and the C3–C7 packet (A-036, below);
   - C1 `tau_smallness` and C8 `close_YM_connection` (A-037).
@@ -30,21 +50,6 @@ three have their statements complete and their tracking issues closed.
 - **#97 closed (2026-11-26).** Every job of the reviewed plan landed as an internal result. Bjoern
   decided to close it with the Hessian identity as an internal result, with no source-facing
   §3.1–3.4 anchor ([closing comment](https://github.com/skycao/SYMH_global_Lean/issues/97#issuecomment-7200152015)).
-- **Open batches:**
-  - **#98** (§11.3 modified iteration; the critical path), **claimed for Bjoern (2026-11-26)**.
-    - Plans: two research scans (`out-J241`, `out-J242`) and an independent plan review
-      (READY WITH FIXES), kept in the lead session's scratchpad.
-    - R-058: the scheme starts from ⌈L̃₀⌉. Two readings are to be confirmed in the statement
-      review: one common `Cchange`, and the literal real-horizon supremum for deterministic data.
-    - Wave 66 landed the inverse moments, the transfer jet with the curvature identity, the
-      same-witness curvature bound, and the midpoint transfer identity (on an initial-class
-      background).
-    - In progress: the merged scheme interface, the lollipop difference, and an inventory of the
-      full-slab decay
-      estimate. #98 owns `main:prop-YM-connection-decay-mechanism` and `le:lollipop_difference`
-      as internal work; their anchor status is an author question for the statement review.
-  - #104 (`global_soft`) and #95 (`global_hard`), both after #98; unclaimed.
-  - #108 (§4 parametrices; status needs a scan); unclaimed.
 - **#100 C2, C3 and the C3–C7 packet: frozen and sealed (2026-11-26, A-036).**
   - Bjoern approved the packet with option A of F-§11-slab-constant (R-055), the signed
     conditional bound of C7 with the σ-finiteness hardening (R-056), and C2 with smooth dyadic
@@ -393,8 +398,7 @@ three have their statements complete and their tracking issues closed.
 
     For #98, Bjoern decided to drop the T/8 gap in `cor:decrease_expectataion_mono` at L12974
     (R-054, F-§10-gap). A #98 freeze should use the corrected hypothesis.
-- **Unowned issues.** #104 and #108 are released for pickup. #98 is also unassigned. Whoever
-  starts work there claims the issue first (CONTRIBUTING §2).
+- **Issue owners (2026-11-27).** Sky Cao holds #104 and #108. #98 and #95 are closed.
 - **Toward `covariant_local_wellposedness_v1` (#105).** A gap analysis, independently audited,
   split the remaining work.
   - **Landed:**
