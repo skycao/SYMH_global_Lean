@@ -41,7 +41,7 @@ three have their statements complete and their tracking issues closed.
     restart, which needs a stopping index that is ℕ-valued everywhere.
 
   The recorded nits of `audits/2026-11-26-freeze-98.md` concern the manifest and Lean files, not
-  the records. They are the theorem `contract.id`s, one source range, blank lines in frozen files,
+  the records. They are the theorem `contract.id`s, one source range, some leftover blank lines,
   and a duplicated `variable` line in `Gauge/TestFunctionIntegrability.lean`. They are left as
   they are (see "Known leftovers" below).
 - **Open issues:**

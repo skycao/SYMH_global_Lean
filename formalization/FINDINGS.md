@@ -260,10 +260,12 @@ writes log|T^{(L)}| at L14087; the argument needs |log T^{(L)}|. The internal Le
 - The H7 pieces give a jointly measurable preparation: the measurable smooth flow, the rough slab
   (identified with the first-exit witness by uniqueness), the terminal gauge, the deterministic pair
   and the kernels (`Global/Measurable*.lean`).
-- The assembled theorem is `measurable_deterministic_preparation_internal_thm`.
-- `selectPreparationForIteration_weak_internal_thm` (`Global/OrdinaryPreparationSelection.lean`)
-  consumes the same pieces. It supplies the sealed `ordinaryRestartAt`,
-  `modifiedIterationConsumerEstimates` and `global_soft`.
+- The theorem that consumes them is `selectPreparationForIteration_uniform_internal_thm`
+  (`Global/OrdinaryForecastMajorantThree.lean`). It is used in `OrdinaryPacketC4C6`,
+  `OrdinaryPacketCheck` and `ModifiedIterationExists`, and so it supplies the sealed
+  `ordinaryRestartAt`, `modifiedIterationConsumerEstimates` and `global_soft`.
+- The assembled `measurable_deterministic_preparation_internal_thm` and the weaker
+  `selectPreparationForIteration_weak_internal_thm` are internal and have no consumer.
 - No author decision was needed.
 
 The original finding follows. The ordinary iteration takes the rough background "as in Proposition
