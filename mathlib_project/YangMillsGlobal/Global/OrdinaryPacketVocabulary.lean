@@ -33,6 +33,7 @@ public import YangMillsGlobal.Frozen.Section11.SignedConditionalBound
 public import YangMillsGlobal.Frozen.Section11.StateCap
 public import YangMillsGlobal.Frozen.Section11.StepEnergyBounds
 public import YangMillsGlobal.Frozen.Section11.TransferRows
+public import YangMillsGlobal.Frozen.Section11.HasIterationWitness
 
 /-! # Internal vocabulary for the ordinary stopping-time packet -/
 
@@ -66,14 +67,6 @@ at each test function. -/
   (∀ s : ℝ≥0, IsDistribution (w (s : ℝ))) ∧
   ∀ φ : testFunctions, Continuous (fun s : ℝ≥0 => w (s : ℝ) φ)
 
-/-- Internal (#100; packet vocabulary). Keep the rough comparison witness produced in H7 for the
-same preparation. -/
-@[expose] def HasIterationWitness (S : YMHSetting n 𝔤 V) (C₀ ϰ a Krough T : ℝ)
-    (z : Split 𝔤 V) (d : Prepared S) : Prop :=
-  ∃ U L, RoughAdmissibleWitness S (kappaOf ϰ) C₀ T (T ^ (-2 * a)) Krough
-      d.Bplus z.Aminus d.B U L d.g (d.g 0) ∧
-    RoughSameGaugeHeatBounds S (kappaOf ϰ) C₀ T (T ^ (-2 * a)) Krough
-      d.Bplus d.B d.g (d.g 0)
 
 /-- Internal (#100; packet vocabulary). The forecast majorant is shared by the ordinary and shorter
 forcing windows. -/

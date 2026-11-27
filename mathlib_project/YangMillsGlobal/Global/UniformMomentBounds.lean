@@ -4,6 +4,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import YangMillsGlobal.Frozen.Section11.StateCap
 public import YangMillsGlobal.Frozen.SmoothData.CovEnergy
+public import YangMillsGlobal.Frozen.Section11.CondMoment
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Function.Floor
@@ -272,10 +273,6 @@ private theorem condLExp_moving_tail_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
     _ ≤ liminf (fun n => ∫⁻ ω in s, F n ω ∂P) atTop := lintegral_liminf_le hF
     _ ≤ _ := liminf_le_of_frequently_le' (Eventually.of_forall hgrid).frequently
 
-/-- Internal (#98; TeX L14335–14362). Conditional moment of a real function. -/
-@[expose] noncomputable def condMoment {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
-    (G : MeasurableSpace Ω) (p : ℝ) (f : Ω → ℝ) : Ω → ℝ≥0∞ :=
-  condLExp G P (fun x => ENNReal.ofReal (f x) ^ p)
 
 /-- Internal (#98; TeX L14335–14362). Inverse moments, full and restricted to shortened steps. -/
 theorem inverseTail_moments_internal (c l₁ p : ℝ) (hc : 0 < c) (hl : 0 < l₁) (hp : 0 < p) :

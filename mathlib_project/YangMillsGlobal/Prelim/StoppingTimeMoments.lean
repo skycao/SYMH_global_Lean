@@ -3,6 +3,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.Probability.Process.Filtration
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import YangMillsGlobal.Frozen.Section11.CrossingIndex
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Order.SuccPred.ENat
 import YangMillsGlobal.Prelim.PerturbedSupermartingale
@@ -431,11 +432,6 @@ theorem stoppingTime_visits_and_crossing {p r α R A K q₁ q₂ : ℝ}
   exact ⟨hvisit, stoppingTime_ae_crossing_of_visitCount_le hZ hτ
     (hτbounds.mono fun _ hω k => (hω k).1.le) hreturn hvisit⟩
 
-/-- The crossing index `M_T = inf {m ≥ 1 : ∑_{k<m} τ_{k+1} ≥ T}` of
-`prelim:prop-stopping-time` (L3851). On the event where no such `m` exists, which is null
-under the hypotheses of `stopping_time_moment_bound`, the value is `sInf ∅ = 0`. -/
-@[expose] noncomputable def crossingIndex {Ω : Type*} (τ : ℕ → Ω → ℝ) (T : ℝ) (ω : Ω) : ℕ :=
-  sInf {m : ℕ | 1 ≤ m ∧ T ≤ ∑ k ∈ Finset.range m, τ (k + 1) ω}
 
 private noncomputable def crossingStoppingTime (τ : ℕ → Ω → ℝ) (T : ℝ) (ω : Ω) : ℕ∞ := by
   classical

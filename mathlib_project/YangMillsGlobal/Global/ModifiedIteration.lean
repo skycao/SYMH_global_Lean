@@ -9,6 +9,16 @@ public import YangMillsGlobal.Global.OrdinaryPacketVocabulary
 public import YangMillsGlobal.Heat.RoughPropagation
 public import YangMillsGlobal.Noise.PartialHistory
 public import YangMillsGlobal.Prelim.StoppingTimeMoments
+public import YangMillsGlobal.Frozen.Section11.ModifiedInput
+public import YangMillsGlobal.Frozen.Section11.ModifiedCoefficients
+public import YangMillsGlobal.Frozen.Section11.ModifiedData
+public import YangMillsGlobal.Frozen.Section11.HalfDelay
+public import YangMillsGlobal.Frozen.Section11.ModifiedDecrease
+public import YangMillsGlobal.Frozen.Section11.PlannedHalf
+public import YangMillsGlobal.Frozen.Section11.WindowConn
+public import YangMillsGlobal.Frozen.Section11.WindowData
+public import YangMillsGlobal.Frozen.Section11.ModifiedSplitAt
+public import YangMillsGlobal.Frozen.Section11.EndpointLinear
 
 import YangMillsGlobal.Global.OrdinaryRestartMeasurability
 import YangMillsGlobal.SmoothData.TimeScaleEstimates
@@ -36,82 +46,17 @@ local notation "AField" => (Torus2 → Conn)
 local notation "HField" => (Torus2 → V)
 local notation "State" => RestartState
 
-/-- Internal (#98; L14227–14238). The ordinary tested-path input at a modified restart. -/
-abbrev Input (S : YMHSetting n 𝔤 V) (ϰ a ε δ γ₀ : ℝ) :=
-  RestartState S ϰ a ε δ γ₀ × TestedWienerPath Noise
 
-/-- Internal (#98; L14124–14150, L14521–14533, L14908–14935).
-One set of coefficients for the ordinary and modified rows. -/
-structure Coefficients where
-  γ₁ : ℝ
-  c₄ : ℝ
-  cᵣ : ℝ
-  Kmid : ℝ
-  Cchange : ℝ
 
-/-- Internal (#98; L14139–14145). The predictable connection window offset. -/
-@[expose] noncomputable def halfDelay (ε δ Cchange Dec : ℝ) (T : ℝ≥0) : ℝ≥0 :=
-  if Dec ≤ (16 * Cchange + 1) * (T : ℝ)⁻¹ ∧ (T : ℝ) < min δ ε then T / 2 else 0
 
-/-- Internal (#98; L14134–14234). One ordinary preparation and response, with the modified
-endpoint selector and the planned linear fields through the full cap. `transfer` uses the first
-connection window even when the actual lifetime will shorten. -/
-structure ModifiedData (S : YMHSetting n 𝔤 V) (ϰ a ε δ γ₀ : ℝ) where
-  base : RestartMaps S ϰ a ε δ γ₀
-  large : State S ϰ a ε δ γ₀ → ℝ → HField
-  fullA : Input S ϰ a ε δ γ₀ → ℝ → TestDual Conn
-  fullH : Input S ϰ a ε δ γ₀ → ℝ → TestDual V
-  afterHalf : Input S ϰ a ε δ γ₀ → ℝ → TestDual Conn
-  transfer : Input S ϰ a ε δ γ₀ → C(Torus2, Conn)
-  next : Input S ϰ a ε δ γ₀ → State S ϰ a ε δ γ₀
 
 variable {S : YMHSetting n 𝔤 V} {ϰ a ε δ γ₀ : ℝ}
 
-/-- Internal (#98; L14141, L14908–14916). The same deterministic decrease evaluated at either
-elapsed time, using the same full-slab large-Higgs selection. -/
-@[expose] noncomputable def decrease (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients)
-    (b : State S ϰ a ε δ γ₀) (s : ℝ) : ℝ :=
-  let d := D.base.plan b
-  deterministicDecrease S (rOf ϰ) k.γ₁ k.c₄ k.cᵣ s d.Bplus (d.B + d.C)
-    b.val.1.Hplus (D.large b)
 
-/-- Internal (#98; L14139–14145). The planned half delay of the selected incoming state. -/
-@[expose] noncomputable def plannedHalf (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients)
-    (b : State S ϰ a ε δ γ₀) : ℝ≥0 :=
-  let T := stateCap S ϰ a ε δ γ₀ b
-  halfDelay ε δ k.Cchange (decrease D k b T) T
 
-/-- Internal (#98; L14209–14218, L15106–15112). Connection field in window time, with the
-zero-offset window definitionally using the whole connection field. -/
-@[expose] noncomputable def windowConn (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients)
-    (i : Input S ϰ a ε δ γ₀) : ℝ → TestDual Conn :=
-  if plannedHalf D k i.1 = 0 then D.fullA i else D.afterHalf i
 
-/-- Internal (#98; L14209–14222). Planned whole-window limits, translated connection window,
-and first-half transfer along the time-dependent rough YM flow. -/
-@[expose] def WindowData (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients)
-    (χ ρ : ℝ → ℝ) (i : Input S ϰ a ε δ γ₀) (w : ℝ → TestDual Noise) : Prop :=
-  ModWindowData S ϰ (stateCap S ϰ a ε δ γ₀ i.1) (plannedHalf D k i.1) χ ρ (D.base.plan i.1) w
-    (D.fullA i) (D.fullH i) (windowConn D k i) (D.transfer i)
 
-/-- Internal (#98; L14148–14157). Move the transfer between the two connection summands on an
-active completion, preserving the total field and the two Higgs summands. -/
-@[expose] noncomputable def modifiedSplitAt (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients)
-    (i : Input S ϰ a ε δ γ₀) (s : ℝ≥0) : Split 𝔤 V :=
-  let T := stateCap S ϰ a ε δ γ₀ i.1
-  let z := (D.base.path i).state s
-  let v := D.transfer i
-  if plannedHalf D k i.1 ≠ 0 ∧ s = T ∧ D.base.duration i = T then
-    { z with Aplus := z.Aplus + v, Aminus := z.Aminus - torusContinuousTestDual v }
-  else z
 
-/-- Internal (#98; L14242–14248). The actual connection input for the next transfer. -/
-@[expose] noncomputable def endpointLinear (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients)
-    (i : Input S ϰ a ε δ γ₀) : TestDual Conn :=
-  let T := stateCap S ϰ a ε δ γ₀ i.1
-  let h := plannedHalf D k i.1
-  let τ := D.base.duration i
-  if h ≠ 0 ∧ τ = T then windowConn D k i ((T : ℝ) - h) else (D.base.path i).U τ
 
 /-- Internal (#98; L14169–14258, L14601–14641, L15104–15128). Actual chain and selections.
 The state and time at index `m` are at `t_m`. Endpoint and first-group rows carry the index of

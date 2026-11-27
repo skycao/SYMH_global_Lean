@@ -4,6 +4,9 @@ public import YangMillsGlobal.Frozen.Analysis.IsDistribution
 public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
 public import YangMillsGlobal.Frozen.Analysis.NegHolderNorm
 public import YangMillsGlobal.YMFlow.FlatHeat.Semigroup
+public import YangMillsGlobal.Frozen.Section11.IntegralTestDual
+public import YangMillsGlobal.Gauge.TestFunctionIntegrability
+public import YangMillsGlobal.Gauge.IntegralTestDualApply
 
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -42,51 +45,8 @@ namespace YangMillsGlobal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-! ### Test functions as continuous functions -/
-
-theorem continuous_testFunction (φ : testFunctions) : Continuous (φ : Torus2 → ℝ) := by
-  have hφ : ContDiff ℝ (⊤ : ℕ∞) ((φ : Torus2 → ℝ) ∘ torusProj) := φ.2
-  exact continuous_of_continuous_comp_torusProj hφ.continuous
-
-/-- Pointwise values of a test function are bounded by its frozen `C⁰` norm. -/
-theorem norm_testFunction_le_cNorm_zero (φ : testFunctions) (x : Torus2) :
-    ‖(φ : Torus2 → ℝ) x‖ ≤ cNorm 0 φ := by
-  obtain ⟨y, rfl⟩ := torusProj_surjective x
-  have hbdd : BddAbove (range fun z : Fin 2 → ℝ => ‖(φ : Torus2 → ℝ) (torusProj z)‖) := by
-    refine (isCompact_range (continuous_testFunction φ).norm).bddAbove.mono ?_
-    rintro _ ⟨z, rfl⟩
-    exact ⟨torusProj z, rfl⟩
-  simp only [cNorm, zero_add, Finset.sum_range_one, norm_iteratedFDeriv_zero,
-    Function.comp_apply]
-  exact le_ciSup hbdd y
-
-omit [NormedSpace ℝ E] in
-theorem integrable_of_continuous_torus {f : Torus2 → E} (hf : Continuous f) : Integrable f :=
-  hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-
-theorem integrable_testFunction_smul (φ : testFunctions) {f : Torus2 → E} (hf : Integrable f) :
-    Integrable (fun x => (φ : Torus2 → ℝ) x • f x) :=
-  (hf.norm.const_mul (cNorm 0 φ)).mono'
-    ((continuous_testFunction φ).aestronglyMeasurable.smul hf.aestronglyMeasurable)
-    (ae_of_all _ fun x => by
-      rw [norm_smul]
-      exact mul_le_mul_of_nonneg_right (norm_testFunction_le_cNorm_zero φ x) (norm_nonneg _))
-
 /-! ### The functional of integration against a function -/
 
-/-- Integration against an integrable function, as an element of the frozen `TestDual E`. -/
-@[expose] noncomputable def integralTestDual (f : Torus2 → E) (hf : Integrable f) :
-    TestDual E where
-  toFun φ := ∫ x, (φ : Torus2 → ℝ) x • f x
-  map_add' φ ψ := by
-    simp only [Submodule.coe_add, Pi.add_apply, add_smul]
-    exact integral_add (integrable_testFunction_smul φ hf) (integrable_testFunction_smul ψ hf)
-  map_smul' c φ := by
-    simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
-    exact integral_smul c _
-
-theorem integralTestDual_apply (f : Torus2 → E) (hf : Integrable f) (φ : testFunctions) :
-    integralTestDual f hf φ = ∫ x, (φ : Torus2 → ℝ) x • f x := rfl
 
 theorem isRepresentedBy_integralTestDual (f : Torus2 → E) (hf : Integrable f) :
     IsRepresentedBy (integralTestDual f hf) f := fun _ => rfl

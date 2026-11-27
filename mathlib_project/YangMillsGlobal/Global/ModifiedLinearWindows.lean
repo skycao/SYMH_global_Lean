@@ -9,6 +9,10 @@ public import YangMillsGlobal.Frozen.Renorm.MollifierClass
 public import YangMillsGlobal.Frozen.Section11.IsLinearLimit
 public import YangMillsGlobal.Frozen.Section11.Prepared
 public import YangMillsGlobal.Heat.RoughPropagation
+public import YangMillsGlobal.Frozen.Section11.ModWindowQ
+public import YangMillsGlobal.Frozen.Section11.ModWindowP
+public import YangMillsGlobal.Frozen.Section11.ModWindowNoise
+public import YangMillsGlobal.Frozen.Section11.ModWindowData
 
 import Mathlib.MeasureTheory.Group.Prod
 import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatKernel
@@ -42,33 +46,9 @@ section Windows
 
 variable {S : YMHSetting n 𝔤 V}
 
-/-- Internal (#98; TeX L14169–14258). The connection kernel shifted to start at time `h`. -/
-@[expose] noncomputable def modWindowQ (d : Prepared S) (h : ℝ) :
-    ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 :=
-  fun s y t x => d.q (h + s) y (h + t) x
 
-/-- Internal (#98; TeX L14169–14258). The Higgs kernel shifted to start at time `h`. -/
-@[expose] noncomputable def modWindowP (d : Prepared S) (h : ℝ) :
-    ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V :=
-  fun s y t x => d.p (h + s) y (h + t) x
 
-/-- Internal (#98; TeX L14169–14258). The noise restarted at time `h`. -/
-@[expose] noncomputable def modWindowNoise (w : ℝ → TestDual (NoiseSpace 𝔤 V)) (h : ℝ) :
-    ℝ → TestDual (NoiseSpace 𝔤 V) :=
-  fun s => w (h + s) - w h
 
-variable (S) in
-/-- Internal (#98; TeX L14169–14258). The planned linear paths, the post-midpoint linear field and
-the propagated first half. -/
-@[expose] def ModWindowData (ϰ T h : ℝ) (χ ρ : ℝ → ℝ) (d : Prepared S)
-    (w : ℝ → TestDual (NoiseSpace 𝔤 V)) (U : ℝ → TestDual (OneFormVal 𝔤)) (Z : ℝ → TestDual V)
-    (Uhalf : ℝ → TestDual (OneFormVal 𝔤)) (v : C(Torus2, OneFormVal 𝔤)) : Prop :=
-  IsLinearLimit ϰ T χ ρ d.q d.p w U Z ∧
-  (h = 0 → v = 0) ∧
-  (0 < h → (∃ Zhalf, IsLinearLimit ϰ (T - h) χ ρ (modWindowQ d h) (modWindowP d h)
-      (modWindowNoise w h) Uhalf Zhalf) ∧
-    ∃ f, IsCovHeatPropagationCurv S S.bracket (kappaOf ϰ) (T - h)
-      (fun s => d.B (h + s)) (U h) f ∧ f (T - h) = ⇑v)
 
 end Windows
 
