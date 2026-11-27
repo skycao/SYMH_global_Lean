@@ -1,6 +1,7 @@
 module
 
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNorm
+public import YangMillsGlobal.Global.ModifiedContracts
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
@@ -8,17 +9,25 @@ public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import YangMillsGlobal.Global.OrdinaryForecastMajorantFour
+import YangMillsGlobal.Global.StoppedPasting
 import YangMillsGlobal.InvNorm.GaugeInvNormMeasurability
+import YangMillsGlobal.Probability.CondLExp
 
 /-! # Conditional bounds for early restart endpoints
 
 This file proves the inverse-time tail bound (L15561–15582 of `Yang-Mills_Global.tex`)
 using Cauchy–Schwarz, Jensen's inequality and conditional linearity. The inputs are
 positive step lengths and conditional moments of their inverses.
+It then combines the inverse-time tail bound with the modified iteration rows to
+control the gauge-invariant norm at deterministic times in the initial window.
 -/
 
 public section
@@ -341,5 +350,571 @@ theorem condLExp_gaugeInvNorm_at_zero {n : ℕ} {𝔤 V Ω : Type*}
     (gaugeInvNorm_lt_top S hκ hκ' hA₀ hΦ₀).ne⟩
 
 end YangMillsGlobal
+
+namespace YangMillsGlobal.Modified
+
+open ProbabilityTheory
+open scoped NNReal Topology
+
+universe uLaw
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+local notation "Noise" => NoiseSpace 𝔤 V
+local notation "Conn" => OneFormVal 𝔤
+
+section Run
+
+variable {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+  {ϰ a ε δ γ₀ : ℝ} {S : YMHSetting n 𝔤 V} {𝓕 : Filtration ℝ≥0 mΩ}
+  {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
+  {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
+  {χ ρ : ℝ → ℝ} {b₀ : RestartState S ϰ a ε δ γ₀}
+
+private theorem uniform_G_zero (hRun : RunData D k χ ρ P 𝓕 W b₀ R) : R.G 0 = 𝓕 0 := by
+  change (R.stop 0).measurableSpace = 𝓕 0
+  have hσ := isStoppingTime_const 𝓕 0
+  rw [← IsStoppingTime.measurableSpace_const 𝓕 0]
+  exact le_antisymm ((R.stop 0).measurableSpace_mono hσ (le_of_eq hRun.1))
+    (hσ.measurableSpace_mono (R.stop 0) (le_of_eq hRun.1.symm))
+
+private theorem uniform_X_lower (hγ : 0 ≤ k.γ₁) (m : ℕ) :
+    ∀ᵐ x ∂P, 10 ≤ R.X k m x := by
+  filter_upwards [actualEnergy_lt_top R P k hγ m] with x hx
+  change (10 : ℝ≥0∞).toReal ≤ (R.XENN k m x).toReal
+  exact ENNReal.toReal_mono hx.ne (show 10 ≤ R.XENN k m x from le_add_self)
+
+private theorem uniform_X_moment_eq (hγ : 0 ≤ k.γ₁) (r : ℝ) (hr : 0 ≤ r) :
+    ∀ᵐ x ∂P, ∀ m, ENNReal.ofReal (R.X k m x ^ r) = R.XENN k m x ^ r := by
+  rw [ae_all_iff]
+  intro m
+  filter_upwards [actualEnergy_lt_top R P k hγ m] with x hx
+  rw [ModifiedRun.X, ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg hr,
+    ENNReal.ofReal_toReal hx.ne]
+
+private theorem uniform_cap_power_bound {X L T q A J : ℝ}
+    (hX : 0 ≤ X) (hL : 0 ≤ L) (hT : 0 ≤ T) (hq : 0 ≤ q)
+    (hA : 0 ≤ A) (hJ : 0 ≤ J) (hInv : T⁻¹ ≤ A * (1 + X + L)) :
+    T ^ (-q) + J ≤ ((3 * A) ^ q + J) * (1 + X ^ q + L ^ q) := by
+  let U := max 1 (max X L)
+  have hU : 1 ≤ U := le_max_left _ _
+  have hXU : X ≤ U := (le_max_left _ _).trans (le_max_right _ _)
+  have hLU : L ≤ U := (le_max_right _ _).trans (le_max_right _ _)
+  have hU₀ : 0 ≤ U := zero_le_one.trans hU
+  have hXp := Real.rpow_nonneg hX q
+  have hLp := Real.rpow_nonneg hL q
+  have hp : U ^ q ≤ 1 + X ^ q + L ^ q := by
+    rcases le_total X L with h | h
+    · dsimp only [U]
+      rw [max_eq_right h]
+      rcases le_total (1 : ℝ) L with hl | hl
+      · rw [max_eq_right hl]; linarith
+      · rw [max_eq_left hl, Real.one_rpow]; linarith
+    · dsimp only [U]
+      rw [max_eq_left h]
+      rcases le_total (1 : ℝ) X with hx | hx
+      · rw [max_eq_right hx]; linarith
+      · rw [max_eq_left hx, Real.one_rpow]; linarith
+  rw [Real.rpow_neg hT, ← Real.inv_rpow hT]
+  calc
+    _ ≤ ((3 * A) * U) ^ q + J := by
+      apply add_le_add_left
+      apply Real.rpow_le_rpow (inv_nonneg.mpr hT) _ hq
+      calc
+        T⁻¹ ≤ A * (1 + X + L) := hInv
+        _ ≤ A * (3 * U) := mul_le_mul_of_nonneg_left (by linarith) hA
+        _ = _ := by ring
+    _ ≤ _ := by
+      rw [Real.mul_rpow (by positivity : 0 ≤ 3 * A) hU₀, add_mul]
+      exact add_le_add (mul_le_mul_of_nonneg_left hp (Real.rpow_nonneg (by positivity) _))
+        (le_mul_of_one_le_right hJ (by linarith))
+
+private theorem inverse_length_tower_before_Young_internal [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R) (hγ : 0 ≤ k.γ₁)
+    {A J M q : ℝ} (hA : 0 ≤ A) (hJ : 0 ≤ J) (hM : 0 ≤ M) (hq : 1 ≤ q)
+    (hInv : ∀ j x, (R.T (j + 1) x)⁻¹ ≤ A * (1 + R.X k j x + R.L j x))
+    (hMom : ∀ j, condLExp (R.G j) P (fun x => ENNReal.ofReal (R.τ D W (j + 1) x ^ (-q)))
+      ≤ᵐ[P] fun x => ENNReal.ofReal (R.T (j + 1) x ^ (-q) + J))
+    (hLevel : ∀ j, condMoment P (R.G j) q (R.L (j + 1)) ≤ᵐ[P] fun x =>
+      ENNReal.ofReal M * condMoment P (R.G j) (q / 10) (R.X k (j + 1)) x + ENNReal.ofReal M)
+    (m : ℕ) :
+    let B := ((3 * A) ^ q + J) * (1 + M)
+    condLExp (R.G m) P (fun x => ENNReal.ofReal (R.τ D W (m + 2) x ^ (-q))) ≤ᵐ[P]
+      condLExp (R.G m) P
+        (fun x => ENNReal.ofReal B * (1 + ENNReal.ofReal (R.X k (m + 1) x ^ q))) := by
+  dsimp only
+  let j := m + 1
+  let X := R.X k j
+  let L := R.L j
+  let H := (3 * A) ^ q + J
+  let B := H * (1 + M)
+  have hq₀ := zero_le_one.trans hq
+  have hH : 0 ≤ H := add_nonneg (Real.rpow_nonneg (by positivity) _) hJ
+  have hB : 0 ≤ B := by dsimp [B]; positivity
+  have hXm : Measurable[mΩ] X := (hRun.2.2.1 j).2.ennreal_toReal.mono (R.G.le j) le_rfl
+  have hLevelMeas : Measurable (fun b : RestartState S ϰ a ε δ γ₀ => b.val.2) := by
+    let : MeasurableSpace (OneFormVal 𝔤) := borel _
+    let : MeasurableSpace V := borel _
+    let coords (b : RestartState S ϰ a ε δ γ₀) :=
+      (b.val.2, b.val.1.Aplus, b.val.1.Hplus,
+        (fun φ : testFunctions => b.val.1.Aminus φ), (fun φ : testFunctions => b.val.1.Hminus φ))
+    exact measurable_fst.comp (show Measurable coords from Measurable.of_comap_le le_rfl)
+  have hLm : Measurable[mΩ] L :=
+    (measurable_of_countable (f := fun i : ℕ => (i : ℝ))).comp
+      ((hLevelMeas.comp (hRun.1.2.2.2.1 j).1).mono (R.G.le j) le_rfl)
+  have hL₀ (x : Ω) : 0 ≤ L x := by
+    change 0 ≤ ((R.state j x).val.2 : ℝ)
+    exact Nat.cast_nonneg _
+  have hX₀ (x : Ω) : 0 ≤ X x := ENNReal.toReal_nonneg
+  let Xq x := ENNReal.ofReal (X x ^ q)
+  let Lq x := ENNReal.ofReal (L x ^ q)
+  have hXq : AEMeasurable Xq P := (hXm.pow_const q).ennreal_ofReal.aemeasurable
+  have hLq : AEMeasurable Lq P := (hLm.pow_const q).ennreal_ofReal.aemeasurable
+  have hLevel' : condLExp (R.G m) P Lq ≤ᵐ[P]
+      fun x => ENNReal.ofReal M * condLExp (R.G m) P Xq x + ENNReal.ofReal M := by
+    have hPow : (fun x => ENNReal.ofReal (X x) ^ (q / 10)) ≤ᵐ[P] Xq := by
+      filter_upwards [uniform_X_lower (P := P) (R := R) hγ j] with x hx
+      rw [ENNReal.ofReal_rpow_of_nonneg (hX₀ x) (by positivity)]
+      exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_exponent_le (by linarith : 1 ≤ X x)
+        (by linarith))
+    have he : (fun x => ENNReal.ofReal (L x) ^ q) = Lq :=
+      funext fun x => ENNReal.ofReal_rpow_of_nonneg (hL₀ x) hq₀
+    have h := hLevel m
+    unfold condMoment at h
+    rw [he] at h
+    exact h.trans ((condLExp_mono (mΩ := R.G m) hPow).mono fun _ hx =>
+      add_le_add_left (mul_le_mul_right hx _) _)
+  have hDom : condLExp (R.G j) P
+      (fun x => ENNReal.ofReal (R.τ D W (m + 2) x ^ (-q))) ≤ᵐ[P]
+      fun x => ENNReal.ofReal H * (1 + Xq x + Lq x) := by
+    refine (hMom j).trans (ae_of_all P fun x => ?_)
+    have hb := uniform_cap_power_bound (hX₀ x) (hL₀ x) (NNReal.coe_nonneg (R.TNN (j+1) x))
+      hq₀ hA hJ (hInv j x)
+    refine (ENNReal.ofReal_le_ofReal hb).trans_eq ?_
+    rw [ENNReal.ofReal_mul hH, ENNReal.ofReal_add
+        (add_nonneg zero_le_one (Real.rpow_nonneg (hX₀ x) _)) (Real.rpow_nonneg (hL₀ x) _),
+      ENNReal.ofReal_add zero_le_one (Real.rpow_nonneg (hX₀ x) _), ENNReal.ofReal_one]
+  have hSum : condLExp (R.G m) P (fun x => 1 + Xq x + Lq x) =ᵐ[P]
+      fun x => 1 + condLExp (R.G m) P Xq x + condLExp (R.G m) P Lq x := by
+    refine (condLExp_add_right (fun x => 1 + Xq x) hLq).trans ?_
+    have hh := condLExp_add_left (mΩ := R.G m) Xq
+      (aemeasurable_const : AEMeasurable (fun _ : Ω => (1 : ℝ≥0∞)) P)
+    rw [condLExp_const (R.G.le m) P 1] at hh
+    exact hh.mono fun x hx => congrArg (· + condLExp (R.G m) P Lq x) hx
+  have hMul : condLExp (R.G m) P (fun x => ENNReal.ofReal H * (1 + Xq x + Lq x)) =ᵐ[P]
+      fun x => ENNReal.ofReal H * (1 + condLExp (R.G m) P Xq x + condLExp (R.G m) P Lq x) := by
+    refine (condLExp_smul (mΩ := R.G m) _ ((aemeasurable_const.add hXq).add hLq)
+      (ENNReal.ofReal H)).trans ?_
+    exact hSum.mono fun x hx => congrArg (ENNReal.ofReal H * ·) hx
+  have hBound : condLExp (R.G m) P (fun x => ENNReal.ofReal H * (1 + Xq x + Lq x)) ≤ᵐ[P]
+      fun x => condLExp (R.G m) P (fun x => ENNReal.ofReal B * (1 + Xq x)) x := by
+    have hh : condLExp (R.G m) P (fun x => ENNReal.ofReal B * (1 + Xq x)) =ᵐ[P]
+        fun x => ENNReal.ofReal B * (1 + condLExp (R.G m) P Xq x) := by
+      refine (condLExp_smul (mΩ := R.G m) _ (aemeasurable_const.add hXq) _).trans ?_
+      have hc := condLExp_add_left (mΩ := R.G m) Xq
+        (aemeasurable_const : AEMeasurable (fun _ : Ω => (1 : ℝ≥0∞)) P)
+      rw [condLExp_const (R.G.le m) P 1] at hc
+      exact hc.mono fun x hx => congrArg (ENNReal.ofReal B * ·) hx
+    filter_upwards [hMul, hLevel', hh] with x hm hl hh
+    rw [hm, hh]
+    refine (mul_le_mul_right (add_le_add_right hl _) _).trans_eq ?_
+    rw [show ENNReal.ofReal B = ENNReal.ofReal H * (1 + ENNReal.ofReal M) by
+      rw [show B = H * (1 + M) from rfl, ENNReal.ofReal_mul hH,
+        ENNReal.ofReal_add zero_le_one hM, ENNReal.ofReal_one]]
+    simp only [mul_assoc, add_mul, mul_add, mul_one]
+    simp only [add_assoc, add_left_comm, add_comm]
+  exact (condLExp_condLExp_of_le (R.G.mono (Nat.le_succ m)) (R.G.le j) _).symm.le.trans
+    ((condLExp_mono hDom).trans hBound)
+
+/-- A coefficient for the inverse-length moments, determined by the numeric
+run parameters and the existing level and energy moment coefficients. -/
+noncomputable def inverseLengthMomentBoundCoefficient (ϰ ε δ c q Clevel Cenergy : ℝ) : ℝ :=
+  let A := 2 / ε + δ⁻¹ + ε⁻¹ + 1
+  let lam := lambda1Of ϰ
+  let J := q / (lam * c ^ (1 + q / lam)) * Real.Gamma (q / lam)
+  let H := (3 * A) ^ q + J
+  max (H * (2 + (2 : ℝ) ^ q)) (H * (1 + Clevel) * (1 + Cenergy)) + 1
+
+/-- The inverse lengths have uniform conditional moments at the initial history,
+with the energy and level exponent `4 * q` from the discrete moment row. -/
+theorem condLExp_inverse_length_le_initial_energy_internal [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R)
+    {c q L₀ : ℝ} {Cshort : ℝ → ℝ} {Crare : ℝ → ℝ → ℝ} {CU : ℝ → ℝ}
+    (hγ : 0 ≤ k.γ₁) (hϰ : 0 < ϰ) (hε : 0 < ε) (hδ : 0 < δ)
+    (hq : 1 ≤ q) (hL₀ : 1 ≤ L₀) (hLinit : (b₀.val.2 : ℝ) ≤ 2 * L₀)
+    (hInverse : ModifiedInverseAt D k R P W c Cshort)
+    (hRare : RareErrorsAt D k R P W Crare) (hUniform : UniformAt D k R P W L₀ CU) :
+    let C := inverseLengthMomentBoundCoefficient ϰ ε δ c q (Crare 1 q) (CU q)
+    0 < C ∧ ∀ m : ℕ,
+      condLExp (𝓕 0) P (fun x => ENNReal.ofReal (R.τ D W (m + 1) x ^ (-q))) ≤ᵐ[P]
+        fun x => ENNReal.ofReal C *
+          (1 + R.XENN k 0 x ^ (4 * q) + ENNReal.ofReal L₀ ^ (4 * q)) := by
+  intro C
+  let A : ℝ := 2 / ε + δ⁻¹ + ε⁻¹ + 1
+  let lam := lambda1Of ϰ
+  let J : ℝ := q / (lam * c ^ (1 + q / lam)) * Real.Gamma (q / lam)
+  let M := Crare 1 q
+  let H := (3 * A) ^ q + J
+  let B := H * (1 + M)
+  let D₀ := H * (2 + (2 : ℝ) ^ q)
+  let D₁ := B * (1 + CU q)
+  let Q (x : Ω) : ℝ≥0∞ :=
+    1 + R.XENN k 0 x ^ (4 * q) + ENNReal.ofReal L₀ ^ (4 * q)
+  have hqPos : 0 < q := zero_lt_one.trans_le hq
+  have hL₀n : 0 ≤ L₀ := zero_le_one.trans hL₀
+  have hA : 0 ≤ A := by dsimp only [A]; positivity
+  have hLam : 0 < lam := pow_pos hϰ _
+  have hJ : 0 ≤ J := by
+    dsimp only [J]
+    exact mul_nonneg (div_nonneg hqPos.le (mul_nonneg hLam.le (Real.rpow_nonneg hInverse.1.le _)))
+      (Real.Gamma_pos_of_pos (div_pos hqPos hLam)).le
+  obtain ⟨hM, hRareQ⟩ := hRare 1 q zero_lt_one hqPos
+  obtain ⟨hU, Zn, _, hZn, _, hUnif⟩ := hUniform.2.2 q hq
+  have hH : 0 ≤ H := add_nonneg (Real.rpow_nonneg (by positivity) _) hJ
+  have hB : 0 ≤ B := mul_nonneg hH (by dsimp only [M]; linarith)
+  have hC : 0 < C := by
+    change 0 < max D₀ D₁ + 1
+    dsimp only [D₀, D₁]
+    positivity
+  have hC₀ : D₀ ≤ C := (le_max_left _ _).trans (le_add_of_nonneg_right zero_le_one)
+  have hC₁ : D₁ ≤ C := (le_max_right _ _).trans (le_add_of_nonneg_right zero_le_one)
+  have hG₀ := uniform_G_zero hRun.1
+  have hLpos (m : ℕ) (x : Ω) : 0 ≤ R.L m x := Nat.cast_nonneg _
+  have hXpos (m : ℕ) (x : Ω) : 0 ≤ R.X k m x := ENNReal.toReal_nonneg
+  have hCap (m : ℕ) (x : Ω) :
+      (R.T (m + 1) x)⁻¹ ≤ A * (1 + R.X k m x + R.L m x) := by
+    have hb := hInverse.2.1 m x
+    have he : 0 ≤ 2 / ε := by positivity
+    have hd : 0 ≤ δ⁻¹ + ε⁻¹ := by positivity
+    have hx := hXpos m x
+    have hl := hLpos m x
+    dsimp only [A]
+    nlinarith only [hb, mul_nonneg hl he, mul_nonneg hx hd, mul_nonneg hl hd, hx, he]
+  have hInv (m : ℕ) : condLExp (R.G m) P
+        (fun x => ENNReal.ofReal (R.τ D W (m + 1) x ^ (-q))) ≤ᵐ[P]
+      fun x => ENNReal.ofReal (R.T (m + 1) x ^ (-q) + J) :=
+    ((hInverse.2.2 q hq).2 m).2.1
+  have hLevel (m : ℕ) : condMoment P (R.G m) q (R.L (m + 1)) ≤ᵐ[P] fun x =>
+      ENNReal.ofReal M * condMoment P (R.G m) (q / 10) (R.X k (m + 1)) x + ENNReal.ofReal M :=
+    (hRareQ m).mono fun _ hx => hx.2.2.2.1
+  have hUbound (n : ℕ) : condLExp (𝓕 0) P (fun x => R.XENN k n x ^ q) ≤ᵐ[P]
+      fun x => ENNReal.ofReal (CU q) * (R.XENN k 0 x ^ (4 * q) + ENNReal.ofReal L₀ ^ (4 * q)) := by
+    filter_upwards [(hZn n).2.2, hUnif] with x hx hbound
+    exact hx.symm.le.trans ((le_iSup (fun i => Zn i x) n).trans hbound.1)
+  refine ⟨hC, ?_⟩
+  intro m
+  cases m with
+  | zero =>
+    have hStep := hInv 0
+    rw [hG₀] at hStep
+    filter_upwards [hStep, uniform_X_lower (P := P) (R := R) hγ 0,
+      uniform_X_moment_eq (P := P) (R := R) hγ (4 * q) (by positivity)] with x hx hXone hXeq
+    have hK := uniform_cap_power_bound (hXpos 0 x) (hLpos 0 x)
+      (NNReal.coe_nonneg (R.TNN 1 x)) hqPos.le hA hJ (hCap 0 x)
+    have hL : R.L 0 x ≤ 2 * L₀ := by
+      change ((R.state 0 x).val.2 : ℝ) ≤ 2 * L₀
+      rw [congrFun hRun.1.2.1 x]
+      exact hLinit
+    have hXq : ENNReal.ofReal (R.X k 0 x ^ q) ≤ R.XENN k 0 x ^ (4 * q) := by
+      rw [← hXeq 0]
+      exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_exponent_le
+        (by linarith : 1 ≤ R.X k 0 x) (by linarith))
+    have hLq : ENNReal.ofReal (R.L 0 x ^ q) ≤
+        ENNReal.ofReal ((2 : ℝ) ^ q) * ENNReal.ofReal L₀ ^ (4 * q) := by
+      have hw : R.L 0 x ^ q ≤ (2 : ℝ) ^ q * L₀ ^ (4 * q) := calc
+        _ ≤ (2 * L₀) ^ q := Real.rpow_le_rpow (hLpos 0 x) hL hqPos.le
+        _ = (2 : ℝ) ^ q * L₀ ^ q := Real.mul_rpow (by norm_num) hL₀n
+        _ ≤ _ := mul_le_mul_of_nonneg_left
+          (Real.rpow_le_rpow_of_exponent_le hL₀ (by linarith)) (Real.rpow_nonneg (by norm_num) _)
+      simpa only [ENNReal.ofReal_mul (Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 2) _),
+        ENNReal.ofReal_rpow_of_nonneg hL₀n (by positivity : 0 ≤ 4 * q)] using
+          ENNReal.ofReal_le_ofReal hw
+    have hQone : (1 : ℝ≥0∞) ≤ Q x := le_self_add.trans le_self_add
+    have hQX : R.XENN k 0 x ^ (4 * q) ≤ Q x := le_add_self.trans le_self_add
+    have hQL : ENNReal.ofReal L₀ ^ (4 * q) ≤ Q x := le_add_self
+    have hCapPow : ENNReal.ofReal ((R.T 1 x) ^ (-q) + J) ≤
+        ENNReal.ofReal H * (1 + ENNReal.ofReal (R.X k 0 x ^ q) + ENNReal.ofReal (R.L 0 x ^ q)) := by
+      refine (ENNReal.ofReal_le_ofReal hK).trans_eq ?_
+      rw [ENNReal.ofReal_mul hH,
+        ENNReal.ofReal_add (add_nonneg zero_le_one (Real.rpow_nonneg (hXpos 0 x) _))
+          (Real.rpow_nonneg (hLpos 0 x) _),
+        ENNReal.ofReal_add zero_le_one (Real.rpow_nonneg (hXpos 0 x) _), ENNReal.ofReal_one]
+    calc
+      _ ≤ ENNReal.ofReal H * (1 + ENNReal.ofReal (R.X k 0 x ^ q) +
+          ENNReal.ofReal (R.L 0 x ^ q)) := hx.trans hCapPow
+      _ ≤ ENNReal.ofReal H * (Q x + Q x + ENNReal.ofReal ((2 : ℝ) ^ q) * Q x) :=
+        mul_le_mul_right (add_le_add (add_le_add hQone (hXq.trans hQX))
+          (hLq.trans (mul_le_mul_right hQL _))) _
+      _ = ENNReal.ofReal D₀ * Q x := by
+        dsimp only [D₀]
+        rw [ENNReal.ofReal_mul hH, ENNReal.ofReal_add (by norm_num)
+          (Real.rpow_nonneg (by norm_num) _), ENNReal.ofReal_ofNat, mul_assoc, add_mul, two_mul]
+      _ ≤ ENNReal.ofReal C * Q x := mul_le_mul_left (ENNReal.ofReal_le_ofReal hC₀) _
+  | succ m =>
+    let j := m + 1
+    let F (x : Ω) := ENNReal.ofReal (R.τ D W (m + 2) x ^ (-q))
+    let Xq (x : Ω) := ENNReal.ofReal (R.X k j x ^ q)
+    let G (x : Ω) := ENNReal.ofReal B * (1 + Xq x)
+    have hHist := inverse_length_tower_before_Young_internal hRun hγ hA hJ hM.le hq
+      hCap hInv hLevel m
+    have hGle : 𝓕 0 ≤ R.G m := hG₀ ▸ R.G.mono (Nat.zero_le m)
+    have hDom : condLExp (𝓕 0) P F ≤ᵐ[P] condLExp (𝓕 0) P G :=
+      (condLExp_condLExp_of_le hGle (R.G.le m) F).symm.le.trans
+        ((condLExp_mono hHist).trans (condLExp_condLExp_of_le hGle (R.G.le m) G).le)
+    have hXm : Measurable[mΩ] (R.X k j) :=
+      (hRun.2.2.1 j).2.ennreal_toReal.mono (R.G.le j) le_rfl
+    have hXq : AEMeasurable Xq P := (hXm.pow_const q).ennreal_ofReal.aemeasurable
+    have hLift := condLExp_smul (mΩ := 𝓕 0) (fun x => 1 + Xq x)
+      (aemeasurable_const.add hXq) (ENNReal.ofReal B)
+    have hAdd := condLExp_add_left (mΩ := 𝓕 0) Xq
+      (aemeasurable_const : AEMeasurable (fun _ : Ω => (1 : ℝ≥0∞)) P)
+    rw [condLExp_const (𝓕.le 0) P 1] at hAdd
+    have hXE : Xq =ᵐ[P] fun x => R.XENN k j x ^ q :=
+      (uniform_X_moment_eq (P := P) (R := R) hγ q hqPos.le).mono fun _ hx => hx j
+    have hCX := condLExp_congr_ae (mΩ := 𝓕 0) hXE
+    filter_upwards [hDom, hLift, hAdd, hCX, hUbound j] with x hdom hmul hadd hcx hu
+    let Q₀ := R.XENN k 0 x ^ (4 * q) + ENNReal.ofReal L₀ ^ (4 * q)
+    have hQ : Q x = 1 + Q₀ := by simp only [Q, Q₀, add_assoc]
+    change condLExp (𝓕 0) P F x ≤ _
+    calc
+      _ ≤ condLExp (𝓕 0) P G x := hdom
+      _ = ENNReal.ofReal B * (1 + condLExp (𝓕 0) P Xq x) := by
+        calc
+          _ = ENNReal.ofReal B * condLExp (𝓕 0) P (fun y => 1 + Xq y) x := hmul
+          _ = _ := congrArg (ENNReal.ofReal B * ·) hadd
+      _ ≤ ENNReal.ofReal B * (1 + ENNReal.ofReal (CU q) * Q₀) := by
+        rw [hcx]
+        exact mul_le_mul_right (add_le_add le_rfl hu) _
+      _ ≤ ENNReal.ofReal B * ((1 + ENNReal.ofReal (CU q)) * Q x) := by
+        have hOneQ : (1 : ℝ≥0∞) ≤ Q x := by rw [hQ]; exact le_self_add
+        have hSubQ : Q₀ ≤ Q x := by rw [hQ]; exact le_add_self
+        rw [add_mul, one_mul]
+        exact mul_le_mul_right (add_le_add hOneQ (mul_le_mul_right hSubQ _)) _
+      _ = ENNReal.ofReal D₁ * Q x := by
+        dsimp only [D₁]
+        rw [ENNReal.ofReal_mul hB, ENNReal.ofReal_add zero_le_one hU.le,
+          ENNReal.ofReal_one, mul_assoc]
+      _ ≤ ENNReal.ofReal C * Q x := mul_le_mul_left (ENNReal.ofReal_le_ofReal hC₁) _
+
+/-- Initial-window conditional maximum of the inverse lengths, at the exponent
+used by the short-slab gauge-norm bound. -/
+theorem condLExp_short_inverse_length_sup_le_initial_energy_internal [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R)
+    {c p L₀ : ℝ} {Cshort : ℝ → ℝ} {Crare : ℝ → ℝ → ℝ} {CU : ℝ → ℝ}
+    (hγ : 0 ≤ k.γ₁) (hϰ : 0 < ϰ) (hε : 0 < ε) (hδ : 0 < δ)
+    (hp : 1 ≤ p) (hL₀ : 1 ≤ L₀) (hLevel : (b₀.val.2 : ℝ) ≤ 2 * L₀)
+    (hInverse : ModifiedInverseAt D k R P W c Cshort)
+    (hRare : RareErrorsAt D k R P W Crare) (hUniform : UniformAt D k R P W L₀ CU) :
+    let τ (m : ℕ) := R.τ D W (m + 1)
+    let C₄ := inverseLengthMomentBoundCoefficient ϰ ε δ c (4 * (4 * p))
+      (Crare 1 (4 * (4 * p))) (CU (4 * (4 * p)))
+    let C₂ := inverseLengthMomentBoundCoefficient ϰ ε δ c (2 * (4 * p))
+      (Crare 1 (2 * (4 * p))) (CU (2 * (4 * p)))
+    0 < C₄ + C₂ ∧
+      condLExp (𝓕 0) P (fun x => ⨆ m : ℕ,
+        ({y | (∑ i : Fin (m + 1), τ i y) ≤ 10 * δ} : Set Ω).indicator
+          (fun y => ENNReal.ofReal ((τ m y)⁻¹ ^ (4 * p))) x) ≤ᵐ[P]
+        fun x => ENNReal.ofReal (∑' m : ℕ, (10 * δ / ((m : ℝ) + 1)) ^ (8 * p)) *
+          (ENNReal.ofReal (C₄ + C₂) *
+            (1 + R.XENN k 0 x ^ (64 * p) + ENNReal.ofReal L₀ ^ (64 * p))) := by
+  intro τ C₄ C₂
+  have hPos : ∀ᵐ x ∂P, ∀ m, 0 < τ m x := by
+    rw [ae_all_iff]
+    intro m
+    exact (hRun.1.2.2.2.2 m).mono fun _ hx => NNReal.coe_pos.mpr hx.1
+  have hMeas (m : ℕ) : Measurable[mΩ, borel ℝ] (τ m) :=
+    measurable_coe_nnreal_real.comp ((hInverse.2.2 1 le_rfl).2 m).1
+  have hE (q : ℝ) (m : ℕ) :
+      (fun x => ENNReal.ofReal (τ m x ^ (-q))) =
+        (fun x => ENNReal.ofReal ((τ m x)⁻¹ ^ q)) := by
+    funext x
+    congr 1
+    have hn : 0 ≤ τ m x := NNReal.coe_nonneg _
+    rw [Real.rpow_neg hn, Real.inv_rpow hn]
+  obtain ⟨hC₄, hI₄⟩ := condLExp_inverse_length_le_initial_energy_internal
+    (q := 4 * (4 * p)) hRun hγ hϰ hε hδ (by linarith) hL₀ hLevel hInverse hRare hUniform
+  obtain ⟨hC₂, hI₂⟩ := condLExp_inverse_length_le_initial_energy_internal
+    (q := 2 * (4 * p)) hRun hγ hϰ hε hδ (by linarith) hL₀ hLevel hInverse hRare hUniform
+  let Q (x : Ω) : ℝ≥0∞ := 1 + R.XENN k 0 x ^ (64 * p) + ENNReal.ofReal L₀ ^ (64 * p)
+  have h₄ (m : ℕ) : condLExp (𝓕 0) P (fun x => ENNReal.ofReal ((τ m x)⁻¹ ^ (4 * (4 * p)))) ≤ᵐ[P]
+      fun x => ENNReal.ofReal C₄ * Q x := by
+    have h := hI₄ m
+    change condLExp (𝓕 0) P (fun x => ENNReal.ofReal (τ m x ^ (-(4 * (4 * p))))) ≤ᵐ[P] _ at h
+    rw [hE (4 * (4 * p)) m] at h
+    simpa only [Q, show 4 * (4 * (4 * p)) = 64 * p by ring] using h
+  have h₂ (m : ℕ) : condLExp (𝓕 0) P (fun x => ENNReal.ofReal ((τ m x)⁻¹ ^ (2 * (4 * p)))) ≤ᵐ[P]
+      fun x => ENNReal.ofReal C₂ * Q x := by
+    have h := hI₂ m
+    change condLExp (𝓕 0) P (fun x => ENNReal.ofReal (τ m x ^ (-(2 * (4 * p))))) ≤ᵐ[P] _ at h
+    rw [hE (2 * (4 * p)) m, show 4 * (2 * (4 * p)) = 32 * p by ring] at h
+    refine h.trans (ae_of_all P fun x => ?_)
+    have hX : (1 : ℝ≥0∞) ≤ R.XENN k 0 x :=
+      (by norm_num : (1 : ℝ≥0∞) ≤ 10).trans (show 10 ≤ R.XENN k 0 x from le_add_self)
+    have hL : (1 : ℝ≥0∞) ≤ ENNReal.ofReal L₀ := by
+      rw [← ENNReal.ofReal_one]
+      exact ENNReal.ofReal_le_ofReal hL₀
+    have hExp : 32 * p ≤ 64 * p := by linarith
+    exact mul_le_mul_right (add_le_add
+      (add_le_add le_rfl (ENNReal.rpow_le_rpow_of_exponent_le hX hExp))
+      (ENNReal.rpow_le_rpow_of_exponent_le hL hExp)) _
+  refine ⟨add_pos hC₄ hC₂, ?_⟩
+  have hMax := condLExp_iSup_inverse_time_steps_le (𝓕 0)
+    (show 0 < 10 * δ by positivity) (p := 4 * p) (by linarith) τ hPos hMeas h₄ h₂
+  have hCoeff : ENNReal.ofReal (C₄ + C₂) = ENNReal.ofReal C₄ + ENNReal.ofReal C₂ :=
+    ENNReal.ofReal_add hC₄.le hC₂.le
+  simpa only [Q, show 2 * (4 * p) = 8 * p by ring, hCoeff, add_mul] using hMax
+
+/-- At every positive time in the first five caps, the actual pasted field has
+its gauge-norm power bounded by the inverse-length maximum through ten caps. -/
+theorem actual_run_shortWindow_gaugeInvNorm_rpow_le_internal
+    (hRun : RunData D k χ ρ P 𝓕 W b₀ R)
+    {L₀ : ℝ} {CU : ℝ → ℝ} (hUniform : UniformAt D k R P W L₀ CU)
+    {X : Ω → ℝ → TestDual (OneFormVal 𝔤) × TestDual V}
+    (hGlue : ∀ᵐ x ∂P, ∀ m (t : ℝ),
+      t ∈ Ioc (R.tReal m x) (R.tReal (m + 1) x) →
+      X x t = let u := D.base.path (R.runInput W m x)
+        (u.A (t - R.tReal m x), u.H (t - R.tReal m x)))
+    {C p : ℝ} (hC : 0 ≤ C) (hp : 0 ≤ p) (hε : 0 ≤ ε) (hδ : 0 < δ)
+    (hrow : ∀ m : ℕ, ∀ᵐ x ∂P,
+      let u := D.base.path (R.runInput W m x)
+      let τ := R.τ D W (m + 1) x
+      ∀ s ∈ Ioc (0 : ℝ) τ,
+        gaugeInvNorm S (kappaOf ϰ) (u.A s) (u.H s) ≤
+          ENNReal.ofReal (C * τ⁻¹ ^ (4 : ℕ))) :
+    let τ (m : ℕ) := R.τ D W (m + 1)
+    ∀ᵐ x ∂P, ∀ t ∈ Ioc (0 : ℝ) (5 * δ),
+      gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p ≤
+        (ENNReal.ofReal C) ^ p * ⨆ m : ℕ,
+          ({y | (∑ i : Fin (m + 1), τ i y) ≤ 10 * δ} : Set Ω).indicator
+            (fun y => ENNReal.ofReal ((τ m y)⁻¹ ^ (4 * p))) x := by
+  intro τ
+  have hSteps := ae_all_iff.mpr hRun.2.2.2.2
+  have hAll := ae_all_iff.mpr hrow
+  filter_upwards [hSteps, hAll, hUniform.1, hGlue] with x hxStep hxRow hxDiv hxGlue
+  let e (m : ℕ) : ℝ≥0 := ∑ j ∈ Finset.range m, R.τNN D W (j + 1) x
+  have hzero : e 0 = 0 := by simp [e]
+  have hT (m : ℕ) : R.t m x = (e m : WithTop ℝ≥0) := clock_sum hRun m x
+  have he : StrictMono e := by
+    apply strictMono_nat_of_lt_succ
+    intro m
+    dsimp only [e]
+    rw [Finset.sum_range_succ]
+    exact lt_add_of_pos_right _ (hxStep m).1
+  have hcof (r : ℝ≥0) : ∃ m, r ≤ e m := by
+    have hneigh : Ioi (r : WithTop ℝ≥0) ∈ 𝓝 (⊤ : WithTop ℝ≥0) :=
+      Ioi_mem_nhds (WithTop.coe_lt_top r)
+    obtain ⟨m, hm⟩ := (hxDiv.eventually hneigh).exists
+    change (r : WithTop ℝ≥0) < R.t m x at hm
+    rw [hT m] at hm
+    exact ⟨m, (WithTop.coe_lt_coe.mp hm).le⟩
+  have hReal (m : ℕ) : (e m : ℝ) = R.tReal m x := by
+    rw [realClock_sum hRun m x]
+    simp only [e, NNReal.coe_sum, ModifiedRun.τ]
+  have hGap (m : ℕ) : (e (m + 1) : ℝ) - (e m : ℝ) = τ m x := by
+    simp only [e, τ, Finset.sum_range_succ, NNReal.coe_add, ModifiedRun.τ,
+      add_sub_cancel_left]
+  have hCap (m : ℕ) : (e (m + 1) : ℝ) - (e m : ℝ) ≤ δ := by
+    rw [hGap]
+    have hBound := (forecast_cap_le_min_internal S (r := rOf ϰ) (γ₀ := γ₀) hε hδ.le
+      (R.state m x).val.1.Aplus (R.state m x).val.1.Hplus
+      (R.state m x).val.2).trans (min_le_right _ _)
+    exact (NNReal.coe_le_coe.mpr (hxStep m).2.1).trans hBound
+  intro t ht
+  obtain ⟨m, _, hLocal, hEnd⟩ :=
+    exists_stoppedEndpoint_Ioc_of_mem_shortWindow he hzero hcof hCap 0 ht
+  have hLoc : t ∈ Ioc (e m : ℝ) (e (m + 1)) := by
+    simpa only [hzero, NNReal.coe_zero, zero_add] using hLocal
+  have hTime : t - (e m : ℝ) ∈ Ioc 0 (τ m x) := by
+    rw [← hGap m]
+    exact ⟨sub_pos.mpr hLoc.1, sub_le_sub_right hLoc.2 _⟩
+  have hFin : (∑ i : Fin (m + 1), τ i x) = (e (m + 1) : ℝ) := by
+    exact (Fin.sum_univ_eq_sum_range (fun i => τ i x) (m + 1)).trans
+      ((realClock_sum hRun (m + 1) x).symm.trans (hReal (m + 1)).symm)
+  have hMember : x ∈ {y | (∑ i : Fin (m + 1), τ i y) ≤ 10 * δ} := by
+    change (∑ i : Fin (m + 1), τ i x) ≤ 10 * δ
+    rw [hFin]
+    have hEnd' : (e (m + 1) : ℝ) ≤ 6 * δ := by
+      simpa only [hzero, NNReal.coe_zero, zero_add] using hEnd
+    linarith
+  have hEv : X x t = let u := D.base.path (R.runInput W m x)
+      (u.A (t - (e m : ℝ)), u.H (t - (e m : ℝ))) := by
+    rw [hReal m]
+    exact hxGlue m t (by simpa only [hReal] using hLoc)
+  have hNorm : gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ≤
+      ENNReal.ofReal (C * (τ m x)⁻¹ ^ (4 : ℕ)) := by
+    rw [hEv]
+    exact hxRow m _ hTime
+  have hNonneg : 0 ≤ (τ m x)⁻¹ := inv_nonneg.mpr (NNReal.coe_nonneg _)
+  have hTerm : (ENNReal.ofReal (C * (τ m x)⁻¹ ^ (4 : ℕ))) ^ p =
+      (ENNReal.ofReal C) ^ p * ENNReal.ofReal ((τ m x)⁻¹ ^ (4 * p)) := by
+    rw [ENNReal.ofReal_rpow_of_nonneg (mul_nonneg hC (pow_nonneg hNonneg _)) hp,
+      ENNReal.ofReal_rpow_of_nonneg hC hp, Real.mul_rpow hC (pow_nonneg hNonneg _),
+      ENNReal.ofReal_mul (Real.rpow_nonneg hC _)]
+    congr 2
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hNonneg]
+    norm_num
+  refine ((ENNReal.rpow_le_rpow hNorm hp).trans_eq hTerm).trans ?_
+  apply mul_le_mul_right
+  refine le_iSup_of_le m ?_
+  rw [Set.indicator_of_mem hMember]
+
+/-- The actual gauge-norm moment at every time in the initial short window,
+conditional on the initial filtration (TeX L15612–15617). -/
+theorem condLExp_actual_run_shortWindow_gaugeInvNorm_rpow_le_internal [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R)
+    {c C p L₀ : ℝ} {Cshort : ℝ → ℝ} {Crare : ℝ → ℝ → ℝ} {CU : ℝ → ℝ}
+    (hγ : 0 ≤ k.γ₁) (hϰ : 0 < ϰ) (hε : 0 < ε) (hδ : 0 < δ)
+    (hp : 1 ≤ p) (hL₀ : 1 ≤ L₀) (hLinit : (b₀.val.2 : ℝ) ≤ 2 * L₀) (hC : 0 ≤ C)
+    (hInverse : ModifiedInverseAt D k R P W c Cshort)
+    (hRare : RareErrorsAt D k R P W Crare)
+    (hUniform : UniformAt D k R P W L₀ CU)
+    {X : Ω → ℝ → TestDual (OneFormVal 𝔤) × TestDual V}
+    (hGlue : ∀ᵐ x ∂P, ∀ m (t : ℝ),
+      t ∈ Ioc (R.tReal m x) (R.tReal (m + 1) x) →
+      X x t = let u := D.base.path (R.runInput W m x)
+        (u.A (t - R.tReal m x), u.H (t - R.tReal m x)))
+    (hrow : ∀ m : ℕ, ∀ᵐ x ∂P,
+      let u := D.base.path (R.runInput W m x)
+      let τ := R.τ D W (m + 1) x
+      ∀ s ∈ Ioc (0 : ℝ) τ,
+        gaugeInvNorm S (kappaOf ϰ) (u.A s) (u.H s) ≤
+          ENNReal.ofReal (C * τ⁻¹ ^ (4 : ℕ))) :
+    let coeff (q : ℝ) := inverseLengthMomentBoundCoefficient ϰ ε δ c q (Crare 1 q) (CU q)
+    ∀ t ∈ Ioc (0 : ℝ) (5 * δ),
+      condLExp (𝓕 0) P (fun x => gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p)
+        ≤ᵐ[P] fun x => (ENNReal.ofReal C) ^ p *
+          (ENNReal.ofReal (∑' m : ℕ, (10 * δ / ((m : ℝ) + 1)) ^ (8 * p)) *
+            (ENNReal.ofReal (coeff (4 * (4 * p)) + coeff (2 * (4 * p))) *
+              (1 + R.XENN k 0 x ^ (64 * p) + ENNReal.ofReal L₀ ^ (64 * p)))) := by
+  intro coeff t ht
+  let τ (m : ℕ) := R.τ D W (m + 1)
+  let F (x : Ω) := gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p
+  let Z (x : Ω) := ⨆ m : ℕ, ({y | (∑ i : Fin (m + 1), τ i y) ≤ 10 * δ} : Set Ω).indicator
+    (fun y => ENNReal.ofReal ((τ m y)⁻¹ ^ (4 * p))) x
+  let K := (ENNReal.ofReal C) ^ p
+  have hτ (m : ℕ) : Measurable[mΩ, borel ℝ] (τ m) :=
+    measurable_coe_nnreal_real.comp ((hInverse.2.2 1 le_rfl).2 m).1
+  have hZm : Measurable Z := by
+    dsimp only [Z]
+    refine Measurable.iSup fun m => ?_
+    have hS : MeasurableSet {y : Ω | (∑ i : Fin (m + 1), τ i y) ≤ 10 * δ} :=
+      measurableSet_le (Finset.measurable_sum Finset.univ fun i _ => hτ i) measurable_const
+    exact (((hτ m).inv.pow_const (4 * p)).ennreal_ofReal).indicator hS
+  have hPath : F ≤ᵐ[P] fun x => K * Z x :=
+    (actual_run_shortWindow_gaugeInvNorm_rpow_le_internal hRun.1 hUniform hGlue hC
+      (zero_le_one.trans hp) hε.le hδ hrow).mono fun _ hx => hx t ht
+  have hScale := condLExp_smul (mΩ := 𝓕 0) (P := P) Z hZm.aemeasurable K
+  have hMax := (condLExp_short_inverse_length_sup_le_initial_energy_internal hRun hγ hϰ hε hδ
+    hp hL₀ hLinit hInverse hRare hUniform).2
+  filter_upwards [condLExp_mono (mΩ := 𝓕 0) hPath, hScale, hMax] with x h_le h_scale h_max
+  calc
+    _ ≤ condLExp (𝓕 0) P (fun y => K * Z y) x := h_le
+    _ = K * condLExp (𝓕 0) P Z x := h_scale
+    _ ≤ _ := mul_le_mul_right h_max K
+
+end Run
+end YangMillsGlobal.Modified
 
 end
