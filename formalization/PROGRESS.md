@@ -239,6 +239,32 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 81: #95 first wave (internal); #98 interior lemma made public
+
+Issue #95 (the hard global theorem `global_hard`) is claimed for Bjoern Bringmann. Two research scans
+and an independent plan review came before this wave. Its three internal files are stated over the
+frozen vocabulary only, so they do not depend on #98's pending freeze:
+
+- `Global/ModifiedRestart.lean`:
+  - the deterministic launch split `A₀⁺ = 0, A₀⁻ = A₀` at the real level (L15353–15357), with the
+    norms of the zero carrier finite and admissibility at `⌈L₀⌉₊` (R-058);
+  - tested slab adaptedness, in the shape the #407 assembly uses;
+  - closed smooth-part traces on each slab (L13510–13512);
+  - the generic endpoint total identity under the transfer (L14154–14156).
+- `Global/StoppedRepresentative.lean`: measurability of the restart-state observables (plus-field
+  points, distribution tests, energy, both rough norms), and measurability of the stopped tests under
+  the stopped σ-algebra through null-set completeness at time 0.
+- `Global/HardMoments.lean`:
+  - the order −κ global norms are at most the linear norm plus the order-0 residual norm
+    (unconditional);
+  - conditional unconditioning helpers for the sup, limsup and rough-sum moment clauses. These are
+    internal only, never source results.
+- `Global/ModifiedInteriorRemainder.lean`: `interiorRemainder_of_closedStep` is made public, with
+  statement and proof unchanged. The provider of #98's approved interior-remainder companion row uses
+  it.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave81.md)
+
 ### 2026-11-26 — wave 80: #98 mollifier-uniform refactor (internal)
 
 All #98 internal goals now choose their numeric bounds **before** `∀ ρ ∈ mollifierClass`. The frozen
