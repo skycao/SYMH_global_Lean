@@ -1,11 +1,85 @@
-# Lead orchestrator handoff for Bjoern Bringmann
+# Lead orchestrator handoffs
+
+## 2026-11-27: Bjoern Bringmann relinquishes the lead role (vacant)
+
+Bjoern Bringmann stepped down as lead orchestrator on 27 November 2026. He had held the role since
+24 November (record below). The role is **vacant**.
+- **Who may take it.** Under `CONTRIBUTING.md` §1, the lead is Sky Cao or a collaborator Sky Cao
+  designates. No other claim rule applies.
+- **Nothing in flight.** No gate is running. No worker is building. No PR is open. No author
+  question is pending.
+
+[Role policy](../CONTRIBUTING.md#1-roles) · [Campaign index](https://github.com/skycao/SYMH_global_Lean/issues/96)
+
+### Taking up the role
+
+1. Sky Cao takes the role, or names the designee, in a comment on
+   [#96](https://github.com/skycao/SYMH_global_Lean/issues/96).
+2. The new lead records it in the header of `HANDOFF.md`. A PR that changes only `HANDOFF.md`
+   and/or this file lands under the handoff-document review of `CONTRIBUTING.md` §4.
+3. Before the first Lean landing, the new lead runs `scripts/check_all.sh` and
+   `formalization/tools/lint_graph.sh --reviewed --check` on current `main` in their own warm
+   checkout. Both must pass.
+
+### State at the handoff
+
+| Item | State |
+|---|---|
+| `main` | The merge of this record, on top of `599c1c4` (PR #684). |
+| Anchors | All 442 are SEALED and PROVED. That includes `global_soft` (#104, PR #683), `global_hard` (#95, PR #669) and `covariant_local_wellposedness` (A-029). Every anchor uses only `propext`, `Classical.choice` and `Quot.sound`. |
+| Clean build | On 2026-11-27, `main` `599c1c4` was compiled from scratch in a fresh checkout, with only the pinned Mathlib reused. All 1457 project modules were built from source. `scripts/check_all.sh` gave CHECK-ALL OK. The `leanchecker --fresh` replay covered the 1456 root-closure modules, which hold all 442 anchors, plus a per-module replay of `Heat/ClosedSourceParametrix.lean`. The graph lint passed. |
+| Findings | None is OPEN. The six implementation gaps are RESOLVED in Lean, with declarations named in `FINDINGS.md`. |
+| Open issues | #104 (`global_soft` sealed; Sky and Bjoern may close it). #108 (Sky's ongoing §4 generalization). #96 (campaign index). |
+
+### Projects in flight
+
+| Work | State | Next useful step |
+|---|---|---|
+| #108 §4 generalization (Sky Cao) | The §4.4–4.5 estimates are being generalized from the adjoint action to general skew Lie actions. Landed: the skew-action Mehler comparison (#664, #665, #671), the curvature parametrices (#673) and the finite s = 0 estimates of R-060 (#682). No sealed anchor needs this work. | **Keep it and continue it** (Bjoern, 2026-11-27). Never delete, revert or prune these modules as unused. Land each PR after the §4 checks. |
+| #104 | Every part is landed and the anchor is sealed. | Close the issue when Sky and Bjoern agree. |
+
+### Landing checklist (lessons of this lead session)
+
+- **Every Lean landing:** run both `scripts/check_all.sh` (CHECK-ALL OK) and `lint_graph.sh
+  --reviewed --check` on the combined state.
+- **Merging:** merge with `--match-head-commit`, then check that the landed tree equals the gated
+  tree. Documentation added after the gate goes in a separate documentation-only commit.
+- **Manifest changes:** any freeze or seal that changes `frozen-anchors.json` must also update the
+  `FROZEN_MANIFEST` sha256 in `DEPGRAPH.md` (line 10). Two landings missed this and were repaired
+  in #680.
+- **Seals:**
+  - run an independent pre-seal audit of the provider (exact statement, quarantine, constant
+    order) and an independent audit of the seal diff;
+  - then make the seal edits: the proof body `by exact …`, the root import, the manifest state and
+    the DEPGRAPH hash.
+- **Collaborator work:** check open PRs and collaborator issue comments, scope requests in
+  particular, at every wave.
+
+### Known leftovers (need Lean or manifest edits and a gate)
+
+- **Stale docstrings:** two, in `Stochastic/JumpCurlSplit.lean` (L646–647) and
+  `LocalTheory/HorizonRestriction.lean` (L284–285).
+- **#98 freeze nits** (`audits/2026-11-26-freeze-98.md`):
+  - the `label#name` contract ids;
+  - one source range;
+  - some blank lines;
+  - a duplicated `variable` line in `Gauge/TestFunctionIntegrability.lean`. Its ABI is part of ten
+    anchors' closures, so recompute them after any change.
+- **Out of the R-007 scope** (widening it is an author decision):
+  - the Yang–Mills–Higgs measure theorem of §2;
+  - `main:thm-pointwise-kernel` as an anchor;
+  - the Phase 1 items.
+
+---
+
+## 2026-11-24: Sky Cao designates Bjoern Bringmann (cutover record)
 
 Cutover record for 24 November 2026. Sky asked the outgoing lead to finish the
 landing of #509 before transferring the queue to Bjoern. The landing finished
 at 16:12:34 UTC. The campaign index records the handoff and subsequent queue.
 [Role policy](../CONTRIBUTING.md#1-roles) · [Campaign index](https://github.com/skycao/SYMH_global_Lean/issues/96)
 
-## Skills and setup
+### Skills and setup
 
 The repository-specific [continuous orchestration skill](skills/symh-continuous-orchestration/SKILL.md)
 covers the queue, worker handoffs, approvals and the landing checks. Read it together with
@@ -37,7 +111,7 @@ source-facing declarations, `build-proof-dependency-graph` for source topology,
 architecture, naming, Lean experience, elaboration benchmarking, and publication skills.
 [Pinned skill index](https://github.com/scottnarmstrong/LeanAutoformalizationSkills/blob/1837b95b3d5a9fd8d311367603902ad7fe261adf/INDEX.md)
 
-### Headless Claude workers
+#### Headless Claude workers
 
 On the outgoing node, Claude Code 2.1.329 requested bypass mode but reported
 `default` in the headless session's initialization record and denied a scratch write.
@@ -48,7 +122,7 @@ with a scoped launcher, so the lead ran the locked node-local builds. Confirm th
 effective permissions in your environment before assigning edits or checks.
 [Claude Code permission modes](https://code.claude.com/docs/en/permission-modes)
 
-## Projects in flight
+### Projects in flight (2026-11-24)
 
 Read the live PR heads and current `main` before running the landing gate.
 
@@ -66,7 +140,7 @@ The current campaigns are on [#96](https://github.com/skycao/SYMH_global_Lean/is
 The exact approval and proof records are in [RULINGS.md](RULINGS.md) and [PROGRESS.md](PROGRESS.md).
 Use [DEPGRAPH.md](DEPGRAPH.md) for source dependencies.
 
-## Cutover
+### Cutover
 
 1. Refresh `main`, open PR heads, contributor comments, active gate stage, and every owned
    worker's branch and last verified result. Push reviewed work to owned branches so the next

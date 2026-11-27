@@ -3,12 +3,21 @@
 Updated 2026-11-27. Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
-**Lead orchestrator for the next phase — Bjoern Bringmann (`bbringmann`).**
-Sky Cao selected Bjoern and asked the outgoing Codex lead to finish the #509
-landing before passing the queue. #509 landed at 16:12 UTC on 2026-11-24.
-The [cutover record](ORCHESTRATOR-HANDOFF.md) has the tested revisions, open
-proof work, and skills setup. Codex served as lead from 2026-11-20 and Claude
-served as lead from 2026-11-14. **Stream orchestrators (R-025, R-026;
+**Lead orchestrator: vacant since 2026-11-27.**
+- **Who stepped down.** Bjoern Bringmann (`bbringmann`) relinquished the role on 2026-11-27. He was
+  lead from 2026-11-24, when Sky Cao selected him. By then all 442 frozen anchors were SEALED.
+- **Who decides next.** Under `CONTRIBUTING.md` §1 the lead is Sky Cao, or a collaborator Sky Cao
+  designates. Sky Cao can take the role up at any time; see the
+  [cutover record](ORCHESTRATOR-HANDOFF.md) for the steps.
+- **While the role is vacant:**
+  - nobody edits the lead-owned files (`Frozen/**`, `frozen-anchors.json`, `DEPGRAPH*.md`,
+    `RULINGS.md`, `scripts/`, `lakefile.toml`);
+  - other PRs may still be merged by anyone with write access, after the full checks of
+    `CONTRIBUTING.md` §4 (R-016);
+  - scope additions are approved by an author (R-017).
+- **Earlier leads.** Codex served as lead from 2026-11-20, and Claude from 2026-11-14.
+
+**Stream orchestrators (R-025, R-026;
 landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream B was orchestrated by
 Bjoern Bringmann (`bbringmann`) from 2026-11-18 and released by him on 2026-11-19
 ([claim](https://github.com/skycao/SYMH_global_Lean/issues/17#issuecomment-6997731196),
@@ -19,9 +28,13 @@ lead orchestrator at Sky Cao's request on 2026-11-18 ([claim](https://github.com
 [release](https://github.com/skycao/SYMH_global_Lean/issues/20#issuecomment-6993342866)); all
 three have their statements complete and their tracking issues closed.
 
-## Current state (2026-11-27, lead orchestrator session for Bjoern Bringmann)
+## Current state (2026-11-27, at the end of Bjoern Bringmann's lead session)
 
 - **Anchors.** All 442 are SEALED; no `DRAFT_SORRY` anchor remains.
+- **Clean build (2026-11-27).** A from-scratch compile of `main` `599c1c4` passed in a fresh
+  checkout with no prebuilt project files: all 1457 project modules were built from source, and
+  `scripts/check_all.sh` gave CHECK-ALL OK, with the kernel replay of all 442 anchors and the graph
+  lint. Every anchor uses only `propext`, `Classical.choice` and `Quot.sound`.
 - **`global_soft` sealed (2026-11-27, #104).** Sky Cao's provider (PR #681) proves exactly the frozen
   A-014 statement on one pasted solution. The seal landing (`audits/2026-11-27-seal-global-soft.md`)
   had a pre-seal audit, a seal audit, the full gate and the graph lint. #104 can be closed once
@@ -49,8 +62,9 @@ three have their statements complete and their tracking issues closed.
   - #108 (§4 parametrices and the §4.5 comparison).
   - #96 (the campaign index).
 
-  Sky Cao holds #104 and #108, and the lead lands the PRs as they turn ready. Answer Sky's scope
-  requests on the issue threads at every wave; scope additions need Bjoern's approval.
+  Sky Cao holds #104 and #108. No PR was open and no author question was pending at the handoff.
+  While the lead role is vacant, PRs are landed under R-016 (see the header), and scope additions
+  are approved by an author.
 - **Keep #108's §4 work (Bjoern, 2026-11-27).** Sky's ongoing #108 generalization of the §4
   estimates from the adjoint action to general skew Lie actions is to be kept and continued. No
   sealed anchor needs it.
