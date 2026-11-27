@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
+public import YangMillsGlobal.Frozen.Heat.IsCovHeatPropagationCurv
 public import YangMillsGlobal.Frozen.Initial.CovariantHeatJetOrderTwoNormCurv
 public import YangMillsGlobal.Frozen.Noise.NoiseSpace
 public import YangMillsGlobal.Frozen.Params.DeltaLossOf
@@ -12,16 +13,28 @@ public import YangMillsGlobal.Frozen.Section11.CertifiedAt
 public import YangMillsGlobal.Frozen.Section11.IsCapPreparation
 public import YangMillsGlobal.Frozen.Section11.IsClosedStep
 public import YangMillsGlobal.Frozen.Section11.Prepared
+public import YangMillsGlobal.Frozen.Section11.PreparedSlabBounds
 public import YangMillsGlobal.Frozen.Section11.Split
 public import YangMillsGlobal.Frozen.Section11.StepPath
 public import YangMillsGlobal.Frozen.Section5.HiggsAct
+public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
 public import YangMillsGlobal.Global.AdmissibleHorizonHeatJets
 public import YangMillsGlobal.Global.InitialClassHorizon
+public import YangMillsGlobal.Heat.HigherCurvatureKernelGradients
 public import YangMillsGlobal.Heat.RoughPropagation
 
 import YangMillsGlobal.Deterministic.HiggsEvolution
 import YangMillsGlobal.Deterministic.IterationParameters
+import YangMillsGlobal.Deterministic.RestartComparisonInputs
+import YangMillsGlobal.Deterministic.SystemRestriction
+import YangMillsGlobal.Deterministic.WeightedBackground
+import YangMillsGlobal.Deterministic.WeightedBackgroundExistence
+import YangMillsGlobal.Global.Admissibility
+import YangMillsGlobal.Global.AdmissibleRestartSmallness
 import YangMillsGlobal.Heat.PositiveTimeEvolution
+import YangMillsGlobal.LocalTheory.LocalMainAllPairs
+import YangMillsGlobal.LocalTheory.NonlinearEstimates
+import YangMillsGlobal.LocalTheory.WeightedSchauder
 import YangMillsGlobal.Stochastic.LinearObjectNegHolderSummation
 import YangMillsGlobal.Stochastic.ShiftedLinearField
 import YangMillsGlobal.YMFlow.FlowCalculus
@@ -30,7 +43,10 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -333,6 +349,492 @@ theorem eventually_exists_admissible_short_witness_cutoff {γ₀ : ℝ} (hγ : 2
       (add_le_add heBound hfBound) (mul_nonneg hG hK₀)
     _ = 2 * (G * K₀) * T ^ b := by ring
     _ ≤ c := hSmall T hT 0
+
+section DeterministicConnection
+
+open MeasureTheory Proofs
+
+/-- TeX L15443–15446. The continuous connection correction in the actual
+prepared solution has the deterministic size estimate at the selected lifetime. -/
+theorem eventually_exists_preparedConnection_slice_le (S : YMHSetting n 𝔤 V)
+    {γ₀ a : ℝ} (hγ₀ : 2 < γ₀) (ha : 0 < a) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+      ∃ ε ∈ Ioc (0 : ℝ) (1 / 128), ∃ K > (0 : ℝ),
+        ∀ {τ : ℝ} {cap : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S},
+          τ ∈ Ioc 0 ε → τ ≤ (cap : ℝ) →
+          IsPrepared S ϰ cap z d → PreparedSlabBounds S C₀ ϰ a γ₀ cap z d →
+          let h₀ := fun x => S.ρ (d.g 0 x) (z.Hplus x)
+          let A := (eLpNorm h₀ (ENNReal.ofReal (rOf ϰ)) volume).toReal
+          ∀ t ∈ Ioc 0 τ, ∃ f : C(Torus2, OneFormVal 𝔤), ⇑f = d.C t ∧
+            ‖f‖ ≤ K * (τ ^ (1 / 2 - 2 / rOf ϰ - deltaLossOf ϰ) * A ^ 2 +
+              τ ^ (1 / 2 - 10 * a)) := by
+  filter_upwards [exists_deterministicSystemSol_with_estimates_of_weightedBackground S,
+    eventually_ge_atTop (0 : ℝ)] with C₀ hExist hC₀
+  filter_upwards [hExist, eventually_deterministicSmallness_le_of_assumptions S hγ₀,
+    Ioo_mem_nhdsGT (lt_min ha (by norm_num : (0 : ℝ) < 1 / 4))]
+    with ϰ hExist hSmall hϰ
+  let κ := kappaOf ϰ
+  let r := rOf ϰ
+  let δ := deltaLossOf ϰ
+  let σ := roughDataWeightOf ϰ
+  have hϰa : ϰ < a := hϰ.2.trans_le (min_le_left _ _)
+  have hϰfour : ϰ < 1 / 4 := hϰ.2.trans_le (min_le_right _ _)
+  have hϰone : ϰ ≤ 1 := by linarith
+  have hκ : 0 < κ := pow_pos hϰ.1 _
+  have hκϰ : κ ≤ ϰ := pow_le_of_le_one hϰ.1.le hϰone (by decide)
+  have hδϰ : δ ≤ ϰ := pow_le_of_le_one hϰ.1.le hϰone (by decide)
+  have hδ : 0 ≤ δ := pow_nonneg hϰ.1.le _
+  have hκσ : κ ≤ σ := by change κ ≤ 2 * κ; linarith
+  have hσ : σ < 1 / 2 := by change 2 * κ < 1 / 2; linarith
+  obtain ⟨c, hc, K, hK, hSolve⟩ := hExist σ hκσ hσ
+  obtain ⟨ε, hε, hSmall⟩ := hSmall c hc.1
+  refine ⟨ε, hε, K, hK, ?_⟩
+  intro τ cap z d hτε hτcap hPrep hSlab h₀ A t ht
+  have hτ := hτε.1
+  have hτone : τ ≤ 1 := hτε.2.trans (hε.2.trans (by norm_num))
+  obtain ⟨_, hLossCap, hSplit, hDataCap, _, _, _, hRoughCap, _⟩ := hSlab
+  let actA := oneFormAct S.bracket
+  let actH := higgsAct S
+  let A₀ := eLpNorm h₀ (ENNReal.ofReal r) volume
+  let R₀ := covHolderNorm actH κ (-κ) τ d.B d.Hrough
+  have hLoss : lossFactor S C₀ ϰ τ d.B ≤ ENNReal.ofReal (τ ^ (-δ)) :=
+    ((lossFactor_mono_time S hC₀ (show σ ≤ 1 by linarith) _ hτcap).trans hLossCap).trans
+      (ENNReal.ofReal_le_ofReal (AdmissibleRestart.rpow_neg_le_rpow_neg_of_le hτ hτcap hδ))
+  have hRmono := covHolderNorm_le_of_horizon_le (κ := κ) (α := -κ) actH hτcap d.B d.Hrough
+  have hData : max A₀ R₀ ≤ ENNReal.ofReal (τ ^ (-γ₀⁻¹)) :=
+    ((max_le_max le_rfl hRmono).trans hDataCap).trans
+      (ENNReal.ofReal_le_ofReal (AdmissibleRestart.rpow_neg_le_rpow_neg_of_le hτ hτcap
+        (inv_nonneg.mpr (by linarith))))
+  have hR : R₀ ≤ ENNReal.ofReal (τ ^ (-2 * a)) := by
+    apply (hRmono.trans hRoughCap).trans
+    apply ENNReal.ofReal_le_ofReal
+    simpa only [neg_mul] using
+      AdmissibleRestart.rpow_neg_le_rpow_neg_of_le hτ hτcap (show 0 ≤ 2 * a by positivity)
+  have hAeq : ENNReal.ofReal A = A₀ :=
+    ENNReal.ofReal_toReal ((le_max_left _ _).trans hData |>.trans_lt ENNReal.ofReal_lt_top).ne
+  obtain ⟨_, _, _, _, _, _, _, _, hFlowCap, _, _, _, hSolCap, hNCCap, hNHCap, _, _, _⟩ := hPrep
+  have hB := hFlowCap.mono_horizon hτ hτcap
+  have hSol := isDeterministicSystemSol_mono_horizon hSolCap hτ hτcap
+  have hNC := (deterministicContinuityNorm_mono_horizon actA d.B 0 d.C hτcap).trans_lt hNCCap
+  have hNH := (deterministicContinuityNorm_mono_horizon actH d.B κ d.H hτcap).trans_lt hNHCap
+  have hBg := isDeterministicBackground_roughDataWeight_of_lossFactor_lt_top S hC₀ hκ hB.1
+    (hLoss.trans_lt ENNReal.ofReal_lt_top)
+  have hSmall' := hSmall hτ hτε.2 hLoss hData
+  obtain ⟨C, H, hSol', _, _, hBoundC, hBoundH, _⟩ := hSolve hτ hτone hBg hSplit hSmall'
+  have hFin := deterministicSystem_estimate_rhs_lt_top (K := K) hC₀ hτ hSmall'
+  have hEq := deterministicSystemSol_eqOn_of_lossBound S hC₀ hκ hσ hτ hτone hB.1 hLoss
+    hSol hSol' hNC (hBoundC.trans_lt hFin.1) hNH (hBoundH.trans_lt hFin.2)
+  obtain ⟨f, hf, hfNorm⟩ :=
+    exists_continuousMap_connection_restart_le S hB.1.2.1 hSol' ht
+  refine ⟨f, hf.trans (hEq t ht).1.symm, ?_⟩
+  have hGauss := (AdmissibleRestart.gronwallPertLoss_ten_le_lossFactor S C₀ ϰ τ d.B).trans hLoss
+  have hBnd : ‖f‖ₑ ≤ ENNReal.ofReal K * ENNReal.ofReal (τ ^ (-δ)) *
+      (ENNReal.ofReal (τ ^ (1 / 2 - 2 / r)) * (ENNReal.ofReal A) ^ 2 +
+        ENNReal.ofReal (τ ^ (1 / 2 - κ)) * (ENNReal.ofReal (τ ^ (-2 * a))) ^ 2) := by
+    rw [hAeq]
+    exact (hfNorm.trans hBoundC).trans
+      (mul_le_mul' (mul_le_mul' le_rfl hGauss)
+        (add_le_add le_rfl (mul_le_mul' le_rfl (pow_le_pow_left' hR 2))))
+  have hNonneg : 0 ≤ K * (τ ^ (1 / 2 - 2 / r - δ) * A ^ 2 + τ ^ (1 / 2 - 10 * a)) :=
+    by positivity
+  apply (ENNReal.ofReal_le_ofReal_iff hNonneg).1
+  rw [ofReal_norm]
+  refine hBnd.trans ?_
+  have hPower : τ ^ (1 / 2 - κ - 4 * a - δ) ≤ τ ^ (1 / 2 - 10 * a) :=
+    Real.rpow_le_rpow_of_exponent_ge hτ hτone (by linarith)
+  have hRegularPower : τ ^ (-δ) * τ ^ (1 / 2 - 2 / r) = τ ^ (1 / 2 - 2 / r - δ) := by
+    rw [← Real.rpow_add hτ]
+    congr 1
+    ring
+  have hRoughPower : τ ^ (-δ) * (τ ^ (1 / 2 - κ) * (τ ^ (-2 * a)) ^ 2) =
+      τ ^ (1 / 2 - κ - 4 * a - δ) := by
+    rw [← Real.rpow_mul_natCast hτ.le, ← Real.rpow_add hτ, ← Real.rpow_add hτ]
+    congr 1
+    norm_num
+    ring
+  have hToReal : ENNReal.ofReal K * ENNReal.ofReal (τ ^ (-δ)) *
+      (ENNReal.ofReal (τ ^ (1 / 2 - 2 / r)) * (ENNReal.ofReal A) ^ 2 +
+        ENNReal.ofReal (τ ^ (1 / 2 - κ)) * (ENNReal.ofReal (τ ^ (-2 * a))) ^ 2) =
+      ENNReal.ofReal (K * (τ ^ (1 / 2 - 2 / r - δ) * A ^ 2 +
+        τ ^ (1 / 2 - κ - 4 * a - δ))) := by
+    simp (disch := positivity) only [← ENNReal.ofReal_pow, ← ENNReal.ofReal_mul,
+      ← ENNReal.ofReal_add]
+    rw [mul_assoc]
+    exact congrArg (fun x : ℝ => ENNReal.ofReal (K * x))
+      (by rw [mul_add, ← mul_assoc, hRegularPower, hRoughPower])
+  rw [hToReal]
+  exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (add_le_add le_rfl hPower) hK.le)
+
+/-- TeX L15443–15450. The prepared deterministic connection correction has
+an order-two curved heat-jet estimate on the actual shifted cap extension. -/
+theorem eventually_exists_preparedConnection_slice_jet_le (S : YMHSetting n 𝔤 V)
+    {γ₀ a : ℝ} (hγ₀ : 2 < γ₀) (ha : 0 < a) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+      ∃ ε ∈ Ioc (0 : ℝ) (1 / 128), ∃ K > (0 : ℝ),
+        ∀ {τ : ℝ} {cap : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S}
+          {Bext : ℝ → Torus2 → OneFormVal 𝔤},
+          τ ∈ Ioc 0 ε → τ ≤ (cap : ℝ) →
+          IsCapPreparation S C₀ ϰ cap z d Bext → PreparedSlabBounds S C₀ ϰ a γ₀ cap z d →
+          let h₀ := fun x => S.ρ (d.g 0 x) (z.Hplus x)
+          let A := (eLpNorm h₀ (ENNReal.ofReal (rOf ϰ)) volume).toReal
+          ∀ t ∈ Ioc 0 τ,
+            ∃ f : C(Torus2, OneFormVal 𝔤), ⇑f = d.C t ∧
+              covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ) τ
+                (fun s => Bext (t + s)) (torusContinuousTestDual f) ≤
+                ENNReal.ofReal (K * (τ ^ (1 / 2 - 2 / rOf ϰ - deltaLossOf ϰ) * A ^ 2 +
+                  τ ^ (1 / 2 - 10 * a))) *
+                  gronwallPertLoss S C₀ τ (fun s => Bext (t + s)) 2 := by
+  filter_upwards [eventually_exists_preparedConnection_slice_le S hγ₀ ha,
+    eventually_covariantHeatJetOrderTwoNormCurv_le_uniform_in_kappa S] with C₀ hAmp hJet
+  filter_upwards [hAmp, Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hAmp hϰ
+  let κ := kappaOf ϰ
+  have hκ : 0 < κ := pow_pos hϰ.1 _
+  have hκ' : κ < 1 / 2 :=
+    (pow_le_of_le_one hϰ.1.le (hϰ.2.le.trans (by norm_num)) (by decide)).trans_lt hϰ.2
+  obtain ⟨J, hJ, hJet⟩ := hJet κ hκ hκ'
+  obtain ⟨ε, hε, K, hK, hAmp⟩ := hAmp
+  refine ⟨ε, hε, J * K, mul_pos hJ hK, ?_⟩
+  intro τ cap z d Bext hτε hτcap hPrep hSlab h₀ A t ht
+  obtain ⟨f, hf, hfN⟩ := hAmp hτε hτcap hPrep.1 hSlab t ht
+  have hFlow : IsYMFlowOn S (Ioc 0 (2 * (cap : ℝ))) Bext := hPrep.2.2.1.1.2.1
+  have hShift : IsYMFlowOn S (Icc 0 τ) (fun s => Bext (t + s)) :=
+    (hFlow.comp_const_add t).mono (fun s hs =>
+      (show t + s ∈ Ioc 0 (2 * (cap : ℝ)) from
+        ⟨add_pos_of_pos_of_nonneg ht.1 hs.1, by linarith [ht.2, hs.2]⟩))
+  have hτone : τ ≤ 1 := hτε.2.trans (hε.2.trans (by norm_num))
+  refine ⟨f, hf, (hJet hτε.1 hτone hShift f).trans ?_⟩
+  refine mul_le_mul' (ENNReal.ofReal_le_ofReal ?_) le_rfl
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left hfN hJ.le
+
+end DeterministicConnection
+
+section CurvedPropagationSum
+
+open MeasureTheory
+open scoped ContDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+omit [FiniteDimensional ℝ E] in
+private theorem representedBy_add_internal {u v : TestDual E} {f g : Torus2 → E}
+    (hu : IsRepresentedBy u f) (hv : IsRepresentedBy v g)
+    (hf : Continuous f) (hg : Continuous g) : IsRepresentedBy (u + v) (f + g) := by
+  intro φ
+  simp only [LinearMap.add_apply, hu φ, hv φ, Pi.add_apply, smul_add]
+  exact (integral_add (integrable_testFunction_smul φ (integrable_of_continuous_torus hf))
+    (integrable_testFunction_smul φ (integrable_of_continuous_torus hg))).symm
+
+private theorem negHolderSpace_add_internal {α : ℝ} (hα : α < 0)
+    {u v : TestDual E} (hu : u ∈ negHolderSpace α) (hv : v ∈ negHolderSpace α) :
+    u + v ∈ negHolderSpace α := by
+  obtain ⟨hDu, f, a, hf, ha⟩ := hu
+  obtain ⟨hDv, g, b, hg, hb⟩ := hv
+  have hfc (j : ℕ) := continuous_of_continuous_comp_torusProj (hf j).1.continuous
+  have hgc (j : ℕ) := continuous_of_continuous_comp_torusProj (hg j).1.continuous
+  let F (j : ℕ) : C(Torus2, E) := ⟨f j, hfc j⟩
+  let G (j : ℕ) : C(Torus2, E) := ⟨g j, hgc j⟩
+  have hFa (j : ℕ) : a j = torusContinuousTestDual (F j) :=
+    (hf j).2.testDual_eq (isRepresentedBy_torusContinuousTestDual (F j))
+  have hGb (j : ℕ) : b j = torusContinuousTestDual (G j) :=
+    (hg j).2.testDual_eq (isRepresentedBy_torusContinuousTestDual (G j))
+  refine ⟨hDu.add hDv, fun j => f j + g j, fun j => a j + b j, ?_, ?_⟩
+  · intro j
+    refine ⟨(hf j).1.add (hg j).1, ?_⟩
+    change IsRepresentedBy (a j + b j) (f j + g j)
+    rw [hFa j, hGb j, ← map_add]
+    exact isRepresentedBy_torusContinuousTestDual (F j + G j)
+  · have hSum : Tendsto
+        (fun j => negHolderNorm α (u - a j) + negHolderNorm α (v - b j)) atTop (𝓝 0) := by
+      simpa only [zero_add] using ha.add hb
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hSum
+      (fun _ => zero_le) fun j => ?_
+    have hDa : IsDistribution (a j) :=
+      hFa j ▸ isDistribution_torusContinuousTestDual (F j)
+    have hDb : IsDistribution (b j) :=
+      hGb j ▸ isDistribution_torusContinuousTestDual (G j)
+    have hrewrite : (u + v) - (a j + b j) = (u - a j) + (v - b j) := by abel
+    rw [hrewrite]
+    exact negHolderNorm_add_le_of_isDistribution hα (hDu.sub hDa) (hDv.sub hDb)
+
+private theorem negHolderNorm_add_sub_le_internal {α : ℝ} (hα : α < 0)
+    {u v u' v' : TestDual E} (hu : IsDistribution u) (hv : IsDistribution v)
+    (hu' : IsDistribution u') (hv' : IsDistribution v') :
+    negHolderNorm α ((u + v) - (u' + v')) ≤
+      negHolderNorm α (u - u') + negHolderNorm α (v - v') := by
+  have heq : (u + v) - (u' + v') = (u - u') + (v - v') := by abel
+  rw [heq]
+  exact negHolderNorm_add_le_of_isDistribution hα (hu.sub hu') (hv.sub hv')
+
+private theorem isContNegHolderOn_add_internal {α : ℝ} (hα : α < 0) {I : Set ℝ}
+    {u v : ℝ → TestDual E} (hu : IsContNegHolderOn α I u)
+    (hv : IsContNegHolderOn α I v) : IsContNegHolderOn α I (fun t => u t + v t) := by
+  refine ⟨fun t ht => negHolderSpace_add_internal hα (hu.1 t ht) (hv.1 t ht), ?_⟩
+  intro t ht
+  have hSum : Tendsto
+      (fun s => negHolderNorm α (u s - u t) + negHolderNorm α (v s - v t))
+      (𝓝[I] t) (𝓝 0) := by
+    simpa only [zero_add] using (hu.2 t ht).add (hv.2 t ht)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hSum
+    (.of_forall fun _ => zero_le) ?_
+  filter_upwards [eventually_mem_nhdsWithin] with s hs
+  exact negHolderNorm_add_sub_le_internal hα (hu.1 s hs).1 (hv.1 s hs).1
+    (hu.1 t ht).1 (hv.1 t ht).1
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- Propagation certificates for the same smooth curved background add. This is an internal
+closure rule used to assemble the actual slab connection decomposition. -/
+theorem IsCovHeatPropagationCurv.add
+    (S : YMHSetting n 𝔤 V) {κ T : ℝ} (hκ : 0 < κ)
+    {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : ∀ t ∈ Ioc 0 T, ContDiff ℝ 1 (B t ∘ torusProj))
+    {u₀ v₀ : TestDual (OneFormVal 𝔤)} {u v : ℝ → Torus2 → OneFormVal 𝔤}
+    (hu : IsCovHeatPropagationCurv S S.bracket κ T B u₀ u)
+    (hv : IsCovHeatPropagationCurv S S.bracket κ T B v₀ v) :
+    IsCovHeatPropagationCurv S S.bracket κ T B (u₀ + v₀) (u + v) := by
+  change IsPropagationFrom (fun t => covLapCurv S S.bracket (B t)) κ T (u₀ + v₀) (u + v)
+  have hu' : IsPropagationFrom (fun t => covLapCurv S S.bracket (B t)) κ T u₀ u := hu
+  have hv' : IsPropagationFrom (fun t => covLapCurv S S.bracket (B t)) κ T v₀ v := hv
+  obtain ⟨⟨huSmooth, huEq⟩, ⟨U, hU, hU₀, hUrep⟩, C, hC⟩ := hu'
+  obtain ⟨⟨hvSmooth, hvEq⟩, ⟨W, hW, hW₀, hWrep⟩, D, hD⟩ := hv'
+  have hClass : IsClassicalSolOn (fun t => covLapCurv S S.bracket (B t)) (Ioc 0 T)
+      (fun t x => u t x + v t x) := by
+    refine ⟨huSmooth.add hvSmooth, ?_⟩
+    intro t ht x
+    have ht' : t ∈ Ioc 0 T := interior_subset ht
+    have hA := hB t ht'
+    have hUt : ContDiff ℝ 2 (u t ∘ torusProj) :=
+      (contDiff_torusLift_slice huSmooth ht').of_le
+        (show (2 : ℕ∞ω) ≤ (∞ : ℕ∞ω) from by norm_num)
+    have hVt : ContDiff ℝ 2 (v t ∘ torusProj) :=
+      (contDiff_torusLift_slice hvSmooth ht').of_le
+        (show (2 : ℕ∞ω) ≤ (∞ : ℕ∞ω) from by norm_num)
+    have hUVt : ContDiff ℝ 2 ((fun y => u t y + v t y) ∘ torusProj) :=
+      show ContDiff ℝ 2 ((fun y => u t y + v t y) ∘ torusProj) from hUt.add hVt
+    have hField : (fun y => (u t y + v t y) - u t y) = v t := by
+      funext y
+      abel
+    have hLapSub := covLapCurv_sub_of_spatialContDiff S S.bracket
+      (A := B t) (u := fun y => u t y + v t y) (v := fun y => u t y)
+      hA hUVt hUt x
+    rw [hField] at hLapSub
+    have hSumFun : (fun y => u t y + v t y) = u t + v t := by
+      funext y
+      rfl
+    have hUFun : (fun y => u t y) = u t := rfl
+    rw [hSumFun, hUFun] at hLapSub
+    have hLap : covLapCurv S S.bracket (B t) (u t + v t) x =
+        covLapCurv S S.bracket (B t) (u t) x + covLapCurv S S.bracket (B t) (v t) x := by
+      calc
+        _ = (covLapCurv S S.bracket (B t) (u t + v t) x -
+            covLapCurv S S.bracket (B t) (u t) x) + covLapCurv S S.bracket (B t) (u t) x := by abel
+        _ = _ := by rw [← hLapSub]; abel
+    change HasDerivAt (fun s => u s x + v s x)
+      (covLapCurv S S.bracket (B t) (u t + v t) x) t
+    rw [hLap]
+    exact (huEq t ht x).add (hvEq t ht x)
+  have hTrace : IsContNegHolderOn (-κ) (Icc 0 T) (fun t => U t + W t) :=
+    isContNegHolderOn_add_internal (neg_lt_zero.mpr hκ) hU hW
+  have hTrace0 : U 0 + W 0 = u₀ + v₀ := by rw [hU₀, hW₀]
+  have hRep (t : ℝ) (ht : t ∈ Ioc 0 T) :
+      IsRepresentedBy ((U t + W t)) (fun x => u t x + v t x) := by
+    have hUc := continuous_of_continuous_comp_torusProj
+      (contDiff_torusLift_slice huSmooth ht).continuous
+    have hVc := continuous_of_continuous_comp_torusProj
+      (contDiff_torusLift_slice hvSmooth ht).continuous
+    exact representedBy_add_internal (hUrep t ht) (hWrep t ht) hUc hVc
+  refine ⟨hClass, ⟨fun t => U t + W t, hTrace, hTrace0, hRep⟩,
+    C + D, fun t ht x => ?_⟩
+  calc
+    t ^ (κ / 2) * ‖u t x + v t x‖ ≤
+        t ^ (κ / 2) * (‖u t x‖ + ‖v t x‖) :=
+      mul_le_mul_of_nonneg_left (norm_add_le _ _) (Real.rpow_nonneg ht.1.le _)
+    _ = t ^ (κ / 2) * ‖u t x‖ + t ^ (κ / 2) * ‖v t x‖ := by rw [mul_add]
+    _ ≤ C + D := add_le_add (hC t ht x) (hD t ht x)
+
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
+private theorem covariantGradientOneForm_add_internal
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (A : Torus2 → OneFormVal 𝔤)
+    {u v : Torus2 → OneFormVal E} (hu : ContDiff ℝ 1 (u ∘ torusProj))
+    (hv : ContDiff ℝ 1 (v ∘ torusProj)) (x : Torus2) :
+    covariantGradientOneForm act A (fun y => u y + v y) x =
+      covariantGradientOneForm act A u x + covariantGradientOneForm act A v x := by
+  have hField : (fun y => (u y + v y) - u y) = v := by
+    funext y
+    abel
+  have hUV : ContDiff ℝ 1 ((fun y => u y + v y) ∘ torusProj) :=
+    show ContDiff ℝ 1 ((fun y => u y + v y) ∘ torusProj) from hu.add hv
+  have h := covariantGradientOneForm_sub_of_contDiff act A
+    (u := fun y => u y + v y) (v := u) hUV hu x
+  rw [hField] at h
+  calc
+    _ = (covariantGradientOneForm act A (fun y => u y + v y) x -
+        covariantGradientOneForm act A u x) + covariantGradientOneForm act A u x := by abel
+    _ = _ := by rw [← h]; abel
+
+private theorem covariantHessianOneForm_add_internal
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {A : Torus2 → OneFormVal 𝔤}
+    {u v : Torus2 → OneFormVal E} (hA : ContDiff ℝ 1 (A ∘ torusProj))
+    (hu : ContDiff ℝ 2 (u ∘ torusProj)) (hv : ContDiff ℝ 2 (v ∘ torusProj))
+    (x : Torus2) :
+    covariantHessianOneForm act A (fun y => u y + v y) x =
+      covariantHessianOneForm act A u x + covariantHessianOneForm act A v x := by
+  have hField : (fun y => (u y + v y) - u y) = v := by
+    funext y
+    abel
+  have hUV : ContDiff ℝ 2 ((fun y => u y + v y) ∘ torusProj) :=
+    show ContDiff ℝ 2 ((fun y => u y + v y) ∘ torusProj) from hu.add hv
+  have h := covariantHessianOneForm_sub_of_contDiff act hA
+    (u := fun y => u y + v y) (v := u) hUV hu x
+  rw [hField] at h
+  calc
+    _ = (covariantHessianOneForm act A (fun y => u y + v y) x -
+        covariantHessianOneForm act A u x) + covariantHessianOneForm act A u x := by abel
+    _ = _ := by rw [← h]; abel
+
+private theorem weightedCovariantJet_add_internal
+    (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {κ T R Q : ℝ}
+    {B : ℝ → Torus2 → OneFormVal 𝔤} {u v : ℝ → Torus2 → OneFormVal E}
+    (hA : ∀ t ∈ Ioc 0 T, ContDiff ℝ 1 (B t ∘ torusProj))
+    (hU : ∀ t ∈ Ioc 0 T, ContDiff ℝ 2 (u t ∘ torusProj))
+    (hV : ∀ t ∈ Ioc 0 T, ContDiff ℝ 2 (v t ∘ torusProj))
+    (hJu : ∀ t ∈ Ioc 0 T, ∀ x,
+      t ^ (κ / 2) * ‖u t x‖ ≤ R ∧
+      t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm act (B t) (u t) x‖ ≤ R ∧
+      t ^ (1 + κ / 2) * ‖covariantHessianOneForm act (B t) (u t) x‖ ≤ R)
+    (hJv : ∀ t ∈ Ioc 0 T, ∀ x,
+      t ^ (κ / 2) * ‖v t x‖ ≤ Q ∧
+      t ^ ((1 + κ) / 2) * ‖covariantGradientOneForm act (B t) (v t) x‖ ≤ Q ∧
+      t ^ (1 + κ / 2) * ‖covariantHessianOneForm act (B t) (v t) x‖ ≤ Q) :
+    ∀ t ∈ Ioc 0 T, ∀ x,
+      t ^ (κ / 2) * ‖u t x + v t x‖ ≤ R + Q ∧
+      t ^ ((1 + κ) / 2) *
+        ‖covariantGradientOneForm act (B t) (fun y => u t y + v t y) x‖ ≤ R + Q ∧
+      t ^ (1 + κ / 2) *
+        ‖covariantHessianOneForm act (B t) (fun y => u t y + v t y) x‖ ≤ R + Q := by
+  intro t ht x
+  have hAt := hA t ht
+  have hUt := hU t ht
+  have hVt := hV t ht
+  have hGrad := covariantGradientOneForm_add_internal act (B t)
+    (hUt.of_le (show (1 : ℕ∞ω) ≤ 2 from by norm_num))
+    (hVt.of_le (show (1 : ℕ∞ω) ≤ 2 from by norm_num)) x
+  have hHess := covariantHessianOneForm_add_internal act hAt hUt hVt x
+  refine ⟨?_, ?_, ?_⟩
+  · calc
+      _ ≤ t ^ (κ / 2) * (‖u t x‖ + ‖v t x‖) :=
+        mul_le_mul_of_nonneg_left (norm_add_le _ _) (Real.rpow_nonneg ht.1.le _)
+      _ = _ := by rw [mul_add]
+      _ ≤ R + Q := add_le_add (hJu t ht x).1 (hJv t ht x).1
+  · calc
+      _ ≤ t ^ ((1 + κ) / 2) *
+          (‖covariantGradientOneForm act (B t) (u t) x‖ +
+            ‖covariantGradientOneForm act (B t) (v t) x‖) := by
+        rw [hGrad]
+        exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (Real.rpow_nonneg ht.1.le _)
+      _ = _ := by rw [mul_add]
+      _ ≤ R + Q := add_le_add (hJu t ht x).2.1 (hJv t ht x).2.1
+  · calc
+      _ ≤ t ^ (1 + κ / 2) *
+          (‖covariantHessianOneForm act (B t) (u t) x‖ +
+            ‖covariantHessianOneForm act (B t) (v t) x‖) := by
+        rw [hHess]
+        exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (Real.rpow_nonneg ht.1.le _)
+      _ = _ := by rw [mul_add]
+      _ ≤ R + Q := add_le_add (hJu t ht x).2.2 (hJv t ht x).2.2
+
+/-- Internal component-cap helper: three actual propagated data have a summed curved propagation
+and a finite order-two jet controlled by four times the sum of their already proved caps. This is
+not the source estimate; callers must establish the component bounds. -/
+theorem covariantHeatJetOrderTwoNormCurv_add_three_le_of_component_bounds
+    (S : YMHSetting n 𝔤 V) {κ T K₁ K₂ K₃ : ℝ}
+    (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hT : 0 < T) (hT₁ : T ≤ 1)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+    {u₀ v₀ w₀ : TestDual (OneFormVal 𝔤)}
+    {u v w : ℝ → Torus2 → OneFormVal 𝔤}
+    (hu : IsCovHeatPropagationCurv S S.bracket κ T B u₀ u)
+    (hv : IsCovHeatPropagationCurv S S.bracket κ T B v₀ v)
+    (hw : IsCovHeatPropagationCurv S S.bracket κ T B w₀ w)
+    (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂) (hK₃ : 0 ≤ K₃)
+    (hBoundU : covariantHeatJetOrderTwoNormCurv S κ (-κ) T B u₀ ≤ ENNReal.ofReal K₁)
+    (hBoundV : covariantHeatJetOrderTwoNormCurv S κ (-κ) T B v₀ ≤ ENNReal.ofReal K₂)
+    (hBoundW : covariantHeatJetOrderTwoNormCurv S κ (-κ) T B w₀ ≤ ENNReal.ofReal K₃) :
+    IsCovHeatPropagationCurv S S.bracket κ T B (u₀ + v₀ + w₀)
+        (fun t x => (u t x + v t x) + w t x) ∧
+      covariantHeatJetOrderTwoNormCurv S κ (-κ) T B (u₀ + v₀ + w₀) ≤
+        ENNReal.ofReal (4 * (K₁ + K₂ + K₃)) ∧
+      ∀ t ∈ Ioc 0 T, ∀ x,
+        t ^ (κ / 2) * ‖(u t x + v t x) + w t x‖ ≤ K₁ + K₂ + K₃ ∧
+        t ^ ((1 + κ) / 2) *
+          ‖covariantGradientOneForm S.bracket (B t)
+            (fun y => (u t y + v t y) + w t y) x‖ ≤ K₁ + K₂ + K₃ ∧
+        t ^ (1 + κ / 2) *
+          ‖covariantHessianOneForm S.bracket (B t)
+            (fun y => (u t y + v t y) + w t y) x‖ ≤ K₁ + K₂ + K₃ := by
+  have hBs : ∀ t ∈ Ioc 0 T, ContDiff ℝ 1 (B t ∘ torusProj) := by
+    intro t ht
+    exact (contDiff_torusLift_slice hB.1 (Ioc_subset_Icc_self ht)).of_le
+      (show (1 : ℕ∞ω) ≤ (∞ : ℕ∞ω) from by norm_num)
+  have huProp : IsPropagationFrom (fun s => covLapCurv S S.bracket (B s)) κ T u₀ u := hu
+  have hvProp : IsPropagationFrom (fun s => covLapCurv S S.bracket (B s)) κ T v₀ v := hv
+  have hwProp : IsPropagationFrom (fun s => covLapCurv S S.bracket (B s)) κ T w₀ w := hw
+  have hZero : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT.le⟩
+  obtain ⟨traceU, hTraceU, hTraceU₀, _⟩ := huProp.2.1
+  obtain ⟨traceV, hTraceV, hTraceV₀, _⟩ := hvProp.2.1
+  obtain ⟨traceW, hTraceW, hTraceW₀, _⟩ := hwProp.2.1
+  have huMem : u₀ ∈ negHolderSpace (-κ) := hTraceU₀ ▸ hTraceU.1 0 hZero
+  have hvMem : v₀ ∈ negHolderSpace (-κ) := hTraceV₀ ▸ hTraceV.1 0 hZero
+  have hwMem : w₀ ∈ negHolderSpace (-κ) := hTraceW₀ ▸ hTraceW.1 0 hZero
+  have hEqU := covariantHeatJetOrderTwoNormCurv_eq_of_isCovHeatPropagationCurv S
+    (α := -κ) hκ hκ' hT hT₁ hB huMem hu
+  have hEqV := covariantHeatJetOrderTwoNormCurv_eq_of_isCovHeatPropagationCurv S
+    (α := -κ) hκ hκ' hT hT₁ hB hvMem hv
+  have hEqW := covariantHeatJetOrderTwoNormCurv_eq_of_isCovHeatPropagationCurv S
+    (α := -κ) hκ hκ' hT hT₁ hB hwMem hw
+  have hOfU : covariantHeatJetOrderTwoNormOf S (-κ) T B u ≤ ENNReal.ofReal K₁ := hEqU ▸ hBoundU
+  have hOfV : covariantHeatJetOrderTwoNormOf S (-κ) T B v ≤ ENNReal.ofReal K₂ := hEqV ▸ hBoundV
+  have hOfW : covariantHeatJetOrderTwoNormOf S (-κ) T B w ≤ ENNReal.ofReal K₃ := hEqW ▸ hBoundW
+  have hJetsU := weighted_linear_jets_le_of_covariantHeatJetOrderTwoNormOf_le S
+    hκ.le hT₁ hK₁ hOfU
+  have hJetsV := weighted_linear_jets_le_of_covariantHeatJetOrderTwoNormOf_le S
+    hκ.le hT₁ hK₂ hOfV
+  have hJetsW := weighted_linear_jets_le_of_covariantHeatJetOrderTwoNormOf_le S
+    hκ.le hT₁ hK₃ hOfW
+  have hUs : ∀ t ∈ Ioc 0 T, ContDiff ℝ 2 (u t ∘ torusProj) := by
+    intro t ht
+    exact (contDiff_torusLift_slice huProp.1.1 ht).of_le
+      (show (2 : ℕ∞ω) ≤ (∞ : ℕ∞ω) from by norm_num)
+  have hVs : ∀ t ∈ Ioc 0 T, ContDiff ℝ 2 (v t ∘ torusProj) := by
+    intro t ht
+    exact (contDiff_torusLift_slice hvProp.1.1 ht).of_le
+      (show (2 : ℕ∞ω) ≤ (∞ : ℕ∞ω) from by norm_num)
+  have hWs : ∀ t ∈ Ioc 0 T, ContDiff ℝ 2 (w t ∘ torusProj) := by
+    intro t ht
+    exact (contDiff_torusLift_slice hwProp.1.1 ht).of_le
+      (show (2 : ℕ∞ω) ≤ (∞ : ℕ∞ω) from by norm_num)
+  have hJetsUV := weightedCovariantJet_add_internal S.bracket hBs hUs hVs hJetsU hJetsV
+  have hUVs : ∀ t ∈ Ioc 0 T,
+      ContDiff ℝ 2 ((fun x => u t x + v t x) ∘ torusProj) := by
+    intro t ht
+    exact show ContDiff ℝ 2 ((fun x => u t x + v t x) ∘ torusProj) from
+      (hUs t ht).add (hVs t ht)
+  have hJetsTotal := weightedCovariantJet_add_internal S.bracket hBs hUVs hWs hJetsUV hJetsW
+  have hPropUV := IsCovHeatPropagationCurv.add S hκ hBs hu hv
+  have hPropTotal := IsCovHeatPropagationCurv.add S hκ hBs hPropUV hw
+  have hPropTotal' : IsPropagationFrom
+      (fun s => covLapCurv S S.bracket (B s)) κ T (u₀ + v₀ + w₀)
+      (fun t x => (u t x + v t x) + w t x) := hPropTotal
+  obtain ⟨traceTotal, hTraceTotal, hTraceTotal₀, _⟩ := hPropTotal'.2.1
+  have hTotalMem : u₀ + v₀ + w₀ ∈ negHolderSpace (-κ) :=
+    hTraceTotal₀ ▸ hTraceTotal.1 0 hZero
+  have hEqTotal := covariantHeatJetOrderTwoNormCurv_eq_of_isCovHeatPropagationCurv S
+    (α := -κ) hκ hκ' hT hT₁ hB hTotalMem hPropTotal
+  have hR : 0 ≤ K₁ + K₂ + K₃ := add_nonneg (add_nonneg hK₁ hK₂) hK₃
+  have hOfTotal := covariantHeatJetOrderTwoNormOf_le_of_weighted_jets S hR hJetsTotal
+  refine ⟨hPropTotal, hEqTotal ▸ hOfTotal, ?_⟩
+  simpa only [add_assoc] using hJetsTotal
+
+end CurvedPropagationSum
 
 end YangMillsGlobal
 
