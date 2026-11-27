@@ -1,10 +1,15 @@
 module
 
 public import YangMillsGlobal.Frozen.InvNorm.GaugeInvNorm
+public import YangMillsGlobal.Global.ModifiedContracts
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 
+import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import Mathlib.Order.Filter.ENNReal
+import Mathlib.Topology.Algebra.Order.LiminfLimsup
+import Mathlib.Topology.Order.LiminfLimsup
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.PSeries
@@ -13,6 +18,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import YangMillsGlobal.InvNorm.GaugeInvNormMeasurability
+import YangMillsGlobal.Probability.CondLExp
 
 /-! # Conditional bounds for early restart endpoints
 
@@ -27,6 +33,261 @@ open Filter MeasureTheory Set
 open scoped BigOperators ENNReal MeasureTheory
 
 namespace YangMillsGlobal
+
+section CrossingMoments
+
+open ProbabilityTheory
+open scoped NNReal Topology
+
+/-- A conditional estimate at each discrete history also bounds the integrated
+value selected by a crossing. Each crossing cell belongs to its own history. -/
+private theorem lintegral_crossingSelection_le_of_condLExp {Ω : Type*}
+    [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    (G : Filtration ℕ mΩ) {M : Ω → ℕ} {A : ℕ → Set Ω}
+    (hA : ∀ j, MeasurableSet[G j] (A j))
+    (hPart : ∀ᵐ x ∂P, ∀ j, x ∈ A j ↔ j = M x)
+    {F X : ℕ → Ω → ℝ≥0∞} (hF : ∀ j, AEMeasurable (F j) P)
+    (hX : ∀ j, AEMeasurable (X j) P) (C : ℝ≥0∞)
+    (hCond : ∀ j, condLExp (G j) P (F j) ≤ᵐ[P]
+      fun x => C * condLExp (G j) P (X j) x + C) :
+    (∫⁻ x, F (M x) x ∂P) ≤ C * (∫⁻ x, X (M x) x ∂P) + C := by
+  classical
+  have hMeas (j : ℕ) : MeasurableSet (A j) := G.le j _ (hA j)
+  have hSplit (U : ℕ → Ω → ℝ≥0∞) (hU : ∀ j, AEMeasurable (U j) P) :
+      (∫⁻ x, U (M x) x ∂P) = ∑' j, ∫⁻ x in A j, U j x ∂P := by
+    calc
+      _ = ∫⁻ x, ∑' j, (A j).indicator (U j) x ∂P := by
+        apply lintegral_congr_ae
+        filter_upwards [hPart] with x hx
+        symm
+        rw [tsum_eq_single (M x)]
+        · exact indicator_of_mem ((hx _).2 rfl) _
+        · intro j hj
+          exact indicator_of_notMem (fun h => hj ((hx j).1 h)) _
+      _ = _ := by
+        rw [lintegral_tsum (fun j => (hU j).indicator (hMeas j))]
+        congr 1
+        funext j
+        exact lintegral_indicator (hMeas j) (U j)
+  have hMass : (∑' j, P (A j)) = 1 := by
+    simpa only [lintegral_const, Measure.restrict_apply_univ, measure_univ, mul_one, one_mul]
+      using (hSplit (fun _ _ => 1) (fun _ => aemeasurable_const)).symm
+  have hCell (j : ℕ) :
+      (∫⁻ x in A j, F j x ∂P) ≤ C * (∫⁻ x in A j, X j x ∂P) + C * P (A j) := by
+    let : IsFiniteMeasure (P.trim (G.le j)) := isFiniteMeasure_trim (G.le j)
+    have hY : AEMeasurable (fun x => C * condLExp (G j) P (X j) x) (P.restrict (A j)) :=
+      (measurable_const.mul (measurable_condLExp' (G j) P (X j))).aemeasurable
+    calc
+      _ = ∫⁻ x in A j, condLExp (G j) P (F j) x ∂P :=
+        (setLIntegral_condLExp (G.le j) P (F j) (hA j)).symm
+      _ ≤ ∫⁻ x in A j, C * condLExp (G j) P (X j) x + C ∂P :=
+        lintegral_mono_ae (ae_restrict_of_ae (hCond j))
+      _ = _ := by
+        rw [lintegral_add_left' hY, lintegral_const_mul'' C
+          (measurable_condLExp' (G j) P (X j)).aemeasurable,
+          setLIntegral_condLExp (G.le j) P (X j) (hA j), lintegral_const,
+          Measure.restrict_apply_univ]
+  rw [hSplit F hF, hSplit X hX]
+  calc
+    _ ≤ ∑' j, (C * (∫⁻ x in A j, X j x ∂P) + C * P (A j)) :=
+      tsum_le_tsum hCell
+    _ = _ := by rw [tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left, hMass, mul_one]
+
+/-- A common integrable envelope and pointwise real-time limsup on the conditional
+versions control the corresponding lower integrals. -/
+private theorem lintegral_realTimeMoments_of_condLExp {Ω : Type*}
+    [mΩ : MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {G : MeasurableSpace Ω} (hG : G ≤ mΩ)
+    {X Z : ℝ → Ω → ℝ≥0∞} {bound limit : ℝ≥0∞} (hbound : bound ≠ ⊤)
+    (hZ : ∀ t > 0, Measurable[G] (Z t) ∧ Z t =ᵐ[P] condLExp G P (X t))
+    (hEnvelope : ∀ᵐ x ∂P, (⨆ t > 0, Z t x) ≤ bound ∧
+      limsup (fun t => Z t x) atTop ≤ limit) :
+    (∀ t > 0, (∫⁻ x, X t x ∂P) ≤ bound) ∧
+      limsup (fun t => ∫⁻ x, X t x ∂P) atTop ≤ limit := by
+  let : IsFiniteMeasure (P.trim hG) := isFiniteMeasure_trim hG
+  have hInt (t : ℝ) (ht : 0 < t) :
+      (∫⁻ x, Z t x ∂P) = ∫⁻ x, X t x ∂P :=
+    (lintegral_congr_ae (hZ t ht).2).trans (lintegral_condLExp hG P _)
+  have hDom (t : ℝ) (ht : 0 < t) : Z t ≤ᵐ[P] fun _ => bound :=
+    hEnvelope.mono fun x hx =>
+      (le_iSup_of_le t (le_iSup (fun _ : 0 < t => Z t x) ht)).trans hx.1
+  constructor
+  · intro t ht
+    rw [← hInt t ht]
+    exact (lintegral_mono_ae (hDom t ht)).trans_eq (by simp)
+  · let moment (t : ℝ) := ∫⁻ x, X t x ∂P
+    obtain ⟨s, hsLim, hsTop⟩ := exists_seq_tendsto_limsup (u := moment) (f := atTop)
+    let r (j : ℕ) := max 1 (s j)
+    have hPositive (j : ℕ) : 0 < r j := zero_lt_one.trans_le (le_max_left _ _)
+    have hrEq : s =ᶠ[atTop] r :=
+      (hsTop.eventually (eventually_ge_atTop (1 : ℝ))).mono fun j hj => (max_eq_right hj).symm
+    have hrTop : Tendsto r atTop atTop := hsTop.congr' hrEq
+    have hrLim : Tendsto (moment ∘ r) atTop (𝓝 (limsup moment atTop)) :=
+      hsLim.congr' (hrEq.mono fun j hj => congrArg moment hj)
+    have hLimit : ∀ᵐ x ∂P, limsup (fun j => Z (r j) x) atTop ≤ limit :=
+      hEnvelope.mono fun x hx => (hrTop.limsup_comp_le_limsup (u := fun t => Z t x)).trans hx.2
+    change limsup moment atTop ≤ limit
+    rw [← hrLim.limsup_eq]
+    have heq : moment ∘ r = fun j => ∫⁻ x, Z (r j) x ∂P :=
+      funext fun j => (hInt (r j) (hPositive j)).symm
+    rw [heq]
+    exact (@limsup_lintegral_le Ω mΩ P (fun j => Z (r j)) (fun _ => bound)
+      (fun j => (hZ (r j) (hPositive j)).1.mono hG le_rfl)
+      (fun j => hDom (r j) (hPositive j)) (by simpa using hbound)).trans
+      ((lintegral_mono_ae hLimit).trans_eq (by simp))
+
+namespace Modified
+
+variable {n : ℕ} {𝔤 V : Type*}
+  [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {Ω : Type*} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+  {ϰ a ε δ γ₀ : ℝ} {S : YMHSetting n 𝔤 V} {𝓕 : Filtration ℝ≥0 mΩ}
+  {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
+  {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕}
+  {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
+  {χ ρ : ℝ → ℝ} {b₀ : RestartState S ϰ a ε δ γ₀}
+
+private theorem crossing_measurable_level (m : ℕ)
+    (h : Measurable[R.G m] (R.state m)) : Measurable[R.G m, borel ℝ] (R.L m) := by
+  let : MeasurableSpace (OneFormVal 𝔤) := borel _
+  let : MeasurableSpace V := borel _
+  let coords (b : RestartState S ϰ a ε δ γ₀) :=
+    (b.val.2, b.val.1.Aplus, b.val.1.Hplus,
+      (fun φ : testFunctions => b.val.1.Aminus φ), (fun φ : testFunctions => b.val.1.Hminus φ))
+  have hh : Measurable coords := Measurable.of_comap_le le_rfl
+  exact (measurable_of_countable (fun t : ℕ => (t : ℝ))).comp (measurable_fst.comp (hh.comp h))
+
+/-- The level at the successor of a positive crossing is bounded in expectation by
+the matching energy moment. The conditioning history precedes the successor
+on every crossing cell, as in TeX L15620–15624. -/
+theorem lintegral_crossingSuccessor_level_rpow_le_energy_internal [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R) {p : ℝ} (hp : 0 < p)
+    (hγ : 0 ≤ k.γ₁) {Crare : ℝ → ℝ → ℝ} {L₀ : ℝ} {Cu : ℝ → ℝ}
+    (hRare : RareErrorsAt D k R P W Crare) (hUniform : UniformAt D k R P W L₀ Cu)
+    {s : ℝ≥0} (hs : 0 < s) :
+    let M := R.crossing D W s
+    let C := ENNReal.ofReal (Crare 1 p)
+    (∫⁻ x, ENNReal.ofReal (R.L (M x + 1) x) ^ p ∂P) ≤
+      C * (∫⁻ x, R.XENN k (M x + 1) x ^ (p / 10) ∂P) + C := by
+  classical
+  intro M C
+  let Hit (j : ℕ) : Set Ω := {x | (s : WithTop ℝ≥0) ≤ R.t j x}
+  let A (j : ℕ) : Set Ω := Hit j ∩ ⋂ i : {i : ℕ // i < j}, (Hit i)ᶜ
+  have hHit (j : ℕ) : MeasurableSet[R.G j] (Hit j) := (R.stop j).measurableSet_ge' s
+  have hA (j : ℕ) : MeasurableSet[R.G j] (A j) :=
+    (hHit j).inter (MeasurableSet.iInter fun i =>
+      ((R.G.mono i.2.le) _ (hHit i)).compl)
+  have hPart : ∀ᵐ x ∂P, ∀ j, x ∈ A j ↔ j = M x := by
+    have hsR : 0 < (s : ℝ) := by exact_mod_cast hs
+    filter_upwards [hUniform.2.1 (s : ℝ) hsR] with x hx
+    obtain ⟨j, _, hj⟩ := hx
+    have hnonempty : {i | (s : WithTop ℝ≥0) ≤ R.t i x}.Nonempty := by
+      use j
+      rw [mem_ofPred_eq, clock_sum hRun.1]
+      apply WithTop.coe_le_coe.mpr
+      apply NNReal.coe_le_coe.mp
+      rw [NNReal.coe_sum]
+      rw [realClock_sum hRun.1] at hj
+      simpa only [ModifiedRun.τ] using hj
+    have hM : M x = sInf {i | (s : WithTop ℝ≥0) ≤ R.t i x} :=
+      crossing_eq_clock hRun.1 hs x
+    intro i
+    rw [hM]
+    simp only [A, Hit, mem_inter_iff, mem_ofPred_eq, mem_iInter, mem_compl_iff]
+    constructor
+    · intro hi
+      exact le_antisymm (le_of_not_gt fun hlt =>
+        hi.2 ⟨_, hlt⟩ (Nat.sInf_mem hnonempty)) (Nat.sInf_le hi.1)
+    · rintro rfl
+      exact ⟨Nat.sInf_mem hnonempty, fun j hj => (not_lt_of_ge (Nat.sInf_le hj)) j.2⟩
+  let F (j : ℕ) (x : Ω) := ENNReal.ofReal (R.L (j + 1) x) ^ p
+  let X (j : ℕ) (x : Ω) := R.XENN k (j + 1) x ^ (p / 10)
+  have hF (j : ℕ) : AEMeasurable (F j) P := by
+    have h := crossing_measurable_level (j + 1) ((hRun.1.2.2.2.1 (j + 1)).1)
+    exact ((ENNReal.continuous_rpow_const (y := p)).measurable.comp
+      (h.mono (R.G.le (j + 1)) le_rfl).ennreal_ofReal).aemeasurable
+  have hX (j : ℕ) : AEMeasurable (X j) P :=
+    ((ENNReal.continuous_rpow_const (y := p / 10)).measurable.comp
+      ((hRun.2.2.1 (j + 1)).2.mono (R.G.le (j + 1)) le_rfl)).aemeasurable
+  obtain ⟨_, hRareP⟩ := hRare 1 p zero_lt_one hp
+  have hCond (j : ℕ) : condLExp (R.G j) P (F j) ≤ᵐ[P]
+      fun x => C * condLExp (R.G j) P (X j) x + C := by
+    have hEnergy : (fun x => ENNReal.ofReal (R.X k (j + 1) x) ^ (p / 10)) =ᵐ[P] X j := by
+      filter_upwards [actualEnergy_lt_top R P k hγ (j + 1)] with x hx
+      simp only [X, ModifiedRun.X, ENNReal.ofReal_toReal hx.ne]
+    filter_upwards [hRareP j, condLExp_congr_ae (mΩ := R.G j) hEnergy] with x hx hEq
+    have h := hx.2.2.2.1
+    change condLExp (R.G j) P (F j) x ≤ C *
+      condLExp (R.G j) P (fun x => ENNReal.ofReal (R.X k (j + 1) x) ^ (p / 10)) x + C at h
+    rwa [hEq] at h
+  exact lintegral_crossingSelection_le_of_condLExp R.G hA hPart hF hX C hCond
+
+/-- The real-horizon energy moment at the crossing successor has a finite
+uniform bound and the same asymptotic constant as the conditional version. -/
+theorem lintegral_crossingSuccessor_energy_moments_internal [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R) (hγ : 0 ≤ k.γ₁)
+    {p : ℝ} (hp : 1 ≤ p) {L₀ : ℝ} {Cu : ℝ → ℝ}
+    (hUniform : UniformAt D k R P W L₀ Cu) :
+    let moment (s : ℝ) := ∫⁻ x, R.XENN k (R.crossing D W s x + 1) x ^ p ∂P
+    (∃ bound : ℝ≥0∞, bound ≠ ⊤ ∧ ∀ s > 0, moment s ≤ bound) ∧
+      limsup moment atTop ≤ ENNReal.ofReal (Cu p) := by
+  intro moment
+  obtain ⟨_, Zn, Zt, _, hZt, hEnvelope⟩ := hUniform.2.2 p hp
+  let E₀ := covEnergy S (rOf ϰ) k.γ₁ 3 b₀.val.1.Aplus b₀.val.1.Hplus
+  have hE₀ (x : Ω) : R.XENN k 0 x = E₀ := by
+    simp only [ModifiedRun.XENN, hRun.1.2.1, E₀]
+  have hEfin : E₀ ≠ ⊤ := by
+    obtain ⟨x, hx⟩ := (actualEnergy_lt_top R P k hγ 0).exists
+    exact (hE₀ x ▸ hx).ne
+  let bound := ENNReal.ofReal (Cu p) * (E₀ ^ (4 * p) + ENNReal.ofReal L₀ ^ (4 * p))
+  have hFinite : bound ≠ ⊤ :=
+    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.add_ne_top.2
+      ⟨(ENNReal.rpow_lt_top_of_nonneg (by positivity) hEfin).ne,
+        (ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top).ne⟩)
+  have hBoth := lintegral_realTimeMoments_of_condLExp (𝓕.le 0) hFinite
+    (fun s hs => (hZt s hs).2) (hEnvelope.mono fun x hx => by
+      rw [hE₀ x] at hx
+      exact ⟨hx.2.2.1, hx.2.2.2⟩)
+  exact ⟨⟨bound, hFinite, hBoth.1⟩, hBoth.2⟩
+
+/-- The level at the crossing successor has finite uniformly bounded moments
+and a limit superior controlled by the preceding-history level coefficient
+and the energy coefficient at order `p / 10` (TeX L15620–15624). -/
+theorem lintegral_crossingSuccessor_level_moments_internal [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R) (hγ : 0 ≤ k.γ₁)
+    {p : ℝ} (hp : 10 ≤ p) {Crare : ℝ → ℝ → ℝ} {L₀ : ℝ} {Cu : ℝ → ℝ}
+    (hRare : RareErrorsAt D k R P W Crare) (hUniform : UniformAt D k R P W L₀ Cu) :
+    let C := ENNReal.ofReal (Crare 1 p)
+    let moment (s : ℝ) := ∫⁻ x, ENNReal.ofReal (R.L (R.crossing D W s x + 1) x) ^ p ∂P
+    (∃ bound : ℝ≥0∞, bound ≠ ⊤ ∧ ∀ s > 0, moment s ≤ bound) ∧
+      limsup moment atTop ≤ C * ENNReal.ofReal (Cu (p / 10)) + C := by
+  intro C moment
+  let energy (s : ℝ) := ∫⁻ x, R.XENN k (R.crossing D W s x + 1) x ^ (p / 10) ∂P
+  have hp₁ : 1 ≤ p / 10 := by linarith
+  have hp₀ : 0 < p := by linarith
+  have hCompare (s : ℝ) (hs : 0 < s) : moment s ≤ C * energy s + C := by
+    have hsNN : 0 < s.toNNReal := Real.toNNReal_pos.2 hs
+    have h := lintegral_crossingSuccessor_level_rpow_le_energy_internal
+      hRun hp₀ hγ hRare hUniform hsNN
+    simpa only [Real.coe_toNNReal s hs.le, C, moment, energy] using h
+  obtain ⟨⟨bound, hFinite, hEnergy⟩, hLim⟩ :=
+    lintegral_crossingSuccessor_energy_moments_internal hRun hγ hp₁ hUniform
+  have hC : C ≠ ⊤ := ENNReal.ofReal_ne_top
+  constructor
+  · exact ⟨C * bound + C, ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top hC hFinite, hC⟩,
+      fun s hs => (hCompare s hs).trans (add_le_add_left (mul_le_mul_right (hEnergy s hs) _) _)⟩
+  · calc
+      _ ≤ limsup (fun s => C * energy s + C) atTop :=
+        limsup_le_limsup ((eventually_gt_atTop (0 : ℝ)).mono hCompare)
+      _ = C * limsup energy atTop + C := by
+        rw [limsup_add_const _ _ _ (by isBoundedDefault) (by isBoundedDefault),
+          ENNReal.limsup_const_mul_of_ne_top hC]
+      _ ≤ _ := add_le_add_left (mul_le_mul_right hLim _) _
+
+end Modified
+
+end CrossingMoments
 
 /-- A short sum of positive time steps forces a large mean inverse moment. -/
 theorem rpow_div_le_mean_inverse_time_steps_of_sum_le {m : ℕ} (hm : 0 < m)
