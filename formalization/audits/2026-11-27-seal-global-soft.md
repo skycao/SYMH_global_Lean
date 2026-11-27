@@ -74,3 +74,18 @@ Notes:
 
    N3: the dates are UTC (2026-11-27), as in the other records of this day.
 7. **Forbidden constructs.** None appear in the changed `.lean` files.
+
+## Landing gate
+
+The combined state `main` `bc024d2` (with #681) + #682 + the seal commit (`c28bf71`, combined tree
+`1a4eba6`) passed `scripts/check_all.sh` with every success marker:
+- FORBIDDEN-LINT OK (1459 files) and `check_lean_modules: PASS`;
+- FROZEN-ANCHOR GUARD OK;
+- a successful library build (11024 jobs);
+- AXIOM-AUDIT OK;
+- ROOT-CLOSURE OK (1456 project modules; **all 442 SEALED anchors inside**);
+- KERNEL-REPLAY OK;
+- CHECK-ALL OK.
+
+`formalization/tools/lint_graph.sh --reviewed --check` passed (exit 0). This section was added
+after the gate, in a documentation-only commit.
