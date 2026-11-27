@@ -320,3 +320,18 @@ The proof (L12986–13025) never uses a lower bound on t_{1/2} − t₀:
 The corrected hypothesis is `T/8 ≤ t₀ < t_{1/2} < t_{1/2} + T^{1+κ} ≤ t₁ ≤ 3T/8`. With it, the
 corollary covers L13079. The remark at L13006 ("t₀, t_{1/2} ∈ [T/8, 3T/8]") uses only T − t₀ ≳ T
 and t_{1/2} ≤ T/2.
+
+## F-§4-parametrix-zero — The source-zero endpoint of `cor:pB-qB-parametrix` (L5161–5182)
+
+**AUTHOR_RULED** under R-060 (an ambiguity; for #108). The corollary allows (s, y), (t, x) with
+0 ≤ s < t. Its numerator is
+𝒩(B, L, s, t) = L((t−s)/T)^{1−α} s^{−α} (t−s)^α + (‖∂_u B‖_{L¹_u L^∞_x([s,t])} + ‖F‖_{L²_u L^∞_x([s,t])})(t−s)^{1/2}.
+The factor s^{−α} is undefined at s = 0 for α > 0.
+
+The factor is read by its right limit:
+- for α = 0 it is 1, and the s = 0 estimates are finite, for both curvature orders k = 0, 1;
+- for α > 0 and t > 0 the right-hand side at s = 0 is +∞.
+
+The §7 uses are the linear approximation (L10924–10941), the resonance bounds (L11255–11281) and
+the three-kernel approximation (L11721–11745). Each applies the corollary inside source-time
+integrals, where the slice s = 0 has measure zero, so no consumer changes.
