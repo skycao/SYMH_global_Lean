@@ -21,7 +21,11 @@ three have their statements complete and their tracking issues closed.
 
 ## Current state (2026-11-27, lead orchestrator session for Bjoern Bringmann)
 
-- **Anchors.** 441 SEALED. Only `global_soft_v1` (#104) is still `DRAFT_SORRY`.
+- **Anchors.** All 442 are SEALED; no `DRAFT_SORRY` anchor remains.
+- **`global_soft` sealed (2026-11-27, #104).** Sky Cao's provider (PR #681) proves exactly the frozen
+  A-014 statement on one pasted solution. The seal landing (`audits/2026-11-27-seal-global-soft.md`)
+  had a pre-seal audit, a seal audit, the full gate and the graph lint. #104 can be closed once
+  Sky and Bjoern agree.
 - **#95 complete and closed (2026-11-27).** `global_hard_v1` is SEALED ([PR #669](https://github.com/skycao/SYMH_global_Lean/pull/669)).
   - Its provider applies `global_hard_internal` (`Global/HardAssembly.lean`) on one lawful run of
     the sealed #98 scheme.
@@ -38,8 +42,8 @@ three have their statements complete and their tracking issues closed.
 
   The non-blocking cleanup notes of `audits/2026-11-26-freeze-98.md` are left for a later
   documentation-only change.
-- **Open issues:** #104 (`global_soft`, the last DRAFT_SORRY anchor) and #108 (§4 parametrices
-  and the §4.5 comparison). Sky Cao holds both, and the lead lands the PRs as they turn ready.
+- **Open issues:** #104 (`global_soft`, now sealed) and #108 (§4 parametrices and the §4.5
+  comparison). Sky Cao holds both, and the lead lands the PRs as they turn ready.
   Answer Sky's scope requests on the issue threads at every wave; scope additions need
   Bjoern's approval.
 - **#100 complete (2026-11-26).** All source-facing statements are frozen and sealed:

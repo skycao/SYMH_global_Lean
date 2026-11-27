@@ -32,10 +32,7 @@ anchor `YangMillsGlobal.global_soft` (`YangMillsGlobal/Frozen/Main/GlobalSoft.le
 `thm:global_soft`, L1940–1954; R-029). Source proof: L15366–15369 (the global iteration scheme,
 `main:thm-covariant-local`, `prop:modified-iteration-uniform-bounds`,
 `prop:det-time-energy-bound`). Proof obligations are listed in `formalization/PROGRESS.md`
-(main theorems paragraph).
-
-QUARANTINED while the anchor is `DRAFT_SORRY`: no module other than the frozen
-anchor may import this module or mention its export.
+(main theorems paragraph). The anchor is SEALED (#104).
 -/
 
 public section

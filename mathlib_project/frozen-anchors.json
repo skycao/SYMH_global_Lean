@@ -3525,7 +3525,7 @@
         {"path": "YangMillsGlobal/Frozen/SYMHEps/SymhEpsRhsConn.lean", "sha256": "c0e6079f9fc1809342586bdc8c0a580605f64f7793497531271b15385e51fa43"},
         {"path": "YangMillsGlobal/Frozen/SYMHEps/SymhEpsRhsHiggs.lean", "sha256": "3cd13d4663019e9e9d7d9c9c8a7d973d890a484dad2b0ab237cbeff4384da1e7"}
       ],
-      "state": "DRAFT_SORRY",
+      "state": "SEALED",
       "prefix_sha256": "7c5d59c159346852053e3e7a78cb3d5b5d98ed5fb0e12d0b3cd8db3a7afc0ba3",
       "suffix_sha256": "169ad007a6ec3c105a8ae9796ee037d00b700e7cccbcf68ddbb9cf9b9e7bb164",
       "draft_allowlist": {"frozen_paths": [], "audit_paths": []}
