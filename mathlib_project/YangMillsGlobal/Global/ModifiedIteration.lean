@@ -688,8 +688,8 @@ run and maps serve the additional conclusion `Q`. -/
   ∃ ε₀ ∈ Ioc (0 : ℝ) (10 ^ (-10 : ℤ)), ∀ ε ∈ Ioc 0 ε₀,
   ∃ k : Coefficients, k.γ₁ = γ₁ ∧ 0 < k.c₄ ∧ 0 < k.cᵣ ∧ 0 < k.Kmid ∧ 0 < k.Cchange ∧
   ∃ Krough c δ₀ : ℝ, 0 < Krough ∧ 0 < c ∧ 0 < δ₀ ∧
-  ∃ (Krem : ℝ → ℝ) (B : Bound), (∀ β, 0 < Krem β) ∧
-  ∀ ρ ∈ mollifierClass, ∃ C > (0 : ℝ), ∀ δ ∈ Ioc 0 δ₀,
+  ∃ (Krem : ℝ → ℝ) (B : Bound) (C : ℝ), (∀ β, 0 < Krem β) ∧ 0 < C ∧
+  ∀ ρ ∈ mollifierClass, ∀ δ ∈ Ioc 0 δ₀,
   ∃ (D : ModifiedData S ϰ a ε δ γ₀) (E Emod : Set (Input S ϰ a ε δ γ₀)),
     OrdinaryMapData.{uLaw, _, _} D k χ ρ C₀ Krough E ∧
     ModifiedMapData.{uLaw, _, _} D k χ ρ Emod ∧ ({ D.base with next := D.next }).IsCausal ∧

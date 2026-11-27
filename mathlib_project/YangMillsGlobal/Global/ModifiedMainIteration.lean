@@ -929,10 +929,8 @@ theorem mainIterationGoal_of_nearYM_second (S : YMHSetting n 𝔤 V)
   refine ⟨Cmin, hCmin, fun Cchange hChange => ?_⟩
   have hCchange := hCmin.trans_le hChange
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  obtain ⟨dRows, hdRows, hRows⟩ := hRows Cchange hChange
+  obtain ⟨dRows, hdRows, ⟨Ct, Ce, Cr, _, Ch, ⟨b, η, C⟩, Cj⟩, hRows⟩ := hRows Cchange hChange
   let d := min dInv dRows
-  refine ⟨d, lt_min hdInv hdRows, fun ρ hρ => ?_⟩
-  obtain ⟨⟨Ct, Ce, Cr, _, Ch, ⟨b, η, C⟩, Cj⟩, hRows⟩ := hRows ρ hρ
   let A := max 0 Ce + max 0 Ct
   have hA : 0 ≤ A := by dsimp [A]; positivity
   obtain ⟨Ksmall, hKsmall, hSmall⟩ := main_absorb hκ hκ₁.le (A := 1) zero_le_one
@@ -949,10 +947,10 @@ theorem mainIterationGoal_of_nearYM_second (S : YMHSetting n 𝔤 V)
     1 + w ^ (q : ℝ) * 9 ^ (q : ℝ) * B
   let Cinit (δ p : ℝ) : ℝ := 2 ^ (p - 1) *
     (1 + A ^ p * ((2 / ε + δ⁻¹ + ε⁻¹ + 2) ^ (4 * p) + Kinv p))
-  refine ⟨⟨fun _ => 0, fun δ p => max (Cex δ p) (Cinit δ p)⟩, ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+  refine ⟨d, lt_min hdInv hdRows, ⟨fun _ => 0, fun δ p => max (Cex δ p) (Cinit δ p)⟩, ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
   obtain ⟨⟨hCt, hTransfer⟩, ⟨hCe, hExpansion⟩, hRare, hMean, hH, hI, hJ⟩ :=
-    hRows δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ) D E hOrd P 𝓕 W hW hNull
+    hRows ρ hρ δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ) D E hOrd P 𝓕 W hW hNull
       L₀ hL₀ z hz hAz hHz R hRun
   have hv : 0 < δ ∧ 0 < b ∧ 0 ≤ η ∧ 0 ≤ C δ := ⟨hδ.1, hI.1, hI.2.1.le, hI.2.2.1⟩
   have hK : 0 ≤ K δ := by simpa only [K, dite_eq_left hv] using (hDrift δ hv).choose_spec.1

@@ -745,21 +745,18 @@ theorem modifiedRareGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   refine ⟨max Cb Cg, hCb.trans_le (le_max_left _ _), ?_⟩
   intro Cchange hCchange
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  obtain ⟨δb, hδb, hBasic⟩ := hBasic Cchange ((le_max_left _ _).trans hCchange)
-  obtain ⟨δg, hδg, hKernel⟩ := hKernel Cchange ((le_max_right _ _).trans hCchange)
+  obtain ⟨δb, hδb, J, hBasic⟩ := hBasic Cchange ((le_max_left _ _).trans hCchange)
+  obtain ⟨δg, hδg, M, hKernel⟩ := hKernel Cchange ((le_max_right _ _).trans hCchange)
   refine ⟨min δb δg, lt_min hδb hδg, ?_⟩
-  intro ρ hρ
-  obtain ⟨J, hBasic⟩ := hBasic ρ hρ
-  obtain ⟨M, hKernel⟩ := hKernel ρ hρ
   let d := Real.exp 1 * M
   let c := min c₀ (2 * d ^ 2)⁻¹
   let C := max c₀⁻¹ (Real.exp (2 + (J / d) ^ 2))
   refine ⟨(c, C), ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
-  obtain ⟨hJ, hBasic⟩ := hBasic δ ⟨hδ.1, hδ.2.trans (min_le_left _ _)⟩ D E hOrd P 𝓕 W
-    hW hNull L₀ hL₀ z hz hAz hHz R hRun
-  obtain ⟨hM, hKernel⟩ := hKernel δ ⟨hδ.1, hδ.2.trans (min_le_right _ _)⟩ D E hOrd P 𝓕 W
-    hW hNull L₀ hL₀ z hz hAz hHz R hRun
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+  obtain ⟨hJ, hBasic⟩ := hBasic ρ hρ δ ⟨hδ.1, hδ.2.trans (min_le_left _ _)⟩ D E hOrd
+    P 𝓕 W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+  obtain ⟨hM, hKernel⟩ := hKernel ρ hρ δ ⟨hδ.1, hδ.2.trans (min_le_right _ _)⟩ D E hOrd
+    P 𝓕 W hW hNull L₀ hL₀ z hz hAz hHz R hRun
   have hMom := completedAt_of_tested_kernel_internal hW hRun.1 hM hKernel
   have hc : 0 < c := lt_min hc₀ (by dsimp only [d]; positivity)
   have hC : 0 < C := (inv_pos.mpr hc₀).trans_le (le_max_left _ _)

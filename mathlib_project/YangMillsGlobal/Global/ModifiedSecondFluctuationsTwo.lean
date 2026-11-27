@@ -836,22 +836,23 @@ theorem secondFluctuationGoal_internal_thm (S : YMHSetting n 𝔤 V) :
     dsimp only [Cp]
     positivity
   let Ccenter (p : ℕ) := Cp p ^ (p : ℝ)
-  obtain ⟨δ₀, hδ₀, hRows⟩ := hRows Cchange hChange
-  refine ⟨δ₀, hδ₀, fun ρ hρ => ?_⟩
-  obtain ⟨⟨Crude, ⟨c, C⟩, Rare⟩, hRows⟩ := hRows ρ hρ
+  obtain ⟨δ₀, hδ₀, ⟨Crude, ⟨c, C⟩, Rare⟩, hRows⟩ := hRows Cchange hChange
+  refine ⟨δ₀, hδ₀, ?_⟩
   by_cases hc : 0 < c
   swap
   · refine ⟨fun _ _ => 1, ?_⟩
-    intro δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
-    exact (hc (hRows δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun).2.1.1).elim
+    intro ρ hρ δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
+    have hRare := (hRows ρ hρ δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun).2.1
+    exact (hc hRare.1).elim
   choose K hK hPow using fun p : ℕ =>
     secondFluctuation_shortening_power hc hLambda (show 0 ≤ 4 * (p : ℝ) by positivity)
   let Dp (δ : ℝ) (p : ℕ) := Crude δ p + C * K p
   let Ccomp (δ : ℝ) (p : ℕ) :=
     (2 : ℝ) ^ (p : ℝ) * (Ccenter p + (2 : ℝ) ^ (p : ℝ) * (Dp δ p + Dp δ p))
   refine ⟨fun δ p => Ccomp δ p + (Ccomp δ (q p) + (Crude δ p) ^ (1 / 2 : ℝ) * Rare δ 1 (2 * p)), ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
-  obtain ⟨hE, hRare, hF⟩ := hRows δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
+  obtain ⟨hE, hRare, hF⟩ := hRows ρ hρ δ hδ D E hOrd P 𝓕 W hW hNull
+    L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
   obtain ⟨v, hv, hWin⟩ := hKernel ρ hρ hεW hOrd
   obtain ⟨hSections, hDiag⟩ := hWin hW
   refine secondFluctuationAt_of_unmaskedCentered hRun.1 hκ₂ q hq hpq hqκ K hK hPow

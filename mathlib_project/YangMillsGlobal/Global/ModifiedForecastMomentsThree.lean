@@ -353,7 +353,7 @@ at the incoming history, including samples with a shortened actual lifetime. -/
 theorem activeForecastEnergy_moments_internal (S : YMHSetting n 𝔤 V) :
     ∀ χ ∈ dyadicCutoffClass, ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ : ℝ in 𝓝[>] 2,
     ∀ᶠ γ₁ : ℝ in 𝓝[>] 4, ∀ᶠ a : ℝ in 𝓝[>] 0, ∀ᶠ ϰ : ℝ in 𝓝[>] 0,
-    ∃ e > (0 : ℝ), ∀ ρ ∈ mollifierClass, ∀ p : ℝ, 1 ≤ p → ∃ Cp > (0 : ℝ),
+    ∃ e > (0 : ℝ), ∀ p : ℝ, 1 ≤ p → ∃ Cp > (0 : ℝ), ∀ ρ ∈ mollifierClass,
       ∀ {ε δ Krough : ℝ} {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
         {E : Set (Input S ϰ a ε δ γ₀)}, ε ∈ Ioc 0 e → k.γ₁ = γ₁ →
         OrdinaryMapData.{uLaw, _, _} D k χ ρ C₀ Krough E →
@@ -377,10 +377,10 @@ theorem activeForecastEnergy_moments_internal (S : YMHSetting n 𝔤 V) :
   obtain ⟨e₀, he₀, hKernel⟩ := hKernel
   obtain ⟨e₁, he₁, hMoment⟩ := hMoment
   refine ⟨min e₀ e₁, lt_min he₀.1 he₁, ?_⟩
-  intro ρ hρ p hp
+  intro p hp
   obtain ⟨Cp, hCp, hMoment⟩ := hMoment p hp
   refine ⟨Cp, hCp, ?_⟩
-  intro ε δ Krough D k E hε hγ hOrd Ω mΩ P hP 𝓕 W hW b₀ R hR m
+  intro ρ hρ ε δ Krough D k E hε hγ hOrd Ω mΩ P hP 𝓕 W hW b₀ R hR m
   borelize Conn C(Torus2, Conn) V
   obtain ⟨v, hvM, hvLaw⟩ := hKernel ρ hρ ⟨hε.1, hε.2.trans (min_le_left _ _)⟩ hOrd
   obtain ⟨hSections, hDiag⟩ := hvLaw hW
@@ -1424,17 +1424,14 @@ theorem unrestrictedForecastGoal_of_first_fresh_moments_internal (S : YMHSetting
   obtain ⟨Cmin, hCmin, hFirst⟩ := hFirst ε ⟨hε.1, hε.2.trans (min_le_right _ _)⟩
   refine ⟨Cmin, hCmin, ?_⟩
   intro Cchange hCchange
-  obtain ⟨δ₀, hδ₀, hFirst⟩ := hFirst Cchange hCchange
-  refine ⟨δ₀, hδ₀, ?_⟩
-  intro ρ hρ
-  obtain ⟨Cp, hFirst⟩ := hFirst ρ hρ
-  let Cₐ (p : ℝ) := if hp : 1 ≤ p then (hActive ρ hρ p hp).choose else 1
-  refine ⟨fun δ p => max (Cₐ p) (Cp δ p), ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW hNull L₀ hL₀ z hz hA hH R hRun
-  have hFirst := hFirst δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hRun
+  obtain ⟨δ₀, hδ₀, Cp, hFirst⟩ := hFirst Cchange hCchange
+  let Cₐ (p : ℝ) := if hp : 1 ≤ p then (hActive p hp).choose else 1
+  refine ⟨δ₀, hδ₀, fun δ p => max (Cₐ p) (Cp δ p), ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW hNull L₀ hL₀ z hz hA hH R hRun
+  have hFirst := hFirst ρ hρ δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hRun
   intro p hp m
   refine ⟨?_, ?_⟩
-  · have hBound := (hActive ρ hρ p hp).choose_spec.2
+  · have hBound := (hActive p hp).choose_spec.2 ρ hρ
       ⟨hε.1, hε.2.trans (min_le_left _ _)⟩ rfl hOrd hW hRun.1 m
     refine hBound.trans (Eventually.of_forall fun x => ?_)
     by_cases hx : x ∈ R.active D ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩ (m + 1)

@@ -651,8 +651,8 @@ theorem modifiedRemainderGoal_internal_thm (S : YMHSetting n 𝔤 V) :
     ⟨1, zero_lt_one, fun Kmid _ => ⟨e, he, fun ε hε =>
       ⟨1, zero_lt_one, fun Cchange _ => ?_⟩⟩⟩⟩
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  refine ⟨1, zero_lt_one, fun ρ hρ => ⟨K, ?_⟩⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW _ L₀ _ z hz _ _ R hRun
+  refine ⟨1, zero_lt_one, K, ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW _ L₀ _ z hz _ _ R hRun
   obtain ⟨_, _, _, hPrepare, _, _, hEm, hFull, hPath⟩ := hOrd
   refine ⟨hK, fun m => ?_⟩
   have hSection (b : RestartState S ϰ a ε δ γ₀) :

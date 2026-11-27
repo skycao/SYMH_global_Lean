@@ -153,8 +153,8 @@ theorem modifiedConstructionCandidate_internal_thm (S : YMHSetting n 𝔤 V) :
   have hTail := universalLifetimeAtSmallCap_internal_thm.{uLaw, _, _} S χ hχ
   -- Apply the uniform C4 and C6 inputs at the rough budget chosen by hBuild.
   have hRem := closedStepRemaindersAtThreshold_internal_thm S χ hχ
-  have hBasic := ordinaryAdjacentBasic_internal_thm S χ hχ
-  have hEnergy := restartEnergyAndReplacement_internal_thm S χ hχ
+  have hBasic := ordinaryAdjacentBasic_uniform_internal_thm S χ hχ
+  have hEnergy := restartEnergyAndReplacement_uniform_internal_thm S χ hχ
   have hChange := expectationOneStepAt_of_closeAndSelect_internal.{uLaw, _, _} S χ hχ
   filter_upwards [hBuild, hTail, hRem, hBasic, hEnergy, hChange, eventually_ge_atTop (0 : ℝ)]
     with C₀ hBuild hTail hRem hBasic hEnergy hChange hC₀
@@ -191,15 +191,15 @@ theorem modifiedConstructionCandidate_internal_thm (S : YMHSetting n 𝔤 V) :
   obtain ⟨Cchange, hCchange, hChange⟩ :=
     hChange Krough hKrough ε ⟨hε.1, hε.2.trans hChangeBound⟩ 1 zero_lt_one
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange Kmid⟩
-  refine ⟨k, rfl, hc₄, hcᵣ, hKmid, hCchange Kmid hKmid, Krough, c, 1, hKrough, hc,
-    zero_lt_one, Krem, (), hKrem, ?_⟩
-  intro ρ hρ
-  obtain ⟨Cb, hCb, hBasic⟩ := hBasic ε ⟨hε.1, hε.2.trans hBasicBound⟩ ρ hρ
+  obtain ⟨Cb, hCb, hBasic⟩ := hBasic ε ⟨hε.1, hε.2.trans hBasicBound⟩
     γ₁ Krough 1 Krem hγ₁ hKrough zero_lt_one hKrem
-  obtain ⟨Ce, hCe, hEnergy⟩ := hEnergy ε ⟨hε.1, hε.2.trans hEnergyBound⟩ ρ hρ
+  obtain ⟨Ce, hCe, hEnergy⟩ := hEnergy ε ⟨hε.1, hε.2.trans hEnergyBound⟩
     Cb 1 Krem hCb zero_lt_one hKrem hγ₁
-  refine ⟨max Cb Ce, hCe.trans_le (le_max_right ..), ?_⟩
-  intro δ hδ
+  refine ⟨k, rfl, hc₄, hcᵣ, hKmid, hCchange Kmid hKmid, Krough, c, 1, hKrough, hc,
+    zero_lt_one, Krem, (), max Cb Ce, hKrem, hCe.trans_le (le_max_right ..), ?_⟩
+  intro ρ hρ δ hδ
+  have hBasic := hBasic ρ hρ
+  have hEnergy := hEnergy ρ hρ
   obtain ⟨base, large, E, hBuild⟩ := hBuild ε ⟨hε.1, hε.2.trans hBuildBound⟩ δ hδ ρ hρ
   obtain ⟨D, Emod, _, _, hOrd, hMod, hCausalMod, hRun⟩ := hBuild k rfl (hCchange Kmid hKmid)
   refine ⟨D, E, Emod, hOrd, hMod, hCausalMod, ?_⟩

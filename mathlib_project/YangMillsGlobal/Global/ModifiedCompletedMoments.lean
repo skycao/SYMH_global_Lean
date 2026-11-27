@@ -887,8 +887,8 @@ theorem modifiedCompletedUniformKernel_internal_thm (S : YMHSetting n 𝔤 V) :
   refine ⟨1, zero_lt_one, fun Cchange _ => ?_⟩
   dsimp only
   let M := K * A
-  refine ⟨1, zero_lt_one, fun ρ hρ => ⟨2 * M, ?_⟩⟩
-  intro δ hδ D E hOrd Ω mΩ P _ 𝓕 _ W hW hNull L₀ _ z hz _ _ R hRun
+  refine ⟨1, zero_lt_one, 2 * M, ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P _ 𝓕 _ W hW hNull L₀ _ z hz _ _ R hRun
   refine ⟨mul_pos zero_lt_two (mul_pos hK hA),
     completed_window_kernel_of_fixed_window_moments hOrd hκ hκ₁ hεsource hδ.1 hχ hρ
       hW hRun.1 hNull hRun.2.1 (mul_pos hK hA) ?_⟩
@@ -979,12 +979,10 @@ theorem modifiedCompletedGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   refine ⟨ε₀, hε₀, fun ε hε => ?_⟩
   obtain ⟨CchangeMin, hCchangeMin, h⟩ := h ε hε
   refine ⟨CchangeMin, hCchangeMin, fun Cchange hCchange => ?_⟩
-  obtain ⟨δ₀, hδ₀, h⟩ := h Cchange hCchange
-  refine ⟨δ₀, hδ₀, fun ρ hρ => ?_⟩
-  obtain ⟨C, h⟩ := h ρ hρ
-  refine ⟨fun _ => C, ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hP 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
-  obtain ⟨hC, hKernel⟩ := h δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+  obtain ⟨δ₀, hδ₀, C, h⟩ := h Cchange hCchange
+  refine ⟨δ₀, hδ₀, fun _ => C, ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hP 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+  obtain ⟨hC, hKernel⟩ := h ρ hρ δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hAz hHz R hRun
   exact completedAt_of_tested_kernel_internal hW hRun.1 hC hKernel
 
 end YangMillsGlobal.Modified

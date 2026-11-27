@@ -981,7 +981,7 @@ theorem secondForecast_moments_internal (S : YMHSetting n 𝔤 V) :
       0 < 1 / 2 - (rOf ϰ)⁻¹ - γ₀⁻¹ - deltaLossOf ϰ →
       0 < (1 - kappaOf ϰ) / 2 - γ₀⁻¹ - deltaLossOf ϰ →
       2 / rOf ϰ ≤ kappaOf ϰ →
-      ∃ e > (0 : ℝ), ∀ ρ ∈ mollifierClass, ∀ p : ℝ, 1 ≤ p → ∃ Cp > (0 : ℝ),
+      ∃ e > (0 : ℝ), ∀ p : ℝ, 1 ≤ p → ∃ Cp > (0 : ℝ), ∀ ρ ∈ mollifierClass,
         ∀ {a ε δ Krough : ℝ} {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
           {E : Set (Input S ϰ a ε δ γ₀)}, ε ∈ Ioc 0 e →
           OrdinaryMapData.{uLaw, _, _} D k χ ρ C₀ Krough E →
@@ -1001,10 +1001,10 @@ theorem secondForecast_moments_internal (S : YMHSetting n 𝔤 V) :
   intro γ₀ hReg hRough hr
   obtain ⟨e₁, he₁, hMoment⟩ := hMoment hReg hRough hr
   refine ⟨min e₀ e₁, lt_min he₀.1 he₁, ?_⟩
-  intro ρ hρ p hp
+  intro p hp
   obtain ⟨Cp, hCp, hMoment⟩ := hMoment p hp
   refine ⟨Cp, hCp, ?_⟩
-  intro a ε δ Krough D k E hε hOrd Ω mΩ P hP 𝓕 W hW b₀ R hR m
+  intro ρ hρ a ε δ Krough D k E hε hOrd Ω mΩ P hP 𝓕 W hW b₀ R hR m
   borelize Conn C(Torus2, Conn)
   obtain ⟨v, hvM, hvLaw⟩ := hKernel ρ hρ ⟨hε.1, hε.2.trans (min_le_left _ _)⟩ hOrd
   obtain ⟨hSections, hDiag⟩ := hvLaw hW
@@ -1338,20 +1338,17 @@ theorem unrestrictedForecastGoal_of_branch_and_fresh_moments_internal (S : YMHSe
   obtain ⟨Cmin, hCmin, hMoments⟩ := hMoments ε ⟨hε.1, hε.2.trans (min_le_right _ _)⟩
   refine ⟨Cmin, hCmin, ?_⟩
   intro Cchange hCchange
-  obtain ⟨δ₀, hδ₀, hMoments⟩ := hMoments Cchange hCchange
-  refine ⟨δ₀, hδ₀, ?_⟩
-  intro ρ hρ
-  obtain ⟨Cp, hMoments⟩ := hMoments ρ hρ
-  let Cs (p : ℝ) := if hp : 1 ≤ p then (hSecond ρ hρ p hp).choose else 1
-  refine ⟨fun δ p => max (max (C ^ p) (Cp δ p)) (Cs p), ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW hNull L₀ hL₀ z hz hA hH R hRun
+  obtain ⟨δ₀, hδ₀, Cp, hMoments⟩ := hMoments Cchange hCchange
+  let Cs (p : ℝ) := if hp : 1 ≤ p then (hSecond p hp).choose else 1
+  refine ⟨δ₀, hδ₀, fun δ p => max (max (C ^ p) (Cp δ p)) (Cs p), ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW hNull L₀ hL₀ z hz hA hH R hRun
   refine unrestrictedAt_of_branch_and_fresh_moments_internal hW hRun hC
     (hInactive ⟨hε.1, hε.2.trans ((min_le_left _ _).trans (min_le_left _ _))⟩ rfl hOrd hRun.1)
-    ?_ (hMoments δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hRun)
+    ?_ (hMoments ρ hρ δ hδ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hRun)
   intro p hp m
   dsimp only [Cs]
   rw [dite_eq_left hp]
-  exact (hSecond ρ hρ p hp).choose_spec.2
+  exact (hSecond p hp).choose_spec.2 ρ hρ
     ⟨hε.1, hε.2.trans ((min_le_left _ _).trans (min_le_right _ _))⟩ hOrd hW hRun.1 m
 
 end YangMillsGlobal.Modified

@@ -78,6 +78,31 @@ local notation "Noise" => NoiseSpace 𝔤 V
     RemainderBounds S ϰ ε δ γ₀ (Krem (2 * deltaLossOf ϰ)) τ (2 * deltaLossOf ϰ) u₁ →
     OrdinaryBasicBounds S ϰ a ε δ γ₀ C T₂ τ b₂.val.2 d₂ z₂ (u₁.U τ) (u₁.Z τ)
 
+/-- Internal (#98). Incoming basic bounds with one constant for all admissible mollifiers. -/
+@[expose] def ordinaryAdjacentBasic_uniform_internal (S : YMHSetting n 𝔤 V) : Prop :=
+  ∀ χ ∈ dyadicCutoffClass, ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ : ℝ in 𝓝[>] 2,
+    ∀ᶠ a : ℝ in 𝓝[>] 0, ∀ᶠ ϰ : ℝ in 𝓝[>] 0,
+    ∃ ε₀ > (0 : ℝ), ∀ ε ∈ Ioc 0 ε₀,
+    ∀ (γ₁ Krough δ₀ : ℝ) (Krem : ℝ → ℝ),
+    4 < γ₁ → 0 < Krough → 0 < δ₀ → (∀ β, 0 < Krem β) →
+    ∃ C > (0 : ℝ), ∀ ρ ∈ mollifierClass, ∀ δ ∈ Ioc 0 δ₀,
+    ∀ {b₁ b₂ : RestartState S ϰ a ε δ γ₀}
+    {d₁ d₂ : Prepared S} {B₁ B₂ : ℝ → Torus2 → Conn} {w₁ : ℝ → TestDual Noise}
+    {u₁ : StepPath S} {τ : ℝ≥0},
+    let T₁ := stateCap S ϰ a ε δ γ₀ b₁
+    let T₂ := stateCap S ϰ a ε δ γ₀ b₂
+    let z₁ := b₁.val.1
+    let z₂ := b₂.val.1
+    0 < τ → τ ≤ T₁ →
+    IsCapPreparation S C₀ ϰ T₁ z₁ d₁ B₁ → IsCapPreparation S C₀ ϰ T₂ z₂ d₂ B₂ →
+    PreparedSlabBounds S C₀ ϰ a γ₀ T₁ z₁ d₁ →
+    PreparedSlabBounds S C₀ ϰ a γ₀ T₂ z₂ d₂ →
+    HasIterationWitness S C₀ ϰ a Krough T₁ z₁ d₁ →
+    HasIterationWitness S C₀ ϰ a Krough T₂ z₂ d₂ →
+    IsClosedStep S ϰ τ χ ρ d₁ w₁ u₁ → z₂ = u₁.state τ →
+    RemainderBounds S ϰ ε δ γ₀ (Krem (2 * deltaLossOf ϰ)) τ (2 * deltaLossOf ϰ) u₁ →
+    OrdinaryBasicBounds S ϰ a ε δ γ₀ C T₂ τ b₂.val.2 d₂ z₂ (u₁.U τ) (u₁.Z τ)
+
 /-- Internal (#100; C6 support). Small exponents for the scalar power comparisons. -/
 private theorem adjacent_parameters_internal :
     ∀ᶠ γ₀ : ℝ in 𝓝[>] 2, 2 < γ₀ ∧ γ₀ < 3 ∧
@@ -923,9 +948,9 @@ private theorem adjacent_cap_internal (S : YMHSetting n 𝔤 V)
     ENNReal.toReal_mono (ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((min_le_left _ _).trans hX))
       (min_le_left _ _)⟩
 
-/-- Internal (#100; C6 support). The accepted slab yields the incoming basic bounds. -/
-theorem ordinaryAdjacentBasic_internal_thm (S : YMHSetting n 𝔤 V) :
-    ordinaryAdjacentBasic_internal S := by
+/-- Internal (#98). The accepted slab yields mollifier-uniform incoming basic bounds. -/
+theorem ordinaryAdjacentBasic_uniform_internal_thm (S : YMHSetting n 𝔤 V) :
+    ordinaryAdjacentBasic_uniform_internal S := by
   intro χ _hχ
   have hScale := ordinary_endpoint_scale_internal_thm S
   unfold ordinary_endpoint_scale_internal at hScale
@@ -943,7 +968,7 @@ theorem ordinaryAdjacentBasic_internal_thm (S : YMHSetting n 𝔤 V) :
   obtain ⟨e, he, M₀, hM₀, hEndpoint⟩ :=
     hEndpoint ha.le hγ₀ hd.le (hda.trans ha₁.le) hSmallA hSmallR hrκ hRough
   refine ⟨min e (1 / 2), lt_min he (by norm_num), ?_⟩
-  intro ε hε ρ _hρ γ₁ Krough δ₀ Krem _hγ₁ _hKrough _hδ₀ hKrem
+  intro ε hε γ₁ Krough δ₀ Krem _hγ₁ _hKrough _hδ₀ hKrem
   let κ := kappaOf ϰ
   let b := deltaLossOf ϰ
   let r := rOf ϰ
@@ -977,7 +1002,7 @@ theorem ordinaryAdjacentBasic_internal_thm (S : YMHSetting n 𝔤 V) :
   have hCJ : 2 + J ≤ C := by dsimp only [C]; linarith
   have hC₂ : 2 ≤ C := by dsimp only [C]; linarith
   refine ⟨C, hC, ?_⟩
-  intro δ hδ b₁ b₂ d₁ d₂ B₁ B₂ w₁ u₁ τ T₁ T₂ z₁ z₂
+  intro ρ _hρ δ hδ b₁ b₂ d₁ d₂ B₁ B₂ w₁ u₁ τ T₁ T₂ z₁ z₂
     hτ hτT hP₁ hP₂ hS₁ hS₂ _hW₁ _hW₂ hClosed hz hRem
   let t : ℝ := τ
   let H := (min (timeScale1 S ε δ r γ₀ z₂.Aplus z₂.Hplus) (timeScale2 S ε z₂.Aplus)).toReal
@@ -1115,5 +1140,20 @@ theorem ordinaryAdjacentBasic_internal_thm (S : YMHSetting n 𝔤 V) :
         hFinverse.trans (mul_le_mul' (ENNReal.ofReal_le_ofReal hCF) le_rfl)
     · exact hHinverse.trans (mul_le_mul' (ENNReal.ofReal_le_ofReal hCH) le_rfl)
   · exact htScale.trans (mul_le_mul_of_nonneg_right hCD (by positivity))
+
+/-- Internal (#100; C6 support). The accepted slab yields the incoming basic bounds. -/
+theorem ordinaryAdjacentBasic_internal_thm (S : YMHSetting n 𝔤 V) :
+    ordinaryAdjacentBasic_internal S := by
+  intro χ hχ
+  have hUniform := ordinaryAdjacentBasic_uniform_internal_thm S χ hχ
+  filter_upwards [hUniform] with C₀ hUniform
+  filter_upwards [hUniform] with γ₀ hUniform
+  filter_upwards [hUniform] with a hUniform
+  filter_upwards [hUniform] with ϰ hUniform
+  obtain ⟨ε₀, hε₀, hUniform⟩ := hUniform
+  refine ⟨ε₀, hε₀, ?_⟩
+  intro ε hε ρ hρ γ₁ Krough δ₀ Krem hγ₁ hKrough hδ₀ hKrem
+  obtain ⟨C, hC, hRows⟩ := hUniform ε hε γ₁ Krough δ₀ Krem hγ₁ hKrough hδ₀ hKrem
+  exact ⟨C, hC, hRows ρ hρ⟩
 
 end YangMillsGlobal
