@@ -1180,6 +1180,169 @@ private theorem firstSlab_threeTerm_curvedJet_of_remainder_internal
   · exact hCslice
   · exact ⟨(fun s x => (vU s x + vC s x) + vR s x), hTotalProp, hTotalJet⟩
 
+open MeasureTheory Proofs in
+/-- Assemble the selected-slab connection heat jet with a uniform bound from the certified
+linear jet, the prepared deterministic slice, and the represented local remainder. -/
+theorem eventually_firstSlab_connection_budget_of_represented_remainder_internal
+    (S : YMHSetting n 𝔤 V) {γ₀ a : ℝ} (hγ₀ : 2 < γ₀)
+    (ha : 0 < a) (ha20 : a < 1 / 20) (Krem : ℝ) (hKrem : 0 ≤ Krem) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+      ∃ ε ∈ Ioc (0 : ℝ) (1 / 128), ∃ K₀ > (0 : ℝ),
+        ∀ {τ : ℝ≥0} {cap : ℝ≥0} {χ ρ : ℝ → ℝ} {d : Prepared S}
+          {z : Split 𝔤 V} {Bext : ℝ → Torus2 → OneFormVal 𝔤}
+          {w : ℝ → TestDual (NoiseSpace 𝔤 V)} {u : StepPath S}
+          {fullA : ℝ → TestDual (OneFormVal 𝔤)},
+          (τ : ℝ) ∈ Ioc 0 ε → (τ : ℝ) ≤ (cap : ℝ) →
+          IsCapPreparation S C₀ ϰ cap z d Bext →
+          PreparedSlabBounds S C₀ ϰ a γ₀ cap z d →
+          certifiedAt S ϰ cap τ χ ρ d Bext w →
+          IsClosedStep S ϰ (τ : ℝ) χ ρ d w u →
+          EqOn u.U fullA (Icc 0 (τ : ℝ)) → (cap : ℝ) ≤ 1 →
+          (∀ t ∈ Ioc 0 (τ : ℝ),
+            ∃ R : C(Torus2, OneFormVal 𝔤),
+              IsRepresentedBy ((u.state t).Aminus - u.U t) R ∧
+                ‖R‖ ≤ Krem * (τ : ℝ) ^
+                  ((1 - lambdaOf ϰ) / 2 - γ₀⁻¹ - lambda2Of ϰ)) →
+          ∀ t ∈ Ioc 0 (τ : ℝ),
+            ∃ Bslice Cslice R : C(Torus2, OneFormVal 𝔤),
+              (∀ x, Bslice x = d.B t x) ∧ (∀ x, Cslice x = d.C t x) ∧
+              (∀ x, Bslice x = Bext t x) ∧ u.U t = fullA t ∧
+              IsRepresentedBy ((u.state t).Aminus - u.U t) R ∧
+              ‖R‖ ≤ Krem * (τ : ℝ) ^
+                ((1 - lambdaOf ϰ) / 2 - γ₀⁻¹ - lambda2Of ϰ) ∧
+              u.A t - torusContinuousTestDual Bslice =
+                u.U t + torusContinuousTestDual Cslice + ((u.state t).Aminus - u.U t) ∧
+              u.A t - torusContinuousTestDual Bslice =
+                u.U t + torusContinuousTestDual Cslice + torusContinuousTestDual R ∧
+              ∃ v : ℝ → Torus2 → OneFormVal 𝔤,
+                IsCovHeatPropagationCurv S S.bracket (kappaOf ϰ) (τ : ℝ)
+                  (fun s => Bext (t + s))
+                  (u.A t - torusContinuousTestDual Bslice) v ∧
+                covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ)
+                  (τ : ℝ) (fun s => Bext (t + s))
+                  (u.A t - torusContinuousTestDual Bslice) ≤
+                  ENNReal.ofReal (K₀ * ((τ : ℝ) ^ (1 / 2 - 3 / rOf ϰ) *
+                    ((eLpNorm (fun x => S.ρ (d.g 0 x) (z.Hplus x))
+                      (ENNReal.ofReal (rOf ϰ)) volume).toReal) ^ 2 +
+                    (τ : ℝ) ^ (-2 * lambda1Of ϰ))) := by
+  obtain ⟨Cjet, hCjet, hLinearUniform⟩ :=
+    exists_firstSlabPerturbation_and_linearJet_uniform_internal (S := S)
+  obtain ⟨D, hD, hShiftLoss⟩ := exists_selectedSlab_shifted_connection_loss_le S
+  filter_upwards [eventually_ge_atTop (108 * ‖S.bracket.toContinuousBilinearMap‖),
+    eventually_exists_preparedConnection_slice_jet_le S hγ₀ ha,
+    eventually_covariantHeatJetOrderTwoNormCurv_le_uniform_in_kappa S]
+    with C₀ hC₀ hDetEvent hGaussEvent
+  filter_upwards [hDetEvent, Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2),
+    eventually_selectedSlab_connection_coefficients_le hγ₀ ha20]
+    with ϰ hDetEvent hϰ hAbsorbEvent
+  have hκ : 0 < kappaOf ϰ := pow_pos hϰ.1 _
+  have hκ' : kappaOf ϰ < 1 / 2 :=
+    (pow_le_of_le_one hϰ.1.le (hϰ.2.le.trans (by norm_num)) (by decide)).trans_lt hϰ.2
+  obtain ⟨ε, hε, Kdet, hKdet, hDet⟩ := hDetEvent
+  obtain ⟨Kgauss, hKgauss, hGaussian⟩ := hGaussEvent (kappaOf ϰ) hκ hκ'
+  let M : ℝ := max 1 (2 * ‖S.bracket.toContinuousBilinearMap‖)
+  let Kbase : ℝ := max (Cjet * M ^ 2) (max Kdet (Kgauss * Krem))
+  let K₀ : ℝ := 12 * D * Kbase
+  have hMpos : 0 < M := lt_of_lt_of_le (by norm_num) (le_max_left _ _)
+  have hKbase : 0 < Kbase :=
+    lt_of_lt_of_le (mul_pos hCjet (sq_pos_of_pos hMpos)) (le_max_left _ _)
+  have hK₀ : 0 < K₀ := by dsimp [K₀]; positivity
+  refine ⟨ε, hε, K₀, hK₀, ?_⟩
+  intro τ cap χ ρ d z Bext w u fullA hτε hτcap hCap hSlab hCert hClosed hFullA
+    hCapOne hRemainder t ht
+  have hτpos : 0 < (τ : ℝ) := hτε.1
+  have hτone : (τ : ℝ) ≤ 1 := hτε.2.trans (hε.2.trans (by norm_num))
+  have hC₀nonneg : 0 ≤ C₀ :=
+    (mul_nonneg (by norm_num) (norm_nonneg _)).trans hC₀
+  have hκle : kappaOf ϰ ≤ (1 / 2 : ℝ) ^ (64 : ℕ) :=
+    pow_le_pow_left₀ hϰ.1.le hϰ.2.le _
+  have hWeight : roughDataWeightOf ϰ ≤ 1 := by
+    have h := hκle.trans (by norm_num : (1 / 2 : ℝ) ^ (64 : ℕ) ≤ 1 / 2)
+    rw [roughDataWeightOf]
+    linarith only [h]
+  let δ : ℝ := deltaLossOf ϰ
+  let lam : ℝ := lambda1Of ϰ
+  let r : ℝ := rOf ϰ
+  let ν : ℝ := (1 - lambdaOf ϰ) / 2 - γ₀⁻¹ - lambda2Of ϰ
+  let h₀ := fun x => S.ρ (d.g 0 x) (z.Hplus x)
+  let A := (eLpNorm h₀ (ENNReal.ofReal (rOf ϰ)) volume).toReal
+  have hDetAt := hDet hτε hτcap hCap hSlab
+  obtain ⟨_, _, _, _, _, _, _, _, hJetU⟩ :=
+    hLinearUniform C₀ ϰ cap τ χ ρ d z Bext w u fullA hCert hClosed hCap
+      hτcap hFullA hκ hκ' hCapOne hC₀ ht
+  have hShiftAt := hShiftLoss (C₀ := C₀) (ϰ := ϰ) (τ := (τ : ℝ))
+    (cap := cap) hC₀nonneg hϰ.1.le hWeight hτpos hτone hτcap hCap
+  have hLoss := (hShiftAt.2 t ht).2
+  let L : ℝ := (gronwallPertLoss S C₀ (τ : ℝ) (fun s => Bext (t + s)) 2).toReal
+  have hL : 0 ≤ L := ENNReal.toReal_nonneg
+  have hLossReal : L ≤ D * (τ : ℝ) ^ (-δ) := by
+    have hReal := ENNReal.toReal_mono ENNReal.ofReal_ne_top hLoss
+    have hNonneg : 0 ≤ D * (τ : ℝ) ^ (-δ) := by positivity
+    simpa only [L, ENNReal.toReal_ofReal hNonneg, δ] using hReal
+  have hAbsorb := hAbsorbEvent (T := (τ : ℝ)) (A := A) (L := L) (D := D)
+    hτpos hτone hD.le hLossReal
+  obtain ⟨f, hf, hJetC⟩ := hDetAt t ht
+  obtain ⟨R, hRrep, hRbound⟩ := hRemainder t ht
+  have hRmax : 0 ≤ Krem * (τ : ℝ) ^ ν :=
+    mul_nonneg hKrem (Real.rpow_nonneg hτpos.le _)
+  have hAssembly := firstSlab_threeTerm_curvedJet_of_remainder_internal
+    (S := S) C₀ ϰ a cap τ χ ρ d z Bext w u fullA hCert hClosed hCap hτcap hFullA
+    hκ hκ' hCapOne hC₀ ht hCjet hJetU
+    (A := A) (Kdet := Kdet) (Kgauss := Kgauss)
+    (Rmax := Krem * (τ : ℝ) ^ ν) hKdet hKgauss hRmax
+    ⟨f, hf, hJetC⟩ hGaussian ⟨R, hRrep, by simpa [ν] using hRbound⟩
+  rcases hAssembly with ⟨Bslice, Cslice, R', hB, hC, hBext, hFullEq,
+    hRrep', hRbound', hDecomp, hTotalEq, ⟨v, hProp, hJet⟩⟩
+  let Q : ℝ := (τ : ℝ) ^ (-lam)
+  let P : ℝ := (τ : ℝ) ^ (1 / 2 - 2 / r - δ) * A ^ 2 +
+    (τ : ℝ) ^ (1 / 2 - 10 * a)
+  let Vrem : ℝ := (τ : ℝ) ^ ν
+  let budget : ℝ := (τ : ℝ) ^ (1 / 2 - 3 / r) * A ^ 2 +
+    (τ : ℝ) ^ (-2 * lam)
+  have hQ : 0 ≤ Q := by dsimp [Q]; positivity
+  have hVrem : 0 ≤ Vrem := by dsimp [Vrem]; positivity
+  have hP : 0 ≤ P := by dsimp [P]; positivity
+  have hLinCoeff : Cjet * M ^ 2 ≤ Kbase := le_max_left _ _
+  have hDetCoeff : Kdet ≤ Kbase :=
+    le_trans (le_max_left _ _) (le_max_right _ _)
+  have hRemCoeff : Kgauss * Krem ≤ Kbase :=
+    le_trans (le_max_right _ _) (le_max_right _ _)
+  have hTerm1 : Cjet * M ^ 2 * (Q / 2) ≤ Kbase * Q := by
+    calc
+      _ ≤ Kbase * (Q / 2) := mul_le_mul_of_nonneg_right hLinCoeff (by positivity)
+      _ ≤ Kbase * Q := by nlinarith [hKbase.le, hQ]
+  have hTerm2 : Kdet * P ≤ Kbase * P := mul_le_mul_of_nonneg_right hDetCoeff hP
+  have hTerm3 : Kgauss * (Krem * Vrem) ≤ Kbase * Vrem := by
+    calc
+      _ = (Kgauss * Krem) * Vrem := by ring
+      _ ≤ Kbase * Vrem := mul_le_mul_of_nonneg_right hRemCoeff hVrem
+  have hBracket : Cjet * M ^ 2 * (Q / 2) + Kdet * P + Kgauss * (Krem * Vrem) ≤
+      Kbase * (Q + P + Vrem) := by
+    calc
+      _ ≤ (Kbase * Q + Kbase * P) + Kbase * Vrem :=
+        add_le_add (add_le_add hTerm1 hTerm2) hTerm3
+      _ = Kbase * (Q + P + Vrem) := by ring
+  have hJetReal : 4 * L * (Cjet * M ^ 2 * (Q / 2) + Kdet * P +
+      Kgauss * (Krem * Vrem)) ≤ K₀ * budget := by
+    calc
+      _ ≤ 4 * L * (Kbase * (Q + P + Vrem)) :=
+        mul_le_mul_of_nonneg_left hBracket (by positivity)
+      _ = 4 * Kbase * (L * (Q + P + Vrem)) := by ring
+      _ ≤ 4 * Kbase * (3 * D * budget) :=
+        mul_le_mul_of_nonneg_left (by simpa [Q, P, Vrem, δ, lam, r, ν, budget] using hAbsorb)
+          (by positivity)
+      _ = K₀ * budget := by dsimp [K₀]; ring
+  have hJetFinal : covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ)
+      (τ : ℝ) (fun s => Bext (t + s)) (u.A t - torusContinuousTestDual Bslice) ≤
+      ENNReal.ofReal (K₀ * budget) := by
+    calc
+      _ ≤ ENNReal.ofReal (4 * L * (Cjet * M ^ 2 * (Q / 2) + Kdet * P +
+        Kgauss * (Krem * Vrem))) := by
+          simpa [L, M, Q, P, Vrem, δ, lam, r, ν] using hJet
+      _ ≤ ENNReal.ofReal (K₀ * budget) := ENNReal.ofReal_le_ofReal hJetReal
+  exact ⟨Bslice, Cslice, R', hB, hC, hBext, hFullEq, hRrep',
+    by simpa [ν] using hRbound', hDecomp, hTotalEq, ⟨v, hProp, hJetFinal⟩⟩
+
 end YangMillsGlobal
 
 end
