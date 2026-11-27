@@ -1,8 +1,15 @@
 # Findings ledger (candidate source errata, ambiguities, deviations)
 
 Each entry: ID, pinned location, quoted text, evidence, status
-(`OPEN` / `CONFIRMED_ERRATUM` / `NOT_AN_ERROR` / `AUTHOR_RULED`).
+(`OPEN` / `CONFIRMED_ERRATUM` / `NOT_AN_ERROR` / `AUTHOR_RULED`, plus `RESOLVED in Lean` for an
+implementation gap the Lean proof closes internally).
 Repairs of the project's own Lean statements are not errata.
+
+**State (2026-11-27).** All 442 frozen anchors are SEALED. No finding is OPEN.
+- The six entries that were OPEN for implementation (F-002, F-78a, F-8c, F-7d-3, F-§5.3-dec,
+  F-§11-prep) are resolved in Lean. Each status line below names the declarations.
+- An independent read-only review traced each one to the sealed anchors it feeds, and the lead
+  checked that the named declarations exist.
 
 ## F-001 — Time-zero regularity in the modified solution norm
 
@@ -28,7 +35,16 @@ consumers. [Author confirmation and counterexample](https://github.com/skycao/SY
 
 ## F-002 — Internal bound for the propagated jump term
 
-**OPEN** for implementation. In the pinned source `54eeb35`,
+**RESOLVED in Lean** (internal, #100/#98; reviewed 2026-11-27).
+- The stronger slab bound, with no (1+𝓕)² factor and with (σ−a)^{1−κ}, is
+  `exists_norm_sq_integral_scalarJumpSlice_jumpTerm_le` (`Stochastic/JumpCurlSplit.lean`).
+- The C7 rough-jump row `roughJump_jump_row_internal` (`Global/OrdinaryRoughJumpFour.lean`)
+  consumes it directly.
+- Through that row it feeds the sealed `ordinaryRestartAt`, `modifiedIterationConsumerEstimates` and
+  `global_soft`.
+- `le:curl_square_expectation` was not frozen, so the printed form is never needed.
+
+The original finding follows. In the pinned source `54eeb35`,
 `e:vh_mod_3` (L12616–12626) treats the propagated jump
 $e^{(t-\sigma)\Delta_B}J_\sigma$. The printed final bound includes
 $(1+\mathcal F_{\sigma,0})^2$ and $\sigma^{1-\kappa}$.
@@ -41,7 +57,17 @@ derive the approved conclusion. [Author confirmation](https://github.com/skycao/
 
 ## F-78a — Curvature weights for class-2κ propagation
 
-**OPEN** for implementation. In the pinned source `54eeb35` the footnote at L10669
+**RESOLVED in Lean** (internal; R-043 option (a), R-047; reviewed 2026-11-27).
+- A finite loss factor gives a deterministic background of weight 2κ
+  (`isDeterministicBackground_roughDataWeight_of_lossFactor_lt_top`,
+  `Deterministic/WeightedBackground.lean`).
+- §5 existence with estimates is proved for weighted backgrounds
+  (`exists_deterministicSystemSol_with_estimates_of_weightedBackground`,
+  `Deterministic/WeightedBackgroundExistence.lean`).
+- These feed the sealed `deterministic_components_solution_norms_v1` (§8.2) and the §11 chain. No
+  frozen §5 statement changed.
+
+The original finding follows. In the pinned source `54eeb35` the footnote at L10669
 states, “A slightly weaker version … in which κ is replaced by 2κ, can also be
 derived from Assumption B.” The two §7 linear-evolution estimates are used
 under that assumption at L9397. The R-037 types use class-`2κ` propagation and
@@ -72,7 +98,16 @@ from Assumption B in the application at L9397.
 
 ## F-8c — Scale floor in the shorter-horizon trichotomy argument
 
-**OPEN** for implementation. The step at L10202–10214 reduces the weighted
+**RESOLVED in Lean** (#105; reviewed 2026-11-27). The proof proves the shortened hypothesis
+for each application; it does not stay on the original horizon.
+- `exists_horizon_for_trichotomy_floor` (`LocalTheory/HorizonRestriction.lean`) shortens the horizon
+  to T′ = min(T, max(1, 1/(32c))·t), which is comparable to t, and proves the three dyadic floors
+  there.
+- `Proofs/Section8/TrichotomyTwo.lean` transfers the kernels, the loss bound and the block norms to
+  T′.
+- This is part of the sealed `trichotomy_two_v1`.
+
+The original finding follows. The step at L10202–10214 reduces the weighted
 e2 estimate to the endpoint on a shorter time interval. The floor for
 admissible dyadic scales can increase under that restriction, so the
 shortened hypothesis must be proved for each application or the proof must
@@ -98,7 +133,14 @@ slices of the spatial essential supremum.
 
 ## F-7d-3 — Curvature-free mixed-kernel bounds
 
-**OPEN** for implementation under R-038. L8402–8404 extends the Schauder
+**RESOLVED in Lean** (internal, R-038; reviewed 2026-11-27).
+- `curvatureFreeKernel_mixedBareRows` (`Heat/MixedDerivativeBounds.lean`) gives the mixed rows of
+  the curvature-free kernel.
+- `schauderBothKernels_localizedRows` (`LocalTheory/SchauderKernelRows.lean`) combines them with the
+  curved rows.
+- They are consumed by the eight sealed both-kernels Schauder anchors.
+
+The original finding follows. L8402–8404 extends the Schauder
 estimates to the Duhamel operator without the curvature term. The mixed
 kernel lemma states the derivative estimates for the curvature kernel.
 The proof of the curvature-free forms needs the corresponding
@@ -179,7 +221,15 @@ They take the #106 input facts as premises (the quadratic identity and the linea
 
 ## F-§5.3-dec — Monotonicity of the decrease term at L14966
 
-**OPEN** (for #98; noted at the §5.3 freeze, R-051 (3)). In the pinned source `54eeb35`, the proof
+**RESOLVED in Lean** (#98; reviewed 2026-11-27). The proof takes the two-endpoint route
+recommended below, and monotonicity is never used.
+- `rareErrors_decrease_of_envelope` (`Global/ModifiedRareErrors.lean`) bounds the difference of
+  the decrease terms using 0 ≤ Dec ≤ X at both endpoints.
+- It enters the sealed `modifiedIterationConsumerEstimates` and `global_soft`.
+- The source's remark at L14966 stays unproved but is not needed.
+
+The original finding follows. It was noted at the §5.3 freeze (R-051 (3)). In the pinned source
+`54eeb35`, the proof
 at L14966 states that Dec_t is "nonnegative and increasing in t". Here Dec_t is defined in
 `e:dec_defn`, frozen as `deterministicDecrease`. The term γ₁‖h(t)‖₄^{γ₁−4}·(dissipation on (0,t]) is
 not obviously monotone, because the terminal L⁴ norm multiplying the dissipation decreases in t.
@@ -206,7 +256,19 @@ writes log|T^{(L)}| at L14087; the argument needs |log T^{(L)}|. The internal Le
 
 ## F-§11-prep — Measurability of the ordinary preparation
 
-**OPEN** (for #100). The ordinary iteration takes the rough background "as in Proposition
+**RESOLVED in Lean** (internal, #100; reviewed 2026-11-27).
+- The H7 pieces give a jointly measurable preparation: the measurable smooth flow, the rough slab
+  (identified with the first-exit witness by uniqueness), the terminal gauge, the deterministic pair
+  and the kernels (`Global/Measurable*.lean`).
+- The theorem that consumes them is `selectPreparationForIteration_uniform_internal_thm`
+  (`Global/OrdinaryForecastMajorantThree.lean`). It is used in `OrdinaryPacketC4C6`,
+  `OrdinaryPacketCheck` and `ModifiedIterationExists`, and so it supplies the sealed
+  `ordinaryRestartAt`, `modifiedIterationConsumerEstimates` and `global_soft`.
+- The assembled `measurable_deterministic_preparation_internal_thm` and the weaker
+  `selectPreparationForIteration_weak_internal_thm` are internal and have no consumer.
+- No author decision was needed.
+
+The original finding follows. The ordinary iteration takes the rough background "as in Proposition
 `pr:admissible_timescale`" (L13456). That proposition, and the general A-033 version, give the
 background, gauge and kernels only existentially. The source does not show that the restart
 preparation can be chosen measurably, or predictably, in the incoming state.
