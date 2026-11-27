@@ -37,7 +37,76 @@ control the gauge-invariant norm at deterministic times in the initial window.
 public section
 
 open Filter MeasureTheory Set
-open scoped BigOperators ENNReal MeasureTheory
+open scoped BigOperators ENNReal MeasureTheory Topology
+
+private theorem deterministicTimeMoment_windows_internal
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {N : ℝ → Ω → ℝ≥0∞} {Q : ℝ → ℝ≥0∞} {δ : ℝ}
+    {Bzero Binitial Bcross limit : ℝ≥0∞}
+    (hδ : 0 < δ)
+    (hNmeas : ∀ t, 0 ≤ t → AEMeasurable (N t) P)
+    (hBzero : Bzero ≠ ⊤)
+    (hZero : (∫⁻ ω, N 0 ω ∂P) ≤ Bzero)
+    (hBinitial : Binitial ≠ ⊤)
+    (hInitial : ∀ t, t ∈ Ioc (0 : ℝ) (5 * δ) →
+      (∫⁻ ω, N t ω ∂P) ≤ Binitial)
+    (hBcross : Bcross ≠ ⊤)
+    (hCrossUniform : ∀ s > 0, Q s ≤ Bcross)
+    (hCrossLimsup : limsup Q atTop ≤ limit)
+    (hLater : ∀ t, 3 * δ < t →
+      (∫⁻ ω, N t ω ∂P) ≤ Q (t - 3 * δ)) :
+    (∀ t, 0 ≤ t → AEMeasurable (N t) P) ∧
+      (⨆ t ∈ Ici (0 : ℝ), ∫⁻ ω, N t ω ∂P) < ⊤ ∧
+      limsup (fun t : ℝ => ∫⁻ ω, N t ω ∂P) atTop ≤ limit := by
+  let moment (t : ℝ) : ℝ≥0∞ := ∫⁻ ω, N t ω ∂P
+  let bound : ℝ≥0∞ := (Bzero + Binitial) + Bcross
+  have hB01 : Bzero + Binitial ≠ ⊤ :=
+    ENNReal.add_ne_top.2 ⟨hBzero, hBinitial⟩
+  have hBoundFinite : bound ≠ ⊤ := by
+    exact ENNReal.add_ne_top.2 ⟨hB01, hBcross⟩
+  have hZeroBound : Bzero ≤ bound := by
+    dsimp [bound]
+    exact le_self_add.trans le_self_add
+  have hInitialBound : Binitial ≤ bound := by
+    dsimp [bound]
+    exact le_add_self.trans le_self_add
+  have hCrossBound : Bcross ≤ bound := by
+    dsimp [bound]
+    exact le_add_self
+  have hMomentBound : ∀ t, 0 ≤ t → moment t ≤ bound := by
+    intro t ht
+    by_cases hEq : t = 0
+    · subst t
+      exact hZero.trans hZeroBound
+    · have htpos : 0 < t := lt_of_le_of_ne ht (Ne.symm hEq)
+      by_cases hLate : 5 * δ ≤ t
+      · have htShift : 0 < t - 3 * δ := by linarith
+        have htLater : 3 * δ < t := by linarith
+        exact (hLater t htLater).trans
+          ((hCrossUniform (t - 3 * δ) htShift).trans hCrossBound)
+      · have htShort : t < 5 * δ := lt_of_not_ge hLate
+        exact (hInitial t ⟨htpos, htShort.le⟩).trans hInitialBound
+  have hSup : (⨆ t ∈ Ici (0 : ℝ), moment t) ≤ bound := by
+    refine iSup_le fun t => iSup_le fun ht => ?_
+    exact hMomentBound t ht
+  have hSupTop : (⨆ t ∈ Ici (0 : ℝ), moment t) < ⊤ :=
+    lt_of_le_of_lt hSup (lt_top_iff_ne_top.mpr hBoundFinite)
+  have hTail : ∀ᶠ t : ℝ in atTop, moment t ≤ Q (t - 3 * δ) := by
+    filter_upwards [eventually_ge_atTop (5 * δ)] with t ht
+    apply hLater
+    linarith
+  have hShift : Tendsto (fun t : ℝ => t - 3 * δ) atTop atTop := by
+    apply tendsto_atTop.2
+    intro b
+    filter_upwards [eventually_ge_atTop (b + 3 * δ)] with t ht
+    linarith
+  have hLimsup : limsup moment atTop ≤ limit := by
+    calc
+      limsup moment atTop ≤ limsup (fun t : ℝ => Q (t - 3 * δ)) atTop :=
+        limsup_le_limsup hTail
+      _ ≤ limsup Q atTop := hShift.limsup_comp_le_limsup (u := Q)
+      _ ≤ limit := hCrossLimsup
+  exact ⟨hNmeas, hSupTop, hLimsup⟩
 
 namespace YangMillsGlobal
 
@@ -1172,6 +1241,221 @@ theorem condLExp_actual_run_shortWindow_gaugeInvNorm_rpow_le_internal [IsProbabi
     _ ≤ condLExp (𝓕 0) P (fun y => K * Z y) x := h_le
     _ = K * condLExp (𝓕 0) P Z x := h_scale
     _ ≤ _ := mul_le_mul_right h_max K
+
+/-- The initial short window has a finite bound uniform over deterministic
+times. Only the prescribed initial energy and the run-uniform constants enter. -/
+theorem lintegral_actual_run_shortWindow_gaugeInvNorm_rpow_bounded_internal
+    [IsProbabilityMeasure P] (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R)
+    {c C p L₀ : ℝ} {Cshort : ℝ → ℝ} {Crare : ℝ → ℝ → ℝ} {CU : ℝ → ℝ}
+    (hγ : 0 ≤ k.γ₁) (hϰ : 0 < ϰ) (hε : 0 < ε) (hδ : 0 < δ)
+    (hp : 1 ≤ p) (hL₀ : 1 ≤ L₀) (hLinit : (b₀.val.2 : ℝ) ≤ 2 * L₀) (hC : 0 ≤ C)
+    (hInverse : ModifiedInverseAt D k R P W c Cshort)
+    (hRare : RareErrorsAt D k R P W Crare)
+    (hUniform : UniformAt D k R P W L₀ CU)
+    {X : Ω → ℝ → TestDual (OneFormVal 𝔤) × TestDual V}
+    (hGlue : ∀ᵐ x ∂P, ∀ m (t : ℝ),
+      t ∈ Ioc (R.tReal m x) (R.tReal (m + 1) x) →
+      X x t = let u := D.base.path (R.runInput W m x)
+        (u.A (t - R.tReal m x), u.H (t - R.tReal m x)))
+    (hrow : ∀ m : ℕ, ∀ᵐ x ∂P,
+      let u := D.base.path (R.runInput W m x)
+      let τ := R.τ D W (m + 1) x
+      ∀ s ∈ Ioc (0 : ℝ) τ,
+        gaugeInvNorm S (kappaOf ϰ) (u.A s) (u.H s) ≤
+          ENNReal.ofReal (C * τ⁻¹ ^ (4 : ℕ))) :
+    ∃ bound : ℝ≥0∞, bound ≠ ⊤ ∧ ∀ t ∈ Ioc (0 : ℝ) (5 * δ),
+      (∫⁻ x, gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p ∂P) ≤ bound := by
+  let E₀ := covEnergy S (rOf ϰ) k.γ₁ 3 b₀.val.1.Aplus b₀.val.1.Hplus
+  have hEnergy (x : Ω) : R.XENN k 0 x = E₀ := by
+    simp only [ModifiedRun.XENN, hRun.1.2.1, E₀]
+  have hEnergyFinite : E₀ ≠ ⊤ := by
+    obtain ⟨x, hx⟩ := (actualEnergy_lt_top R P k hγ 0).exists
+    exact (hEnergy x ▸ hx).ne
+  let coeff (q : ℝ) := inverseLengthMomentBoundCoefficient ϰ ε δ c q (Crare 1 q) (CU q)
+  let bound := (ENNReal.ofReal C) ^ p *
+    (ENNReal.ofReal (∑' m : ℕ, (10 * δ / ((m : ℝ) + 1)) ^ (8 * p)) *
+      (ENNReal.ofReal (coeff (4 * (4 * p)) + coeff (2 * (4 * p))) *
+        (1 + E₀ ^ (64 * p) + ENNReal.ofReal L₀ ^ (64 * p))))
+  have hp₀ : 0 ≤ p := zero_le_one.trans hp
+  have hp₆₄ : 0 ≤ 64 * p := mul_nonneg (by norm_num) hp₀
+  have hBound : bound ≠ ⊤ :=
+    ENNReal.mul_ne_top (ENNReal.rpow_lt_top_of_nonneg hp₀ ENNReal.ofReal_ne_top).ne
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+        (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+          (ENNReal.add_ne_top.2
+            ⟨ENNReal.add_ne_top.2
+                ⟨ENNReal.one_ne_top, (ENNReal.rpow_lt_top_of_nonneg hp₆₄ hEnergyFinite).ne⟩,
+              (ENNReal.rpow_lt_top_of_nonneg hp₆₄ ENNReal.ofReal_ne_top).ne⟩)))
+  refine ⟨bound, hBound, fun t ht => ?_⟩
+  let F (x : Ω) := gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p
+  have hConditional := condLExp_actual_run_shortWindow_gaugeInvNorm_rpow_le_internal
+    hRun hγ hϰ hε hδ hp hL₀ hLinit hC hInverse hRare hUniform hGlue hrow t ht
+  let : IsFiniteMeasure (P.trim (𝓕.le 0)) := isFiniteMeasure_trim (𝓕.le 0)
+  have hConstant : condLExp (𝓕 0) P F ≤ᵐ[P] fun _ => bound := by
+    filter_upwards [hConditional] with x hx
+    simpa only [F, hEnergy x, bound, coeff] using hx
+  change (∫⁻ x, F x ∂P) ≤ bound
+  rw [← lintegral_condLExp (𝓕.le 0) P F]
+  simpa only [lintegral_const, measure_univ, mul_one] using lintegral_mono_ae hConstant
+
+/-- Aggregate the checked crossing-successor energy and level moments at the
+source exponent `64 * p`. The numeric `K` is the coefficient of the already
+integrated later-window estimate. -/
+private theorem crossingSuccessorAggregate64_internal [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R) (hγ : 0 ≤ k.γ₁)
+    {p : ℝ} (hp : 1 ≤ p) (K : ℝ)
+    {Crare : ℝ → ℝ → ℝ} {L₀ : ℝ} {Cu : ℝ → ℝ}
+    (hRare : RareErrorsAt D k R P W Crare)
+    (hUniform : UniformAt D k R P W L₀ Cu) :
+    let energy (s : ℝ) :=
+      ∫⁻ x, R.XENN k (R.crossing D W s x + 1) x ^ (64 * p) ∂P
+    let level (s : ℝ) :=
+      ∫⁻ x, ENNReal.ofReal (R.L (R.crossing D W s x + 1) x) ^ (64 * p) ∂P
+    let kENN := ENNReal.ofReal K
+    let Q (s : ℝ) := kENN * (energy s + level s) + kENN
+    let CE := ENNReal.ofReal (Cu (64 * p))
+    let CR := ENNReal.ofReal (Crare 1 (64 * p))
+    let CL := CR * ENNReal.ofReal (Cu ((64 * p) / 10)) + CR
+    let limit := kENN * ((CE + 1) + (CL + 1)) + kENN
+    (∃ bound : ℝ≥0∞, bound ≠ ⊤ ∧ ∀ s > 0, Q s ≤ bound) ∧
+      limit ≠ ⊤ ∧ limsup Q atTop ≤ limit := by
+  intro energy level kENN Q CE CR CL limit
+  have hp64 : 1 ≤ 64 * p := by linarith only [hp]
+  have hpLevel : 10 ≤ 64 * p := by linarith only [hp]
+  obtain ⟨⟨boundE, hBoundE, hEnergyUniformRaw⟩, hEnergyLimsupRaw⟩ :=
+    lintegral_crossingSuccessor_energy_moments_internal
+      (p := 64 * p) hRun hγ hp64 hUniform
+  obtain ⟨⟨boundL, hBoundL, hLevelUniformRaw⟩, hLevelLimsupRaw⟩ :=
+    lintegral_crossingSuccessor_level_moments_internal
+      (p := 64 * p) hRun hγ hpLevel hRare hUniform
+  have hEnergyUniform : ∀ s > 0, energy s ≤ boundE := by
+    intro s hs
+    exact hEnergyUniformRaw s hs
+  have hLevelUniform : ∀ s > 0, level s ≤ boundL := by
+    intro s hs
+    exact hLevelUniformRaw s hs
+  have hEnergyLimsup : limsup energy atTop ≤ CE := hEnergyLimsupRaw
+  have hLevelLimsup : limsup level atTop ≤ CL := hLevelLimsupRaw
+  have hKfinite : kENN ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hCEfinite : CE ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hCRfinite : CR ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hCLfinite : CL ≠ ⊤ := by
+    dsimp only [CL, CR]
+    exact ENNReal.add_ne_top.2
+      ⟨ENNReal.mul_ne_top hCRfinite ENNReal.ofReal_ne_top, hCRfinite⟩
+  have hCE1finite : CE + 1 ≠ ⊤ := ENNReal.add_ne_top.2 ⟨hCEfinite, by simp⟩
+  have hCL1finite : CL + 1 ≠ ⊤ := ENNReal.add_ne_top.2 ⟨hCLfinite, by simp⟩
+  have hCE1CL1finite : (CE + 1) + (CL + 1) ≠ ⊤ :=
+    ENNReal.add_ne_top.2 ⟨hCE1finite, hCL1finite⟩
+  have hLimitFinite : limit ≠ ⊤ := by
+    dsimp only [limit]
+    exact ENNReal.add_ne_top.2
+      ⟨ENNReal.mul_ne_top hKfinite hCE1CL1finite, hKfinite⟩
+  let boundQ := kENN * (boundE + boundL) + kENN
+  have hBoundQ : boundQ ≠ ⊤ := by
+    dsimp only [boundQ]
+    exact ENNReal.add_ne_top.2
+      ⟨ENNReal.mul_ne_top hKfinite (ENNReal.add_ne_top.2 ⟨hBoundE, hBoundL⟩),
+        hKfinite⟩
+  have hQUniform : ∀ s > 0, Q s ≤ boundQ := by
+    intro s hs
+    dsimp only [Q, boundQ]
+    exact add_le_add_left
+      (mul_le_mul_right (add_le_add (hEnergyUniform s hs) (hLevelUniform s hs)) kENN) _
+  have hEnergyBounded : IsBoundedUnder (· ≤ ·) atTop energy := by
+    refine isBoundedUnder_of_eventually_le (a := boundE) ?_
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
+    exact hEnergyUniform s hs
+  have hLevelBounded : IsBoundedUnder (· ≤ ·) atTop level := by
+    refine isBoundedUnder_of_eventually_le (a := boundL) ?_
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
+    exact hLevelUniform s hs
+  have hEnergyEvent : ∀ᶠ s : ℝ in atTop, energy s < CE + 1 := by
+    have h := (limsup_le_iff (f := atTop) (u := energy) (x := CE)
+      (by isBoundedDefault) hEnergyBounded).mp hEnergyLimsup
+    exact h (CE + 1) (by
+      simpa only [add_zero] using ENNReal.add_lt_add_of_le_of_lt hCEfinite
+        (le_rfl : CE ≤ CE) (zero_lt_one : (0 : ℝ≥0∞) < 1))
+  have hLevelEvent : ∀ᶠ s : ℝ in atTop, level s < CL + 1 := by
+    have h := (limsup_le_iff (f := atTop) (u := level) (x := CL)
+      (by isBoundedDefault) hLevelBounded).mp hLevelLimsup
+    exact h (CL + 1) (by
+      simpa only [add_zero] using ENNReal.add_lt_add_of_le_of_lt hCLfinite
+        (le_rfl : CL ≤ CL) (zero_lt_one : (0 : ℝ≥0∞) < 1))
+  have hQEvent : ∀ᶠ s : ℝ in atTop, Q s ≤ limit := by
+    filter_upwards [hEnergyEvent, hLevelEvent] with s hEs hLs
+    dsimp only [Q, limit]
+    have hsum : energy s + level s ≤ (CE + 1) + (CL + 1) :=
+      add_le_add (le_of_lt hEs) (le_of_lt hLs)
+    exact add_le_add_left (mul_le_mul_right hsum kENN) _
+  have hQBounded : IsBoundedUnder (· ≤ ·) atTop Q :=
+    isBoundedUnder_of_eventually_le hQEvent
+  have hQLimsup : limsup Q atTop ≤ limit := by
+    apply (limsup_le_iff (f := atTop) (u := Q) (x := limit)
+      (by isBoundedDefault) hQBounded).2
+    intro y hLimitY
+    exact hQEvent.mono fun s hs => hs.trans_lt hLimitY
+  exact ⟨⟨boundQ, hBoundQ, hQUniform⟩, hLimitFinite, hQLimsup⟩
+
+/-- The asymptotic gauge-moment constant uses only the run-uniform coefficients. -/
+@[expose] noncomputable def softGaugeMomentLimit_internal (K : ℝ) (Cu : ℝ → ℝ)
+    (Crare : ℝ → ℝ → ℝ) (p : ℝ) : ℝ :=
+  let CE := ENNReal.ofReal (Cu (64 * p))
+  let CR := ENNReal.ofReal (Crare 1 (64 * p))
+  let CL := CR * ENNReal.ofReal (Cu ((64 * p) / 10)) + CR
+  (ENNReal.ofReal K * ((CE + 1) + (CL + 1)) + ENNReal.ofReal K).toReal
+
+/-- Deterministic-time moments on an actual modified run, given the integrated
+later-window bound and measurability for the same pasted solution. -/
+theorem actual_run_deterministicTimeGaugeMoments_internal [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R)
+    {c C p L₀ : ℝ} {Cshort : ℝ → ℝ} {Crare : ℝ → ℝ → ℝ} {Cu : ℝ → ℝ}
+    (hγ : 0 ≤ k.γ₁) (hϰ : 0 < ϰ) (hκ : 0 < kappaOf ϰ) (hκHalf : kappaOf ϰ < 1 / 2)
+    (hε : 0 < ε) (hδ : 0 < δ) (hp : 1 ≤ p) (hL₀ : 1 ≤ L₀)
+    (hLinit : (b₀.val.2 : ℝ) ≤ 2 * L₀) (hC : 0 ≤ C)
+    (hInverse : ModifiedInverseAt D k R P W c Cshort)
+    (hRare : RareErrorsAt D k R P W Crare) (hUniform : UniformAt D k R P W L₀ Cu)
+    {A₀ : TestDual (OneFormVal 𝔤)} {Φ₀ : TestDual V}
+    (hA₀ : A₀ ∈ negHolderSpace (-kappaOf ϰ)) (hΦ₀ : Φ₀ ∈ negHolderSpace (-kappaOf ϰ))
+    {X : Ω → ℝ → TestDual (OneFormVal 𝔤) × TestDual V}
+    (hZero : ∀ x, X x 0 = (A₀, Φ₀))
+    (hMeas : ∀ t ≥ 0, AEMeasurable (fun x => gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2) P)
+    (hGlue : ∀ᵐ x ∂P, ∀ m (t : ℝ), t ∈ Ioc (R.tReal m x) (R.tReal (m + 1) x) →
+      X x t = let u := D.base.path (R.runInput W m x)
+        (u.A (t - R.tReal m x), u.H (t - R.tReal m x)))
+    (hrow : ∀ m : ℕ, ∀ᵐ x ∂P, let u := D.base.path (R.runInput W m x)
+      let τ := R.τ D W (m + 1) x
+      ∀ s ∈ Ioc (0 : ℝ) τ,
+        gaugeInvNorm S (kappaOf ϰ) (u.A s) (u.H s) ≤ ENNReal.ofReal (C * τ⁻¹ ^ (4 : ℕ)))
+    (K : ℝ) :
+    let normMoment (t : ℝ) := ∫⁻ x, gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p ∂P
+    let energy (s : ℝ) := ∫⁻ x, R.XENN k (R.crossing D W s x + 1) x ^ (64 * p) ∂P
+    let level (s : ℝ) := ∫⁻ x, ENNReal.ofReal (R.L (R.crossing D W s x + 1) x) ^ (64 * p) ∂P
+    (∀ t, 3 * δ < t → normMoment t ≤
+      ENNReal.ofReal K * (energy (t - 3 * δ) + level (t - 3 * δ)) + ENNReal.ofReal K) →
+    (∀ t ≥ 0, AEMeasurable (fun x => gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2) P) ∧
+      (⨆ t ∈ Ici (0 : ℝ), normMoment t) < ⊤ ∧ limsup normMoment atTop ≤
+        ENNReal.ofReal (softGaugeMomentLimit_internal K Cu Crare p) := by
+  intro normMoment energy level hLater
+  let N (t : ℝ) (x : Ω) := gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p
+  let Bzero := gaugeInvNorm S (kappaOf ϰ) A₀ Φ₀ ^ p
+  have hBfinite : Bzero ≠ ⊤ :=
+    (ENNReal.rpow_lt_top_of_nonneg (zero_le_one.trans hp)
+      (gaugeInvNorm_lt_top S hκ hκHalf hA₀ hΦ₀).ne).ne
+  have hBzero : (∫⁻ x, N 0 x ∂P) ≤ Bzero := by
+    have hNzero : N 0 = fun _ => Bzero := funext fun x => by simp only [N, Bzero, hZero x]
+    rw [hNzero, lintegral_const, measure_univ, mul_one]
+  have hNmeas (t : ℝ) (ht : 0 ≤ t) : AEMeasurable (N t) P :=
+    (ENNReal.continuous_rpow_const (y := p)).measurable.comp_aemeasurable (hMeas t ht)
+  obtain ⟨Binitial, hBinitial, hInitial⟩ :=
+    lintegral_actual_run_shortWindow_gaugeInvNorm_rpow_bounded_internal hRun
+      hγ hϰ hε hδ hp hL₀ hLinit hC hInverse hRare hUniform hGlue hrow
+  obtain ⟨⟨Bcross, hBcross, hCrossBound⟩, hLimitFinite, hCrossLim⟩ :=
+    crossingSuccessorAggregate64_internal hRun hγ hp K hRare hUniform
+  have hBoth := (deterministicTimeMoment_windows_internal hδ hNmeas hBfinite hBzero
+    hBinitial hInitial hBcross hCrossBound hCrossLim hLater).2
+  refine ⟨hMeas, hBoth.1, ?_⟩
+  simpa only [softGaugeMomentLimit_internal, ENNReal.ofReal_toReal hLimitFinite] using hBoth.2
 
 end Run
 end YangMillsGlobal.Modified
