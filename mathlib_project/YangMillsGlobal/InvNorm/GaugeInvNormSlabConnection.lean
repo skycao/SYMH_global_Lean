@@ -403,9 +403,9 @@ open MeasureTheory Proofs
 
 /-- TeX L15443–15446. The continuous connection correction in the actual
 prepared solution has the deterministic size estimate at the selected lifetime. -/
-theorem eventually_exists_preparedConnection_slice_le (S : YMHSetting n 𝔤 V)
-    {γ₀ a : ℝ} (hγ₀ : 2 < γ₀) (ha : 0 < a) :
-    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+private theorem eventually_exists_preparedConnection_slice_uniform_internal (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ {γ₀ a : ℝ}, 2 < γ₀ → 0 < a →
+      ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
       ∃ ε ∈ Ioc (0 : ℝ) (1 / 128), ∃ K > (0 : ℝ),
         ∀ {τ : ℝ} {cap : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S},
           τ ∈ Ioc 0 ε → τ ≤ (cap : ℝ) →
@@ -417,6 +417,7 @@ theorem eventually_exists_preparedConnection_slice_le (S : YMHSetting n 𝔤 V)
               τ ^ (1 / 2 - 10 * a)) := by
   filter_upwards [exists_deterministicSystemSol_with_estimates_of_weightedBackground S,
     eventually_ge_atTop (0 : ℝ)] with C₀ hExist hC₀
+  intro γ₀ a hγ₀ ha
   filter_upwards [hExist, eventually_deterministicSmallness_le_of_assumptions S hγ₀,
     Ioo_mem_nhdsGT (lt_min ha (by norm_num : (0 : ℝ) < 1 / 4))]
     with ϰ hExist hSmall hϰ
@@ -512,11 +513,28 @@ theorem eventually_exists_preparedConnection_slice_le (S : YMHSetting n 𝔤 V)
   rw [hToReal]
   exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (add_le_add le_rfl hPower) hK.le)
 
-/-- TeX L15443–15450. The prepared deterministic connection correction has
-an order-two curved heat-jet estimate on the actual shifted cap extension. -/
-theorem eventually_exists_preparedConnection_slice_jet_le (S : YMHSetting n 𝔤 V)
+/-- The deterministic connection correction for fixed iteration exponents. -/
+theorem eventually_exists_preparedConnection_slice_le (S : YMHSetting n 𝔤 V)
     {γ₀ a : ℝ} (hγ₀ : 2 < γ₀) (ha : 0 < a) :
     ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+      ∃ ε ∈ Ioc (0 : ℝ) (1 / 128), ∃ K > (0 : ℝ),
+        ∀ {τ : ℝ} {cap : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S},
+          τ ∈ Ioc 0 ε → τ ≤ (cap : ℝ) →
+          IsPrepared S ϰ cap z d → PreparedSlabBounds S C₀ ϰ a γ₀ cap z d →
+          let h₀ := fun x => S.ρ (d.g 0 x) (z.Hplus x)
+          let A := (eLpNorm h₀ (ENNReal.ofReal (rOf ϰ)) volume).toReal
+          ∀ t ∈ Ioc 0 τ, ∃ f : C(Torus2, OneFormVal 𝔤), ⇑f = d.C t ∧
+            ‖f‖ ≤ K * (τ ^ (1 / 2 - 2 / rOf ϰ - deltaLossOf ϰ) * A ^ 2 +
+              τ ^ (1 / 2 - 10 * a)) := by
+  filter_upwards [eventually_exists_preparedConnection_slice_uniform_internal S] with C₀ hC₀
+  exact hC₀ hγ₀ ha
+
+/-- TeX L15443–15450. The prepared deterministic connection correction has
+an order-two curved heat-jet estimate on the actual shifted cap extension. -/
+private theorem eventually_exists_preparedConnection_slice_jet_uniform_internal
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ {γ₀ a : ℝ}, 2 < γ₀ → 0 < a →
+      ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
       ∃ ε ∈ Ioc (0 : ℝ) (1 / 128), ∃ K > (0 : ℝ),
         ∀ {τ : ℝ} {cap : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S}
           {Bext : ℝ → Torus2 → OneFormVal 𝔤},
@@ -531,9 +549,10 @@ theorem eventually_exists_preparedConnection_slice_jet_le (S : YMHSetting n 𝔤
                 ENNReal.ofReal (K * (τ ^ (1 / 2 - 2 / rOf ϰ - deltaLossOf ϰ) * A ^ 2 +
                   τ ^ (1 / 2 - 10 * a))) *
                   gronwallPertLoss S C₀ τ (fun s => Bext (t + s)) 2 := by
-  filter_upwards [eventually_exists_preparedConnection_slice_le S hγ₀ ha,
+  filter_upwards [eventually_exists_preparedConnection_slice_uniform_internal S,
     eventually_covariantHeatJetOrderTwoNormCurv_le_uniform_in_kappa S] with C₀ hAmp hJet
-  filter_upwards [hAmp, Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hAmp hϰ
+  intro γ₀ a hγ₀ ha
+  filter_upwards [hAmp hγ₀ ha, Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with ϰ hAmp hϰ
   let κ := kappaOf ϰ
   have hκ : 0 < κ := pow_pos hϰ.1 _
   have hκ' : κ < 1 / 2 :=
@@ -553,6 +572,27 @@ theorem eventually_exists_preparedConnection_slice_jet_le (S : YMHSetting n 𝔤
   refine mul_le_mul' (ENNReal.ofReal_le_ofReal ?_) le_rfl
   rw [mul_assoc]
   exact mul_le_mul_of_nonneg_left hfN hJ.le
+
+/-- The shifted deterministic order-two heat jet for fixed iteration exponents. -/
+theorem eventually_exists_preparedConnection_slice_jet_le (S : YMHSetting n 𝔤 V)
+    {γ₀ a : ℝ} (hγ₀ : 2 < γ₀) (ha : 0 < a) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+      ∃ ε ∈ Ioc (0 : ℝ) (1 / 128), ∃ K > (0 : ℝ),
+        ∀ {τ : ℝ} {cap : ℝ≥0} {z : Split 𝔤 V} {d : Prepared S}
+          {Bext : ℝ → Torus2 → OneFormVal 𝔤},
+          τ ∈ Ioc 0 ε → τ ≤ (cap : ℝ) →
+          IsCapPreparation S C₀ ϰ cap z d Bext → PreparedSlabBounds S C₀ ϰ a γ₀ cap z d →
+          let h₀ := fun x => S.ρ (d.g 0 x) (z.Hplus x)
+          let A := (eLpNorm h₀ (ENNReal.ofReal (rOf ϰ)) volume).toReal
+          ∀ t ∈ Ioc 0 τ,
+            ∃ f : C(Torus2, OneFormVal 𝔤), ⇑f = d.C t ∧
+              covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ) τ
+                (fun s => Bext (t + s)) (torusContinuousTestDual f) ≤
+                ENNReal.ofReal (K * (τ ^ (1 / 2 - 2 / rOf ϰ - deltaLossOf ϰ) * A ^ 2 +
+                  τ ^ (1 / 2 - 10 * a))) *
+                  gronwallPertLoss S C₀ τ (fun s => Bext (t + s)) 2 := by
+  filter_upwards [eventually_exists_preparedConnection_slice_jet_uniform_internal S] with C₀ hC₀
+  exact hC₀ hγ₀ ha
 
 end DeterministicConnection
 
@@ -1181,12 +1221,11 @@ private theorem firstSlab_threeTerm_curvedJet_of_remainder_internal
   · exact ⟨(fun s x => (vU s x + vC s x) + vR s x), hTotalProp, hTotalJet⟩
 
 open MeasureTheory Proofs in
-/-- Assemble the selected-slab connection heat jet with a uniform bound from the certified
-linear jet, the prepared deterministic slice, and the represented local remainder. -/
-theorem eventually_firstSlab_connection_budget_of_represented_remainder_internal
-    (S : YMHSetting n 𝔤 V) {γ₀ a : ℝ} (hγ₀ : 2 < γ₀)
-    (ha : 0 < a) (ha20 : a < 1 / 20) (Krem : ℝ) (hKrem : 0 ≤ Krem) :
-    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+/-- Assemble the selected-slab connection heat jet. The threshold for `C₀` is chosen before
+the iteration exponents, and the event for `ϰ` is chosen before the local remainder constant. -/
+theorem eventually_firstSlab_connection_budget_uniform_internal (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ {γ₀ a : ℝ}, 2 < γ₀ → 0 < a → a < 1 / 20 →
+      ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ), ∀ Krem : ℝ, 0 ≤ Krem →
       ∃ ε ∈ Ioc (0 : ℝ) (1 / 128), ∃ K₀ > (0 : ℝ),
         ∀ {τ : ℝ≥0} {cap : ℝ≥0} {χ ρ : ℝ → ℝ} {d : Prepared S}
           {z : Split 𝔤 V} {Bext : ℝ → Torus2 → OneFormVal 𝔤}
@@ -1229,12 +1268,14 @@ theorem eventually_firstSlab_connection_budget_of_represented_remainder_internal
     exists_firstSlabPerturbation_and_linearJet_uniform_internal (S := S)
   obtain ⟨D, hD, hShiftLoss⟩ := exists_selectedSlab_shifted_connection_loss_le S
   filter_upwards [eventually_ge_atTop (108 * ‖S.bracket.toContinuousBilinearMap‖),
-    eventually_exists_preparedConnection_slice_jet_le S hγ₀ ha,
+    eventually_exists_preparedConnection_slice_jet_uniform_internal S,
     eventually_covariantHeatJetOrderTwoNormCurv_le_uniform_in_kappa S]
     with C₀ hC₀ hDetEvent hGaussEvent
-  filter_upwards [hDetEvent, Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2),
+  intro γ₀ a hγ₀ ha ha20
+  filter_upwards [hDetEvent hγ₀ ha, Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2),
     eventually_selectedSlab_connection_coefficients_le hγ₀ ha20]
     with ϰ hDetEvent hϰ hAbsorbEvent
+  intro Krem hKrem
   have hκ : 0 < kappaOf ϰ := pow_pos hϰ.1 _
   have hκ' : kappaOf ϰ < 1 / 2 :=
     (pow_le_of_le_one hϰ.1.le (hϰ.2.le.trans (by norm_num)) (by decide)).trans_lt hϰ.2
@@ -1342,6 +1383,54 @@ theorem eventually_firstSlab_connection_budget_of_represented_remainder_internal
       _ ≤ ENNReal.ofReal (K₀ * budget) := ENNReal.ofReal_le_ofReal hJetReal
   exact ⟨Bslice, Cslice, R', hB, hC, hBext, hFullEq, hRrep',
     by simpa [ν] using hRbound', hDecomp, hTotalEq, ⟨v, hProp, hJetFinal⟩⟩
+
+open MeasureTheory in
+/-- The selected-slab connection jet for fixed iteration exponents and remainder constant. -/
+theorem eventually_firstSlab_connection_budget_of_represented_remainder_internal
+    (S : YMHSetting n 𝔤 V) {γ₀ a : ℝ} (hγ₀ : 2 < γ₀)
+    (ha : 0 < a) (ha20 : a < 1 / 20) (Krem : ℝ) (hKrem : 0 ≤ Krem) :
+    ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ ϰ : ℝ in 𝓝[>] (0 : ℝ),
+      ∃ ε ∈ Ioc (0 : ℝ) (1 / 128), ∃ K₀ > (0 : ℝ),
+        ∀ {τ : ℝ≥0} {cap : ℝ≥0} {χ ρ : ℝ → ℝ} {d : Prepared S}
+          {z : Split 𝔤 V} {Bext : ℝ → Torus2 → OneFormVal 𝔤}
+          {w : ℝ → TestDual (NoiseSpace 𝔤 V)} {u : StepPath S}
+          {fullA : ℝ → TestDual (OneFormVal 𝔤)},
+          (τ : ℝ) ∈ Ioc 0 ε → (τ : ℝ) ≤ (cap : ℝ) →
+          IsCapPreparation S C₀ ϰ cap z d Bext →
+          PreparedSlabBounds S C₀ ϰ a γ₀ cap z d →
+          certifiedAt S ϰ cap τ χ ρ d Bext w →
+          IsClosedStep S ϰ (τ : ℝ) χ ρ d w u →
+          EqOn u.U fullA (Icc 0 (τ : ℝ)) → (cap : ℝ) ≤ 1 →
+          (∀ t ∈ Ioc 0 (τ : ℝ),
+            ∃ R : C(Torus2, OneFormVal 𝔤),
+              IsRepresentedBy ((u.state t).Aminus - u.U t) R ∧
+                ‖R‖ ≤ Krem * (τ : ℝ) ^
+                  ((1 - lambdaOf ϰ) / 2 - γ₀⁻¹ - lambda2Of ϰ)) →
+          ∀ t ∈ Ioc 0 (τ : ℝ),
+            ∃ Bslice Cslice R : C(Torus2, OneFormVal 𝔤),
+              (∀ x, Bslice x = d.B t x) ∧ (∀ x, Cslice x = d.C t x) ∧
+              (∀ x, Bslice x = Bext t x) ∧ u.U t = fullA t ∧
+              IsRepresentedBy ((u.state t).Aminus - u.U t) R ∧
+              ‖R‖ ≤ Krem * (τ : ℝ) ^
+                ((1 - lambdaOf ϰ) / 2 - γ₀⁻¹ - lambda2Of ϰ) ∧
+              u.A t - torusContinuousTestDual Bslice =
+                u.U t + torusContinuousTestDual Cslice + ((u.state t).Aminus - u.U t) ∧
+              u.A t - torusContinuousTestDual Bslice =
+                u.U t + torusContinuousTestDual Cslice + torusContinuousTestDual R ∧
+              ∃ v : ℝ → Torus2 → OneFormVal 𝔤,
+                IsCovHeatPropagationCurv S S.bracket (kappaOf ϰ) (τ : ℝ)
+                  (fun s => Bext (t + s))
+                  (u.A t - torusContinuousTestDual Bslice) v ∧
+                covariantHeatJetOrderTwoNormCurv S (kappaOf ϰ) (-kappaOf ϰ)
+                  (τ : ℝ) (fun s => Bext (t + s))
+                  (u.A t - torusContinuousTestDual Bslice) ≤
+                  ENNReal.ofReal (K₀ * ((τ : ℝ) ^ (1 / 2 - 3 / rOf ϰ) *
+                    ((eLpNorm (fun x => S.ρ (d.g 0 x) (z.Hplus x))
+                      (ENNReal.ofReal (rOf ϰ)) volume).toReal) ^ 2 +
+                    (τ : ℝ) ^ (-2 * lambda1Of ϰ))) := by
+  filter_upwards [eventually_firstSlab_connection_budget_uniform_internal S] with C₀ hC₀
+  filter_upwards [hC₀ hγ₀ ha ha20] with ϰ hϰ
+  exact hϰ Krem hKrem
 
 end YangMillsGlobal
 
