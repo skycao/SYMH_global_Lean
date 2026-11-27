@@ -20,13 +20,14 @@ import YangMillsGlobal.Global.ModifiedStepPacket
 import YangMillsGlobal.Global.ModifiedUniformMoments
 import YangMillsGlobal.Global.SoftAssembly
 import YangMillsGlobal.InvNorm.GaugeInvNormSlabWitness
+import YangMillsGlobal.InvNorm.MeasurableGaugeInvNormWitness
 import YangMillsGlobal.LocalTheory.WeightedSpaces
 import YangMillsGlobal.Proofs.Section11.ModifiedIterationConsumerEstimates
 
 /-!
 # Provider for the frozen anchor `global_soft_v1`
 
-This module will prove `YangMillsGlobal.Proofs.global_soft`, the exact statement of the frozen
+This module proves `YangMillsGlobal.Proofs.global_soft`, the exact statement of the frozen
 anchor `YangMillsGlobal.global_soft` (`YangMillsGlobal/Frozen/Main/GlobalSoft.lean`,
 `thm:global_soft`, L1940–1954; R-029). Source proof: L15366–15369 (the global iteration scheme,
 `main:thm-covariant-local`, `prop:modified-iteration-uniform-bounds`,
@@ -401,6 +402,139 @@ theorem eventually_exists_globalSoft_with_gaugeMomentBounds_internal
     hRun hγ hϰpos hκ hκHalf hε hδ hL₀ hLinit hCslab.le hA₀ hΦ₀
     hInverse hRare hUniform hRandom hGlobal hGlue hrow hNull p hp
   simpa only [Csoft, Modified.softMomentLimitFromRows_internal] using hMoment
+
+private theorem zero_mem_negHolderSpace_of_neg_internal
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {α : ℝ} (hα : α < 0) :
+    (0 : TestDual E) ∈ negHolderSpace α := by
+  have hdist : IsDistribution (0 : TestDual E) := by
+    refine ⟨0, 0, ?_⟩
+    intro φ
+    simp
+  refine ⟨hdist, ?_⟩
+  refine ⟨fun _ => 0, fun _ => 0, ?_, ?_⟩
+  · intro j
+    constructor
+    · exact contDiff_const
+    · intro φ
+      simp
+  · simp [negHolderNorm, hα, hdist, heatFlow]
+
+/-- Repair the exceptional fixed-time rough-data set with zero. The only
+measurability input is the deterministic tested-little-data theorem. -/
+private theorem aemeasurable_gaugeInvNorm_of_globalSolution_internal
+    {n : ℕ} {𝔤 V : Type*}
+    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    {Ω : Type*} [mΩ : MeasurableSpace Ω]
+    (S : YMHSetting n 𝔤 V) (κ : ℝ) (hκ : 0 < κ) (hκHalf : κ < 1 / 2)
+    (ρ : ℝ → ℝ)
+    (𝓕 : Filtration ℝ≥0 mΩ) (P : Measure Ω)
+    (W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V))
+    (A₀ : TestDual (OneFormVal 𝔤)) (Φ₀ : TestDual V)
+    (A : Ω → ℝ → TestDual (OneFormVal 𝔤)) (Φ : Ω → ℝ → TestDual V)
+    (τ : ℕ → Ω → WithTop ℝ≥0)
+    (hGlobal : IsGlobalSYMHSol S κ ρ 𝓕 P W A₀ Φ₀ A Φ τ)
+    (hNull : ∀ N : Set Ω, P N = 0 → MeasurableSet[𝓕 0] N)
+    (t : ℝ) (ht : 0 ≤ t) :
+    AEMeasurable (fun ω => gaugeInvNorm S κ (A ω t) (Φ ω t)) P := by
+  classical
+  have htNN : ((t.toNNReal : ℝ)) = t := Real.coe_toNNReal _ ht
+  have hAmeas : ∀ φ : testFunctions,
+      Measurable[mΩ, borel (OneFormVal 𝔤)] (fun ω => A ω t φ) := by
+    intro φ
+    have hm := (hGlobal.1 t.toNNReal φ).1
+    simpa only [htNN] using hm.mono (𝓕.le t.toNNReal) le_rfl
+  have hΦmeas : ∀ φ : testFunctions,
+      Measurable[mΩ, borel V] (fun ω => Φ ω t φ) := by
+    intro φ
+    have hm := (hGlobal.1 t.toNNReal φ).2
+    simpa only [htNN] using hm.mono (𝓕.le t.toNNReal) le_rfl
+  have hLoc : ∀ᵐ ω ∂P,
+      IsLocBddNegHolder (-κ) (A ω) ∧ IsLocBddNegHolder (-κ) (Φ ω) :=
+    hGlobal.2.2.2.2.2.2.2.1
+  have hLittle : ∀ᵐ ω ∂P,
+      A ω t ∈ negHolderSpace (-κ) ∧ Φ ω t ∈ negHolderSpace (-κ) := by
+    filter_upwards [hLoc] with ω hω
+    exact ⟨hω.1.1 t ht, hω.2.1 t ht⟩
+  let bad : Set Ω :=
+    {ω | ¬ (A ω t ∈ negHolderSpace (-κ) ∧ Φ ω t ∈ negHolderSpace (-κ))}
+  have hbad0 : P bad = 0 := by
+    simpa [bad] using (ae_iff.mp hLittle)
+  have hbadF : MeasurableSet[𝓕 0] bad := hNull bad hbad0
+  have hbad : MeasurableSet[mΩ] bad := 𝓕.le 0 bad hbadF
+  let A' : Ω → TestDual (OneFormVal 𝔤) := fun ω => if ω ∈ bad then 0 else A ω t
+  let Φ' : Ω → TestDual V := fun ω => if ω ∈ bad then 0 else Φ ω t
+  have hA'meas : ∀ φ : testFunctions,
+      Measurable[mΩ, borel (OneFormVal 𝔤)] (fun ω => A' ω φ) := by
+    intro φ
+    have hZero : Measurable[mΩ, borel (OneFormVal 𝔤)]
+        (fun _ : Ω => (0 : TestDual (OneFormVal 𝔤)) φ) := measurable_const
+    simpa only [A', bad, Set.mem_ofPred_eq,
+      apply_ite (fun u : TestDual (OneFormVal 𝔤) => u φ)] using
+      (Measurable.ite hbad hZero (hAmeas φ))
+  have hΦ'meas : ∀ φ : testFunctions,
+      Measurable[mΩ, borel V] (fun ω => Φ' ω φ) := by
+    intro φ
+    have hZero : Measurable[mΩ, borel V]
+        (fun _ : Ω => (0 : TestDual V) φ) := measurable_const
+    simpa only [Φ', bad, Set.mem_ofPred_eq, apply_ite (fun u : TestDual V => u φ)] using
+      (Measurable.ite hbad hZero (hΦmeas φ))
+  have hA'Little : ∀ ω, A' ω ∈ negHolderSpace (-κ) := by
+    intro ω
+    by_cases hω : ω ∈ bad
+    · simpa [A', hω] using
+        (zero_mem_negHolderSpace_of_neg_internal (E := OneFormVal 𝔤)
+          (neg_lt_zero.mpr hκ))
+    · have hpair : A ω t ∈ negHolderSpace (-κ) ∧ Φ ω t ∈ negHolderSpace (-κ) := by
+        simpa [bad] using hω
+      simpa [A', hω] using hpair.1
+  have hΦ'Little : ∀ ω, Φ' ω ∈ negHolderSpace (-κ) := by
+    intro ω
+    by_cases hω : ω ∈ bad
+    · simpa [Φ', hω] using
+        (zero_mem_negHolderSpace_of_neg_internal (E := V) (neg_lt_zero.mpr hκ))
+    · have hpair : A ω t ∈ negHolderSpace (-κ) ∧ Φ ω t ∈ negHolderSpace (-κ) := by
+        simpa [bad] using hω
+      simpa [Φ', hω] using hpair.2
+  have houtside : ∀ᵐ ω ∂P, ω ∉ bad :=
+    (ae_iff).2 (by simpa only [not_not, Set.ofPred_mem_eq] using hbad0)
+  have hGaugeEq :
+      (fun ω => gaugeInvNorm S κ (A' ω) (Φ' ω)) =ᵐ[P]
+        (fun ω => gaugeInvNorm S κ (A ω t) (Φ ω t)) := by
+    filter_upwards [houtside] with ω hω
+    simp [A', Φ', hω]
+  exact (measurable_gaugeInvNorm_of_tested_little_internal
+    S hκ hκHalf A' Φ' hA'Little hΦ'Little hA'meas hΦ'meas).aemeasurable.congr hGaugeEq
+
+/-- Global existence and moment bounds on the same pasted solution. -/
+theorem global_soft (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ ϰ in 𝓝[>] (0 : ℝ), ∃ C : ℝ → ℝ,
+      ∀ (Ω : Type u) [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+        (𝓕 : MeasureTheory.Filtration ℝ≥0 mΩ) [𝓕.IsRightContinuous]
+        (W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)), IsCylindricalWiener 𝓕 P W →
+        (∀ s : Set Ω, P s = 0 → MeasurableSet[𝓕 0] s) →
+      ∀ (A₀ : TestDual (OneFormVal 𝔤)) (Φ₀ : TestDual V),
+        A₀ ∈ negHolderSpace (-kappaOf ϰ) → Φ₀ ∈ negHolderSpace (-kappaOf ϰ) →
+      ∀ ρ ∈ mollifierClass,
+      ∃ (A : Ω → ℝ → TestDual (OneFormVal 𝔤)) (Φ : Ω → ℝ → TestDual V)
+        (τ : ℕ → Ω → WithTop ℝ≥0),
+        IsGlobalSYMHSol S (kappaOf ϰ) ρ 𝓕 P W A₀ Φ₀ A Φ τ ∧
+        ∀ p : ℝ, 1 ≤ p →
+          (∀ t : ℝ, 0 ≤ t →
+            AEMeasurable (fun ω => gaugeInvNorm S (kappaOf ϰ) (A ω t) (Φ ω t)) P) ∧
+          (⨆ t ∈ Set.Ici (0 : ℝ), ∫⁻ ω, gaugeInvNorm S (kappaOf ϰ) (A ω t) (Φ ω t) ^ p ∂P) < ⊤ ∧
+          limsup (fun t : ℝ => ∫⁻ ω, gaugeInvNorm S (kappaOf ϰ) (A ω t) (Φ ω t) ^ p ∂P) atTop ≤
+            ENNReal.ofReal (C p) := by
+  filter_upwards [eventually_exists_globalSoft_with_gaugeMomentBounds_internal S] with ϰ hϰ
+  obtain ⟨hκ, hκHalf, C, hForInputs⟩ := hϰ
+  refine ⟨C, ?_⟩
+  intro Ω mΩ P hProb 𝓕 hRight W hW hNull A₀ Φ₀ hA₀ hΦ₀ ρ hρ
+  obtain ⟨A, Φ, τ, hGlobal, hMoments⟩ :=
+    hForInputs Ω P 𝓕 W hW hNull A₀ Φ₀ hA₀ hΦ₀ ρ hρ
+  refine ⟨A, Φ, τ, hGlobal, fun p hp => ⟨?_, hMoments p hp⟩⟩
+  intro t ht
+  exact aemeasurable_gaugeInvNorm_of_globalSolution_internal
+    S (kappaOf ϰ) hκ hκHalf ρ 𝓕 P W A₀ Φ₀ A Φ τ hGlobal hNull t ht
 
 end YangMillsGlobal.Proofs
 
