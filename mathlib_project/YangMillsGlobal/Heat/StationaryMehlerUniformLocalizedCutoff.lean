@@ -11,6 +11,11 @@ import Mathlib.Tactic.Ring
 import YangMillsGlobal.Heat.LocalizedRayTransport
 import YangMillsGlobal.Heat.StationaryMehlerClosedSourceTransport
 
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FinCases
+import YangMillsGlobal.Prelim.CovariantCommutators
+
 /-! # Uniform annular bound for the localized Mehler cutoff commutator -/
 
 public section
@@ -258,16 +263,71 @@ private theorem cutoff_curvature_prefactors_le {C₀ L T t Φ Υ a : ℝ}
   · exact hModelExp.trans ((le_mul_of_one_le_right hHE hP₀).trans
       (le_mul_of_one_le_right (mul_nonneg hHE (zero_le_one.trans hP₀)) hP₁))
 
+section SkewAction
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E]
+
+private theorem differentiableAt_localizedTimeZeroTraceColumnSkew
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (ht : t ∈ Ioc 0 T)
+    (y z : Fin 2 → ℝ) (hz : ∀ j, |z j| < Real.pi)
+    {ψ : (Fin 2 → ℝ) → ℝ}
+    (hψ : ∀ᶠ x in 𝓝 (torusProj (y + z)), ψ (centredCellLift y x - y) = 1)
+    (e : OneFormVal E) :
+    DifferentiableAt ℝ (localizedTimeZeroTraceColumnSkew S act hskew hB (q := q) t y ψ e) z := by
+  let : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+  let D := oneFormDiagonalAction act
+  let hSkew := oneFormDiagonalAction_inner_skew act hskew
+  let P (w : Fin 2 → ℝ) := transportAlongRay D hSkew hB.1.continuousOn y t w 1
+  let Q (w : Fin 2 → ℝ) := curvatureKernelTimeZeroTrace q t (torusProj y) (torusProj (y + w)) e
+  have hLag : t ∈ Icc 0 (T - 0) := by simpa only [sub_zero] using Ioc_subset_Icc_self ht
+  have hPs : DifferentiableAt ℝ P z := by
+    have hSlice : DifferentiableAt ℝ (fun w : Fin 2 → ℝ => (t, w)) z :=
+      (differentiableAt_const t).prodMk differentiableAt_id
+    rw [← differentiableWithinAt_univ]
+    exact (differentiableWithinAt_transportAlongRay_lagWalls D hSkew hB.1 y
+      (ht.1.trans_le ht.2) (p := (t, z)) hLag (r := 1) ⟨zero_le_one, le_rfl⟩).comp z
+      hSlice.differentiableWithinAt
+      (fun w _ => ⟨hLag, mem_univ w⟩)
+  let adj : (OneFormVal E →L[ℝ] OneFormVal E) →L[ℝ] OneFormVal E →L[ℝ] OneFormVal E :=
+    ContinuousLinearMap.adjoint.toLinearIsometry.toContinuousLinearMap
+  have hAdj : DifferentiableAt ℝ (fun w => adj (P w)) z := adj.differentiableAt.comp z hPs
+  have hQ : DifferentiableAt ℝ Q z := by
+    exact (((contDiff_curvatureKernelTimeZeroTrace_of_skewAction S act hskew hB hq ht).comp
+      (contDiff_const.prodMk (contDiff_const.add contDiff_id))).clm_apply
+      (contDiff_const (c := e))).differentiable (by simp) z
+  have hAdd : Continuous (fun w : Fin 2 → ℝ => y + w) := continuous_const.add continuous_id
+  have hProj : Continuous (fun w : Fin 2 → ℝ => torusProj (y + w)) :=
+    torusProj_isOpenQuotientMap.continuous.comp hAdd
+  apply (hAdj.clm_apply hQ).congr_of_eventuallyEq
+  filter_upwards [hAdd.continuousAt.tendsto.eventually (eventually_centredCellLift_torusProj hz),
+    hProj.continuousAt.tendsto.eventually hψ] with w hCell hLocal
+  have hCell' : centredCellLift y (torusProj (y + w)) - y = w := by
+    rw [hCell, add_sub_cancel_left]
+  have hψ' : ψ w = 1 := hCell' ▸ hLocal
+  simp only [localizedTimeZeroTraceColumnSkew, adj, D, P, Q,
+    localizedRayTransportOperator, hCell', hψ', one_smul]
+  rfl
+
+
 /-- On a fixed positive annulus, the actual cutoff commutator of the inverse-transported
 time-zero column minus the stationary Mehler column has the tenth-power Gaussian gain.
 The slab and lag gradient factors are kept explicit for the smallness estimate
 in the Duhamel bound. See TeX lines 5955 and 5963–5967. -/
-theorem eventually_exists_uniform_localizedTimeZeroTrace_cutoffCommutator_le_gaussian
-    (S : YMHSetting n 𝔤 V) {ρ M : ℝ} (hρ : 0 < ρ) (hM : 0 ≤ M) :
+theorem eventually_exists_uniform_localizedTimeZeroTrace_cutoffCommutator_le_gaussian_of_skewAction
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    {ρ M : ℝ} (hρ : 0 < ρ) (hM : 0 ≤ M) :
     ∀ᶠ C₀ : ℝ in atTop, ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
       ∀ {T t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
-        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
-        IsCovHeatKernelCurv S S.bracket T B q →
+        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E},
+        IsCovHeatKernelCurv S act T B q →
         t ∈ Ioc 0 T → T ≤ 1 →
         ∀ {Υ Φ : ℝ}, 0 ≤ Υ → 0 ≤ Φ →
         (∀ r ∈ Ioo 0 T, ∀ x, Real.sqrt T *
@@ -278,22 +338,23 @@ theorem eventually_exists_uniform_localizedTimeZeroTrace_cutoffCommutator_le_gau
         (∀ᶠ x in 𝓝 (torusProj (y + z)), ψ (centredCellLift y x - y) = 1) →
         (∀ j, |planePartial j χ z| ≤ M) → |planeLap χ z| ≤ M → |planeAngularV χ z| ≤ M →
         ‖curvature S (B 0) (torusProj y) 0 1‖ ≤ Φ →
-        ∀ e : OneFormVal 𝔤,
+        ∀ e : OneFormVal E,
           let F₀ := curvature S (B 0) (torusProj y) 0 1
-          let X := S.bracket F₀
+          let X := act F₀
           let w (δ : Fin 2 → ℝ) :=
-            localizedTimeZeroTraceColumn S hB (q := q) t y ψ e δ -
-              stationaryMehlerF X (S.inner_bracket_left F₀) t δ e
-          let L := ‖S.bracket.toContinuousBilinearMap‖
+            localizedTimeZeroTraceColumnSkew S act hskew hB (q := q) t y ψ e δ -
+              stationaryMehlerF X (hskew F₀) t δ e
+          let L := ‖act.toContinuousBilinearMap‖
           ‖-(∑ j : Fin 2, (2 * planePartial j χ z) • planePartialV j w z)
               - planeLap χ z • w z - planeAngularV χ z • diagBlock X (w z)‖ ≤
             C * Real.exp ((C₀ + 3 + 4 * L) * T * Φ) * (1 + T * Υ) * (1 + t * Υ) *
               t ^ (10 : ℕ) * t ^ (-1 : ℝ) * Real.exp (-(c * planeSq z / t)) * ‖e‖ := by
   have hColumns :=
-    eventually_exists_uniform_localized_timeZeroTrace_column_and_partial_le_gaussian S
+    eventually_exists_uniform_localized_timeZeroTrace_column_and_partial_le_gaussian_of_skewAction
+      S act hLie hskew
   filter_upwards [hColumns, eventually_ge_atTop (0 : ℝ)] with C₀ hColumn hC₀
   obtain ⟨c₀, Ccol, hc₀, hCcol, hColumn⟩ := hColumn
-  let L := ‖S.bracket.toContinuousBilinearMap‖
+  let L := ‖act.toContinuousBilinearMap‖
   let a := 3 + 2 / c₀
   let D := 1 + L + L * a
   let α := min c₀ (1 / 4)
@@ -303,7 +364,7 @@ theorem eventually_exists_uniform_localizedTimeZeroTrace_cutoffCommutator_le_gau
   let P₀ := 4 * Ccol + 1
   let P₁ := 4 * D * Ccol + 2
   let C := A * (4 * M * P₁ + M * P₀ + 1)
-  have hL : 0 ≤ L := norm_nonneg S.bracket.toContinuousBilinearMap
+  have hL : 0 ≤ L := norm_nonneg act.toContinuousBilinearMap
   have ha : 0 ≤ a := by dsimp only [a]; positivity
   have hD : 0 ≤ D := by dsimp only [D]; positivity
   have hP₀ : 0 ≤ P₀ := by dsimp only [P₀]; positivity
@@ -316,18 +377,18 @@ theorem eventually_exists_uniform_localizedTimeZeroTrace_cutoffCommutator_le_gau
   have ht₁ : t ≤ 1 := ht.2.trans hT₁
   let K := L * Φ
   have hK : 0 ≤ K := mul_nonneg hL hΦ
-  have hXK (u : 𝔤) : ‖X u‖ ≤ K * ‖u‖ := calc
-    _ ≤ L * ‖F₀‖ * ‖u‖ := S.bracket.toContinuousBilinearMap.le_opNorm₂ F₀ u
+  have hXK (u : E) : ‖X u‖ ≤ K * ‖u‖ := calc
+    _ ≤ L * ‖F₀‖ * ‖u‖ := act.toContinuousBilinearMap.le_opNorm₂ F₀ u
     _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hPole hL) (norm_nonneg _)
-  let v := localizedTimeZeroTraceColumn S hB (q := q) t y ψ e
-  let f (δ : Fin 2 → ℝ) := stationaryMehlerF X (S.inner_bracket_left F₀) t δ e
+  let v := localizedTimeZeroTraceColumnSkew S act hskew hB (q := q) t y ψ e
+  let f (δ : Fin 2 → ℝ) := stationaryMehlerF X (hskew F₀) t δ e
   have hdv : DifferentiableAt ℝ v z :=
-    differentiableAt_localizedTimeZeroTraceColumn S hB hq ht y z hz hψ e
+    differentiableAt_localizedTimeZeroTraceColumnSkew S act hskew hB hq ht y z hz hψ e
   have hdf : DifferentiableAt ℝ f z :=
-    ((contDiff_stationaryMehlerF_column (S.inner_bracket_left F₀) t e).differentiable
+    ((contDiff_stationaryMehlerF_column (hskew F₀) t e).differentiable
       (by simp)) z
   have hCol := hColumn hB hq t ht ht₁ hΥ hΦ hGrad hCurv y z hz hψ e
-  have hModel := stationaryMehler_cutoff_profile (S.inner_bracket_left F₀) hK hXK
+  have hModel := stationaryMehler_cutoff_profile (hskew F₀) hK hXK
     ht.1 (show α ≤ 1 / 4 from min_le_right _ _) hz e
   let G₀ := Real.exp (-(c₀ * ‖z‖ ^ 2 / t))
   let G := Real.exp (-(α * ‖z‖ ^ 2 / t))
@@ -455,6 +516,43 @@ theorem eventually_exists_uniform_localizedTimeZeroTrace_cutoffCommutator_le_gau
     exact congrArg Real.exp (by ring)
   rw [← hEF]
   ring
+
+end SkewAction
+
+/-- On a fixed positive annulus, the actual cutoff commutator of the inverse-transported
+time-zero column minus the stationary Mehler column has the tenth-power Gaussian gain.
+The slab and lag gradient factors are kept explicit for the smallness estimate
+in the Duhamel bound. See TeX lines 5955 and 5963–5967. -/
+theorem eventually_exists_uniform_localizedTimeZeroTrace_cutoffCommutator_le_gaussian
+    (S : YMHSetting n 𝔤 V) {ρ M : ℝ} (hρ : 0 < ρ) (hM : 0 ≤ M) :
+    ∀ᶠ C₀ : ℝ in atTop, ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
+      ∀ {T t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+        IsCovHeatKernelCurv S S.bracket T B q →
+        t ∈ Ioc 0 T → T ≤ 1 →
+        ∀ {Υ Φ : ℝ}, 0 ≤ Υ → 0 ≤ Φ →
+        (∀ r ∈ Ioo 0 T, ∀ x, Real.sqrt T *
+          ‖covariantGradient S.bracket (B r) (fun u => curvature S (B r) u 0 1) x‖ ≤ Υ) →
+        (∀ r ∈ Ioo 0 T, ∀ x, ‖curvature S (B r) x 0 1‖ ≤ Φ) →
+        ∀ (y z : Fin 2 → ℝ), (∀ j, |z j| < Real.pi) → ρ ≤ ‖z‖ →
+        ∀ {ψ χ : (Fin 2 → ℝ) → ℝ},
+        (∀ᶠ x in 𝓝 (torusProj (y + z)), ψ (centredCellLift y x - y) = 1) →
+        (∀ j, |planePartial j χ z| ≤ M) → |planeLap χ z| ≤ M → |planeAngularV χ z| ≤ M →
+        ‖curvature S (B 0) (torusProj y) 0 1‖ ≤ Φ →
+        ∀ e : OneFormVal 𝔤,
+          let F₀ := curvature S (B 0) (torusProj y) 0 1
+          let X := S.bracket F₀
+          let w (δ : Fin 2 → ℝ) :=
+            localizedTimeZeroTraceColumn S hB (q := q) t y ψ e δ -
+              stationaryMehlerF X (S.inner_bracket_left F₀) t δ e
+          let L := ‖S.bracket.toContinuousBilinearMap‖
+          ‖-(∑ j : Fin 2, (2 * planePartial j χ z) • planePartialV j w z)
+              - planeLap χ z • w z - planeAngularV χ z • diagBlock X (w z)‖ ≤
+            C * Real.exp ((C₀ + 3 + 4 * L) * T * Φ) * (1 + T * Υ) * (1 + t * Υ) *
+              t ^ (10 : ℕ) * t ^ (-1 : ℝ) * Real.exp (-(c * planeSq z / t)) * ‖e‖ := by
+  simpa only [localizedTimeZeroTraceColumnSkew, localizedTimeZeroTraceColumn] using
+    eventually_exists_uniform_localizedTimeZeroTrace_cutoffCommutator_le_gaussian_of_skewAction
+      S S.bracket S.inner_bracket_left S.bracket_act hρ hM
 
 end YangMillsGlobal.Proofs
 

@@ -191,6 +191,69 @@ theorem intervalIntegrable_and_norm_intervalIntegral_inner_adjoint_stationaryMeh
 
 /-- Internal bound for the actual localized remainder in terms of an
 integrable scalar profile dominating its forcing in TeX L5969–5975. -/
+theorem norm_localizedMehlerTimeZeroRemainderSkew_le_of_gaussian_residual
+    {n : ℕ} {𝔤 V E : Type*}
+    [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+    (hB : IsYMFlowOn S (Icc 0 T) B)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (y : Fin 2 → ℝ) (e : OneFormVal E)
+    {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+    {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
+    (hψ0 : ψ 0 = 1) (hχ : ContDiff ℝ 2 χ)
+    (hχs : tsupport χ ⊆ Metric.closedBall 0 (1 / 10)) (hχ0 : χ 0 = 1)
+    {c b : ℝ} (hc : 0 < c) (hc₄ : c ≤ 1 / 4) (hb : b ∈ Ioo 0 T)
+    {m : ℝ → ℝ} (hm : IntervalIntegrable m volume 0 b) (hm₀ : ∀ s ∈ Ioo 0 b, 0 ≤ m s)
+    (x : Fin 2 → ℝ) :
+    let u := localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ
+    let X := act (curvature S (B 0) (torusProj y) 0 1)
+    let g (s : ℝ) (z : Fin 2 → ℝ) :=
+      deriv (fun r => u r z) s - stationaryPhasedOpV X (u s) z
+    (∀ s ∈ Ioo 0 b, ∀ z, ‖g s z‖ ≤ m s / s * Real.exp (-(c * planeSq z / s))) →
+      ‖u b x‖ ≤ (Real.exp (2 * ‖X.toContinuousLinearMap‖ * b) / (4 * c * b) *
+        Real.exp (-(c * planeSq x / b))) * (∫ s in (0 : ℝ)..b, m s) := by
+  intro u X g hgG
+  obtain ⟨hG, hZero⟩ :=
+    continuousOn_and_eq_zero_localizedMehlerTimeZeroResidualSkew S act hskew hB hq y e
+      hψ hρ hψρ hχ
+  let v := u b x
+  let X₀ := curvature S (B 0) (torusProj y) 0 1
+  let L := Real.exp (2 * ‖X.toContinuousLinearMap‖ * b) / (4 * c * b) *
+    Real.exp (-(c * planeSq x / b))
+  have hSub : Ioo 0 b ⊆ Ioo 0 T := fun _ hs => ⟨hs.1, hs.2.trans hb.2⟩
+  have hg : ContinuousOn (Function.uncurry g) (Ioo 0 b ×ˢ univ) :=
+    hG.mono (prod_mono hSub Subset.rfl)
+  have hg₀ (s : ℝ) (hs : s ∈ Ioo 0 b) (z : Fin 2 → ℝ)
+      (hz : z ∉ Metric.closedBall (0 : Fin 2 → ℝ) (1 / 10)) : g s z = 0 :=
+    hZero s (hSub hs) z (fun hz' => hz (hχs hz'))
+  obtain ⟨hInt, hBd⟩ :=
+    intervalIntegrable_and_norm_intervalIntegral_inner_adjoint_stationaryMehlerFTheta_le
+      (hskew X₀) hc hc₄ hb.1 hm hm₀ x v (isCompact_closedBall _ _) hg hg₀ hgG
+  have hRep := inner_localizedMehlerTimeZeroRemainderSkew_eq_intervalIntegral
+    S act hskew hB hq y e hψ hρ hψρ hχ hχs hψ0 hχ0 hb x v hInt
+  change ‖v‖ ≤ L * (∫ s in (0 : ℝ)..b, m s)
+  by_cases hv : ‖v‖ = 0
+  · rw [hv]
+    have hmInt : 0 ≤ ∫ s in (0 : ℝ)..b, m s := by
+      simpa only [intervalIntegral.integral_zero] using
+        intervalIntegral.integral_mono_on_of_le_Ioo hb.1.le intervalIntegrable_const hm hm₀
+    have hL : 0 ≤ L := mul_nonneg
+      (div_nonneg (Real.exp_nonneg _) (mul_nonneg (mul_nonneg (by norm_num) hc.le) hb.1.le))
+      (Real.exp_nonneg _)
+    exact mul_nonneg hL hmInt
+  · have hv' := lt_of_le_of_ne (norm_nonneg v) (Ne.symm hv)
+    apply le_of_mul_le_mul_right _ hv'
+    have hBd' : ‖inner ℝ v v‖ ≤ L * ‖v‖ * (∫ s in (0 : ℝ)..b, m s) := by
+      rw [hRep]
+      exact hBd
+    rw [real_inner_self_eq_norm_sq, Real.norm_of_nonneg (sq_nonneg _), pow_two] at hBd'
+    exact hBd'.trans_eq (by ring)
+
+/-- Internal bound for the actual localized remainder for the adjoint action. -/
 theorem norm_localizedMehlerTimeZeroRemainder_le_of_gaussian_residual
     {n : ℕ} {𝔤 V : Type*}
     [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
@@ -213,41 +276,9 @@ theorem norm_localizedMehlerTimeZeroRemainder_le_of_gaussian_residual
     (∀ s ∈ Ioo 0 b, ∀ z, ‖g s z‖ ≤ m s / s * Real.exp (-(c * planeSq z / s))) →
       ‖u b x‖ ≤ (Real.exp (2 * ‖X.toContinuousLinearMap‖ * b) / (4 * c * b) *
         Real.exp (-(c * planeSq x / b))) * (∫ s in (0 : ℝ)..b, m s) := by
-  intro u X g hgG
-  let v := u b x
-  let X₀ := curvature S (B 0) (torusProj y) 0 1
-  let L := Real.exp (2 * ‖X.toContinuousLinearMap‖ * b) / (4 * c * b) *
-    Real.exp (-(c * planeSq x / b))
-  have hSub : Ioo 0 b ⊆ Ioo 0 T := fun _ hs => ⟨hs.1, hs.2.trans hb.2⟩
-  obtain ⟨hG, hZero⟩ := continuousOn_and_eq_zero_localizedMehlerTimeZeroResidual
-    S hB hq y e hψ hρ hψρ hχ
-  have hg : ContinuousOn (Function.uncurry g) (Ioo 0 b ×ˢ univ) :=
-    hG.mono (prod_mono hSub Subset.rfl)
-  have hg₀ (s : ℝ) (hs : s ∈ Ioo 0 b) (z : Fin 2 → ℝ)
-      (hz : z ∉ Metric.closedBall (0 : Fin 2 → ℝ) (1 / 10)) : g s z = 0 :=
-    hZero s (hSub hs) z (fun hz' => hz (hχs hz'))
-  obtain ⟨hInt, hBd⟩ :=
-    intervalIntegrable_and_norm_intervalIntegral_inner_adjoint_stationaryMehlerFTheta_le
-      (S.inner_bracket_left X₀) hc hc₄ hb.1 hm hm₀ x v (isCompact_closedBall _ _) hg hg₀ hgG
-  have hRep := inner_localizedMehlerTimeZeroRemainder_eq_intervalIntegral S hB hq y e hψ hρ hψρ
-    hψ0 hχ hχs hχ0 hb x v hInt
-  change ‖v‖ ≤ L * (∫ s in (0 : ℝ)..b, m s)
-  by_cases hv : ‖v‖ = 0
-  · rw [hv]
-    have hmInt : 0 ≤ ∫ s in (0 : ℝ)..b, m s := by
-      simpa only [intervalIntegral.integral_zero] using
-        intervalIntegral.integral_mono_on_of_le_Ioo hb.1.le intervalIntegrable_const hm hm₀
-    have hL : 0 ≤ L := mul_nonneg
-      (div_nonneg (Real.exp_nonneg _) (mul_nonneg (mul_nonneg (by norm_num) hc.le) hb.1.le))
-      (Real.exp_nonneg _)
-    exact mul_nonneg hL hmInt
-  · have hv' := lt_of_le_of_ne (norm_nonneg v) (Ne.symm hv)
-    apply le_of_mul_le_mul_right _ hv'
-    have hBd' : ‖inner ℝ v v‖ ≤ L * ‖v‖ * (∫ s in (0 : ℝ)..b, m s) := by
-      rw [hRep]
-      exact hBd
-    rw [real_inner_self_eq_norm_sq, Real.norm_of_nonneg (sq_nonneg _), pow_two] at hBd'
-    exact hBd'.trans_eq (by ring)
+  exact norm_localizedMehlerTimeZeroRemainderSkew_le_of_gaussian_residual
+    S S.bracket S.inner_bracket_left hB hq y e hψ hρ hψρ hψ0 hχ hχs hχ0
+    hc hc₄ hb hm hm₀ x
 
 end YangMillsGlobal
 

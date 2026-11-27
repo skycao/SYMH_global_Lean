@@ -3,9 +3,12 @@ module
 public import YangMillsGlobal.Heat.StationaryMehlerUniformLocalizedColumn
 public import YangMillsGlobal.Heat.StationaryMehlerScaledCoefficients
 
+import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import YangMillsGlobal.Prelim.CovariantCommutators
 
 /-! # The interior scaled Gaussian bound for the localized time-zero column -/
 
@@ -44,18 +47,25 @@ private theorem ennreal_ofReal_le_ofReal_real {x y : ℝ} (hy : 0 ≤ y)
     (h : ENNReal.ofReal x ≤ ENNReal.ofReal y) : x ≤ y :=
   (ENNReal.ofReal_le_ofReal_iff hy).mp h
 
+section SkewAction
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E]
+
 /-- On the cutoff plateau, the exact inverse-transported time-zero trace column
 satisfies the scaled interior Mehler forcing estimate. The extra time-curvature
 and initial-pole bounds are the explicit inputs of the interior coefficient
 estimate. The spatial curvature and gradient bounds are uniform on the slab.
 See TeX lines 5946–5962 and 5971–5975. -/
-theorem eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaussian
-    (S : YMHSetting n 𝔤 V) :
+theorem eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaussian_of_skewAction
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u)) :
     ∀ᶠ C₀ : ℝ in atTop, ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
       ∀ {T t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
         (hB : IsYMFlowOn S (Icc 0 T) B)
-        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
-        IsCovHeatKernelCurv S S.bracket T B q →
+        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E},
+        IsCovHeatKernelCurv S act T B q →
         (ht : t ∈ Ioo 0 T) → t ≤ 1 →
         ∀ {Υ Φ : ℝ}, 0 ≤ Υ → 0 ≤ Φ →
         (∀ r ∈ Ioo 0 T, ∀ x, Real.sqrt T *
@@ -69,43 +79,43 @@ theorem eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaus
         ∀ {ρ : ℝ}, ρ < Real.pi → tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ} →
         (∀ᶠ w in 𝓝 z, ψ w = 1) →
         ‖curvature S (B 0) (torusProj y) 0 1‖ ≤ Φ →
-        ∀ e : OneFormVal 𝔤,
-          let _ : CompleteSpace (OneFormVal 𝔤) :=
-            FiniteDimensional.complete ℝ (OneFormVal 𝔤)
-          let D := oneFormDiagonalAction S.bracket
+        ∀ e : OneFormVal E,
+          let _ : CompleteSpace (OneFormVal E) :=
+            FiniteDimensional.complete ℝ (OneFormVal E)
+          let D := oneFormDiagonalAction act
           let P := fun r => localizedRayTransportOperator D
-            (oneFormDiagonalAction_inner_skew S.bracket S.inner_bracket_left)
+            (oneFormDiagonalAction_inner_skew act hskew)
             hB.1.continuousOn ψ y r
           let θ := torusProj (y + z)
           let Q := (curvatureKernelTimeZeroTrace q t (torusProj y) θ) e
           let v := (P t θ).adjoint Q
           let U (δ : Fin 2 → ℝ) :=
-            localizedTimeZeroTraceColumn S hB (q := q) t y ψ e δ
+            localizedTimeZeroTraceColumnSkew S act hskew hB (q := q) t y ψ e δ
           let w (j : Fin 2) := planePartialV j U z
-          let X := S.bracket (curvature S (B 0) (torusProj y) 0 1)
+          let X := act (curvature S (B 0) (torusProj y) 0 1)
           let F := Real.exp ((C₀ + 2) * T * Φ) * (1 + 4 * T * Υ)
           ‖-(P t θ).adjoint
               ((deriv (fun r => P r θ) t -
                 covLap (leftOperatorAct D) (B t) (P t) θ) v) +
             (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
               (covD (leftOperatorAct D) (B t) j (P t) θ (w j))) +
-            (P t θ).adjoint
-              (curvatureHeatPotential S S.bracket (B t) θ Q) -
+            (2 : ℝ) • (P t θ).adjoint (curvAct S act (B t) θ Q) -
             ((2 : ℝ) • rotBlock X v + (planeSq z / 4) •
               diagBlock (X ∘ₗ X) v +
               diagBlock X ((-z 1) • w 0 + z 0 • w 1))‖ ≤
           C * F * t ^ (-1 : ℝ) * (1 + t * Φ + t * Υ) * Υ *
             Real.exp (-(c * planeSq z / t)) * ‖e‖ := by
   filter_upwards
-    [eventually_exists_uniform_localized_timeZeroTrace_column_and_partial_le_gaussian S]
+    [eventually_exists_uniform_localized_timeZeroTrace_column_and_partial_le_gaussian_of_skewAction
+      S act hLie hskew]
     with C₀ hColumn
   obtain ⟨c₀, Ccol, hc₀, hCcol, hColumn⟩ := hColumn
-  let : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ (OneFormVal 𝔤)
+  let : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
   let c := c₀ / 6
   let R₀ := ContinuousLinearMap.opNorm (σ₁₂ := RingHom.id ℝ) (E := 𝔤)
-    (F := OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)
-    (oneFormDiagonalAction S.bracket).toContinuousBilinearMap
-  let L₀ := ‖S.bracket.toContinuousBilinearMap‖
+    (F := OneFormVal E →L[ℝ] OneFormVal E)
+    (oneFormDiagonalAction act).toContinuousBilinearMap
+  let L₀ := ‖act.toContinuousBilinearMap‖
   let Aforce₀ := R₀ + 4 * R₀ ^ 2 + (10 / 3) * R₀ ^ 2 + 2 * L₀
   let Kderiv := 1 + L₀ + L₀ * (3 + 2 / c₀)
   let Kgauss := (2 * (1 + 2 / c)) ^ 2
@@ -113,9 +123,10 @@ theorem eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaus
   have hc : 0 < c := by dsimp [c]; positivity
   have hR₀ : 0 ≤ R₀ := by
     dsimp only [R₀]
-    exact ContinuousLinearMap.opNorm_nonneg _
+    unfold ContinuousLinearMap.opNorm
+    exact Real.sInf_nonneg fun _ => And.left
   have hL₀ : 0 ≤ L₀ := by
-    simpa only [L₀] using norm_nonneg S.bracket.toContinuousBilinearMap
+    simpa only [L₀] using norm_nonneg act.toContinuousBilinearMap
   have hKgauss : 0 < Kgauss := by dsimp [Kgauss]; positivity
   have hCtotal : 0 < Ctotal := by
     dsimp [Ctotal, Kgauss, Aforce₀, Kderiv]
@@ -162,14 +173,14 @@ theorem eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaus
   have hValue : ‖v‖ ≤ Ccol * F * (t ^ (-1 : ℝ) * G₀) * ‖e‖ := by
     apply ennreal_ofReal_le_ofReal_real (by positivity)
     have hv := hColumnAt.1
-    simpa only [localizedTimeZeroTraceColumn, G₀] using hv
+    simpa only [localizedTimeZeroTraceColumnSkew, G₀] using hv
   have hDerivative (j : Fin 2) :
       ‖w j‖ ≤ Ccol * F * (t ^ (-(3 / 2) : ℝ) * (Poly₀ * G₀)) * ‖e‖ := by
     apply ennreal_ofReal_le_ofReal_real
       (mul_nonneg (mul_nonneg (mul_nonneg hCcol.le hF)
         (mul_nonneg (Real.rpow_nonneg ht.1.le _) (mul_nonneg hPoly₀ hG₀))) (norm_nonneg e))
     have hw := hColumnAt.2 j
-    simpa only [localizedTimeZeroTraceColumn, U, w, Poly₀, G₀, L₀] using hw
+    simpa only [localizedTimeZeroTraceColumnSkew, U, w, Poly₀, G₀, L₀] using hw
   have hGnorm : G₀ ≤ Real.exp (-(3 * c * planeSq z / t)) := by
     dsimp only [G₀, c]
     exact exp_neg_norm_sq_le_planeSq (by positivity) ht.1 (by ring_nf; linarith) z
@@ -217,7 +228,8 @@ theorem eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaus
   have hPower : Real.sqrt t * t ^ (-(3 / 2) : ℝ) = t ^ (-1 : ℝ) := by
     rw [Real.sqrt_eq_rpow, ← Real.rpow_add ht.1]
     exact congrArg (fun a : ℝ => t ^ a) (by norm_num)
-  have hInterior := norm_localizedMehler_interiorForcing_le_scaled S hB ht y z hz
+  have hInterior := norm_localizedMehler_interiorForcing_le_scaled_of_skewAction
+    S act hskew hLie hB ht y z hz
     hψ hρ hψρ hψlocal hΥ hΦ hGrad hTime hPole Q w
   have hp : 0 ≤ p := zero_le_one.trans hp₁
   have hPolyTarget : 0 ≤ 1 + t * Φ + t * Υ := by
@@ -291,6 +303,65 @@ theorem eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaus
     _ ≤ Ctotal * H := mul_le_mul_of_nonneg_right hCoeff hH
     _ = Ctotal * F * t ^ (-1 : ℝ) * (1 + t * Φ + t * Υ) * Υ *
         Real.exp (-(c * planeSq z / t)) * ‖e‖ := by dsimp only [H]; ring
+
+end SkewAction
+
+/-- On the cutoff plateau, the exact inverse-transported time-zero trace column
+satisfies the scaled interior Mehler forcing estimate. The extra time-curvature
+and initial-pole bounds are the explicit inputs of the interior coefficient
+estimate. The spatial curvature and gradient bounds are uniform on the slab.
+See TeX lines 5946–5962 and 5971–5975. -/
+theorem eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaussian
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
+      ∀ {T t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+        (hB : IsYMFlowOn S (Icc 0 T) B)
+        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+        IsCovHeatKernelCurv S S.bracket T B q →
+        (ht : t ∈ Ioo 0 T) → t ≤ 1 →
+        ∀ {Υ Φ : ℝ}, 0 ≤ Υ → 0 ≤ Φ →
+        (∀ r ∈ Ioo 0 T, ∀ x, Real.sqrt T *
+          ‖covariantGradient S.bracket (B r)
+            (fun u => curvature S (B r) u 0 1) x‖ ≤ Υ) →
+        (∀ r ∈ Ioo 0 T, ∀ x, ‖curvature S (B r) x 0 1‖ ≤ Φ) →
+        (∀ r ∈ Ioo 0 T, ∀ x,
+          T * ‖deriv (fun s => curvature S (B s) x 0 1) r‖ ≤ Υ) →
+        ∀ (y z : Fin 2 → ℝ), (∀ j, |z j| < Real.pi) →
+        {ψ : (Fin 2 → ℝ) → ℝ} → ContDiff ℝ (⊤ : ℕ∞) ψ →
+        ∀ {ρ : ℝ}, ρ < Real.pi → tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ} →
+        (∀ᶠ w in 𝓝 z, ψ w = 1) →
+        ‖curvature S (B 0) (torusProj y) 0 1‖ ≤ Φ →
+        ∀ e : OneFormVal 𝔤,
+          let _ : CompleteSpace (OneFormVal 𝔤) :=
+            FiniteDimensional.complete ℝ (OneFormVal 𝔤)
+          let D := oneFormDiagonalAction S.bracket
+          let P := fun r => localizedRayTransportOperator D
+            (oneFormDiagonalAction_inner_skew S.bracket S.inner_bracket_left)
+            hB.1.continuousOn ψ y r
+          let θ := torusProj (y + z)
+          let Q := (curvatureKernelTimeZeroTrace q t (torusProj y) θ) e
+          let v := (P t θ).adjoint Q
+          let U (δ : Fin 2 → ℝ) :=
+            localizedTimeZeroTraceColumn S hB (q := q) t y ψ e δ
+          let w (j : Fin 2) := planePartialV j U z
+          let X := S.bracket (curvature S (B 0) (torusProj y) 0 1)
+          let F := Real.exp ((C₀ + 2) * T * Φ) * (1 + 4 * T * Υ)
+          ‖-(P t θ).adjoint
+              ((deriv (fun r => P r θ) t -
+                covLap (leftOperatorAct D) (B t) (P t) θ) v) +
+            (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
+              (covD (leftOperatorAct D) (B t) j (P t) θ (w j))) +
+            (P t θ).adjoint
+              (curvatureHeatPotential S S.bracket (B t) θ Q) -
+            ((2 : ℝ) • rotBlock X v + (planeSq z / 4) •
+              diagBlock (X ∘ₗ X) v +
+              diagBlock X ((-z 1) • w 0 + z 0 • w 1))‖ ≤
+          C * F * t ^ (-1 : ℝ) * (1 + t * Φ + t * Υ) * Υ *
+            Real.exp (-(c * planeSq z / t)) * ‖e‖ := by
+  simpa only [localizedTimeZeroTraceColumnSkew, localizedTimeZeroTraceColumn,
+    curvatureHeatPotential_apply, map_smul] using
+    eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaussian_of_skewAction
+      S S.bracket S.inner_bracket_left S.bracket_act
 
 end YangMillsGlobal.Proofs
 
