@@ -1379,8 +1379,8 @@ theorem firstMeanGoal_internal_thm (S : YMHSetting n 𝔤 V) : firstMeanGoal.{uL
   have hεsmall : ε ∈ Ioc (0 : ℝ) (10 ^ (-10 : ℤ)) := ⟨hε.1, hε.2.trans he.2⟩
   have hεtiny : ε ≤ 1 / 128 := hεsmall.2.trans (by norm_num)
   intro k
-  refine ⟨1, zero_lt_one, fun ρ hρ => ⟨(), ?_⟩⟩
-  intro δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
+  refine ⟨1, zero_lt_one, (), ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
   obtain ⟨vmap, _, hWindows⟩ := hWindows ρ hρ hεW hOrd
   obtain ⟨hWindows, _⟩ := hWindows hW
   apply firstMeanAt_of_fixedForecastRows_internal hW hOrd hRun (hC.le.trans hChange)

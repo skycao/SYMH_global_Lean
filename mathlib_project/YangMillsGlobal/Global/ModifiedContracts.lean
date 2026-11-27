@@ -44,8 +44,8 @@ probability space, initial data and run. A bound depending on δ is a function o
   ∃ ε₀ ∈ Ioc (0 : ℝ) (10 ^ (-10 : ℤ)), ∀ ε ∈ Ioc 0 ε₀,
   ∃ CchangeMin > (0 : ℝ), ∀ Cchange ≥ CchangeMin,
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  ∃ δ₀ > (0 : ℝ), ∀ ρ ∈ mollifierClass, ∃ B : Bound,
-  ∀ δ ∈ Ioc 0 δ₀,
+  ∃ δ₀ > (0 : ℝ), ∃ B : Bound,
+  ∀ ρ ∈ mollifierClass, ∀ δ ∈ Ioc 0 δ₀,
   ∀ (D : ModifiedData S ϰ a ε δ γ₀) (E : Set (Input S ϰ a ε δ γ₀)),
     OrdinaryMapData.{uLaw, _, _} D k χ ρ C₀ Krough E →
     ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
@@ -465,16 +465,15 @@ structure PacketBounds extends StepBounds where
 /-- Internal (#98; TeX L14335–14740). J13 assembles the step estimates with one shared
 run and the ordinary estimates on its own base. -/
 @[expose] def modifiedStepEstimatesGoal (S : YMHSetting n 𝔤 V) : Prop :=
-  WithModifiedRun.{uLaw} S ((ℝ → ℝ) → StepBounds)
-    fun _ ρ C₀ _ c _ _ B _ _ {_ _ _ _ _ _} [_] _ D k R P W =>
-      StepEstimatesAt D k R P W c C₀ (B ρ)
+  WithModifiedRun.{uLaw} S StepBounds
+    fun _ _ C₀ _ c _ _ B _ _ {_ _ _ _ _ _} [_] _ D k R P W =>
+      StepEstimatesAt D k R P W c C₀ B
 
 /-- Internal (#98; TeX L14299–14331, L14335–14740, L15298–15344). J13/M's full source
 review packet places the step estimates, recursion and uniform moments on one witness. -/
 @[expose] def modifiedPacketGoal (S : YMHSetting n 𝔤 V) : Prop :=
-  WithModifiedRun.{uLaw} S ((ℝ → ℝ) → PacketBounds)
-    fun _ ρ C₀ _ c _ _ bounds L₀ _ {_ _ _ δ _ _} [_] _ D k R P W =>
-      let B := bounds ρ
+  WithModifiedRun.{uLaw} S PacketBounds
+    fun _ _ C₀ _ c _ _ B L₀ _ {_ _ _ δ _ _} [_] _ D k R P W =>
       StepEstimatesAt D k R P W c C₀ B.toStepBounds ∧
       UnrestrictedAt D k R P W (B.unrestricted δ) ∧ RareErrorsAt D k R P W (B.rareErrors δ) ∧
       FirstMeanAt D k R P W ∧ FirstFluctuationAt D k R P W (B.firstFluctuation δ) ∧

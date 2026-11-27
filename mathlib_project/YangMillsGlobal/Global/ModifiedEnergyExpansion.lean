@@ -82,8 +82,8 @@ theorem modifiedExpansionGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   unfold modifiedRemainderGoal ForModifiedRuns at hRemainder
   specialize hBasic χ hχ
   specialize hRemainder χ hχ
-  have hEnergy := restartEnergyAndReplacement_internal_thm S
-  unfold restartEnergyAndReplacement_internal at hEnergy
+  have hEnergy := restartEnergyAndReplacement_uniform_internal_thm S
+  unfold restartEnergyAndReplacement_uniform_internal at hEnergy
   specialize hEnergy χ hχ
   filter_upwards [ordinaryStep_midEnergy_internal S, hEnergy, hBasic, hRemainder] with
     C₀ hInitial hEnergy hBasic hRemainder
@@ -134,24 +134,21 @@ theorem modifiedExpansionGoal_internal_thm (S : YMHSetting n 𝔤 V) :
   refine ⟨max changeB changeR, hChangeB.trans_le (le_max_left _ _), ?_⟩
   intro Cchange hChange
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  obtain ⟨δB, hδB, hBasic⟩ := hBasic Cchange ((le_max_left _ _).trans hChange)
-  obtain ⟨δR, hδR, hRemainder⟩ := hRemainder Cchange ((le_max_right _ _).trans hChange)
+  obtain ⟨δB, hδB, CB, hBasic⟩ := hBasic Cchange ((le_max_left _ _).trans hChange)
+  obtain ⟨δR, hδR, Krem, hRemainder⟩ := hRemainder Cchange ((le_max_right _ _).trans hChange)
   refine ⟨min δB δR, lt_min hδB hδR, ?_⟩
-  intro ρ hρ
-  obtain ⟨CB, hBasic⟩ := hBasic ρ hρ
-  obtain ⟨Krem, hRemainder⟩ := hRemainder ρ hρ
-  -- The constants are chosen before the run, including the positivity needed by C6.
+  -- C6 uses the same basic and remainder constants for every mollifier.
   by_cases hConstants : 0 < CB ∧ ∀ β, 0 < Krem β
   · obtain ⟨CE, hCE, hEnergy⟩ :=
-      hEnergy ε hεE ρ hρ CB (min δB δR) Krem hConstants.1 (lt_min hδB hδR) hConstants.2 hγ
+      hEnergy ε hεE CB (min δB δR) Krem hConstants.1 (lt_min hδB hδR) hConstants.2 hγ
     let C := max KI (2 * CE)
     refine ⟨C, ?_⟩
-    intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW hNull L₀ hL₀ z hz hAneg hHneg R hRun
+    intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW hNull L₀ hL₀ z hz hAneg hHneg R hRun
     have hPrepare := hOrd.2.2.2.1
-    have hBasicRows := (hBasic δ ⟨hδ.1, hδ.2.trans (min_le_left _ _)⟩ D E hOrd P 𝓕 W
-      hW hNull L₀ hL₀ z hz hAneg hHneg R hRun).2.2
-    have hRemRows := (hRemainder δ ⟨hδ.1, hδ.2.trans (min_le_right _ _)⟩ D E hOrd P 𝓕 W
-      hW hNull L₀ hL₀ z hz hAneg hHneg R hRun).2
+    have hBasicRows := (hBasic ρ hρ δ ⟨hδ.1, hδ.2.trans (min_le_left _ _)⟩ D E hOrd
+      P 𝓕 W hW hNull L₀ hL₀ z hz hAneg hHneg R hRun).2.2
+    have hRemRows := (hRemainder ρ hρ δ ⟨hδ.1, hδ.2.trans (min_le_right _ _)⟩ D E hOrd
+      P 𝓕 W hW hNull L₀ hL₀ z hz hAneg hHneg R hRun).2
     have hSteps := hRun.1.2.2.2.2
     refine ⟨hKI.trans_le (le_max_left _ _), ?_, ?_⟩
     · filter_upwards [hSteps 0] with x hx
@@ -216,7 +213,7 @@ theorem modifiedExpansionGoal_internal_thm (S : YMHSetting n 𝔤 V) :
       have hRem β (hl : 2 * deltaLossOf ϰ ≤ β) (hu : β < 1 - lambdaOf ϰ) :
           RemainderAtSplit S ϰ ε δ γ₀ (Krem β) τ β b.val.1 U Z :=
         (hRemainder β hl hu).1
-      have hBound := hEnergy δ hδ b.property hPrev.1 ht htT hCap hSlab hWitness hClosed
+      have hBound := hEnergy ρ hρ δ hδ b.property hPrev.1 ht htT hCap hSlab hWitness hClosed
         hBasic hRem hγ
       obtain ⟨_, Hplus, v, vlin, hRow⟩ := hTerms.1
       have ht' : 0 < (t : ℝ) := NNReal.coe_pos.mpr ht
@@ -239,11 +236,11 @@ theorem modifiedExpansionGoal_internal_thm (S : YMHSetting n 𝔤 V) :
       rw [hFirst]
       exact hE.trans (by linarith only [hTermsLe, hDec, hErr])
   · refine ⟨1, ?_⟩
-    intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW hNull L₀ hL₀ z hz hAneg hHneg R hRun
+    intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRC W hW hNull L₀ hL₀ z hz hAneg hHneg R hRun
     exact (hConstants
-      ⟨(hBasic δ ⟨hδ.1, hδ.2.trans (min_le_left _ _)⟩ D E hOrd P 𝓕 W
+      ⟨(hBasic ρ hρ δ ⟨hδ.1, hδ.2.trans (min_le_left _ _)⟩ D E hOrd P 𝓕 W
         hW hNull L₀ hL₀ z hz hAneg hHneg R hRun).1,
-       (hRemainder δ ⟨hδ.1, hδ.2.trans (min_le_right _ _)⟩ D E hOrd P 𝓕 W
+       (hRemainder ρ hρ δ ⟨hδ.1, hδ.2.trans (min_le_right _ _)⟩ D E hOrd P 𝓕 W
         hW hNull L₀ hL₀ z hz hAneg hHneg R hRun).1⟩).elim
 
 end YangMillsGlobal.Modified

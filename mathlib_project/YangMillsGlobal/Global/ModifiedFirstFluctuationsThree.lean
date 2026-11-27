@@ -986,24 +986,20 @@ theorem firstFluctuationGoal_of_fixed_rows_and_rareErrors (S : YMHSetting n 𝔤
   intro Cchange hChange
   have hC : CE ≤ Cchange ∧ CF ≤ Cchange ∧ CJ ≤ Cchange := by
     simpa only [max_le_iff] using hChange
-  obtain ⟨δE, hδE, hE⟩ := hE Cchange hC.1
-  obtain ⟨δF, hδF, hF⟩ := hF Cchange hC.2.1
-  obtain ⟨δJ, hδJ, hJ⟩ := hJ Cchange hC.2.2
+  obtain ⟨δE, hδE, BE, hE⟩ := hE Cchange hC.1
+  obtain ⟨δF, hδF, BF, hF⟩ := hF Cchange hC.2.1
+  obtain ⟨δJ, hδJ, BJ, hJ⟩ := hJ Cchange hC.2.2
   intro k
-  refine ⟨min δE (min δF δJ), lt_min hδE (lt_min hδF hδJ), ?_⟩
-  intro ρ hρ
-  obtain ⟨BE, hE⟩ := hE ρ hρ
-  obtain ⟨BF, hF⟩ := hF ρ hρ
-  obtain ⟨BJ, hJ⟩ := hJ ρ hρ
-  refine ⟨fun δ p => (2 : ℝ) ^ (p : ℝ) * (BJ δ p + (2 : ℝ) ^ ((q p : ℝ) - p) * BJ δ (q p) +
-    (2 : ℝ) ^ (p : ℝ) * (BF δ 1 p + BF δ 1 p)), ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z hz hA hH R hRun
+  refine ⟨min δE (min δF δJ), lt_min hδE (lt_min hδF hδJ),
+    fun δ p => (2 : ℝ) ^ (p : ℝ) * (BJ δ p + (2 : ℝ) ^ ((q p : ℝ) - p) * BJ δ (q p) +
+      (2 : ℝ) ^ (p : ℝ) * (BF δ 1 p + BF δ 1 p)), ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z hz hA hH R hRun
   have hd : δ ≤ δE ∧ δ ≤ δF ∧ δ ≤ δJ := by simpa only [le_min_iff] using hδ.2
   have hε₁ : ε ≤ 1 := (he.1.trans heE.2).trans (by norm_num)
-  have hBoundE := hE δ ⟨hδ.1, hd.1⟩ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hRun
-  have hBoundF := hF δ ⟨hδ.1, hd.2.1⟩ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hRun
-  obtain ⟨hBJ, hBoundJ⟩ := hJ δ ⟨hδ.1, hd.2.2⟩ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hA hH
-    R hRun
+  have hBoundE := hE ρ hρ δ ⟨hδ.1, hd.1⟩ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hRun
+  have hBoundF := hF ρ hρ δ ⟨hδ.1, hd.2.1⟩ D E hOrd P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hRun
+  obtain ⟨hBJ, hBoundJ⟩ := hJ ρ hρ δ ⟨hδ.1, hd.2.2⟩ D E hOrd P 𝓕 W hW hNull
+    L₀ hL₀ z hz hA hH R hRun
   exact firstFluctuation_at_of_fixed_rows hOrd hRun hW hε.1 hε₁ hδ.1 hκ₁ hBJ hBoundE hBoundF
     q hq hBoundJ
 

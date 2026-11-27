@@ -1022,7 +1022,7 @@ theorem rareErrors_actual_first_envelope (C₀ Krough C K γ : ℝ)
     (hκ : kappaOf ϰ ∈ Ioo (0 : ℝ) (1 / 2)) (ha : a ∈ Icc (0 : ℝ) 1)
     (hε : ε ∈ Ioc (0 : ℝ) 1) (hδ : 0 < δ) (hγ₀ : 2 ≤ γ₀) (hr : 4 ≤ rOf ϰ)
     (hγ : γ ∈ Icc (4 : ℝ) 5) (hC : 0 < C) (hK : 0 ≤ K) :
-    ∃ M > (0 : ℝ), ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+    ∃ M > (0 : ℝ), ∀ {ρ : ℝ → ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
       {𝓕 : Filtration ℝ≥0 mΩ} {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
       {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
       {b₀ : RestartState S ϰ a ε δ γ₀},
@@ -1036,7 +1036,7 @@ theorem rareErrors_actual_first_envelope (C₀ Krough C K γ : ℝ)
         ∀ m : ℕ, ∀ᵐ x ∂P, |R.first (m + 2) x| ≤ M * R.τ D W (m + 2) x ^ (-12 : ℝ)) := by
   obtain ⟨M, hM, hTerm⟩ := rareErrors_first_group_polynomial S hκ ha hε hδ hγ₀ hr hγ hC hK
   refine ⟨M, hM, ?_⟩
-  intro Ω mΩ P 𝓕 D k R W b₀ hγ' hK' hRun E hOrd hBasic hReg m
+  intro ρ Ω mΩ P 𝓕 D k R W b₀ hγ' hK' hRun E hOrd hBasic hReg m
   let j := m + 1
   filter_upwards [hRun.1.2.2.2.2 j, hBasic.2 m, (hRun.2.2.2.2 m).1] with x hx hb hRow
   let b := R.state j x
@@ -1070,7 +1070,7 @@ end Conditioning
 inverse-duration moment and its uniform restriction to shortened steps. -/
 theorem rareErrors_inverse_of_lifetime (c q : ℝ) (hc : 0 < c) (hq : 0 < q)
     (hℓ : 0 < lambda1Of ϰ) :
-    ∃ K ≥ (0 : ℝ), ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+    ∃ K ≥ (0 : ℝ), ∀ {ρ : ℝ → ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {𝓕 : Filtration ℝ≥0 mΩ}
       {D : ModifiedData S ϰ a ε δ γ₀} {k : Coefficients}
       {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
@@ -1084,7 +1084,7 @@ theorem rareErrors_inverse_of_lifetime (c q : ℝ) (hc : 0 < c) (hq : 0 < q)
         (fun x => ENNReal.ofReal (R.τ D W (m + 1) x ^ (-q)))) ≤ᵐ[P] fun _ => ENNReal.ofReal K := by
   obtain ⟨K, hK, hMoment⟩ := inverseTail_moments_internal c (lambda1Of ϰ) q hc hℓ hq
   refine ⟨K, hK, ?_⟩
-  intro Ω mΩ P hP 𝓕 D k R W b₀ hRun m hCap hLife
+  intro ρ Ω mΩ P hP 𝓕 D k R W b₀ hRun m hCap hLife
   let j := m + 1
   let T := R.T j
   let τ := R.τ D W j
@@ -1229,7 +1229,7 @@ envelope for the actual endpoint energy in the inverse previous duration. -/
 theorem rareErrors_energy_le_inverse_previous (C₀ C : ℝ) (hC : 0 < C)
     (hε : ε ∈ Ioc (0 : ℝ) 1) (hr : 4 ≤ rOf ϰ) (hγ₀ : 2 ≤ γ₀)
     (hγ₁ : k.γ₁ ∈ Icc (0 : ℝ) 5) :
-    ∃ M > (0 : ℝ), ∀ {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
+    ∃ M > (0 : ℝ), ∀ {ρ : ℝ → ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω] {P : Measure Ω}
       {𝓕 : Filtration ℝ≥0 mΩ} {D : ModifiedData S ϰ a ε δ γ₀}
       {R : ModifiedRun S ϰ a ε δ γ₀ 𝓕} {W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)}
       {b₀ : RestartState S ϰ a ε δ γ₀},
@@ -1237,7 +1237,7 @@ theorem rareErrors_energy_le_inverse_previous (C₀ C : ℝ) (hC : 0 < C)
       ∀ᵐ x ∂P, R.X k (m + 1) x ≤ M * R.τ D W (m + 1) x ^ (-40 : ℝ) := by
   obtain ⟨M, hM, hEnergy⟩ := rareErrors_energy_le_inverseFourth S (δ := δ) hε.2 hr hγ₀ hγ₁
   refine ⟨M * C ^ (40 : ℝ), by positivity, ?_⟩
-  intro Ω mΩ P 𝓕 D R W b₀ hRun hBasic m
+  intro ρ Ω mΩ P 𝓕 D R W b₀ hRun hBasic m
   filter_upwards [hRun.2.2.2.2 m, hBasic.2 m] with x hx hJ
   let z := (R.state (m + 1) x).val.1
   let u := (min (timeScale1 S ε δ (rOf ϰ) γ₀ z.Aplus z.Hplus) (timeScale2 S ε z.Aplus)).toReal
@@ -1298,16 +1298,13 @@ theorem rareErrors_forModifiedRuns_prod {S : YMHSetting n 𝔤 V} {A B : Type}
   obtain ⟨C₁, hC₁, h₁⟩ := h₁ ε (Ioc_subset_Ioc_right (min_le_left _ _) hε)
   obtain ⟨C₂, _, h₂⟩ := h₂ ε (Ioc_subset_Ioc_right (min_le_right _ _) hε)
   refine ⟨max C₁ C₂, hC₁.trans_le (le_max_left _ _), fun Cchange hCchange => ?_⟩
-  obtain ⟨d₁, hd₁, h₁⟩ := h₁ Cchange ((le_max_left _ _).trans hCchange)
-  obtain ⟨d₂, hd₂, h₂⟩ := h₂ Cchange ((le_max_right _ _).trans hCchange)
-  refine ⟨min d₁ d₂, lt_min hd₁ hd₂, fun ρ hρ => ?_⟩
-  obtain ⟨b₁, h₁⟩ := h₁ ρ hρ
-  obtain ⟨b₂, h₂⟩ := h₂ ρ hρ
-  refine ⟨(b₁, b₂), ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
-  exact ⟨h₁ δ (Ioc_subset_Ioc_right (min_le_left _ _) hδ) D E hOrd P 𝓕 W
+  obtain ⟨d₁, hd₁, b₁, h₁⟩ := h₁ Cchange ((le_max_left _ _).trans hCchange)
+  obtain ⟨d₂, hd₂, b₂, h₂⟩ := h₂ Cchange ((le_max_right _ _).trans hCchange)
+  refine ⟨min d₁ d₂, lt_min hd₁ hd₂, (b₁, b₂), ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+  exact ⟨h₁ ρ hρ δ (Ioc_subset_Ioc_right (min_le_left _ _) hδ) D E hOrd P 𝓕 W
     hW hNull L₀ hL₀ z hz hAz hHz R hRun,
-    h₂ δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ) D E hOrd P 𝓕 W
+    h₂ ρ hρ δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ) D E hOrd P 𝓕 W
       hW hNull L₀ hL₀ z hz hAz hHz R hRun⟩
 
 end YangMillsGlobal.Modified

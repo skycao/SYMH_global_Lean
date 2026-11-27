@@ -239,6 +239,32 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — wave 80: #98 mollifier-uniform refactor (internal)
+
+All #98 internal goals now choose their numeric bounds **before** `∀ ρ ∈ mollifierClass`. The frozen
+`global_soft` and `global_hard` statements need this (`Frozen/Main/GlobalSoft.lean` L46–53,
+`GlobalHard.lean` L60–68; R-029, R-031; TeX L14300). No new estimate was needed: the leaf constants
+were already mollifier-uniform, and only the quantifier shape and some witness choices moved.
+
+- **Sheet:** `ForModifiedRuns` (`Global/ModifiedContracts.lean`) now reads
+  `∃ δ₀, ∃ B, ∀ ρ, ∀ δ`.
+- **Assembly:** `WithModifiedRun` (`Global/ModifiedIteration.lean`) chooses `Krem`, the bound record
+  and the ordinary constant `C` before ρ. Each goal is thereby strengthened, and its
+  `…Goal_internal_thm` header is unchanged.
+- **Ordinary helpers:**
+  - New uniform versions `ordinaryAdjacentBasic_uniform_internal` (`Global/OrdinaryAdjacentBasic.lean`)
+    and `restartEnergyAndReplacement_uniform_internal` (`Global/OrdinaryStepEnergy{,Two}.lean`).
+  - The legacy declarations keep their exact types as specializations, because the sealed #100
+    provider imports them.
+- **Rare errors:** eight helpers in `Global/ModifiedRareErrors{,Two}.lean` move ρ after their numeric
+  witness. `withModifiedRun_of_forModifiedRuns_internal` (`Global/ModifiedStepPacket.lean`) now
+  concludes for one bound record.
+- **Other files:** proof-only changes in the remaining 18 `Global/Modified*.lean` files of the plan.
+  - `Global/ModifiedRareErrors.lean` is at the 1500-line cap.
+  - `modifiedPacketGoal_internal_thm` and `uniformIterationGoal_internal_thm` hold in the uniform form.
+
+[Proof audits](audits/2026-11-26-proof-audits-wave80.md)
+
 ### 2026-11-26 — wave 79: #98 interior-time remainder export for #104 (internal)
 
 - `Global/ModifiedInteriorRemainder.lean`: `interiorRemainderGoal_internal_thm`, requested on #104

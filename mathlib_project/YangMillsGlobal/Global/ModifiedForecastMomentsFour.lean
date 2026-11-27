@@ -809,8 +809,8 @@ private theorem firstForecastFresh_internal (S : YMHSetting n 𝔤 V) :
   have hεtiny : ε ≤ 1 / 128 := hεsmall.2.trans (by norm_num)
   refine ⟨1, zero_lt_one, fun Cchange _ => ?_⟩
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  refine ⟨1, zero_lt_one, fun ρ hρ => ⟨fun _ => Cp, ?_⟩⟩
-  intro δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
+  refine ⟨1, zero_lt_one, fun _ => Cp, ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hP 𝓕 hRC W hW hNull L₀ hL₀ z₀ hz₀ hA₀ hH₀ R hRun
   obtain ⟨_, _, hWindows⟩ := hWin ρ hρ hεW hOrd
   obtain ⟨hWindows, _⟩ := hWindows hW
   intro p hp m

@@ -5,7 +5,6 @@ public import YangMillsGlobal.Global.ModifiedContracts
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
-import YangMillsGlobal.Frozen.Renorm.MollifierClassNonempty
 import YangMillsGlobal.Global.AdmissibleHorizonHeatJets
 import YangMillsGlobal.Global.InitialClassHorizon
 import YangMillsGlobal.Global.ModifiedAdjacentBasic
@@ -403,10 +402,10 @@ private theorem ordinaryEnergyInCoefficientRanges (S : YMHSetting n 𝔤 V) :
     ∀ᶠ γ₁ : ℝ in 𝓝[>] 4, ∀ᶠ a : ℝ in 𝓝[>] 0, ∀ᶠ ϰ : ℝ in 𝓝[>] 0,
     ∃ c₄max > (0 : ℝ), ∃ cᵣmax > (0 : ℝ), ∀ Krough > (0 : ℝ),
     ∃ KmidMin > (0 : ℝ), ∃ ε₀ > (0 : ℝ),
-    ∀ ε ∈ Ioc 0 ε₀, ∀ ρ ∈ mollifierClass, ∀ (Cbasic δ₀ : ℝ) (Krem : ℝ → ℝ),
+    ∀ ε ∈ Ioc 0 ε₀, ∀ (Cbasic δ₀ : ℝ) (Krem : ℝ → ℝ),
     0 < Cbasic → 0 < δ₀ → (∀ β, 0 < Krem β) → 4 < γ₁ →
     ∀ c₄ ∈ Ioc 0 c₄max, ∀ cᵣ ∈ Ioc 0 cᵣmax, ∀ Kmid ≥ KmidMin,
-    ∃ C > (0 : ℝ), ∀ δ ∈ Ioc 0 δ₀,
+    ∃ C > (0 : ℝ), ∀ ρ ∈ mollifierClass, ∀ δ ∈ Ioc 0 δ₀,
     ∀ {z : Split 𝔤 V} {L : ℕ} {d : Prepared S} {Bext : ℝ → Torus2 → Conn}
       {w : ℝ → TestDual Noise} {u : StepPath S} {τ t : ℝ≥0}
       {U : TestDual Conn} {Z : TestDual V},
@@ -421,7 +420,7 @@ private theorem ordinaryEnergyInCoefficientRanges (S : YMHSetting n 𝔤 V) :
       RemainderAtSplit S ϰ ε δ γ₀ (Krem β) τ β z U Z) →
     StepEnergyBounds S ϰ γ₁ c₄ cᵣ Kmid C t d z (u.state t) U Z := by
   intro χ hχ
-  have hEnergy := restartEnergyAndReplacement_internal_thm S χ hχ
+  have hEnergy := restartEnergyAndReplacement_uniform_internal_thm S χ hχ
   have hMid := ordinaryStep_midEnergy_internal S
   have hCurv := ordinaryStep_curvatureReplacement_internal_thm S
   unfold ordinaryStep_curvatureReplacement_internal at hCurv
@@ -439,20 +438,20 @@ private theorem ordinaryEnergyInCoefficientRanges (S : YMHSetting n 𝔤 V) :
   obtain ⟨KmidMin, hKmidMin, eEnergy, heEnergy, hEnergy⟩ := hEnergy Krough hKrough
   obtain ⟨_, _, eMid, heMid, hMid⟩ := hMid Krough hKrough
   refine ⟨KmidMin, hKmidMin, min eEnergy eMid, lt_min heEnergy heMid.1, ?_⟩
-  intro ε hε ρ hρ Cbasic δ₀ Krem hCbasic hδ₀ hKrem hγ c₄ hc₄ cᵣ hcᵣ Kmid hKmid
+  intro ε hε Cbasic δ₀ Krem hCbasic hδ₀ hKrem hγ c₄ hc₄ cᵣ hcᵣ Kmid hKmid
   have hεM := Ioc_subset_Ioc_right (min_le_right eEnergy eMid) hε
   have hε₁ := Ioc_subset_Ioc_right heMid.2 hεM
   obtain ⟨C, hC, hEnergy⟩ := hEnergy ε (Ioc_subset_Ioc_right (min_le_left _ _) hε)
-    ρ hρ Cbasic δ₀ Krem hCbasic hδ₀ hKrem hγ
+    Cbasic δ₀ Krem hCbasic hδ₀ hKrem hγ
   obtain ⟨CF, hCF, hCurv⟩ := hCurv ε Cbasic δ₀ Krem hε₁ hCbasic hδ₀ hKrem
   let β := 2 * deltaLossOf ϰ
   obtain ⟨CH, hCH, hHiggs⟩ := ordinaryStep_higgsReplacement_internal S (a := a) hγ
     ⟨hParams.kappa_pos, hParams.kappa_lt_half⟩ hε₁ hc₄.1 hcᵣ.1 (hKmidMin.le.trans hKmid)
     hCbasic (hKrem β).le hP he ⟨hb, hRatio⟩
   refine ⟨max C (CF + CH), hC.trans_le (le_max_left _ _), ?_⟩
-  intro δ hδ z L d Bext w u τ t U Z T hAdm hτ ht htT hCap hSlab hWitness hClosed hBasic hRem _
+  intro ρ hρ δ hδ z L d Bext w u τ t U Z T hAdm hτ ht htT hCap hSlab hWitness hClosed hBasic hRem _
   obtain ⟨hFin, hFin', hExists, hOriginal⟩ :=
-    hEnergy δ hδ hAdm hτ ht htT hCap hSlab hWitness hClosed hBasic hRem hγ
+    hEnergy ρ hρ δ hδ hAdm hτ ht htT hCap hSlab hWitness hClosed hBasic hRem hγ
   refine ⟨hFin, hFin', hExists, fun h Hplus v vlin hTransfer => ?_⟩
   have ht' := NNReal.coe_pos.mpr ht
   have htT' := NNReal.coe_le_coe.mpr htT
@@ -544,16 +543,13 @@ private theorem forModifiedRuns_prod {S : YMHSetting n 𝔤 V} {A B : Type}
   obtain ⟨C₁, hC₁, h₁⟩ := h₁ ε (Ioc_subset_Ioc_right (min_le_left _ _) hε)
   obtain ⟨C₂, _, h₂⟩ := h₂ ε (Ioc_subset_Ioc_right (min_le_right _ _) hε)
   refine ⟨max C₁ C₂, hC₁.trans_le (le_max_left _ _), fun Cchange hCchange => ?_⟩
-  obtain ⟨d₁, hd₁, h₁⟩ := h₁ Cchange ((le_max_left _ _).trans hCchange)
-  obtain ⟨d₂, hd₂, h₂⟩ := h₂ Cchange ((le_max_right _ _).trans hCchange)
-  refine ⟨min d₁ d₂, lt_min hd₁ hd₂, fun ρ hρ => ?_⟩
-  obtain ⟨b₁, h₁⟩ := h₁ ρ hρ
-  obtain ⟨b₂, h₂⟩ := h₂ ρ hρ
-  refine ⟨(b₁, b₂), ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
-  exact ⟨h₁ δ (Ioc_subset_Ioc_right (min_le_left _ _) hδ) D E hOrd P 𝓕 W
+  obtain ⟨d₁, hd₁, b₁, h₁⟩ := h₁ Cchange ((le_max_left _ _).trans hCchange)
+  obtain ⟨d₂, hd₂, b₂, h₂⟩ := h₂ Cchange ((le_max_right _ _).trans hCchange)
+  refine ⟨min d₁ d₂, lt_min hd₁ hd₂, (b₁, b₂), ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hProb 𝓕 hRight W hW hNull L₀ hL₀ z hz hAz hHz R hRun
+  exact ⟨h₁ ρ hρ δ (Ioc_subset_Ioc_right (min_le_left _ _) hδ) D E hOrd P 𝓕 W
     hW hNull L₀ hL₀ z hz hAz hHz R hRun,
-    h₂ δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ) D E hOrd P 𝓕 W
+    h₂ ρ hρ δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ) D E hOrd P 𝓕 W
       hW hNull L₀ hL₀ z hz hAz hHz R hRun⟩
 
 private theorem ordinaryMean_mono {S : YMHSetting n 𝔤 V}
@@ -633,9 +629,7 @@ theorem stepEstimates_forModifiedRuns_internal (S : YMHSetting n 𝔤 V) :
   choose Cshort hCshort hInv using fun p : ℝ =>
     inverseMomentsOfLifetime (S := S) (ϰ := ϰ) _ (max 1 p) hc (le_max_left _ _) hℓ
   refine ⟨Cmin, hCmin, fun Cchange hCchange => ?_⟩
-  obtain ⟨δRows, hδRows, hRows⟩ := hRows Cchange hCchange
-  refine ⟨min δRows δInv, lt_min hδRows hδInv, fun ρ hρ => ?_⟩
-  obtain ⟨b, hRows⟩ := hRows ρ hρ
+  obtain ⟨δRows, hδRows, b, hRows⟩ := hRows Cchange hCchange
   obtain ⟨Ctransfer, Kremainder, Cbasic, Cexpansion, Ccompleted, Cshortened, crare, Crare⟩ := b
   let B : StepBounds :=
     { transfer := Ctransfer
@@ -649,11 +643,11 @@ theorem stepEstimates_forModifiedRuns_internal (S : YMHSetting n 𝔤 V) :
       shortened := Cshortened
       moments := fun δ p =>
         (Ccompleted δ * Real.sqrt (max 2 p)) ^ (max 2 p) + 2 + Cshortened δ p }
-  refine ⟨B, ?_⟩
-  intro δ hδ D E hOrd Ω mΩ P hP 𝓕 hRight W hW hNull L₀ hL₀ z hz hA hH R hRun
+  refine ⟨min δRows δInv, lt_min hδRows hδInv, B, ?_⟩
+  intro ρ hρ δ hδ D E hOrd Ω mΩ P hP 𝓕 hRight W hW hNull L₀ hL₀ z hz hA hH R hRun
   obtain ⟨⟨hCT, hTransfer⟩, ⟨hKR, hRemainder⟩, ⟨hCB, hBasic⟩, ⟨hCE, hExpansion⟩,
     hCompleted, hShortened, hRare⟩ :=
-    hRows δ (Ioc_subset_Ioc_right (min_le_left _ _) hδ) D E hOrd
+    hRows ρ hρ δ (Ioc_subset_Ioc_right (min_le_left _ _) hδ) D E hOrd
       P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hRun
   have hCap (x : Ω) (m : ℕ) : R.T (m + 1) x ∈ Ioc 0 T₀ :=
     ordinaryRestart_preparedCap_range_internal hεTail (R.state m x)
@@ -686,16 +680,14 @@ theorem withModifiedRun_of_forModifiedRuns_internal (S : YMHSetting n 𝔤 V) {A
       row C₀ χ ρ b L₀ z 𝓕 D k R P W →
       conclusion χ ρ C₀ Krough (stepLifetimeCoefficient.{uLaw} S χ C₀ ϰ) C Krem
         (pack b) L₀ z 𝓕 D k R P W) :
-    WithModifiedRun.{uLaw} S ((ℝ → ℝ) → B)
-      (fun χ ρ C₀ Krough c C Krem bounds L₀ z {_ _ _ _ _ _} [_] 𝓕 D k R P W =>
-        conclusion χ ρ C₀ Krough c C Krem (bounds ρ) L₀ z 𝓕 D k R P W) := by
+    WithModifiedRun.{uLaw} S B conclusion := by
   classical
   intro χ hχ
   specialize hRows χ hχ
   have hBuild := modifiedConstructionFrom_internal_thm.{uLaw, _, _} S χ hχ
   have hTail := eventually_stepLifetime.{uLaw} S hχ
   have hRem := closedStepRemaindersAtThreshold_internal_thm S χ hχ
-  have hOrdBasic := ordinaryAdjacentBasic_internal_thm S χ hχ
+  have hOrdBasic := ordinaryAdjacentBasic_uniform_internal_thm S χ hχ
   have hEnergy := ordinaryEnergyInCoefficientRanges S χ hχ
   have hChange := expectationOneStepAt_of_closeAndSelect_internal.{uLaw, _, _} S χ hχ
   filter_upwards [hRows, hBuild, hTail, hRem, hOrdBasic, hEnergy, hChange,
@@ -751,24 +743,20 @@ theorem withModifiedRun_of_forModifiedRuns_internal (S : YMHSetting n 𝔤 V) {A
   obtain ⟨Cmin, _, hRows⟩ := hRows ε ⟨hε.1, heRows⟩
   let Cchange := max (C₇ Kmid) Cmin
   have hCchange : 0 < Cchange := (hC₇ Kmid hKmid).trans_le (le_max_left _ _)
-  obtain ⟨δRows, hδRows, hRows⟩ := hRows Cchange (le_max_right _ _)
+  obtain ⟨δRows, hδRows, b, hRows⟩ := hRows Cchange (le_max_right _ _)
   let δ₀ := min 1 δRows
   have hδ₀ : 0 < δ₀ := lt_min zero_lt_one hδRows
-  choose bounds hRows using hRows
-  obtain ⟨ρ₀, hρ₀⟩ := mollifierClass_nonempty
-  let packed (ρ : ℝ → ℝ) : B :=
-    pack (if hρ : ρ ∈ mollifierClass then bounds ρ hρ else bounds ρ₀ hρ₀)
   let k : Coefficients := ⟨γ₁, c₄, cᵣ, Kmid, Cchange⟩
-  refine ⟨k, rfl, hc₄, hcᵣ, hKmid, hCchange, Krough, _, δ₀, hKrough, hc,
-    hδ₀, Krem, packed, hKrem, ?_⟩
-  intro ρ hρ
-  obtain ⟨Cb, hCb, hBasic⟩ := hBasic ε ⟨hε.1, heBasic⟩ ρ hρ
+  obtain ⟨Cb, hCb, hBasic⟩ := hBasic ε ⟨hε.1, heBasic⟩
     γ₁ Krough δ₀ Krem hγ₁ hKrough hδ₀ hKrem
-  obtain ⟨Ce, hCe, hEnergy⟩ := hEnergy ε ⟨hε.1, heEnergy⟩ ρ hρ
+  obtain ⟨Ce, hCe, hEnergy⟩ := hEnergy ε ⟨hε.1, heEnergy⟩
     Cb δ₀ Krem hCb hδ₀ hKrem hγ₁ c₄ ⟨hc₄, min_le_left _ _⟩ cᵣ ⟨hcᵣ, min_le_left _ _⟩
     Kmid (le_max_left _ _)
-  refine ⟨max Cb Ce, hCe.trans_le (le_max_right ..), ?_⟩
-  intro δ hδ
+  refine ⟨k, rfl, hc₄, hcᵣ, hKmid, hCchange, Krough, _, δ₀, hKrough, hc,
+    hδ₀, Krem, pack b, max Cb Ce, hKrem, hCe.trans_le (le_max_right ..), ?_⟩
+  intro ρ hρ δ hδ
+  have hBasic := hBasic ρ hρ
+  have hEnergy := hEnergy ρ hρ
   have hδOne : δ ∈ Ioc (0 : ℝ) 1 := Ioc_subset_Ioc_right (min_le_left _ _) hδ
   obtain ⟨base, large, E, hBuild⟩ := hBuild ε ⟨hε.1, heBuild⟩ δ hδOne ρ hρ
   obtain ⟨D, Emod, _, _, hOrd, hMod, hCausalMod, hRun⟩ := hBuild k rfl hCchange
@@ -868,8 +856,7 @@ theorem withModifiedRun_of_forModifiedRuns_internal (S : YMHSetting n 𝔤 V) {A
   · intro L₀ hL₀ z hz hA hH
     obtain ⟨R, hR⟩ := hRun P 𝓕 W hW hNull L₀ hL₀ z hz hA hH
     refine ⟨R, hR, ?_⟩
-    simp only [packed, dite_eq_left hρ]
-    exact finish χ ρ C₀ Krough (max Cb Ce) Krem (bounds ρ hρ) L₀ z 𝓕 D k R P W
+    exact finish χ ρ C₀ Krough (max Cb Ce) Krem b L₀ z 𝓕 D k R P W
       (hRows ρ hρ δ (Ioc_subset_Ioc_right (min_le_right _ _) hδ) D E hOrd
         P 𝓕 W hW hNull L₀ hL₀ z hz hA hH R hR)
 
