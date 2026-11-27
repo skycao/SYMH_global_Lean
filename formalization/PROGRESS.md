@@ -268,9 +268,14 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 - **Internal refactor.** Those seven modules now import the frozen copies.
   - The test-functional lemmas move to the internal `Gauge/TestFunctionIntegrability` and
     `Gauge/IntegralTestDualApply`.
-  - The frozen `TorusContinuousTestDual` imports them publicly, because its exposed body uses one of
-    them. This is the one frozen file importing a non-frozen module; only proofs live there, so the
-    frozen meaning is unaffected.
+  - Two frozen files import these modules: `TorusContinuousTestDual` publicly, because its exposed
+    body uses one of the lemmas, and `IntegralTestDual` plainly. Through the public import, both
+    modules lie in the public import closure of ten frozen files, including both theorem anchors.
+    They hold only theorems, so the frozen meaning is fixed.
+  - **Standing rule.** The two modules hold theorems only, with no definitions, instances or
+    notation. Any change to them needs the lead's review, and afterwards the ABI hashes of the ten
+    affected anchors are recomputed with `scripts/abi_hash.py`, since the guard would not catch a
+    new instance there.
 - **Not frozen** (R-059): the decay mechanism, `le:lollipop_difference`, and the random-start
   version for #104, which stays an internal provider.
 
