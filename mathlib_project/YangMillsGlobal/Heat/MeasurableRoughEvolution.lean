@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import YangMillsGlobal.Heat.RoughEvolution
+public import YangMillsGlobal.Heat.RoughPropagation
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Integral.Prod
@@ -368,6 +369,232 @@ theorem exists_measurable_weightedRoughHeatSeed_internal
     simp [time]
   rw [hTimeZero]
   exact congrArg (fun f : C(Torus2, E) => f y) (hF0 x).1
+
+section MeasuredRoughPhysicalInputs
+
+variable {X E : Type*} [mX : MeasurableSpace X]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [SecondCountableTopology E]
+
+omit [CompleteSpace E] in
+/-- Multiplication by a jointly measurable continuous coefficient is a measurable
+operation on the torus continuous-map space. -/
+theorem measurable_roughCoefficientAction_internal
+    {T : ℝ} (P : X → ℝ → Torus2 → E →L[ℝ] E)
+    (hP : ∀ x, ContinuousOn
+      (fun p : ℝ × (Fin 2 → ℝ) => P x p.1 (torusProj p.2)) (Ioc 0 T ×ˢ univ))
+    (hm : Measurable[_, borel (E →L[ℝ] E)]
+      (fun p : X × ℝ × Torus2 => P p.1 p.2.1 p.2.2)) :
+    Measurable (fun p : X × Ioc (0 : ℝ) T × C(Torus2, E) =>
+      roughCoefficientAction (hP p.1) p.2.1 p.2.2) := by
+  borelize E
+  borelize (E →L[ℝ] E)
+  apply ContinuousMap.measurable_iff_eval.mpr
+  intro y
+  have hargs : Measurable (fun p : X × Ioc (0 : ℝ) T × C(Torus2, E) =>
+      (p.1, (p.2.1 : ℝ), y)) :=
+    measurable_fst.prodMk ((measurable_subtype_coe.comp measurable_snd.fst).prodMk
+      measurable_const)
+  have hP_eval : Measurable (fun p : X × Ioc (0 : ℝ) T × C(Torus2, E) => P p.1 p.2.1 y) :=
+    hm.comp hargs
+  have hU_eval : Measurable (fun p : X × Ioc (0 : ℝ) T × C(Torus2, E) => p.2.2 y) :=
+    (ContinuousMap.measurable_eval y).comp measurable_snd.snd
+  have hApply : Continuous (fun p : (E →L[ℝ] E) × E => p.1 p.2) :=
+    continuous_fst.clm_apply continuous_snd
+  have he : (fun p : X × Ioc (0 : ℝ) T × C(Torus2, E) =>
+        roughCoefficientAction (hP p.1) p.2.1 p.2.2 y) =
+      (fun p : X × Ioc (0 : ℝ) T × C(Torus2, E) => P p.1 p.2.1 y (p.2.2 y)) :=
+    funext fun p => roughCoefficientAction_apply (hP p.1) p.2.1.2 p.2.2 y
+  rw [he]
+  exact hApply.measurable.comp (hP_eval.prodMk hU_eval)
+
+/-- Read the measured rough free term on a fixed physical-time slab. -/
+theorem exists_measurable_weightedRoughHeatDatum_internal
+    {κ T : ℝ} (hκ : 0 < κ) (hT : T ∈ Ioc (0 : ℝ) 1)
+    (u : X → TestDual E) (hu : ∀ x, u x ∈ negHolderSpace (-κ))
+    (htest : ∀ φ : testFunctions, Measurable[mX, borel E] (fun x => u x φ)) :
+    ∃ F : X → C(Icc (0 : ℝ) T, C(Torus2, E)), Measurable F ∧
+      ∀ x (t : Icc (0 : ℝ) T) (y : Torus2),
+        F x t y = (t : ℝ) ^ (κ / 2) • heatFlow t (u x) y := by
+  obtain ⟨G, hG, _, hEq⟩ := exists_measurable_weightedRoughHeatSeed_internal hκ
+    (fun _ : X => T) measurable_const (fun _ => hT) u hu
+    (fun k => htest (trigCos k)) (fun k => htest (trigSin k))
+  let d (t : Icc (0 : ℝ) T) : Icc (0 : ℝ) 1 :=
+    ⟨(t : ℝ) / T, div_nonneg t.2.1 hT.1.le, (div_le_one hT.1).2 t.2.2⟩
+  have hd : Continuous d := (continuous_subtype_val.div_const T).subtype_mk _
+  let D : C(Icc (0 : ℝ) T, Icc (0 : ℝ) 1) := ⟨d, hd⟩
+  let F (x : X) := (G x).comp D
+  have hF : Measurable F := by
+    apply ContinuousMap.measurable_iff_eval.mpr
+    intro t
+    exact (ContinuousMap.measurable_eval (d t)).comp hG
+  refine ⟨F, hF, fun x t y => ?_⟩
+  have ht : T * (t : ℝ) / T = t := mul_div_cancel_left₀ _ hT.1.ne'
+  have htime : T * ((t : ℝ) / T) = t := by rw [← mul_div_assoc, ht]
+  change G x (d t) y = _
+  rw [hEq x (d t) y]
+  change (T * ((t : ℝ) / T)) ^ (κ / 2) • heatFlow (T * ((t : ℝ) / T)) (u x) y = _
+  rw [htime]
+
+end MeasuredRoughPhysicalInputs
+
+private def roughIccInclusion_internal {Tsmall Tlarge : ℝ}
+    (hT : Tsmall ≤ Tlarge) :
+    C(Icc (0 : ℝ) Tsmall, Icc (0 : ℝ) Tlarge) :=
+  ⟨fun t => ⟨t, t.2.1, t.2.2.trans hT⟩, continuous_subtype_val.subtype_mk _⟩
+
+/-- The unweighted path agrees with its restriction at positive times
+in the smaller interval. -/
+private theorem roughHeatUnweight_restrict_internal
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+    {Tsmall Tlarge γ : ℝ} (hTsmall : 0 ≤ Tsmall) (hTlarge : 0 ≤ Tlarge)
+    (hT : Tsmall ≤ Tlarge) (w : C(Icc (0 : ℝ) Tlarge, X))
+    {s : ℝ} (hs : s ∈ Ioc 0 Tsmall) :
+    roughHeatUnweight hTsmall γ (w.comp (roughIccInclusion_internal hT)) s =
+      roughHeatUnweight hTlarge γ w s := by
+  rw [roughHeatUnweight, roughHeatUnweight]
+  congr 1
+  rw [IccExtend_of_mem hTsmall _ (Ioc_subset_Icc_self hs)]
+  rw [IccExtend_of_mem hTlarge _ ⟨hs.1.le, hs.2.trans hT⟩]
+  simp only [ContinuousMap.comp_apply, roughIccInclusion_internal]
+  congr 1
+
+/-- Two weighted mild paths with the same physical-time seed and coefficients
+agree on their common initial interval when the Volterra operator there is
+a contraction. -/
+theorem roughWeightedMild_agrees_on_overlap_internal
+    {ι X : Type*} [Fintype ι]
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+    {Tsmall Tlarge γ : ℝ} (hTsmall : 0 < Tsmall) (hTlarge : 0 < Tlarge)
+    (hT : Tsmall ≤ Tlarge) (hγ : 0 ≤ γ)
+    (K P : ι → ℝ → X →L[ℝ] X) (a b C M : ι → ℝ)
+    (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i)
+    (hab : ∀ i, a i + (b i + γ) < 1)
+    (hC : ∀ i, 0 ≤ C i) (hM : ∀ i, 0 ≤ M i)
+    (hK : ∀ i, Continuous (fun p : Ioi (0 : ℝ) × X => K i p.1 p.2))
+    (hP : ∀ i, ContinuousOn (P i) (Ioc 0 Tlarge))
+    (hNormK : ∀ i r, 0 < r → ‖K i r‖ ≤ C i * r ^ (-a i))
+    (hNormP : ∀ i s, s ∈ Ioc 0 Tlarge → ‖P i s‖ ≤ M i * s ^ (-b i))
+    (hShort :
+      (∑ i, C i * M i * roughVolterraConstant (a i) (b i + γ) *
+        Tsmall ^ (1 - a i - b i)) ≤ 1 / 2)
+    (F : C(Icc (0 : ℝ) Tlarge, X))
+    (u : C(Icc (0 : ℝ) Tsmall, X))
+    (w : C(Icc (0 : ℝ) Tlarge, X))
+    (hu : ∀ t : Icc (0 : ℝ) Tsmall,
+      u t = F ⟨t, t.2.1, t.2.2.trans hT⟩ +
+        ∑ i, (t : ℝ) ^ γ • roughHeatVolterraIntegral (K i)
+          (fun s => P i s (roughHeatUnweight (le_of_lt hTsmall) γ u s)) t)
+    (hw : ∀ t : Icc (0 : ℝ) Tlarge,
+      w t = F t +
+        ∑ i, (t : ℝ) ^ γ • roughHeatVolterraIntegral (K i)
+          (fun s => P i s (roughHeatUnweight (le_of_lt hTlarge) γ w s)) t) :
+    ∀ t : Icc (0 : ℝ) Tsmall, u t = w ⟨t, t.2.1, t.2.2.trans hT⟩ := by
+  classical
+  let hTs : 0 ≤ Tsmall := le_of_lt hTsmall
+  let hTl : 0 ≤ Tlarge := le_of_lt hTlarge
+  let incl := roughIccInclusion_internal hT
+  let Fsmall : C(Icc (0 : ℝ) Tsmall, X) := F.comp incl
+  let wsmall : C(Icc (0 : ℝ) Tsmall, X) := w.comp incl
+  have hPsmall (i : ι) : ContinuousOn (P i) (Ioc 0 Tsmall) :=
+    (hP i).mono (Ioc_subset_Ioc_right hT)
+  have hNormPsmall (i : ι) (s : ℝ) (hs : s ∈ Ioc 0 Tsmall) :
+      ‖P i s‖ ≤ M i * s ^ (-b i) :=
+    hNormP i s ⟨hs.1, hs.2.trans hT⟩
+  -- Use the contraction on the smaller interval.
+  choose A hA hAeval using fun i : ι =>
+    exists_roughHeatWeightedVolterraCLM hTs hγ (ha i) (hb i) (hab i) (hC i) (hM i)
+      (K i) (P i) (hK i) (hPsmall i) (hNormK i) (hNormPsmall i)
+  let L : C(Icc (0 : ℝ) Tsmall, X) →L[ℝ] C(Icc (0 : ℝ) Tsmall, X) := ∑ i, A i
+  have hL : ‖L‖ ≤ 1 / 2 :=
+    (norm_sum_le Finset.univ A).trans
+      ((Finset.sum_le_sum fun i _ => hA i).trans hShort)
+  have hOpEval (z : C(Icc (0 : ℝ) Tsmall, X)) (t : Icc (0 : ℝ) Tsmall) :
+      (Fsmall + L z) t = Fsmall t +
+        ∑ i, (t : ℝ) ^ γ • roughHeatVolterraIntegral (K i)
+          (fun s => P i s (roughHeatUnweight hTs γ z s)) (t : ℝ) := by
+    simp only [ContinuousMap.add_apply, L, sum_apply, ContinuousMap.sum_apply, hAeval]
+  -- Restriction preserves the integrand at every interior source time.
+  have hUnweight (s : ℝ) (hs : s ∈ Ioc 0 Tsmall) :
+      roughHeatUnweight hTs γ wsmall s = roughHeatUnweight hTl γ w s :=
+    roughHeatUnweight_restrict_internal hTs hTl hT w hs
+  have hVolterra (i : ι) (t : Icc (0 : ℝ) Tsmall) :
+      roughHeatVolterraIntegral (K i)
+        (fun s => P i s (roughHeatUnweight hTs γ wsmall s)) (t : ℝ) =
+      roughHeatVolterraIntegral (K i)
+        (fun s => P i s (roughHeatUnweight hTl γ w s)) (t : ℝ) := by
+    simp only [roughHeatVolterraIntegral]
+    apply intervalIntegral.integral_congr_Ioo_of_le t.2.1
+    intro s hs
+    have hsT : s ∈ Ioc 0 Tsmall := ⟨hs.1, hs.2.le.trans t.2.2⟩
+    simp only [hUnweight s hsT]
+  have hFixedU : u = Fsmall + L u := by
+    ext t
+    exact (hu t).trans (hOpEval u t).symm
+  have hwOnSmall (t : Icc (0 : ℝ) Tsmall) :
+      wsmall t = Fsmall t +
+        ∑ i, (t : ℝ) ^ γ • roughHeatVolterraIntegral (K i)
+          (fun s => P i s (roughHeatUnweight hTs γ wsmall s)) (t : ℝ) := by
+    calc
+      wsmall t = w (incl t) := rfl
+      _ = F (incl t) +
+          ∑ i, (incl t : ℝ) ^ γ • roughHeatVolterraIntegral (K i)
+            (fun s => P i s (roughHeatUnweight hTl γ w s)) (incl t : ℝ) := hw (incl t)
+      _ = Fsmall t +
+          ∑ i, (t : ℝ) ^ γ • roughHeatVolterraIntegral (K i)
+            (fun s => P i s (roughHeatUnweight hTs γ wsmall s)) (t : ℝ) := by
+        dsimp [Fsmall, incl, roughIccInclusion_internal]
+        congr 1
+        refine Finset.sum_congr rfl ?_
+        intro i hi
+        rw [hVolterra i t]
+  have hFixedW : wsmall = Fsmall + L wsmall := by
+    ext t
+    rw [hwOnSmall t, hOpEval wsmall t]
+  have hDelta : u - wsmall = L (u - wsmall) := by
+    calc
+      u - wsmall = (Fsmall + L u) - wsmall :=
+        congrArg (fun z : C(Icc (0 : ℝ) Tsmall, X) => z - wsmall) hFixedU
+      _ = (Fsmall + L u) - (Fsmall + L wsmall) :=
+        congrArg (fun z : C(Icc (0 : ℝ) Tsmall, X) => (Fsmall + L u) - z) hFixedW
+      _ = L (u - wsmall) := by rw [map_sub]; abel
+  have hNorm : ‖u - wsmall‖ ≤ (1 / 2 : ℝ) * ‖u - wsmall‖ := by
+    calc
+      ‖u - wsmall‖ = ‖L (u - wsmall)‖ := congrArg norm hDelta
+      _ ≤ ‖L‖ * ‖u - wsmall‖ := L.le_opNorm _
+      _ ≤ (1 / 2 : ℝ) * ‖u - wsmall‖ :=
+        mul_le_mul_of_nonneg_right hL (norm_nonneg _)
+  have hZero : ‖u - wsmall‖ = 0 := by
+    nlinarith [norm_nonneg (u - wsmall)]
+  have hEq : u = wsmall := sub_eq_zero.mp (norm_eq_zero.mp hZero)
+  intro t
+  exact congrArg (fun f : C(Icc (0 : ℝ) Tsmall, X) => f t) hEq
+
+/-- Reading a measurable slice through the full-slab heat kernel gives a measurable
+field at each later deterministic time. The parameters are from the original slab. -/
+theorem measurable_covHeatKernel_integral_param_internal
+    {X V : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    (p : X → ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V)
+    (hp : Measurable[_, borel (V →L[ℝ] V)]
+      (fun z : X × ℝ × Torus2 × ℝ × Torus2 => p z.1 z.2.1 z.2.2.1 z.2.2.2.1 z.2.2.2.2))
+    (a t : ℝ) (v : X → Torus2 → V)
+    (hv : Measurable[_, borel V] (fun z : X × Torus2 => v z.1 z.2)) :
+    Measurable[_, borel V] (fun z : X × Torus2 => ∫ y, p z.1 a y t z.2 (v z.1 y)) := by
+  borelize V
+  borelize (V →L[ℝ] V)
+  let : CompleteSpace V := FiniteDimensional.complete ℝ V
+  have hArgs : Measurable (fun z : (X × Torus2) × Torus2 => (z.1.1, a, z.2, t, z.1.2)) :=
+    measurable_fst.fst.prodMk (measurable_const.prodMk
+      (measurable_snd.prodMk (measurable_const.prodMk measurable_fst.snd)))
+  have hData : Measurable (fun z : (X × Torus2) × Torus2 => (z.1.1, z.2)) :=
+    measurable_fst.fst.prodMk measurable_snd
+  have hApply : Continuous (fun z : (V →L[ℝ] V) × V => z.1 z.2) :=
+    continuous_fst.clm_apply continuous_snd
+  have h : Measurable (fun z : (X × Torus2) × Torus2 =>
+      p z.1.1 a z.2 t z.1.2 (v z.1.1 z.2)) :=
+    hApply.measurable.comp ((hp.comp hArgs).prodMk (hv.comp hData))
+  exact h.stronglyMeasurable.integral_prod_right'.measurable
 
 end YangMillsGlobal
 
