@@ -11,17 +11,23 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import YangMillsGlobal.Frozen.Heat.ExistsUniqueCovHeatPropagation
+import YangMillsGlobal.Gauge.HiggsActionLimit
 import YangMillsGlobal.Global.AdmissibleInitialClassFlow
 import YangMillsGlobal.Global.AdmissibleHorizonHeatJets
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.CurvatureMidpointRestart
 import YangMillsGlobal.Heat.CurvatureNormTransfer
+import YangMillsGlobal.Heat.CovariantKernelExistence
 import YangMillsGlobal.Heat.PointwiseKernelBounds
 import YangMillsGlobal.Heat.RoughStartCurvatureSup
 import YangMillsGlobal.InvNorm.GaugeInvNormWitnessExistence
+import YangMillsGlobal.InvNorm.HolderGaugeOperations
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.YMFlow.RoughBackgroundAdmissibleCurvatureNorm
+import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 import YangMillsGlobal.YMFlow.RoughBackgroundInitialClass
+import YangMillsGlobal.YMFlow.RoughBackgroundPrescribedHorizon
+import YangMillsGlobal.YMFlow.RoughBackgroundScalarHeatBounds
 import Mathlib.Tactic.Ring
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.YMFlow.FlowCalculus
@@ -865,6 +871,199 @@ theorem exists_initialClassFlow_after_shift_of_perturbation_bound
             (t ^ w * t ^ (-w)) := by ring
         _ = _ := by rw [hMul, mul_one]
     _ ≤ _ := add_le_add hShifted le_rfl
+
+open scoped Matrix.Norms.Elementwise in
+/-- Internal (#104, TeX L15456–15482). The prescribed rough construction
+gives the connection and Higgs witnesses in the same initial gauge. It
+transfers the background scalar value cap with factor two and keeps the
+explicit additive curvature error. -/
+theorem exists_short_gauge_witness_of_admissible_heat_profile
+    (S : YMHSetting n 𝔤 V) {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ c₀ : ℝ, 0 < c₀ ∧ c₀ ≤ 1 ∧
+      ∀ {T : ℝ}, 0 < T → T ≤ 1 →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Icc 0 T) B →
+      ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
+      ∀ {C₀ K : ℝ}, 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ → 1 ≤ K →
+      covariantHeatJetOrderTwoNormCurv S κ (-κ) T B u₀ ≤ ENNReal.ofReal K →
+      (gronwallPertLoss S C₀ T B 2).toReal * T ^ ((1 - κ) / 2) * K ≤ c₀ →
+      ∀ {H₀ : TestDual V} {φ₀ : ℝ → Torus2 → V} {M : ℝ},
+      let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+      IsCovHeatPropagation act κ T B H₀ φ₀ →
+      (∀ t ∈ Ioc (0 : ℝ) T, ∀ x, t ^ (κ / 2) * ‖φ₀ t x‖ ≤ M) →
+      ∃ (g : Torus2 → S.G) (B₀ : C(Torus2, OneFormVal 𝔤))
+        (A : TestDual (OneFormVal 𝔤)) (H : TestDual V)
+        (B_g : ℝ → Torus2 → OneFormVal 𝔤) (φ : ℝ → Torus2 → V),
+        ⇑B₀ = B 0 ∧ IsHolderGauge S (1 - κ) g ∧
+        IsGaugeActionConn S κ g (torusContinuousTestDual B₀ + u₀) A ∧
+        IsGaugeActionHiggs S κ g H₀ H ∧ IsInitialClassFlow S κ T A B_g ∧
+        IsCovHeatPropagation act κ T B_g H φ ∧
+        (∀ t ∈ Ioc (0 : ℝ) T, ∀ x, t ^ (κ / 2) * ‖φ t x‖ ≤ 2 * M) ∧
+        ∀ t ∈ Ioc (0 : ℝ) T, ∀ x,
+          let w := (1 + κ) / 2
+          t ^ w * twoFormNorm (curvature S (B_g t) x) ≤
+            t ^ w * twoFormNorm (curvature S (B t) x) +
+              (2 + ‖S.bracket.toContinuousBilinearMap‖) * (2 * K) := by
+  obtain ⟨cSolve, _, _, hcSolve, hcSolve₁, _, _, hSolve⟩ :=
+    S.exists_rough_yangMills_on_admissible_horizon_with_gauge_velocity hκ hκ'
+  obtain ⟨_, cHeat, _, hcHeat, hCompare⟩ :=
+    Proofs.exists_scalarHeat_gaugeInv_difference_le S hκ hκ'
+  refine ⟨min cSolve (cHeat / 2), lt_min hcSolve (half_pos hcHeat),
+    (min_le_left _ _).trans hcSolve₁, ?_⟩
+  intro T hT hT₁ B hB u₀ hu₀ C₀ K hC₀ hK hJet hSmall H₀ φ₀ M act hφ₀ hProfile
+  obtain ⟨_, u, g, B₀, Z, _, hu, hgSmooth, _, hgVel, hg, hgCont, hYM, hB₀, hZ,
+    hGauge, hRep, _, hJets, _, _, hCurv, _, _⟩ :=
+    hSolve hT hT₁ hB hu₀ hC₀ hK hJet (hSmall.trans (min_le_left _ _))
+  let B_g (t : ℝ) := S.matrixGaugeActionConn (g t) (B t + ⇑(u t))
+  have hK₀ : 0 ≤ K := zero_le_one.trans hK
+  have hFlow : IsYMFlowFrom S κ T (Z 0) B_g := ⟨hT, hYM, Z, hZ, rfl, hRep⟩
+  have hInitial := isInitialClassFlow_of_rough_curvature_comparison S hκ hT₁ hK₀
+    hB hFlow (fun t ht x => (hCurv t ht).1 x)
+  have hH₀ : H₀ ∈ negHolderSpace (-κ) := by
+    obtain ⟨W, hW, hW₀, _⟩ := hφ₀.2.1
+    rw [← hW₀]
+    exact hW.1 0 ⟨le_rfl, hT.le⟩
+  obtain ⟨H, hgH, hH⟩ := exists_isGaugeActionHiggs_and_mem_negHolderSpace S
+    (hg 0 ⟨le_rfl, hT.le⟩) hH₀
+  obtain ⟨φ, hφ, _⟩ := hInitial.exists_scalarPropagation_covHolderNorm_lt_top S hκ hκ' hT₁ hH
+  have hOpen : IsYMFlowOn S (Ioc 0 T) B :=
+    ⟨hB.1.mono (prod_mono_left Ioc_subset_Icc_self),
+      fun t ht => hB.2 t (interior_mono Ioc_subset_Icc_self ht)⟩
+  obtain ⟨p, hp⟩ := (existsUnique_isCovHeatKernel_of_liftedEvolution S hT hOpen).1
+  have hgLim :
+      Tendsto (fun t => holderNormLtOne (1 - κ) (gaugeMatrix S (g 0) - gaugeMatrix S (g t)))
+        (𝓝[Icc 0 T] 0) (𝓝 0) := by
+    refine (hgCont 0 ⟨le_rfl, hT.le⟩).congr' (Filter.Eventually.of_forall fun t => ?_)
+    rw [← holderNormLtOne_neg ⟨by linarith, by linarith⟩
+      (gaugeMatrix S (g t) - gaugeMatrix S (g 0)), neg_sub]
+  have hU (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) : ‖u t x‖ ≤ (2 * K) * t ^ (-(κ / 2)) := by
+    rw [Real.rpow_neg ht.1.le, ← div_eq_mul_inv]
+    exact (le_div_iff₀ (Real.rpow_pos_of_pos ht.1 _)).2 (by rw [mul_comm]; exact (hJets t ht x).1)
+  have hDU (t : ℝ) (ht : t ∈ Ioc 0 T) (x : Torus2) (j : Fin 2) :
+      ‖covD S.bracket (B t) j (fun y => u t y j) x‖ ≤ (2 * K) * t ^ (-((1 + κ) / 2)) := by
+    rw [Real.rpow_neg ht.1.le, ← div_eq_mul_inv]
+    exact (le_div_iff₀ (Real.rpow_pos_of_pos ht.1 _)).2
+      (by rw [mul_comm]; exact (hJets t ht x).2.1 j j)
+  let F (t : ℝ) := curvature S (B t)
+  let P := (gronwallPertLoss S C₀ T B 2).toReal
+  let Q := 1 + (curvNorm S B F 0 T 1).toReal
+  let b := (1 - κ) / 2
+  have hC₀₀ : 0 ≤ C₀ := (by positivity : 0 ≤ 108 * ‖S.bracket.toContinuousBilinearMap‖).trans hC₀
+  have h12 : curvNorm S B F 0 T 1 ≤ curvNorm S B F 0 T 2 :=
+    curvNorm_mono_k S B F 0 T (by decide)
+  have hFinite := ne_top_of_le_ne_top (curvNorm_ne_top_of_isYMFlowOn S hT hB) h12
+  have hQP : Q ≤ P := by
+    have hBound : 1 + curvNorm S B F 0 T 1 ≤ gronwallPertLoss S C₀ T B 2 := calc
+      _ ≤ 1 + curvNorm S B F 0 T 2 := add_le_add le_rfl h12
+      _ ≤ (1 + curvNorm S B F 0 T 2) ^ 2 := by
+        rw [pow_two]
+        exact le_mul_of_one_le_right bot_le le_self_add
+      _ ≤ gronwallPertLoss S C₀ T B 2 :=
+        le_mul_of_one_le_left bot_le (one_le_gronwallFactor hC₀₀ F 0 T)
+    have hReal := ENNReal.toReal_mono (gronwallPertLoss_ne_top_of_isYMFlowOn S hT hB) hBound
+    rwa [ENNReal.toReal_add ENNReal.one_ne_top hFinite, ENNReal.toReal_one] at hReal
+  have hSmallHeat : Q * ((2 * K) * T ^ b) ≤ cHeat := calc
+    _ ≤ P * ((2 * K) * T ^ b) := mul_le_mul_of_nonneg_right hQP (by positivity)
+    _ = 2 * (P * T ^ b * K) := by ring
+    _ ≤ 2 * (cHeat / 2) :=
+      mul_le_mul_of_nonneg_left (hSmall.trans (min_le_right _ _)) (by norm_num)
+    _ = cHeat := by ring
+  have hM : 0 ≤ M :=
+    (mul_nonneg (Real.rpow_nonneg hT.le _) (norm_nonneg _)).trans
+      (hProfile T ⟨hT, le_rfl⟩ 0)
+  have hHiggs := hCompare hT hT₁ hB hu hg hgSmooth hgLim hgVel hgH hφ hφ₀ hp
+    (by positivity : 0 ≤ 2 * K) hM hU hDU hProfile hSmallHeat
+  refine ⟨g 0, B₀, Z 0, H, B_g, φ, hB₀, hg 0 ⟨le_rfl, hT.le⟩, hGauge, hgH,
+    hInitial, hφ, fun t ht x => (hHiggs t ht x).2, ?_⟩
+  intro t ht x w
+  have hWeight : 0 ≤ t ^ w := Real.rpow_nonneg ht.1.le _
+  have hCancel : t ^ w * t ^ (-w) = 1 := by
+    rw [← Real.rpow_add ht.1, add_neg_cancel, Real.rpow_zero]
+  rw [twoFormNorm_curvature_eq_norm, twoFormNorm_curvature_eq_norm]
+  calc
+    _ ≤ t ^ w * (‖curvature S (B t) x 0 1‖ +
+          (2 + ‖S.bracket.toContinuousBilinearMap‖) * ((2 * K) * t ^ (-w))) :=
+      mul_le_mul_of_nonneg_left ((hCurv t ht).1 x).1 hWeight
+    _ = _ := by
+      rw [mul_add]
+      congr 1
+      calc
+        _ = ((2 + ‖S.bracket.toContinuousBilinearMap‖) * (2 * K)) * (t ^ w * t ^ (-w)) := by ring
+        _ = _ := by rw [hCancel, mul_one]
+
+/-- Internal (#104, TeX L15418–15482). Construct the paired short witness
+from the shifted background while measuring the curvature and Gronwall
+caps on the original background. -/
+theorem exists_short_gauge_witness_after_shift_of_heat_profile
+    (S : YMHSetting n 𝔤 V) {κ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2) :
+    ∃ C c : ℝ, 0 < C ∧ 0 < c ∧ c ≤ 1 ∧
+      ∀ {C₀ a T G K : ℝ}, 108 * ‖S.bracket.toContinuousBilinearMap‖ ≤ C₀ →
+      0 < a → 0 < T → T ≤ 1 → 1 ≤ K →
+      ∀ {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 (a + T)) B →
+      ∀ {u₀ : TestDual (OneFormVal 𝔤)}, u₀ ∈ negHolderSpace (-κ) →
+      ∀ {H₀ : TestDual V} {φ₀ : ℝ → Torus2 → V} {M : ℝ},
+      let act := (ContinuousLinearMap.coeLM ℝ).comp S.ρStar
+      let B' := fun t => B (a + t)
+      let F := fun t => curvature S (B t)
+      covariantHeatJetOrderTwoNormCurv S κ (-κ) T B' u₀ ≤ ENNReal.ofReal K →
+      gronwallFactor C₀ F 0 T * (1 + curvNorm S B F 0 T 0) ^ (100 : ℕ) ≤ ENNReal.ofReal G →
+      C * G * T ^ ((1 - κ) / 2) * K ≤ c →
+      IsCovHeatPropagation act κ T B' H₀ φ₀ →
+      (∀ t ∈ Ioc (0 : ℝ) T, ∀ x, t ^ (κ / 2) * ‖φ₀ t x‖ ≤ M) →
+      ∃ (g : Torus2 → S.G) (B₀ : C(Torus2, OneFormVal 𝔤))
+        (A : TestDual (OneFormVal 𝔤)) (H : TestDual V)
+        (B_g : ℝ → Torus2 → OneFormVal 𝔤) (φ : ℝ → Torus2 → V),
+        ⇑B₀ = B a ∧ IsHolderGauge S (1 - κ) g ∧
+        IsGaugeActionConn S κ g (torusContinuousTestDual B₀ + u₀) A ∧
+        IsGaugeActionHiggs S κ g H₀ H ∧ IsInitialClassFlow S κ T A B_g ∧
+        IsCovHeatPropagation act κ T B_g H φ ∧
+        (∀ t ∈ Ioc (0 : ℝ) T, ∀ x, t ^ (κ / 2) * ‖φ t x‖ ≤ 2 * M) ∧
+        ∀ {C_F : ℝ},
+          (∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+            t ^ ((1 + κ) / 2) * twoFormNorm (F t x) ≤ C_F) →
+          ∀ t ∈ Ioc (0 : ℝ) T, ∀ x : Torus2,
+            t ^ ((1 + κ) / 2) * twoFormNorm (curvature S (B_g t) x) ≤
+              C_F + (2 + ‖S.bracket.toContinuousBilinearMap‖) * (2 * K) := by
+  obtain ⟨C, hC, hShift⟩ := exists_gronwallPertLoss_shift_le_of_isYMFlowOn S
+  obtain ⟨c, hc, hc₁, hPair⟩ := exists_short_gauge_witness_of_admissible_heat_profile S hκ hκ'
+  refine ⟨C, c, hC, hc, hc₁, ?_⟩
+  intro C₀ a T G K hC₀ ha hT hT₁ hK B hB u₀ hu₀ H₀ φ₀ M act B' F hJet hGr hSmall hφ₀ hProfile
+  have hC₀₀ : 0 ≤ C₀ := (by positivity : 0 ≤ 108 * ‖S.bracket.toContinuousBilinearMap‖).trans hC₀
+  obtain ⟨hB', hSup, hPert⟩ := hShift hC₀₀ ha hT hT₁ hB
+  have hG : 0 ≤ G := by
+    have hOne : 1 ≤ ENNReal.ofReal G := calc
+      _ ≤ gronwallFactor C₀ F 0 T * (1 + curvNorm S B F 0 T 0) ^ (100 : ℕ) := by
+        simpa only [one_mul] using mul_le_mul' (one_le_gronwallFactor hC₀₀ F 0 T)
+          (one_le_pow₀ (show (1 : ℝ≥0∞) ≤ 1 + curvNorm S B F 0 T 0 from le_self_add)
+            (n := 100))
+      _ ≤ _ := hGr
+    exact (ENNReal.ofReal_pos.mp (zero_lt_one.trans_le hOne)).le
+  have hBound : gronwallPertLoss S C₀ T B' 2 ≤ ENNReal.ofReal (C * G) :=
+    hPert.trans ((mul_le_mul' le_rfl hGr).trans_eq (ENNReal.ofReal_mul hC.le).symm)
+  have hReal : (gronwallPertLoss S C₀ T B' 2).toReal ≤ C * G :=
+    (ENNReal.toReal_mono ENNReal.ofReal_ne_top hBound).trans_eq
+      (ENNReal.toReal_ofReal (mul_nonneg hC.le hG))
+  have hSmall' : (gronwallPertLoss S C₀ T B' 2).toReal * T ^ ((1 - κ) / 2) * K ≤ c :=
+    (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right hReal (Real.rpow_nonneg hT.le _)) (zero_le_one.trans hK)).trans
+        hSmall
+  obtain ⟨g, B₀, A, H, B_g, φ, hB₀, hg, hgA, hgH, hInit, hφ, hCap, hCurv⟩ :=
+    hPair hT hT₁ hB' hu₀ hC₀ hK hJet hSmall' hφ₀ hProfile
+  refine ⟨g, B₀, A, H, B_g, φ, by simpa only [B', add_zero] using hB₀,
+    hg, hgA, hgH, hInit, hφ, hCap, ?_⟩
+  intro C_F hF t ht x
+  let w := (1 + κ) / 2
+  have hWeight : 0 ≤ t ^ w := Real.rpow_nonneg ht.1.le _
+  have hC_F : 0 ≤ C_F := (mul_nonneg hWeight (Real.sqrt_nonneg _)).trans (hF t ht x)
+  have hShifted : t ^ w * twoFormNorm (curvature S (B' t) x) ≤ C_F := by
+    apply (ENNReal.ofReal_le_ofReal_iff hC_F).mp
+    rw [ENNReal.ofReal_mul hWeight]
+    refine (mul_le_mul' le_rfl ((le_iSup (fun z : Torus2 =>
+      ENNReal.ofReal (twoFormNorm (curvature S (B' t) z))) x).trans (hSup t ht))).trans ?_
+    rw [ENNReal.mul_iSup]
+    refine iSup_le fun z => ?_
+    rw [← ENNReal.ofReal_mul hWeight]
+    exact ENNReal.ofReal_le_ofReal (hF t ht z)
+  exact (hCurv t ht x).trans (add_le_add hShifted le_rfl)
 
 private theorem norm_scalarPropagation_le_of_slice_bound (S : YMHSetting n 𝔤 V)
     {κ U : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} {Φ₀ : TestDual V} {Ψ : ℝ → Torus2 → V}
