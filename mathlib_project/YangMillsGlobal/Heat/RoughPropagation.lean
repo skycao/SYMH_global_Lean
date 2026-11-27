@@ -5,6 +5,7 @@ public import YangMillsGlobal.Frozen.Heat.IsPropagationFrom
 public import YangMillsGlobal.Gauge.GaugeActionApproximation
 public import YangMillsGlobal.Heat.RoughEvolution
 public import YangMillsGlobal.Heat.PositiveTimeHigherTimeSpaceRegularity
+public import YangMillsGlobal.Frozen.Section11.TorusContinuousTestDual
 import YangMillsGlobal.Heat.PositiveTimeEvolution
 import YangMillsGlobal.Heat.PositiveTimeEvolutionKernelTime
 import YangMillsGlobal.YMFlow.FlatHeat.Duhamel
@@ -22,22 +23,6 @@ section Representatives
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The frozen test functional of a continuous torus field, using the
-unnormalized torus measure. -/
-@[expose] noncomputable def torusContinuousTestDual : C(Torus2, E) →ₗ[ℝ] TestDual E where
-  toFun f := integralTestDual f (integrable_of_continuous_torus f.continuous)
-  map_add' f g := by
-    apply LinearMap.ext
-    intro φ
-    simp only [LinearMap.add_apply, integralTestDual_apply, ContinuousMap.add_apply, smul_add]
-    exact integral_add
-      (integrable_testFunction_smul φ (integrable_of_continuous_torus f.continuous))
-      (integrable_testFunction_smul φ (integrable_of_continuous_torus g.continuous))
-  map_smul' r f := by
-    apply LinearMap.ext
-    intro φ
-    simp only [LinearMap.smul_apply, integralTestDual_apply, ContinuousMap.smul_apply,
-      RingHom.id_apply, smul_comm ((φ : Torus2 → ℝ) _) r, integral_smul]
 
 theorem isRepresentedBy_torusContinuousTestDual (f : C(Torus2, E)) :
     IsRepresentedBy (torusContinuousTestDual f) f :=

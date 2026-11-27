@@ -239,6 +239,43 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-11-26 — freeze and seal #98: the modified iteration (A-038)
+
+- **49 anchors under `Frozen/Section11/`, all SEALED at once** (A-038, implementing R-059). Two are
+  theorems:
+  - `modifiedIterationConsumerEstimates`: the scheme `defn:time_steps_mod` with the uniform bounds
+    of `prop:modified-iteration-uniform-bounds`, the ordinary C6/C7 rows, the step rows (L14335–14347,
+    L14363–14370, L14468–14473, L14713–14719, L14990–14994) and the interior-time remainder row
+    (L9230–9232), on every lawful run with the chosen maps;
+  - `modifiedIterationUniformBounds`: the projection to `prop:modified-iteration-uniform-bounds`
+    (L14299–14310) with the C6/C7 rows.
+
+  Every constant comes before `∀ ρ ∈ mollifierClass`, as the frozen global theorems need.
+- **Providers** under `Proofs/Section11/` prove both anchors from the mollifier-uniform internal
+  theorems (`modifiedPacketGoal_internal_thm`, `uniformIterationGoal_internal_thm`, the construction
+  `modifiedConstructionFrom_internal_thm`, `Modified.interiorRemainder_of_closedStep`), with an a.s.
+  uniqueness transport to every lawful run.
+  - `publicRun`, `modifiedTimeSteps_of_internal` and `modifiedIterationStatement_mono` are public
+    internal lemmas for #95.
+- **Definitions.** There are 47:
+  - the statement and bound definitions;
+  - the public run `ModifiedPublicRun` with fifteen accessors, plus `modifiedRunStepData` and
+    `modifiedRunData`;
+  - nineteen definitions moved unchanged from `Global/ModifiedIteration`,
+    `Global/ModifiedLinearWindows`, `Global/OrdinaryPacketVocabulary`,
+    `Gauge/GaugeActionApproximation`, `Heat/RoughPropagation`, `Global/UniformMomentBounds` and
+    `Prelim/StoppingTimeMoments`.
+- **Internal refactor.** Those seven modules now import the frozen copies.
+  - The test-functional lemmas move to the internal `Gauge/TestFunctionIntegrability` and
+    `Gauge/IntegralTestDualApply`.
+  - The frozen `TorusContinuousTestDual` imports them publicly, because its exposed body uses one of
+    them. This is the one frozen file importing a non-frozen module; only proofs live there, so the
+    frozen meaning is unaffected.
+- **Not frozen** (R-059): the decay mechanism, `le:lollipop_difference`, and the random-start
+  version for #104, which stays an internal provider.
+
+[Audits](audits/2026-11-26-freeze-98.md)
+
 ### 2026-11-26 — wave 81: #95 first wave (internal); #98 interior lemma made public
 
 Issue #95 (the hard global theorem `global_hard`) is claimed for Bjoern Bringmann. Two research scans
