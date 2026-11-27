@@ -1294,7 +1294,7 @@ theorem eventually_firstSlab_connection_budget_uniform_internal (S : YMHSetting 
   have hτpos : 0 < (τ : ℝ) := hτε.1
   have hτone : (τ : ℝ) ≤ 1 := hτε.2.trans (hε.2.trans (by norm_num))
   have hC₀nonneg : 0 ≤ C₀ :=
-    (mul_nonneg (by norm_num) (norm_nonneg _)).trans hC₀
+    (mul_nonneg (by norm_num) (norm_nonneg S.bracket.toContinuousBilinearMap)).trans hC₀
   have hκle : kappaOf ϰ ≤ (1 / 2 : ℝ) ^ (64 : ℕ) :=
     pow_le_pow_left₀ hϰ.1.le hϰ.2.le _
   have hWeight : roughDataWeightOf ϰ ≤ 1 := by
