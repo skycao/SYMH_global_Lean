@@ -44,7 +44,6 @@ private theorem deterministicTimeMoment_windows_internal
     {N : ℝ → Ω → ℝ≥0∞} {Q : ℝ → ℝ≥0∞} {δ : ℝ}
     {Bzero Binitial Bcross limit : ℝ≥0∞}
     (hδ : 0 < δ)
-    (hNmeas : ∀ t, 0 ≤ t → AEMeasurable (N t) P)
     (hBzero : Bzero ≠ ⊤)
     (hZero : (∫⁻ ω, N 0 ω ∂P) ≤ Bzero)
     (hBinitial : Binitial ≠ ⊤)
@@ -55,8 +54,7 @@ private theorem deterministicTimeMoment_windows_internal
     (hCrossLimsup : limsup Q atTop ≤ limit)
     (hLater : ∀ t, 3 * δ < t →
       (∫⁻ ω, N t ω ∂P) ≤ Q (t - 3 * δ)) :
-    (∀ t, 0 ≤ t → AEMeasurable (N t) P) ∧
-      (⨆ t ∈ Ici (0 : ℝ), ∫⁻ ω, N t ω ∂P) < ⊤ ∧
+    (⨆ t ∈ Ici (0 : ℝ), ∫⁻ ω, N t ω ∂P) < ⊤ ∧
       limsup (fun t : ℝ => ∫⁻ ω, N t ω ∂P) atTop ≤ limit := by
   let moment (t : ℝ) : ℝ≥0∞ := ∫⁻ ω, N t ω ∂P
   let bound : ℝ≥0∞ := (Bzero + Binitial) + Bcross
@@ -106,7 +104,7 @@ private theorem deterministicTimeMoment_windows_internal
         limsup_le_limsup hTail
       _ ≤ limsup Q atTop := hShift.limsup_comp_le_limsup (u := Q)
       _ ≤ limit := hCrossLimsup
-  exact ⟨hNmeas, hSupTop, hLimsup⟩
+  exact ⟨hSupTop, hLimsup⟩
 
 namespace YangMillsGlobal
 
@@ -1405,6 +1403,52 @@ private theorem crossingSuccessorAggregate64_internal [IsProbabilityMeasure P]
   let CL := CR * ENNReal.ofReal (Cu ((64 * p) / 10)) + CR
   (ENNReal.ofReal K * ((CE + 1) + (CL + 1)) + ENNReal.ofReal K).toReal
 
+/-- Uniform and limiting deterministic-time gauge moment bounds on the actual pasted run. -/
+theorem actual_run_deterministicTimeGaugeMomentBounds_internal [IsProbabilityMeasure P]
+    (hRun : IsModifiedRun D k χ ρ P 𝓕 W b₀ R)
+    {c C p L₀ : ℝ} {Cshort : ℝ → ℝ} {Crare : ℝ → ℝ → ℝ} {Cu : ℝ → ℝ}
+    (hγ : 0 ≤ k.γ₁) (hϰ : 0 < ϰ) (hκ : 0 < kappaOf ϰ) (hκHalf : kappaOf ϰ < 1 / 2)
+    (hε : 0 < ε) (hδ : 0 < δ) (hp : 1 ≤ p) (hL₀ : 1 ≤ L₀)
+    (hLinit : (b₀.val.2 : ℝ) ≤ 2 * L₀) (hC : 0 ≤ C)
+    (hInverse : ModifiedInverseAt D k R P W c Cshort)
+    (hRare : RareErrorsAt D k R P W Crare) (hUniform : UniformAt D k R P W L₀ Cu)
+    {A₀ : TestDual (OneFormVal 𝔤)} {Φ₀ : TestDual V}
+    (hA₀ : A₀ ∈ negHolderSpace (-kappaOf ϰ)) (hΦ₀ : Φ₀ ∈ negHolderSpace (-kappaOf ϰ))
+    {X : Ω → ℝ → TestDual (OneFormVal 𝔤) × TestDual V}
+    (hZero : ∀ x, X x 0 = (A₀, Φ₀))
+    (hGlue : ∀ᵐ x ∂P, ∀ m (t : ℝ), t ∈ Ioc (R.tReal m x) (R.tReal (m + 1) x) →
+      X x t = let u := D.base.path (R.runInput W m x)
+        (u.A (t - R.tReal m x), u.H (t - R.tReal m x)))
+    (hrow : ∀ m : ℕ, ∀ᵐ x ∂P, let u := D.base.path (R.runInput W m x)
+      let τ := R.τ D W (m + 1) x
+      ∀ s ∈ Ioc (0 : ℝ) τ,
+        gaugeInvNorm S (kappaOf ϰ) (u.A s) (u.H s) ≤ ENNReal.ofReal (C * τ⁻¹ ^ (4 : ℕ)))
+    (K : ℝ) :
+    let normMoment (t : ℝ) := ∫⁻ x, gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p ∂P
+    let energy (s : ℝ) := ∫⁻ x, R.XENN k (R.crossing D W s x + 1) x ^ (64 * p) ∂P
+    let level (s : ℝ) := ∫⁻ x, ENNReal.ofReal (R.L (R.crossing D W s x + 1) x) ^ (64 * p) ∂P
+    (∀ t, 3 * δ < t → normMoment t ≤
+      ENNReal.ofReal K * (energy (t - 3 * δ) + level (t - 3 * δ)) + ENNReal.ofReal K) →
+    (⨆ t ∈ Ici (0 : ℝ), normMoment t) < ⊤ ∧
+      limsup normMoment atTop ≤ ENNReal.ofReal (softGaugeMomentLimit_internal K Cu Crare p) := by
+  intro normMoment energy level hLater
+  let N (t : ℝ) (x : Ω) := gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p
+  let Bzero := gaugeInvNorm S (kappaOf ϰ) A₀ Φ₀ ^ p
+  have hBfinite : Bzero ≠ ⊤ :=
+    (ENNReal.rpow_lt_top_of_nonneg (zero_le_one.trans hp)
+      (gaugeInvNorm_lt_top S hκ hκHalf hA₀ hΦ₀).ne).ne
+  have hBzero : (∫⁻ x, N 0 x ∂P) ≤ Bzero := by
+    have hNzero : N 0 = fun _ => Bzero := funext fun x => by simp only [N, Bzero, hZero x]
+    rw [hNzero, lintegral_const, measure_univ, mul_one]
+  obtain ⟨Binitial, hBinitial, hInitial⟩ :=
+    lintegral_actual_run_shortWindow_gaugeInvNorm_rpow_bounded_internal hRun
+      hγ hϰ hε hδ hp hL₀ hLinit hC hInverse hRare hUniform hGlue hrow
+  obtain ⟨⟨Bcross, hBcross, hCrossBound⟩, hLimitFinite, hCrossLim⟩ :=
+    crossingSuccessorAggregate64_internal hRun hγ hp K hRare hUniform
+  have hBoth := deterministicTimeMoment_windows_internal hδ hBfinite hBzero
+    hBinitial hInitial hBcross hCrossBound hCrossLim hLater
+  simpa only [softGaugeMomentLimit_internal, ENNReal.ofReal_toReal hLimitFinite] using hBoth
+
 /-- Deterministic-time moments on an actual modified run, given the integrated
 later-window bound and measurability for the same pasted solution. -/
 theorem actual_run_deterministicTimeGaugeMoments_internal [IsProbabilityMeasure P]
@@ -1437,25 +1481,8 @@ theorem actual_run_deterministicTimeGaugeMoments_internal [IsProbabilityMeasure 
       (⨆ t ∈ Ici (0 : ℝ), normMoment t) < ⊤ ∧ limsup normMoment atTop ≤
         ENNReal.ofReal (softGaugeMomentLimit_internal K Cu Crare p) := by
   intro normMoment energy level hLater
-  let N (t : ℝ) (x : Ω) := gaugeInvNorm S (kappaOf ϰ) (X x t).1 (X x t).2 ^ p
-  let Bzero := gaugeInvNorm S (kappaOf ϰ) A₀ Φ₀ ^ p
-  have hBfinite : Bzero ≠ ⊤ :=
-    (ENNReal.rpow_lt_top_of_nonneg (zero_le_one.trans hp)
-      (gaugeInvNorm_lt_top S hκ hκHalf hA₀ hΦ₀).ne).ne
-  have hBzero : (∫⁻ x, N 0 x ∂P) ≤ Bzero := by
-    have hNzero : N 0 = fun _ => Bzero := funext fun x => by simp only [N, Bzero, hZero x]
-    rw [hNzero, lintegral_const, measure_univ, mul_one]
-  have hNmeas (t : ℝ) (ht : 0 ≤ t) : AEMeasurable (N t) P :=
-    (ENNReal.continuous_rpow_const (y := p)).measurable.comp_aemeasurable (hMeas t ht)
-  obtain ⟨Binitial, hBinitial, hInitial⟩ :=
-    lintegral_actual_run_shortWindow_gaugeInvNorm_rpow_bounded_internal hRun
-      hγ hϰ hε hδ hp hL₀ hLinit hC hInverse hRare hUniform hGlue hrow
-  obtain ⟨⟨Bcross, hBcross, hCrossBound⟩, hLimitFinite, hCrossLim⟩ :=
-    crossingSuccessorAggregate64_internal hRun hγ hp K hRare hUniform
-  have hBoth := (deterministicTimeMoment_windows_internal hδ hNmeas hBfinite hBzero
-    hBinitial hInitial hBcross hCrossBound hCrossLim hLater).2
-  refine ⟨hMeas, hBoth.1, ?_⟩
-  simpa only [softGaugeMomentLimit_internal, ENNReal.ofReal_toReal hLimitFinite] using hBoth.2
+  exact ⟨hMeas, actual_run_deterministicTimeGaugeMomentBounds_internal hRun
+    hγ hϰ hκ hκHalf hε hδ hp hL₀ hLinit hC hInverse hRare hUniform hA₀ hΦ₀ hZero hGlue hrow K hLater⟩
 
 end Run
 end YangMillsGlobal.Modified
