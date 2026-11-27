@@ -132,9 +132,10 @@ private theorem interiorRemainder_enorm_le {E : Type*} [NormedAddCommGroup E]
     ‖f t y‖ₑ ≤ M :=
   (le_iSup_of_le t (le_iSup_of_le ht (le_iSup (fun x => ‖f t x‖ₑ) y))).trans h
 
-/-- Internal (#98). Reconstruct the residuals on the actual certified slab with the local
-amplitude bound. The constants are fixed before the mollifier and the slab data. -/
-private theorem interiorRemainder_of_closedStep (S : YMHSetting n 𝔤 V) :
+/-- Internal (#98; TeX L9230–9232). On every positive slice through the endpoint of a
+certified closed step, both residuals have continuous representatives with the stated
+spatial sup norm bound. The constants are fixed before the mollifier and the slab data. -/
+theorem interiorRemainder_of_closedStep (S : YMHSetting n 𝔤 V) :
     ∀ χ ∈ dyadicCutoffClass, ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ : ℝ in 𝓝[>] 2,
     ∀ᶠ ϰ : ℝ in 𝓝[>] 0,
     ∃ e > (0 : ℝ), ∃ Crem > (0 : ℝ),

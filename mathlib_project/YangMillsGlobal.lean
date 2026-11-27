@@ -530,6 +530,9 @@ public import YangMillsGlobal.Global.ModifiedRareErrors
 public import YangMillsGlobal.Global.ModifiedFirstFluctuations
 public import YangMillsGlobal.Global.ModifiedPacket
 public import YangMillsGlobal.Global.ModifiedInteriorRemainder
+public import YangMillsGlobal.Global.ModifiedRestart
+public import YangMillsGlobal.Global.StoppedRepresentative
+public import YangMillsGlobal.Global.HardMoments
 public import YangMillsGlobal.Global.MeasurableRestartState
 public import YangMillsGlobal.Global.OrdinaryIteration
 public import YangMillsGlobal.Global.OrdinaryRestart
