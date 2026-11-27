@@ -14,6 +14,8 @@ import YangMillsGlobal.Heat.StationaryMehlerGaussianWeights
 import YangMillsGlobal.YMFlow.Curvature2d
 import YangMillsGlobal.YMFlow.TorusCalculus
 
+import YangMillsGlobal.Prelim.CovariantCommutators
+
 /-! # Quantitative ray majorants on a smooth Yang–Mills slab -/
 
 public section
@@ -120,44 +122,52 @@ private theorem normalized_ray_deriv_profile_le {b c r d ℓ L Υ Φ : ℝ}
     _ = b ^ (-(3 / 2) : ℝ) * ((1 + Real.sqrt b * ℓ) * g) := by rw [← hp]; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hscaled (Real.rpow_nonneg hb.le _)
 
+section SkewAction
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E]
+
 /-- Quantitative column and first derivative bounds after inverse transport at time zero.
 The two slab bounds control the curvature and the `√T`-weighted covariant curvature
 gradient. The Yang–Mills equation supplies the time majorant, and Gaussian absorption
 turns the remaining displacement term into a factor proportional to the lag. -/
-theorem eventually_exists_timeZeroTrace_conjugated_column_bounds_of_gradient_le
-    (S : YMHSetting n 𝔤 V) :
+theorem eventually_exists_timeZeroTrace_conjugated_column_bounds_of_skewAction_of_gradient_le
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) :
     ∀ᶠ C₀ : ℝ in atTop, ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
       ∀ {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
-        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
-        IsCovHeatKernelCurv S S.bracket T B q →
+        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E},
+        IsCovHeatKernelCurv S act T B q →
         ∀ b ∈ Ioc 0 T, b ≤ 1 → ∀ {Υ Φ : ℝ}, 0 ≤ Υ → 0 ≤ Φ →
         (∀ t ∈ Ioo 0 T, ∀ x, Real.sqrt T *
           ‖covariantGradient S.bracket (B t) (fun z => curvature S (B t) z 0 1) x‖ ≤ Υ) →
         (∀ t ∈ Ioo 0 T, ∀ x, ‖curvature S (B t) x 0 1‖ ≤ Φ) →
-        ∃ K : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤,
+        ∃ K : ℝ → Torus2 → Torus2 → OneFormVal E →L[ℝ] OneFormVal E,
           ContDiffOn ℝ (⊤ : ℕ∞)
             (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
               K p.1 (torusProj p.2.1) (torusProj p.2.2)) (Icc 0 (b / 2) ×ˢ univ) ∧
           (∀ r ∈ Ioc 0 (b / 2), ∀ y x, K r y x = q r y b x) ∧
           (∀ y x, Tendsto (fun r => q r y b x) (𝓝[>] 0) (𝓝 (K 0 y x))) ∧
           ∀ (y : Fin 2 → ℝ) {δ : Fin 2 → ℝ}, (∀ l, |δ l| < Real.pi) →
-          ∀ (j i : Fin 2) (v : OneFormVal 𝔤),
-          let _ : CompleteSpace 𝔤 := FiniteDimensional.complete ℝ 𝔤
+          ∀ (j i : Fin 2) (v : OneFormVal E),
+          let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
           let P (w : Fin 2 → ℝ) :=
-            transportAlongRay S.bracket S.inner_bracket_left hB.1.continuousOn y b w 1
+            transportAlongRay act hskew hB.1.continuousOn y b w 1
           let x := torusProj (y + δ)
           let Λ := ENNReal.ofReal C * gronwallFactor C₀ (fun r => curvature S (B r)) 0 T *
             (1 + curvNorm S B (fun r => curvature S (B r)) 0 T 1)
           let g := Real.exp (-(c * dist x (torusProj y) ^ 2 / b))
-          let L := ‖S.bracket.toContinuousBilinearMap‖
+          let L := ‖act.toContinuousBilinearMap‖
           ENNReal.ofReal ‖(P δ).adjoint (K 0 (torusProj y) x v i)‖ ≤
             Λ * ENNReal.ofReal (b ^ (-1 : ℝ) * g) * ENNReal.ofReal ‖v‖ ∧
-          ∃ D : 𝔤, HasDerivAt (fun u : ℝ => (P (δ + u • Pi.single j 1)).adjoint
+          ∃ D : E, HasDerivAt (fun u : ℝ => (P (δ + u • Pi.single j 1)).adjoint
               (K 0 (torusProj y) (torusProj (y + δ + u • Pi.single j 1)) v i)) D 0 ∧
             ENNReal.ofReal ‖D‖ ≤
               Λ * ENNReal.ofReal (b ^ (-(3 / 2) : ℝ) *
                 ((1 + L * (b * Υ + (3 + 2 / c) * b * Φ)) * g)) * ENNReal.ofReal ‖v‖ := by
-  filter_upwards [eventually_exists_timeZeroTrace_conjugated_column_bounds S] with C₀ hC₀
+  filter_upwards [eventually_exists_timeZeroTrace_conjugated_column_bounds_of_skewAction
+    S act hLie hskew] with C₀ hC₀
   obtain ⟨c, C, hc, hC, hk⟩ := hC₀
   refine ⟨c / 2, C, half_pos hc, hC, ?_⟩
   intro T B hB q hq b hb hb₁ Υ Φ hΥ hΦ hgrad hcurv
@@ -202,7 +212,7 @@ theorem eventually_exists_timeZeroTrace_conjugated_column_bounds_of_gradient_le
     have hd₀ : 0 ≤ d := Finset.sum_nonneg fun _ _ => abs_nonneg _
     have ha₀ : 0 ≤ a := div_nonneg hΥ (Real.sqrt_nonneg _)
     have hb₀ : 0 ≤ b := hb.1.le
-    have hL : 0 ≤ L := norm_nonneg _
+    have hL : 0 ≤ L := norm_nonneg act.toContinuousBilinearMap
     positivity
   have hscaled : Real.sqrt b * ℓ ≤ L * (b * Υ + Real.sqrt b * d * Φ / Real.sqrt 3) := calc
     _ = L * (Real.sqrt b * ((∫ _ in (0 : ℝ)..b, a) +
@@ -210,9 +220,9 @@ theorem eventually_exists_timeZeroTrace_conjugated_column_bounds_of_gradient_le
       dsimp only [ℓ]
       ring
     _ ≤ _ := mul_le_mul_of_nonneg_left
-      (sqrt_mul_const_ray_majorant_le hb.1 hb.2 hΥ hΦ) (norm_nonneg _)
+      (sqrt_mul_const_ray_majorant_le hb.1 hb.2 hΥ hΦ) (norm_nonneg act.toContinuousBilinearMap)
   have hprof := normalized_ray_deriv_profile_le hb.1 hb₁ hc (dist_nonneg (x := x)) hd
-    (show 0 ≤ L from norm_nonneg _) hΥ hΦ hscaled
+    (show 0 ≤ L from norm_nonneg act.toContinuousBilinearMap) hΥ hΦ hscaled
   have hprof' : ENNReal.ofReal (b ^ (-(3 / 2) : ℝ) * G) +
       ENNReal.ofReal ℓ * ENNReal.ofReal (b ^ (-1 : ℝ) * G) ≤
         ENNReal.ofReal (b ^ (-(3 / 2) : ℝ) *
@@ -223,6 +233,44 @@ theorem eventually_exists_timeZeroTrace_conjugated_column_bounds_of_gradient_le
         (mul_nonneg hℓ (mul_nonneg (Real.rpow_nonneg hb.1.le _) hG))]
     exact ENNReal.ofReal_le_ofReal hprof
   exact mul_le_mul' (mul_le_mul' le_rfl hprof') le_rfl
+
+end SkewAction
+
+theorem eventually_exists_timeZeroTrace_conjugated_column_bounds_of_gradient_le
+    (S : YMHSetting n 𝔤 V) :
+    ∀ᶠ C₀ : ℝ in atTop, ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
+      ∀ {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+        IsCovHeatKernelCurv S S.bracket T B q →
+        ∀ b ∈ Ioc 0 T, b ≤ 1 → ∀ {Υ Φ : ℝ}, 0 ≤ Υ → 0 ≤ Φ →
+        (∀ t ∈ Ioo 0 T, ∀ x, Real.sqrt T *
+          ‖covariantGradient S.bracket (B t) (fun z => curvature S (B t) z 0 1) x‖ ≤ Υ) →
+        (∀ t ∈ Ioo 0 T, ∀ x, ‖curvature S (B t) x 0 1‖ ≤ Φ) →
+        ∃ K : ℝ → Torus2 → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤,
+          ContDiffOn ℝ (⊤ : ℕ∞)
+            (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+              K p.1 (torusProj p.2.1) (torusProj p.2.2)) (Icc 0 (b / 2) ×ˢ univ) ∧
+          (∀ r ∈ Ioc 0 (b / 2), ∀ y x, K r y x = q r y b x) ∧
+          (∀ y x, Tendsto (fun r => q r y b x) (𝓝[>] 0) (𝓝 (K 0 y x))) ∧
+          ∀ (y : Fin 2 → ℝ) {δ : Fin 2 → ℝ}, (∀ l, |δ l| < Real.pi) →
+          ∀ (j i : Fin 2) (v : OneFormVal 𝔤),
+          let _ : CompleteSpace 𝔤 := FiniteDimensional.complete ℝ 𝔤
+          let P (w : Fin 2 → ℝ) :=
+            transportAlongRay S.bracket S.inner_bracket_left hB.1.continuousOn y b w 1
+          let x := torusProj (y + δ)
+          let Λ := ENNReal.ofReal C * gronwallFactor C₀ (fun r => curvature S (B r)) 0 T *
+            (1 + curvNorm S B (fun r => curvature S (B r)) 0 T 1)
+          let g := Real.exp (-(c * dist x (torusProj y) ^ 2 / b))
+          let L := ‖S.bracket.toContinuousBilinearMap‖
+          ENNReal.ofReal ‖(P δ).adjoint (K 0 (torusProj y) x v i)‖ ≤
+            Λ * ENNReal.ofReal (b ^ (-1 : ℝ) * g) * ENNReal.ofReal ‖v‖ ∧
+          ∃ D : 𝔤, HasDerivAt (fun u : ℝ => (P (δ + u • Pi.single j 1)).adjoint
+              (K 0 (torusProj y) (torusProj (y + δ + u • Pi.single j 1)) v i)) D 0 ∧
+            ENNReal.ofReal ‖D‖ ≤
+              Λ * ENNReal.ofReal (b ^ (-(3 / 2) : ℝ) *
+                ((1 + L * (b * Υ + (3 + 2 / c) * b * Φ)) * g)) * ENNReal.ofReal ‖v‖ := by
+  exact eventually_exists_timeZeroTrace_conjugated_column_bounds_of_skewAction_of_gradient_le
+    S S.bracket S.bracket_act S.inner_bracket_left
 
 end YangMillsGlobal.Proofs
 

@@ -7,6 +7,8 @@ import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.SmoothData.EnergyIdentity
 import YangMillsGlobal.YMFlow.RoughBackgroundCurvatureNormComparison
 
+import YangMillsGlobal.Prelim.CovariantCommutators
+
 /-! # The uniform curvature prefactor for the Mehler comparison -/
 
 public section
@@ -154,9 +156,68 @@ theorem gronwallFactor_mul_one_add_curvNorm_one_le_of_gradient_le (S : YMHSettin
       congr 3
       ring
 
+section SkewAction
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E]
+
 /-- The actual time-zero transported column and its first derivative, with a
 prefactor uniform over the background slab and explicit near-Yang–Mills dependence
 (TeX 5953–5977). -/
+theorem eventually_exists_timeZeroTrace_conjugated_column_bounds_uniform_of_skewAction
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v)) :
+    ∀ᶠ C₀ : ℝ in atTop, ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
+      ∀ {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E},
+        IsCovHeatKernelCurv S act T B q →
+        ∀ b ∈ Ioc 0 T, b ≤ 1 → ∀ {Υ Φ : ℝ}, 0 ≤ Υ → 0 ≤ Φ →
+        (∀ t ∈ Ioo 0 T, ∀ x, Real.sqrt T *
+          ‖covariantGradient S.bracket (B t) (fun z => curvature S (B t) z 0 1) x‖ ≤ Υ) →
+        (∀ t ∈ Ioo 0 T, ∀ x, ‖curvature S (B t) x 0 1‖ ≤ Φ) →
+        ∃ K : ℝ → Torus2 → Torus2 → OneFormVal E →L[ℝ] OneFormVal E,
+          ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
+            K p.1 (torusProj p.2.1) (torusProj p.2.2)) (Icc 0 (b / 2) ×ˢ univ) ∧
+          (∀ r ∈ Ioc 0 (b / 2), ∀ y x, K r y x = q r y b x) ∧
+          (∀ y x, Tendsto (fun r => q r y b x) (𝓝[>] 0) (𝓝 (K 0 y x))) ∧
+          ∀ (y : Fin 2 → ℝ) {δ : Fin 2 → ℝ}, (∀ l, |δ l| < Real.pi) →
+          ∀ (j i : Fin 2) (v : OneFormVal E),
+          let _ : CompleteSpace E := FiniteDimensional.complete ℝ E
+          let P (w : Fin 2 → ℝ) :=
+            transportAlongRay act hskew hB.1.continuousOn y b w 1
+          let x := torusProj (y + δ)
+          let Λ := ENNReal.ofReal C * ENNReal.ofReal (Real.exp ((C₀ + 2) * T * Φ) * (1 + 4 * T * Υ))
+          let g := Real.exp (-(c * dist x (torusProj y) ^ 2 / b))
+          let L := ‖act.toContinuousBilinearMap‖
+          ENNReal.ofReal ‖(P δ).adjoint (K 0 (torusProj y) x v i)‖ ≤
+            Λ * ENNReal.ofReal (b ^ (-1 : ℝ) * g) * ENNReal.ofReal ‖v‖ ∧
+          ∃ D : E, HasDerivAt (fun u : ℝ => (P (δ + u • Pi.single j 1)).adjoint
+              (K 0 (torusProj y) (torusProj (y + δ + u • Pi.single j 1)) v i)) D 0 ∧
+            ENNReal.ofReal ‖D‖ ≤ Λ * ENNReal.ofReal (b ^ (-(3 / 2) : ℝ) *
+              ((1 + L * (b * Υ + (3 + 2 / c) * b * Φ)) * g)) * ENNReal.ofReal ‖v‖ := by
+  filter_upwards [
+    eventually_exists_timeZeroTrace_conjugated_column_bounds_of_skewAction_of_gradient_le
+      S act hLie hskew,
+    eventually_ge_atTop (0 : ℝ)] with C₀ h hC₀
+  obtain ⟨c, C, hc, hC, h⟩ := h
+  refine ⟨c, C, hc, hC, ?_⟩
+  intro T B hB q hq b hb hb₁ Υ Φ hΥ hΦ hgrad hcurv
+  obtain ⟨K, hK, hKq, hKt, hCol⟩ := h hB hq b hb hb₁ hΥ hΦ hgrad hcurv
+  refine ⟨K, hK, hKq, hKt, ?_⟩
+  intro y δ hδ j i v _ P x Λ g L
+  obtain ⟨hValue, D, hD, hDeriv⟩ := hCol y hδ j i v
+  have hPref : ENNReal.ofReal C * gronwallFactor C₀ (fun r => curvature S (B r)) 0 T *
+      (1 + curvNorm S B (fun r => curvature S (B r)) 0 T 1) ≤ Λ := by
+    rw [mul_assoc]
+    exact mul_le_mul_right (gronwallFactor_mul_one_add_curvNorm_one_le_of_gradient_le S B
+      hC₀ (hb.1.trans_le hb.2) hΦ hΥ hcurv hgrad) _
+  exact ⟨hValue.trans (mul_le_mul_left (mul_le_mul_left hPref _) _), D, hD,
+    hDeriv.trans (mul_le_mul_left (mul_le_mul_left hPref _) _)⟩
+
+end SkewAction
+
+/-- The uniform bound specialized to the adjoint action. -/
 theorem eventually_exists_timeZeroTrace_conjugated_column_bounds_uniform
     (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
@@ -187,22 +248,8 @@ theorem eventually_exists_timeZeroTrace_conjugated_column_bounds_uniform
               (K 0 (torusProj y) (torusProj (y + δ + u • Pi.single j 1)) v i)) D 0 ∧
             ENNReal.ofReal ‖D‖ ≤ Λ * ENNReal.ofReal (b ^ (-(3 / 2) : ℝ) *
               ((1 + L * (b * Υ + (3 + 2 / c) * b * Φ)) * g)) * ENNReal.ofReal ‖v‖ := by
-  filter_upwards [eventually_exists_timeZeroTrace_conjugated_column_bounds_of_gradient_le S,
-    eventually_ge_atTop (0 : ℝ)] with C₀ h hC₀
-  obtain ⟨c, C, hc, hC, h⟩ := h
-  refine ⟨c, C, hc, hC, ?_⟩
-  intro T B hB q hq b hb hb₁ Υ Φ hΥ hΦ hgrad hcurv
-  obtain ⟨K, hK, hKq, hKt, hCol⟩ := h hB hq b hb hb₁ hΥ hΦ hgrad hcurv
-  refine ⟨K, hK, hKq, hKt, ?_⟩
-  intro y δ hδ j i v _ P x Λ g L
-  obtain ⟨hValue, D, hD, hDeriv⟩ := hCol y hδ j i v
-  have hPref : ENNReal.ofReal C * gronwallFactor C₀ (fun r => curvature S (B r)) 0 T *
-      (1 + curvNorm S B (fun r => curvature S (B r)) 0 T 1) ≤ Λ := by
-    rw [mul_assoc]
-    exact mul_le_mul_right (gronwallFactor_mul_one_add_curvNorm_one_le_of_gradient_le S B
-      hC₀ (hb.1.trans_le hb.2) hΦ hΥ hcurv hgrad) _
-  exact ⟨hValue.trans (mul_le_mul_left (mul_le_mul_left hPref _) _), D, hD,
-    hDeriv.trans (mul_le_mul_left (mul_le_mul_left hPref _) _)⟩
+  exact eventually_exists_timeZeroTrace_conjugated_column_bounds_uniform_of_skewAction
+    S S.bracket S.bracket_act S.inner_bracket_left
 
 end YangMillsGlobal.Proofs
 

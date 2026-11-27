@@ -7,6 +7,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 
 import YangMillsGlobal.Heat.StationaryMehlerNearYMProfiles
+import YangMillsGlobal.Prelim.CovariantCommutators
 
 /-! # The source curvature and five-term flow profiles for the Mehler estimate -/
 
@@ -254,9 +255,62 @@ theorem nearYangMills_derivative_bounds_of_isYMFlowOn
   obtain ⟨M, _, hCurv, hJets⟩ := exists_bound_stationaryMehler_sourceProfiles S hT hB
   exact (sourceProfile_sizes_of_bounded (T := T) S hCurv hJets).2.2.2
 
+section SkewAction
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
 /-- The near–Yang–Mills operator estimate of TeX 5514–5522 in the centered
 torus coordinates, using the curvature size and all five terms in the
 printed flow norm. -/
+theorem exists_norm_stationaryMehler_rayRemainder_le_sourceNorm_of_skewAction
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    {χ : (Fin 2 → ℝ) → ℝ}
+    (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hχs : tsupport χ ⊆ {z | planeSq z ≤ (1 / 10 : ℝ) ^ 2})
+    (hχ₁ : ∀ z, planeSq z ≤ (1 / 20 : ℝ) ^ 2 → χ z = 1) :
+    ∃ C₀ C : ℝ, 0 < C₀ ∧ 0 < C ∧
+      ∀ {T : ℝ≥0} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 (T : ℝ)) B)
+        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E},
+        IsCovHeatKernelCurv S act T B q → (T : ℝ) ≤ 1 →
+        ∀ {c₀ : ℝ},
+          let Φ := (nearYangMillsCurvatureSize S T B).toReal
+          let Υ := (nearYangMillsFlowNorm S T B).toReal
+          (T : ℝ) * (1 + T * Φ) ^ 5 * Υ * (1 + T * Υ) ^ 5 ≤ c₀ →
+          ∀ b ∈ Ioc 0 (T : ℝ), ∀ (y : Fin 2 → ℝ) (x : Torus2),
+            let _ : CompleteSpace (OneFormVal E) :=
+              FiniteDimensional.complete ℝ (OneFormVal E)
+            let z := centredCellLift y x - y
+            let X := curvature S (B 0) (torusProj y) 0 1
+            let D := oneFormDiagonalAction act
+            let P := transportAlongRay D
+              (oneFormDiagonalAction_inner_skew act hskew)
+              hB.1.continuousOn y b z 1
+            let K := curvatureKernelTimeZeroTrace q b (torusProj y) x
+            ‖χ z • (P.adjoint.comp K -
+              stationaryMehlerF (act X) (hskew X) b z)‖ ≤
+                C * (c₀ + b ^ (10 : ℕ)) * Real.exp (C₀ * T * Φ) *
+                  b ^ (-1 : ℝ) * Real.exp (-(C₀⁻¹ * planeSq z / b)) := by
+  obtain ⟨C₀, C, hC₀, hC, hRay⟩ :=
+    exists_norm_stationaryMehler_rayRemainder_le_smallness_gaussian_of_skewAction
+      S act hskew hLie hχ hχs hχ₁
+  refine ⟨C₀, C, hC₀, hC, ?_⟩
+  intro T B hB q hq hT₁ c₀ Φ Υ hSmall b hb y x _ z X D P K
+  obtain ⟨M, _, hCurv, hJets⟩ :=
+    exists_bound_stationaryMehler_sourceProfiles S (hb.1.trans_le hb.2) hB
+  obtain ⟨_, _, hF, hGrad, hTime⟩ :=
+    sourceProfile_sizes_of_bounded (T := T) S hCurv hJets
+  have h := hRay hB hq hT₁ ENNReal.toReal_nonneg ENNReal.toReal_nonneg hGrad hF hTime
+    hSmall b hb y z
+  have hx : torusProj (y + z) = x := by
+    dsimp only [z]
+    rw [add_sub_cancel, torusProj_centredCellLift]
+  simpa only [hx] using h
+
+end SkewAction
+
+/-- The adjoint operator norm comparison in the full source flow norm. -/
 theorem exists_norm_stationaryMehler_rayRemainder_le_sourceNorm
     (S : YMHSetting n 𝔤 V) {χ : (Fin 2 → ℝ) → ℝ}
     (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
@@ -284,20 +338,8 @@ theorem exists_norm_stationaryMehler_rayRemainder_le_sourceNorm
               stationaryMehlerF (S.bracket X) (S.inner_bracket_left X) b z)‖ ≤
                 C * (c₀ + b ^ (10 : ℕ)) * Real.exp (C₀ * T * Φ) *
                   b ^ (-1 : ℝ) * Real.exp (-(C₀⁻¹ * planeSq z / b)) := by
-  obtain ⟨C₀, C, hC₀, hC, hRay⟩ :=
-    exists_norm_stationaryMehler_rayRemainder_le_smallness_gaussian S hχ hχs hχ₁
-  refine ⟨C₀, C, hC₀, hC, ?_⟩
-  intro T B hB q hq hT₁ c₀ Φ Υ hSmall b hb y x _ z X D P K
-  obtain ⟨M, _, hCurv, hJets⟩ :=
-    exists_bound_stationaryMehler_sourceProfiles S (hb.1.trans_le hb.2) hB
-  obtain ⟨_, _, hF, hGrad, hTime⟩ :=
-    sourceProfile_sizes_of_bounded (T := T) S hCurv hJets
-  have h := hRay hB hq hT₁ ENNReal.toReal_nonneg ENNReal.toReal_nonneg hGrad hF hTime
-    hSmall b hb y z
-  have hx : torusProj (y + z) = x := by
-    dsimp only [z]
-    rw [add_sub_cancel, torusProj_centredCellLift]
-  simpa only [hx] using h
+  exact exists_norm_stationaryMehler_rayRemainder_le_sourceNorm_of_skewAction
+    S S.bracket S.inner_bracket_left S.bracket_act hχ hχs hχ₁
 
 end YangMillsGlobal.Proofs
 

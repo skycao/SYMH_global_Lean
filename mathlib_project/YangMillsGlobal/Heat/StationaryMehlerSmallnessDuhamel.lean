@@ -14,6 +14,7 @@ import Mathlib.Tactic.Ring
 import YangMillsGlobal.Heat.OperatorColumnLaplacian
 import YangMillsGlobal.Heat.StationaryMehlerRemainderDuhamelBounds
 import YangMillsGlobal.Heat.StationaryMehlerRemainderIntegrability
+import YangMillsGlobal.Prelim.CovariantCommutators
 
 /-! # The quantitative near-Yang–Mills remainder -/
 
@@ -106,37 +107,43 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-private theorem norm_localizedMehler_residual_le_interior_add_cutoff
-    (S : YMHSetting n 𝔤 V) {T t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+section SkewAction
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+private theorem norm_localizedMehlerSkew_residual_le_interior_add_cutoff
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    {T t : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : IsYMFlowOn S (Icc 0 T) B)
-    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
-    (hq : IsCovHeatKernelCurv S S.bracket T B q) (ht : t ∈ Ioo 0 T)
-    (y z : Fin 2 → ℝ) (e : OneFormVal 𝔤)
+    {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
+    (hq : IsCovHeatKernelCurv S act T B q) (ht : t ∈ Ioo 0 T)
+    (y z : Fin 2 → ℝ) (e : OneFormVal E)
     {ψ χ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
     {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ})
     (hχ : ContDiff ℝ 2 χ) (hplateau : ∀ z ∈ tsupport χ,
       ∀ᶠ x in 𝓝 (torusProj (y + z)), ψ (centredCellLift y x - y) = 1) :
-    let _ : CompleteSpace (OneFormVal 𝔤) := FiniteDimensional.complete ℝ (OneFormVal 𝔤)
-    let D := oneFormDiagonalAction S.bracket
+    let _ : CompleteSpace (OneFormVal E) := FiniteDimensional.complete ℝ (OneFormVal E)
+    let D := oneFormDiagonalAction act
     let P := fun r => localizedRayTransportOperator D
-      (oneFormDiagonalAction_inner_skew S.bracket S.inner_bracket_left)
+      (oneFormDiagonalAction_inner_skew act hskew)
       hB.1.continuousOn ψ y r
     let θ := torusProj (y + z)
     let Q := (curvatureKernelTimeZeroTrace q t (torusProj y) θ) e
     let v := (P t θ).adjoint Q
-    let U := localizedTimeZeroTraceColumn S hB (q := q) t y ψ e
+    let U := localizedTimeZeroTraceColumnSkew S act hskew hB (q := q) t y ψ e
     let w (j : Fin 2) := planePartialV j U z
     let F₀ := curvature S (B 0) (torusProj y) 0 1
-    let X := S.bracket F₀
+    let X := act F₀
     let g := -(P t θ).adjoint
         ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ) v) +
       (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
         (covD (leftOperatorAct D) (B t) j (P t) θ (w j))) +
-      (P t θ).adjoint (curvatureHeatPotential S S.bracket (B t) θ Q) -
+      (2 : ℝ) • (P t θ).adjoint (curvAct S act (B t) θ Q) -
       ((2 : ℝ) • rotBlock X v + (planeSq z / 4) • diagBlock (X ∘ₗ X) v +
         diagBlock X ((-z 1) • w 0 + z 0 • w 1))
-    let d (δ : Fin 2 → ℝ) := U δ - stationaryMehlerF X (S.inner_bracket_left F₀) t δ e
-    let u := localizedMehlerTimeZeroRemainder S hB q y e ψ χ
+    let d (δ : Fin 2 → ℝ) := U δ - stationaryMehlerF X (hskew F₀) t δ e
+    let u := localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ
     ‖deriv (fun r => u r z) t - stationaryPhasedOpV X (u t) z‖ ≤
       |χ z| * ‖g‖ +
       ‖-(∑ j : Fin 2, (2 * planePartial j χ z) • planePartialV j d z)
@@ -145,40 +152,39 @@ private theorem norm_localizedMehler_residual_le_interior_add_cutoff
   have hLag : t ∈ Ioo 0 (T - 0) := by simpa only [sub_zero] using ht
   have hP : ContDiff ℝ (⊤ : ℕ∞) (P t ∘ torusProj) :=
     (contDiffOn_localizedRayTransportOperator D
-      (oneFormDiagonalAction_inner_skew S.bracket S.inner_bracket_left)
+      (oneFormDiagonalAction_inner_skew act hskew)
       hB.1 y hψ hρ hψρ).comp_contDiff
       (contDiff_const.prodMk contDiff_id) (fun _ => ⟨hLag, mem_univ _⟩)
-  let adj : (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) →L[ℝ] OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 :=
+  let adj : (OneFormVal E →L[ℝ] OneFormVal E) →L[ℝ] OneFormVal E →L[ℝ] OneFormVal E :=
     ContinuousLinearMap.adjoint.toLinearIsometry.toContinuousLinearMap
   have hPs : ContDiff ℝ (⊤ : ℕ∞) (fun w : Fin 2 → ℝ => P t (torusProj (y + w))) :=
     hP.comp (contDiff_const.add contDiff_id)
-  have hAdj : ContDiff ℝ (⊤ : ℕ∞) (fun A : OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤 => adj A) :=
-    adj.contDiff
-  have hA : ContDiff ℝ (⊤ : ℕ∞) (fun w : Fin 2 → ℝ => adj (P t (torusProj (y + w)))) :=
-    hAdj.comp hPs
+  have hA : DifferentiableAt ℝ (fun w : Fin 2 → ℝ => adj (P t (torusProj (y + w)))) z :=
+    adj.differentiableAt.comp z ((hPs.differentiable (by simp)) z)
   have hQ : ContDiff ℝ (⊤ : ℕ∞) (fun w : Fin 2 → ℝ =>
       curvatureKernelTimeZeroTrace q t (torusProj y) (torusProj (y + w)) e) :=
-    ((contDiff_curvatureKernelTimeZeroTrace S hB hq (Ioo_subset_Ioc_self ht)).comp
+    ((contDiff_curvatureKernelTimeZeroTrace_of_skewAction
+      S act hskew hB hq (Ioo_subset_Ioc_self ht)).comp
       (contDiff_const.prodMk (contDiff_const.add contDiff_id))).clm_apply contDiff_const
-  have hU : Differentiable ℝ U := (hA.clm_apply hQ).differentiable (by simp)
+  have hU : DifferentiableAt ℝ U z := hA.clm_apply ((hQ.differentiable (by simp)) z)
   have hG : deriv (fun r => u r z) t - stationaryPhasedOpV X (u t) z =
       χ z • (-(P t θ).adjoint
           ((deriv (fun r => P r θ) t - covLap (leftOperatorAct D) (B t) (P t) θ) v) +
         (2 : ℝ) • (∑ j : Fin 2, (P t θ).adjoint
           (covD (leftOperatorAct D) (B t) j (P t) θ (w j))) +
-        (2 : ℝ) • (P t θ).adjoint (curvAct S S.bracket (B t) θ Q) -
+        (2 : ℝ) • (P t θ).adjoint (curvAct S act (B t) θ Q) -
         ((2 : ℝ) • rotBlock X v + (planeSq z / 4) • diagBlock (X ∘ₗ X) v +
           diagBlock X (planeAngularV U z))) -
         ∑ j : Fin 2, (2 * planePartial j χ z) • planePartialV j d z
         - planeLap χ z • d z - planeAngularV χ z • diagBlock X (d z) :=
-    deriv_localizedMehlerTimeZeroRemainder_sub_stationaryPhasedOpV
-      S ht hB hq y e hψ hρ hψρ hχ z hplateau
+    deriv_localizedMehlerTimeZeroRemainderSkew_sub_stationaryPhasedOpV
+      S act hskew ht hB hq y e hψ hρ hψρ hχ z hplateau
   rw [show planeAngularV U z = (-z 1) • w 0 + z 0 • w 1 from
-    planeAngularV_eq_partials (hU z)] at hG
+    planeAngularV_eq_partials hU] at hG
   have hRes : deriv (fun r => u r z) t - stationaryPhasedOpV X (u t) z =
       χ z • g - ∑ j : Fin 2, (2 * planePartial j χ z) • planePartialV j d z
         - planeLap χ z • d z - planeAngularV χ z • diagBlock X (d z) := by
-    simpa only [g, curvatureHeatPotential_apply, map_smul] using hG
+    exact hG
   rw [hRes, show χ z • g - ∑ j : Fin 2, (2 * planePartial j χ z) • planePartialV j d z
         - planeLap χ z • d z - planeAngularV χ z • diagBlock X (d z) =
       χ z • g + (-(∑ j : Fin 2, (2 * planePartial j χ z) • planePartialV j d z)
@@ -188,12 +194,15 @@ private theorem norm_localizedMehler_residual_le_interior_add_cutoff
 /-- The localized actual time-zero Mehler remainder has the quantitative Gaussian
 bound of TeX lines 5514–5522 and 5969–5975. The fixed cutoff derivative bound and
 inner radius precede the curvature and flow data. -/
-theorem eventually_exists_norm_localizedMehlerTimeZeroRemainder_le_smallness_gaussian
-    (S : YMHSetting n 𝔤 V) {δ M : ℝ} (hδ : 0 < δ) (hM : 0 ≤ M) :
+theorem eventually_exists_norm_localizedMehlerTimeZeroRemainderSkew_le_smallness_gaussian
+    (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+    (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))
+    (hLie : ∀ X Y u, act (S.bracket X Y) u = act X (act Y u) - act Y (act X u))
+    {δ M : ℝ} (hδ : 0 < δ) (hM : 0 ≤ M) :
     ∀ᶠ C₀ : ℝ in atTop, ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
       ∀ {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
-        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
-        IsCovHeatKernelCurv S S.bracket T B q → T ≤ 1 →
+        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E},
+        IsCovHeatKernelCurv S act T B q → T ≤ 1 →
         ∀ {Υ Φ c₀ : ℝ}, 0 ≤ Υ → 0 ≤ Φ →
         (∀ r ∈ Ioo 0 T, ∀ x, Real.sqrt T *
           ‖covariantGradient S.bracket (B r) (fun u => curvature S (B r) u 0 1) x‖ ≤ Υ) →
@@ -208,14 +217,17 @@ theorem eventually_exists_norm_localizedMehlerTimeZeroRemainder_le_smallness_gau
         (∀ z ∈ tsupport χ, ∀ᶠ w in 𝓝 z, ψ w = 1) →
         (∀ z ∈ tsupport χ, |χ z| ≤ M ∧ (∀ j, |planePartial j χ z| ≤ M) ∧
           |planeLap χ z| ≤ M ∧ |planeAngularV χ z| ≤ M) →
-        ∀ b ∈ Ioo 0 T, ∀ (x : Fin 2 → ℝ) (e : OneFormVal 𝔤),
-          let L := ‖S.bracket.toContinuousBilinearMap‖
-          ‖localizedMehlerTimeZeroRemainder S hB q y e ψ χ b x‖ ≤
+        ∀ b ∈ Ioo 0 T, ∀ (x : Fin 2 → ℝ) (e : OneFormVal E),
+          let L := ‖act.toContinuousBilinearMap‖
+          ‖localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ b x‖ ≤
             C * (c₀ + b ^ (10 : ℕ)) * Real.exp ((C₀ + 3 + 6 * L) * T * Φ) *
               b ^ (-1 : ℝ) * Real.exp (-(c * planeSq x / b)) * ‖e‖ := by
-  have hIntEvent := eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaussian S
+  have hIntEvent :=
+    eventually_exists_uniform_localizedTimeZeroTrace_interiorForcing_le_gaussian_of_skewAction
+      S act hskew hLie
   have hAnnEvent :=
-    eventually_exists_uniform_localizedTimeZeroTrace_cutoffCommutator_le_gaussian S hδ hM
+    eventually_exists_uniform_localizedTimeZeroTrace_cutoffCommutator_le_gaussian_of_skewAction
+      S act hskew hLie hδ hM
   filter_upwards [hIntEvent, hAnnEvent] with C₀ hInt hAnn
   obtain ⟨cI, CI, hcI, hCI, hInt⟩ := hInt
   obtain ⟨cA, CA, hcA, hCA, hAnn⟩ := hAnn
@@ -232,7 +244,7 @@ theorem eventually_exists_norm_localizedMehlerTimeZeroRemainder_le_smallness_gau
   let P := (1 + T * Φ) ^ 5 * Υ * (1 + T * Υ) ^ 5
   let H := Real.exp ((C₀ + 3 + 4 * L) * T * Φ)
   have hT : 0 < T := hb.1.trans hb.2
-  have hL : 0 ≤ L := norm_nonneg S.bracket.toContinuousBilinearMap
+  have hL : 0 ≤ L := norm_nonneg act.toContinuousBilinearMap
   have hP : 0 ≤ P := by dsimp only [P]; positivity
   have hH : 0 ≤ H := Real.exp_nonneg _
   have hχ0 : χ 0 = 1 := hχflat 0 (by simpa using hδ)
@@ -262,11 +274,14 @@ theorem eventually_exists_norm_localizedMehlerTimeZeroRemainder_le_smallness_gau
   have hm₀ (t : ℝ) (ht : t ∈ Ioo 0 b) : 0 ≤ m t := by
     dsimp only [m]
     positivity
-  have hBound := norm_localizedMehlerTimeZeroRemainder_le_of_gaussian_residual
-    S hB hq y e hψ hρ hψρ hψ0 hχ hχs hχ0 hc hc₄ hb hm hm₀ x
-  let u := localizedMehlerTimeZeroRemainder S hB q y e ψ χ
+  obtain ⟨_, hZero⟩ :=
+    continuousOn_and_eq_zero_localizedMehlerTimeZeroResidualSkew S act hskew hB hq y e
+      hψ hρ hψρ hχ
+  have hBound := norm_localizedMehlerTimeZeroRemainderSkew_le_of_gaussian_residual
+    S act hskew hB hq y e hψ hρ hψρ hψ0 hχ hχs hχ0 hc hc₄ hb hm hm₀ x
+  let u := localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ
   let F₀ := curvature S (B 0) (torusProj y) 0 1
-  let X := S.bracket F₀
+  let X := act F₀
   have hForcing (t : ℝ) (ht : t ∈ Ioo 0 b) (z : Fin 2 → ℝ) :
       ‖deriv (fun r => u r z) t - stationaryPhasedOpV X (u t) z‖ ≤
         m t / t * Real.exp (-(c * planeSq z / t)) := by
@@ -275,17 +290,15 @@ theorem eventually_exists_norm_localizedMehlerTimeZeroRemainder_le_smallness_gau
     have ht₀ := ht.1.le
     by_cases hz : z ∈ tsupport χ
     swap
-    · obtain ⟨_, hZero⟩ :=
-        continuousOn_and_eq_zero_localizedMehlerTimeZeroResidual S hB hq y e hψ hρ hψρ hχ
-      rw [show deriv (fun r => u r z) t - stationaryPhasedOpV X (u t) z = 0 from
+    · rw [show deriv (fun r => u r z) t - stationaryPhasedOpV X (u t) z = 0 from
         hZero t htT z hz, norm_zero]
       exact mul_nonneg (div_nonneg (hm₀ t ht) ht₀) (Real.exp_nonneg _)
     obtain ⟨hχabs, hχ₁, hχ₂, hχ₃⟩ := hχbounds z hz
-    have hR := norm_localizedMehler_residual_le_interior_add_cutoff
-      S hB hq htT y z e hψ hρ hψρ hχ hplateau
+    have hR := norm_localizedMehlerSkew_residual_le_interior_add_cutoff
+      S act hskew hB hq htT y z e hψ hρ hψρ hχ hplateau
     let d (w : Fin 2 → ℝ) :=
-      localizedTimeZeroTraceColumn S hB (q := q) t y ψ e w -
-        stationaryMehlerF X (S.inner_bracket_left F₀) t w e
+      localizedTimeZeroTraceColumnSkew S act hskew hB (q := q) t y ψ e w -
+        stationaryMehlerF X (hskew F₀) t w e
     let E := Real.exp (-(c * planeSq z / t))
     let W := H * t ^ (-1 : ℝ) * E * ‖e‖
     have hW : 0 ≤ W := by
@@ -381,7 +394,7 @@ theorem eventually_exists_norm_localizedMehlerTimeZeroRemainder_le_smallness_gau
         exact mul_le_mul_of_nonneg_left (add_le_add hSmall' h) (by positivity)
   have hX : ‖X.toContinuousLinearMap‖ ≤ L * Φ :=
     ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg hL hΦ) (fun w =>
-      (S.bracket.toContinuousBilinearMap.le_opNorm₂ F₀ w).trans
+      (act.toContinuousBilinearMap.le_opNorm₂ F₀ w).trans
         (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hPole hL) (norm_nonneg _)))
   have hXexp : Real.exp (2 * ‖X.toContinuousLinearMap‖ * b) ≤ Real.exp (2 * L * T * Φ) := by
     apply Real.exp_le_exp.mpr
@@ -411,6 +424,37 @@ theorem eventually_exists_norm_localizedMehlerTimeZeroRemainder_le_smallness_gau
         exact congrArg Real.exp (by ring)
       rw [← hExp, Real.rpow_neg_one, div_eq_mul_inv, mul_inv, div_eq_mul_inv]
       ring
+
+end SkewAction
+
+/-- The quantitative comparison specialized to the adjoint action. -/
+theorem eventually_exists_norm_localizedMehlerTimeZeroRemainder_le_smallness_gaussian
+    (S : YMHSetting n 𝔤 V) {δ M : ℝ} (hδ : 0 < δ) (hM : 0 ≤ M) :
+    ∀ᶠ C₀ : ℝ in atTop, ∃ c C : ℝ, 0 < c ∧ 0 < C ∧
+      ∀ {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Icc 0 T) B)
+        {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤},
+        IsCovHeatKernelCurv S S.bracket T B q → T ≤ 1 →
+        ∀ {Υ Φ c₀ : ℝ}, 0 ≤ Υ → 0 ≤ Φ →
+        (∀ r ∈ Ioo 0 T, ∀ x, Real.sqrt T *
+          ‖covariantGradient S.bracket (B r) (fun u => curvature S (B r) u 0 1) x‖ ≤ Υ) →
+        (∀ r ∈ Ioo 0 T, ∀ x, ‖curvature S (B r) x 0 1‖ ≤ Φ) →
+        (∀ r ∈ Ioo 0 T, ∀ x, T * ‖deriv (fun s => curvature S (B s) x 0 1) r‖ ≤ Υ) →
+        T * (1 + T * Φ) ^ 5 * Υ * (1 + T * Υ) ^ 5 ≤ c₀ →
+        ∀ y : Fin 2 → ℝ, ‖curvature S (B 0) (torusProj y) 0 1‖ ≤ Φ →
+        ∀ {ψ χ : (Fin 2 → ℝ) → ℝ}, ContDiff ℝ (⊤ : ℕ∞) ψ →
+        ∀ {ρ : ℝ}, ρ < Real.pi → tsupport ψ ⊆ {z | ∀ i, |z i| ≤ ρ} →
+        ContDiff ℝ 2 χ → tsupport χ ⊆ Metric.closedBall 0 (1 / 10) →
+        (∀ z, ‖z‖ < δ → χ z = 1) →
+        (∀ z ∈ tsupport χ, ∀ᶠ w in 𝓝 z, ψ w = 1) →
+        (∀ z ∈ tsupport χ, |χ z| ≤ M ∧ (∀ j, |planePartial j χ z| ≤ M) ∧
+          |planeLap χ z| ≤ M ∧ |planeAngularV χ z| ≤ M) →
+        ∀ b ∈ Ioo 0 T, ∀ (x : Fin 2 → ℝ) (e : OneFormVal 𝔤),
+          let L := ‖S.bracket.toContinuousBilinearMap‖
+          ‖localizedMehlerTimeZeroRemainder S hB q y e ψ χ b x‖ ≤
+            C * (c₀ + b ^ (10 : ℕ)) * Real.exp ((C₀ + 3 + 6 * L) * T * Φ) *
+              b ^ (-1 : ℝ) * Real.exp (-(c * planeSq x / b)) * ‖e‖ := by
+  exact eventually_exists_norm_localizedMehlerTimeZeroRemainderSkew_le_smallness_gaussian
+    S S.bracket S.inner_bracket_left S.bracket_act hδ hM
 
 end YangMillsGlobal.Proofs
 
