@@ -225,7 +225,9 @@ variable {n : ℕ} {𝔤 E V : Type*}
   (hχ : ContDiff ℝ 2 χ) (hχs : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
 
 include hq hψ hρ hψρ hχ in
-private theorem continuousOn_and_eq_zero_localizedMehlerTimeZeroResidualSkew :
+/-- The localized skew-action residual is continuous at positive interior times
+and vanishes outside the spatial cutoff support. -/
+theorem continuousOn_and_eq_zero_localizedMehlerTimeZeroResidualSkew :
     let u := localizedMehlerTimeZeroRemainderSkew S act hskew hB q y e ψ χ
     let X₀ := curvature S (B 0) (torusProj y) 0 1
     let X := act X₀
