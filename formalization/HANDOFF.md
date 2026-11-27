@@ -40,12 +40,39 @@ three have their statements complete and their tracking issues closed.
   - `randomStartGoal_internal_thm` (`Global/ModifiedRandomStart.lean`), the strong-Markov
     restart, which needs a stopping index that is ℕ-valued everywhere.
 
-  The non-blocking cleanup notes of `audits/2026-11-26-freeze-98.md` are left for a later
-  documentation-only change.
-- **Open issues:** #104 (`global_soft`, now sealed) and #108 (§4 parametrices and the §4.5
-  comparison). Sky Cao holds both, and the lead lands the PRs as they turn ready.
-  Answer Sky's scope requests on the issue threads at every wave; scope additions need
-  Bjoern's approval.
+  The recorded nits of `audits/2026-11-26-freeze-98.md` concern the manifest and Lean files, not
+  the records. They are the theorem `contract.id`s, one source range, blank lines in frozen files,
+  and a duplicated `variable` line in `Gauge/TestFunctionIntegrability.lean`. They are left as
+  they are (see "Known leftovers" below).
+- **Open issues:**
+  - #104 (`global_soft`, now sealed), to be closed by Sky and Bjoern.
+  - #108 (§4 parametrices and the §4.5 comparison).
+  - #96 (the campaign index).
+
+  Sky Cao holds #104 and #108, and the lead lands the PRs as they turn ready. Answer Sky's scope
+  requests on the issue threads at every wave; scope additions need Bjoern's approval.
+- **Keep #108's §4 work (Bjoern, 2026-11-27).** Sky's ongoing #108 generalization of the §4
+  estimates from the adjoint action to general skew Lie actions is to be kept and continued. No
+  sealed anchor needs it.
+  - It includes the skew-action Mehler comparison, the curvature parametrices and
+    `Heat/ClosedSourceParametrix.lean` (R-060).
+  - Never delete, revert or "clean up" these modules as unused code.
+- **Records cleanup (2026-11-27).** All six findings that were OPEN for implementation are now
+  marked RESOLVED in Lean in `FINDINGS.md`, with the declarations that close them; no finding is
+  OPEN.
+- **Known leftovers (not done; they need Lean or manifest edits and a gate):**
+  - Two stale docstrings:
+    - `Stochastic/JumpCurlSplit.lean` (L645–647, "no frozen anchor consumes it yet");
+    - `LocalTheory/HorizonRestriction.lean` (L284–285, the F-8c floors "still required").
+  - The #98 freeze nits above.
+- **Not formalized (outside the R-007 scope):**
+  - the Yang–Mills–Higgs measure theorem of §2 (the invariant measure; strong Feller and
+    irreducibility, §`sec:irreducible`);
+  - `main:thm-pointwise-kernel` as a source-facing anchor (its parts used by the global theorems
+    are internal results);
+  - the Phase 1 items deferred by R-007.
+
+  Widening the scope is an author decision.
 - **#100 complete (2026-11-26).** All source-facing statements are frozen and sealed:
   - C2, C3 and the C3–C7 packet (A-036, below);
   - C1 `tau_smallness` and C8 `close_YM_connection` (A-037).
