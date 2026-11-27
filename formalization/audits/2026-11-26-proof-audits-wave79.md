@@ -31,4 +31,5 @@ Verdict: **PASS WITH NOTES**.
 
 ## Lead's checks
 
-The full gate on the combined state (`main` `dc3ee98` + this wave; `scripts/check_all.sh`).
+The full gate on the combined state (`main` `dc3ee98` + this wave; `scripts/check_all.sh`): CHECK-ALL OK.
+This line was added after the gate (documentation only).
