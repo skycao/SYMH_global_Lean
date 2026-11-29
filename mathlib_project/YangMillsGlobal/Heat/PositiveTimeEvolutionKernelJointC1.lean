@@ -80,11 +80,6 @@ private noncomputable def heatPathIntegralCLM {n b : ℝ} (hnb : n ≤ b) (t : I
       intervalIntegral.norm_integral_le_of_norm_le_const (fun s _ => hBound s)
     _ = _ := by rw [abs_of_nonneg (sub_nonneg.mpr t.property.1), mul_comm]
 
-omit [CompleteSpace V] in
-private theorem heatPathIntegralCLM_apply {n b : ℝ} (hnb : n ≤ b) (t : Icc n b)
-    (p : C(Icc n b, V)) :
-    heatPathIntegralCLM hnb t p = ∫ s in n..(t : ℝ), IccExtend hnb p s := rfl
-
 private theorem heatPathIntegralCLM_injective {n b : ℝ} (hnb : n < b) :
     Function.Injective (fun p : C(Icc n b, V) => fun t => heatPathIntegralCLM hnb.le t p) := by
   intro p q h

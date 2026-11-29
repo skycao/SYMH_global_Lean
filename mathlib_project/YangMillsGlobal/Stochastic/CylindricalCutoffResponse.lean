@@ -68,28 +68,6 @@ private theorem volume_window_ne_top (b : ℝ) :
   rw [he, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioc]
   exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
 
-/-- `MemLp 2` of a fixed-window row from a.e. strong measurability and a uniform bound. -/
-private theorem memLp_two_cylindricalKernelRowOn_of_bound
-    {b : ℝ} {K : ℝ → Torus2 → Y →L[ℝ] Y} {j : Fin (Module.finrank ℝ Y)} {C : ℝ≥0}
-    (hC : ∀ s, s ∈ Ioc (0 : ℝ) b → ∀ y, ‖K s y‖ ≤ (C : ℝ))
-    (hmeas : AEStronglyMeasurable (cylindricalKernelRowOn K j 0 b)
-      (volume : Measure (ℝ × Torus2))) :
-    MemLp (cylindricalKernelRowOn K j 0 b) 2 (volume : Measure (ℝ × Torus2)) := by
-  let μ : Measure (ℝ × Torus2) := volume
-  let A : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc (0 : ℝ) b
-  have hA : MeasurableSet A := measurableSet_Ioc.preimage measurable_fst
-  have hind : cylindricalKernelRowOn K j 0 b = A.indicator (cylindricalKernelRowOn K j 0 b) := by
-    funext z
-    by_cases h : z ∈ A
-    · rw [indicator_of_mem h]
-    · rw [indicator_of_notMem h]
-      exact indicator_of_notMem h _
-  have : IsFiniteMeasure (μ.restrict A) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact lt_top_iff_ne_top.2 (volume_window_ne_top b)⟩
-  rw [hind, memLp_indicator_iff_restrict hA.nullMeasurableSet]
-  exact MemLp.of_bound (hmeas.mono_measure Measure.restrict_le_self) (C : ℝ)
-    (ae_of_all _ fun z => norm_cylindricalKernelRowOn_le_of_bound hC z)
-
 /-- Continuity in a parameter `x` of closed rows with a fixed window `Ioc 0 b`. -/
 theorem continuous_fixedWindow_closedRows
     {P : Type*} [TopologicalSpace P] [FirstCountableTopology P]
@@ -160,23 +138,6 @@ theorem continuous_fixedWindow_closedRows
   simp_rw [hnorm]
   simpa only [Function.comp_def, ENNReal.zero_rpow_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] using
     (((ENNReal.continuous_rpow_const (y := (1 / 2 : ℝ))).tendsto 0).comp hlim)
-
-/-- Terminal-point version: `P = Torus2`, rows built from `MemLp` and the closure-membership
-lemma for each `x`, then continuity in `x`. -/
-private theorem exists_continuous_closedRows_fixedWindow
-    {b : ℝ} {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {j : Fin (Module.finrank ℝ Y)}
-    (C : ℝ≥0)
-    (hC : ∀ x s, s ∈ Ioc (0 : ℝ) b → ∀ y, ‖K x s y‖ ≤ (C : ℝ))
-    (hRow : ∀ x, ∃ G : cylindricalIntervalClosure Y,
-      (G : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
-        cylindricalKernelRowOn (K x) j 0 b)
-    (hCont : ∀ z : ℝ × Torus2,
-      Continuous (fun x : Torus2 => cylindricalKernelRowOn (K x) j 0 b z)) :
-    ∃ F : Torus2 → cylindricalIntervalClosure Y, Continuous F ∧
-      ∀ x, (F x : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
-        cylindricalKernelRowOn (K x) j 0 b := by
-  choose F hF using hRow
-  exact ⟨F, continuous_fixedWindow_closedRows (K := K) F hF C hC hCont, hF⟩
 
 end FixedWindowRows
 

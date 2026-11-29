@@ -148,23 +148,6 @@ private theorem norm_sq_closedKernelRow_le [FiniteDimensional ℝ Y]
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   exact hbound
 
-private theorem norm_lagLocalizedCovariantHeatKernel_le
-    (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
-    {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
-    (hχ : ∀ u ≥ 0, χ u ∈ Icc (0 : ℝ) 1) (ε N t s : ℝ) (hst : s ≤ t) (x y : Torus2) :
-    ‖lagLocalizedCovariantHeatKernel K ρ χ ε N t x s y‖ ≤ ‖K s y t x‖ := by
-  have hr : rhoEps ρ ε (t - s) ∈ Icc (0 : ℝ) 1 :=
-    hρ.2.1 _ (by
-      rw [zpow_neg, zpow_ofNat]
-      exact mul_nonneg (inv_nonneg.2 (sq_nonneg ε)) (sub_nonneg.2 hst))
-  have hc := hχ (N ^ 2 * (t - s)) (mul_nonneg (sq_nonneg N) (sub_nonneg.2 hst))
-  rw [lagLocalizedCovariantHeatKernel, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg (mul_nonneg hr.1 hc.1)]
-  have hmul : rhoEps ρ ε (t - s) * χ (N ^ 2 * (t - s)) ≤ 1 := calc
-    _ ≤ 1 * χ (N ^ 2 * (t - s)) := mul_le_mul_of_nonneg_right hr.2 hc.1
-    _ ≤ 1 := by simpa only [one_mul] using hc.2
-  exact mul_le_of_le_one_left (norm_nonneg _) hmul
-
 variable [FiniteDimensional ℝ Y]
 
 private theorem kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel

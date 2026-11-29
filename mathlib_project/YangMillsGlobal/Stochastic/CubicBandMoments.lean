@@ -109,13 +109,6 @@ private theorem ae_cylindricalIntegration_add (hW : IsCylindricalWiener 𝓕 P W
   rw [map_add]
   exact Lp.coeFn_add _ _
 
-private theorem ae_cylindricalIntegration_sub (hW : IsCylindricalWiener 𝓕 P W)
-    (f g : cylindricalIntervalClosure Y) :
-    (hW.cylindricalIntegration (f - g) : Ω → ℝ) =ᵐ[P]
-      fun ω => hW.cylindricalIntegration f ω - hW.cylindricalIntegration g ω := by
-  rw [map_sub]
-  exact Lp.coeFn_sub _ _
-
 private theorem ae_cylindricalIntegration_smul (hW : IsCylindricalWiener 𝓕 P W)
     (a : ℝ) (f : cylindricalIntervalClosure Y) :
     (hW.cylindricalIntegration (a • f) : Ω → ℝ) =ᵐ[P]

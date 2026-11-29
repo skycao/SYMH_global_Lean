@@ -402,9 +402,6 @@ private noncomputable def jetGradientComponent (j : Fin 2) : TorusFirstJet E →
   (ContinuousLinearMap.apply ℝ E (Pi.single j 1)).comp
     (ContinuousLinearMap.snd ℝ E (Direction →L[ℝ] E))
 
-private theorem jetGradientComponent_apply (j : Fin 2) (p : TorusFirstJet E) :
-    jetGradientComponent j p = p.2 (Pi.single j 1) := rfl
-
 private noncomputable def jetLaplacianTrace : (Direction →L[ℝ] TorusFirstJet E) →L[ℝ] E :=
   ∑ j : Fin 2, (jetGradientComponent j).comp
     (ContinuousLinearMap.apply ℝ (TorusFirstJet E) (Pi.single j 1))

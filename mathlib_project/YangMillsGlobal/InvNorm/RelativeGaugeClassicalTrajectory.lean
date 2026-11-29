@@ -422,16 +422,6 @@ private theorem holderNormLtOne_le_of_lipschitzWith_of_norm_le {α M : ℝ} (hα
   rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (hM x)
 
-/-- The C¹ specialisation, with the full jet norm as Lipschitz constant. -/
-private theorem holderNormLtOne_torusC1Value_le {α : ℝ} (hα : 0 < α ∧ α < 1)
-    (z : torusC1Submodule E) :
-    holderNormLtOne α (⇑z.1.1) ≤
-      ENNReal.ofReal (‖z.1.1‖ + (2 * ‖z.1.1‖) ^ (1 - α) * (‖z‖₊ : ℝ) ^ α) := by
-  have hL : LipschitzWith ‖z‖₊ (torusC1ValueCLM z) := lipschitzWith_torusC1Value z
-  rw [torusC1ValueCLM_apply] at hL
-  exact holderNormLtOne_le_of_lipschitzWith_of_norm_le hα
-    (fun x => z.1.1.norm_coe_le_norm x) hL
-
 variable [CompleteSpace E]
 
 /-- Translation estimate: heat evolution keeps every Hölder bound. -/
