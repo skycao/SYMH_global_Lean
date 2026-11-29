@@ -40,7 +40,8 @@ theorem existsUnique_isCovHeatPropagation (S : YMHSetting n 𝔤 V) {κ T : ℝ}
       ∀ v v', IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B v₀ v →
         IsCovHeatPropagation ((ContinuousLinearMap.coeLM ℝ).comp S.ρStar) κ T B v₀ v' →
         ∀ t ∈ Set.Ioc 0 T, v t = v' t :=
-  YangMillsGlobal.existsUnique_isCovHeatPropagation_of_roughEvolution S hκ hκ' hT hB hBcont hF hDF hv₀
+  YangMillsGlobal.existsUnique_isCovHeatPropagation_of_roughEvolution S hκ hκ' hT
+    hB hBcont hF hDF hv₀
 
 end YangMillsGlobal.Proofs
 

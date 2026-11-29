@@ -72,6 +72,7 @@ variable {𝔤 E : Type*}
 
 /-! ## Divergence-form coefficients of the scalar covariant Laplacian -/
 
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ E] in
 private theorem scalarClosedSource_potential_smooth (A : 𝔤 →L[ℝ] E →L[ℝ] E)
     {a b : ℝ} (hab : a < b) {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
@@ -189,7 +190,7 @@ theorem exists_covHeatKernel_closed_source_joint (act : 𝔤 →ₗ[ℝ] E →�
     let hc₁ := hcr.of_le (show (1 : ℕ∞ω) ≤ (⊤ : ℕ∞) by simp)
     have hKz (z : Torus2) :
         K r z (torusProj ξ) = liftedHeatKernelAtTimeGap D c hD₃ hc₂ hGap (z, torusProj ξ) :=
-      dif_pos hGap0
+      dite_eq_left hGap0
     have hTest : ∀ φ : Torus2 → E, ContDiff ℝ (⊤ : ℕ∞) (φ ∘ torusProj) →
         (∫ z, K r z (torusProj ξ) (φ z)) = ∫ z, p r z b (torusProj ξ) (φ z) := by
       intro φ hφ

@@ -90,9 +90,11 @@ theorem exists_norm_relativeReferenceDefect_le (h : Torus2 → S.G) (hh : IsSmoo
     continuous_torusPartial (hC1 j) j
   have hBound (j : Fin 2) : ∃ M : ℝ, 0 ≤ M ∧ ∀ x, ‖S.gaugeRightMaurerCartan h j x‖ ≤ M ∧
       ‖torusPartial j (S.gaugeRightMaurerCartan h j) x‖ ≤ M := by
-    obtain ⟨M₁, hM₁⟩ := (isCompact_univ : IsCompact (univ : Set Torus2)).exists_bound_of_continuousOn
+    obtain ⟨M₁, hM₁⟩ := (isCompact_univ : IsCompact (univ : Set
+      Torus2)).exists_bound_of_continuousOn
       (hX j).continuousOn
-    obtain ⟨M₂, hM₂⟩ := (isCompact_univ : IsCompact (univ : Set Torus2)).exists_bound_of_continuousOn
+    obtain ⟨M₂, hM₂⟩ := (isCompact_univ : IsCompact (univ : Set
+      Torus2)).exists_bound_of_continuousOn
       (hdX j).continuousOn
     refine ⟨max (max M₁ M₂) 0, le_max_right _ _, fun x => ⟨?_, ?_⟩⟩
     · exact (hM₁ x (mem_univ x)).trans ((le_max_left _ _).trans (le_max_left _ _))
@@ -167,7 +169,8 @@ theorem exists_norm_maurerCartanOneForm_le (h : Torus2 → S.G) (hh : IsSmoothGa
     refine (PiLp.continuous_toLp 2 (fun _ : Fin 2 => 𝔤)).comp (continuous_pi fun j => ?_)
     exact continuous_of_continuous_comp_torusProj
       (S.contDiff_one_gaugeRightMaurerCartan_comp h hh j).continuous
-  obtain ⟨M, hM⟩ := (isCompact_univ : IsCompact (Set.univ : Set Torus2)).exists_bound_of_continuousOn
+  obtain ⟨M, hM⟩ := (isCompact_univ : IsCompact (Set.univ : Set
+    Torus2)).exists_bound_of_continuousOn
     hc.continuousOn
   exact ⟨max M 0, le_max_right _ _, fun x => (hM x (Set.mem_univ x)).trans (le_max_left _ _)⟩
 

@@ -134,7 +134,7 @@ theorem norm_duhamelTimeCLM_le : ‖duhamelTimeCLM hT K hK‖ ≤ ∫ s in Ioc 0
 
 /-- A bounded symmetry commuting with the kernel also commutes with its time integral. -/
 theorem duhamelTimeCLM_commute [CompleteSpace Y] (L : X →L[ℝ] X) (M : Y →L[ℝ] Y)
-    (hc : ∀ s x, M (K s x) = K s (L x)) (f : C(Icc 0 T,X)) :
+    (hc : ∀ s x, M (K s x) = K s (L x)) (f : C(Icc 0 T, X)) :
     (M.compLeftContinuous ℝ _) (duhamelTimeCLM hT K hK f) =
       duhamelTimeCLM hT K hK ((L.compLeftContinuous ℝ _) f) := by
   ext t : 1

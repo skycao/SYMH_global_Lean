@@ -153,7 +153,8 @@ theorem exists_flatExplicitResonantCovariance_sub_le {χ : ℝ → ℝ} (hχ : �
             eLpNorm (fun t => eLpNorm (fun x => flatExplicitResonantCovariance ρ χ θ ε n₀ t x k l -
               (if k = l then 4⁻¹ else 0) *
                 (sigmaSq ρ ε + cRho ρ ε + C₀ t + (8 * Real.pi)⁻¹ * Real.log t)) ⊤ volume)
-              (ENNReal.ofReal q) (volume.restrict (Icc 0 T)) ≤ ENNReal.ofReal (C * ε ^ (2 * ν)) := by
+              (ENNReal.ofReal q) (volume.restrict (Icc 0 T)) ≤ ENNReal.ofReal (C * ε ^ (2 * ν)) :=
+                by
   obtain ⟨n₀, hn₀⟩ := exists_lowDyadicScale_eq_two_pow hT hT'
   let C₀ := (Icc 0 (1 / 128 : ℝ)).indicator (flatDiagonalCovarianceConstant χ θ n₀)
   refine ⟨n₀, hn₀, C₀, memLp_flatDiagonalCovarianceConstant_indicator hχ hθ hθ₁ n₀
@@ -178,7 +179,7 @@ theorem exists_flatExplicitResonantCovariance_sub_le {χ : ℝ → ℝ} (hχ : �
     filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Icc] with t ht
     have hCenter (x : Torus2) := flatExplicitResonantCovariance_eq_lag ρ χ θ ε n₀ ht.1 x k k
     have htCutoff : t ∈ Icc 0 (1 / 128 : ℝ) := ⟨ht.1, ht.2.trans hT'⟩
-    simp only [hCenter, ite_eq_left rfl, C₀, indicator_of_mem htCutoff]
+    simp only [hCenter, C₀, indicator_of_mem htCutoff]
     change eLpNorm (fun _ : Torus2 => D t) ⊤ volume = ‖D t‖ₑ
     rw [eLpNorm_const (D t) (by simp) (NeZero.ne (volume : Measure Torus2))]
     simp

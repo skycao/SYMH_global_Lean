@@ -64,7 +64,7 @@ theorem covariantDerivativeKernelWord_singleton_oneFormAct_apply_of_act
     rfl
   simp only [covariantDerivativeKernelWord]
   unfold covDTerminalKernel covD
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.comp_apply, PiLp.add_apply]
+  simp only [add_apply, ContinuousLinearMap.comp_apply, PiLp.add_apply]
   exact congrArg₂ (· + ·) hpartial.symm hconn
 
 /-- Internal. Adjoint-action instance of the general component identity above. -/
@@ -155,14 +155,13 @@ theorem eventually_exists_timeZeroTrace_conjugated_column_bounds_of_skewAction
   have hKrow (y : Torus2) : curvatureKernelTimeZeroTrace q b y = K 0 y :=
     funext fun x => hKtrace y x
   refine ⟨K, hK, hKq, hKt, ?_⟩
-  intro y δ hδ j i v a f ha0 hf0 ha hf hf₂ hTime hCurv
-  intro _ P x Λ gauss ℓ
+  intro y δ hδ j i v a f ha0 hf0 ha hf hf₂ hTime hCurv _ P x Λ gauss ℓ
   have hBr : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
       (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
         (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X) := by
     intro X Y
     refine ContinuousLinearMap.ext fun w => ?_
-    simp only [LinearMap.toContinuousBilinearMap_apply, ContinuousLinearMap.sub_apply,
+    simp only [LinearMap.toContinuousBilinearMap_apply, sub_apply,
       ContinuousLinearMap.comp_apply]
     exact hLie X Y w
   have hbI : b ∈ Icc 0 (T - 0) := ⟨hb.1.le, by rw [sub_zero]; exact hb.2⟩
@@ -953,8 +952,7 @@ theorem eventually_exists_timeZeroTrace_cutoffCommutator_le_of_skewAction
   intro T B hB q hq b hb hb₁
   obtain ⟨K', -, -, hK't, hbd⟩ := hk hB hq b hb hb₁
   refine ⟨K' 0, hK't, ?_⟩
-  intro y δ hδ hρδ e X hX hXK χ hχ₁ hχ₂ hχ₃ a f ha0 hf0 ha hf hf₂ hTime hCurv
-  intro _ P v w Λ L
+  intro y δ hδ hρδ e X hX hXK χ hχ₁ hχ₂ hχ₃ a f ha0 hf0 ha hf hf₂ hTime hCurv _ P v w Λ L
   have hb0 : 0 < b := hb.1
   have hIa : 0 ≤ ∫ t in (0 : ℝ)..b, a t := intervalIntegral.integral_nonneg hb0.le ha0
   have hR := Real.sqrt_nonneg (∫ t in (0 : ℝ)..b, f t ^ 2)

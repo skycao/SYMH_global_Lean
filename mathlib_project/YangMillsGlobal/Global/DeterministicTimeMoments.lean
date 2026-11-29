@@ -1482,7 +1482,8 @@ theorem actual_run_deterministicTimeGaugeMoments_internal [IsProbabilityMeasure 
         ENNReal.ofReal (softGaugeMomentLimit_internal K Cu Crare p) := by
   intro normMoment energy level hLater
   exact ⟨hMeas, actual_run_deterministicTimeGaugeMomentBounds_internal hRun
-    hγ hϰ hκ hκHalf hε hδ hp hL₀ hLinit hC hInverse hRare hUniform hA₀ hΦ₀ hZero hGlue hrow K hLater⟩
+    hγ hϰ hκ hκHalf hε hδ hp hL₀ hLinit hC hInverse hRare hUniform hA₀ hΦ₀ hZero
+      hGlue hrow K hLater⟩
 
 end Run
 end YangMillsGlobal.Modified

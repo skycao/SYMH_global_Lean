@@ -43,7 +43,8 @@ theorem explicit_integrals :
                         torusPartial l (torusHeatKernel (t - s)) (x - y))) p) -
                 (if k = l then (4 : ℝ)⁻¹ else 0) *
                   (sigmaSq ρ ε + cRho ρ ε + C₀ t + (8 * Real.pi)⁻¹ * Real.log t)) ⊤ volume)
-              (ENNReal.ofReal q) (volume.restrict (Icc 0 T)) ≤ ENNReal.ofReal (C * ε ^ (2 * ν)) := by
+              (ENNReal.ofReal q) (volume.restrict (Icc 0 T)) ≤ ENNReal.ofReal (C * ε ^ (2 * ν)) :=
+                by
   intro χ hχ θ hθ hθ₁ T hT hT'
   obtain ⟨n₀, hn₀, C₀, hC₀, h⟩ := exists_flatExplicitResonantCovariance_sub_le hχ hT hT' hθ hθ₁
   refine ⟨C₀, hC₀, ?_⟩
@@ -59,7 +60,8 @@ theorem explicit_integrals :
     ext p
     rw [mem_resonantBandIndex_iff, Set.mem_ofPred_eq, hn₀]
     simp only [pow_le_pow_iff_right₀ (by norm_num : (1 : ℝ) < 2)]
-  simpa only [flatExplicitResonantCovariance, flatExplicitBandCovariance, hIndex] using hBound hρ hPos hLe k l
+  simpa only [flatExplicitResonantCovariance, flatExplicitBandCovariance,
+    hIndex] using hBound hρ hPos hLe k l
 
 end YangMillsGlobal.Proofs.Section9
 

@@ -111,11 +111,11 @@ theorem exists_midpoint_lateCovariantHessian_weighted_le_of_forceGraph :
       ‖G s‖ = backgroundDeturckForceSpatialNorm S B (fun r => u r) 0 s := by
     rw [ContinuousMap.norm_eq_iSup_norm]
     unfold backgroundDeturckForceSpatialNorm
-    rw [if_pos (rfl : (0 : Fin 2) = 0)]
+    rw [ite_eq_left (rfl : (0 : Fin 2) = 0)]
     exact iSup_congr fun x => congrArg norm (hGval s hs x)
   have hFc' (j : Fin 2) : ContinuousOn
       (backgroundDeturckForceSpatialNorm S B (fun r => u r) j) (Icc (b / 2) b) :=
-    (continuousOn_iff_continuous_restrict.2 (hM j)).mono hsub
+    (continuousOn_iff_continuous_domRestrict.2 (hM j)).mono hsub
   -- rpow time weights against square-root weights
   have hW0 (s : ℝ) : backgroundDeturckForceTimeWeight S B (fun r => u r) 0 s =
       Real.sqrt s * backgroundDeturckForceSpatialNorm S B (fun r => u r) 0 s := by
@@ -152,7 +152,7 @@ theorem exists_midpoint_lateCovariantHessian_weighted_le_of_forceGraph :
           le_ciSup (isCompact_range hc.norm).bddAbove y
       _ = _ := by
         unfold backgroundDeturckForceSpatialNorm
-        rw [if_neg (show (1 : Fin 2) ≠ 0 by decide)]
+        rw [ite_eq_right (show (1 : Fin 2) ≠ 0 by decide)]
         exact iSup_congr (hNormEq s)
   -- the actual N₂ integrals
   have hEqN₀ : (∫ s in (b / 2)..b,
@@ -485,7 +485,7 @@ theorem exists_roughRemainder_covariantHessian_early_late_le :
       ‖G s‖ = backgroundDeturckForceSpatialNorm S B (fun r => u r) 0 s := by
     rw [ContinuousMap.norm_eq_iSup_norm]
     unfold backgroundDeturckForceSpatialNorm
-    rw [if_pos (rfl : (0 : Fin 2) = 0)]
+    rw [ite_eq_left (rfl : (0 : Fin 2) = 0)]
     exact iSup_congr fun x => congrArg norm (hGval s hs x)
   have hN : (∫ s in 0..b, ‖G s‖) =
       ∫ s in 0..b, backgroundDeturckForceSpatialNorm S B (fun r => u r) 0 s :=

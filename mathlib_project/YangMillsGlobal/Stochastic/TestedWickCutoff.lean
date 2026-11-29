@@ -100,7 +100,7 @@ theorem inner_cylindricalVectorTest_cutoffRows
     0 b F G u v hF hG, Set.prod_univ,
     setIntegral_congr_set (preimage_Ioo_ae_eq_preimage_Ioc 0 b)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
-  simp only [map_smulₛₗ, starRingEnd_apply, star_trivial, ContinuousLinearMap.smul_apply,
+  simp only [map_smulₛₗ, starRingEnd_apply, star_trivial, smul_apply,
     real_inner_smul_left, real_inner_smul_right]
   ring
 
@@ -210,7 +210,8 @@ private theorem integrable_and_integral_abs_inner_adjoint_cross_le
   have hrow (w : Torus2) (e : E) :
       Continuous (fun z : Ioo (0 : ℝ) b × Torus2 => (q z.1 z.2 b w).adjoint e) :=
     ((ContinuousLinearMap.adjoint (𝕜 := ℝ)).continuous.comp
-      (H.comp (continuous_fst.prodMk (continuous_snd.prodMk (continuous_const (y := w)))))).clm_apply
+      (H.comp (continuous_fst.prodMk
+        (continuous_snd.prodMk (continuous_const (y := w)))))).clm_apply
       continuous_const
   have hcontF : Continuous (fun z : Ioo (0 : ℝ) b × Torus2 =>
       inner ℝ ((q z.1 z.2 b x).adjoint u) ((q z.1 z.2 b x').adjoint v)) :=
@@ -1012,7 +1013,8 @@ theorem IsInitialClassFlow.exists_tendsto_testedCutoffCurvatureCenteredPair
     exact hp ρ ρ hρ hρ (fun ε => F ε p.1) (fun δ => F δ p.2)
       (fun ε hε i => hRep ε hε p.1 i) (fun δ hδ i => hRep δ hδ p.2 i)
   have hE : Integrable (fun p => E p ^ 2) ν :=
-    ((memLp_and_integral_sq_sub_prod_torus (memLp_flatHeatEnvelope b.coe_nonneg)).1.const_mul _).integrable_sq
+    ((memLp_and_integral_sq_sub_prod_torus
+      (memLp_flatHeatEnvelope b.coe_nonneg)).1.const_mul _).integrable_sq
   have hpos : ∀ᶠ ε : ℝ in 𝓝[>] (0 : ℝ), 0 < ε :=
     eventually_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0)
   have hBnd : ∀ᶠ z : ℝ × ℝ in 𝓝[>] (0 : ℝ) ×ˢ 𝓝[>] (0 : ℝ), ∀ᵐ p ∂ν,
@@ -1089,7 +1091,8 @@ theorem IsInitialClassFlow.tendsto_testedCutoffCurvatureCenteredPair_profile_ind
   let ν : Measure (Torus2 × Torus2) := (volume : Measure Torus2).prod volume
   let E (p : Torus2 × Torus2) := M ^ 2 * flatHeatEnvelope b (p.1 - p.2)
   have hE : Integrable (fun p => E p ^ 2) ν :=
-    ((memLp_and_integral_sq_sub_prod_torus (memLp_flatHeatEnvelope b.coe_nonneg)).1.const_mul _).integrable_sq
+    ((memLp_and_integral_sq_sub_prod_torus
+      (memLp_flatHeatEnvelope b.coe_nonneg)).1.const_mul _).integrable_sq
   have hpos : ∀ᶠ ε : ℝ in 𝓝[>] (0 : ℝ), 0 < ε :=
     eventually_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0)
   -- actual rows are unique in `L²`, hence equal to the continuous representatives

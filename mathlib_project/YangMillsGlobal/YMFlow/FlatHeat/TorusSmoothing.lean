@@ -165,8 +165,10 @@ variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 noncomputable local instance heatSmoothMapGroup : NormedAddCommGroup C(Torus2, E) := inferInstance
 noncomputable local instance heatSmoothMapSpace : NormedSpace ℝ C(Torus2, E) := inferInstance
-noncomputable local instance heatSmoothJetGroup : NormedAddCommGroup (torusC1Submodule E) := inferInstance
-noncomputable local instance heatSmoothJetSpace : NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+noncomputable local instance heatSmoothJetGroup :
+    NormedAddCommGroup (torusC1Submodule E) := inferInstance
+noncomputable local instance heatSmoothJetSpace :
+    NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
 
 /-- The smoothing kernel for the mild equation, extended by zero outside positive lags. -/
 @[expose] noncomputable def flatHeatSmoothing (t : ℝ) : C(Torus2, E) →L[ℝ] torusC1Submodule E :=
@@ -174,10 +176,11 @@ noncomputable local instance heatSmoothJetSpace : NormedSpace ℝ (torusC1Submod
 
 theorem flatHeatSmoothing_pos {t : ℝ} (ht : 0 < t) :
     flatHeatSmoothing E t = torusConvolutionToC1CLM (torusHeatJet ⟨t,ht⟩) := by
-  rw [flatHeatSmoothing, dif_pos ht]
+  simp only [flatHeatSmoothing, ht, dite_true]
 
 theorem flatHeatSmoothing_nonpos {t : ℝ} (ht : t ≤ 0) : flatHeatSmoothing E t = 0 := by
-  rw [flatHeatSmoothing, dif_neg ht.not_gt]
+  have h : ¬ 0 < t := ht.not_gt
+  simp only [flatHeatSmoothing, h, dite_false]
 
 theorem continuousOn_flatHeatSmoothing : ContinuousOn (flatHeatSmoothing E) (Ioi 0) := by
   rw [continuousOn_iff_continuous_domRestrict]

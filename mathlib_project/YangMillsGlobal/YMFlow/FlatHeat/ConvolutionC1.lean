@@ -22,8 +22,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 noncomputable local instance convC1MapGroup : NormedAddCommGroup C(Torus2, E) := inferInstance
 noncomputable local instance convC1MapSpace : NormedSpace ℝ C(Torus2, E) := inferInstance
-noncomputable local instance convC1JetGroup : NormedAddCommGroup (torusC1Submodule E) := inferInstance
-noncomputable local instance convC1JetSpace : NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
+noncomputable local instance convC1JetGroup :
+    NormedAddCommGroup (torusC1Submodule E) := inferInstance
+noncomputable local instance convC1JetSpace :
+    NormedSpace ℝ (torusC1Submodule E) := instNormedSpaceTorusC1
 
 omit [CompleteSpace E] in
 private theorem hasFDerivAt_sub_torus (f : torusC1Submodule E) (x : Fin 2 → ℝ) (z : Torus2) :

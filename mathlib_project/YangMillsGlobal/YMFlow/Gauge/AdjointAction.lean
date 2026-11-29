@@ -22,29 +22,33 @@ variable {n : ℕ} {𝔤 V : Type*}
     (q U : Torus2 → OneFormVal 𝔤) (x : Torus2) : OneFormVal 𝔤 :=
   WithLp.toLp 2 fun i => P x (U x i - q x i)
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem partial_action {P : Torus2 → 𝔤 →L[ℝ] 𝔤} {u : Torus2 → 𝔤}
     (hP : Differentiable ℝ (P ∘ torusProj)) (hu : Differentiable ℝ (u ∘ torusProj))
     (i : Fin 2) (x : Torus2) : torusPartial i (fun y => P y (u y)) x =
       P x (torusPartial i u x) + torusPartial i P x (u x) := by
   obtain ⟨z, rfl⟩ := torusProj_surjective x
   have hd := (hP z).hasFDerivAt.clm_apply (hu z).hasFDerivAt
-  rw [torusPartial_torusProj (h := fun y => P y (u y)) hd.differentiableAt, torusPartial_torusProj (hu z),
-    torusPartial_torusProj (hP z)]
+  rw [torusPartial_torusProj (h := fun y => P y (u y)) hd.differentiableAt,
+    torusPartial_torusProj (hu z), torusPartial_torusProj (hP z)]
   exact congrArg (fun D : (Fin 2 → ℝ) →L[ℝ] 𝔤 => D (Pi.single i 1)) hd.fderiv
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem partial_difference {u v : Torus2 → 𝔤} (hu : Differentiable ℝ (u ∘ torusProj))
     (hv : Differentiable ℝ (v ∘ torusProj)) (i : Fin 2) (x : Torus2) :
     torusPartial i (fun y => u y - v y) x = torusPartial i u x - torusPartial i v x := by
   obtain ⟨z, rfl⟩ := torusProj_surjective x
   have hd := (hu z).hasFDerivAt.sub (hv z).hasFDerivAt
-  rw [torusPartial_torusProj (h := fun y => u y - v y) hd.differentiableAt, torusPartial_torusProj (hu z),
-    torusPartial_torusProj (hv z)]
+  rw [torusPartial_torusProj (h := fun y => u y - v y) hd.differentiableAt,
+    torusPartial_torusProj (hu z), torusPartial_torusProj (hv z)]
   exact congrArg (fun D : (Fin 2 → ℝ) →L[ℝ] 𝔤 => D (Pi.single i 1)) hd.fderiv
 
 variable (S : YMHSetting n 𝔤 V) (P : Torus2 → 𝔤 →L[ℝ] 𝔤) (q U : Torus2 → OneFormVal 𝔤)
 
+omit [FiniteDimensional ℝ 𝔤] in
 /-- The temporal coefficient of a classical DeTurck solution is smooth up to the time faces. -/
-theorem contDiffOn_divFlat {T : ℝ} (hT : 0 < T) {U : ℝ → Torus2 → OneFormVal 𝔤}
+theorem contDiffOn_divFlat [FiniteDimensional ℝ 𝔤] {T : ℝ} (hT : 0 < T)
+    {U : ℝ → Torus2 → OneFormVal 𝔤}
     (hU : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => U z.1 (torusProj z.2))
       (Set.Icc 0 T ×ˢ Set.univ)) :
     ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => divFlat (U z.1) (torusProj z.2))

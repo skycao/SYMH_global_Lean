@@ -25,8 +25,10 @@ import YangMillsGlobal.LocalTheory.ProductEstimates
 /-!
 # Provider for the frozen anchor `high_high_estimate_two_v1`
 
-Exports `YangMillsGlobal.Proofs.Section7.high_high_estimate_two` (`local:eq-high-high-e2`, TeX L9020–9042) at
-the approved type of the frozen anchor. The proof is `YangMillsGlobal.Proofs.high_high_estimate_two` in
+Exports `YangMillsGlobal.Proofs.Section7.high_high_estimate_two` (`local:eq-high-high-e2`, TeX
+L9020–9042) at
+the approved type of the frozen anchor. The proof is
+`YangMillsGlobal.Proofs.high_high_estimate_two` in
 `LocalTheory/ProductEstimates.lean` (landed in #509).
 -/
 

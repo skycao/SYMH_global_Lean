@@ -572,7 +572,8 @@ theorem weightedCurvatureWordPair_le_of_covariantGradient_le (S : YMHSetting n �
           word c 0 t =
         ENNReal.ofReal (t ^ (-(1 - w) / 2)) * (ENNReal.ofReal (t ^ c) *
           ⨆ x : Torus2, ENNReal.ofReal
-            ‖covariantDerivativeWord S.bracket (B t) (fun z => curvature S (B t) z 0 1) word x‖) := by
+            ‖covariantDerivativeWord S.bracket (B t) (fun z => curvature S (B t) z 0 1) word x‖) :=
+              by
     intro B word c t ht
     rw [weightedTwoFormSup_rpow_smul_curvature S B _ word c ht]
     simp only [weightedTwoFormSup, sub_zero, twoFormNorm_twoFormDerivativeWord_curvature]
@@ -704,7 +705,8 @@ private theorem weightedCurvatureZeroPair_le_of_norm_curvature_le (S : YMHSettin
           word c 0 t =
         ENNReal.ofReal (t ^ (-(1 - w) / 2)) * (ENNReal.ofReal (t ^ c) *
           ⨆ x : Torus2, ENNReal.ofReal
-            ‖covariantDerivativeWord S.bracket (B t) (fun z => curvature S (B t) z 0 1) word x‖) := by
+            ‖covariantDerivativeWord S.bracket (B t) (fun z => curvature S (B t) z 0 1) word x‖) :=
+              by
     intro B word c t ht
     rw [weightedTwoFormSup_rpow_smul_curvature S B _ word c ht]
     simp only [weightedTwoFormSup, sub_zero, twoFormNorm_twoFormDerivativeWord_curvature]

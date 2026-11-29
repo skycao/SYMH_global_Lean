@@ -251,11 +251,13 @@ theorem exists_parametrix_spatial_convolution_weights_le :
   have hWeighted : (∫ z, F z * W z) ≤ M := by
     calc
       _ ≤ ∫ z, G z :=
-        integral_mono ((hF.mul hW).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
+        integral_mono
+          ((hF.mul hW).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
           (hG.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)) hbound
       _ = A ^ 2 * torusHeatKernel (8 * T) (x - y) := by
         dsimp only [G]
-        rw [integral_const_mul, integral_torusHeatKernel_sub_mul_sub (by positivity) (by positivity),
+        rw [integral_const_mul,
+          integral_torusHeatKernel_sub_mul_sub (by positivity) (by positivity),
           show 8 * s + 8 * t = 8 * T by dsimp only [s]; ring]
       _ ≤ M := by
         have h := mul_le_mul_of_nonneg_left (hBroad hT hT₁ (x - y)) (sq_nonneg A)
@@ -687,7 +689,7 @@ theorem exists_parametrix_gradient_spatial_convolution_weights_le (k : ℕ) :
         div_le_div_of_nonneg_right (h.trans_eq (by ring)) (by positivity)
       _ = _ := by
         rw [h3]
-        field_simp [hu.ne', hsu.ne', hsr.ne', hT.ne'] <;> ring
+        field_simp [hu.ne', hsu.ne', hsr.ne', hT.ne']
   have ha : 0 ≤ 32 * Real.pi / Real.sqrt u := by positivity
   have hQ1 (z : Torus2) :
       K z * (1 + ‖z - y‖ / Real.sqrt r) ^ 2 ≤ A * torusHeatKernel (8 * r) (z - y) :=
@@ -734,9 +736,8 @@ theorem exists_parametrix_gradient_spatial_convolution_weights_le (k : ℕ) :
   have hConstCut : 32 * Real.pi * B * (32 * Real.pi) ≤ 32 * Real.pi * B * (A + 32 * Real.pi) :=
     mul_le_mul_of_nonneg_left (by linarith) (by positivity)
   refine ⟨?_, ?_, ?_⟩
-  ·
-    have h := integral_outer_mul_inner_le (P := H) (Q := fun z => K z *
-        (1 + ‖z - y‖ / Real.sqrt r) ^ 2) hu hr x y ha hHc (hKc.mul hWc)
+  · have h := integral_outer_mul_inner_le (P := H) (Q := fun z => K z *
+        (1 +‖z - y‖ / Real.sqrt r) ^ 2) hu hr x y ha hHc (hKc.mul hWc)
       (fun z => mul_nonneg (torusHeatKernel_pos hr _).le (sq_nonneg _)) hHK hQ1
     rw [huT] at h
     calc
@@ -746,12 +747,11 @@ theorem exists_parametrix_gradient_spatial_convolution_weights_le (k : ℕ) :
       _ ≤ (32 * Real.pi / Real.sqrt u) * A * (B * E / T) :=
         mul_le_mul_of_nonneg_left hK8 (by positivity)
       _ = (32 * Real.pi * B * A) * (E / (T * Real.sqrt u)) := by
-        field_simp [hu.ne', hsu.ne', hsr.ne', hT.ne'] <;> ring
+        field_simp [hu.ne', hsu.ne', hsr.ne', hT.ne']
       _ ≤ M := by
         rw [hMeq]
         exact mul_le_mul_of_nonneg_right hConstA hMnn
-  ·
-    have hQ2c : Continuous (fun z => K z * (‖z - y‖ / r)) := hKc.mul hLc
+  · have hQ2c : Continuous (fun z => K z * (‖z - y‖ / r)) := hKc.mul hLc
     have h := integral_outer_mul_inner_le (P := H) (Q := fun z => K z * (‖z - y‖ / r))
       hu hr x y ha hHc hQ2c
       (fun z => mul_nonneg (torusHeatKernel_pos hr _).le (by positivity)) hHK hQ2
@@ -762,13 +762,12 @@ theorem exists_parametrix_gradient_spatial_convolution_weights_le (k : ℕ) :
       _ ≤ (32 * Real.pi / Real.sqrt u) * (A / Real.sqrt r) * (B * E / T) :=
         mul_le_mul_of_nonneg_left hK8 (by positivity)
       _ = ((32 * Real.pi * B * A) * (E / (T * Real.sqrt u))) / Real.sqrt r := by
-        field_simp [hu.ne', hsu.ne', hsr.ne', hT.ne'] <;> ring
+        field_simp [hu.ne', hsu.ne', hsr.ne', hT.ne']
       _ ≤ M / Real.sqrt r := by
         rw [hMeq]
         exact div_le_div_of_nonneg_right
           (mul_le_mul_of_nonneg_right hConstA hMnn) hsr.le
-  ·
-    have h := integral_outer_mul_inner_le (P := H)
+  · have h := integral_outer_mul_inner_le (P := H)
       (Q := fun z => r ^ k * Real.exp (-‖z - y‖ ^ 2 / (16 * r))) hu hr x y ha
       hHc hEc (fun z => by positivity) hHK hQ3
     rw [huT] at h
@@ -777,7 +776,7 @@ theorem exists_parametrix_gradient_spatial_convolution_weights_le (k : ℕ) :
       _ ≤ (32 * Real.pi / Real.sqrt u) * (32 * Real.pi * T ^ (k + 1)) * (B * E / T) :=
         mul_le_mul_of_nonneg_left hK8 (by positivity)
       _ = ((32 * Real.pi * B * (32 * Real.pi)) * (E / (T * Real.sqrt u))) * T ^ (k + 1) := by
-        field_simp [hu.ne', hsu.ne', hsr.ne', hT.ne'] <;> ring
+        field_simp [hu.ne', hsu.ne', hsr.ne', hT.ne']
       _ ≤ M * T ^ (k + 1) := by
         rw [hMeq]
         exact mul_le_mul_of_nonneg_right
@@ -858,11 +857,13 @@ theorem exists_parametrix_gradient_timeSpace_convolution_weights_le (k : ℕ) :
   obtain ⟨hTimeQ, hValQ⟩ := integral_div_sqrt_sub_on_Ioo hT M
   obtain ⟨hTimeS, hValS⟩ := integral_div_sqrt_sub_on_Ioo hT (M * T ^ (k + 1))
   obtain ⟨hBeta, hValBeta⟩ := integrableOn_inv_sqrt_mul_inv_sqrt_and_integral_le hT
-  have hTimeL : IntegrableOn (fun r : ℝ => M / (Real.sqrt r * Real.sqrt (T - r))) (Ioo 0 T) volume := by
+  have hTimeL :
+      IntegrableOn (fun r : ℝ => M / (Real.sqrt r * Real.sqrt (T - r))) (Ioo 0 T) volume := by
     change Integrable _ ((volume : Measure ℝ).restrict (Ioo 0 T))
     simpa only [mul_one_div] using hBeta.const_mul M
   obtain ⟨hIntQ, hBdQ⟩ := integral_parametrix_prod_le_of_row_le hQ hTimeQ
-    (fun r hr z => mul_nonneg (mul_nonneg (hH₀ r hr z) (torusHeatKernel_pos hr.1 _).le) (sq_nonneg _))
+    (fun r hr z =>
+      mul_nonneg (mul_nonneg (hH₀ r hr z) (torusHeatKernel_pos hr.1 _).le) (sq_nonneg _))
     (fun r hr => by
       simpa only [M, E, div_div] using (hRow hr.1 hr.2 hT₁ x y).1)
   obtain ⟨hIntL, hBdL⟩ := integral_parametrix_prod_le_of_row_le hL hTimeL
@@ -874,7 +875,7 @@ theorem exists_parametrix_gradient_timeSpace_convolution_weights_le (k : ℕ) :
         _ = M / (Real.sqrt r * Real.sqrt (T - r)) := by
           dsimp only [M]
           field_simp [hT.ne', (Real.sqrt_pos.2 hr.1).ne',
-            (Real.sqrt_pos.2 (sub_pos.2 hr.2)).ne'] <;> ring)
+            (Real.sqrt_pos.2 (sub_pos.2 hr.2)).ne'])
   obtain ⟨hIntS, hBdS⟩ := integral_parametrix_prod_le_of_row_le hS hTimeS
     (fun r hr z => mul_nonneg (hH₀ r hr z) (mul_nonneg (pow_nonneg hr.1.le _) (Real.exp_nonneg _)))
     (fun r hr => by
@@ -882,7 +883,7 @@ theorem exists_parametrix_gradient_timeSpace_convolution_weights_le (k : ℕ) :
         _ ≤ (C * E / (T * Real.sqrt (T - r))) * T ^ (k + 1) := (hRow hr.1 hr.2 hT₁ x y).2.2
         _ = (M * T ^ (k + 1)) / Real.sqrt (T - r) := by
           dsimp only [M]
-          field_simp [hT.ne', (Real.sqrt_pos.2 (sub_pos.2 hr.2)).ne'] <;> ring)
+          field_simp [hT.ne', (Real.sqrt_pos.2 (sub_pos.2 hr.2)).ne'])
   have hSqrtT := Real.sqrt_pos.2 hT
   refine ⟨hIntQ, hIntL, hIntS, hBdQ.trans ?_, hBdL.trans ?_, hBdS.trans ?_⟩
   · rw [hValQ]
@@ -892,8 +893,8 @@ theorem exists_parametrix_gradient_timeSpace_convolution_weights_le (k : ℕ) :
         calc
           _ = (C * E / (Real.sqrt T * Real.sqrt T)) * (2 * Real.sqrt T) := by
             rw [Real.mul_self_sqrt hT.le]
-          _ = _ := by field_simp [hSqrtT.ne'] <;> ring
-      _ ≤ _ := by gcongr <;> norm_num
+          _ = _ := by field_simp [hSqrtT.ne']
+      _ ≤ _ := by gcongr; norm_num
   · calc
       _ = M * (∫ r in Ioo (0 : ℝ) T, 1 / (Real.sqrt r * Real.sqrt (T - r))) := by
         simp only [← integral_const_mul, mul_one_div]
@@ -904,8 +905,8 @@ theorem exists_parametrix_gradient_timeSpace_convolution_weights_le (k : ℕ) :
       _ = 2 * C * T ^ k * Real.sqrt T * E := by
         dsimp only [M]
         rw [pow_succ]
-        field_simp [hT.ne'] <;> ring
-      _ ≤ _ := by gcongr <;> norm_num
+        field_simp [hT.ne']
+      _ ≤ _ := by gcongr; norm_num
 
 end YangMillsGlobal
 

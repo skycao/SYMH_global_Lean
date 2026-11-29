@@ -70,7 +70,8 @@ theorem tendsto_negHolderNorm_testDualMapCLM [CompleteSpace E] (A : E →L[ℝ] 
     {α : ℝ} (hα : α < 0) {u : TestDual E} {v : ℕ → TestDual E}
     (hu : IsDistribution u) (hv : ∀ n, IsDistribution (v n))
     (h : Tendsto (fun n => negHolderNorm α (v n - u)) atTop (𝓝 0)) :
-    Tendsto (fun n => negHolderNorm α (testDualMapCLM A (v n) - testDualMapCLM A u)) atTop (𝓝 0) := by
+    Tendsto (fun n => negHolderNorm α (testDualMapCLM A (v n) - testDualMapCLM A u))
+      atTop (𝓝 0) := by
   have hB : Tendsto (fun n => ENNReal.ofReal ‖A‖ * negHolderNorm α (v n - u)) atTop (𝓝 0) := by
     simpa only [mul_zero] using
       ENNReal.Tendsto.const_mul h (Or.inr ENNReal.ofReal_ne_top)

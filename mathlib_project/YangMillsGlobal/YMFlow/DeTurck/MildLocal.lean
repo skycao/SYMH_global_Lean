@@ -35,7 +35,7 @@ noncomputable def freeHeatPath (T : ℝ) (A : torusC1Submodule E) :
 theorem norm_freeHeatPath_le (T : ℝ) (A : torusC1Submodule E) : ‖freeHeatPath T A‖ ≤ ‖A‖ :=
   (ContinuousMap.norm_le _ (norm_nonneg _)).2 (fun t => norm_flatHeatC1_le t A)
 
-theorem freeHeatPath_apply (T : ℝ) (A : torusC1Submodule E) (t : Icc (0:ℝ) T) :
+theorem freeHeatPath_apply (T : ℝ) (A : torusC1Submodule E) (t : Icc (0 : ℝ) T) :
     freeHeatPath T A t = flatHeatC1 t A := by unfold freeHeatPath; rfl
 
 noncomputable def freeHeatPathCLM (T : ℝ) :

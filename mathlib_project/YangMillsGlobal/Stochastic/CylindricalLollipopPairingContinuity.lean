@@ -391,7 +391,7 @@ theorem continuous_pairKernel_lollipopOutgoing_of_smooth
       (θ₁ • x + θ₂ • y).1 + (θ₁ • x + θ₂ • y).2 ≤ C
     rcases hx with ⟨hx₁, hx₂, hx₃⟩
     rcases hy with ⟨hy₁, hy₂, hy₃⟩
-    simp only [Prod.fst_add, Prod.snd_add, Prod.fst_smul, Prod.snd_smul, smul_eq_mul]
+    simp only [Prod.fst_add, Prod.snd_add]
     constructor
     · by_cases hzero : θ₁ = 0
       · have hθ₂ : θ₂ = 1 := by linarith
@@ -421,14 +421,14 @@ theorem continuous_pairKernel_lollipopOutgoing_of_smooth
     rw [show {p : ℝ × ℝ | 0 < p.1 ∧ 0 < p.2 ∧ p.1 + p.2 < C} =
       {p | 0 < p.1} ∩ {p | 0 < p.2} ∩ {p | p.1 + p.2 < C} by
         ext p
-        simp only [Set.mem_setOf_eq, Set.mem_inter_iff, and_assoc]]
+        simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, and_assoc]]
     exact (h₁.inter h₂).inter h₃
   have hOpenSub : {p : ℝ × ℝ | 0 < p.1 ∧ 0 < p.2 ∧ p.1 + p.2 < C} ⊆ Dtime := by
     intro p hp
     exact ⟨hp.1, hp.2.1, hp.2.2.le⟩
   have hInterior : (interior Dtime).Nonempty := by
     refine ⟨(C / 4, C / 4), interior_maximal hOpenSub hOpen ?_⟩
-    simp only [Set.mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     refine ⟨by linarith [hC], by linarith [hC], ?_⟩
     linarith [hC]
   have hDtime : UniqueDiffOn ℝ Dtime := uniqueDiffOn_convex hConv hInterior
@@ -492,11 +492,11 @@ theorem continuous_pairKernel_lollipopOutgoing_of_smooth
     apply lollipop_continuousOn_negHolder_apply_varyingTest hκ
       (by linarith : κ ≤ 2) hu (τ := fun p : Hparam => p.1.1)
       continuous_fst.fst ?_ (f := m i j) (φ i j) hD hS hSD ?_ (hm i j)
-    intro p hp
-    exact Icc_subset_Icc (le_of_lt ha) le_rfl hp.1.1
-    intro p hp
-    exact lollipop_coeTestSlice
-      (lollipop_contDiff_torusSlice_of_contDiffOn (hm i j) (hSD hp))
+    · intro p hp
+      exact Icc_subset_Icc (le_of_lt ha) le_rfl hp.1.1
+    · intro p hp
+      exact lollipop_coeTestSlice
+        (lollipop_contDiff_torusSlice_of_contDiffOn (hm i j) (hSD hp))
   have hEntry (i j : Fin (Module.finrank ℝ Y)) : ContinuousOn
       (fun p : Hparam => inner ℝ (u p.1.1 (φ i j p)) (e i)) Sparam :=
     (hApply i j).inner continuousOn_const
@@ -563,8 +563,8 @@ theorem continuous_pairKernel_lollipopOutgoing_of_smooth
       · exact Subtype.ext rfl
       · exact Subtype.ext rfl
     · exact hproj.symm.trans hy
-  letI : CompactSpace Sparam := isCompact_iff_compactSpace.mp hS
-  letI : T2Space target := inferInstance
+  let : CompactSpace Sparam := isCompact_iff_compactSpace.mp hS
+  let : T2Space target := inferInstance
   have hqmap_quotient : Topology.IsQuotientMap qmap :=
     Topology.IsQuotientMap.of_surjective_continuous hqmap_surj hqmap
   let F : target → Y := fun p =>

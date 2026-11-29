@@ -12,7 +12,7 @@ namespace YangMillsGlobal
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The scalar action on the derivative graph has its inherited product-norm bound. -/
-@[expose] noncomputable instance instNormedSpaceTorusC1 : NormedSpace ℝ (torusC1Submodule E) where
+noncomputable instance instNormedSpaceTorusC1 : NormedSpace ℝ (torusC1Submodule E) where
   norm_smul_le r x := norm_smul_le r x.val
 
 theorem torusSpatialDerivative_proj {f : Torus2 → E} {y : Fin 2 → ℝ}
@@ -61,7 +61,8 @@ theorem norm_torusFirstJet_le {f : Torus2 → E} (h : ContDiff ℝ 1 (f ∘ toru
     simp only [torusSpatialDerivative, Fin.sum_univ_two]
     apply (norm_add_le _ _).trans
     have bound (i : Fin 2) : ‖v i • torusPartial i f x‖ ≤ ‖v‖ * M :=
-      (norm_smul_le _ _).trans (mul_le_mul (norm_le_pi_norm v i) (hd x i) (norm_nonneg _) (norm_nonneg _))
+      (norm_smul_le _ _).trans
+        (mul_le_mul (norm_le_pi_norm v i) (hd x i) (norm_nonneg _) (norm_nonneg _))
     exact (add_le_add (bound 0) (bound 1)).trans_eq (by ring)
 
 end YangMillsGlobal

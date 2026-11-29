@@ -25,8 +25,10 @@ import YangMillsGlobal.LocalTheory.ProductEstimates
 /-!
 # Provider for the frozen anchor `product_estimate_negative_regularity_v1`
 
-Exports `YangMillsGlobal.Proofs.Section7.product_estimate_negative_regularity` (`local:lem-product-negative-regularity`, TeX L8922–8934) at
-the approved type of the frozen anchor. The proof is `YangMillsGlobal.Proofs.product_estimate_negative_regularity` in
+Exports `YangMillsGlobal.Proofs.Section7.product_estimate_negative_regularity`
+(`local:lem-product-negative-regularity`, TeX L8922–8934) at
+the approved type of the frozen anchor. The proof is
+`YangMillsGlobal.Proofs.product_estimate_negative_regularity` in
 `LocalTheory/ProductEstimates.lean` (landed in #509).
 -/
 

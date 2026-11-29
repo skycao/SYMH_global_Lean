@@ -19,7 +19,8 @@ import YangMillsGlobal.Heat.PositiveTimeEvolution
 # Provider for the frozen anchor `scalar_kernel_domination_posSource_v1`
 
 Registered provider of the SEALED anchor `YangMillsGlobal.scalar_kernel_domination_posSource`
-(`YangMillsGlobal/Frozen/Heat/ScalarKernelDomination.lean`; A-031, R-045). The proof applies landed internal
+(`YangMillsGlobal/Frozen/Heat/ScalarKernelDomination.lean`; A-031, R-045). The proof applies
+landed internal
 lemmas, as checked in the final #101 packet. As for every provider, no module other than the
 frozen anchor imports this module.
 -/

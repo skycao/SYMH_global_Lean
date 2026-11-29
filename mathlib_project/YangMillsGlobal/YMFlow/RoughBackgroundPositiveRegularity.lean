@@ -537,7 +537,8 @@ theorem exists_firstJetNondivergence_of_flatMild {T : ℝ} (hT : 0 ≤ T)
   refine ⟨D, ?_, ?_⟩
   · intro i s
     change torusFirstJetPartialCLM i (F₀ s) = _
-    simp only [F₀, map_add, map_sum, firstJetPartial_torusFirstJetFieldApply, Finset.sum_add_distrib]
+    simp only [F₀, map_add, map_sum, firstJetPartial_torusFirstJetFieldApply,
+      Finset.sum_add_distrib]
     simp only [firstJetPartial_comm (J s) (fun k => W k s) (fun k => hW k s) i]
     abel
   · intro i t

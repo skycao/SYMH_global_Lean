@@ -181,7 +181,7 @@ theorem exists_smooth_symhDiffAdjoint_slab_uniform_energy
     (h' : IsSYMHEpsSol S κ T A₀ Φ₀ B CA CΦ ξε ζε A' Φ')
     {b : ℝ} (hbT : b ≤ T)
     (g : C(Torus2, WithLp 2 (OneFormVal 𝔤 × V))) (hg : ContDiff ℝ ∞ (g ∘ torusProj)) :
-    ∃ M : ℝ, 0 < M ∧ ∀ {a : ℝ} (ha : 0 < a) (hab : a < b),
+    ∃ M : ℝ, 0 < M ∧ ∀ {a : ℝ} (_ha : 0 < a) (hab : a < b),
       ∃ v : C(Icc (-b) (-a), C(Torus2, WithLp 2 (OneFormVal 𝔤 × V))),
         let w (r : ℝ) := IccExtend (neg_le_neg hab.le) (⇑v) r
         let D (r : ℝ) := symhDiffShiftCoeff S (A (-r)) (B (-r)) (Φ (-r))
@@ -206,7 +206,8 @@ theorem exists_smooth_symhDiffAdjoint_slab_uniform_energy
   let M := Real.exp (2 * K * (b + b ^ (1 - κ) / (1 - κ)))
   refine ⟨M, Real.exp_pos _, ?_⟩
   intro a ha hab
-  obtain ⟨v, hDatum, hv, hPDE, hDual⟩ := exists_smooth_symhDiffAdjoint_slab S hB h h' ha hab hbT g hg
+  obtain ⟨v, hDatum, hv, hPDE, hDual⟩ := exists_smooth_symhDiffAdjoint_slab S hB h
+    h' ha hab hbT g hg
   refine ⟨v, ?_⟩
   intro w D P Q R
   have hSlice : Icc a b ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioc 0 T ×ˢ univ :=

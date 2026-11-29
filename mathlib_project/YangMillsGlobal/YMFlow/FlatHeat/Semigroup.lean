@@ -55,9 +55,10 @@ theorem flatHeatEvolution_apply_pos_kernel_sub {t : ℝ≥0} (ht : (0 : ℝ) < t
     ← integral_sub_left_eq_self (fun y : Torus2 => torusHeatKernel t y • f (x - y)) volume x]
   simp only [sub_sub_cancel]
 
+omit [CompleteSpace E] in
 /-- At positive time, kernel convolution on an integrable datum agrees with the
 frozen Fourier heat flow of its represented distribution. -/
-theorem torusHeatKernel_convolution_eq_heatFlow {t : ℝ} (ht : 0 < t)
+theorem torusHeatKernel_convolution_eq_heatFlow [CompleteSpace E] {t : ℝ} (ht : 0 < t)
     {f : Torus2 → E} (hf : Integrable f) {u : TestDual E} (hrep : IsRepresentedBy u f)
     (x : Torus2) :
     (∫ y, torusHeatKernel t (x - y) • f y) = heatFlow t u x := by
@@ -171,8 +172,9 @@ theorem norm_flatHeatEvolution_le_one (t : ℝ≥0) : ‖flatHeatEvolution (E :=
   · rw [flatHeatEvolution, dite_eq_right ht]
     exact ContinuousLinearMap.norm_id_le
 
+omit [CompleteSpace E] in
 /-- Convolution with the heat kernel makes any integrable datum continuous at positive time. -/
-theorem continuous_torusHeatKernel_convolution {t : ℝ} (ht : 0 < t)
+theorem continuous_torusHeatKernel_convolution [CompleteSpace E] {t : ℝ} (ht : 0 < t)
     {f : Torus2 → E} (hf : Integrable f) :
     Continuous (fun x => ∫ y, torusHeatKernel t (x - y) • f y) := by
   let K : C(Torus2, ℝ) := ⟨torusHeatKernel t, continuous_torusHeatKernel ht⟩

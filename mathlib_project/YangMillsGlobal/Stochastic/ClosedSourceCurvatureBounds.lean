@@ -256,7 +256,8 @@ end
 
 /-! # Curl and codifferential of the jointly smooth closed-source curvature kernel
 
-For the jointly smooth closed-source kernel `K r y x` of `exists_curvatureKernel_closed_source_joint`
+For the jointly smooth closed-source kernel `K r y x` of
+`exists_curvatureKernel_closed_source_joint`
 (adjoint action, smooth background on the closed slab), the fibre rotation commutes with `K` at
 every terminal point and every source time in `[0, a]`, including `r = 0`. Hence the covariant
 curl of a terminal column is minus the codifferential of the rotated column, and the

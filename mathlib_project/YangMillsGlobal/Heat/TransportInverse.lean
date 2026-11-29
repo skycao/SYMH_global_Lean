@@ -16,6 +16,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import YangMillsGlobal.YMFlow.TorusCalculus
 
+/-! # Variation of constants for skew transport frames along rays -/
+
 public section
 
 open Filter MeasureTheory Set
@@ -141,7 +143,7 @@ theorem integral_adjoint_rayCoefficientVariation_eq_endpoint_add
     simp only [R, S, map_add, map_sub, map_smul, hBracket, ContinuousLinearMap.comp_add,
       ContinuousLinearMap.add_comp, ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_sub,
       ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_assoc,
-      smul_add, smul_sub, smul_neg]
+      smul_add, smul_sub]
     abel
   have h01 : (0 : ℝ) ≤ 1 := zero_le_one
   have hRI : IntervalIntegrable R volume 0 1 := hRc.intervalIntegrable_of_Icc h01
@@ -357,11 +359,11 @@ theorem fderiv_connectionAlongRay_param_apply
           ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd',
           ContinuousLinearMap.proj_apply, PiLp.proj_apply])
   rw [hConn.fderiv]
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+  simp only [add_apply, smul_apply,
     ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_snd',
     ContinuousLinearMap.proj_apply, PiLp.proj_apply, ContinuousLinearMap.id_apply,
-    map_smul, PiLp.smul_apply, Fin.sum_univ_two, Function.comp_apply, ray, Bb, D, slab]
+    map_smul, Fin.sum_univ_two, Function.comp_apply, ray, Bb, D, slab]
   rw [smul_comm (p.2 0) r, smul_comm (p.2 1) r, smul_add]
   abel
 
@@ -481,9 +483,10 @@ theorem adjoint_comp_covariantVariation_transportAlongRay
   have hSum (f : ℝ → OneFormVal 𝔤) (hf : ContinuousOn f (Icc (0 : ℝ) 1))
       (δ : Fin 2 → ℝ) : ContinuousOn (fun r => ∑ j : Fin 2, δ j • f r j) (Icc 0 1) := by
     simp only [Fin.sum_univ_two]
-    exact (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 0).continuous.comp_continuousOn hf).const_smul
-      (δ 0)).add (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 1).continuous.comp_continuousOn hf).const_smul
-      (δ 1))
+    exact (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 0).continuous.comp_continuousOn
+      hf).const_smul (δ 0)).add
+      (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 1).continuous.comp_continuousOn
+      hf).const_smul (δ 1))
   have hC : ContinuousOn C (Icc 0 1) := hSum A hA p.2
   have hN : ContinuousOn N (Icc 0 1) := hSum A hA v.2
   have hD : ContinuousOn D (Icc 0 1) := hSum _ (hJ.clm_apply continuousOn_const) v.2
@@ -591,7 +594,8 @@ theorem continuousOn_fderivWithin_connectionAlongRay_apply_lagWalls
       (δ : Fin 2 → ℝ) : ContinuousOn (fun r => ∑ j : Fin 2, δ j • f r j) (Icc 0 1) := by
     simp only [Fin.sum_univ_two]
     exact (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 0).continuous.comp_continuousOn
-      hf).const_smul (δ 0)).add (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 1).continuous.comp_continuousOn
+      hf).const_smul (δ 0)).add
+      (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 1).continuous.comp_continuousOn
       hf).const_smul (δ 1))
   have hN := hSum _ hA v.2
   have hApp : ContinuousOn (fun r => (fderivWithin ℝ
@@ -707,9 +711,10 @@ theorem adjoint_comp_covariantVariation_transportAlongRay_lagWalls
   have hSum (f : ℝ → OneFormVal 𝔤) (hf : ContinuousOn f (Icc (0 : ℝ) 1))
       (δ : Fin 2 → ℝ) : ContinuousOn (fun r => ∑ j : Fin 2, δ j • f r j) (Icc 0 1) := by
     simp only [Fin.sum_univ_two]
-    exact (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 0).continuous.comp_continuousOn hf).const_smul
-      (δ 0)).add (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 1).continuous.comp_continuousOn hf).const_smul
-      (δ 1))
+    exact (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 0).continuous.comp_continuousOn
+      hf).const_smul (δ 0)).add
+      (((PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) 1).continuous.comp_continuousOn
+      hf).const_smul (δ 1))
   have hC : ContinuousOn C (Icc 0 1) := hSum A hA p.2
   have hN : ContinuousOn N (Icc 0 1) := hSum A hA v.2
   have hD : ContinuousOn D (Icc 0 1) := hSum _ (hJ.clm_apply continuousOn_const) v.2
@@ -733,7 +738,8 @@ theorem adjoint_comp_covariantVariation_transportAlongRay_lagWalls
   have hNt (r : ℝ) (hr : r ∈ Ioo 0 1) : HasDerivAt N (D r) r :=
     (hasDerivWithinAt_rayVariationCoefficient hB y hp v.2
       (Ioo_subset_Icc_self hr)).hasDerivAt (Icc_mem_nhds hr.1 hr.2)
-  have hEq := adjoint_comp_fderivWithin_transportAlongRay_eq_integral_lagWalls act hSkew hB y hsT hp v
+  have hEq :=
+    adjoint_comp_fderivWithin_transportAlongRay_eq_integral_lagWalls act hSkew hB y hsT hp v
   have hIntEq := integral_adjoint_rayCoefficientVariation_eq_endpoint_add
     ρ bracket hBracket hρ hPt hNt hP hC hN hD hM
   have hIntegrands :
@@ -863,7 +869,7 @@ theorem covD_actualTransport_lagWalls
   have hUpt : U (torusProj (y + δ)) = P p 1 e := by
     simpa using hU.self_of_nhds
   have hN1 : N 1 = B (s + lag) (torusProj (y + δ)) j := by
-    simp [N, A, v, p, Fin.sum_univ_two, Pi.single_apply]
+    simp [N, A, v, p, Pi.single_apply]
   rw [covD, hPart, hUpt]
   have := congrArg (fun X : E →L[ℝ] E => X e) hrec
   simpa [hN1] using this

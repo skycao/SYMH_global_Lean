@@ -103,7 +103,8 @@ private theorem covCodiff_conn_sub_eq (S : YMHSetting n 𝔤 V) {A B : Torus2 �
     let P := PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) j
     exact torusPartial_sub_of_contDiff_aux (P.contDiff.comp hA) (P.contDiff.comp hB) j x
   simp only [covCodiff, covD, divFlat, PiLp.sub_apply, hD, map_sub,
-    S.bracket_self, zero_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_neg_distrib]
+    S.bracket_self, zero_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+      Finset.sum_neg_distrib]
   abel
 
 /-- Flat Laplacian and the exact background contribution in the connection equation.

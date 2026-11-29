@@ -112,7 +112,8 @@ theorem hasDerivAt_torusLine {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     HasDerivAt (fun t : ℝ => f (torusProj (y + t • Pi.single k (1 : ℝ))))
       (torusPartial k f (torusProj y)) 0 := by
   have hline : HasDerivAt (fun t : ℝ => y + t • Pi.single k (1 : ℝ)) (Pi.single k 1) 0 := by
-    simpa only [id, one_smul] using ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single k (1 : ℝ))).const_add y
+    simpa only [id, one_smul] using
+      ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single k (1 : ℝ))).const_add y
   have hLift : HasFDerivAt (f ∘ torusProj) (fderiv ℝ (f ∘ torusProj) y)
       (y + (0 : ℝ) • Pi.single k 1) := by
     simpa only [zero_smul, add_zero] using hf.hasFDerivAt
@@ -221,7 +222,7 @@ theorem torusPartial_matrixAdjointOperator (g : Torus2 → S.G) (hg : IsSmoothGa
   have h1 : ∀ Z : GaugeMatrixSpace n, M * (N * Z) = Z := fun Z => by
     rw [← Matrix.mul_assoc, hMN, Matrix.one_mul]
   rw [matrixAdjointOperator_eq_clm]
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.comp_apply,
+  simp only [add_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_zero, add_zero, matrixRightLieOperatorCLM_apply,
     matrixRightLieOperator_apply, gaugeMatrixMulCLM_apply, LinearMap.coe_toContinuousLinearMap',
     TemporalGauge.bracketCLM_apply]
@@ -230,7 +231,7 @@ theorem torusPartial_matrixAdjointOperator (g : Torus2 → S.G) (hg : IsSmoothGa
   change M * S.ι X * n' + m' * S.ι X * N =
     M * S.ι (S.bracket (S.gaugeLeftMaurerCartan g (torusProj y) k) X) * N
   rw [S.ι_bracket, hq, hninv]
-  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc, h1]
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_neg, Matrix.mul_assoc, h1]
   abel
 
 /-- Covariant differentiation of a smooth gauge-transformed field is the actual adjoint action

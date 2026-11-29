@@ -117,6 +117,7 @@ private theorem ae_mem_Ioo_of_mem_Ioc (a t : ℝ) :
   filter_upwards [Ioo_ae_eq_Ioc (μ := (volume : Measure ℝ)) (a := a) (b := t)] with s hs hsI
   exact (Iff.of_eq hs).mpr hsI
 
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 private theorem intervalIntegrable_slab_continuousMap
     {a t : ℝ} (hat : a < t) {f : ℝ → C(Torus2, E)} {F : ℝ → Torus2 → E}
     (hf : ContinuousOn f (Ioo a t))
@@ -148,7 +149,11 @@ private theorem coe_intervalIntegral_slab_continuousMap
   rw [uIoc_of_le hat.le] at hsI
   rw [hRep s (hs hsI)]
 
-private theorem norm_toLp_four_le_of_eLpNorm_le [Fact (1 ≤ (4 : ℝ≥0∞))]
+section
+
+local instance : Fact (1 ≤ (4 : ℝ≥0∞)) := ⟨by norm_num⟩
+
+private theorem norm_toLp_four_le_of_eLpNorm_le
     (f : C(Torus2, E)) {F : Torus2 → E} (hRep : ⇑f = F)
     {m : ℝ} (hm : 0 ≤ m) (hNorm : eLpNorm F 4 volume ≤ ENNReal.ofReal m) :
     ‖ContinuousMap.toLp (E := E) 4 (volume : Measure Torus2) ℝ f‖ ≤ m := by
@@ -160,6 +165,8 @@ private theorem norm_toLp_four_le_of_eLpNorm_le [Fact (1 ≤ (4 : ℝ≥0∞))]
       (ContinuousMap.coeFn_toLp (p := 4) (𝕜 := ℝ) (volume : Measure Torus2) f)
   rw [he]
   exact ENNReal.toReal_le_of_le_ofReal hm hNorm
+
+end
 
 private theorem eLpNorm_four_intervalIntegral_le_of_continuous_slab
     {a t : ℝ} (hat : a < t) (F : ℝ → Torus2 → E)

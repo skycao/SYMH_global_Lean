@@ -187,7 +187,8 @@ private theorem exists_abs_integral_inner_symhDiff_le_negHolder
   let P (r : ℝ) (j : Fin 2) (x : Torus2) : Y →L[ℝ] Y :=
     symhDiffDivCoeff (V := V) S (B (-r)) j x + symhDiffShiftCoeff S (A (-r)) (B (-r)) (Φ (-r)) j x
   let Q (r : ℝ) (j : Fin 2) (x : Torus2) : Y →L[ℝ] Y :=
-    symhDiffDriftCoeff S (A' (-r)) (Φ' (-r)) j x - symhDiffShiftCoeff S (A (-r)) (B (-r)) (Φ (-r)) j x
+    symhDiffDriftCoeff S (A' (-r)) (Φ' (-r)) j x - symhDiffShiftCoeff S (A (-r)) (B
+      (-r)) (Φ (-r)) j x
   let R (r : ℝ) : Torus2 → Y →L[ℝ] Y :=
     symhDiffReducedZerothCoeff S CA CΦ (A (-r)) (A' (-r)) (B (-r)) (Φ (-r)) (Φ' (-r))
   have hSlice : Icc a b ×ˢ (univ : Set (Fin 2 → ℝ)) ⊆ Ioc 0 T ×ˢ univ :=

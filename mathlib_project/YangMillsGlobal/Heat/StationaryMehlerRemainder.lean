@@ -410,7 +410,8 @@ theorem cutoff_sub_stationaryMehlerF_hasDerivAt_transportConjugated
     Proofs.isClassicalSolOn_isCovHeatKernelCurv_column S act hSkew hs hsa
       (hat.trans ht.2) le_rfl (hB.mono (Set.prod_mono (Icc_subset_Icc_left hsa.le) subset_rfl))
       hK (torusProj y) e
-  exact cutoff_sub_stationaryMehlerF_hasDerivAt_of_classicalTransportColumn S act hSkew ht hat hB Q hKcl y e hψ hρ hψρ hχ x
+  exact cutoff_sub_stationaryMehlerF_hasDerivAt_of_classicalTransportColumn S act
+    hSkew ht hat hB Q hKcl y e hψ hρ hψρ hχ x
     (fun _ => hplateau)
 
 /-- Nested-cutoff form of `cutoff_sub_stationaryMehlerF_hasDerivAt_transportConjugated`
@@ -469,7 +470,8 @@ theorem cutoff_sub_stationaryMehlerF_hasDerivAt_transportConjugated_of_tsupport
     Proofs.isClassicalSolOn_isCovHeatKernelCurv_column S act hSkew hs hsa
       (hat.trans ht.2) le_rfl (hB.mono (Set.prod_mono (Icc_subset_Icc_left hsa.le) subset_rfl))
       hK (torusProj y) e
-  exact cutoff_sub_stationaryMehlerF_hasDerivAt_of_classicalTransportColumn S act hSkew ht hat hB Q hKcl y e hψ hρ hψρ hχ x
+  exact cutoff_sub_stationaryMehlerF_hasDerivAt_of_classicalTransportColumn S act
+    hSkew ht hat hB Q hKcl y e hψ hρ hψρ hχ x
     (hplateau x)
 
 /-- The cutoff remainder formed from the actual source-time-zero curvature kernel of a skew action

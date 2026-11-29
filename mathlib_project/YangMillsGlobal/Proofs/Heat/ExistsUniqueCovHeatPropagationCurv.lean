@@ -40,7 +40,8 @@ theorem existsUnique_isCovHeatPropagationCurv (S : YMHSetting n 𝔤 V) {κ T : 
       ∀ u u', IsCovHeatPropagationCurv S S.bracket κ T B u₀ u →
         IsCovHeatPropagationCurv S S.bracket κ T B u₀ u' →
         ∀ t ∈ Set.Ioc 0 T, u t = u' t :=
-  YangMillsGlobal.existsUnique_isCovHeatPropagationCurv_of_roughEvolution S hκ hκ' hT hB hBcont hF hDF hu₀
+  YangMillsGlobal.existsUnique_isCovHeatPropagationCurv_of_roughEvolution S hκ hκ'
+    hT hB hBcont hF hDF hu₀
 
 end YangMillsGlobal.Proofs
 

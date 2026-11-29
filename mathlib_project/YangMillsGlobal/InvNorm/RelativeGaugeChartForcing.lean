@@ -190,7 +190,7 @@ private theorem norm_quad_sub_le (a a' : E →L[ℝ] E →L[ℝ] E) {x y : E} {P
     (hx : ‖x‖ ≤ P) (hy : ‖y‖ ≤ P') (hxy : ‖x - y‖ ≤ D) :
     ‖a x x - a' y y‖ ≤ ‖a - a'‖ * P * P + ‖a'‖ * D * P + ‖a'‖ * P' * D := by
   have h : a x x - a' y y = (a - a') x x + a' (x - y) x + a' y (x - y) := by
-    simp only [ContinuousLinearMap.sub_apply, map_sub]
+    simp only [sub_apply, map_sub]
     abel
   rw [h]
   have h1 := norm_apply₂_le_of_le (a - a') hx hx
@@ -204,7 +204,7 @@ private theorem norm_bilin_sub_le (e e' : E →L[ℝ] E →L[ℝ] E) {x y b : E}
     (hx : ‖x‖ ≤ P) (hxy : ‖x - y‖ ≤ D) (hb : ‖b‖ ≤ B) :
     ‖e x b - e' y b‖ ≤ ‖e - e'‖ * P * B + ‖e'‖ * D * B := by
   have h : e x b - e' y b = (e - e') x b + e' (x - y) b := by
-    simp only [ContinuousLinearMap.sub_apply, map_sub]
+    simp only [sub_apply, map_sub]
     abel
   rw [h]
   have h1 := norm_apply₂_le_of_le (e - e') hx hb
@@ -214,8 +214,9 @@ private theorem norm_bilin_sub_le (e e' : E →L[ℝ] E →L[ℝ] E) {x y b : E}
 
 private theorem norm_lin_sub_le (c c' : E →L[ℝ] E) (d : E) :
     ‖c d - c' d‖ ≤ ‖c - c'‖ * ‖d‖ := by
-  simpa only [ContinuousLinearMap.sub_apply] using (c - c').le_opNorm d
+  simpa only [sub_apply] using (c - c').le_opNorm d
 
+omit [NormedSpace ℝ E] in
 private theorem norm_two_sub_two_add_le (X₀ X₁ Y₀ Y₁ Z : E) :
     ‖X₀ + X₁ - ((Y₀ + Y₁) + Z)‖ ≤ ‖X₀‖ + ‖X₁‖ + (‖Y₀‖ + ‖Y₁‖ + ‖Z‖) := by
   have h1 := norm_sub_le (X₀ + X₁) ((Y₀ + Y₁) + Z)
@@ -224,6 +225,7 @@ private theorem norm_two_sub_two_add_le (X₀ X₁ Y₀ Y₁ Z : E) :
   have h4 := norm_add_le Y₀ Y₁
   linarith
 
+omit [NormedSpace ℝ E] in
 private theorem norm_forceForm_sub_le (X₀ X₁ Y₀ Y₁ Z X₀' X₁' Y₀' Y₁' Z' : E) :
     ‖(X₀ + X₁ - ((Y₀ + Y₁) + Z)) - (X₀' + X₁' - ((Y₀' + Y₁') + Z'))‖ ≤
       ‖X₀ - X₀'‖ + ‖X₁ - X₁'‖ + (‖Y₀ - Y₀'‖ + ‖Y₁ - Y₁'‖ + ‖Z - Z'‖) := by
@@ -248,7 +250,7 @@ private theorem norm_pi_single_one_le (j : Fin 2) : ‖(Pi.single j (1 : ℝ) : 
   refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun k => ?_
   by_cases h : k = j
   · subst h; simp
-  · simp [Pi.single_apply, h]
+  · simp [h]
 
 private theorem norm_apply_single_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (p : (Fin 2 → ℝ) →L[ℝ] E) (j : Fin 2) : ‖p (Pi.single j 1)‖ ≤ ‖p‖ :=
@@ -257,7 +259,7 @@ private theorem norm_apply_single_le {E : Type*} [NormedAddCommGroup E] [NormedS
 private theorem norm_apply_single_sub_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (p p' : (Fin 2 → ℝ) →L[ℝ] E) (j : Fin 2) :
     ‖p (Pi.single j 1) - p' (Pi.single j 1)‖ ≤ ‖p - p'‖ := by
-  simpa only [ContinuousLinearMap.sub_apply] using norm_apply_single_le (p - p') j
+  simpa only [sub_apply] using norm_apply_single_le (p - p') j
 
 /-! ### Part B: the actual chart force -/
 
@@ -368,8 +370,10 @@ theorem exists_gaugeExpChartPointwiseForce_weighted_bounds :
       (norm_apply₂_le_of_le _ (norm_apply_single_le p j) (hβ j)).trans (by gcongr)
     have hc : ‖S.chartDivergenceCoefficient u δ‖ ≤ |MC| * ‖δ‖ :=
       ((S.chartDivergenceCoefficient u).le_opNorm δ).trans (by gcongr)
-    have k1 : 0 ≤ (C - 2 * |MQ|) * (‖p‖ * ‖p‖) := mul_nonneg (by rw [hCdef]; linarith) (by positivity)
-    have k2 : 0 ≤ (C - 2 * |ME|) * (‖p‖ * ‖β‖) := mul_nonneg (by rw [hCdef]; linarith) (by positivity)
+    have k1 : 0 ≤ (C - 2 * |MQ|) * (‖p‖ * ‖p‖) :=
+      mul_nonneg (by rw [hCdef]; linarith) (by positivity)
+    have k2 : 0 ≤ (C - 2 * |ME|) * (‖p‖ * ‖β‖) :=
+      mul_nonneg (by rw [hCdef]; linarith) (by positivity)
     have k3 : 0 ≤ (C - |MC|) * ‖δ‖ := mul_nonneg (by rw [hCdef]; linarith) hd
     have := hq 0; have := hq 1; have := he 0; have := he 1
     nlinarith
@@ -553,12 +557,16 @@ theorem exists_continuous_relativeTimeWeighted_gaugeExpChartPointwiseForce :
     apply (ContinuousMap.norm_le _ ?_).2
     · intro x
       have hpt : t ^ (κ / 2) * ‖p t x‖ ≤ P :=
-        (mul_le_mul_of_nonneg_left ((p t).norm_coe_le_norm x) (Real.rpow_nonneg ht.1.le _)).trans (hP t ht)
+        (mul_le_mul_of_nonneg_left ((p t).norm_coe_le_norm x)
+          (Real.rpow_nonneg ht.1.le _)).trans (hP t ht)
       have hbt : t ^ (κ / 2) * ‖β t x‖ ≤ B :=
-        (mul_le_mul_of_nonneg_left ((β t).norm_coe_le_norm x) (Real.rpow_nonneg ht.1.le _)).trans (hB t ht)
+        (mul_le_mul_of_nonneg_left ((β t).norm_coe_le_norm x)
+          (Real.rpow_nonneg ht.1.le _)).trans (hB t ht)
       have hdt : t ^ (κ / 2) * ‖δ t x‖ ≤ D :=
-        (mul_le_mul_of_nonneg_left ((δ t).norm_coe_le_norm x) (Real.rpow_nonneg ht.1.le _)).trans (hD t ht)
-      have h := (hEst κ b (b - κ) hκ le_rfl t ht.1 (ht.2.trans hT₁) (β t x) (δ t x) (u t x) (u t x) (p t x) (p t x)
+        (mul_le_mul_of_nonneg_left ((δ t).norm_coe_le_norm x)
+          (Real.rpow_nonneg ht.1.le _)).trans (hD t ht)
+      have h := (hEst κ b (b - κ) hκ le_rfl t ht.1 (ht.2.trans hT₁) (β t x) (δ t x)
+        (u t x) (u t x) (p t x) (p t x)
         P P B D (hu₂ ⟨t, ht⟩ x) (hu₂ ⟨t, ht⟩ x) hpt hpt hbt hdt).1
       change ‖t ^ b • S.gaugeExpChartPointwiseForce ((β t x, δ t x), (u t x, p t x))‖ ≤ _
       rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg ht.1.le _), mul_comm _ (t ^ (b - κ))]
@@ -567,7 +575,8 @@ theorem exists_continuous_relativeTimeWeighted_gaugeExpChartPointwiseForce :
       have hB₀ : 0 ≤ B := (mul_nonneg (Real.rpow_nonneg ht.1.le _) (norm_nonneg _)).trans (hB t ht)
       have hD₀ : 0 ≤ D := (mul_nonneg (Real.rpow_nonneg ht.1.le _) (norm_nonneg _)).trans (hD t ht)
       exact mul_nonneg (mul_nonneg hC
-        (add_nonneg (add_nonneg (sq_nonneg _) (mul_nonneg hP₀ hB₀)) hD₀)) (Real.rpow_nonneg ht.1.le _)
+        (add_nonneg (add_nonneg (sq_nonneg _) (mul_nonneg hP₀ hB₀)) hD₀))
+        (Real.rpow_nonneg ht.1.le _)
   have hGc := continuousOn_Icc_of_initialNorm_le_rpow (sub_pos.2 hκb) hg0 hg hNorm
   refine ⟨⟨fun t => g t, continuousOn_iff_continuous_domRestrict.1 hGc⟩, hg0, fun t x => ?_⟩
   change g t x = _

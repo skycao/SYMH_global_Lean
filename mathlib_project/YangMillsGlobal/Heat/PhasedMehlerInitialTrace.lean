@@ -5,6 +5,8 @@ public import YangMillsGlobal.Heat.StationaryMehlerInitialTrace
 
 import Mathlib.MeasureTheory.Group.Integral
 
+/-! # Weak initial trace of the phased Mehler kernel -/
+
 public section
 
 open Filter MeasureTheory Set
@@ -18,7 +20,7 @@ theorem tendsto_integral_mehlerPhase_smul {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℂ F] [CompleteSpace F] (lam s : ℝ) (y : Fin 2 → ℝ)
     {g : (Fin 2 → ℝ) → F} (hg : Continuous g) {M : ℝ} (hM : ∀ x, ‖g x‖ ≤ M) :
     Tendsto (fun t => ∫ x, mehlerPhase lam s y t x • g x) (𝓝[>] s) (𝓝 (g y)) := by
-  letI : NormedSpace ℝ F := NormedSpace.restrictScalars ℝ ℂ F
+  let : NormedSpace ℝ F := NormedSpace.restrictScalars ℝ ℂ F
   let phase (z : Fin 2 → ℝ) : ℂ :=
     Complex.exp (Complex.I * ((lam / 2 * (z 0 * y 1 - z 1 * y 0) : ℝ) : ℂ))
   let g' (z : Fin 2 → ℝ) : F := phase z • g (z + y)

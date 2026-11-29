@@ -120,8 +120,7 @@ theorem exists_continuous_weightedCovariantHessian_of_zeroTrace_jets
   intro j
   apply PiLp.ext
   intro k
-  simp [F, ContinuousMap.curry_apply, weightedCovariantHessianEntry, hY₀,
-    Real.zero_rpow (by norm_num : (1 / 2 : ℝ) ≠ 0)]
+  simp [F, ContinuousMap.curry_apply, weightedCovariantHessianEntry, hY₀]
 
 /-- Components of the spatial derivative of a `C¹` jet. -/
 theorem torusPartial_component_of_torusC1
@@ -197,9 +196,9 @@ theorem weightedCovariantHessianEntry_eq_smul_covariantHessianOneForm
       _ = _ := by rw [← Real.rpow_add hs]
   rw [covariantHessianOneForm_bracket_expand S hB hu hdu x i j k, e2, e1 j, e1 k]
   simp only [weightedCovariantHessianEntry, roughJetWeight, Submodule.coe_smul,
-    Prod.smul_fst, Prod.smul_snd, ContinuousMap.smul_apply,
-    ContinuousLinearMap.smul_apply, PiLp.smul_apply, map_smul, smul_add, smul_smul,
-    LinearMap.smul_apply, h1, h2]
+    Prod.smul_snd, ContinuousMap.smul_apply,
+    _root_.smul_apply, PiLp.smul_apply, map_smul, smul_add, smul_smul,
+    h1, h2]
   module
 
 /-- Packaging of the actual background on the closed slab `[0,T]` as a continuous path
@@ -342,12 +341,12 @@ theorem exists_backgroundRoughMild_covariantSecondJet_bound
     (fun s => J (projIcc 0 T hT.le s))
     (fun j s => if hs : s ∈ Ioc 0 T then P j ⟨s, hs⟩ else 0)
     (fun _ _ => rfl) (fun s hs j => ?_) (fun s hs => ?_) (fun j s hs => ?_)
-  · rw [dif_pos hs]
+  · simp only [hs, ↓reduceDIte]
     exact hP j ⟨s, hs⟩
   · rw [hproj ⟨hs, s.2.2⟩]
     exact hU s
   · have hmem : (s : ℝ) ∈ Ioc 0 T := ⟨hs, s.2.2⟩
-    rw [dif_pos hmem]
+    simp only [hmem, ↓reduceDIte]
     exact hY j ⟨s, hmem⟩
 
 end WeightedCovariantHessianPath
@@ -481,7 +480,7 @@ private theorem exists_continuous_weightedCovariantGradient_of_jets
     intro i
     apply PiLp.ext
     intro j
-    simp [F, ContinuousMap.curry_apply, hU₀, Real.zero_rpow (by norm_num : (1 / 2 : ℝ) ≠ 0)]
+    simp [F, ContinuousMap.curry_apply, hU₀]
   · intro s hs0 x i j
     have hexp : κ / 2 + 1 / 2 = (1 + κ) / 2 := by ring
     have h1 : (s : ℝ) ^ (1 / 2 : ℝ) * (s : ℝ) ^ (κ / 2) = (s : ℝ) ^ ((1 + κ) / 2) := by
@@ -491,7 +490,7 @@ private theorem exists_continuous_weightedCovariantGradient_of_jets
     change (U s).2 x (Pi.single j 1) i
         + (s : ℝ) ^ (1 / 2 : ℝ) • S.bracket (B s x j) ((U s).1 x i) = _
     rw [hU s hs0]
-    simp only [covD, roughJetWeight, ContinuousMap.smul_apply, ContinuousLinearMap.smul_apply,
+    simp only [covD, roughJetWeight, ContinuousMap.smul_apply, _root_.smul_apply,
       PiLp.smul_apply, map_smul, e1, hexp, smul_add, smul_smul, h1]
 
 
@@ -505,10 +504,12 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-noncomputable local instance runningCovariantJetDirectionGroup : NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] OneFormVal 𝔤) :=
+noncomputable local instance runningCovariantJetDirectionGroup :
+    NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] OneFormVal 𝔤) :=
   ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
 
-noncomputable local instance runningCovariantJetDirectionSpace : NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] OneFormVal 𝔤) :=
+noncomputable local instance runningCovariantJetDirectionSpace :
+    NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] OneFormVal 𝔤) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
 /-- Internal helper: the continuous weighted Hessian path of the Hessian root is

@@ -1132,9 +1132,8 @@ private theorem localizedRayTransportField_radial_covariant_sum_eq_zero
         (P (lag, δ))) = 0 :=
     transportAlongRay_radial_covariant_sum_eq_zero act hSkew hB y δ hlag
   have hRe := congrArg (fun X : E →L[ℝ] E => X e) hRad
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.sum_apply,
-    ContinuousLinearMap.smul_apply, ContinuousLinearMap.comp_apply,
-    LinearMap.toContinuousBilinearMap_apply, ContinuousLinearMap.zero_apply] at hRe
+  simp only [add_apply, sum_apply, smul_apply, ContinuousLinearMap.comp_apply,
+    LinearMap.toContinuousBilinearMap_apply, zero_apply] at hRe
   simpa only [hcov] using hRe
 
 /-- The radial identity at every point of the closed support of the amplitude cutoff. -/
@@ -1234,14 +1233,12 @@ theorem exists_hasDerivAt_actualLocalizedTransport_residual
   let D : E := fderiv ℝ P (lag, δ) (1, 0) e
   let dU : E := ψ δ • D
   have hl : lag ≠ 0 := hlag.1.ne'
-
   have hA : ContDiff ℝ 1 (B (s + lag) ∘ torusProj) := by
     have hpair : ContDiff ℝ 1 (fun z : Fin 2 → ℝ => (s + lag, z)) :=
       contDiff_const.prodMk contDiff_id
     have hmem : s + lag ∈ Icc s T :=
       ⟨le_add_of_nonneg_right hlag.1.le, by linarith [hlag.2]⟩
     exact (hB.of_le (by simp)).comp_contDiff hpair (fun _ => ⟨hmem, mem_univ _⟩)
-
   have hproj (z : Fin 2 → ℝ) : torusProj z - torusProj y = torusProj (z - y) := by
     funext i
     change ((z i : ℝ) : AddCircle (2 * Real.pi)) - (y i : AddCircle (2 * Real.pi)) =
@@ -1256,7 +1253,7 @@ theorem exists_hasDerivAt_actualLocalizedTransport_residual
         (fun q : ℝ × (Fin 2 → ℝ) => torusHeatKernel q.1 (torusProj q.2)) ∘
           fun z => (lag, z - y) := by
       funext z
-      show torusHeatKernel (s + lag - s) (torusProj z - torusProj y) =
+      change torusHeatKernel (s + lag - s) (torusProj z - torusProj y) =
         torusHeatKernel lag (torusProj (z - y))
       rw [add_sub_cancel_left, hproj]
     rw [heq]; exact h
@@ -1264,7 +1261,7 @@ theorem exists_hasDerivAt_actualLocalizedTransport_residual
       flatLap (torusHeatKernel lag) (x - torusProj y) := by
     have hfun : H (s + lag) = fun z => torusHeatKernel lag (z + -torusProj y) := by
       funext z
-      show torusHeatKernel (s + lag - s) (z - torusProj y) = _
+      change torusHeatKernel (s + lag - s) (z - torusProj y) = _
       rw [add_sub_cancel_left, sub_eq_add_neg]
     rw [hfun, sub_eq_add_neg]
     unfold flatLap
@@ -1279,11 +1276,10 @@ theorem exists_hasDerivAt_actualLocalizedTransport_residual
         (flatLap (torusHeatKernel lag) (x - torusProj y)) (s + lag - s) := by
       rw [add_sub_cancel_left]; exact h0
     rw [hLapH]; exact h0'.comp_sub_const (s + lag) s
-
   have hχ' : ContDiff ℝ 2 (χθ ∘ torusProj) :=
     (contDiff_centredCellLiftCutoff_torusProj y hχs hχ).of_le (by simp)
   have hEqU : U (s + lag) = localizedRayTransportField act hSkew hB.continuousOn ψ y lag e := by
-    show localizedRayTransportField act hSkew hB.continuousOn ψ y (s + lag - s) e = _
+    change localizedRayTransportField act hSkew hB.continuousOn ψ y (s + lag - s) e = _
     rw [add_sub_cancel_left]
   have hU : ContDiff ℝ 2 (U (s + lag) ∘ torusProj) := by
     have hpair : ContDiff ℝ 2 (fun z : Fin 2 → ℝ => (lag, z)) :=
@@ -1300,7 +1296,7 @@ theorem exists_hasDerivAt_actualLocalizedTransport_residual
     have hψNear : ∀ᶠ z in 𝓝 δ, ψ z = 1 := hψχ.filter_mono (nhds_le_nhdsSet hδmem)
     have hψ1 : ψ δ = 1 := hψNear.self_of_nhds
     have hx : x = torusProj (y + δ) := by
-      show x = torusProj (y + (centredCellLift y x - y))
+      change x = torusProj (y + (centredCellLift y x - y))
       rw [add_comm y, sub_add_cancel, torusProj_centredCellLift]
     have hrad : lag • D + ∑ j : Fin 2, δ j • covD act (B (s + lag)) j
         (localizedRayTransportField act hSkew hB.continuousOn ψ y lag e)
@@ -1309,7 +1305,7 @@ theorem exists_hasDerivAt_actualLocalizedTransport_residual
         act hSkew hB y hlag e hχ hψχ hδmem
     rw [← hx] at hrad
     rw [hEqU]
-    calc dU = D := by show ψ δ • D = D; rw [hψ1, one_smul]
+    calc dU = D := by change ψ δ • D = D; rw [hψ1, one_smul]
       _ = lag⁻¹ • (lag • D + ∑ j : Fin 2, δ j • covD act (B (s + lag)) j
               (localizedRayTransportField act hSkew hB.continuousOn ψ y lag e) x) -
             lag⁻¹ • ∑ j : Fin 2, δ j • covD act (B (s + lag)) j

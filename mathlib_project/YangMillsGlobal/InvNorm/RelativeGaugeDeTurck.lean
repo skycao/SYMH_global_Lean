@@ -36,7 +36,8 @@ namespace YMHSetting
 variable (S : YMHSetting n 𝔤 V)
 
 /-- Right Maurer–Cartan coefficient ι⁻¹((∂_j g) g⁻¹). -/
-@[expose] noncomputable def gaugeRightMaurerCartan (g : Torus2 → S.G) (j : Fin 2) (x : Torus2) : 𝔤 :=
+@[expose] noncomputable def gaugeRightMaurerCartan (g : Torus2 →
+  S.G) (j : Fin 2) (x : Torus2) : 𝔤 :=
   S.matrixRightLieOperator (gaugeMatrix S g⁻¹ x) (torusPartial j (gaugeMatrix S g) x)
 
 theorem gaugeMatrix_mul (h g : Torus2 → S.G) (x : Torus2) :
@@ -223,7 +224,8 @@ theorem iota_matrixAdjointOperator_mul (k : S.G) (X : 𝔤) :
     congrArg Subtype.val (inv_mul_cancel k.1)
   rw [S.iota_matrixAdjointOperator, mul_assoc, h1, mul_one]
 
-/-- The relative DeTurck equation gives the time derivative of the matrix gauge relating the two connections. -/
+/-- The relative DeTurck equation gives the time derivative of the matrix gauge relating the two
+connections. -/
 theorem hasDerivAt_relativeGauge_of_relativeDeTurck {h : ℝ → Torus2 → S.G}
     {U₁ U₂ : ℝ → Torus2 → OneFormVal 𝔤} {t : ℝ} {x : Torus2}
     (hrel : HasDerivAt (fun r => gaugeMatrix S (h r) x)
@@ -316,6 +318,7 @@ private theorem covD_sub_fun_rel (A : Torus2 → OneFormVal 𝔤) {f g : Torus2 
   rw [torusPartial_sub_of_differentiable_rel hf hg j x, map_sub]
   abel
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem contDiff_divFlat_of_contDiff_two_rel {B : Torus2 → OneFormVal 𝔤}
     (hB : ContDiff ℝ 2 (B ∘ torusProj)) : ContDiff ℝ 1 (divFlat B ∘ torusProj) := by
   have hPart (j : Fin 2) :
@@ -331,6 +334,7 @@ private theorem contDiff_divFlat_of_contDiff_two_rel {B : Torus2 → OneFormVal 
     exact hDer.clm_apply contDiff_const
   simpa only [divFlat, Function.comp_def, Fin.sum_univ_two] using (hPart 0).add (hPart 1)
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem hasDerivAt_oneForm_of_components_rel
     {f : ℝ → OneFormVal 𝔤} {f' : OneFormVal 𝔤} {r : ℝ}
     (hf : ∀ i : Fin 2, HasDerivAt (fun t => f t i) (f' i) r) : HasDerivAt f f' r := by

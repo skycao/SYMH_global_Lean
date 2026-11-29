@@ -27,7 +27,8 @@ theorem modifiedIterationStatement_mono (S : YMHSetting n 𝔤 V) {B B' : Type*}
     {Q Q' : _} (f : B → B')
     (hf : ∀ C₀ b L₀ z {ϰ a ε δ γ₀ : ℝ} {Ω : Type uLaw} [mΩ : MeasurableSpace Ω]
       (𝓕 : Filtration ℝ≥0 mΩ) (D : ModifiedData S ϰ a ε δ γ₀) (k : Coefficients)
-      (R : ModifiedPublicRun S ϰ a ε δ γ₀ 𝓕) (P : Measure Ω) (W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)),
+      (R : ModifiedPublicRun S ϰ a ε δ γ₀ 𝓕) (P : Measure Ω) (W : Ω → ℝ →
+        TestDual (NoiseSpace 𝔤 V)),
       Q C₀ b L₀ z 𝓕 D k R P W → Q' C₀ (f b) L₀ z 𝓕 D k R P W)
     (h : modifiedIterationStatement.{uLaw} S B Q) : modifiedIterationStatement.{uLaw} S B' Q' := by
   intro χ hχ

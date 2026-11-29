@@ -475,7 +475,7 @@ theorem exists_backgroundFlatForcing_restartFamily (S : YMHSetting n 𝔤 V) {T�
   intro s J x
   have hw := normalizedBackgroundPolynomial_weighted S (t := 1) (γ := 0) one_pos
     (fun _ => B (t₁ + s)) J x
-  simp only [roughJetWeight, ContinuousMap.smul_apply, Real.one_rpow, one_smul] at hw
+  simp only [roughJetWeight, Real.one_rpow, one_smul] at hw
   exact (hEq s J.1 x).trans hw
 
 /-- The flat leading part with the exact lower terms is the covariant
@@ -712,7 +712,7 @@ theorem exists_backgroundFlatMild_restart (S : YMHSetting n 𝔤 V) {T₀ : ℝ}
     {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2))
       (Icc 0 T₀ ×ˢ univ)) (M : ℝ) (hM : 0 ≤ M) :
-    ∃ τ₀ : ℝ, 0 < τ₀ ∧ τ₀ ≤ 1 ∧ ∀ {t₁ τ : ℝ} (ht₁ : 0 ≤ t₁) (hτ : 0 ≤ τ),
+    ∃ τ₀ : ℝ, 0 < τ₀ ∧ τ₀ ≤ 1 ∧ ∀ {t₁ τ : ℝ} (_ht₁ : 0 ≤ t₁) (hτ : 0 ≤ τ),
       τ ≤ τ₀ → t₁ + τ ≤ T₀ →
       ∀ J₀ : torusC1Submodule (OneFormVal 𝔤), ‖J₀‖ ≤ M →
       ∃ u : C(Icc (0 : ℝ) τ, torusC1Submodule (OneFormVal 𝔤)),

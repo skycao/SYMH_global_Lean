@@ -26,7 +26,7 @@ namespace YangMillsGlobal
 open MeasureTheory
 open scoped ENNReal
 
-theorem zLemma_excursion_from_below {p r α R A B : ℝ} (hp : 0 < p) (hA : 0 ≤ A) (hB : 0 ≤ B)
+theorem zLemma_excursion_from_below {p r α R A B : ℝ} (_hp : 0 < p) (_hA : 0 ≤ A) (hB : 0 ≤ B)
     {Ω : Type*} {mΩ : MeasurableSpace Ω} (P : Measure Ω) [IsProbabilityMeasure P]
     (𝒢 : Filtration ℕ mΩ) (Z : ℕ → Ω → ℝ) (hZ : ∀ m, Measurable[𝒢 m] (Z m))
     (hsmall : ∀ m, ∀ᵐ ω ∂P, Z m ω ≤ R →

@@ -1021,7 +1021,8 @@ theorem exists_isPropagationFrom_torusDivergenceHeatOperator_with_weightedRead_i
   have hT₀ : 0 < T₀ := lt_min hT zero_lt_one
   have hT₀T : T₀ ≤ T := min_le_left _ _
   have hSub₀ : Ioc 0 T₀ ⊆ Ioc 0 T := Ioc_subset_Ioc_right hT₀T
-  obtain ⟨τ, hτ, u, hu, ⟨W, hW, hW₀, hRep⟩, ⟨M, hM, hMNorm⟩, ⟨K, hK, hKEst⟩, hRestart, U, hUeq, hWeighted⟩ :=
+  obtain ⟨τ, hτ, u, hu, ⟨W, hW, hW₀, hRep⟩, ⟨M, hM, hMNorm⟩, ⟨K, hK, hKEst⟩, hRestart, U, hUeq,
+      hWeighted⟩ :=
     exists_short_roughDivergenceHeatMild hκ hκ' hT₀ (min_le_right _ _) hδ hδκ hC hu₀ B₀ c₀
       (fun j => (continuousOn_roughCoefficientAction (hB j).continuousOn).mono hSub₀)
       ((continuousOn_roughCoefficientAction hc.continuousOn).mono hSub₀)
@@ -1152,7 +1153,8 @@ theorem exists_isPropagationFrom_torusDivergenceHeatOperator_with_estimate
     ∃ v : ℝ → Torus2 → E, IsPropagationFrom (torusDivergenceHeatOperator B c) κ T u₀ v ∧
       ∃ K : ℝ, 0 ≤ K ∧ ∃ τ : ℝ, 0 < τ ∧ τ ≤ T ∧ ∀ t ∈ Ioc 0 τ, ∀ x,
         ‖v t x - heatFlow t u₀ x‖ ≤ K * (t ^ (1 - δ - κ / 2) + t ^ (1 / 2 - κ)) := by
-  obtain ⟨v, hv, hEst, _⟩ := exists_isPropagationFrom_torusDivergenceHeatOperator_with_weightedRead_internal
+  obtain ⟨v, hv, hEst, _⟩ :=
+    exists_isPropagationFrom_torusDivergenceHeatOperator_with_weightedRead_internal
     hκ hκ' hT hδ hδκ hC hu₀ B c hB hc hNormB hNormc
   exact ⟨v, hv, hEst⟩
 

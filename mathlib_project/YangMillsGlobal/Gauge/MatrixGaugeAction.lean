@@ -139,8 +139,8 @@ theorem exists_lipschitz_matrixAdjointOperator :
       (Rg - Rh).comp (L A) + Rh.comp (L (A - B)) := by
     rw [← hLd]
     ext X
-    simp only [matrixAdjointOperator, ContinuousLinearMap.comp_apply, ContinuousLinearMap.sub_apply,
-      ContinuousLinearMap.add_apply, map_sub]
+    simp only [matrixAdjointOperator, ContinuousLinearMap.comp_apply, sub_apply,
+      add_apply, map_sub]
     change Rg (L A X) - Rh (L B X) =
       Rg (L A X) - Rh (L A X) + (Rh (L A X) - Rh (L B X))
     abel
@@ -153,7 +153,8 @@ theorem exists_lipschitz_matrixAdjointOperator :
       add_le_add (ContinuousLinearMap.opNorm_comp_le _ _) (ContinuousLinearMap.opNorm_comp_le _ _)
     _ ≤ (R * ‖A - B‖) * M + R * (M * ‖A - B‖) :=
       add_le_add
-        (mul_le_mul (S.norm_sub_matrixRightLieOperator_inv_le g h) hg (norm_nonneg _) (by positivity))
+        (mul_le_mul (S.norm_sub_matrixRightLieOperator_inv_le g h) hg (norm_nonneg _)
+          (by positivity))
         (mul_le_mul (S.norm_matrixRightLieOperator_inv_le h) (hL _) (norm_nonneg _) hR₀)
     _ = _ := by ring
 

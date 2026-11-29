@@ -99,7 +99,7 @@ theorem measurable_test_nullModification [MeasurableSpace Y] (test : E → Y) (t
     funext ω
     by_cases h : good ω <;> simp [nullModification, h]
   rw [heq]
-  letI : MeasurableSpace Ω := 𝓕 t
+  let : MeasurableSpace Ω := 𝓕 t
   exact Measurable.ite hg hX measurable_const
 
 /-- Adaptedness of all tested coordinates (the form used for `IsGlobalSYMHSol` (i)). -/
@@ -315,7 +315,7 @@ theorem glueStoppedSlabs_toNNReal_eq_of_mem_Ioc {initial : Ω → E}
     {m : ℕ} {s : ℝ} (hs : s ∈ Ioc (e m : ℝ) (e (m + 1))) :
     glueStoppedSlabs T initial slab cemetery s.toNNReal ω = v m s := by
   have hmono : Monotone (fun i => T i ω) := fun i j hij => by
-    show T i ω ≤ T j ω
+    change T i ω ≤ T j ω
     rw [hT i, hT j, WithTop.coe_le_coe]
     exact he.monotone hij
   have hpos : 0 < s := (NNReal.coe_nonneg (e m)).trans_lt hs.1
@@ -341,7 +341,8 @@ theorem iSup_glueStoppedSlabs_shortWindow_le_iSup_invLength {initial : Ω → E}
       C * ⨆ (m : ℕ) (_ : k ≤ m ∧ (e (m + 1) : ℝ) ≤ (e k : ℝ) + 10 * δ),
         ENNReal.ofReal (((e (m + 1) : ℝ) - (e m : ℝ)) ^ (-p)) := by
   refine iSup₂_le fun u hu => ?_
-  obtain ⟨m, hkm, hmem, hend⟩ := exists_stoppedEndpoint_Ioc_of_mem_shortWindow he hzero hcof hcap k hu
+  obtain ⟨m, hkm, hmem, hend⟩ := exists_stoppedEndpoint_Ioc_of_mem_shortWindow he
+    hzero hcof hcap k hu
   have hindex : k ≤ m ∧ (e (m + 1) : ℝ) ≤ (e k : ℝ) + 10 * δ :=
     ⟨hkm, by linarith only [hend, hu.1, hu.2]⟩
   rw [glueStoppedSlabs_toNNReal_eq_of_mem_Ioc he hT hv hmem]
@@ -485,7 +486,7 @@ theorem exists_tested_adapted_negHolder_path_modification {α : ℝ} (hα : α <
   have hgood : ∀ᵐ ω ∂P, Q (X ω) := hpath
   refine ⟨U, nullModification_ae_eq hgood, nullModification_zero hinit (ite_eq_left rfl),
     fun t φ => ?_, fun ω => ?_⟩
-  · letI : MeasurableSpace E := borel E
+  · let : MeasurableSpace E := borel E
     exact adapted_test_nullModification_of_complete (good := fun ω => Q (X ω))
       (c := c) (X := X) (fun u : TestDual E => u φ) hcomplete hgood
       (fun r => hadapted r φ) t
@@ -625,7 +626,7 @@ theorem exists_tested_adapted_stoppedPasting {α : ℝ} (hα : α < 0)
     simp only [X, Real.toNNReal_zero, glueStoppedSlabs_zero]
   have htest (t : ℝ≥0) (φ : testFunctions) :
       Measurable[𝓕 t, borel E] (fun ω => X ω t φ) := by
-    letI : MeasurableSpace E := borel E
+    let : MeasurableSpace E := borel E
     simpa only [X, Real.toNNReal_coe] using
       adapted_map_glueStoppedSlabs (initial := fun _ => x₀) (slab := slab) (cemetery := 0)
         (fun u : TestDual E => u φ) hT measurable_const (fun m s => hadapted m s φ) t

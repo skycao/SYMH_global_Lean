@@ -29,12 +29,12 @@ open MeasureTheory Set
 open scoped ENNReal
 
 theorem gronwall (T : ℝ) (f a b : ℝ → ℝ)
-    (hf_nonneg : ∀ s ∈ Icc 0 T, 0 ≤ f s)
-    (ha_nonneg : ∀ s ∈ Icc 0 T, 0 ≤ a s)
-    (hb_nonneg : ∀ s ∈ Icc 0 T, 0 ≤ b s)
+    (_hf_nonneg : ∀ s ∈ Icc 0 T, 0 ≤ f s)
+    (_ha_nonneg : ∀ s ∈ Icc 0 T, 0 ≤ a s)
+    (_hb_nonneg : ∀ s ∈ Icc 0 T, 0 ≤ b s)
     (ha : MemLp a 1 (volume.restrict (Icc 0 T)))
     (hf : MemLp f ∞ (volume.restrict (Icc 0 T)))
-    (hb : MemLp b ∞ (volume.restrict (Icc 0 T)))
+    (_hb : MemLp b ∞ (volume.restrict (Icc 0 T)))
     (h : ∀ t ∈ Icc 0 T,
       eLpNorm f ∞ (volume.restrict (Icc 0 t)) ≤
         eLpNorm (a * f) 1 (volume.restrict (Icc 0 t)) + eLpNorm b ∞ (volume.restrict (Icc 0 t))) :

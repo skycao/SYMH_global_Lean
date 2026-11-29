@@ -86,10 +86,12 @@ theorem negHolderNorm_torusContinuousTestDual_le_dyadic_heatEvolution
 private noncomputable def supNegHolderOn (κ : ℝ) (I : Set ℝ) (f : ℝ → TestDual E) : ℝ≥0∞ :=
   ⨆ t ∈ I, negHolderNorm (-κ) (f t)
 
+omit [CompleteSpace E] in
 private theorem negHolderNorm_le_supNegHolderOn {κ : ℝ} {I : Set ℝ} (f : ℝ → TestDual E)
     {t : ℝ} (ht : t ∈ I) : negHolderNorm (-κ) (f t) ≤ supNegHolderOn κ I f :=
   le_iSup₂ (f := fun s (_ : s ∈ I) => negHolderNorm (-κ) (f s)) t ht
 
+omit [CompleteSpace E] in
 private theorem supNegHolderOn_le {κ : ℝ} {I : Set ℝ} {f : ℝ → TestDual E} {c : ℝ≥0∞}
     (h : ∀ t ∈ I, negHolderNorm (-κ) (f t) ≤ c) : supNegHolderOn κ I f ≤ c :=
   iSup₂_le h

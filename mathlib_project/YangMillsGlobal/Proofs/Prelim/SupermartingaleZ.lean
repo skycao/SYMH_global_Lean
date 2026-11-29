@@ -44,8 +44,8 @@ private theorem le_ofReal_max_rpow {E : ℝ≥0∞} {g p : ℝ} (hp : 0 < p)
   rw [e, ENNReal.ofReal_rpow_of_nonneg (le_max_right _ _) hp.le]
 
 /-- Provider for the frozen anchor `supermartingale_Z_bound_v1`. -/
-theorem supermartingale_Z_bound (c K p : ℝ) (hc : 0 < c) (hK : 1 ≤ K) (hp : 3 / 2 < p)
-    (r α : ℝ) (hr₀ : 0 < r) (hr : r < p - 1 / 2) (hα₀ : 1 / 2 < α) (hα : α < min (p - r) 1) :
+theorem supermartingale_Z_bound (c K p : ℝ) (hc : 0 < c) (_hK : 1 ≤ K) (hp : 3 / 2 < p)
+    (r α : ℝ) (hr₀ : 0 < r) (_hr : r < p - 1 / 2) (hα₀ : 1 / 2 < α) (hα : α < min (p - r) 1) :
     ∃ C : ℝ, ∀ {Ω : Type u} {mΩ : MeasurableSpace Ω} (P : Measure Ω) [IsProbabilityMeasure P]
       (𝒢 : Filtration ℕ mΩ) (Z : ℕ → Ω → ℝ),
       (∀ m, Measurable[𝒢 m] (Z m)) →

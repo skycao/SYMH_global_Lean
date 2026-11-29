@@ -112,6 +112,7 @@ private theorem contDiffOn_symhBilTmul (S : YMHSetting n 𝔤 V) {f g : ℝ × (
   (((TensorProduct.mk ℝ V V).compr₂ (bil S)).toContinuousBilinearMap.contDiff.comp_contDiffOn
     hf).clm_apply hg
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem contDiffOn_oneFormProj {A : ℝ × (Fin 2 → ℝ) → OneFormVal 𝔤}
     (hA : ContDiffOn ℝ N A s) (i : Fin 2) : ContDiffOn ℝ N (fun q => A q i) s :=
   (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i).contDiff.comp_contDiffOn hA
@@ -214,8 +215,8 @@ theorem contDiffOn_symhHiggsDiffZeroth_apply (S : YMHSetting n 𝔤 V) (CΦ : V 
     simp only [cubicDiffCLM_apply]
     exact ((hΦ₀.norm_sq ℝ).smul hw).add (((hΦ₀.add hΦ').inner ℝ hw).smul hΦ')
   simp only [symhHiggsDiffZeroth_apply, symhHiggsDiffConnCoeff, symhHiggsDiffHiggsCoeff,
-    LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.add_apply,
-    ContinuousLinearMap.sub_apply, ContinuousLinearMap.sum_apply,
+    LinearMap.coe_mk, AddHom.coe_mk, add_apply,
+    sub_apply, sum_apply,
     ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap']
   refine (ContDiffOn.sum fun j _ => ?_).add ?_
   · exact ((((contDiffOn_symhRhoStar S (hc j) (hdΦ j)).const_smul (2 : ℝ)).add

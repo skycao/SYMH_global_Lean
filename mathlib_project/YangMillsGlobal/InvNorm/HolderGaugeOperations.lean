@@ -98,7 +98,7 @@ theorem holderNormLtOne_clm_apply_le {α : ℝ} (hα : 0 < α ∧ α < 1)
   let Sg := ⨆ x : Torus2, ‖g x‖ₑ
   let Mf := eHolderNorm α.toNNReal f
   let Mg := eHolderNorm α.toNNReal g
-  simp only [holderNormLtOne, if_pos hα] at hf hg ⊢
+  simp only [holderNormLtOne, ite_eq_left hα] at hf hg ⊢
   change Sf + Mf < ⊤ at hf
   change Sg + Mg < ⊤ at hg
   have hSf : (Sf.toNNReal : ℝ≥0∞) = Sf := ENNReal.coe_toNNReal (ENNReal.add_ne_top.mp hf.ne).1
@@ -121,7 +121,7 @@ theorem holderNormLtOne_clm_apply_le {α : ℝ} (hα : 0 < α ∧ α < 1)
     let d := edist x y ^ (α.toNNReal : ℝ)
     have hs : B (f x) (g x) - B (f y) (g y) =
         B (f x) (g x - g y) + B (f x - f y) (g y) := by
-      simp only [map_sub, ContinuousLinearMap.sub_apply]
+      simp only [map_sub, sub_apply]
       abel
     have hfx := hMf.holderWith x y
     have hgx := hMg.holderWith x y
@@ -132,8 +132,10 @@ theorem holderNormLtOne_clm_apply_le {α : ℝ} (hα : 0 < α ∧ α < 1)
     rw [edist_eq_enorm_sub, hs, ENNReal.coe_mul, ENNReal.coe_add,
       ENNReal.coe_mul, ENNReal.coe_mul, hSf, hSg,
       hMf.coe_nnHolderNorm_eq_eHolderNorm, hMg.coe_nnHolderNorm_eq_eHolderNorm]
-    have hxF : ‖f x - f y‖ₑ ≤ Mf * d := by simpa only [hMf.coe_nnHolderNorm_eq_eHolderNorm] using hfx
-    have hxG : ‖g x - g y‖ₑ ≤ Mg * d := by simpa only [hMg.coe_nnHolderNorm_eq_eHolderNorm] using hgx
+    have hxF : ‖f x - f y‖ₑ ≤ Mf * d := by
+      simpa only [hMf.coe_nnHolderNorm_eq_eHolderNorm] using hfx
+    have hxG : ‖g x - g y‖ₑ ≤ Mg * d := by
+      simpa only [hMg.coe_nnHolderNorm_eq_eHolderNorm] using hgx
     calc
       _ ≤ ‖B (f x) (g x - g y)‖ₑ + ‖B (f x - f y) (g y)‖ₑ := enorm_add_le _ _
       _ ≤ (‖B‖ₑ * Sf * (Mg * d)) + (‖B‖ₑ * (Mf * d) * Sg) :=
@@ -144,7 +146,8 @@ theorem holderNormLtOne_clm_apply_le {α : ℝ} (hα : 0 < α ∧ α < 1)
     have hB : (‖B‖₊ : ℝ≥0∞) = ‖B‖ₑ := rfl
     simpa only [ENNReal.coe_add, ENNReal.coe_mul, hSf, hSg,
       hB, Mf, Mg,
-      hMf.coe_nnHolderNorm_eq_eHolderNorm, hMg.coe_nnHolderNorm_eq_eHolderNorm] using hHold.eHolderNorm_le
+      hMf.coe_nnHolderNorm_eq_eHolderNorm, hMg.coe_nnHolderNorm_eq_eHolderNorm] using
+      hHold.eHolderNorm_le
   apply (add_le_add hValue hSemi).trans
   rw [← mul_add]
   apply mul_le_mul_right
@@ -156,7 +159,7 @@ theorem holderNormLtOne_clm_apply_le {α : ℝ} (hα : 0 < α ∧ α < 1)
 theorem holderNormLtOne_add_le {α : ℝ} (hα : 0 < α ∧ α < 1)
     (f g : Torus2 → E) :
     holderNormLtOne α (f + g) ≤ holderNormLtOne α f + holderNormLtOne α g := by
-  simp only [holderNormLtOne, if_pos hα]
+  simp only [holderNormLtOne, ite_eq_left hα]
   have hSup : (⨆ x : Torus2, ‖(f + g) x‖ₑ) ≤
       (⨆ x : Torus2, ‖f x‖ₑ) + (⨆ x : Torus2, ‖g x‖ₑ) := by
     apply iSup_le
@@ -171,7 +174,7 @@ theorem holderNormLtOne_neg {α : ℝ} (hα : 0 < α ∧ α < 1) (f : Torus2 →
   have hSem : eHolderNorm α.toNNReal (-f) = eHolderNorm α.toNNReal f := by
     simpa only [neg_smul, one_smul, nnnorm_neg, nnnorm_one, ENNReal.coe_one, one_mul] using
       (eHolderNorm_smul (r := α.toNNReal) (f := f) (-1 : ℝ))
-  simp only [holderNormLtOne, if_pos hα, Pi.neg_apply, enorm_neg, hSem]
+  simp only [holderNormLtOne, ite_eq_left hα, Pi.neg_apply, enorm_neg, hSem]
 
 /-- Bilinear products converge in the same Hölder norm when both factors do,
 with uniform eventual bounds supplied by convergence itself. -/
@@ -210,7 +213,7 @@ theorem tendsto_holderNormLtOne_clm_apply_sub {α : ℝ} (hα : 0 < α ∧ α < 
   let Q (x : Torus2) := B ((f - fSeq n) x) (gSeq n x)
   have hEq : (fun x => B (f x) (g x) - B (fSeq n x) (gSeq n x)) = P + Q := by
     funext x
-    simp only [P, Q, Pi.add_apply, Pi.sub_apply, map_sub, ContinuousLinearMap.sub_apply]
+    simp only [P, Q, Pi.add_apply, Pi.sub_apply, map_sub, sub_apply]
     abel
   rw [hEq]
   apply (holderNormLtOne_add_le hα P Q).trans
@@ -219,7 +222,8 @@ theorem tendsto_holderNormLtOne_clm_apply_sub {α : ℝ} (hα : 0 < α ∧ α < 
       holderNormLtOne_clm_apply_le hα B f (g - gSeq n) hf (hnG.trans_lt ENNReal.one_lt_top)
   · calc
       _ ≤ ‖B‖ₑ * (holderNormLtOne α (f - fSeq n) * holderNormLtOne α (gSeq n)) :=
-        holderNormLtOne_clm_apply_le hα B (f - fSeq n) (gSeq n) (hnF.trans_lt ENNReal.one_lt_top) hgn
+        holderNormLtOne_clm_apply_le hα B (f - fSeq n) (gSeq n)
+          (hnF.trans_lt ENNReal.one_lt_top) hgn
       _ ≤ ‖B‖ₑ *
           (holderNormLtOne α (f - fSeq n) * (holderNormLtOne α g + 1)) :=
         mul_le_mul_right (mul_le_mul_right hgN (holderNormLtOne α (f - fSeq n))) ‖B‖ₑ
@@ -297,7 +301,7 @@ theorem exists_smoothGauge_reference_ball {α r : ℝ} (hr : 0 < r)
   have hk' : holderNormLtOne α G ≤ ENNReal.ofReal δ := hk
   have hPt : ‖G x‖ ≤ δ := by
     have hSup : ‖G x‖ₑ ≤ holderNormLtOne α G := by
-      rw [holderNormLtOne, if_pos hα']
+      rw [holderNormLtOne, ite_eq_left hα']
       exact (le_iSup (fun y : Torus2 => ‖G y‖ₑ) x).trans le_self_add
     have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top (hSup.trans hk')
     simpa only [ENNReal.toReal_ofReal hδ.le, toReal_enorm] using h
@@ -319,7 +323,8 @@ theorem exists_smoothGauge_reference_ball {α r : ℝ} (hr : 0 < r)
   calc
     _ = ‖G x * K‖ := congrArg norm heq
     _ ≤ L * ‖G x‖ * ‖K‖ := hProd
-    _ ≤ L * δ * 1 := mul_le_mul (mul_le_mul_of_nonneg_left hPt hL) hK (norm_nonneg _) (mul_nonneg hL hδ.le)
+    _ ≤ L * δ * 1 :=
+      mul_le_mul (mul_le_mul_of_nonneg_left hPt hL) hK (norm_nonneg _) (mul_nonneg hL hδ.le)
     _ < (1 + L) * δ := by
       rw [mul_one]
       exact mul_lt_mul_of_pos_right (by linarith) hδ

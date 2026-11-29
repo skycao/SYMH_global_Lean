@@ -61,7 +61,7 @@ private theorem continuousOn_time_slice {E : Type*} [TopologicalSpace E]
     {T : ℝ} {g : ℝ → Torus2 → E} (y : Fin 2 → ℝ)
     (hg : ContinuousOn (fun z : ℝ × (Fin 2 → ℝ) => g z.1 (torusProj z.2)) (Icc 0 T ×ˢ univ)) :
     ContinuousOn (fun s => g s (torusProj y)) (Icc 0 T) :=
-  hg.comp (continuous_id.prodMk continuous_const).continuousOn (fun s hs => ⟨hs, mem_univ y⟩)
+  hg.comp (continuous_id.prodMk continuous_const).continuousOn (fun _ hs => ⟨hs, mem_univ y⟩)
 
 /-- The spatial compatibility equation follows from the evolution of the transport and
 the logarithmic derivative, by uniqueness of a homogeneous linear operator ODE. -/
@@ -93,7 +93,8 @@ theorem spatial_rightAdTransport (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 < T
         ((bracketCLM S).continuous.comp_continuousOn hqtime))
   have hA : ContinuousOn A (Icc 0 T) :=
     (ContinuousLinearMap.compL ℝ 𝔤 𝔤 𝔤).flip.continuous.comp_continuousOn
-      ((bracketCLM S).continuous.comp_continuousOn (continuousOn_time_slice (g := w) y hw.continuousOn))
+      ((bracketCLM S).continuous.comp_continuousOn
+        (continuousOn_time_slice (g := w) y hw.continuousOn))
   have hD (s : ℝ) (hs : s ∈ Ioo 0 T) : HasDerivAt R (A s (R s)) s := by
     have hsi : s ∈ interior (Icc 0 T) := by simpa only [interior_Icc] using hs
     exact residual_derivative S P q w hP hsi

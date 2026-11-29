@@ -84,20 +84,20 @@ theorem exists_norm_cutoff_smul_periodicImage_covD_localizedRayTransportField_le
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
         (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
-        (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
+        (_hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
           (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
             (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
         {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ} (hYM : IsYMFlowOn S (Icc s T) B)
-        (y : Fin 2 → ℝ) {lag : ℝ} (hlag : lag ∈ Ioo 0 (T - s)) (hlag₁ : lag ≤ 1) (e : E)
-        {ψ χ : (Fin 2 → ℝ) → ℝ} (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1)
-        (hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
-        {a f : ℝ → ℝ} (ha₀ : ∀ t ∈ Icc s (s + lag), 0 ≤ a t)
-        (hf₀ : ∀ t ∈ Icc s (s + lag), 0 ≤ f t)
-        (ha : IntervalIntegrable a volume s (s + lag))
-        (hf : IntervalIntegrable f volume s (s + lag))
-        (hf₂ : IntervalIntegrable (fun t => f t ^ 2) volume s (s + lag))
-        (hTime : ∀ t ∈ Ioc s (s + lag), ∀ x j, ‖deriv (fun r => B r x) t j‖ ≤ a t)
-        (hCurv : ∀ t ∈ Ioc s (s + lag), ∀ x i j, ‖curvature S (B t) x i j‖ ≤ f t)
+        (y : Fin 2 → ℝ) {lag : ℝ} (_hlag : lag ∈ Ioo 0 (T - s)) (_hlag₁ : lag ≤ 1) (e : E)
+        {ψ χ : (Fin 2 → ℝ) → ℝ} (_hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1)
+        (_hχ : tsupport χ ⊆ Metric.closedBall 0 (1 / 10))
+        {a f : ℝ → ℝ} (_ha₀ : ∀ t ∈ Icc s (s + lag), 0 ≤ a t)
+        (_hf₀ : ∀ t ∈ Icc s (s + lag), 0 ≤ f t)
+        (_ha : IntervalIntegrable a volume s (s + lag))
+        (_hf : IntervalIntegrable f volume s (s + lag))
+        (_hf₂ : IntervalIntegrable (fun t => f t ^ 2) volume s (s + lag))
+        (_hTime : ∀ t ∈ Ioc s (s + lag), ∀ x j, ‖deriv (fun r => B r x) t j‖ ≤ a t)
+        (_hCurv : ∀ t ∈ Ioc s (s + lag), ∀ x i j, ‖curvature S (B t) x i j‖ ≤ f t)
         (x : Torus2),
         let δ := centredCellLift y x - y
         let H := fun z => torusHeatKernel lag (z - torusProj y)
@@ -111,8 +111,8 @@ theorem exists_norm_cutoff_smul_periodicImage_covD_localizedRayTransportField_le
             (‖act.toContinuousBilinearMap‖ * (A + d / Real.sqrt (3 * lag) * F) * ‖e‖) * |χ δ| := by
   obtain ⟨C, hC, hRem⟩ := norm_cutoff_smul_periodicImage_le (E := E)
   refine ⟨2 * C, by positivity, ?_⟩
-  intro S act hSkew hBracket B s T hYM y lag hlag hlag₁ e ψ χ hψχ hχ a f
-  intro ha₀ hf₀ ha hf hf₂ hTime hCurv x δ H U d A F
+  intro S act hSkew hBracket B s T hYM y lag hlag hlag₁ e ψ χ hψχ hχ a f ha₀ hf₀ ha hf hf₂ hTime
+    hCurv x δ H U d A F
   by_cases hχ₀ : χ δ = 0
   · simp [hχ₀]
   have hs : δ ∈ tsupport χ := subset_tsupport χ hχ₀

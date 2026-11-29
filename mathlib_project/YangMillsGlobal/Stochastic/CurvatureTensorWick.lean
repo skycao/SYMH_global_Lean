@@ -294,7 +294,8 @@ theorem exists_derivativeDuhamelWick_tensor_eLpNorm_le_fullInterval :
     have hPair : (pair : Ω → ℝ) =ᵐ[P]
         (fun ω => hW.cylindricalIntegration (F t ij.1) ω *
           hW.cylindricalIntegration (G t ij.2) ω -
-          ∫ ξ, hW.cylindricalIntegration (F t ij.1) ξ * hW.cylindricalIntegration (G t ij.2) ξ ∂P) := by
+          ∫ ξ, hW.cylindricalIntegration (F t ij.1) ξ * hW.cylindricalIntegration
+            (G t ij.2) ξ ∂P) := by
       rw [hW.integral_mul_cylindricalIntegration]
       exact hW.ae_centeredPairLp (F t ij.1) (G t ij.2)
     have hc := (hCoords t ij).trans hPair

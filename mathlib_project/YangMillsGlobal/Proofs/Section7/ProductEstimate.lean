@@ -25,7 +25,8 @@ import YangMillsGlobal.LocalTheory.ProductEstimates
 /-!
 # Provider for the frozen anchor `product_estimate_v1`
 
-Exports `YangMillsGlobal.Proofs.Section7.product_estimate` (`local:lem-product-estimate`, TeX L8858–8872) at
+Exports `YangMillsGlobal.Proofs.Section7.product_estimate` (`local:lem-product-estimate`, TeX
+L8858–8872) at
 the approved type of the frozen anchor. The proof is `YangMillsGlobal.Proofs.product_estimate` in
 `LocalTheory/ProductEstimates.lean` (landed in #509).
 -/

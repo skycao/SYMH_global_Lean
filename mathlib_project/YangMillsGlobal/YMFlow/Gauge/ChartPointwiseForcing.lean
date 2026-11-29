@@ -228,7 +228,8 @@ theorem exists_torusGradientFirstJetPath
         funext fun y => by rw [hW, torusFirstJetPartialCLM_apply]
       simpa only [← torusPartial_eq_torusC1Submodule_snd, heq] using
         torusPartial_commute_lift hU₂ i j x
-    change (∑ j : Fin 2, (chartGradientCoord j).comp ((W j t).1.2 x)) (Pi.single i 1) = (W i t).1.2 x
+    change (∑ j : Fin 2, (chartGradientCoord j).comp ((W j t).1.2 x)) (Pi.single i 1) =
+      (W i t).1.2 x
     simp only [sum_apply, ContinuousLinearMap.comp_apply, hMix]
     exact chartGradientCoord_sum ((W i t).1.2 x)
 
@@ -386,7 +387,7 @@ theorem exists_differentiatedTorusJetForcing_withBackground
     have hBgDir : ((Dbg i t).1.1 x).2 = (BgPart i t).1.1 x := by rw [hDbg]
     rw [torusFirstJetPartialCLM_apply, torusPartial_eq_torusC1Submodule_snd, hFD,
       ContinuousLinearMap.comp_apply, hArg]
-    show fderiv ℝ Ψ ((Z t).1.1 x) ((BgPart i t).1.1 x, (W i t).1.1 x, (W i t).1.2 x) =
+    change fderiv ℝ Ψ ((Z t).1.1 x) ((BgPart i t).1.1 x, (W i t).1.1 x, (W i t).1.2 x) =
       fderiv ℝ Ψ ((Dbg i t).1.1 x).1 (((Dbg i t).1.1 x).2, (W i t).1.1 x, (W i t).1.2 x)
     rw [hBase, hBgDir]
   · intro i t x

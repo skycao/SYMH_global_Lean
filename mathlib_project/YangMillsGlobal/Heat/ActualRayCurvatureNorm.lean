@@ -143,7 +143,8 @@ private theorem norm_covD_localizedRayTransportField_le_of_coefficient_le_lagWal
   rw [h, norm_transportAlongRay_apply act hSkew hB.continuousOn y δ
     (Ioc_subset_Icc_self hlag) ⟨zero_le_one, le_rfl⟩]
   exact (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_right
-    (norm_actualRayCurvatureIntegral_le_of_coefficient_le_lagWalls S act hSkew hB y hlag j δ hg hcoef)
+    (norm_actualRayCurvatureIntegral_le_of_coefficient_le_lagWalls S act hSkew hB y hlag j δ hg
+      hcoef)
     (norm_nonneg _))
 
 /-- Bound a covariant spatial derivative of the actual localized transported field
@@ -195,7 +196,8 @@ private theorem integral_ray_normalization_le
   have hslab (r : ℝ) (hr : r ∈ Icc (0 : ℝ) 1) : s + r * lag ∈ Icc s (s + lag) := by
     exact ⟨le_add_of_nonneg_right (mul_nonneg hr.1 hlag.le),
       add_le_add_right (by simpa using mul_le_mul_of_nonneg_right hr.2 hlag.le) s⟩
-  have hAi : IntervalIntegrable A volume 0 1 := (intervalIntegrable_ray_affine hlag ha).const_mul lag
+  have hAi : IntervalIntegrable A volume 0 1 :=
+    (intervalIntegrable_ray_affine hlag ha).const_mul lag
   have hFi : IntervalIntegrable F volume 0 1 := intervalIntegrable_ray_affine hlag hf
   have hFi₂ : IntervalIntegrable (fun r => F r ^ 2) volume 0 1 :=
     intervalIntegrable_ray_affine hlag hf₂
@@ -345,7 +347,8 @@ theorem norm_covD_localizedRayTransportField_le_time_curvature_majorants_lagWall
     have hUpper : r * lag < lag := by
       simpa only [one_mul] using mul_lt_mul_of_pos_right hr.2 hlag.1
     have ht : s + r * lag ∈ Ioo s (s + lag) := ⟨by linarith, by linarith⟩
-    exact norm_rayCoefficient_le_time_curvature_of_bounds S hlag.1 y δ j (hTime _ ht _) (hCurv _ ht _)
+    exact norm_rayCoefficient_le_time_curvature_of_bounds S hlag.1 y δ j (hTime _ ht _)
+      (hCurv _ ht _)
   refine (norm_covD_localizedRayTransportField_le_of_coefficient_le_lagWalls
     S act hSkew hBracket hB y hlag j e hδ hψ hg hcoef).trans ?_
   exact mul_le_mul_of_nonneg_right
@@ -488,6 +491,7 @@ private theorem norm_adjoint_comp_act_comp_transportAlongRay_le
   exact (norm_adjoint_comp_comp_transportAlongRay_le act hSkew hB y δ hlag hr _).trans
     ((ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_left hZ (norm_nonneg _)))
 
+omit [FiniteDimensional ℝ E] in
 private theorem norm_trace_integrand_le {M K : Fin 2 → E →L[ℝ] E} {L : E →L[ℝ] E}
     {r m κ ℓ : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) (hM : ∀ k, ‖M k‖ ≤ m) (hK : ∀ k, ‖K k‖ ≤ κ)
     (hL : ‖L‖ ≤ ℓ) :
@@ -570,6 +574,7 @@ private theorem norm_sum_fderiv_actualRayCurvatureIntegral_le
     simp only [intervalIntegral.integral_const_mul]
     rw [integral_ray_majorant _ hlag.1 ha hf, integral_ray_affine a hlag.1]
 
+omit [FiniteDimensional ℝ E] in
 private theorem norm_apply_apply_le {L : E →L[ℝ] E} {κ : ℝ} (hL : ‖L‖ ≤ κ) (e : E) :
     ‖L (L e)‖ ≤ κ * κ * ‖e‖ := by
   have hκ : 0 ≤ κ := (norm_nonneg _).trans hL
@@ -578,6 +583,7 @@ private theorem norm_apply_apply_le {L : E →L[ℝ] E} {κ : ℝ} (hL : ‖L‖
         (mul_le_mul_of_nonneg_right hL (norm_nonneg _))) (norm_nonneg _) hκ
     _ = κ * κ * ‖e‖ := (mul_assoc _ _ _).symm
 
+omit [FiniteDimensional ℝ E] in
 private theorem norm_add_add_apply_le {X₀ X₁ e : E} {F₀ F₁ : E →L[ℝ] E} {p q : ℝ}
     (hX₀ : ‖X₀‖ ≤ p * ‖e‖) (hX₁ : ‖X₁‖ ≤ p * ‖e‖) (hF : ‖F₀ + F₁‖ ≤ q) :
     ‖X₀ + F₀ e + (X₁ + F₁ e)‖ ≤ (2 * p + q) * ‖e‖ := by

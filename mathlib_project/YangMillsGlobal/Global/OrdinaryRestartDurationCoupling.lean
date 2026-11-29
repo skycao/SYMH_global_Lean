@@ -46,8 +46,9 @@ theorem ae_eq_duration_and_regularizedNoise_of_clippedOrdinaryRestartPath_eq
       clippedOrdinaryRestartPath W σ t ω = clippedOrdinaryRestartPath W' σ t ω →
       d' = d ∧ ∀ p : Icc (0 : ℝ) t₁ × Torus2,
         (p.1 : ℝ) ≤ (d : ℝ) → U₁ (p, ω) = U₂ (p, ω) := by
-  have hStep := ae_forall_eq_closedSlab_regularizedNoise_of_clippedOrdinaryRestartPath_eq_random_step
-    (t := t) ht₁ hU₁ hU₂ hz₁ hz₂ hl₁ hl₂
+  have hStep :=
+    ae_forall_eq_closedSlab_regularizedNoise_of_clippedOrdinaryRestartPath_eq_random_step
+      (t := t) ht₁ hU₁ hU₂ hz₁ hz₂ hl₁ hl₂
   filter_upwards [hStep] with ω hVersions
   intro d d' hd hcl
   have hClip := (shiftNoise_add_lt_iff_clipped (W := W) (D := D) (b := θ ω) hD).1 hd

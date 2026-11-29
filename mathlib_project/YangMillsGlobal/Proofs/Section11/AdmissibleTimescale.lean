@@ -77,6 +77,7 @@ private theorem admissibleTimescale_parameter_bounds :
   refine ⟨hκ₀, hκ.trans_lt hϰ₁, by rw [hw]; linarith, by rw [hw]; linarith,
     hδ₀, by linarith, by linarith, by linarith⟩
 
+omit [FiniteDimensional ℝ V] in
 private theorem admissibleTimescale_smoothHiggs_add
     {κ : ℝ} {U U₀ : TestDual V} {f : C(Torus2, V)}
     (hU : U ∈ negHolderSpace (-κ)) (hU₀ : IsRepresentedBy U₀ f)

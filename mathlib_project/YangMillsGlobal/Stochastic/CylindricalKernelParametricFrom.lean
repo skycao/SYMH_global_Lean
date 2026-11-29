@@ -8,14 +8,14 @@ import YangMillsGlobal.Stochastic.CylindricalKernelContinuousModification
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.Tactic.Positivity
 
-public section
-
 /-!
 # Parametric Wiener integrals on a proper slab
 
 The deterministic row estimates shift the origin used in the power envelope.
 The cylindrical integrals continue to use the original Wiener process.
 -/
+
+public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
@@ -157,7 +157,6 @@ theorem exists_holderWith_cylindricalKernelRows_fixedStart_of_shiftedPower
       add_le_add (mul_le_mul' (mul_le_mul_left (mul_le_mul_right hd _) _) hO)
         (mul_le_mul_right hStrip _)
     _ = _ := by
-      change _ = c * edist x y ^ α
       dsimp only [c]
       rw [add_mul]
       congr 1 <;> ac_rfl

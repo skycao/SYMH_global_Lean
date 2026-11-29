@@ -475,7 +475,7 @@ private theorem lintegral_enorm_sq_testedLagBandSlice_le_L2 (S : YMHSetting n �
       change inner ℝ (e i) ((lagLocalizedCovariantHeatKernel q ρ χ ε N b x s y).adjoint (φ x)) =
         w * inner ℝ (φ x) (q s y b x (e i))
       rw [ContinuousLinearMap.adjoint_inner_right]
-      simp only [lagLocalizedCovariantHeatKernel, ContinuousLinearMap.smul_apply,
+      simp only [lagLocalizedCovariantHeatKernel, smul_apply,
         real_inner_smul_left]
       rw [real_inner_comm]
     rw [← e.sum_sq_inner_right, Finset.mul_sum]
@@ -545,7 +545,8 @@ theorem lintegral_enorm_sq_testedLagBandRow_curv_bracket_le_L2
       have hρs := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := ε) hr.le
       have hχs' := hχ (N ^ 2 * (b - s)) (mul_nonneg hN2.le hr.le)
       have hw2 : (rhoEps ρ ε (b - s) * χ (N ^ 2 * (b - s))) ^ 2 ≤ 1 :=
-        pow_le_one₀ (mul_nonneg hρs.1 hχs'.1) (mul_le_one₀ hρs.2 hχs'.1 hχs'.2)
+        pow_le_one₀ (mul_nonneg hρs.1 hχs'.1)
+          ((mul_le_of_le_one_left hχs'.1 hρs.2).trans hχs'.2)
       have hIs : (∫ r in s..(b : ℝ), ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) ≤
           ∫ r in (0 : ℝ)..b, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖ :=
         intervalIntegral.integral_mono_interval hs.le hsb.le le_rfl
@@ -574,7 +575,7 @@ theorem lintegral_enorm_sq_testedLagBandRow_curv_bracket_le_L2
           rw [indicator_of_mem (show (s, y) ∈ (Prod.fst ⁻¹' Ioc (0 : ℝ) b :
             Set (ℝ × Torus2)) from hs)]
           simp only [lagLocalizedCovariantHeatKernel, hχs, mul_zero, zero_smul, map_zero,
-            ContinuousLinearMap.zero_apply, integral_zero]
+            zero_apply, integral_zero]
         · exact indicator_of_notMem (show (s, y) ∉ (Prod.fst ⁻¹' Ioc (0 : ℝ) b :
             Set (ℝ × Torus2)) from hs) _
       simp only [hzero, enorm_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), lintegral_zero]
@@ -801,7 +802,7 @@ theorem exists_const_lintegral_enorm_sq_testedLagBandRow_curv_bracket_le_L1 :
       have hχs' := hχ (N ^ 2 * (b - s)) (mul_nonneg hN2.le hr.le)
       have hw : |rhoEps ρ ε (b - s) * χ (N ^ 2 * (b - s))| ≤ 1 := by
         rw [abs_of_nonneg (mul_nonneg hρs.1 hχs'.1)]
-        exact mul_le_one₀ hρs.2 hχs'.1 hχs'.2
+        exact (mul_le_of_le_one_left hχs'.1 hρs.2).trans hχs'.2
       have hIs : (∫ r in s..(b : ℝ), ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖) ≤
           ∫ r in (0 : ℝ)..b, ⨆ z : Torus2, ‖curvature S (B r) z 0 1‖ :=
         intervalIntegral.integral_mono_interval hs.le hsb.le le_rfl
@@ -879,7 +880,7 @@ theorem exists_const_lintegral_enorm_sq_testedLagBandRow_curv_bracket_le_L1 :
           rw [indicator_of_mem (show (s, y) ∈ (Prod.fst ⁻¹' Ioc (0 : ℝ) b :
             Set (ℝ × Torus2)) from hs)]
           simp only [lagLocalizedCovariantHeatKernel, hχs, mul_zero, zero_smul, map_zero,
-            ContinuousLinearMap.zero_apply, integral_zero]
+            zero_apply, integral_zero]
         · exact indicator_of_notMem (show (s, y) ∉ (Prod.fst ⁻¹' Ioc (0 : ℝ) b :
             Set (ℝ × Torus2)) from hs) _
       simp only [hzero, enorm_zero, zero_pow (by decide : (2 : ℕ) ≠ 0), lintegral_zero]
@@ -1279,7 +1280,7 @@ theorem exists_const_tested_lagBandCurvature_heatSmoothing_moment_le
 
 /-- Combine the two squared moment estimates on a common smoothing scale. -/
 private theorem sqrt_min_flatTestMoments_le {C C₁ C₂ L₁ L₂ d N R v : ℝ}
-    (hC : 0 ≤ C) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hd : 0 ≤ d) (hd₁ : d ≤ 1)
+    (hC : 0 ≤ C) (_hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hd : 0 ≤ d) (hd₁ : d ≤ 1)
     (hN : 0 < N) (hR : 0 < R) (hv : 0 ≤ v) (hL₁ : 0 ≤ L₁)
     (h₁ : L₁ ≤ C₁ * d * v) (h₂ : L₂ ≤ C₂ * (d / R) * v ^ 2) :
     Real.sqrt (min (C * L₁ ^ 2) (16 * (N ^ 2)⁻¹ * L₂)) ≤
@@ -1390,7 +1391,8 @@ theorem exists_const_tested_lagBandCurvature_flatSmoothing_moments_le
       constructor <;> linarith only [hRr, hr₂, hRr', hr'₂]
     have h₁ : (∫ x, ‖(φ₂ - φ₁) x‖) ≤ A * d * ‖v‖ := by
       refine le_trans ?_ (show C₁ * d * ‖v‖ ≤ _ by gcongr; exact le_max_right _ _)
-      simpa only [d, φ₁, φ₂, ContinuousMap.sub_apply, torusHeatSmoothingTest_apply, abs_sub_comm r' r]
+      simpa only [d, φ₁, φ₂, ContinuousMap.sub_apply, torusHeatSmoothingTest_apply,
+          abs_sub_comm r' r]
         using hL₁ hR hRr' hr'₂ hRr hr₂ x₀ v
     have h₂ : (∫ x, ‖(φ₂ - φ₁) x‖ ^ 2) ≤ D * (d / R) * ‖v‖ ^ 2 := by
       refine le_trans ?_ (show C₂ * (d / R) * ‖v‖ ^ 2 ≤ _ by gcongr; exact le_max_left _ _)

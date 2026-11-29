@@ -118,6 +118,7 @@ variable {n : ℕ} {𝔤 V E : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem fderivWithin_raySlab_apply
     {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
     (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
@@ -166,7 +167,7 @@ theorem fderiv_connectionAlongRay_lag_apply
       by linarith [mul_le_of_le_one_left hlag.1.le hr.2, hlag.2]⟩
   rw [fderiv_connectionAlongRay_param_apply hB y (p := (lag, δ)) hlag (1, 0)
     (Ioc_subset_Icc_self hr)]
-  simp only [Prod.fst, Prod.snd, Pi.zero_apply, zero_smul, Finset.sum_const_zero, zero_add,
+  simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, zero_add,
     fderivWithin_raySlab_apply hB ht (y + r • δ) 1 0, one_smul, map_zero, add_zero]
 
 /-- The actual ray-curvature coefficient separates into the time derivative
@@ -207,13 +208,13 @@ private theorem actualRayCoefficient_eq_time_add_curvature_of_mem_Ioo
       L δ k = ∑ i : Fin 2, δ i • torusPartial i (fun x => B t x k) x := by
     have hd : δ = ∑ i : Fin 2, δ i • (Pi.single i (1 : ℝ) : Fin 2 → ℝ) := by
       funext i
-      fin_cases i <;> simp [Fin.sum_univ_two, Pi.single_apply]
+      fin_cases i <;> simp [Pi.single_apply]
     calc
       _ = L (∑ i : Fin 2, δ i • (Pi.single i (1 : ℝ) : Fin 2 → ℝ)) k := congrArg (fun w => L w k) hd
       _ = _ := by
         simp only [Fin.sum_univ_two, map_add, map_smul, PiLp.add_apply, PiLp.smul_apply, hpart]
   have hs (q : Fin 2 → 𝔤) : (∑ i : Fin 2, (Pi.single j (1 : ℝ) : Fin 2 → ℝ) i • q i) = q j := by
-    fin_cases j <;> simp [Fin.sum_univ_two, Pi.single_apply]
+    fin_cases j <;> simp [Pi.single_apply]
   rw [hs, hs, hJ]
   simp only [PiLp.add_apply, PiLp.smul_apply, hlin, hJ, zero_smul, zero_add, hpart]
   simp only [curvature, Fin.sum_univ_two, map_add, map_smul, smul_add, smul_sub,

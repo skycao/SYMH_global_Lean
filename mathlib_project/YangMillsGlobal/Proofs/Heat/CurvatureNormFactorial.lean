@@ -19,7 +19,8 @@ import YangMillsGlobal.Heat.PositiveTimeEvolution
 # Provider for the frozen anchor `curvature_norm_factorial_v1`
 
 Registered provider of the SEALED anchor `YangMillsGlobal.curvature_norm_factorial`
-(`YangMillsGlobal/Frozen/Heat/CurvatureNormFactorial.lean`; A-031, R-045). The proof applies landed internal
+(`YangMillsGlobal/Frozen/Heat/CurvatureNormFactorial.lean`; A-031, R-045). The proof applies
+landed internal
 lemmas, as checked in the final #101 packet. As for every provider, no module other than the
 frozen anchor imports this module.
 -/

@@ -115,7 +115,7 @@ theorem IsCylindricalWiener.exists_measurable_timeIntegral_lagLocalizedYKernel_l
     exists_continuous_closedRows_lagLocalizedYKernel (n := n) (𝔤 := 𝔤) (V := V)
   refine ⟨32 * C, by positivity, ?_⟩
   intro Ω mΩ 𝓕 P hP mY bY W hW S κ T A₀ B hI hκ hT q hq p hp Y G
-  intro ρ χ hρ hχsmooth hχ hSupp ε N hε hN x
+    ρ χ hρ hχsmooth hχ hSupp ε N hε hN x
   let : CompleteSpace Y := FiniteDimensional.complete ℝ Y
   let : CompleteSpace (cylindricalIntervalClosure Y) :=
     (cylindricalIntervalSteps Y).isClosed_topologicalClosure.completeSpace_coe

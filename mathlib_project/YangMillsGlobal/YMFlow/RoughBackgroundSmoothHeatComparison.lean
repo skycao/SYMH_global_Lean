@@ -566,7 +566,8 @@ theorem exists_gaugeInv_higgs_difference_zeroTrace
   have hV : Tendsto (fun s => negHolderNorm (-κ) (continuousFieldDual (v s) - Φ))
       (𝓝[>] 0) (𝓝 0) :=
     S.tendsto_negHolderNorm_gaugeInv_higgs_trace hAct hΨ G hGc hGlim
-      w₁ (fun s => continuousFieldDual (w₁ s)) (fun _ => isRepresentedBy_continuousFieldDual _) hLim₁
+      w₁ (fun s => continuousFieldDual (w₁ s)) (fun _ =>
+        isRepresentedBy_continuousFieldDual _) hLim₁
   let u (s : ℝ) := v s - w₂ s
   refine ⟨u, fun s => continuousFieldDual (u s), ?_,
     fun s _ => isRepresentedBy_continuousFieldDual (u s), ?_⟩
@@ -582,7 +583,8 @@ theorem exists_gaugeInv_higgs_difference_zeroTrace
   have hSub : continuousFieldDual (u s) = continuousFieldDual (v s) - continuousFieldDual (w₂ s) :=
     (isRepresentedBy_continuousFieldDual (u s)).testDual_eq
       ((isRepresentedBy_continuousFieldDual (v s)).sub (isRepresentedBy_continuousFieldDual (w₂ s))
-        (integrable_of_continuous_torus (v s).continuous) (integrable_of_continuous_torus (w₂ s).continuous))
+        (integrable_of_continuous_torus (v s).continuous) (integrable_of_continuous_torus
+          (w₂ s).continuous))
   change negHolderNorm (-κ) (continuousFieldDual (u s)) ≤
     negHolderNorm (-κ) (continuousFieldDual (v s) - Φ) +
       negHolderNorm (-κ) (Φ - continuousFieldDual (w₂ s))

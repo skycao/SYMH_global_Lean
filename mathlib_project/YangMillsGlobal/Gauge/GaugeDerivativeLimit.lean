@@ -33,7 +33,7 @@ private theorem torusPartial_sub_continuousMap (j : Fin 2) (f g : C(Torus2, E))
       (fderiv ℝ (f ∘ torusProj) y - fderiv ℝ (g ∘ torusProj) y) y :=
     hfd.hasFDerivAt.sub hgd.hasFDerivAt
   rw [torusPartial_torusProj hd.differentiableAt, hd.fderiv, torusPartial_torusProj hfd,
-    torusPartial_torusProj hgd, ContinuousLinearMap.sub_apply]
+    torusPartial_torusProj hgd, sub_apply]
 
 private theorem exists_negHolderNorm_continuousTorusPartial_sub_le (j : Fin 2) {κ : ℝ}
     (hκ₀ : 0 < κ) (hκ₁ : κ < 1) :
@@ -130,7 +130,8 @@ theorem exists_continuousTorusPartial_limit_of_holderApproximation (j : Fin 2)
   obtain ⟨N, hN⟩ := exists_continuousTorusPartial_sub_le_of_common_limit j hκ₀ hκ₁
     u g f hg hf hgu hfu (δ / 2) (by positivity)
   filter_upwards [eventually_ge_atTop N,
-    ENNReal.tendsto_nhds_zero.mp hvlim (ENNReal.ofReal (δ / 2)) (ENNReal.ofReal_pos.mpr (by positivity))]
+    ENNReal.tendsto_nhds_zero.mp hvlim (ENNReal.ofReal (δ / 2))
+      (ENNReal.ofReal_pos.mpr (by positivity))]
     with n hn hV
   calc
     negHolderNorm (-κ) (G n - v) ≤ negHolderNorm (-κ) (G n - F n) + negHolderNorm (-κ) (F n - v) :=

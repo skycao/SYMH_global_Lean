@@ -337,7 +337,8 @@ private theorem exists_matrixGaugeActionConn_component_limit
         Tendsto (fun k => negHolderNorm (-κ) (u k - A)) atTop (𝓝 0) →
         Tendsto (fun k => negHolderNorm (-κ)
           (continuousFieldDual (oneFormComponent j
-            ⟨S.matrixGaugeActionConn (gSeq k) (f k), continuous_matrixGaugeActionConn S (hgs k) (f k)⟩)
+            ⟨S.matrixGaugeActionConn (gSeq k) (f k),
+              continuous_matrixGaugeActionConn S (hgs k) (f k)⟩)
             - v)) atTop (𝓝 0) := by
   let : CompleteSpace 𝔤 := FiniteDimensional.complete ℝ 𝔤
   let : CompleteSpace (GaugeMatrixSpace n) := FiniteDimensional.complete ℝ _

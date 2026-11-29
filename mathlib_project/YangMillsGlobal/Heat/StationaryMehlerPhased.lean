@@ -7,6 +7,8 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Tactic.Module
 import YangMillsGlobal.Heat.StationaryComparison
 
+/-! # Phased stationary Mehler kernel -/
+
 public section
 
 open Filter MeasureTheory Set
@@ -65,7 +67,7 @@ theorem tendsto_integral_mehlerKernel_sub_smul {F : Type*} [NormedAddCommGroup F
     simpa only [Function.comp_def, zero_add] using
       (tendsto_integral_mehlerKernel_smul lam hg' fun z => hM (z + y)).comp hshift
   refine h.congr' (Eventually.of_forall fun t => ?_)
-  show (∫ z, mehlerKernel lam (t - s) z • g (z + y)) =
+  change (∫ z, mehlerKernel lam (t - s) z • g (z + y)) =
     ∫ x, mehlerKernel lam (t - s) (x - y) • g x
   have hsh := integral_add_right_eq_self (μ := volume)
     (fun x => mehlerKernel lam (t - s) (x - y) • g x) y
@@ -97,8 +99,8 @@ theorem stationaryMehlerFTheta_apply (s : ℝ) (y : Fin 2 → ℝ) (t : ℝ) (x 
           (Real.cos (rotEigVal T hT i / 2 * (x 0 * y 1 - x 1 * y 0)) • rotEigBasis T hT i -
             Real.sin (rotEigVal T hT i / 2 * (x 0 * y 1 - x 1 * y 0)) •
               blockJ (rotEigBasis T hT i))) := by
-  simp only [stationaryMehlerFTheta, ContinuousLinearMap.sum_apply,
-    ContinuousLinearMap.smul_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
+  simp only [stationaryMehlerFTheta, sum_apply, smul_apply,
+    ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
 
 /-- (L5374 analogue) at the pole (0, 0) the phased kernel is 𝔰_X^F. -/
 theorem stationaryMehlerFTheta_zero_pole (t : ℝ) (x : Fin 2 → ℝ) :
@@ -196,16 +198,21 @@ theorem tendsto_integral_stationaryMehlerFTheta {φ : (Fin 2 → ℝ) → OneFor
 
 /-! ## Isometry and norm bounds for the stationary phase -/
 
-theorem blockJ_smul (c : ℝ) (w : OneFormVal E) : blockJ (c • w) = c • blockJ w :=
+omit [FiniteDimensional ℝ E] in
+theorem blockJ_smul [FiniteDimensional ℝ E] (c : ℝ) (w : OneFormVal E) :
+    blockJ (c • w) = c • blockJ w :=
   rotBlock_smul _ c w
 
-theorem blockJ_sum {ι : Type*} (S : Finset ι) (f : ι → OneFormVal E) :
+omit [FiniteDimensional ℝ E] in
+theorem blockJ_sum [FiniteDimensional ℝ E] {ι : Type*} (S : Finset ι) (f : ι → OneFormVal E) :
     blockJ (∑ i ∈ S, f i) = ∑ i ∈ S, blockJ (f i) := rotBlock_sum _ S f
 
-theorem blockJ_blockJ (w : OneFormVal E) : blockJ (blockJ w) = -w := by
+omit [FiniteDimensional ℝ E] in
+theorem blockJ_blockJ [FiniteDimensional ℝ E] (w : OneFormVal E) : blockJ (blockJ w) = -w := by
   refine PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;> simp [blockJ]
 
-theorem inner_blockJ_left (w z : OneFormVal E) :
+omit [FiniteDimensional ℝ E] in
+theorem inner_blockJ_left [FiniteDimensional ℝ E] (w z : OneFormVal E) :
     inner ℝ (blockJ w) z = -inner ℝ w (blockJ z) := by
   simp only [blockJ, PiLp.inner_apply, Fin.sum_univ_two, rotBlock_apply_zero,
     rotBlock_apply_one, LinearMap.id_apply, inner_neg_left, inner_neg_right]
@@ -235,7 +242,7 @@ theorem norm_blockJ (w : OneFormVal E) : ‖blockJ w‖ = ‖w‖ := by
 theorem rotSpec_apply (f : ℝ → ℝ) (w : OneFormVal E) :
     rotSpec T hT f w =
       ∑ i, f (rotEigVal T hT i) • (inner ℝ (rotEigBasis T hT i) w • rotEigBasis T hT i) := by
-  simp only [rotSpec, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply,
+  simp only [rotSpec, sum_apply, smul_apply,
     ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
 
 theorem phaseRot_apply (a : ℝ) (w : OneFormVal E) :
@@ -243,7 +250,7 @@ theorem phaseRot_apply (a : ℝ) (w : OneFormVal E) :
       ∑ i, inner ℝ (rotEigBasis T hT i) w •
         (Real.cos (rotEigVal T hT i * a) • rotEigBasis T hT i -
           Real.sin (rotEigVal T hT i * a) • blockJ (rotEigBasis T hT i)) := by
-  simp only [phaseRot, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smulRight_apply,
+  simp only [phaseRot, sum_apply, ContinuousLinearMap.smulRight_apply,
     innerSL_apply_apply]
 
 theorem phaseRot_rotEigBasis (a : ℝ) (i : Fin (Module.finrank ℝ (OneFormVal E))) :
@@ -278,7 +285,7 @@ theorem inner_rotEigBasis_rotSpec (f : ℝ → ℝ) (i : Fin (Module.finrank ℝ
       f (rotEigVal T hT i) * inner ℝ (rotEigBasis T hT i) w := by
   have hon := orthonormal_iff_ite.mp (rotEigBasis T hT).orthonormal
   rw [rotSpec_apply, inner_sum, Finset.sum_eq_single i]
-  · simp [inner_smul_right, hon]
+  · simp [inner_smul_right]
   · intro j _ hji
     simp [inner_smul_right, hon, hji.symm]
   · exact fun hi => absurd (Finset.mem_univ i) hi

@@ -57,7 +57,7 @@ theorem lipschitzWith_boxTerminalTime {t₀ t₁ : ℝ} (h : t₀ ≤ t₁) :
   have h0 : |(θ 0 : ℝ) - θ' 0| ≤ dist θ θ' := by
     rw [← Real.dist_eq]
     simpa only [Subtype.dist_eq] using dist_le_pi_dist θ θ' 0
-  show dist (boxTerminalTime t₀ t₁ θ) (boxTerminalTime t₀ t₁ θ') ≤ _
+  change dist (boxTerminalTime t₀ t₁ θ) (boxTerminalTime t₀ t₁ θ') ≤ _
   rw [Real.dist_eq, e, abs_mul, abs_of_nonneg hc, Real.coe_toNNReal _ hc, mul_comm]
   exact mul_le_mul_of_nonneg_left h0 hc
 
@@ -188,9 +188,9 @@ theorem ae_forall_eq_of_continuous_of_forall_ae_eq
 theorem continuous_boxSlabPoint {t₀ t₁ : ℝ} (ht : t₀ ≤ t₁) :
     Continuous (boxSlabPoint ht) := by
   refine Continuous.prodMk (Continuous.subtype_mk ?_ _) (continuous_pi fun j => ?_)
-  · show Continuous fun θ : Fin 3 → unitInterval => t₀ + (θ 0 : ℝ) * (t₁ - t₀)
+  · change Continuous fun θ : Fin 3 → unitInterval => t₀ +(θ 0 : ℝ) * (t₁ - t₀)
     fun_prop
-  · show Continuous fun θ : Fin 3 → unitInterval =>
+  · change Continuous fun θ : Fin 3 → unitInterval =>
       ((2 * Real.pi * (θ j.succ : ℝ) : ℝ) : AddCircle (2 * Real.pi))
     exact (AddCircle.continuous_mk' (2 * Real.pi)).comp
       (by fun_prop : Continuous fun θ : Fin 3 → unitInterval => 2 * Real.pi * (θ j.succ : ℝ))
@@ -422,7 +422,8 @@ theorem IsInitialClassFlow.exists_continuous_slab_regularizedCurvatureNoise_init
       (boxTerminalTime_mem_Icc ht θ).2.trans ht₁⟩
   have hb : LipschitzWith (t₁ - t₀).toNNReal b := LipschitzWith.of_dist_le_mul fun θ θ' => by
     simpa only [Subtype.dist_eq, b] using (lipschitzWith_boxTerminalTime ht).dist_le_mul θ θ'
-  obtain ⟨V, hV, hVcont, hVlim, hMom⟩ := hI.exists_continuous_unitBox_regularizedCurvatureNoise_initial
+  obtain ⟨V, hV, hVcont, hVlim, hMom⟩ :=
+    hI.exists_continuous_unitBox_regularizedCurvatureNoise_initial
     hW 3 hκ hK hρ hε b boxCellPoint boxCellPoint_mem_cell (t₁ - t₀).toNNReal
     (2 * Real.pi).toNNReal hb lipschitzWith_boxCellPoint (p₀ := 7) (by norm_num) (by norm_num)
   obtain ⟨U, hU, hUcont, hUlim, hUeq⟩ :=
@@ -478,7 +479,7 @@ private theorem surjective_slabRetraction {a t₁ : ℝ} (ha : 0 < a) (hat : a �
   rintro ⟨q, y⟩
   obtain ⟨s, hs⟩ := surjective_slabClamp ha hat q
   refine ⟨(s, y), ?_⟩
-  show (slabClamp hat s, y) = (q, y)
+  change (slabClamp hat s, y) = (q, y)
   rw [hs]
 
 /-- Extend a positive-slab version by clamping the terminal time to the
@@ -545,7 +546,7 @@ private theorem exists_continuous_slab_clamp_extension_initial
     · -- The clamp evaluates the positive-slab process at its zero initial slice.
       have hlt : (p.1 : ℝ) < a := lt_of_not_ge hpa
       filter_upwards [hAtA p.2] with ω hω
-      show Tendsto _ _ (𝓝 (U (slabRetraction hat p, ω)))
+      change Tendsto _ _ (𝓝 (U (slabRetraction hat p, ω)))
       rw [hClamp p hlt.le, hω]
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [Ioo_mem_nhdsGT hp] with r hr

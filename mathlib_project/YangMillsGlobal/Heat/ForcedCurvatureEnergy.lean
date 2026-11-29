@@ -250,7 +250,7 @@ private theorem forced_sqrt_energy_eps {a b : ℝ} (hab : a < b)
     intervalIntegral.integral_nonneg hr.1 (fun v hv => hDn v ⟨hv.1, hv.2.trans hr.2⟩)
   have hEP (r : ℝ) (hr : r ∈ Icc a b) : En r ≤ P r := by
     have := hDi r hr
-    show En r ≤ En r + 2 * ∫ v in a..r, D v
+    change En r ≤ En r + 2 * ∫ v in a..r, D v
     linarith
   have hpos (r : ℝ) (hr : r ∈ Icc a b) : 0 < Y r + ε ^ 2 := by
     have hY : 0 ≤ Y r := mul_nonneg (sq_nonneg _) ((hEn r hr).trans (hEP r hr))
@@ -289,7 +289,7 @@ private theorem forced_sqrt_energy_eps {a b : ℝ} (hab : a < b)
             rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hM]
           _ ≤ Real.sqrt (Y r + ε ^ 2) := by
             apply Real.sqrt_le_sqrt
-            show M r ^ 2 * En r ≤ M r ^ 2 * P r + ε ^ 2
+            change M r ^ 2 * En r ≤ M r ^ 2 * P r + ε ^ 2
             linarith
       have h₁ : M r ^ 2 * J r ≤ M r ^ 2 * (α r * P r) :=
         mul_le_mul_of_nonneg_left ((hJ r hr).trans
@@ -367,6 +367,7 @@ private theorem forced_sqrt_energy_le {a b : ℝ} (hab : a < b)
 
 /-! ### Weighted Cauchy–Schwarz on the torus -/
 
+omit [FiniteDimensional ℝ E] in
 private theorem forced_integral_weighted_inner_le {K : Torus2 → ℝ}
     {u g : Torus2 → OneFormVal E}
     (hK : Continuous K) (hKn : ∀ y, 0 ≤ K y) (hu : Continuous u) (hg : Continuous g) :
@@ -601,7 +602,7 @@ theorem sqrt_integral_weighted_oneForm_forced_energy_le
       hu hK hKb hr) ?_ ?_ ht
   · intro r hr
     have hrI : r ∈ I := Ioo_subset_Icc_self hr
-    show (∫ y, K r y * inner ℝ (u r y) (R r y (u r y))) ≤
+    change (∫ y, K r y * inner ℝ (u r y) (R r y (u r y))) ≤
       α r * ∫ y, K r y * ‖u r y‖ ^ 2
     rw [← integral_const_mul]
     refine integral_mono
@@ -631,6 +632,7 @@ theorem sqrt_integral_weighted_oneForm_forced_energy_le
 
 /-! ### Sup-in-time energy and total dissipation (order zero, smooth slab) -/
 
+omit [FiniteDimensional ℝ E] in
 private theorem forced_continuousOn_iSup_norm {a b : ℝ}
     {R : ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E}
     (hR : Continuous (fun q : Icc a b × Torus2 => R q.1 q.2)) :
@@ -899,7 +901,6 @@ theorem sqrt_integral_timeWeighted_oneForm_forced_energy_le
           mul_le_mul_of_nonneg_left (hJ₀ r hr) hτ
         _ = (⨆ z : Torus2, ‖R r z‖) * ((r - a) * ∫ y, K r y * ‖u r y‖ ^ 2) := by ring)
     (fun r hr => by
-      beta_reduce
       have hτ : 0 ≤ r - a := sub_nonneg.mpr hr.1.le
       calc
         (r - a) * (∫ y, K r y * inner ℝ (u r y) (G r y)) ≤

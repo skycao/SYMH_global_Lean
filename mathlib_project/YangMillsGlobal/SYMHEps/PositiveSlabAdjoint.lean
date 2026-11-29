@@ -19,7 +19,9 @@ namespace YangMillsGlobal
 
 section GenericAdjointSlab
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E]
+  [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E]
 
 theorem contDiffOn_divergenceFormMildDrift {a b : ℝ} {k : ℕ∞ω}
     {P Q : ℝ → Fin 2 → Torus2 → E →L[ℝ] E}

@@ -135,7 +135,7 @@ derivative index and `2F` on the form index. -/
         intro i
         apply PiLp.ext
         intro j
-        simp only [PiLp.toLp_apply, PiLp.add_apply, curvatureContraction, map_add,
+        simp only [PiLp.add_apply, curvatureContraction, map_add,
           Finset.sum_add_distrib, smul_add]
         abel
       map_smul' := fun c W => by
@@ -143,7 +143,7 @@ derivative index and `2F` on the form index. -/
         intro i
         apply PiLp.ext
         intro j
-        simp only [PiLp.toLp_apply, PiLp.smul_apply, RingHom.id_apply, curvatureContraction,
+        simp only [PiLp.smul_apply, RingHom.id_apply, curvatureContraction,
           map_smul, ← Finset.smul_sum, smul_add, smul_comm (2 : ℝ) c] }
 
 theorem covariantGradientHeatReaction_apply (S : YMHSetting n 𝔤 V)
@@ -382,7 +382,7 @@ theorem sqrt_integral_timeWeighted_covariantGradientOneForm_forced_energy_le
       have hl (l : Fin 2) : Continuous (fun q : Icc a b × Torus2 =>
           act (curvature S (B q.1) q.2 i l) (w l)) :=
         (act.toContinuousBilinearMap.continuous.comp (hFc i l)).clm_apply continuous_const
-      show Continuous (fun q : Icc a b × Torus2 =>
+      change Continuous (fun q : Icc a b × Torus2 =>
         (2 : ℝ) • ∑ l : Fin 2, act (curvature S (B q.1) q.2 i l) (w l))
       exact (continuous_finsetSum Finset.univ fun l _ => hl l).const_smul (2 : ℝ)
     change Continuous (fun q : Icc a b × Torus2 => WithLp.toLp 2 (fun i => WithLp.toLp 2

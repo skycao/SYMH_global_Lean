@@ -159,7 +159,7 @@ theorem exists_random_testDual_ae_eq_of_norm_le_cNorm_zero (L : TestDual (Lp ℝ
     obtain ⟨e, he⟩ := exists_surjective_nat (Fin 2 → ℤ)
     refine ⟨fun n => (Finset.range n).image e, tendsto_atTop_finset_of_monotone ?_ ?_⟩
     · intro a b hab
-      show (Finset.range a).image e ⊆ (Finset.range b).image e
+      change (Finset.range a).image e ⊆ (Finset.range b).image e
       exact Finset.image_subset_image (Finset.range_mono hab)
     · intro x
       obtain ⟨m, rfl⟩ := he x
@@ -339,7 +339,7 @@ theorem exists_random_testDual_of_orthonormalBasis_components {ι E : Type*} [Fi
       ∀ ω (φ : testFunctions), U ω φ = ∑ i, u i ω φ • e i :=
     ⟨fun ω => ∑ i, (u i ω).smulRight (e i),
       fun ω => isDistribution_finsetSum Finset.univ fun i _ => (hud i ω).smulRight (e i),
-      fun ω φ => by simp [LinearMap.smulRight_apply]⟩
+      fun ω φ => by simp []⟩
   have hF : Continuous fun c : ι → ℝ => ∑ i, c i • e i :=
     continuous_finsetSum _ fun i _ => (continuous_apply i).smul continuous_const
   refine ⟨U, hUd, fun φ => ?_, ?_, fun φ i => ?_, fun φ => ?_⟩

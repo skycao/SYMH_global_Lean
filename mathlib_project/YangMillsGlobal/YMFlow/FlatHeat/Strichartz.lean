@@ -59,7 +59,8 @@ private theorem sum_sum_mul_le_of_weighted_schur {ι : Type*} (s : Finset ι)
     have hwj := (hw j hj).ne'
     have hsq : b i ^ 2 * (w j / w i) + b j ^ 2 * (w i / w j) - 2 * (b i * b j)
         = (b i * w j - b j * w i) ^ 2 / (w i * w j) := by
-      field_simp [hwi, hwj] <;> ring
+      field_simp [hwi, hwj]
+      ring
     have key : 0 ≤ b i ^ 2 * (w j / w i) + b j ^ 2 * (w i / w j) - 2 * (b i * b j) := by
       rw [hsq]; exact div_nonneg (sq_nonneg _) (mul_pos (hw i hi) (hw j hj)).le
     have hfac : b i ^ 2 * (w j / w i) * K i j + b j ^ 2 * (w i / w j) * K i j
@@ -148,7 +149,8 @@ private def latticeBox (n : ℕ) : Finset (Fin 2 → ℤ) :=
   Fintype.piFinset fun _ => Finset.Icc (-(n : ℤ)) n
 
 private theorem mem_latticeBox {n : ℕ} {k : Fin 2 → ℤ} : k ∈ latticeBox n ↔ maxNorm k ≤ n := by
-  simp only [latticeBox, Fintype.mem_piFinset, Finset.mem_Icc, maxNorm, max_le_iff, Fin.forall_fin_two]
+  simp only [latticeBox, Fintype.mem_piFinset, Finset.mem_Icc, maxNorm, max_le_iff,
+    Fin.forall_fin_two]
   constructor
   · rintro ⟨⟨a, b⟩, c, d⟩; omega
   · rintro ⟨a, b⟩; omega
@@ -160,7 +162,8 @@ private theorem card_latticeBox (n : ℕ) : (latticeBox n).card = (2 * n + 1) ^ 
   rw [this]
 
 /-- The lattice shell at radius `n`. -/
-private def latticeShell (n : ℕ) : Finset (Fin 2 → ℤ) := (latticeBox n).filter fun k => maxNorm k = n
+private def latticeShell (n : ℕ) : Finset (Fin 2 → ℤ) :=
+  (latticeBox n).filter fun k => maxNorm k = n
 
 private theorem card_latticeShell (n : ℕ) (hn : 1 ≤ n) : (latticeShell n).card = 8 * n := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
@@ -234,7 +237,7 @@ private theorem sum_Icc_eight_div_sq_add_sq_le (m N : ℕ) (hm : 0 < m) :
           rw [sum_const, nsmul_eq_mul]
       _ ≤ (m : ℝ) * (8 / (m : ℝ) ^ 2) :=
           mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) (by positivity)
-      _ = 8 / m := by field_simp [hm'.ne'] <;> ring
+      _ = 8 / m := by field_simp [hm'.ne']
   have hhigh : ∑ n ∈ (Icc 1 N).filter (fun n => ¬ n ≤ m),
       (8 : ℝ) / ((m : ℝ) ^ 2 + (n : ℝ) ^ 2) ≤ 16 / m := by
     calc ∑ n ∈ (Icc 1 N).filter (fun n => ¬ n ≤ m), (8 : ℝ) / ((m : ℝ) ^ 2 + (n : ℝ) ^ 2)
@@ -285,7 +288,7 @@ private theorem shell_row_le (i : Fin 2 → ℤ) (hi : 0 < maxNorm i) (s : Finse
         refine sum_congr rfl fun n hn => ?_
         have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by have := (mem_Icc.1 hn).1; omega)
         have hsum : (maxNorm i : ℝ) ^ 2 + (n : ℝ) ^ 2 ≠ 0 := by positivity
-        field_simp [hn', hsum] <;> ring
+        field_simp [hn', hsum]
     _ ≤ 24 / (maxNorm i : ℝ) := sum_Icc_eight_div_sq_add_sq_le _ _ hi
 
 /-- Truncated shell sum of `1 / maxNorm²`. -/
@@ -299,7 +302,7 @@ private theorem sum_inv_sq_maxNorm_le (N : ℕ) (s : Finset (Fin 2 → ℤ))
         rw [mul_sum]
         refine sum_congr rfl fun n hn => ?_
         have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by have := (mem_Icc.1 hn).1; omega)
-        field_simp [hn'] <;> ring
+        field_simp [hn']
     _ = 8 * (harmonic N : ℝ) := by
         simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
     _ ≤ 8 * (1 + Real.log N) :=
@@ -435,13 +438,15 @@ private theorem integral_sq_sum_heatMajorantTerm_le (f : C(Torus2, ℝ)) {T : �
   have hT := mul_le_mul_of_nonneg_right hT1 (by positivity : 0 ≤ 2 * A ^ 2)
   calc _ ≤ ∫ t in (0:ℝ)..T, (2 * A ^ 2 + 2 * (∑ k ∈ s', heatMajorantTerm f t k) ^ 2) :=
         intervalIntegral.integral_mono_on hT0 (((hcont s).pow 2).intervalIntegrable 0 T)
-          ((continuous_const.add (continuous_const.mul ((hcont s').pow 2))).intervalIntegrable 0 T) hpt
+          ((continuous_const.add
+            (continuous_const.mul ((hcont s').pow 2))).intervalIntegrable 0 T) hpt
     _ = T * (2 * A ^ 2) + 2 * ∫ t in (0:ℝ)..T, (∑ k ∈ s', heatMajorantTerm f t k) ^ 2 := by
         have hSq : IntervalIntegrable
             (fun t => 2 * (∑ k ∈ s', heatMajorantTerm f t k) ^ 2) volume 0 T :=
           (continuous_const.mul ((hcont s').pow 2)).intervalIntegrable 0 T
         rw [intervalIntegral.integral_add intervalIntegrable_const hSq,
-          intervalIntegral.integral_const, intervalIntegral.integral_const_mul, sub_zero, smul_eq_mul]
+          intervalIntegral.integral_const, intervalIntegral.integral_const_mul, sub_zero,
+          smul_eq_mul]
     _ ≤ _ := by nlinarith [hT, hP, hparse, sq_nonneg A]
 
 private theorem integral_sq_norm_flatHeatEvolution_le_of_finset_bound (f : C(Torus2, ℝ))
@@ -453,12 +458,14 @@ private theorem integral_sq_norm_flatHeatEvolution_le_of_finset_bound (f : C(Tor
   set κ : ℝ := ((2 * Real.pi) ^ 2)⁻¹ ^ 2
   have hκ : 0 ≤ κ := by positivity
   set g : ℝ → ℝ := fun t => ‖flatHeatEvolution (Real.toNNReal t) f‖ ^ 2
-  have hg : Continuous g := ((continuous_flatHeatEvolution f).comp continuous_real_toNNReal).norm.pow 2
+  have hg : Continuous g :=
+    ((continuous_flatHeatEvolution f).comp continuous_real_toNNReal).norm.pow 2
   set S : Finset (Fin 2 → ℤ) → ℝ → ℝ := fun s t => ∑ k ∈ s, heatMajorantTerm f t k
   have hS (s) : Continuous (S s) := by simp only [S, heatMajorantTerm]; fun_prop
   have hdom {t : ℝ} (ht : 0 < t) : g t ≤ κ * (∑' k, heatMajorantTerm f t k) ^ 2 := by
     have hB0 : 0 ≤ ((2 * Real.pi) ^ 2)⁻¹ * ∑' k, heatMajorantTerm f t k :=
-      mul_nonneg (by positivity) (tsum_nonneg fun k => mul_nonneg (norm_nonneg _) (Real.exp_pos _).le)
+      mul_nonneg (by positivity)
+        (tsum_nonneg fun k => mul_nonneg (norm_nonneg _) (Real.exp_pos _).le)
     have hn := (ContinuousMap.norm_le (flatHeatEvolution (Real.toNNReal t) f) hB0).2 fun x => by
       simpa only [Real.norm_eq_abs] using abs_flatHeatEvolution_le_fourier_majorant f t ht x
     simpa only [κ, g, mul_pow] using pow_le_pow_left₀ (norm_nonneg _) hn 2
@@ -489,7 +496,8 @@ private theorem integral_sq_norm_flatHeatEvolution_le_of_finset_bound (f : C(Tor
   rw [← intervalIntegral.integral_of_le hT0]
   calc ∫ t in (0:ℝ)..T, H n t ≤ ∫ t in (0:ℝ)..T, κ * S (u n) t ^ 2 :=
         intervalIntegral.integral_mono_on hT0 ((hH n).intervalIntegrable 0 T)
-          ((continuous_const.mul ((hS (u n)).pow 2)).intervalIntegrable 0 T) fun t _ => min_le_right _ _
+          ((continuous_const.mul ((hS (u n)).pow 2)).intervalIntegrable 0 T)
+          fun t _ => min_le_right _ _
     _ = κ * ∫ t in (0:ℝ)..T, S (u n) t ^ 2 := intervalIntegral.integral_const_mul _ _
     _ ≤ _ := mul_le_mul_of_nonneg_left (hBound (u n)) hκ
 
@@ -621,12 +629,14 @@ private theorem integral_sq_sum_low_modes_le (s : Finset (Fin 2 → ℤ)) (a : (
     sum_le_sum fun k hk => by
       have hProduct : 0 < T * latticeLambda k := mul_pos hT₀ (hLambda k hk)
       have h₁ : 0 < 1 + 2 * T * latticeLambda k := by linarith
-      have hDiv : T * latticeLambda k ≤ 2 * T * latticeLambda k / (1 + 2 * T * latticeLambda k) := by
+      have hDiv :
+          T * latticeLambda k ≤ 2 * T * latticeLambda k / (1 + 2 * T * latticeLambda k) := by
         apply (le_div_iff₀ h₁).2
         have hScale := mul_nonneg hProduct.le (show 0 ≤ 1 - 2 * T * latticeLambda k by
           linarith only [(hs k hk).2])
         nlinarith only [hScale]
-      have h := hDiv.trans (div_one_add_le_one_sub_exp_neg (by linarith : 0 ≤ 2 * T * latticeLambda k))
+      have h := hDiv.trans
+        (div_one_add_le_one_sub_exp_neg (by linarith : 0 ≤ 2 * T * latticeLambda k))
       rw [← mul_assoc]
       exact mul_le_mul_of_nonneg_right h (sq_nonneg _)
   calc
@@ -656,7 +666,8 @@ private theorem integral_sq_sum_high_modes_le (s : Finset (Fin 2 → ℤ))
     have hDiv : (1 / 2 : ℝ) ≤ (2 * T * latticeLambda k) / (1 + 2 * T * latticeLambda k) := by
       rw [le_div_iff₀ (by linarith)]
       linarith
-    have h := hDiv.trans (div_one_add_le_one_sub_exp_neg (by linarith : 0 ≤ 2 * T * latticeLambda k))
+    have h := hDiv.trans
+      (div_one_add_le_one_sub_exp_neg (by linarith : 0 ≤ 2 * T * latticeLambda k))
     have h₂ : 1 ≤ 2 * modeEnergyDrop T k := by unfold modeEnergyDrop; linarith only [h]
     simpa only [one_mul, mul_assoc] using mul_le_mul_of_nonneg_right h₂ (sq_nonneg (a k))
   refine hSchur.trans ((mul_le_mul_of_nonneg_left hWeight (by norm_num)).trans_eq ?_)

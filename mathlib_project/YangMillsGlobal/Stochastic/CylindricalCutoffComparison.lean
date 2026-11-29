@@ -667,6 +667,7 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
 private theorem norm_yEndSum_sq_le
     (a : OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) (b : V →L[ℝ] V) :
     ‖yEndSum a b‖ ^ 2 ≤ ‖a‖ ^ 2 + ‖b‖ ^ 2 := by
@@ -691,6 +692,7 @@ private theorem norm_yEndSum_sq_le
   · rw [show M = ‖a‖ from max_eq_left (le_of_not_ge hab)]
     exact le_add_of_nonneg_right (sq_nonneg _)
 
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
 private theorem lintegral_sq_yKernel_row_le
     {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤}
     {p : ℝ → Torus2 → ℝ → Torus2 → V →L[ℝ] V} {s t : ℝ} {x : Torus2}
@@ -757,6 +759,7 @@ theorem exists_lintegral_sq_lagLocalizedYKernel_le_uniform :
   exact ENNReal.ofReal_le_ofReal
     (by nlinarith [mul_le_mul_of_nonneg_left hG₂ hC.le])
 
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
 private theorem contDiff_yEndSum :
     ContDiff ℝ (⊤ : ℕ∞)
       (fun ab : (OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤) × (V →L[ℝ] V) =>

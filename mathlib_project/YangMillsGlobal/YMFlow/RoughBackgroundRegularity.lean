@@ -1140,7 +1140,7 @@ private theorem roughMild_glue_value {κ b T m τ : ℝ}
         rw [IccExtend_of_mem hT' F ⟨add_nonneg hm.le hrI.1, add_le_add le_rfl hrI.2⟩, hF',
           IccExtend_of_mem hτ g hrI, smul_smul, ← Real.rpow_add hmr, neg_add_cancel,
           Real.rpow_zero, one_smul, neg_zero, Real.rpow_zero, one_smul]
-      show flatHeatOperator ((s : ℝ) - r) (roughHeatUnweight hτ 0 g r) =
+      change flatHeatOperator ((s : ℝ) - r) (roughHeatUnweight hτ 0 g r) =
         flatHeatOperator (m + (s : ℝ) - (r + m)) (roughHeatUnweight hT' b F (r + m))
       rw [hU, show m + (s : ℝ) - (r + m) = (s : ℝ) - r by ring]
   have hRestart := roughFlatJetDuhamel_value_restart hT' hmτ hb F hm
@@ -1218,9 +1218,9 @@ private theorem backgroundFlatMild_glue_restart
     rw [hVforce s x, hVagree s hs]
     exact (hForce ⟨m + (s : ℝ), add_pos_of_pos_of_nonneg hm s.2.1, hs⟩ x).symm
   have hJoin : f ⟨m, hm.le, hmT⟩ = m ^ b • g ⟨0, le_rfl, hτ⟩ := by
-    have h0 := hgAgree ⟨0, le_rfl, hτ⟩ (by show m + 0 ≤ T; rw [add_zero]; exact hmT)
+    have h0 := hgAgree ⟨0, le_rfl, hτ⟩ (by change m + 0 ≤ T; rw [add_zero]; exact hmT)
     rw [h0]
-    show f ⟨m, hm.le, hmT⟩ = m ^ b • roughHeatUnweight hT b f (m + 0)
+    change f ⟨m, hm.le, hmT⟩ = m ^ b • roughHeatUnweight hT b f (m + 0)
     rw [add_zero, roughHeatUnweight, IccExtend_of_mem hT f ⟨hm.le, hmT⟩, smul_smul,
       ← Real.rpow_add hm, add_neg_cancel, Real.rpow_zero, one_smul]
   obtain ⟨F, hFf, hFg⟩ := exists_weightedForcing_glue hT hm hmT hτ f g hJoin
@@ -1266,9 +1266,9 @@ private theorem backgroundFlatMild_glue_restart
     · simp only [J', dite_eq_left h]
     · simp only [J', dite_eq_right h]
       have key := hVagree ⟨(t : ℝ) - m, sub_nonneg.mpr (not_le.mp h).le, by linarith [t.2.2]⟩
-        (by show m + ((t : ℝ) - m) ≤ T; linarith)
+        (by change m + ((t : ℝ) - m) ≤ T; linarith)
       rw [key]
-      exact congrArg J (Subtype.ext (by show m + ((t : ℝ) - m) = t; ring))
+      exact congrArg J (Subtype.ext (by change m + ((t : ℝ) - m) = t; ring))
   · by_cases h : (t : ℝ) ≤ m
     · simp only [J', dite_eq_left h]
       exact hPart₁ ⟨t, t.2.1, h.trans hmT⟩ h x
@@ -1292,7 +1292,7 @@ private theorem backgroundFlatMild_glue_restart
       have p₁ : 0 ≤ (t : ℝ) - m := sub_nonneg.mpr (not_le.mp h).le
       have p₂ : (t : ℝ) - m ≤ τ := by linarith [t.2.2]
       let s : Icc (0 : ℝ) τ := ⟨(t : ℝ) - m, p₁, p₂⟩
-      have e : m + (s : ℝ) = (t : ℝ) := by show m + ((t : ℝ) - m) = t; ring
+      have e : m + (s : ℝ) = (t : ℝ) := by change m + ((t : ℝ) - m) = t; ring
       have hpt : (⟨(t : ℝ), t.2.1.le, t.2.2⟩ : Icc (0 : ℝ) (m + τ)) =
           ⟨m + (s : ℝ), add_nonneg hm.le s.2.1, add_le_add le_rfl s.2.2⟩ := Subtype.ext e.symm
       have hEq : roughHeatUnweight hT' b F t = g s := by

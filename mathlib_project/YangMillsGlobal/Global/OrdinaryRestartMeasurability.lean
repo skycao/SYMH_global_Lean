@@ -35,7 +35,9 @@ open scoped ENNReal NNReal Topology
 namespace YangMillsGlobal
 
 variable {Ω Y H E : Type*} [mΩ : MeasurableSpace Ω]
-  [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+  [NormedAddCommGroup Y]
+  [InnerProductSpace ℝ Y]
+  [FiniteDimensional ℝ Y]
   [MeasurableSpace H]
   [NormedAddCommGroup E] [CompleteSpace E] [SecondCountableTopology E]
   [MeasurableSpace E] [BorelSpace E]
@@ -221,7 +223,7 @@ theorem fourierPartialEval_eq_inner {x : TestedWienerPath Y} {t : ℝ≥0} {e : 
     fourierPartialEval (testCosCoeff φ) (testSinCoeff φ) s t e x =
       inner ℝ (u (∑ k ∈ s, testFourierTerm φ k)) e := by
   simp only [fourierPartialEval, hx, map_sum, sum_inner, testFourierTerm, map_add,
-    map_smul, map_smulₛₗ, RingHom.id_apply, real_inner_smul_left, inner_add_left]
+    map_smul, real_inner_smul_left, inner_add_left]
 
 /-- Convergence to the actual evaluation when the path at time `t` is a distribution. -/
 theorem tendsto_fourierPartialEval {x : TestedWienerPath Y} {t : ℝ≥0} {e : Y}
@@ -293,7 +295,7 @@ theorem measurable_testCosCoeff_of_measurable [MeasurableSpace H] {φ : H → te
       (trigCos k : Torus2 → ℝ) p.2 * (φ p.1 : Torus2 → ℝ) p.2 :=
     (((continuous_testFunction (trigCos k)).measurable.comp measurable_snd).mul
       hφ).stronglyMeasurable
-  show Measurable fun h => ∫ x, (trigCos k : Torus2 → ℝ) x * (φ h : Torus2 → ℝ) x
+  change Measurable fun h => ∫ x, (trigCos k : Torus2 → ℝ) x * (φ h : Torus2 → ℝ) x
   exact (hf.integral_prod_right' (ν := (volume : Measure Torus2))).measurable
 
 theorem measurable_testSinCoeff_of_measurable [MeasurableSpace H] {φ : H → testFunctions}
@@ -303,7 +305,7 @@ theorem measurable_testSinCoeff_of_measurable [MeasurableSpace H] {φ : H → te
       (trigSin k : Torus2 → ℝ) p.2 * (φ p.1 : Torus2 → ℝ) p.2 :=
     (((continuous_testFunction (trigSin k)).measurable.comp measurable_snd).mul
       hφ).stronglyMeasurable
-  show Measurable fun h => ∫ x, (trigSin k : Torus2 → ℝ) x * (φ h : Torus2 → ℝ) x
+  change Measurable fun h => ∫ x, (trigSin k : Torus2 → ℝ) x * (φ h : Torus2 → ℝ) x
   exact (hf.integral_prod_right' (ν := (volume : Measure Torus2))).measurable
 
 /-! ### Tie to the cylindrical Wiener history -/
@@ -618,7 +620,7 @@ theorem fourierTimeTestedEval_eq {d : H → ℝ≥0} {φ : H → testFunctions} 
       (fourierBox n) (d h) e x) = fun n => fourierPartialEval (testCosCoeff (φ h))
       (testSinCoeff (φ h)) (fourierBox n) (d h) e x :=
     funext fun _ => fourierTimePartialEval_eq hc
-  show limsup (fun n => fourierTimePartialEval (testCosCoeff (φ h)) (testSinCoeff (φ h))
+  change limsup (fun n => fourierTimePartialEval (testCosCoeff (φ h)) (testSinCoeff (φ h))
       (fourierBox n) (d h) e x) atTop = x (d h, φ h, e)
   rw [he]
   exact ((tendsto_fourierPartialEval hu hx (φ h)).comp tendsto_fourierBox).limsup_eq

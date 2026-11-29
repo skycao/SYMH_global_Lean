@@ -740,7 +740,7 @@ private theorem cylindricalKernelRowOn_trim_weightedWindow
   have hzero (t : ℝ) (ht : z.1 ≤ t) (hgap : t - z.1 ≤ ε ^ 2) :
       cylindricalKernelRow (fun r y => w (t - r) • K r y t x) j z = 0 := by
     simp only [cylindricalKernelRow_eq_adjoint, hw0 (t - z.1) ⟨sub_nonneg.2 ht, hgap⟩,
-      zero_smul, map_zero, ContinuousLinearMap.zero_apply]
+      zero_smul, map_zero, zero_apply]
   by_cases hlarge : ε ^ 2 ≤ b
   · have hc : c = b := max_eq_right hlarge
     have hu : u ≤ b := by dsimp only [u]; rw [hc]; linarith
