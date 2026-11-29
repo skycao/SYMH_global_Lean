@@ -94,23 +94,30 @@ private theorem dataRows_early (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 →
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro j hj t ht he
     funext x
-    by_cases hcap : j ≤ m + 1 <;>
-      simp [makeEnhancedData, EnhancedAnsatz.linear, hcap, hc j hj t ht he, hh j hj t ht he]
+    by_cases hcap : j ≤ m + 1
+    · simp only [EnhancedAnsatz.linear, makeEnhancedData, map_sub, Fin.sum_univ_two,
+        Fin.isValue, smul_add, map_sum, ite_smul, zero_smul, hcap, ↓reduceIte,
+        hc j hj t ht he, Pi.zero_apply, map_zero, hh j hj t ht he, add_zero]
+    · simp only [EnhancedAnsatz.linear, makeEnhancedData, map_sub, Fin.sum_univ_two,
+        Fin.isValue, smul_add, map_sum, ite_smul, zero_smul, hcap, ↓reduceIte,
+        Pi.zero_apply, map_zero, add_zero]
   · intro j hj t ht he
     funext x
-    simp [localDetY, hs j hj t ht he, hd' j hj t ht he]
+    simp only [localDetY, hs j hj t ht he, Pi.zero_apply, map_zero, hd' j hj t ht he, add_zero]
   · intro R u hu j hj t ht he
     obtain ⟨_, hw, hb, hx, hy, hz⟩ := hu
     have hout : ¬ lowDyadicScale T ≤ (2 : ℝ) ^ j ∨
         t ≤ (1 / 16) / ((2 : ℝ) ^ j) ^ 2 ∨ T < t := Or.inr (Or.inl he.le)
     funext x
-    simp [localRemY, makeEnhancedData, hqc j hj t ht he, hqh j hj t ht he,
-      hqm j hj t ht he, hw j t hout, hb j t hout, hx j t hout, hy j t hout, hz j t hout]
+    simp only [localRemY, makeEnhancedData, map_sub, Fin.sum_univ_two, Fin.isValue, smul_add,
+      map_sum, ite_smul, zero_smul, hqc j hj t ht he, Pi.zero_apply, hqh j hj t ht he, add_zero,
+      hw j t hout, hb j t hout, hy j t hout, map_zero, hqm j hj t ht he, hx j t hout, hz j t hout]
   · intro R u hu j _ t _ he
     have hout : ¬ lowDyadicScale T ≤ (2 : ℝ) ^ j ∨
         t ≤ (1 / 16) / ((2 : ℝ) ^ j) ^ 2 ∨ T < t := Or.inr (Or.inl he.le)
     funext x
-    simp [localSmoothY, hu.2.2.2.2.1 j t hout, hu.2.2.2.2.2 j t hout]
+    simp only [localSmoothY, hu.2.2.2.2.1 j t hout, Pi.zero_apply, map_zero,
+      hu.2.2.2.2.2 j t hout, add_zero]
 
 private theorem dataRows_det_le (S : YMHSetting n 𝔤 V)
     (B : ℝ → Torus2 → OneFormVal 𝔤) (T ϰ α η : ℝ)
