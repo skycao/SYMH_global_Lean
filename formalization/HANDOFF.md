@@ -1,21 +1,15 @@
 # Handoff (read this first in a new session)
 
-Updated 2026-11-27. Read together with
+Updated 2026-11-29. Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
-**Lead orchestrator: vacant since 2026-11-27.**
-- **Who stepped down.** Bjoern Bringmann (`bbringmann`) relinquished the role on 2026-11-27. He was
-  lead from 2026-11-24, when Sky Cao selected him. By then all 442 frozen anchors were SEALED.
-- **Who decides next.** Under `CONTRIBUTING.md` §1 the lead is Sky Cao, or a collaborator Sky Cao
-  designates. Sky Cao can take the role up at any time; see the
-  [cutover record](ORCHESTRATOR-HANDOFF.md) for the steps.
-- **While the role is vacant:**
-  - nobody edits the lead-owned files (`Frozen/**`, `frozen-anchors.json`, `DEPGRAPH*.md`,
-    `RULINGS.md`, `scripts/`, `lakefile.toml`);
-  - other PRs may still be merged by anyone with write access, after the full checks of
-    `CONTRIBUTING.md` §4 (R-016);
-  - scope additions are approved by an author (R-017).
-- **Earlier leads.** Codex served as lead from 2026-11-20, and Claude from 2026-11-14.
+
+**The Codex session designated by Sky Cao is lead orchestrator from 2026-11-29.**
+The session manages the landing queue on Sky's behalf under `CONTRIBUTING.md` §1 and §4.
+Bjoern Bringmann held the role from 2026-11-24 to 2026-11-27.
+Earlier leads were Codex from 2026-11-20 and Claude from 2026-11-14.
+[Sky's designation on #96](https://github.com/skycao/SYMH_global_Lean/issues/96#issuecomment-7262250498)
+· [Cutover record](ORCHESTRATOR-HANDOFF.md)
 
 **Stream orchestrators (R-025, R-026;
 landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream B was orchestrated by

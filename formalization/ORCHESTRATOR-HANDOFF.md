@@ -1,9 +1,17 @@
 # Lead orchestrator handoffs
 
-## 2026-11-27: Bjoern Bringmann relinquishes the lead role (vacant)
+## 2026-11-29 · Sky Cao designates the Codex session
+
+Sky Cao designated this Codex session to resume lead orchestration and manage the landing queue
+on his behalf. At cutover, `main` was `37cf232` and the PR queue was empty. Before the first Lean
+landing, the lead will run `scripts/check_all.sh` and the reviewed graph lint on current `main`
+in its own worktree.
+[Sky's designation on #96](https://github.com/skycao/SYMH_global_Lean/issues/96#issuecomment-7262250498)
+
+## 2026-11-27: Bjoern Bringmann relinquishes the lead role
 
 Bjoern Bringmann stepped down as lead orchestrator on 27 November 2026. He had held the role since
-24 November (record below). The role is **vacant**.
+24 November (record below). The role was vacant until 29 November.
 - **Who may take it.** Under `CONTRIBUTING.md` §1, the lead is Sky Cao or a collaborator Sky Cao
   designates. No other claim rule applies.
 - **Nothing in flight.** No gate is running. No worker is building. No PR is open. No author
