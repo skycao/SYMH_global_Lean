@@ -191,7 +191,8 @@ private theorem nonlinearCubic_apply (S : YMHSetting n 𝔤 V)
     deturckCubic S A B C = ∑ i : Fin 2, nonlinearInsert i
       (∑ j : Fin 2, deturckBracket S (deturckJetValue j A)
         (deturckBracket S (deturckJetValue j B) (deturckJetValue i C))) := by
-  simp only [deturckCubic, sum_apply, nonlinearPost₃_apply, nonlinearCubicTerm_apply]
+  simp only [deturckCubic, Fin.sum_univ_two, add_apply, nonlinearPost₃_apply,
+    nonlinearCubicTerm_apply]
 
 /-- Evaluation of the polynomial agrees with the frozen-operator expansion. -/
 theorem deturckNonlinearC1_apply (S : YMHSetting n 𝔤 V)
