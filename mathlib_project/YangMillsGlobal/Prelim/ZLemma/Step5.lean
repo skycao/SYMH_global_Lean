@@ -89,7 +89,8 @@ theorem zLemma_step5 {p r α R A B : ℝ} (hrα : 1 < (p - r) / α) (hR : 0 ≤ 
       (∀ m, Measurable[𝒢 m] (Z m)) →
       (∀ᵐ ω ∂P, ∀ m, 0 ≤ Z m ω) →
       (∀ n : ℕ, ∀ᵐ ω ∂P,
-        condLExp (𝒢 0) P ((zAbove R Z 0 n).indicator fun ω' => ENNReal.ofReal (Z (0 + n) ω' ^ r)) ω ≤
+        condLExp (𝒢 0) P
+            ((zAbove R Z 0 n).indicator fun ω' => ENNReal.ofReal (Z (0 + n) ω' ^ r)) ω ≤
           ENNReal.ofReal (min (Z 0 ω ^ r) (B * Z 0 ω ^ p / ((n : ℝ) + 1) ^ ((p - r) / α)))) →
       (∀ k n : ℕ, ∀ᵐ ω ∂P,
         condLExp (𝒢 k) P (({ω' | Z k ω' ≤ R} ∩ zAbove R Z (k + 1) n).indicator

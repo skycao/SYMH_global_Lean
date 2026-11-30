@@ -112,7 +112,7 @@ theorem exists_hasDerivAt_adjoint_transportAlongRay_column_norm_le
     rw [torusPartial_torusProj hg j]
     exact hg'.comp_hasDerivAt (0 : ℝ) hline
   have hK0 : K 0 = g (torusProj (y + δ)) := by
-    show g (torusProj (y + δ + (0 : ℝ) • Pi.single j 1)) = g (torusProj (y + δ))
+    change g (torusProj (y + δ + (0 : ℝ) • Pi.single j 1)) = g (torusProj (y + δ))
     rw [zero_smul, add_zero]
   have hD := hasDerivAt_adjoint_transportAlongRay_apply_space act
     S.bracket.toContinuousBilinearMap hSkew hBracket hB y hsT hlag' δ j hK
@@ -157,7 +157,7 @@ component of the inverse-transported curvature kernel column `pt⁻¹ 𝔮_B(s, 
 transport based at `(s, y)`. The constant `C` is uniform in `s`. -/
 theorem exists_conjugated_isCovHeatKernelCurv_column_bounds :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
-      (hact : ∀ X Y v, act (S.bracket X Y) v = act X (act Y v) - act Y (act X v))
+      (_hact : ∀ X Y v, act (S.bracket X Y) v = act X (act Y v) - act Y (act X v))
       (hSkew : ∀ (X : 𝔤) (u v : E), inner ℝ (act X u) v = -inner ℝ u (act X v))
       {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
       {q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal E →L[ℝ] OneFormVal E},
@@ -201,7 +201,7 @@ theorem exists_conjugated_isCovHeatKernelCurv_column_bounds :
         (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X) := by
     intro X Y
     refine ContinuousLinearMap.ext fun w => ?_
-    simp only [LinearMap.toContinuousBilinearMap_apply, ContinuousLinearMap.sub_apply,
+    simp only [LinearMap.toContinuousBilinearMap_apply, sub_apply,
       ContinuousLinearMap.comp_apply]
     exact hact X Y w
   -- the kernel column is smooth on the lifted plane

@@ -36,7 +36,8 @@ private theorem initialSplit_ceil {L₀ : ℝ} {z : Split 𝔤 V} (ha : 0 ≤ a)
   have hceil : L₀ ≤ (⌈L₀⌉₊ : ℝ) := Nat.le_ceil _
   have h1 : (1 : ℕ) ≤ ⌈L₀⌉₊ := by exact_mod_cast hL.trans hceil
   have hpow : ENNReal.ofReal L₀ ^ a ≤ (⌈L₀⌉₊ : ℝ≥0∞) ^ a := by
-    simpa only [ENNReal.ofReal_natCast] using ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal hceil) ha
+    simpa only [ENNReal.ofReal_natCast] using ENNReal.rpow_le_rpow
+      (ENNReal.ofReal_le_ofReal hceil) ha
   exact ⟨h1, hA, hH, hAn.trans hpow, hHn.trans hpow⟩
 
 /-- Internal (#98; TeX L14169–14258). Project the clock, states and stopping laws
@@ -79,7 +80,8 @@ private theorem publicRun_estimates_of_internal
     (hRare : RareErrorsAt D k R P W (b.rareErrors δ))
     (hUniform : UniformAt D k R P W L₀ (b.uniform δ)) :
     modifiedIterationUniformAt D k (publicRun R) P W L₀ z (b.uniform δ) ∧
-      modifiedIterationStepBoundsAt D k (publicRun R) P W c b.basic (b.moments δ) (b.rareErrors δ 1) := by
+      modifiedIterationStepBoundsAt D k (publicRun R) P W c b.basic (b.moments δ)
+        (b.rareErrors δ 1) := by
   constructor
   · refine ⟨hUniform.1, hUniform.2.1, ?_⟩
     intro p hp
@@ -187,7 +189,8 @@ private theorem uniformAt_transport {L₀ : ℝ} {z : Split 𝔤 V} {C : ℝ →
   obtain ⟨hDiv, hFinite, hMom⟩ := h
   refine ⟨?_, ?_, ?_⟩
   · filter_upwards [hAgree, hDiv] with x hx hd
-    simpa only [show (fun m => R.t m x) = (fun m => R'.t m x) from funext (fun m => (hx m).1)] using hd
+    simpa only [show (fun m => R.t m x) = (fun m => R'.t m x) from funext (fun m =>
+      (hx m).1)] using hd
   · intro t ht
     filter_upwards [hAgree, hFinite t ht] with x hx he
     obtain ⟨m, hm, ht'⟩ := he
@@ -289,7 +292,8 @@ theorem modifiedIterationConsumerEstimates (S : YMHSetting n 𝔤 V) :
   filter_upwards [hPacket χ hχ, interiorRemainder_of_closedStep S χ hχ] with C₀ hPacket hRemainder
   filter_upwards [hPacket, inverseCap_internal S, hRemainder] with γ₀ hPacket hInv hRemainder
   filter_upwards [hPacket, hInv] with γ₁ hPacket hInv
-  filter_upwards [hPacket, hInv, self_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0)] with a hPacket hInv ha
+  filter_upwards [hPacket, hInv, self_mem_nhdsWithin (a := (0 : ℝ)) (s :=
+    Ioi 0)] with a hPacket hInv ha
   filter_upwards [hPacket, hInv, hRemainder] with ϰ hPacket hInv hRemainder
   obtain ⟨ε₀, hε₀, hPacket⟩ := hPacket
   obtain ⟨e, he, Crem, hCrem, hRemainder⟩ := hRemainder
@@ -301,7 +305,8 @@ theorem modifiedIterationConsumerEstimates (S : YMHSetting n 𝔤 V) :
   obtain ⟨δInv, hδInv, hInv⟩ := hInv ε ⟨hε.1, hεPacket.2.trans hε₀.2⟩
   refine ⟨k, hγ, h₄, hᵣ, hmid, hchange, Krough, hKr, min δPacket δInv, lt_min hδPacket hδInv, ?_⟩
   intro δ hδ
-  refine ⟨⟨Cstep, c, bounds.basic, bounds.moments δ, bounds.rareErrors δ 1, bounds.uniform δ, Crem⟩, ?_⟩
+  refine ⟨⟨Cstep, c, bounds.basic, bounds.moments δ, bounds.rareErrors δ 1,
+    bounds.uniform δ, Crem⟩, ?_⟩
   intro ρ hρ
   obtain ⟨D, E, _, hOrd, _, hCausal, hLaw⟩ :=
     hPacket ρ hρ δ (Ioc_subset_Ioc_right (min_le_left _ _) hδ)

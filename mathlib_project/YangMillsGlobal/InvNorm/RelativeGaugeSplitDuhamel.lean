@@ -17,7 +17,8 @@ namespace YangMillsGlobal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-noncomputable local instance splitJetGroup : NormedAddCommGroup (torusC1Submodule E) := inferInstance
+noncomputable local instance splitJetGroup :
+    NormedAddCommGroup (torusC1Submodule E) := inferInstance
 noncomputable local instance splitJetSpace : NormedSpace ℝ (torusC1Submodule E) :=
   instNormedSpaceTorusC1
 noncomputable local instance splitValueSpace : NormedSpace ℝ C(Torus2, E) := inferInstance
@@ -31,7 +32,8 @@ noncomputable local instance splitDerivativeSpace :
     NormedSpace ℝ C(Torus2, (Fin 2 → ℝ) →L[ℝ] E) := inferInstance
 local instance splitDerivativeNormSMul : NormSMulClass ℝ C(Torus2, (Fin 2 → ℝ) →L[ℝ] E) :=
   @NormedSpace.toNormSMulClass ℝ (C(Torus2, (Fin 2 → ℝ) →L[ℝ] E)) _ _ splitDerivativeSpace
-noncomputable local instance splitFieldsGroup : NormedAddCommGroup (TorusJetFields E) := inferInstance
+noncomputable local instance splitFieldsGroup :
+    NormedAddCommGroup (TorusJetFields E) := inferInstance
 noncomputable local instance splitFieldsSpace : NormedSpace ℝ (TorusJetFields E) := inferInstance
 noncomputable local instance splitInputSpace (T : ℝ) :
     NormedSpace ℝ C(Icc (0 : ℝ) T, C(Torus2, E)) := inferInstance
@@ -186,7 +188,7 @@ theorem exists_roughFlatJetDuhamelCLM_splitWeight (c b : ℝ) (hc₁ : c ≤ 1 /
       rw [j₀.intervalIntegral_comp_comm (hInt f t ht),
         j₁.intervalIntegral_comp_comm (hInt f t ht), Real.rpow_zero, one_smul]
       simp only [roughJetSplitWeight, roughFlatJetDuhamel, fJet, j₀, j₁,
-        torusC1ValueCLM_apply, splitJetDerivativeCLM_apply] <;> rfl
+        torusC1ValueCLM_apply, splitJetDerivativeCLM_apply]
   let L : X →ₗ[ℝ] C(Icc (0 : ℝ) T, TorusJetFields E) :=
     { toFun := fun f => ⟨fun t => W f t, (hCont f).domRestrict⟩
       map_add' := by
@@ -295,7 +297,7 @@ theorem exists_initialLogSeed_splitWeightPath {κ T : ℝ} (hκ₀ : 0 < κ) (h�
     refine (hVal.prodMk_nhds hW).congr' ?_
     filter_upwards [self_mem_nhdsWithin] with t ht
     have ht0 : (0 : ℝ) < t := ht
-    simp only [g, if_pos ht0, roughJetSplitWeight]
+    simp only [g, ite_eq_left ht0, roughJetSplitWeight]
   have hg0 : g 0 = (z₀, 0) := by simp only [g, lt_irrefl, ite_false]
   have hCont : ContinuousOn g (Icc 0 T) := by
     intro t ht
@@ -312,10 +314,10 @@ theorem exists_initialLogSeed_splitWeightPath {κ T : ℝ} (hκ₀ : 0 < κ) (h�
     · refine ContinuousAt.continuousWithinAt ?_
       refine ((hPos t hpos).continuousAt (Ioi_mem_nhds hpos)).congr ?_
       filter_upwards [Ioi_mem_nhds hpos] with s hs
-      simp only [g, if_pos (show (0 : ℝ) < s from hs)]
+      simp only [g, ite_eq_left (show (0 : ℝ) < s from hs)]
   refine ⟨⟨fun t => g t, continuousOn_iff_continuous_domRestrict.1 hCont⟩, hg0, fun t ht => ?_⟩
   change g t = _
-  simp only [g, if_pos ht]
+  simp only [g, ite_eq_left ht]
 
 
 end YangMillsGlobal

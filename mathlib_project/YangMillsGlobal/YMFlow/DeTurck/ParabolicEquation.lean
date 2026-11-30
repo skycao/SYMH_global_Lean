@@ -30,7 +30,8 @@ noncomputable def Field.map (u : Field hT m E) (L : E →L[ℝ] F) : Field hT m 
 noncomputable def Field.map₂ (u : Field hT m E) (v : Field hT m F) (B : E →L[ℝ] F →L[ℝ] G) :
     Field hT m G where
   val x := persistenceLiftBilinear B (u.val x) (v.val x)
-  smooth := ((persistenceLiftBilinear (I := Icc (0 : ℝ) T) B).contDiff.comp u.smooth).clm_apply v.smooth
+  smooth := ((persistenceLiftBilinear (I := Icc (0 : ℝ) T) B).contDiff.comp
+    u.smooth).clm_apply v.smooth
   regular := u.regular.bilinear v.regular u.smooth v.smooth B
     (persistenceLiftBilinear B) (persistenceLiftBilinear_apply B)
 
@@ -103,7 +104,7 @@ private theorem connectionTerm_apply (S : YMHSetting n 𝔤 V) (u : Field hT m (
   have hd (k l) : ((c k).diff l).val x t = torusPartial l (fun y => A y k) (torusProj x) :=
     diff_eval_torus (c k) _ t (hc k) l x
   simp only [connectionTerm, Field.add_apply, Field.map_apply, Field.map₂_apply,
-    ContinuousLinearMap.neg_apply, ContinuousLinearMap.id_apply]
+    _root_.neg_apply, ContinuousLinearMap.id_apply]
   change _ + _ + -_ + _ = _
   simp only [c] at hc hd
   simp only [hd, PiLp.proj_apply, ha, LinearMap.toContinuousBilinearMap_apply,
@@ -111,7 +112,8 @@ private theorem connectionTerm_apply (S : YMHSetting n 𝔤 V) (u : Field hT m (
 
 private theorem expression_apply (S : YMHSetting n 𝔤 V) (u : Field hT m (OneFormVal 𝔤))
     (A : Torus2 → OneFormVal 𝔤) (t : Icc 0 T) (ha : ∀ y, u.val y t = A (torusProj y))
-    (x : Plane) : (expression S u).val x t = flatLap A (torusProj x) + deturckNonlinear S A (torusProj x) := by
+    (x : Plane) :
+    (expression S u).val x t = flatLap A (torusProj x) + deturckNonlinear S A (torusProj x) := by
   have hd (j : Fin 2) (y : Plane) : (u.diff j).val y t = torusPartial j A (torusProj y) :=
     diff_eval_torus u A t ha j y
   have hdd (j : Fin 2) : ((u.diff j).diff j).val x t =
@@ -150,7 +152,7 @@ theorem contDiffOn_of_deturck_velocity (S : YMHSetting n 𝔤 V) {T : ℝ} (hT :
 theorem classical_of_spatially_smooth_path (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 < T)
     (u : Plane → C(Icc 0 T, OneFormVal 𝔤)) (A : Icc 0 T → Torus2 → OneFormVal 𝔤)
     (hu : ContDiff ℝ (⊤ : ℕ∞) u) (ha : ∀ t y, u y t = A t (torusProj y))
-    (hd : ∀ x t (ht : t ∈ Ioo 0 T), HasDerivAt (fun s => evalField hT.le u (s,x))
+    (hd : ∀ x t (ht : t ∈ Ioo 0 T), HasDerivAt (fun s => evalField hT.le u (s, x))
       (flatLap (A ⟨t, Ioo_subset_Icc_self ht⟩) (torusProj x) +
         deturckNonlinear S (A ⟨t, Ioo_subset_Icc_self ht⟩) (torusProj x)) t) :
     ContDiffOn ℝ (⊤ : ℕ∞) (evalField hT.le u) (Icc 0 T ×ˢ univ) := by

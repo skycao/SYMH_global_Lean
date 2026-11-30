@@ -44,7 +44,7 @@ private theorem continuousOn_Icc_zero_of_vanish {G : ℝ → ℝ} {a t : ℝ} (h
 /-- `rhoEps` is smooth for a mollifier profile. -/
 private theorem contDiff_rhoEps_of_mem {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (ε : ℝ) :
     ContDiff ℝ (⊤ : ℕ∞) (rhoEps ρ ε) := by
-  show ContDiff ℝ (⊤ : ℕ∞) (fun t => ρ (ε ^ (-2 : ℤ) * t))
+  change ContDiff ℝ (⊤ : ℕ∞) (fun t => ρ (ε ^ (-2 : ℤ) * t))
   exact hρ.1.comp (contDiff_const.mul contDiff_id)
 
 /-- Integration by parts for the primitive of the rescaled cutoff against `1 / r`. -/
@@ -102,7 +102,7 @@ theorem integral_rhoEps_primitive_mul_rhoEps_inv_sq_sub {ρ : ℝ → ℝ}
     have hr0 : r ≠ 0 := (Set.mem_Ioo.1 hr).1.ne'
     refine (((hI r).mul (hfd r).hasDerivAt).div (hasDerivAt_id r) hr0).congr_deriv ?_
     simp only [id, Pi.mul_apply]
-    field_simp [hr0] <;> ring
+    field_simp [hr0]
   have hBCi : IntervalIntegrable (fun r => f r ^ 2 / r + I r * deriv f r / r) volume 0 t :=
     hBi.add hCi
   have hF := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le
@@ -161,7 +161,7 @@ theorem abs_integral_rhoEps_mul_rhoEps_div_sub_one_le {ρ : ℝ → ℝ}
     have hform : (∫ r in (0 : ℝ)..t, rhoEps ρ ε r) * rhoEps ρ ε t / t - 1 =
         ((∫ r in (0 : ℝ)..t, rhoEps ρ ε r) - t) / t := by
       rw [h1]
-      field_simp [ht.ne'] <;> ring
+      field_simp [ht.ne']
     rw [hform, abs_div, abs_of_pos ht]
     exact div_le_div_of_nonneg_right (abs_le.2 ⟨by linarith [hI.2, hlow], by linarith [hI.2]⟩)
       ht.le
@@ -213,7 +213,7 @@ theorem integrableOn_and_abs_integral_Ioi_rhoEps_primitive_mul_deriv_div_le
     simp only [B]
     rw [integral_indicator_const _ measurableSet_Ioc,
       Real.volume_real_Ioc_of_le (by linarith), smul_eq_mul]
-    field_simp [hε2.ne'] <;> ring
+    field_simp [hε2.ne']; ring
   have hgB : ∀ r, 0 < r → ‖g r‖ ≤ B r := by
     intro r hr
     by_cases h1 : r ≤ ε ^ 2

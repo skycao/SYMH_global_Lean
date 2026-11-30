@@ -101,7 +101,7 @@ theorem norm_pi_single_apply_le (j k : Fin 2) (c : 𝔤) :
   by_cases h : k = j
   · subst h
     simp
-  · simp [Pi.single_apply, h]
+  · simp [h]
 
 theorem norm_symhPair_sq (a : OneFormVal 𝔤) (w : V) :
     ‖(WithLp.toLp 2 (a, w) : WithLp 2 (OneFormVal 𝔤 × V))‖ ^ 2 = ‖a‖ ^ 2 + ‖w‖ ^ 2 :=
@@ -287,8 +287,8 @@ theorem norm_symhDiffDivCoeff_le (S : YMHSetting n 𝔤 V) (B : Torus2 → OneFo
     (mul_nonneg (mul_nonneg (by norm_num) hb) (norm_nonneg _)) fun e => ?_
   obtain ⟨a, w, rfl⟩ : ∃ (a : OneFormVal 𝔤) (w : V), e = WithLp.toLp 2 (a, w) :=
     ⟨_, _, rfl⟩
-  rw [symhDiffDivCoeff_apply, ContinuousLinearMap.neg_apply, norm_neg, symhDiffSingleCLM_apply]
-  simp only [WithLp.ofLp_toLp]
+  rw [symhDiffDivCoeff_apply, neg_apply, norm_neg, symhDiffSingleCLM_apply]
+  simp only
   have hc := norm_symhBracket_sum_le S a (B x)
   have h₁ := norm_symhPair_le (V := V) (WithLp.toLp 2
     (Pi.single (M := fun _ : Fin 2 => 𝔤) j (∑ i : Fin 2, S.bracket (a i) (B x i))) :
@@ -297,7 +297,7 @@ theorem norm_symhDiffDivCoeff_le (S : YMHSetting n 𝔤 V) (B : Torus2 → OneFo
     (Pi.single (M := fun _ : Fin 2 => 𝔤) j (∑ i : Fin 2, S.bracket (a i) (B x i))) :
       OneFormVal 𝔤)
   have h₃ (k : Fin 2) := norm_pi_single_apply_le j k (∑ i : Fin 2, S.bracket (a i) (B x i))
-  simp only [PiLp.toLp_apply, norm_zero, add_zero] at h₁ h₂
+  simp only [norm_zero, add_zero] at h₁ h₂
   have ha := mul_le_mul_of_nonneg_right
     (mul_le_mul_of_nonneg_left (norm_le_norm_symhPair_fst (V := V) a w) hb) (norm_nonneg (B x))
   linarith [h₃ 0, h₃ 1]
@@ -319,7 +319,7 @@ theorem norm_symhDiffDriftCoeff_le (S : YMHSetting n 𝔤 V) (A' : Torus2 → On
   refine norm_symhPairCLM_le (mul_nonneg (mul_nonneg (by norm_num) hL) hN) ?_ ?_
   · intro c z k
     rw [symhDiffDriftCoeff_apply]
-    simp only [WithLp.ofLp_toLp, PiLp.toLp_apply]
+    simp only
     have hck (i : Fin 2) : ‖c i‖ ≤ ‖c‖ + ‖z‖ :=
       (PiLp.norm_apply_le c i).trans (le_add_of_nonneg_right (norm_nonneg z))
     have hcs : ‖c‖ ≤ ‖c‖ + ‖z‖ := le_add_of_nonneg_right (norm_nonneg z)
@@ -345,7 +345,7 @@ theorem norm_symhDiffDriftCoeff_le (S : YMHSetting n 𝔤 V) (A' : Torus2 → On
     linarith
   · intro c z
     rw [symhDiffDriftCoeff_apply]
-    simp only [WithLp.ofLp_toLp]
+    simp only
     have hz : ‖z‖ ≤ ‖c‖ + ‖z‖ := le_add_of_nonneg_left (norm_nonneg c)
     have t₁ : ‖S.ρStar (A' x m) z‖ ≤ symhConst S * (N * (‖c‖ + ‖z‖)) :=
       (norm_symhRhoStar_le S _ _).trans
@@ -469,7 +469,7 @@ theorem integral_rpow_neg_le {a b κ : ℝ} (ha : 0 ≤ a) (hκ : κ < 1) :
   exact div_le_div_of_nonneg_right (sub_le_self _ (Real.rpow_nonneg ha _)) (by linarith)
 
 /-- `∫_{−b}^{−a} 2K(1 + (−r)^{−κ}) dr ≤ 2K(b + b^{1−κ}/(1−κ))`, uniformly in `a ∈ (0, b]`. -/
-theorem integral_symhEnergyWeight_le {K κ a b : ℝ} (hK : 0 ≤ K) (ha : 0 < a) (hab : a ≤ b)
+theorem integral_symhEnergyWeight_le {K κ a b : ℝ} (hK : 0 ≤ K) (ha : 0 < a) (_hab : a ≤ b)
     (hκ : κ < 1) :
     ∫ r in (-b)..(-a), 2 * (K * (1 + (-r) ^ (-κ))) ≤ 2 * K * (b + b ^ (1 - κ) / (1 - κ)) := by
   have hneg : ∫ r in (-b)..(-a), 2 * (K * (1 + (-r) ^ (-κ))) =
@@ -527,7 +527,7 @@ theorem norm_symhDiffShiftVal_le (S : YMHSetting n 𝔤 V) (Ax Bx : OneFormVal �
   refine norm_symhPairCLM_le (mul_nonneg (mul_nonneg (by norm_num) hL) hN) ?_ ?_
   · intro a w k
     rw [symhDiffShiftVal_apply]
-    simp only [WithLp.ofLp_toLp, PiLp.toLp_apply]
+    simp only
     have hai (i : Fin 2) : ‖a i‖ ≤ ‖a‖ + ‖w‖ :=
       (PiLp.norm_apply_le a i).trans (le_add_of_nonneg_right (norm_nonneg w))
     have hs : ‖a‖ ≤ ‖a‖ + ‖w‖ := le_add_of_nonneg_right (norm_nonneg w)
@@ -557,7 +557,7 @@ theorem norm_symhDiffShiftVal_le (S : YMHSetting n 𝔤 V) (Ax Bx : OneFormVal �
     linarith
   · intro a w
     rw [symhDiffShiftVal_apply]
-    simp only [WithLp.ofLp_toLp]
+    simp only
     have hai (i : Fin 2) : ‖a i‖ ≤ ‖a‖ + ‖w‖ :=
       (PiLp.norm_apply_le a i).trans (le_add_of_nonneg_right (norm_nonneg w))
     have hws : ‖w‖ ≤ ‖a‖ + ‖w‖ := le_add_of_nonneg_left (norm_nonneg a)
@@ -608,7 +608,7 @@ theorem norm_symhDiffReducedZerothCoeff_le (S : YMHSetting n 𝔤 V) (CA : 𝔤 
   · -- connection components
     intro a w k
     rw [symhDiffReducedZerothCoeff_apply]
-    simp only [WithLp.ofLp_toLp, PiLp.toLp_apply, symhConnDiffReducedComp,
+    simp only [symhConnDiffReducedComp,
       symhCurrentDiffConnCoeff, LinearMap.coe_mk, AddHom.coe_mk]
     have hai (i : Fin 2) : ‖a i‖ ≤ ‖a‖ + ‖w‖ :=
       (PiLp.norm_apply_le a i).trans (le_add_of_nonneg_right (norm_nonneg w))
@@ -675,9 +675,9 @@ theorem norm_symhDiffReducedZerothCoeff_le (S : YMHSetting n 𝔤 V) (CA : 𝔤 
   · -- Higgs component
     intro a w
     rw [symhDiffReducedZerothCoeff_apply]
-    simp only [WithLp.ofLp_toLp, symhHiggsDiffReducedConnCoeff, symhHiggsDiffReducedHiggsCoeff,
-      LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.add_apply,
-      ContinuousLinearMap.sub_apply, ContinuousLinearMap.sum_apply,
+    simp only [symhHiggsDiffReducedConnCoeff, symhHiggsDiffReducedHiggsCoeff,
+      LinearMap.coe_mk, AddHom.coe_mk, add_apply,
+      sub_apply, sum_apply,
       ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap']
     have hai (i : Fin 2) : ‖a i‖ ≤ ‖a‖ + ‖w‖ :=
       (PiLp.norm_apply_le a i).trans (le_add_of_nonneg_right (norm_nonneg w))

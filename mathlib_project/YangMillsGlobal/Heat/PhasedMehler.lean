@@ -9,6 +9,8 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.Ring
 
+/-! # The scalar phased Mehler kernel and its evolution equation -/
+
 public section
 
 namespace YangMillsGlobal
@@ -92,7 +94,8 @@ theorem planePartial_phase_one (lam : ℝ) (y x : Fin 2 → ℝ) :
 
 /-- ∂_j²φ = 0. -/
 theorem planePartial_planePartial_phase (lam : ℝ) (y : Fin 2 → ℝ) (j : Fin 2) (x : Fin 2 → ℝ) :
-    planePartial j (planePartial j fun z : Fin 2 → ℝ => lam / 2 * (z 0 * y 1 - z 1 * y 0)) x = 0 := by
+    planePartial j (planePartial j fun z : Fin 2 → ℝ => lam / 2 * (z 0 * y 1 -
+      z 1 * y 0)) x = 0 := by
   rw [planePartial_phase]
   simp [planePartial]
 

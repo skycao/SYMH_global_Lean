@@ -201,7 +201,6 @@ theorem exists_restartZeroExtendedRegularizedKernel_spatial_lipschitz
       rw [hw0, sub_zero, abs_of_nonneg ht.1] at h'
       rw [hWcoe]
       exact h'.trans (mul_le_mul_of_nonneg_left ht.2 Lρ.coe_nonneg)
-
     let δ : ℝ := ε ^ 2
     let r₀ : ℝ := δ / 8
     let r : ℝ := δ / 4

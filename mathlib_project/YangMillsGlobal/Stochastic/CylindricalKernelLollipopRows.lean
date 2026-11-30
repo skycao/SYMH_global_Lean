@@ -76,7 +76,7 @@ private theorem lintegral_enorm_sq_cylindricalKernelRowOn_le_timeSlices
       · rw [indicator_of_mem hs]
         apply lintegral_mono
         intro y
-        show ‖cylindricalKernelRowOn K j a b (s, y)‖ₑ ^ (2 : ℕ) ≤ ‖K s y‖ₑ ^ (2 : ℕ)
+        change ‖cylindricalKernelRowOn K j a b (s, y)‖ₑ ^ (2 : ℕ) ≤ ‖K s y‖ₑ ^ (2 : ℕ)
         have hmem : (s, y) ∈ (Prod.fst ⁻¹' Ioc a b : Set (ℝ × Torus2)) := hs
         have hrow : ‖cylindricalKernelRow K j (s, y)‖ ≤ ‖K s y‖ := by
           rw [cylindricalKernelRow_eq_adjoint]

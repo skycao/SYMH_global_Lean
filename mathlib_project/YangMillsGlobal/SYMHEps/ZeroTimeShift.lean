@@ -39,38 +39,46 @@ private theorem torusPartial_clm_comp_shift {F G : Type*} [NormedAddCommGroup F]
   rw [torusPartial_torusProj h.differentiableAt, h.fderiv, torusPartial_torusProj hd]
   rfl
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem torusPartial_oneForm_apply_shift {u : Torus2 → OneFormVal 𝔤}
     (hu : ContDiff ℝ 1 (u ∘ torusProj)) (j i : Fin 2) (x : Torus2) :
     (torusPartial j u x) i = torusPartial j (fun y => u y i) x :=
   (torusPartial_clm_comp_shift (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) i) hu j x).symm
 
+omit [FiniteDimensional ℝ 𝔤] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
 private theorem symhPair_toLp_add (X X' : OneFormVal 𝔤) (Y Y' : V) :
     (WithLp.toLp 2 (X, Y) + WithLp.toLp 2 (X', Y') : WithLp 2 (OneFormVal 𝔤 × V)) =
       WithLp.toLp 2 (X + X', Y + Y') := rfl
 
+omit [FiniteDimensional ℝ 𝔤] [FiniteDimensional ℝ V] in
 private theorem symhPair_toLp_smul (c : ℝ) (X : OneFormVal 𝔤) (Y : V) :
     (c • WithLp.toLp 2 (X, Y) : WithLp 2 (OneFormVal 𝔤 × V)) =
       WithLp.toLp 2 (c • X, c • Y) := rfl
 
+omit [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤] in
 private theorem symhOneForm_toLp_add (f g : Fin 2 → 𝔤) :
     (WithLp.toLp 2 f + WithLp.toLp 2 g : OneFormVal 𝔤) = WithLp.toLp 2 (f + g) := rfl
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem symhOneForm_toLp_smul (c : ℝ) (f : Fin 2 → 𝔤) :
     (c • WithLp.toLp 2 f : OneFormVal 𝔤) = WithLp.toLp 2 (c • f) := rfl
 
+omit [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤] in
 private theorem symhSingle_one_zero (c : 𝔤) :
     Pi.single (M := fun _ : Fin 2 => 𝔤) (1 : Fin 2) c 0 = 0 := by simp
 
+omit [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤] in
 private theorem symhSingle_zero_one (c : 𝔤) :
     Pi.single (M := fun _ : Fin 2 => 𝔤) (0 : Fin 2) c 1 = 0 := by simp
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem symhSingle_smul (c : ℝ) (j : Fin 2) (X : 𝔤) (k : Fin 2) :
     Pi.single (M := fun _ : Fin 2 => 𝔤) j (c • X) k =
       c • Pi.single (M := fun _ : Fin 2 => 𝔤) j X k := by
   by_cases h : k = j
   · subst h
     simp
-  · simp [Pi.single_apply, h]
+  · simp [h]
 
 /-! ### The shift coefficient `D_j` -/
 
@@ -105,11 +113,11 @@ private theorem symhSingle_smul (c : ℝ) (j : Fin 2) (X : 𝔤) (k : Fin 2) :
   toFun p := (2 : ℝ) • S.ρStar (p.1 j) Φx + S.ρStar (Bx j) p.2
   map_add' p q := by
     simp only [Prod.fst_add, Prod.snd_add, PiLp.add_apply, map_add,
-      ContinuousLinearMap.add_apply, smul_add]
+      add_apply, smul_add]
     abel
   map_smul' c p := by
     simp only [Prod.smul_fst, Prod.smul_snd, PiLp.smul_apply, map_smul,
-      ContinuousLinearMap.smul_apply, RingHom.id_apply, smul_add]
+      smul_apply, RingHom.id_apply, smul_add]
     rw [smul_comm c (2 : ℝ)]
 
 /-- The shift coefficient at field values `(A, B, Φ)`, on the Hilbert product `𝔤² × V`. -/
@@ -149,14 +157,14 @@ private theorem symhDiffShiftVal_add (S : YMHSetting n 𝔤 V) (Ax Bx Ax' Bx' : 
       symhDiffShiftVal S Ax Bx Φx j + symhDiffShiftVal S Ax' Bx' Φx' j := by
   refine ContinuousLinearMap.ext fun e => ?_
   obtain ⟨⟨a, w⟩, rfl⟩ : ∃ p, e = WithLp.toLp 2 p := ⟨WithLp.ofLp e, rfl⟩
-  rw [ContinuousLinearMap.add_apply, symhDiffShiftVal_apply, symhDiffShiftVal_apply,
+  rw [add_apply, symhDiffShiftVal_apply, symhDiffShiftVal_apply,
     symhDiffShiftVal_apply, symhPair_toLp_add, symhOneForm_toLp_add]
   refine congrArg (WithLp.toLp 2) (Prod.ext ?_ ?_) <;> dsimp only
   · refine congrArg (WithLp.toLp 2) (funext fun k => ?_)
-    simp only [WithLp.equiv, WithLp.ofLp_toLp, Pi.add_apply, PiLp.add_apply, map_add,
+    simp only [WithLp.equiv, Pi.add_apply, PiLp.add_apply, map_add,
       TensorProduct.tmul_add, Finset.sum_add_distrib, neg_add, smul_add, Pi.single_add]
     abel
-  · simp only [PiLp.add_apply, map_add, ContinuousLinearMap.add_apply, smul_add]
+  · simp only [PiLp.add_apply, map_add, add_apply, smul_add]
     abel
 
 private theorem symhDiffShiftVal_smul (S : YMHSetting n 𝔤 V) (c : ℝ) (Ax Bx : OneFormVal 𝔤)
@@ -164,14 +172,14 @@ private theorem symhDiffShiftVal_smul (S : YMHSetting n 𝔤 V) (c : ℝ) (Ax Bx
     symhDiffShiftVal S (c • Ax) (c • Bx) (c • Φx) j = c • symhDiffShiftVal S Ax Bx Φx j := by
   refine ContinuousLinearMap.ext fun e => ?_
   obtain ⟨⟨a, w⟩, rfl⟩ : ∃ p, e = WithLp.toLp 2 p := ⟨WithLp.ofLp e, rfl⟩
-  rw [ContinuousLinearMap.smul_apply, symhDiffShiftVal_apply, symhDiffShiftVal_apply,
+  rw [smul_apply, symhDiffShiftVal_apply, symhDiffShiftVal_apply,
     symhPair_toLp_smul, symhOneForm_toLp_smul]
   refine congrArg (WithLp.toLp 2) (Prod.ext ?_ ?_) <;> dsimp only
   · refine congrArg (WithLp.toLp 2) (funext fun k => ?_)
-    simp only [WithLp.equiv, WithLp.ofLp_toLp, Pi.smul_apply, PiLp.smul_apply, map_smul,
+    simp only [WithLp.equiv, Pi.smul_apply, PiLp.smul_apply, map_smul,
       TensorProduct.tmul_smul, ← Finset.smul_sum, ← smul_neg, ← smul_add, symhSingle_smul]
     rw [smul_add, smul_sub, smul_comm (2 : ℝ) c]
-  · simp only [PiLp.smul_apply, map_smul, ContinuousLinearMap.smul_apply, smul_add]
+  · simp only [PiLp.smul_apply, map_smul, smul_apply, smul_add]
     rw [smul_comm c (2 : ℝ)]
 
 /-- `D_j` as a continuous linear function of the field values `(A, B, Φ)`. -/
@@ -248,12 +256,12 @@ theorem torusPartial_symhDiffShiftCoeff (S : YMHSetting n 𝔤 V)
       + CA (p.1 k)
   map_add' p q := by
     simp only [Fin.sum_univ_two, Prod.fst_add, Prod.snd_add, PiLp.add_apply, map_add,
-      LinearMap.add_apply, ContinuousLinearMap.add_apply, TensorProduct.add_tmul,
+      LinearMap.add_apply, TensorProduct.add_tmul,
       TensorProduct.tmul_add]
     abel
   map_smul' c p := by
     simp only [Fin.sum_univ_two, Prod.smul_fst, Prod.smul_snd, PiLp.smul_apply, map_smul,
-      map_add, LinearMap.smul_apply, LinearMap.add_apply, ContinuousLinearMap.smul_apply,
+      map_add, LinearMap.smul_apply,
       TensorProduct.tmul_smul, ← TensorProduct.smul_tmul', RingHom.id_apply, smul_add,
       smul_sub]
 
@@ -266,12 +274,12 @@ theorem torusPartial_symhDiffShiftCoeff (S : YMHSetting n 𝔤 V)
     (S.ρStar (a j) (S.ρStar (A x j) (Φ x)) + S.ρStar (A' x j) (S.ρStar (a j) (Φ x))
       + S.ρStar (S.bracket (a j) (B x j)) (Φ x))
   map_add' a b := by
-    simp only [PiLp.add_apply, map_add, LinearMap.add_apply, ContinuousLinearMap.add_apply,
+    simp only [PiLp.add_apply, map_add, LinearMap.add_apply, add_apply,
       Finset.sum_add_distrib]
     abel
   map_smul' c a := by
     simp only [PiLp.smul_apply, map_smul, LinearMap.smul_apply,
-      ContinuousLinearMap.smul_apply, RingHom.id_apply, Finset.smul_sum, smul_add]
+      smul_apply, RingHom.id_apply, Finset.smul_sum, smul_add]
 
 /-- Dependence of the reduced Higgs coefficient on `w`:
 `∑_j ρ_*(A'_j)² + ρ_*(∑_j [A'_j, B_j]) − cubicDiffCLM Φ Φ' + C^Φ`. -/
@@ -323,7 +331,7 @@ theorem symhDiffZerothCoeff_eq_reduced_add_torusPartial_shift (S : YMHSetting n 
   simp only [torusPartial_symhDiffShiftCoeff S hA hB hΦ, Fin.sum_univ_two]
   refine ContinuousLinearMap.ext fun e => ?_
   obtain ⟨⟨a, w⟩, rfl⟩ : ∃ p, e = WithLp.toLp 2 p := ⟨WithLp.ofLp e, rfl⟩
-  simp only [ContinuousLinearMap.add_apply, symhDiffZerothCoeff_apply,
+  simp only [add_apply, symhDiffZerothCoeff_apply,
     symhDiffReducedZerothCoeff_apply, symhDiffShiftVal_apply]
   rw [symhPair_toLp_add, symhPair_toLp_add, symhOneForm_toLp_add, symhOneForm_toLp_add]
   refine congrArg (WithLp.toLp 2) (Prod.ext ?_ ?_) <;> dsimp only
@@ -338,7 +346,7 @@ theorem symhDiffZerothCoeff_eq_reduced_add_torusPartial_shift (S : YMHSetting n 
   · -- Higgs component
     simp only [symhHiggsDiffZeroth_apply, symhHiggsDiffConnCoeff, symhHiggsDiffHiggsCoeff,
       symhHiggsDiffReducedConnCoeff, symhHiggsDiffReducedHiggsCoeff, LinearMap.coe_mk,
-      AddHom.coe_mk, ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply,
+      AddHom.coe_mk, add_apply, sub_apply,
       ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap', divFlat, hBc,
       Fin.sum_univ_two, map_add]
     abel

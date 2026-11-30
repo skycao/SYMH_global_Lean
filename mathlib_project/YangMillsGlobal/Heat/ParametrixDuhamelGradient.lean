@@ -48,7 +48,8 @@ private theorem hasDerivAt_integral_torus_of_continuous {f D : ℝ → Torus2 �
   exact Proofs.curvature_difference_integral_derivative (I := Icc (v₀ - 1) (v₀ + 1))
     (f := f) (df := D) (hf.comp hsub) (hD.comp hsub) (fun v _ z => hDer v z) hv₀
 
-private theorem continuousOn_integral_torus_of_continuousOn_slab {s t : ℝ} (g : ℝ × Torus2 → ℝ) (hg : ContinuousOn g (Ioo s t ×ˢ univ)) :
+private theorem continuousOn_integral_torus_of_continuousOn_slab {s t : ℝ}
+    (g : ℝ × Torus2 → ℝ) (hg : ContinuousOn g (Ioo s t ×ˢ univ)) :
     ContinuousOn (fun r => ∫ z, g (r, z)) (Ioo s t) := by
   let : LocallyCompactSpace (Ioo s t) := (isOpen_Ioo : IsOpen (Ioo s t)).locallyCompactSpace
   rw [continuousOn_iff_continuous_domRestrict]
@@ -94,7 +95,8 @@ private theorem hasDerivAt_intervalIntegral_integral_torus_of_row_bound
   exact intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume)
     (F := fun v r => ∫ z, f r v z) (F' := fun v r => ∫ z, D r v z) (x₀ := 0)
     (s := univ) (bound := bound) univ_mem
-    (Eventually.of_forall fun v => hmeas _ (continuousOn_integral_torus_of_continuousOn_slab _ (hfr v)))
+    (Eventually.of_forall fun v =>
+      hmeas _ (continuousOn_integral_torus_of_continuousOn_slab _ (hfr v)))
     hInt (hmeas _ (continuousOn_integral_torus_of_continuousOn_slab _ hD₀))
     (hne.mono fun r hrt hr v _ => hMaj r (hIoo hr hrt) v) hbound
     (hne.mono fun r hrt hr v _ => hasDerivAt_integral_torus_of_continuous
@@ -111,6 +113,7 @@ private theorem contDiffOn_isCovHeatKernel_terminal_lift
     (contDiff_const.prodMk (contDiff_snd.comp contDiff_snd)))).contDiffOn
     (fun _ hq => ⟨hq.1.1, hq.1.2, ht⟩)
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem torusPartial_isCovHeatKernel_terminal_eq_fderiv
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {t T : ℝ} (ht : t ≤ T) {B : ℝ → Torus2 → OneFormVal 𝔤}
     {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
@@ -133,6 +136,7 @@ private theorem torusPartial_isCovHeatKernel_terminal_eq_fderiv
   rw [torusPartial_torusProj h.differentiableAt, h.fderiv]
   rfl
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem continuousOn_torusPartial_isCovHeatKernel_terminal_lift
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {t T : ℝ} (ht : t ≤ T) {B : ℝ → Torus2 → OneFormVal 𝔤}
     {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p) (j : Fin 2) :
@@ -146,6 +150,7 @@ private theorem continuousOn_torusPartial_isCovHeatKernel_terminal_lift
   intro q hq
   exact torusPartial_isCovHeatKernel_terminal_eq_fderiv act ht hp j hq.1 q.2.1 q.2.2
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem hasDerivAt_isCovHeatKernel_terminal_line
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {t T : ℝ} (ht : t ≤ T) {B : ℝ → Torus2 → OneFormVal 𝔤}
     {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
@@ -192,7 +197,8 @@ private theorem continuousOn_terminal_pairing_lift {s t : ℝ} (hs : 0 ≤ s)
     hR.comp hγ.continuousOn hγJ
   exact continuousOn_const.inner (hKκ.clm_apply hRγ)
 
-/-- Differentiate the scalar Duhamel pairing once a terminal difference and its integral are identified. -/
+/-- Differentiate the scalar Duhamel pairing once a terminal difference and its integral are
+identified. -/
 private theorem inner_covD_localizedRayParametrix_eq_integral_of_pairing
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
@@ -452,7 +458,8 @@ private theorem curvNorm_curvature_zero_ne_top_of_isYMFlowOn_closed
         ENNReal.ofReal ((t - s) ^ c) * ENNReal.ofReal K := by
     unfold weightedTwoFormSup
     refine mul_le_mul (ENNReal.ofReal_le_ofReal
-      (Real.rpow_le_rpow (sub_nonneg.2 hr.1) (by linarith [hr.2]) hc)) (iSup_le fun x => ?_) zero_le zero_le
+      (Real.rpow_le_rpow (sub_nonneg.2 hr.1) (by linarith [hr.2]) hc)) (iSup_le fun x => ?_)
+      zero_le zero_le
     refine ENNReal.ofReal_le_ofReal ?_
     rw [twoFormNorm_twoFormDerivativeWord_curvature]
     simp only [covariantDerivativeWord]
@@ -468,7 +475,8 @@ private theorem curvNorm_curvature_zero_ne_top_of_isYMFlowOn_closed
       (1 / 2) s r ^ (2 : ℝ)) ^ (1 / 2 : ℝ) ≠ ⊤ := by
     refine ENNReal.rpow_ne_top_of_nonneg (y := (1 / 2 : ℝ)) (by norm_num) ?_
     refine ne_top_of_le_ne_top
-      (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (y := 2) (by norm_num) (hb (1 / 2))) hvol) ?_
+      (ENNReal.mul_ne_top
+        (ENNReal.rpow_ne_top_of_nonneg (y := 2) (by norm_num) (hb (1 / 2))) hvol) ?_
     exact (setLIntegral_mono' measurableSet_Icc fun r hr =>
       ENNReal.rpow_le_rpow (hW (1 / 2) (by norm_num) r hr) (by norm_num)).trans_eq
         (setLIntegral_const _ _)
@@ -501,7 +509,8 @@ private theorem exists_norm_torusPartial_isCovHeatKernel_terminal_le_gaussian_of
     (hLie : ∀ X Y v, act (S.bracket X Y) v = act X (act Y v) - act Y (act X v))
     (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
     {s t T : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T) (hlag : t - s ≤ 1)
-    {B : ℝ → Torus2 → OneFormVal 𝔤} (hYM : IsYMFlowOn S (Ioc 0 T) B) (hClosed : IsYMFlowOn S (Icc s t) B)
+    {B : ℝ → Torus2 → OneFormVal 𝔤} (hYM : IsYMFlowOn S (Ioc 0 T) B)
+    (hClosed : IsYMFlowOn S (Icc s t) B)
     {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p) (j : Fin 2) :
     ∃ Ck : ℝ, 0 ≤ Ck ∧ ∀ r ∈ Ioo s t, ∀ z x : Torus2,
       ‖torusPartial j (p r z t) x‖ ≤
@@ -603,7 +612,8 @@ private theorem exists_intervalIntegrable_kernel_row_bound_on_closed_slab
   have hYMst : IsYMFlowOn S (Icc s t) B :=
     ⟨hYMs.1.mono (prod_mono (Icc_subset_Icc_right ht) Subset.rfl),
       fun r hr => hYMs.2 r (interior_mono (Icc_subset_Icc_right ht) hr)⟩
-  obtain ⟨Ck, hCk, hKer⟩ := exists_norm_torusPartial_isCovHeatKernel_terminal_le_gaussian_of_closed_slab
+  obtain ⟨Ck, hCk, hKer⟩ :=
+    exists_norm_torusPartial_isCovHeatKernel_terminal_le_gaussian_of_closed_slab
     S act hLie hSkew hs hst ht hlag hYM hYMst hp j
   have hB₂ : ContDiffOn ℝ 2 (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
       (Icc s t ×ˢ univ) :=
@@ -749,7 +759,7 @@ private theorem exists_intervalIntegrable_kernel_row_bound_on_closed_slab
             (mul_le_mul_of_nonneg_right hM (by positivity)) (by positivity))) (by positivity)
       _ = _ := by
         dsimp only [Λ]
-        field_simp [hτ.ne', ha.ne', hb.ne'] <;> ring
+        field_simp [hτ.ne', ha.ne', hb.ne']
   exact ⟨hfin (fun z => torusPartial j (p r z t) x) fun z => (hKer r hr z x).1,
     hfin (fun z => p r z t x) fun z => (hKer r hr z x).2⟩
 
@@ -818,7 +828,8 @@ theorem inner_covD_localizedRayParametrix_sub_isCovHeatKernel_eq_integral_of_isY
       (Ioo_subset_Icc_self.trans (Icc_subset_Icc_right ht)) Subset.rfl)
     exact continuousOn_time_derivative_sub_covLap_of_contDiffOn_lift act
       (hLiftBt.of_le (by simp)) (((contDiffOn_localizedRayParametrix_torusProj act hSkew hLiftB
-        y e hψ hρ hψρ hχs hχ).mono (prod_mono (Ioo_subset_Ioo_right ht) Subset.rfl)).of_le (by simp))
+        y e hψ hρ hψρ hχs hχ).mono
+        (prod_mono (Ioo_subset_Ioo_right ht) Subset.rfl)).of_le (by simp))
   have hInt0 (x : Torus2) (w : E) : IntervalIntegrable
       (fun r => ∫ z, inner ℝ ((p r z t x).adjoint w) (R r z)) volume s t := by
     have hP : ContinuousOn (fun q : ℝ × Torus2 => (p q.1 q.2 t x).adjoint w) (Ioo s t ×ˢ univ) :=
@@ -856,14 +867,16 @@ private theorem exists_norm_covDTerminalKernel_isCovHeatKernel_le_gaussian_on_cl
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E),
       (∀ X Y v, act (S.bracket X Y) v = act X (act Y v) - act Y (act X v)) →
       (∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w)) →
-      ∀ {s t T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 T) B → IsYMFlowOn S (Icc s t) B →
+      ∀ {s t T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}, IsYMFlowOn S (Ioc 0 T) B →
+      IsYMFlowOn S (Icc s t) B →
       ∀ {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}, IsCovHeatKernel act T B p →
       0 ≤ s → s < t → t ≤ T → t - s ≤ 1 → ∀ (j : Fin 2), ∀ r ∈ Ioo s t, ∀ z x : Torus2,
       ‖covDTerminalKernel (kernelConnection act (B t) j) j (p r z t) x‖ ≤
         C * (1 + ‖act.toContinuousBilinearMap‖) *
           (1 + (curvNorm S B (fun r => curvature S (B r)) s t 0).toReal) *
           (Real.exp (-‖x - z‖ ^ 2 / (16 * (t - r))) / Real.sqrt (t - r) ^ 3) := by
-  obtain ⟨C, hC, hWord⟩ := Proofs.exists_norm_covariantDerivativeKernelWord_isCovHeatKernel_le_gaussian
+  obtain ⟨C, hC, hWord⟩ :=
+    Proofs.exists_norm_covariantDerivativeKernelWord_isCovHeatKernel_le_gaussian
     (𝔨 := 𝔤) (E := E) (V := V) (n := n) 1
   refine ⟨4 * C, by positivity, ?_⟩
   intro S act hLie hSkew s t T B hYM hClosed p hp hs hst ht hlag j r hr z x
@@ -893,7 +906,8 @@ private theorem exists_norm_covDTerminalKernel_isCovHeatKernel_le_gaussian_on_cl
         covariantDerivativeKernelWord] using
         hWord S act hLie hSkew hYM hp hr₀ hr.2 ht hr₁ z x [j] rfl
     _ ≤ C * (4 * (1 + κ) * (1 + M.toReal)) * G :=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hLoss hC.le) (by dsimp [G]; positivity)
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hLoss hC.le)
+        (by dsimp [G]; positivity)
     _ = _ := by change _ = 4 * C * (1 + κ) * (1 + M.toReal) * G; ring
 
 /-- An integral estimate for a continuous residual pairing under the three differentiated
@@ -903,7 +917,8 @@ private theorem exists_integrable_and_integral_norm_le_of_parametrix_gradient_we
       {G : ℝ × Torus2 → ℝ}, ContinuousOn G (Ioo 0 T ×ˢ univ) →
       ∀ {a b c : ℝ}, 0 ≤ a → 0 ≤ b → 0 ≤ c →
       let μ := ((volume : Measure ℝ).restrict (Ioo 0 T)).prod (volume : Measure Torus2)
-      let H := fun q : ℝ × Torus2 => Real.exp (-‖x - q.2‖ ^ 2 / (16 * (T - q.1))) / Real.sqrt (T - q.1) ^ 3
+      let H := fun q : ℝ × Torus2 =>
+        Real.exp (-‖x - q.2‖ ^ 2 / (16 * (T - q.1))) / Real.sqrt (T - q.1) ^ 3
       let K := fun q : ℝ × Torus2 => torusHeatKernel q.1 (q.2 - y)
       (∀ q ∈ Ioo 0 T ×ˢ (univ : Set Torus2), ‖G q‖ ≤
         a * (H q * K q * (1 + ‖q.2 - y‖ / Real.sqrt q.1) ^ 2) +
@@ -949,6 +964,7 @@ private theorem exists_integrable_and_integral_norm_le_of_parametrix_gradient_we
         (mul_le_mul_of_nonneg_left hLB hb)) (mul_le_mul_of_nonneg_left hSB hc)
     _ = _ := by ring
 
+omit [FiniteDimensional ℝ E] in
 /-- Integrate the three residual profiles against a differentiated Gaussian row. -/
 private theorem exists_norm_le_of_parametrix_gradient_integral (k : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ {s t : ℝ}, 0 < t - s → t - s ≤ 1 → ∀ (x y : Torus2)
@@ -966,7 +982,8 @@ private theorem exists_norm_le_of_parametrix_gradient_integral (k : ℕ) :
       (∀ w : E, inner ℝ w v = ∫ r in s..t, ∫ z, inner ℝ w (K r z (R r z))) →
       ‖v‖ ≤ C * Z * Real.exp (-‖x - y‖ ^ 2 / (64 * τ)) *
         (a / Real.sqrt τ + b / τ + c * τ ^ k * Real.sqrt τ) := by
-  obtain ⟨C, hC, hIntegrate⟩ := exists_integrable_and_integral_norm_le_of_parametrix_gradient_weights k
+  obtain ⟨C, hC, hIntegrate⟩ :=
+    exists_integrable_and_integral_norm_le_of_parametrix_gradient_weights k
   refine ⟨C, hC, ?_⟩
   intro s t hτ hlag x y K R v hK hR Z a b c hZ ha hb hc τ hKernel hResidual hIdentity
   let J := Ioo (0 : ℝ) τ ×ˢ (univ : Set Torus2)
@@ -1078,16 +1095,16 @@ private theorem exists_norm_covD_parametrixDifference_le_of_pairing
     (hNear : ∀ δ, ‖δ‖ < c → χ δ = 1) (hχ₁ : ∀ δ, |χ δ| ≤ 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
       (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
-      (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
+      (_hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
         (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
           (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
-      {s t T : ℝ} (hs : 0 ≤ s) (hst : s < t) (ht : t ≤ T) (hlag : t - s ≤ 1)
-      {B : ℝ → Torus2 → OneFormVal 𝔤} (hYM : IsYMFlowOn S (Ioc 0 T) B)
+      {s t T : ℝ} (_hs : 0 ≤ s) (_hst : s < t) (_ht : t ≤ T) (_hlag : t - s ≤ 1)
+      {B : ℝ → Torus2 → OneFormVal 𝔤} (_hYM : IsYMFlowOn S (Ioc 0 T) B)
       (hYMs : IsYMFlowOn S (Icc s T) B)
-      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
-      (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
-      {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
-      (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1) (j : Fin 2) (x : Torus2) (g : Torus2 → E),
+      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (_hp : IsCovHeatKernel act T B p)
+      (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (_hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+      {ρ : ℝ} (_hρ : ρ < Real.pi) (_hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+      (_hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1) (j : Fin 2) (x : Torus2) (g : Torus2 → E),
       let U := localizedRayParametrix act hSkew hYMs.1.continuousOn ψ χ y e
       let R (r : ℝ) (z : Torus2) := deriv (fun v => U v z) r - covLap act (B r) (U r) z
       let τ := t - s
@@ -1169,7 +1186,8 @@ private theorem exists_norm_covD_parametrixDifference_le_of_pairing
     exact continuousOn_time_derivative_sub_covLap_of_contDiffOn_lift act
       (hLiftBt.of_le (by simp))
       (((contDiffOn_localizedRayParametrix_torusProj act hSkew hYMs.1
-        y e hψ hρ hψρ hχs hχ).mono (prod_mono (Ioo_subset_Ioo_right ht) Subset.rfl)).of_le (by simp))
+        y e hψ hρ hψρ hχs hχ).mono
+        (prod_mono (Ioo_subset_Ioo_right ht) Subset.rfl)).of_le (by simp))
   let Z := Cker * (1 + κ) * (1 + M)
   let D := Cres * (1 + κ) ^ 2 * ‖e‖
   have hZ : 0 ≤ Z := by dsimp only [Z]; positivity
@@ -1212,15 +1230,15 @@ theorem exists_norm_covD_localizedRayParametrix_sub_isCovHeatKernel_le_of_isYMFl
     (hNear : ∀ δ, ‖δ‖ < c → χ δ = 1) (hχ₁ : ∀ δ, |χ δ| ≤ 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
       (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
-      (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
+      (_hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
         (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
           (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
-      {s t T : ℝ} (hs : 0 < s) (hst : s < t) (ht : t ≤ T) (hlag : t - s ≤ 1)
+      {s t T : ℝ} (hs : 0 < s) (_hst : s < t) (_ht : t ≤ T) (_hlag : t - s ≤ 1)
       {B : ℝ → Torus2 → OneFormVal 𝔤} (hYM : IsYMFlowOn S (Ioc 0 T) B)
-      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
-      (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
-      {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
-      (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1) (j : Fin 2) (x : Torus2),
+      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (_hp : IsCovHeatKernel act T B p)
+      (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (_hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+      {ρ : ℝ} (_hρ : ρ < Real.pi) (_hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+      (_hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1) (j : Fin 2) (x : Torus2),
       let hsub : Icc s T ⊆ Ioc 0 T := fun _ hr => ⟨hs.trans_le hr.1, hr.2⟩
       let U := localizedRayParametrix act hSkew
         (hYM.1.continuousOn.mono (prod_mono hsub Subset.rfl)) ψ χ y e
@@ -1252,15 +1270,15 @@ theorem exists_norm_covD_localizedRayParametrix_sub_isCovHeatKernel_le_of_isYMFl
     (hNear : ∀ δ, ‖δ‖ < c → χ δ = 1) (hχ₁ : ∀ δ, |χ δ| ≤ 1) :
     ∃ C : ℝ, 0 < C ∧ ∀ (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
       (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
-      (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
+      (_hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
         (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
           (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
-      {t T : ℝ} (ht₀ : 0 < t) (ht : t ≤ T) (ht₁ : t ≤ 1)
+      {t T : ℝ} (_ht₀ : 0 < t) (_ht : t ≤ T) (_ht₁ : t ≤ 1)
       {B : ℝ → Torus2 → OneFormVal 𝔤} (hYMs : IsYMFlowOn S (Icc 0 T) B)
-      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
-      (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
-      {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
-      (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1) (j : Fin 2),
+      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (_hp : IsCovHeatKernel act T B p)
+      (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (_hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+      {ρ : ℝ} (_hρ : ρ < Real.pi) (_hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+      (_hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1) (j : Fin 2),
       ∃ K : ℝ → Torus2 → Torus2 → E →L[ℝ] E,
         ContDiffOn ℝ (⊤ : ℕ∞)
           (fun q : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
@@ -1297,7 +1315,8 @@ theorem exists_norm_covD_localizedRayParametrix_sub_isCovHeatKernel_le_of_isYMFl
       (Ioo_subset_Icc_self.trans (Icc_subset_Icc_right ht)) Subset.rfl)
     exact continuousOn_time_derivative_sub_covLap_of_contDiffOn_lift act
       (hLiftBt.of_le (by simp)) (((contDiffOn_localizedRayParametrix_torusProj act hSkew hLiftB
-        y e hψ hρ hψρ hχs hχ).mono (prod_mono (Ioo_subset_Ioo_right ht) Subset.rfl)).of_le (by simp))
+        y e hψ hρ hψρ hχs hχ).mono
+        (prod_mono (Ioo_subset_Ioo_right ht) Subset.rfl)).of_le (by simp))
   have hInt0 (x : Torus2) (w : E) : IntervalIntegrable
       (fun r => ∫ z, inner ℝ ((p r z t x).adjoint w) (R r z)) volume 0 t := by
     have hP : ContinuousOn (fun q : ℝ × Torus2 => (p q.1 q.2 t x).adjoint w) (Ioo 0 t ×ˢ univ) :=
@@ -1315,6 +1334,7 @@ theorem exists_norm_covD_localizedRayParametrix_sub_isCovHeatKernel_le_of_isYMFl
   exact hApprox S act hSkew hBracket (s := 0) le_rfl ht₀ ht hlag hYM hYMs hp y e
     hψ hρ hψρ hψχ j x (fun z => U t z - K 0 (torusProj y) z e) (hDiff x)
 
+omit [FiniteDimensional ℝ E] in
 private theorem eq_closedSourceKernel_zero {t : ℝ} (ht : 0 < t)
     {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E}
     {K L : ℝ → Torus2 → Torus2 → E →L[ℝ] E}
@@ -1359,15 +1379,15 @@ theorem exists_closedSourceKernel_scalar_parametrix_estimates
     ∃ C₀ C₁ : ℝ, 0 < C₀ ∧ 0 < C₁ ∧ ∀ (S : YMHSetting n 𝔤 V)
       (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
       (hSkew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
-      (hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
+      (_hBracket : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
         (act.toContinuousBilinearMap X).comp (act.toContinuousBilinearMap Y) -
           (act.toContinuousBilinearMap Y).comp (act.toContinuousBilinearMap X))
-      {t T : ℝ} (ht₀ : 0 < t) (ht : t ≤ T) (ht₁ : t ≤ 1)
+      {t T : ℝ} (_ht₀ : 0 < t) (_ht : t ≤ T) (_ht₁ : t ≤ 1)
       {B : ℝ → Torus2 → OneFormVal 𝔤} (hYM : IsYMFlowOn S (Icc 0 T) B)
-      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (hp : IsCovHeatKernel act T B p)
-      (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
-      {ρ : ℝ} (hρ : ρ < Real.pi) (hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
-      (hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1),
+      {p : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} (_hp : IsCovHeatKernel act T B p)
+      (y : Fin 2 → ℝ) (e : E) {ψ : (Fin 2 → ℝ) → ℝ} (_hψ : ContDiff ℝ (⊤ : ℕ∞) ψ)
+      {ρ : ℝ} (_hρ : ρ < Real.pi) (_hψρ : tsupport ψ ⊆ {z : Fin 2 → ℝ | ∀ i, |z i| ≤ ρ})
+      (_hψχ : ∀ᶠ z in 𝓝ˢ (tsupport χ), ψ z = 1),
       ∃ K : ℝ → Torus2 → Torus2 → E →L[ℝ] E,
         ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) × (Fin 2 → ℝ) =>
           K q.1 (torusProj q.2.1) (torusProj q.2.2)) (Icc 0 (t / 2) ×ˢ univ) ∧

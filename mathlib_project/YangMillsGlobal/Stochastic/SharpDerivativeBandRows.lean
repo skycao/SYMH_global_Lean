@@ -213,7 +213,8 @@ theorem IsInitialClassFlow.curvatureLoss_le_fullInterval
   let β := (2 + κ) / 2
   have hα : α < 1 := by dsimp only [α]; linarith only [hκ]
   have hmW : IntervalIntegrable (fun r => r * (m r) ^ 2) volume 0 T := by
-    apply intervalIntegrable_of_power_majorant hT hκ (C ^ 2) (continuous_id.continuousOn.mul (hm.pow 2))
+    apply intervalIntegrable_of_power_majorant hT hκ (C ^ 2)
+      (continuous_id.continuousOn.mul (hm.pow 2))
     intro r hr
     have hMr : m r ≤ C * r ^ (-α) := by
       apply ciSup_le
@@ -276,7 +277,8 @@ theorem IsInitialClassFlow.curvatureLoss_le_fullInterval
     calc
       weightedCurvature01L2Sq S B s t ≤ ∫ r in s..t, r * (m r) ^ 2 := by
         apply intervalIntegral.integral_mono_on hst.le
-          (((continuous_id.sub continuous_const).continuousOn.mul (hms.pow 2)).intervalIntegrable_of_Icc hst.le)
+          (((continuous_id.sub continuous_const).continuousOn.mul
+            (hms.pow 2)).intervalIntegrable_of_Icc hst.le)
           ((continuous_id.continuousOn.mul (hms.pow 2)).intervalIntegrable_of_Icc hst.le)
         intro r _
         exact mul_le_mul_of_nonneg_right (sub_le_self _ hs.le) (sq_nonneg _)
@@ -312,7 +314,8 @@ theorem IsInitialClassFlow.curvatureLoss_le_fullInterval
   calc
     (∫ r in s..t, Real.sqrt (r - s) * g r) ≤ ∫ r in s..t, Real.sqrt r * g r := by
       apply intervalIntegral.integral_mono_on hst.le
-        (((Real.continuous_sqrt.comp (continuous_id.sub continuous_const)).continuousOn.mul hgs).intervalIntegrable_of_Icc hst.le)
+        (((Real.continuous_sqrt.comp (continuous_id.sub continuous_const)).continuousOn.mul
+          hgs).intervalIntegrable_of_Icc hst.le)
         ((Real.continuous_sqrt.continuousOn.mul hgs).intervalIntegrable_of_Icc hst.le)
       intro r hr
       exact mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt (sub_le_self _ hs.le)) (hg₀ (hSub hr))
@@ -1052,7 +1055,8 @@ theorem exists_lintegral_sq_derivativeDuhamelCurvatureKernel_le_fullInterval :
     · have hz (y : Torus2) : F r y = 0 :=
         derivativeDuhamelCurvatureKernel_eq_zero_outside_lag S B p q k ρ hSupp ε hM hN y x hb
       have hzero : ‖(0 : OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)‖ₑ ^ (2 : ℕ) = 0 := by
-        rw [← ofReal_norm, ContinuousLinearMap.opNorm_zero, ENNReal.ofReal_zero, zero_pow (by decide)]
+        rw [← ofReal_norm, ContinuousLinearMap.opNorm_zero, ENNReal.ofReal_zero,
+          zero_pow (by decide)]
       simp only [hz, hzero, lintegral_zero, zero_le]
   calc
     _ ≤ ∫⁻ r in Ioc (0 : ℝ) t, V.indicator (fun _ => ENNReal.ofReal J) r := by

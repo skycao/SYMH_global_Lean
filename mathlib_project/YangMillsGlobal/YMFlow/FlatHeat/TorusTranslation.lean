@@ -13,10 +13,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 @[expose] noncomputable def torusTranslate (a : Torus2) : C(Torus2,E) →L[ℝ] C(Torus2,E) :=
   ContinuousMap.compCLM ℝ E ⟨fun x => x + a, continuous_id.add continuous_const⟩
 
-theorem torusTranslate_apply (a : Torus2) (f : C(Torus2,E)) (x : Torus2) :
+theorem torusTranslate_apply (a : Torus2) (f : C(Torus2, E)) (x : Torus2) :
     torusTranslate a f x = f (x+a) := rfl
 
-theorem norm_torusTranslate_le (a : Torus2) (f : C(Torus2,E)) : ‖torusTranslate a f‖ ≤ ‖f‖ :=
+theorem norm_torusTranslate_le (a : Torus2) (f : C(Torus2, E)) : ‖torusTranslate a f‖ ≤ ‖f‖ :=
   (ContinuousMap.norm_le _ (norm_nonneg _)).2 fun x => f.norm_coe_le_norm (x+a)
 
 private theorem hasFDerivAt_torusTranslate (a : Torus2) (f : torusC1Submodule E) (x : Fin 2 → ℝ) :

@@ -36,7 +36,8 @@ private theorem compLpL_cylindricalIntervalIntegrandLp
 
 theorem compLpL_mem_cylindricalIntervalClosure (L : E →L[ℝ] F)
     (a : cylindricalIntervalClosure E) :
-    L.compLpL 2 (volume : Measure (ℝ × Torus2)) (a : Lp E 2 (volume : Measure (ℝ × Torus2))) ∈ cylindricalIntervalClosure F := by
+    L.compLpL 2 (volume : Measure (ℝ × Torus2))
+      (a : Lp E 2 (volume : Measure (ℝ × Torus2))) ∈ cylindricalIntervalClosure F := by
   have hSub : (cylindricalIntervalSteps E : Set (Lp E 2 (volume : Measure (ℝ × Torus2)))) ⊆
       (L.compLpL 2 (volume : Measure (ℝ × Torus2))) ⁻¹'
         (cylindricalIntervalClosure F : Set (Lp F 2 (volume : Measure (ℝ × Torus2)))) := by
@@ -76,13 +77,15 @@ theorem compLpL_mem_cylindricalIntervalClosure (L : E →L[ℝ] F)
 
 /-- The embedding acts on the given time-space representative pointwise almost everywhere. -/
 theorem coeFn_cylindricalIntervalClosureMap (I : E →ₗᵢ[ℝ] F) (a : cylindricalIntervalClosure E) :
-    (cylindricalIntervalClosureMap I a : Lp F 2 (volume : Measure (ℝ × Torus2))) =ᵐ[(volume : Measure (ℝ × Torus2))]
+    (cylindricalIntervalClosureMap I a : Lp F 2 (volume : Measure (ℝ × Torus2)))
+      =ᵐ[(volume : Measure (ℝ × Torus2))]
       fun z => I ((a : Lp E 2 (volume : Measure (ℝ × Torus2))) z) :=
   I.toContinuousLinearMap.coeFn_compLpL _
 
 theorem ae_cylindricalIntervalClosureMap_zero (I : E →ₗᵢ[ℝ] F)
     (a : cylindricalIntervalClosure E) (S : ℝ × Torus2 → Prop)
-    (ha : ∀ᵐ z ∂(volume : Measure (ℝ × Torus2)), S z → (a : Lp E 2 (volume : Measure (ℝ × Torus2))) z = 0) :
+    (ha : ∀ᵐ z ∂(volume : Measure (ℝ × Torus2)),
+      S z → (a : Lp E 2 (volume : Measure (ℝ × Torus2))) z = 0) :
     ∀ᵐ z ∂(volume : Measure (ℝ × Torus2)), S z →
       (cylindricalIntervalClosureMap I a : Lp F 2 (volume : Measure (ℝ × Torus2))) z = 0 := by
   filter_upwards [ha, coeFn_cylindricalIntervalClosureMap I a] with z hz he hS
@@ -99,7 +102,8 @@ theorem IsCylindricalWiener.cylindricalIntegration_closureMap_of_pairing
     (I : E →ₗᵢ[ℝ] F)
     (hPair : ∀ ω (t : ℝ≥0) φ v, inner ℝ (U ω t φ) v = inner ℝ (W ω t φ) (I v))
     (a : cylindricalIntervalClosure E) :
-    hW.cylindricalIntegration (cylindricalIntervalClosureMap I a) = hU.cylindricalIntegration a := by
+    hW.cylindricalIntegration (cylindricalIntervalClosureMap I a) =
+      hU.cylindricalIntegration a := by
   refine denseRange_cylindricalIntervalStepsInclusion.induction ?_
     (isClosed_eq
       (hW.cylindricalIntegration.continuous.comp (cylindricalIntervalClosureMap I).continuous)
@@ -257,7 +261,8 @@ theorem IsCylindricalWiener.ae_centeredPairLp_connection_higgs
     (a : cylindricalIntervalClosure (OneFormVal 𝔤)) (b : cylindricalIntervalClosure V) :
     (hW.centeredPairLp (cylindricalIntervalClosureMap (connectionNoiseEmbedding (V := V)) a)
       (cylindricalIntervalClosureMap (higgsNoiseEmbedding (𝔤 := 𝔤)) b) : Ω → ℝ) =ᵐ[P]
-      fun ω => hW.noiseConn.cylindricalIntegration a ω * hW.noiseHiggs.cylindricalIntegration b ω := by
+      fun ω => hW.noiseConn.cylindricalIntegration a ω *
+        hW.noiseHiggs.cylindricalIntegration b ω := by
   filter_upwards [hW.ae_centeredPairLp
     (cylindricalIntervalClosureMap (connectionNoiseEmbedding (V := V)) a)
     (cylindricalIntervalClosureMap (higgsNoiseEmbedding (𝔤 := 𝔤)) b)] with ω hω

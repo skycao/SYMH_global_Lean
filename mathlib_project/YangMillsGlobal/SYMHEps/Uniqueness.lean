@@ -120,11 +120,11 @@ theorem norm_sq_smul_sub_norm_sq_smul_eq_cubicDiffCLM (u v : V) :
     ((2 : ℝ) • S.ρStar (a j) (torusPartial j Φ x) + S.ρStar (a j) (S.ρStar (A x j) (Φ x))
       + S.ρStar (A' x j) (S.ρStar (a j) (Φ x)) + S.ρStar (S.bracket (a j) (B x j)) (Φ x))
   map_add' a b := by
-    simp only [PiLp.add_apply, map_add, LinearMap.add_apply, ContinuousLinearMap.add_apply,
+    simp only [PiLp.add_apply, map_add, LinearMap.add_apply, add_apply,
       smul_add, Finset.sum_add_distrib]
     abel
   map_smul' c a := by
-    simp only [PiLp.smul_apply, map_smul, LinearMap.smul_apply, ContinuousLinearMap.smul_apply,
+    simp only [PiLp.smul_apply, map_smul, LinearMap.smul_apply, smul_apply,
       RingHom.id_apply, Finset.smul_sum, smul_add]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [smul_comm c (2 : ℝ)]
@@ -176,13 +176,13 @@ theorem symhEpsRhsHiggs_sub_eq (S : YMHSetting n 𝔤 V) (CΦ : V →ₗ[ℝ] V)
     flatLap_sub_of_contDiff_two hΦ hΦ' x, symhHiggsDiffZeroth_apply]
   have hCubic := norm_sq_smul_sub_norm_sq_smul_eq_cubicDiffCLM (Φ x) (Φ' x)
   simp only [symhHiggsDiffConnCoeff, symhHiggsDiffHiggsCoeff, LinearMap.coe_mk, AddHom.coe_mk,
-    ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply,
-    ContinuousLinearMap.sum_apply, ContinuousLinearMap.comp_apply,
+    add_apply, sub_apply,
+    sum_apply, ContinuousLinearMap.comp_apply,
     LinearMap.coe_toContinuousLinearMap', ← hCubic, hD]
-  simp only [Fin.sum_univ_two, PiLp.sub_apply, map_sub, map_add, map_neg, map_zero,
-    LinearMap.sub_apply, LinearMap.add_apply, ContinuousLinearMap.sub_apply,
-    ContinuousLinearMap.add_apply, ContinuousLinearMap.neg_apply, ContinuousLinearMap.zero_apply,
-    S.bracket_self, smul_sub, smul_add]
+  simp only [Fin.sum_univ_two, PiLp.sub_apply, map_sub, map_add, map_zero,
+    LinearMap.sub_apply, sub_apply,
+    add_apply, zero_apply,
+    S.bracket_self, smul_sub]
   abel
 
 open scoped TensorProduct
@@ -201,10 +201,10 @@ private theorem symhRhoStarCovD_apply (S : YMHSetting n 𝔤 V) (A : Torus2 → 
     (k : Fin 2) (x : Torus2) : OneFormVal 𝔤 →ₗ[ℝ] 𝔤 where
   toFun a := bil S (Φ' x ⊗ₜ[ℝ] S.ρStar (a k) (Φ x))
   map_add' a b := by
-    simp only [PiLp.add_apply, map_add, LinearMap.add_apply, ContinuousLinearMap.add_apply,
+    simp only [PiLp.add_apply, map_add, add_apply,
       TensorProduct.tmul_add]
   map_smul' c a := by
-    simp only [PiLp.smul_apply, map_smul, LinearMap.smul_apply, ContinuousLinearMap.smul_apply,
+    simp only [PiLp.smul_apply, map_smul, smul_apply,
       TensorProduct.tmul_smul, RingHom.id_apply]
 
 /-- Zeroth-order dependence of the Higgs-current difference on `w = Φ − Φ'` at `x`, component
@@ -252,8 +252,8 @@ theorem symhHiggsCurrent_sub_eq (S : YMHSetting n 𝔤 V) {A A' : Torus2 → One
     torusPartial_sub_of_contDiff_unique hΦ hΦ' k x
   rw [symhCurrentDiffZeroth_apply, hD, symhRhoStarCovD_apply, symhRhoStarCovD_apply]
   simp only [symhCurrentDiffConnCoeff, symhCurrentDiffHiggsCoeff, LinearMap.coe_mk,
-    AddHom.coe_mk, PiLp.sub_apply, map_sub, LinearMap.sub_apply, ContinuousLinearMap.sub_apply,
-    TensorProduct.sub_tmul, TensorProduct.tmul_sub, TensorProduct.add_tmul,
+    AddHom.coe_mk, map_sub,
+    TensorProduct.tmul_sub,
     TensorProduct.tmul_add, map_add]
   abel
 
@@ -348,7 +348,7 @@ theorem symhEpsRhsConn_sub_apply_eq (S : YMHSetting n 𝔤 V) (CA : 𝔤 →ₗ[
   rw [← h1, ← h2, ← h3, flatLap_sub_of_contDiff_two hA hA' x,
     symhEpsRhsConn_eq_flatLap_sub_covD_background S CA hA hB Φ ξ x,
     symhEpsRhsConn_eq_flatLap_sub_covD_background S CA hA' hB Φ' ξ x]
-  simp only [PiLp.add_apply, PiLp.sub_apply, WithLp.ofLp_toLp, map_sub]
+  simp only [PiLp.add_apply, PiLp.sub_apply, map_sub]
   abel
 
 
@@ -432,7 +432,7 @@ private theorem torusPartial_clm_apply_unique {b : Torus2 → E →L[ℝ] E} {v 
   change HasFDerivAt ((fun z => b z (v z)) ∘ torusProj) _ y at h
   rw [torusPartial_torusProj h.differentiableAt, h.fderiv,
     torusPartial_torusProj hbd, torusPartial_torusProj hvd]
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.comp_apply, Function.comp_apply]
+  simp only [add_apply, ContinuousLinearMap.comp_apply, Function.comp_apply]
   exact add_comm _ _
 
 private theorem torusPartial_adjoint_unique {b : Torus2 → E →L[ℝ] E}
@@ -507,7 +507,7 @@ theorem integral_inner_divergenceFormOp_eq {P Q : Fin 2 → Torus2 → E →L[�
         filter_upwards with x
         congr 1
         simp only [divergenceFormOp, flatLap, hPu, Fin.sum_univ_two,
-          ContinuousLinearMap.add_apply]
+          add_apply]
         abel
     _ = ∫ x, inner ℝ (u x) ((∑ j, (torusPartial j (torusPartial j v) x -
           (ContinuousLinearMap.adjoint (torusPartial j (fun y => P j y + Q j y) x) (v x) +
@@ -518,7 +518,7 @@ theorem integral_inner_divergenceFormOp_eq {P Q : Fin 2 → Torus2 → E →L[�
         filter_upwards with x
         congr 1
         simp only [divergenceFormAdjointOp, flatLap, hQv, hPQd, Fin.sum_univ_two, map_add,
-          ContinuousLinearMap.add_apply]
+          add_apply]
         abel
 
 /-- First L² square estimate for the formal adjoint on one time slice: integration by parts
@@ -670,9 +670,9 @@ theorem reversedAdjointHeatOp_eq_divergenceFormAdjointOp
       (uniqAdjointCLM (E := E)).contDiff.comp (hQ j)
     rw [torusPartial_clm_apply_unique hQa hv j x, torusPartial_adjoint_unique (hQ j) j x]
   rw [hPot]
-  simp only [divergenceFormAdjointOp, flatLap, reversedAdjointDrift, neg_neg, hQv,
-    Fin.sum_univ_two, map_add, map_sub, ContinuousLinearMap.neg_apply,
-    ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply]
+  simp only [divergenceFormAdjointOp, flatLap, reversedAdjointDrift, hQv,
+    Fin.sum_univ_two, map_add, map_sub, neg_apply,
+    add_apply, sub_apply]
   abel
 
 /-- Moving a divergence `∑ⱼ ∂ⱼ Dⱼ` out of the potential of the formal adjoint: divergence
@@ -705,11 +705,11 @@ theorem divergenceFormAdjointOp_add_divergence {P Q D : Fin 2 → Torus2 → E �
         fun z => ContinuousLinearMap.adjoint (Q j z) (v z) -
           ContinuousLinearMap.adjoint (D j z) (v z) := by
       funext z
-      rw [map_sub, ContinuousLinearMap.sub_apply]
+      rw [map_sub, sub_apply]
     rw [hfun, torusPartial_sub_of_contDiff_unique (hQv j) (hDv j) j x,
       torusPartial_clm_apply_unique (hDa j) hv j x, torusPartial_adjoint_unique (hD j) j x]
   simp only [divergenceFormAdjointOp, hFlux, Fin.sum_univ_two, map_add,
-    ContinuousLinearMap.add_apply]
+    add_apply]
   abel
 
 /-- With `Bⱼ = Pⱼ + Qⱼ` and `c = R − ∑ⱼ ∂ⱼ Qⱼ`, the classical operator of the lifted mild equation
@@ -728,7 +728,7 @@ theorem torusDivergenceHeatOperator_eq_divergenceFormOp
       torusPartial j (P t j) x + torusPartial j (Q t j) x :=
     torusPartial_add_of_contDiff_unique (hP j) (hQ j) j x
   simp only [torusDivergenceHeatOperator, divergenceFormOp, flatLap, hPu, hPQ,
-    Fin.sum_univ_two, ContinuousLinearMap.add_apply, ContinuousLinearMap.sub_apply]
+    Fin.sum_univ_two, add_apply, sub_apply]
   abel
 
 end DivergenceForm
@@ -1249,7 +1249,7 @@ theorem symhEpsRhs_sub_eq_divergenceFormOp (S : YMHSetting n 𝔤 V) (CA : 𝔤 
       unfold symhDiffDivCoeff symhDiffFluxLM
       rfl
     rw [heq]
-    simpa only [ContinuousLinearMap.neg_apply] using torusPartial_clm_comp_coupled
+    simpa only [neg_apply] using torusPartial_clm_comp_coupled
       (-symhDiffSingleCLM (𝔤 := 𝔤) (V := V) j) hQf j x
   have hcomp (j m : Fin 2) :
       (torusPartial j (fun y => A y - A' y) x) m =
@@ -1273,7 +1273,7 @@ theorem symhEpsRhs_sub_eq_divergenceFormOp (S : YMHSetting n 𝔤 V) (CA : 𝔤 
         flatLap (fun y => A y k - A' y k) x :=
       (flatLap_clm_comp_coupled πk hu x).symm
     have hsingle (f : Fin 2 → 𝔤) : ∑ j : Fin 2, Pi.single j (f j) k = f k := by
-      fin_cases k <;> simp [Fin.sum_univ_two]
+      fin_cases k <;> simp
     have hFlux (j : Fin 2) :
         πk (torusPartial j (fun z => symhDiffDivCoeff S B j z
           (WithLp.toLp 2 (A z - A' z, Φ z - Φ' z))) x) =
@@ -1286,11 +1286,11 @@ theorem symhEpsRhs_sub_eq_divergenceFormOp (S : YMHSetting n 𝔤 V) (CA : 𝔤 
     simp only [divergenceFormOp, map_add, map_sum]
     rw [hLapU]
     simp only [hFlux, hDu, symhDiffDriftCoeff_apply,
-      symhDiffZerothCoeff_apply, hπ, WithLp.ofLp_toLp, hcomp, Finset.sum_add_distrib,
-      Finset.sum_sub_distrib, Finset.sum_neg_distrib, PiLp.toLp_apply, hsingle,
+      symhDiffZerothCoeff_apply, hπ, hcomp, Finset.sum_add_distrib,
+      Finset.sum_sub_distrib, Finset.sum_neg_distrib, hsingle,
       symhConnDiffZerothComp,
       LinearMap.coe_mk, AddHom.coe_mk]
-    simp only [map_add, map_sum, LinearMap.add_apply, LinearMap.sum_apply]
+    simp only [map_add, map_sum]
     abel
   · -- Higgs component
     have hs (c : OneFormVal 𝔤) (z : V) : sndC (WithLp.toLp 2 (c, z)) = z := rfl

@@ -209,7 +209,8 @@ private theorem roughRemainder_hessianFactor_algebra
         mul_le_mul he hW (mul_nonneg hp₀ hw₀) (Real.exp_nonneg _)
       _ = (1 + C₂) * (Real.exp (48 * a + 2 * a) * Q) := by rw [Real.exp_add]; ring
       _ ≤ _ := mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (by linarith)) (sq_nonneg _)) (by positivity)
+        (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (by linarith)) (sq_nonneg _))
+          (by positivity)
   have hEs : e ≤ Real.exp (54 * a) * Q := by
     calc
       _ ≤ Real.exp (48 * a) * 1 := by simpa only [mul_one] using he
@@ -457,7 +458,7 @@ theorem exists_roughRemainder_covariantHessian_le_of_forceIntegrals :
     hF0I hF0 hV₀ hW1I hW1 hV1I hV1 x
   have htT₀ : t ≤ T₀ := htT.trans hTT₀
   have hsub : Icc (t / 2) t ⊆ Icc 0 T₀ := fun s hs => ⟨(half_pos ht).le.trans hs.1, hs.2.trans htT₀⟩
-  haveI : Nonempty (Icc (0 : ℝ) t) := ⟨⟨0, le_rfl, ht.le⟩⟩
+  have : Nonempty (Icc (0 : ℝ) t) := ⟨⟨0, le_rfl, ht.le⟩⟩
   have hBdd : BddAbove (range fun w : Icc (0 : ℝ) t => ∫ s in 0..(w : ℝ),
       ((w : ℝ) - s) ^ (-(1 / 2 : ℝ)) * backgroundDeturckForceTimeWeight S B (fun r => u r) 0 s) :=
     ⟨R, by rintro _ ⟨w, rfl⟩; exact (hV₀ w w.2).2⟩
@@ -837,6 +838,7 @@ private theorem curvatureHeatGradientFactor_halfWindow_le_terminal
     (curvatureHeatGradientFactor_le_final_of_continuousOn S S.bracket ht.le htT
       (hPc.mono hsub) (hFc.mono hsub))
 
+omit [FiniteDimensional ℝ 𝔤] in
 /-- Index relation: `covDOneForm` fixes the derivative direction `i` and keeps the one-form
 index `j`; in `covariantGradientOneForm` the one-form index is outer, direction inner. -/
 private theorem covDOneForm_apply_eq_covariantGradientOneForm_apply
@@ -845,6 +847,7 @@ private theorem covDOneForm_apply_eq_covariantGradientOneForm_apply
     covDOneForm act A i ψ x j = covariantGradientOneForm act A ψ x j i := by
   rfl
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem norm_covDOneForm_le_norm_covariantGradientOneForm
     (act : 𝔤 →ₗ[ℝ] 𝔤 →ₗ[ℝ] 𝔤) (A : Torus2 → OneFormVal 𝔤)
     (ψ : Torus2 → OneFormVal 𝔤) (i : Fin 2) (x : Torus2) :

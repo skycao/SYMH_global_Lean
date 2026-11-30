@@ -155,7 +155,8 @@ private theorem norm_covariantJet_le
         _ ≤ ‖act.toContinuousBilinearMap (Bt x j)‖ * ‖J.1.1 x i‖ :=
           (act.toContinuousBilinearMap (Bt x j)).le_opNorm _
         _ ≤ _ := mul_le_mul ((act.toContinuousBilinearMap.le_opNorm (Bt x j)).trans
-            (mul_le_mul_of_nonneg_left hB (ContinuousLinearMap.opNorm_nonneg _))) hV (norm_nonneg _) hL
+            (mul_le_mul_of_nonneg_left hB (ContinuousLinearMap.opNorm_nonneg _))) hV
+          (norm_nonneg _) hL
     rw [← hCoord]
     have hEq : torusPartial j (fun y => J.1.1 y i) x =
         covD act Bt j (fun y => J.1.1 y i) x - act (Bt x j) (J.1.1 x i) := by
@@ -331,7 +332,8 @@ theorem intervalIntegrable_covariantCurvatureHeat_window_apply
   apply intervalIntegrable_of_norm_le_window hat hC (hGI.const_mul M)
   intro s hs
   have hs₀ := ha.trans_lt hs.1
-  refine (norm_integral_curvatureHeatKernel_apply_le S act hSkew hB' hq hs₀ hs.2 htT (G s) x).trans ?_
+  refine (norm_integral_curvatureHeatKernel_apply_le S act hSkew hB' hq hs₀ hs.2 htT
+    (G s) x).trans ?_
   exact mul_le_mul_of_nonneg_right
     (curvatureHeatGradientFactor_le_initial S act hs₀.le hs.2 hB₂).2 (norm_nonneg _)
 /-- Difference of the genuine kernel integrals on a source-time window.
@@ -350,8 +352,10 @@ theorem covariantCurvatureDuhamel_window_apply_sub
     (∫ s in a..t, ∫ y, q s y t x ((G s - H s) y)) =
       (∫ s in a..t, ∫ y, q s y t x (G s y)) - (∫ s in a..t, ∫ y, q s y t x (H s y)) := by
   rw [← intervalIntegral.integral_sub
-    (intervalIntegrable_covariantCurvatureHeat_window_apply S act hSkew ha hat htT hB hq G hG hGI x)
-    (intervalIntegrable_covariantCurvatureHeat_window_apply S act hSkew ha hat htT hB hq H hH hHI x)]
+    (intervalIntegrable_covariantCurvatureHeat_window_apply S act hSkew ha hat htT hB hq G hG
+      hGI x)
+    (intervalIntegrable_covariantCurvatureHeat_window_apply S act hSkew ha hat htT hB hq H hH
+      hHI x)]
   apply intervalIntegral.integral_congr_Ioo_of_le hat.le
   intro s hs
   have hs₀ := ha.trans_lt hs.1
@@ -426,9 +430,11 @@ theorem curvatureHeatGradientFactor_le_final_of_continuousOn
     ⨆ z : Torus2, ‖covariantGradient S.bracket (B r) (fun y => curvature S (B r) y 0 1) z‖)
   have hPc : ContinuousOn P (Icc 0 b) := hP
   have hP₀ (r : ℝ) : 0 ≤ P r :=
-    Real.iSup_nonneg fun z => ContinuousLinearMap.opNorm_nonneg (curvatureHeatPotential S act (B r) z)
+    Real.iSup_nonneg fun z =>
+      ContinuousLinearMap.opNorm_nonneg (curvatureHeatPotential S act (B r) z)
   have hWc : ContinuousOn W (Icc 0 b) :=
-    ((Real.continuous_sqrt.comp (continuous_id.sub continuous_const)).continuousOn).mul (hF.const_mul _)
+    ((Real.continuous_sqrt.comp (continuous_id.sub continuous_const)).continuousOn).mul
+      (hF.const_mul _)
   have hW₀ (r : ℝ) : 0 ≤ W r :=
     mul_nonneg (Real.sqrt_nonneg _) (mul_nonneg
       (mul_nonneg zero_le_two (ContinuousLinearMap.opNorm_nonneg _))
@@ -572,7 +578,8 @@ theorem exists_covariantCurvatureDuhamel_window_stability :
     hG.norm.continuousOn.intervalIntegrable_of_Icc hat.le
   have hHi : IntervalIntegrable (fun s => ‖H s‖) volume a t :=
     hH.norm.continuousOn.intervalIntegrable_of_Icc hat.le
-  obtain ⟨L, hL⟩ := hTransfer S act hAct hSkew hB hq ha hat htT (htb.trans hb₁) P hP.continuousOn hP₁ hP₂
+  obtain ⟨L, hL⟩ := hTransfer S act hAct hSkew hB hq ha hat htT (htb.trans hb₁) P
+    hP.continuousOn hP₁ hP₂
   have hD (y : Torus2) : L.1.1 y = J.1.1 y - K.1.1 y := by
     rw [(hL y).1, hJ y, hK y]
     exact covariantCurvatureDuhamel_window_apply_sub S act hSkew ha hat htT hB hq
@@ -590,7 +597,8 @@ theorem exists_covariantCurvatureDuhamel_window_stability :
     intervalIntegral.integral_nonneg hat.le fun _ _ => norm_nonneg _
   have hLag₀ : 0 ≤ ∫ s in a..t, ‖P s‖ / Real.sqrt (t - s) :=
     intervalIntegral.integral_nonneg hat.le fun _ _ => by positivity
-  have hV := norm_covariantCurvatureDuhamel_window_value_le S act hSkew ha hat htT hB' hq hIt P hP₁ x
+  have hV := norm_covariantCurvatureDuhamel_window_value_le S act hSkew ha hat htT hB' hq hIt P
+    hP₁ x
   constructor
   · rw [← hD x, (hL x).1]
     calc
@@ -933,9 +941,11 @@ theorem exists_terminalCovariantHessian_tendsto_of_smooth_forced
     {a b T : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ≤ T)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
     {u G : ℕ → ℝ → Torus2 → OneFormVal E}
-    (hu : ∀ k, ContDiffOn ℝ 4 (fun p : ℝ × (Fin 2 → ℝ) => u k p.1 (torusProj p.2)) (Icc a b ×ˢ univ))
+    (hu : ∀ k, ContDiffOn ℝ 4 (fun p : ℝ × (Fin 2 → ℝ) => u k p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ))
     (hu₀ : ∀ k y, u k a y = 0)
-    (hG : ∀ k, ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => G k p.1 (torusProj p.2)) (Icc a b ×ˢ univ))
+    (hG : ∀ k, ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => G k p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ))
     (hEq : ∀ k s, s ∈ Ioo a b → ∀ y, HasDerivAt (fun r => u k r y)
       (covLapCurv S act (B s) (u k s) y + G k s y) s)
     {m₀ m₁ m₂ : ℝ}
@@ -983,7 +993,6 @@ theorem exists_terminalCovariantHessian_tendsto_of_smooth_forced
   obtain ⟨Q₀, hLim⟩ := cauchySeq_tendsto_of_complete hCauchy
   exact ⟨Q, Q₀, fun _ _ => rfl, hLim⟩
 end TerminalStability
-
 
 section Graph
 
@@ -1103,7 +1112,6 @@ theorem exists_torusFirstJet_of_tendsto_covariant
     hasFDerivAt_ordinaryJetFromCovariant_of_tendsto act B f Q hC hQ hf hR
   exact ⟨⟨(g, ordinaryJetFromCovariant act B g R), hmem⟩, rfl,
     covD_eq_of_ordinaryJetFromCovariant_mem act B g R hmem⟩
-
 
 end Graph
 
@@ -1246,7 +1254,6 @@ theorem exists_smooth_forcedCovLapCurvSlab_kernel_approx
 
 end SmoothForcedKernel
 
-
 section LateHessianLimit
 
 open Proofs
@@ -1274,7 +1281,7 @@ theorem norm_covariantGradientAtJet_sub_le
   rw [← covariantGradientAtJetCLM_apply act A J, ← covariantGradientAtJetCLM_apply act A K,
     ← map_sub]
   suffices h : ‖covariantGradientAtJetCLM act A x L‖ ≤ 4 * m by
-    exact h.trans_eq (by dsimp only [m, L]; ring_nf <;> rfl)
+    exact h.trans_eq (by dsimp only [m, L]; ring_nf; rfl)
   rw [hOp, show 4 * m = 2 * (2 * m) by ring]
   apply norm_oneForm_le_of_component_bounds _ (mul_nonneg zero_le_two hm)
   intro i
@@ -1299,7 +1306,8 @@ theorem norm_covariantGradientAtJet_sub_le
       _ ≤ ‖L‖ := (L.1.2.norm_coe_le_norm x).trans (le_max_right _ _)
   have h₂ : ‖act (A x j) (L.1.1 x i)‖ ≤ (‖act.toContinuousBilinearMap‖ * ‖A x‖) * ‖L‖ :=
     (act.toContinuousBilinearMap.le_opNorm₂ (A x j) (L.1.1 x i)).trans
-      (mul_le_mul (mul_le_mul_of_nonneg_left (PiLp.norm_apply_le _ j) (ContinuousLinearMap.opNorm_nonneg _))
+      (mul_le_mul (mul_le_mul_of_nonneg_left (PiLp.norm_apply_le _ j)
+          (ContinuousLinearMap.opNorm_nonneg _))
         ((PiLp.norm_apply_le _ i).trans ((L.1.1.norm_coe_le_norm x).trans (le_max_left _ _)))
         (norm_nonneg _) (by positivity))
   change ‖covD act A j (fun y => L.1.1 y i) x‖ ≤ m
@@ -1355,7 +1363,8 @@ theorem exists_covariantCurvatureDuhamel_window_hessian_limit
   have hεL : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
   have hεM {k N : ℕ} (hk : N ≤ k) : ε k ≤ ε N := by
     dsimp only [ε]
-    exact div_le_div_of_nonneg_left zero_le_one (by positivity) (by exact_mod_cast Nat.add_le_add_right hk 1)
+    exact div_le_div_of_nonneg_left zero_le_one (by positivity)
+      (by exact_mod_cast Nat.add_le_add_right hk 1)
   choose F u hFs hFG hus hu₀ hEq hUK using (fun k =>
     exists_smooth_forcedCovLapCurvSlab_kernel_approx S act hSkew ha hab hbT hB hq G (hε k))
   let AF (k : ℕ) (r : ℝ) : C(Torus2, OneFormVal E) :=
@@ -1454,7 +1463,8 @@ theorem exists_covariantCurvatureDuhamel_window_hessian_limit
     hAG.norm.continuousOn.intervalIntegrable_of_Icc hab.le
   obtain ⟨A₀, hA₀n⟩ := (isCompact_Icc : IsCompact (Icc a b)).exists_bound_of_continuousOn
     hAG.norm.continuousOn
-  obtain ⟨_, _, hAGi', _⟩ := intervalIntegrable_force_window_and_invSqrt_le hab.le hAG.norm.continuousOn
+  obtain ⟨_, _, hAGi', _⟩ := intervalIntegrable_force_window_and_invSqrt_le hab.le
+    hAG.norm.continuousOn
     (fun s hs => (le_abs_self ‖AG s‖).trans (hA₀n s hs))
   obtain ⟨J, hJ⟩ := hJet S act hAct hSkew hB hq ha.le hab hbT hb₁ AG hAG.continuousOn hAGi hAGi'
   have hbb : b ∈ Icc a b := ⟨hab.le, le_rfl⟩
@@ -1482,8 +1492,6 @@ theorem exists_covariantCurvatureDuhamel_window_hessian_limit
     A Q (fun _ _ => rfl) hQ (fun _ => rfl) hAL hQL
 
 end LateHessianLimit
-
-
 
 end YangMillsGlobal
 

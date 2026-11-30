@@ -290,6 +290,7 @@ private theorem isCovHeatPropagationCurv_of_eqOn_Ioc {E : Type*}
   rw [hBB' (interior_subset ht)] at h
   exact h
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem covHolderNormOf_covDOneForm_of_eqOn_Ioc {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (α : ℝ) {T : ℝ}
@@ -374,7 +375,7 @@ theorem timeScale1_le_timeScale1_zero (S : YMHSetting n 𝔤 V) (ε₀ δ r γ�
   unfold timeScale1
   refine min_le_min le_rfl (min_le_min ?_ le_rfl)
   have h0 : eLpNorm (0 : Torus2 → V) (ENNReal.ofReal r) volume = 0 := eLpNorm_zero
-  rw [if_pos h0]
+  rw [ite_eq_left h0]
   exact le_top
 
 /-- The real value of the restart horizon `T^{(L)}(A, Φ)` (TeX L13387) is at most
@@ -433,7 +434,7 @@ theorem gronwallPertLoss_toReal_mono_horizon (S : YMHSetting n 𝔤 V) {C₀ T�
 
 /-- Small time-profile norms absorb the real Gronwall factor into the restart power. -/
 theorem exists_gronwall_arithmetic_le_rpow_neg (C₀ C₁ C₂ α : ℝ)
-    (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hα : 0 < α) :
+    (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁) (_hC₂ : 0 ≤ C₂) (hα : 0 < α) :
     ∃ ε₁ : ℝ, 0 < ε₁ ∧ ∀ ε H x y : ℝ, 0 ≤ ε → ε ≤ ε₁ → 0 < H → H ≤ 1 →
       0 ≤ x → 0 ≤ y →
       x ≤ C₁ * Real.sqrt ε * |Real.log H| →
@@ -480,7 +481,7 @@ theorem exists_gronwall_arithmetic_le_rpow_neg (C₀ C₁ C₂ α : ℝ)
           pow_le_pow_left₀ (pow_nonneg (by linarith) 6)
             (pow_le_pow_left₀ (by linarith) h4 6) 2
       _ = Real.exp (12 * (M * x)) := by
-          rw [← pow_mul, ← Real.exp_nat_mul] <;> norm_num
+          rw [← pow_mul, ← Real.exp_nat_mul]; norm_num
   have h6 : Real.exp (C₀ * x) * (1 + y) ^ 2 ≤ Real.exp (K * x) := by
     calc Real.exp (C₀ * x) * (1 + y) ^ 2
         ≤ Real.exp (C₀ * x) * Real.exp (12 * (M * x)) :=
@@ -844,7 +845,8 @@ theorem IsSmoothYMFlowFrom.mul_integral_sq_iSup_norm_curvature_le_abs_log_sq
       ∫ t in (0 : ℝ)..H, ‖flatHeatEvolution (Real.toNNReal t) M‖ ^ 2 :=
     intervalIntegral.integral_mono_on hH.le
       (IsYMFlowOn.intervalIntegrable_sq_iSup_norm_curvature S hH hBH)
-      ((((continuous_flatHeatEvolution M).comp continuous_real_toNNReal).norm.pow 2).intervalIntegrable
+      ((((continuous_flatHeatEvolution M).comp
+        continuous_real_toNNReal).norm.pow 2).intervalIntegrable
         0 H) hpt
   have hE : (∫ x, M x ^ 2) ≤
       (∫ x, flatHeatEvolution (Real.toNNReal H) M x ^ 2) + ε₀ * H⁻¹ * |Real.log H| := by

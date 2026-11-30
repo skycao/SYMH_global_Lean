@@ -17,7 +17,8 @@ import Mathlib.Tactic.Positivity
 
 Source: `Yang-Mills_Global.tex` (L5363–5365) 𝔪_λ(0) = δ₀ and Def `s_B_eq` (L5405–5408)
 𝔰_X^F(0) = δ₀ Id_{E²}, base point (0, 0) (L5343). Weak form against compactly supported
-continuous E²-valued test functions on ℝ². The mass of 𝔪_λ(t) is 1/cosh(λt), and the weak limit at t ↓ 0 is δ₀.
+continuous E²-valued test functions on ℝ². The mass of 𝔪_λ(t) is 1/cosh(λt), and the weak limit
+at t ↓ 0 is δ₀.
 -/
 
 public section

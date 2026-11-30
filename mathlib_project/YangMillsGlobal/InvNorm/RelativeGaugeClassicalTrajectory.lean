@@ -230,7 +230,8 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 /-- The actual relative chart satisfies the positive-window mild predicate
 used in the existing chart bootstrap. -/
-private theorem isPositiveJetMild_relativeChartMildJet {T b : ℝ} (hT : 0 ≤ T) (hT₁ : T ≤ 1) (hb : b < 1)
+private theorem isPositiveJetMild_relativeChartMildJet {T b : ℝ} (hT : 0 ≤ T) (hT₁ : T ≤
+  1) (hb : b < 1)
     (href : Torus2 → S.G) (z₀ : C(Torus2, 𝔤)) (U : ℝ → C(Torus2, OneFormVal 𝔤))
     (f : C(Icc (0 : ℝ) T, C(Torus2, 𝔤))) (J : C(Ioc (0 : ℝ) T, torusC1Submodule 𝔤))
     (hJ : ∀ t : Ioc (0 : ℝ) T, J t = relativeChartMildJet z₀ hT b f t)
@@ -241,7 +242,8 @@ private theorem isPositiveJetMild_relativeChartMildJet {T b : ℝ} (hT : 0 ≤ T
           ((J t).1.1 x, (J t).1.2 x))) :
     IsPositiveJetMild S.gaugeExpChartPointwiseForce
       {z : ChartJetPoint 𝔤 | (S.gaugeExpRightLogDifferential z.2.1).IsInvertible}
-      (fun t x => (S.matrixGaugeActionConn href (U t) x, S.relativeReferenceDefect href (U t) x)) J := by
+      (fun t x => (S.matrixGaugeActionConn href (U t) x,
+        S.relativeReferenceDefect href (U t) x)) J := by
   refine ⟨fun t x => (hForce t x).1, ?_⟩
   intro a ℓ ha hℓ hℓ₁ haℓ
   obtain ⟨g, hg, hshift⟩ := relativeChartMildJet_restart_shift hT hT₁ hb z₀ f ha hℓ haℓ
@@ -304,7 +306,8 @@ theorem relativeChartPositiveJet_spatial_smooth_and_heat
     S.contDiffOn_gaugeExpChartPointwiseForce
   have hbg (k : ℕ) : HasTorusJetPaths k bg :=
     hasTorusJetPaths_of_contDiffOn_Ioc k
-      (f := fun t x => (S.matrixGaugeActionConn href (U t) x, S.relativeReferenceDefect href (U t) x))
+      (f := fun t x => (S.matrixGaugeActionConn href (U t) x,
+        S.relativeReferenceDefect href (U t) x))
       (S.contDiffOn_actualRelativePair href hhref hU)
   have hReg (k : ℕ) : HasTorusJetPaths k (fun t x => (J t).1.1 x) := by
     cases k with
@@ -389,6 +392,7 @@ private theorem relativeTrace_holderWith_of_dist_le {X Y : Type*} [PseudoMetricS
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+omit [NormedSpace ℝ E] in
 /-- Interpolation: a bounded Lipschitz torus field has Hölder norm at most
 `M + (2M)^(1-α) L^α`. -/
 private theorem holderNormLtOne_le_of_lipschitzWith_of_norm_le {α M : ℝ} (hα : 0 < α ∧ α < 1)
@@ -421,16 +425,6 @@ private theorem holderNormLtOne_le_of_lipschitzWith_of_norm_le {α M : ℝ} (hα
   refine add_le_add (iSup_le fun x => ?_) (hH.eHolderNorm_le.trans_eq rfl)
   rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (hM x)
-
-/-- The C¹ specialisation, with the full jet norm as Lipschitz constant. -/
-private theorem holderNormLtOne_torusC1Value_le {α : ℝ} (hα : 0 < α ∧ α < 1)
-    (z : torusC1Submodule E) :
-    holderNormLtOne α (⇑z.1.1) ≤
-      ENNReal.ofReal (‖z.1.1‖ + (2 * ‖z.1.1‖) ^ (1 - α) * (‖z‖₊ : ℝ) ^ α) := by
-  have hL : LipschitzWith ‖z‖₊ (torusC1ValueCLM z) := lipschitzWith_torusC1Value z
-  rw [torusC1ValueCLM_apply] at hL
-  exact holderNormLtOne_le_of_lipschitzWith_of_norm_le hα
-    (fun x => z.1.1.norm_coe_le_norm x) hL
 
 variable [CompleteSpace E]
 
@@ -701,8 +695,10 @@ private theorem relativeDuhamel_rpow_scaling {A t κ b : ℝ} (hA : 0 ≤ A) (ht
           (t ^ ((1 - b) * κ) * t ^ ((1 / 2 - b) * (1 - κ)))) := by ring
     _ = _ := by rw [eA, eT]
 
+omit [NormedSpace ℝ E] in
 /-- A value and a Lipschitz bound with the Duhamel time powers imply the Hölder trace. -/
-private theorem tendsto_holderNormLtOne_of_rpow_bounds     {κ b A T : ℝ} (hκ0 : 0 < κ) (hκ1 : κ < 1) (hb : b < (1 + κ) / 2) (hA : 0 ≤ A)
+private theorem tendsto_holderNormLtOne_of_rpow_bounds     {κ b A T : ℝ} (hκ0 : 0 < κ)
+  (hκ1 : κ < 1) (hb : b < (1 + κ) / 2) (hA : 0 ≤ A)
     (u : ℝ → Torus2 → E)
     (hV : ∀ t ∈ Set.Ioc 0 T, ∀ x, ‖u t x‖ ≤ A * t ^ (1 - b))
     (hL : ∀ t ∈ Set.Ioc 0 T, ∃ L : ℝ≥0, LipschitzWith L (u t) ∧
@@ -1186,7 +1182,8 @@ private theorem exists_timeWeighted_relativeExpGaugeAction_le
     (hSmooth : ∀ t ∈ Ioc 0 T, ContDiff ℝ (⊤ : ℕ∞) ((J t).1.1 ∘ torusProj))
     (hJet : ∀ t ∈ Ioc 0 T, ‖roughJetSplitWeight (κ / 2) t (J t)‖ ≤ R) :
     ∃ M : ℝ, ∀ t ∈ Ioc 0 T, ∀ x, t ^ (κ / 2) *
-      ‖S.matrixGaugeActionConn (fun y => S.gaugeExpElement ((J t).1.1 y) * href y) (U t) x‖ ≤ M := by
+      ‖S.matrixGaugeActionConn (fun y => S.gaugeExpElement ((J t).1.1 y) * href y) (U t) x‖ ≤
+        M := by
   obtain ⟨C, hC, hRef⟩ := S.exists_timeWeighted_matrixGaugeActionConn_le href hhref
   let B (t : ℝ) := S.matrixGaugeActionConn href (U t)
   let K₀ := C + max K 0

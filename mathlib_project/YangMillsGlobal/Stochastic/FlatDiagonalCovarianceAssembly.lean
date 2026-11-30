@@ -31,7 +31,7 @@ theorem mem_resonantBandIndex_iff {θ : ℝ} {n₀ : ℕ} {p : ℕ × ℕ} :
       ¬ (2 : ℝ) ^ p.1 ≤ ((2 : ℝ) ^ p.2) ^ (1 - θ) ∧
       ¬ (2 : ℝ) ^ p.2 ≤ ((2 : ℝ) ^ p.1) ^ (1 - θ) := by
   have h2 : ∀ m : ℕ, (2 : ℝ) ^ n₀ ≤ 2 ^ m ↔ n₀ ≤ m := fun _ => pow_le_pow_iff_right₀ one_lt_two
-  simp only [resonantBandIndex, lowScalePairIndex, separatedBandIndex, mem_diff, mem_ofPred_eq,
+  simp only [resonantBandIndex, lowScalePairIndex, separatedBandIndex, Set.mem_sdiff, mem_ofPred_eq,
     h2, not_and, not_or]
   tauto
 

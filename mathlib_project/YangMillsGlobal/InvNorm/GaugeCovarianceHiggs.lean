@@ -30,7 +30,8 @@ Internal helper for `lemma:invnorm-well-def` (#91). If a curve `c` in `G` has ma
 `c(t₀) · ι X` at `t₀`, then `t ↦ ρ(c t)` has derivative `ρ(c t₀) ∘ ρ_*(X)` there. The curve is
 compared with `c(t₀) · exp((t - t₀) ι X)` (frozen `mem_range_ι`, `ρ_exp`). The first-order
 remainder is moved to `ρ` by the landed Lipschitz bound at the identity
-(`exists_norm_representationOperator_sub_one_le`), via an entrywise comparison of norms. Restriction to torus coordinate lines then gives the
+(`exists_norm_representationOperator_sub_one_le`), via an entrywise comparison of norms.
+Restriction to torus coordinate lines then gives the
 covariance of the ρ_* covariant derivative under the actual smooth gauge action.
 -/
 
@@ -117,13 +118,13 @@ theorem hasDerivAt_representationOperator_of_hasDerivAt (c : ℝ → S.G) {t₀ 
   -- the first-order defect `d t = e(t)⁻¹ c(t₀)⁻¹ c(t)`
   let d (t : ℝ) : S.G := (e t)⁻¹ * ((c t₀)⁻¹ * c t)
   have hd0 : d t₀ = 1 := by
-    show (e t₀)⁻¹ * ((c t₀)⁻¹ * c t₀) = 1
+    change (e t₀)⁻¹ * ((c t₀)⁻¹ * c t₀) = 1
     rw [he0, inv_one, one_mul, inv_mul_cancel]
   have hdecomp (t : ℝ) : S.representationOperator (c t) =
       S.representationOperator (c t₀) * NormedSpace.exp ((t - t₀) • S.ρStar X) *
         S.representationOperator (d t) := by
     have hct : c t = c t₀ * e t * d t := by
-      show c t = c t₀ * e t * ((e t)⁻¹ * ((c t₀)⁻¹ * c t))
+      change c t = c t₀ * e t * ((e t)⁻¹ * ((c t₀)⁻¹ * c t))
       simp only [mul_assoc, mul_inv_cancel_left]
     conv_lhs => rw [hct]
     rw [representationOperator_mul, representationOperator_mul, hρe]
@@ -241,7 +242,7 @@ theorem hasDerivAt_representationOperator_torusLine (g : Torus2 → S.G)
         S.ρStar (S.gaugeLeftMaurerCartan g (torusProj z) k)) 0 := by
   let c : ℝ → S.G := fun s => g (torusProj (z + s • Pi.single k (1 : ℝ)))
   have hc0 : c 0 = g (torusProj z) := by
-    show g (torusProj (z + (0 : ℝ) • Pi.single k (1 : ℝ))) = g (torusProj z)
+    change g (torusProj (z + (0 : ℝ) • Pi.single k (1 : ℝ))) = g (torusProj z)
     rw [zero_smul, add_zero]
   have hmat : HasDerivAt (fun s => S.matrixOf (c s))
       (S.matrixOf (c 0) * S.ι (S.gaugeLeftMaurerCartan g (torusProj z) k)) 0 := by
@@ -321,14 +322,14 @@ theorem covD_ρStar_matrixGaugeActionConn (g : Torus2 → S.G) (hg : IsSmoothGau
           (S.ρStar (S.gaugeLeftMaurerCartan g (torusProj z) k) (v (torusProj z))) +
         S.ρ (g (torusProj z)) (torusPartial k v (torusProj z)) := by
     rw [torusPartial_eq_of_hasDerivAt_line (h := fun y => S.ρ (g y) (v y)) hline]
-    simp only [zero_smul, add_zero, ContinuousLinearMap.mul_apply, representationOperator_apply]
+    simp only [zero_smul, add_zero, mul_apply_eq_comp, representationOperator_apply]
   change torusPartial k (fun y => S.ρ (g y) (v y)) (torusProj z) +
       S.ρStar (S.matrixGaugeActionConn g A (torusProj z) k)
         (S.ρ (g (torusProj z)) (v (torusProj z))) =
     S.ρ (g (torusProj z))
       (torusPartial k v (torusProj z) + S.ρStar (A (torusProj z) k) (v (torusProj z)))
   rw [hpart, hA, S.ρStar_matrixAdjointOperator_ρ]
-  simp only [map_sub, ContinuousLinearMap.sub_apply, map_add]
+  simp only [map_sub, sub_apply, map_add]
   abel
 
 section RepresentationSmooth

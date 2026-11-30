@@ -670,7 +670,8 @@ noncomputable local instance jointWindowFirstJetSpace :
 time derivative of the restarted positive jet path at each time. -/
 theorem IsPositiveJetMild.exists_window_derivative {T : ℝ}
     {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    {U : Set (P × (E × ((Fin 2 → ℝ) →L[ℝ] E)))} {Ψ : P × (E × ((Fin 2 → ℝ) →L[ℝ] E)) → E} {bg : Ioc (0 : ℝ) T → Torus2 → P}
+    {U : Set (P × (E × ((Fin 2 → ℝ) →L[ℝ] E)))} {Ψ : P × (E × ((Fin 2 → ℝ) →L[ℝ] E)) → E}
+    {bg : Ioc (0 : ℝ) T → Torus2 → P}
     {J : C(Ioc (0 : ℝ) T, torusC1Submodule E)} (hJ : IsPositiveJetMild Ψ U bg J)
     (W : Fin 2 → C(Ioc (0 : ℝ) T, torusC1Submodule E))
     (hW : ∀ i t, (W i t).1.1 = torusFirstJetPartialCLM i (J t))
@@ -769,7 +770,7 @@ theorem IsPositiveJetMild.exists_window_derivative {T : ℝ}
       flatHeatOperator (s - v) (Fv v)
     rw [hU, show s - r - (v - r) = s - v by ring]
   let F : C(Icc a c, C(Torus2, E)) :=
-    ⟨fun t => Fv t, continuousOn_iff_continuous_restrict.mp hFc⟩
+    ⟨fun t => Fv t, continuousOn_iff_continuous_domRestrict.mp hFc⟩
   refine ⟨F, ?_, fun t => ?_⟩
   · intro t x
     change Fv t x = _
@@ -812,7 +813,8 @@ theorem IsPositiveJetMild.contDiffOn_succ_window {T : ℝ}
       Ψ (bg (r z.1) (torusProj z.2), u z, D z)
   have hV : ContDiffOn ℝ m v A := by
     have hForce := hΨ.comp (hBg.prodMk (hu.prodMk hD)) (fun z _ => hJ.1 (r z.1) (torusProj z.2))
-    simpa only [v, Fin.sum_univ_two, Function.comp_apply] using ((hSecond 0).add (hSecond 1)).add hForce
+    simpa only [v, Fin.sum_univ_two, Function.comp_apply] using
+      ((hSecond 0).add (hSecond 1)).add hForce
   let L : E →L[ℝ] ℝ →L[ℝ] E :=
     (ContinuousLinearMap.smulRightL ℝ ℝ E) (ContinuousLinearMap.id ℝ ℝ)
   refine contDiffOn_slab_succ_of_partials hac m hu.continuousOn
@@ -821,7 +823,8 @@ theorem IsPositiveJetMild.contDiffOn_succ_window {T : ℝ}
     let q : Icc a c := ⟨z.1, Ioo_subset_Icc_self hz⟩
     have hq : projIcc a c hac.le z.1 = q := projIcc_of_mem hac.le q.2
     have hDeriv := (hDer q).hasDerivAt (Icc_mem_nhds hz.1 hz.2)
-    have hValue := (ContinuousMap.evalCLM ℝ (torusProj z.2)).hasFDerivAt.comp_hasDerivAt (q : ℝ) hDeriv
+    have hValue := (ContinuousMap.evalCLM ℝ (torusProj z.2)).hasFDerivAt.comp_hasDerivAt
+      (q : ℝ) hDeriv
     change HasFDerivAt (fun s => u (s, z.2)) (L (v z)) z.1
     have hVeq : v z =
         (ContinuousMap.evalCLM ℝ (torusProj z.2))
@@ -934,8 +937,10 @@ theorem HasTorusJetPaths.windowZero (he : Continuous e) {k : ℕ} :
     rw [Nat.cast_zero, contDiffOn_zero]
     have hj : Continuous (fun z : ℝ × (Fin 2 → ℝ) => (J (e z.1)).1.1 (torusProj z.2)) := by
       have hVal : Continuous (fun z : ℝ × (Fin 2 → ℝ) => (J (e z.1)).1.1) :=
-        (continuous_fst.comp continuous_subtype_val).comp (J.continuous.comp (he.comp continuous_fst))
-      exact continuous_eval.comp (hVal.prodMk (torusProj_isOpenQuotientMap.continuous.comp continuous_snd))
+        (continuous_fst.comp continuous_subtype_val).comp
+          (J.continuous.comp (he.comp continuous_fst))
+      exact continuous_eval.comp
+        (hVal.prodMk (torusProj_isOpenQuotientMap.continuous.comp continuous_snd))
     exact hj.continuousOn.congr fun _ _ => (hJ _ _).symm
   induction k with
   | zero =>
@@ -1068,6 +1073,7 @@ private theorem IsPositiveJetMild.hasWindowJets_succ {T a c : ℝ}
     have hjW (j : ℕ) := ((hOrd (j + 1)).part i).congr (fun t x => (hWVal i t x).symm)
     exact (ih hΩ hΦ _ (W i) htNew hSys hjNew hjW).congr (fun t x => hWVal i t x)
 
+omit [FiniteDimensional ℝ E] in
 private theorem hasWindowJets_of_contDiffOn_Ioc {T a c : ℝ}
     (ha : 0 < a) (hac : a < c) (hc : c ≤ T) (m k : ℕ) :
     ∀ {f : ℝ → Torus2 → E},
@@ -1080,8 +1086,6 @@ private theorem hasWindowJets_of_contDiffOn_Ioc {T a c : ℝ}
       HasWindowJets (chartWindowIndex ha hac.le hc) (Icc a c ×ˢ (univ : Set D₂)) m 0
         (fun (t : Ioc (0 : ℝ) T) => f t) := by
     apply hasWindowJets_zero_iff.mpr
-    change ContDiffOn ℝ m (fun z : ℝ × D₂ =>
-      f (chartWindowIndex ha hac.le hc z.1) (torusProj z.2)) (Icc a c ×ˢ univ)
     refine ((contDiffOn_infty.mp hf m).mono ?_).congr ?_
     · intro z hz
       exact ⟨⟨ha.trans_le hz.1.1, hz.1.2.trans hc⟩, mem_univ _⟩
@@ -1093,7 +1097,8 @@ private theorem hasWindowJets_of_contDiffOn_Ioc {T a c : ℝ}
     exact hBase f hf
   | succ k ih =>
     intro f hf
-    refine hasWindowJets_succ_iff.mpr ⟨hBase f hf, fun i => ih (f := fun t => torusPartial i (f t)) ?_⟩
+    refine hasWindowJets_succ_iff.mpr
+      ⟨hBase f hf, fun i => ih (f := fun t => torusPartial i (f t)) ?_⟩
     exact contDiffOn_infty.mpr fun j => contDiffOn_torusPartial_Ioc (f := f)
       (by simpa only [Nat.cast_succ] using contDiffOn_infty.mp hf (j + 1)) i
 

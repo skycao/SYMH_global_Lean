@@ -169,7 +169,8 @@ private theorem continuous_terminalSlabPath {W : Type*} [TopologicalSpace W]
     {a b : ℝ} (hab : a ≤ b) {g : ℝ → Torus2 → W}
     (h : Continuous (fun p : Icc a b × Torus2 => g p.1 p.2)) :
     Continuous (terminalSlabPath hab h) := by
-  let f : C(Icc a b, C(Torus2, W)) := ⟨fun s => ⟨g s, h.comp (continuous_const.prodMk continuous_id)⟩,
+  let f : C(Icc a b, C(Torus2, W)) := ⟨fun s => ⟨g s, h.comp
+    (continuous_const.prodMk continuous_id)⟩,
     ContinuousMap.continuous_of_continuous_uncurry _ h⟩
   change Continuous (IccExtend hab f)
   exact f.continuous.Icc_extend'
@@ -196,7 +197,8 @@ private theorem contDiffOn_hessianCurvatureForce_zero (S : YMHSetting n 𝔤 V)
   have hU (i : Fin 2) : ContDiffOn ℝ 1 (fun p : ℝ × (Fin 2 → ℝ) => U i p.1 (torusProj p.2)) D :=
     (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => E) i).contDiff.comp_contDiffOn hu
   have hP (j i : Fin 2) : ContDiffOn ℝ 0 (fun p : ℝ × (Fin 2 → ℝ) => P j i p.1 (torusProj p.2)) D :=
-    contDiffOn_covD_torusLift act hab (m := 0) (u := U i) (hB.of_le (by simp)) (by simpa using hU i) j
+    contDiffOn_covD_torusLift act hab (m := 0) (u := U i) (hB.of_le (by simp))
+      (by simpa using hU i) j
   have hF (i j : Fin 2) :
       ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => F i j p.1 (torusProj p.2)) D :=
     contDiffOn_curvature_torusLift S hab (m := 2) (by norm_num; exact hB) i j
@@ -222,10 +224,14 @@ private theorem contDiffOn_hessianCurvatureForce_zero (S : YMHSetting n 𝔤 V)
   apply contDiffOn_piLp'
   intro k
   change ContDiffOn ℝ 0 (fun p : ℝ × (Fin 2 → ℝ) =>
-    curvatureContraction act (fun l => DF j l k p.1 (torusProj p.2)) (fun l => P l i p.1 (torusProj p.2)) +
-    curvatureContraction act (fun l => DF i l k p.1 (torusProj p.2)) (fun l => P j l p.1 (torusProj p.2)) +
-    curvatureContraction act (fun l => DF i l j p.1 (torusProj p.2)) (fun l => P k l p.1 (torusProj p.2)) +
-    curvatureContraction act (fun l => E₂ i l j k p.1 (torusProj p.2)) (fun l => U l p.1 (torusProj p.2))) D
+    curvatureContraction act (fun l => DF j l k p.1 (torusProj p.2)) (fun l =>
+      P l i p.1 (torusProj p.2)) +
+    curvatureContraction act (fun l => DF i l k p.1 (torusProj p.2)) (fun l =>
+      P j l p.1 (torusProj p.2)) +
+    curvatureContraction act (fun l => DF i l j p.1 (torusProj p.2)) (fun l =>
+      P k l p.1 (torusProj p.2)) +
+    curvatureContraction act (fun l => E₂ i l j k p.1 (torusProj p.2)) (fun l =>
+      U l p.1 (torusProj p.2))) D
   exact (((hAct (fun l => (hDF j l k).of_le (by simp)) (fun l => hP l i)).add
     (hAct (fun l => (hDF i l k).of_le (by simp)) (fun l => hP j l))).add
     (hAct (fun l => (hDF i l j).of_le (by simp)) (fun l => hP k l))).add

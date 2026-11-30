@@ -162,7 +162,8 @@ theorem exists_eqOn_short_of_isInitialClassFlow_chart {κ T : ℝ} (hκ : 0 < κ
   -- the two chart paths
   obtain ⟨b, hb, τ, J, f, Z, hJ₀, hf₀, hJ, hZ, hZ₀, hU, hZRep, -, hGauge, M₀, hM₀⟩ :=
     S.exists_gaugeExpChartMild_deTurck_with_gaugeTrace hκ hκ₁ hT hT₁ hBf hDF hA hRep
-  obtain ⟨b', hb', τ', J', f', Z', hJ₀', hf₀', hJ', hZ', hZ₀', hU', hZRep', -, hGauge', M₀', hM₀'⟩ :=
+  obtain ⟨b', hb', τ', J', f', Z', hJ₀', hf₀', hJ', hZ', hZ₀', hU', hZRep', -,
+    hGauge', M₀', hM₀'⟩ :=
     S.exists_gaugeExpChartMild_deTurck_with_gaugeTrace hκ hκ₁ hT hT₁ hBf' hDF' hA' hRep'
   -- the common short slab
   have hτ₀ : 0 < min (τ : ℝ) (τ' : ℝ) := lt_min τ.2.1 τ'.2.1

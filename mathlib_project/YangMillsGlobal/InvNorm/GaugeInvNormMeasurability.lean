@@ -1412,12 +1412,14 @@ theorem rpow_neg_three_add_mul_log_sq_le_inv_four {κ T : ℝ}
     norm_num
   calc
     _ ≤ T ^ (-(3 + κ)) * (4 * T ^ (-(1 / 4 : ℝ))) ^ (2 : ℕ) :=
-      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) hQuarter 2) (Real.rpow_nonneg hT.le _)
+      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) hQuarter 2)
+        (Real.rpow_nonneg hT.le _)
     _ = 16 * T ^ (-(3 + κ) + -(1 / 2 : ℝ)) := by
       rw [mul_pow, hHalf, Real.rpow_add hT]
       ring
     _ ≤ 16 * T ^ (-4 : ℝ) :=
-      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_ge hT hT₁ (by linarith)) (by norm_num)
+      mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_ge hT hT₁ (by linarith))
+        (by norm_num)
     _ = _ := by rw [Real.rpow_neg_eq_inv_rpow, Real.rpow_ofNat]
 
 end YangMillsGlobal

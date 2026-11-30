@@ -19,7 +19,8 @@ import YangMillsGlobal.Heat.PositiveTimeEvolution
 # Provider for the frozen anchor `scalar_kernel_terminal_gaussian_posSource_v1`
 
 Registered provider of the SEALED anchor `YangMillsGlobal.scalar_kernel_terminal_gaussian_posSource`
-(`YangMillsGlobal/Frozen/Heat/ScalarKernelTerminalGaussian.lean`; A-031, R-045). The proof applies landed internal
+(`YangMillsGlobal/Frozen/Heat/ScalarKernelTerminalGaussian.lean`; A-031, R-045). The proof
+applies landed internal
 lemmas, as checked in the final #101 packet. As for every provider, no module other than the
 frozen anchor imports this module.
 -/
@@ -39,7 +40,8 @@ variable {n : ℕ} {𝔤 V E : Type*}
 omit [FiniteDimensional ℝ 𝔤] in
 /-- Internal. The internal terminal kernel word is the frozen spatial word with the inline A-020
 terminal action. -/
-private theorem covariantDerivativeKernelWord_eq_spaceTimeDerivativeWord_inline (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
+private theorem covariantDerivativeKernelWord_eq_spaceTimeDerivativeWord_inline
+  (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (B : ℝ → Torus2 → OneFormVal 𝔤) (T t : ℝ) (K : ℝ → Torus2 → E →L[ℝ] E) :
     ∀ w : List (Fin 2), covariantDerivativeKernelWord act (B t) (K t) w =
       spaceTimeDerivativeWord

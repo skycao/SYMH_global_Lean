@@ -19,7 +19,9 @@ open scoped NNReal Topology
 
 namespace YangMillsGlobal
 
-variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+variable {Y : Type*} [NormedAddCommGroup Y]
+  [InnerProductSpace ℝ Y]
+  [FiniteDimensional ℝ Y]
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- The pathwise noise integral over `[r, t]` depends only on the noise on `[r, t]`. -/

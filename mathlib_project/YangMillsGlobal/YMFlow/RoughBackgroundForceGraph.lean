@@ -228,7 +228,8 @@ theorem continuous_backgroundDeturckForceNorm_of_graph {P : Type*} [TopologicalS
     have hB : Continuous (fun p : P × Torus2 => (B p.1) p.2) :=
       (B.continuous.comp continuous_fst).eval continuous_snd
     have hP : Continuous (fun p : P × Torus2 => torusFirstJetPartialCLM j (G p.1) p.2) :=
-      ((torusFirstJetPartialCLM j).continuous.comp (G.continuous.comp continuous_fst)).eval continuous_snd
+      ((torusFirstJetPartialCLM j).continuous.comp (G.continuous.comp continuous_fst)).eval
+        continuous_snd
     change Continuous (fun p : P × Torus2 => covD S.bracket (B p.1) j (fun y => (g p.1) y i) p.2)
     apply ((E.continuous.comp hP).add
       ((S.bracket.toContinuousBilinearMap.continuous.comp (F.continuous.comp hB)).clm_apply

@@ -359,27 +359,6 @@ the adjoint transform of the smooth reference derivative. -/
   ∫ r in s..T, ∫ y, (∫ w, (Pp w).comp (pm (r - s) y (T - s) w))
     ((2 : ℝ) • S.bracket (F (r, y)) (v r y i))
 
-/-- Internal (#100; C7). A function continuous at positive times and zero near
-the lower endpoint is continuous on the closed slab. -/
-private theorem roughJump_continuousOn_of_zero_prefix_internal {E : Type*}
-    [TopologicalSpace E] [Zero E] {s T c : ℝ} (hsT : s < T) (hsc : s < c)
-    {u : ℝ × Torus2 → E} (hu : ContinuousOn u (Ioc s T ×ˢ univ))
-    (hz : ∀ z : ℝ × Torus2, z.1 ∈ Icc s T → z.1 < c → u z = 0) :
-    ContinuousOn u (Icc s T ×ˢ univ) := by
-  obtain ⟨m, hsm, hm⟩ := exists_between (lt_min hsc hsT)
-  have hmc := hm.trans_le (min_le_left c T)
-  have hmT := hm.trans_le (min_le_right c T)
-  have h₁ : ContinuousOn u (Icc s m ×ˢ univ) := continuousOn_const.congr
-    (fun z hz' => hz z ⟨hz'.1.1, hz'.1.2.trans hmT.le⟩ (hz'.1.2.trans_lt hmc))
-  have h₂ := hu.mono (prod_mono_left (show Icc m T ⊆ Ioc s T from
-    fun _ hr => ⟨hsm.trans_le hr.1, hr.2⟩))
-  apply (h₁.union_of_isClosed h₂ (isClosed_Icc.prod isClosed_univ)
-    (isClosed_Icc.prod isClosed_univ)).mono
-  intro z hz
-  rcases le_total z.1 m with hr | hr
-  · exact Or.inl ⟨⟨hz.1.1, hr⟩, hz.2⟩
-  · exact Or.inr ⟨⟨hr, hz.1.2⟩, hz.2⟩
-
 /-- Internal (#100; C7). Pairing with the scalar heat kernel preserves continuity
 of the forced endpoint. -/
 private theorem roughJump_scalar_endpoint_cont_internal (S : YMHSetting n 𝔤 V)

@@ -40,8 +40,6 @@ open Filter MeasureTheory Set
 
 namespace YangMillsGlobal
 
-private theorem gradCov_twoPi_pos : 0 < 2 * Real.pi := mul_pos (by norm_num) Real.pi_pos
-
 /-! ## Circle preliminaries -/
 
 private theorem gradCov_coe_zero : ((0 : ℝ) : AddCircle (2 * Real.pi)) = 0 := rfl

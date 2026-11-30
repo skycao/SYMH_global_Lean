@@ -122,7 +122,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The time-zero residual of a skew action is the localized transport defect
 plus the cutoff commutator in TeX L5714–5722. -/
-
 theorem deriv_localizedMehlerTimeZeroRemainderSkew_sub_stationaryPhasedOpV
     (S : YMHSetting n 𝔤 V) (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (hskew : ∀ X u v, inner ℝ (act X u) v = -inner ℝ u (act X v))

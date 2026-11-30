@@ -87,7 +87,8 @@ theorem IsYMFlowOn.hasDerivAt_covariantCurl_forced
   have hdu (i : Fin 2) (y : Torus2) : HasDerivAt (fun r => u i r y)
       (covLap S.bracket (B t) (u i t) y + (Q i y + P i y)) t := by
     simpa only [u, Q, P, F, proj, covLapOneForm, curvAct, curvatureContraction,
-      PiLp.proj_apply, PiLp.toLp_apply, PiLp.add_apply, PiLp.smul_apply, Function.comp_def, add_assoc]
+      PiLp.proj_apply, PiLp.toLp_apply, PiLp.add_apply, PiLp.smul_apply, Function.comp_def,
+        add_assoc]
       using (proj i).hasFDerivAt.comp_hasDerivAt t (hdΨ y)
   have hCom (i j : Fin 2) :
       HasDerivAt (fun r => covD S.bracket (B r) j (u i r) x)

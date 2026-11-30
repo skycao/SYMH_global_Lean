@@ -55,7 +55,8 @@ theorem measurable_flatBandRayDisplacement (x : Torus2) :
   refine measurable_pi_iff.mpr fun i => ?_
   have h : Measurable (fun θ : AddCircle (2 * Real.pi) =>
       (AddCircle.equivIco (2 * Real.pi) (0 - Real.pi) θ : ℝ)) :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (2 * Real.pi) (0 - Real.pi)).measurable
+    measurable_subtype_coe.comp (AddCircle.measurableEquivIco (2 * Real.pi) (0 -
+      Real.pi)).measurable
   have hcoord : Measurable (fun y : Torus2 => y i) := measurable_pi_apply i
   have hconst : Measurable (fun _ : Torus2 => x i) := measurable_const
   have harg : Measurable (fun y : Torus2 => x i - y i) := hconst.sub hcoord
@@ -89,7 +90,7 @@ private theorem integrable_lagWindow_mul_torusHeatKernel_sq
   set ν : Measure ℝ := (volume : Measure ℝ).restrict (Ioc 0 t) with hν
   have hfinite : (volume : Measure ℝ) (Ioc 0 t) < ⊤ :=
     (measure_mono Ioc_subset_Icc_self).trans_lt isCompact_Icc.measure_lt_top
-  haveI : IsFiniteMeasure ν := ⟨by simpa only [ν, Measure.restrict_apply_univ] using hfinite⟩
+  have : IsFiniteMeasure ν := ⟨by simpa only [ν, Measure.restrict_apply_univ] using hfinite⟩
   obtain ⟨Mp, -, hMp⟩ := exists_bound_torusLift_slab (f := torusHeatKernel) (a := δ) (b := t)
     (contDiffOn_torusHeatKernel_lift.continuousOn.mono
       (prod_mono (fun d hd => mem_Ioi.mpr (lt_of_lt_of_le hδ hd.1)) Subset.rfl))

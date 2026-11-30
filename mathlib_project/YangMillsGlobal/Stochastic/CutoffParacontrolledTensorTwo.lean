@@ -101,17 +101,6 @@ private theorem cutoffPara_pathwise_eq_of_limit
   rw [pathwiseResponse, ite_eq_left hs]
   exact h.limUnder_eq
 
-private theorem interval_integral_of_measurable_eq
-    {E : Type*} {P : Measure Ω} [SFinite P]
-    [MeasurableSpace E] {μ : Measure E} [SFinite μ]
-    {f g : E × Ω → ℝ} (hf : Measurable f) (hg : Measurable g)
-    (he : ∀ a : E, (fun ω => f (a, ω)) =ᵐ[P] fun ω => g (a, ω)) :
-    ∀ᵐ ω ∂P, (∫ a, f (a, ω) ∂μ) = (∫ a, g (a, ω) ∂μ) := by
-  have h := (Measure.ae_ae_comm (μ := μ) (ν := P)
-    (p := fun a ω => f (a, ω) = g (a, ω)) (measurableSet_eq_fun hf hg)).1
-    (ae_of_all _ he)
-  exact h.mono fun _ hω => integral_congr_ae hω
-
 private theorem integral_duhamelWindow_eq {M N t : ℝ} (f : ℝ × Torus2 → ℝ) :
     (∫ z in duhamelIntermediateInterval M N t ×ˢ (univ : Set Torus2), f z) =
       ∫ z : duhamelIntermediateInterval M N t × Torus2, f (z.1, z.2)

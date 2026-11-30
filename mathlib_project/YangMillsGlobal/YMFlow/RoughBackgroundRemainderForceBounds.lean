@@ -402,7 +402,8 @@ theorem exists_backgroundDeturck_roughRemainder_withRunningForceTimeBounds_unifo
     hMain hT₀ hT₁ hB hq hu₀ hv T U f J hU₀ hU hMild
   exact ⟨T, u, W, G, JG, A, D, H, X, h⟩
 
-/-- The actual rough remainder force bounds use the running jet norm on each shorter time interval. -/
+/-- The actual rough remainder force bounds use the running jet norm on each shorter time
+interval. -/
 theorem exists_backgroundDeturck_roughRemainder_withRunningForceTimeBounds
     (S : YMHSetting n 𝔤 V) {κ T₀ : ℝ} (hκ : 0 < κ) (hκ' : κ < 1 / 2)
     (hT₀ : 0 < T₀) (hT₁ : T₀ ≤ 1)

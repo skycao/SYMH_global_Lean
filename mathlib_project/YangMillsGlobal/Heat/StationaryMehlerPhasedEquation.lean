@@ -35,7 +35,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 theorem modeCLM_apply (u : OneFormVal E) (c : ℂ) :
     modeCLM u c = c.re • u - c.im • blockJ u := by
-  simp only [modeCLM, ContinuousLinearMap.sub_apply, ContinuousLinearMap.smulRight_apply,
+  simp only [modeCLM, sub_apply, ContinuousLinearMap.smulRight_apply,
     Complex.reCLM_apply, Complex.imCLM_apply]
 
 theorem modeCLM_ofReal_mul (u : OneFormVal E) (r : ℝ) (c : ℂ) :
@@ -182,7 +182,7 @@ theorem hasDerivAt_phasedMode {u : OneFormVal E} {ν : ℝ} (hu : rotBlock T u =
   have hmul : Complex.I * (ν : ℂ) * planeAngular (mehlerPhase ν s y t) x =
       (ν : ℂ) * (Complex.I * planeAngular (mehlerPhase ν s y t) x) := by ring
   rw [hmul]
-  simp only [modeL, ContinuousLinearMap.smul_apply, Function.comp_apply, map_add, map_sub,
+  simp only [modeL, smul_apply, Function.comp_apply, map_add, map_sub,
     modeCLM_ofReal_mul, diagBlock_smul, rotBlock_smul]
   rw [rotBlock_modeCLM hu, diagBlock_sq_modeCLM hu, diagBlock_modeCLM hu]
   module

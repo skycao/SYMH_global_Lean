@@ -154,7 +154,7 @@ private theorem contDiff_curvatureHeatPotential_apply (S : YMHSetting n 𝔨 V)
     contDiff_pi.2 fun i => contDiff_pi.2 fun l =>
       contDiff_curvature S (m := (⊤ : ℕ∞)) (by simpa using hA) i l
   have h := ((curvatureHeatAction act).contDiff.comp hF).clm_apply hu
-  simpa only [curvatureHeatPotential, ContinuousLinearMap.smul_apply, Function.comp_def]
+  simpa only [curvatureHeatPotential, smul_apply, Function.comp_def]
     using h.const_smul (2 : ℝ)
 
 /-! ## Scalar Leibniz step -/

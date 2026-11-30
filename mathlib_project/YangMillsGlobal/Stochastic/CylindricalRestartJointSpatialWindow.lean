@@ -169,7 +169,7 @@ theorem IsCylindricalWiener.exists_continuous_regularizedRestart_jointSpatialWin
           restartZeroExtendedRegularizedKernel q ρ ε (terminal θ')
             (torusProj (spatial θ)) s y) +
           (restartZeroExtendedRegularizedKernel q ρ ε (terminal θ')
-            (torusProj (spatial θ)) s y - K θ' s y)‖ := by congr 1 <;> abel
+            (torusProj (spatial θ)) s y - K θ' s y)‖ := by congr 1; abel
       _ ≤ ‖K θ s y -
           restartZeroExtendedRegularizedKernel q ρ ε (terminal θ')
             (torusProj (spatial θ)) s y‖ +
@@ -237,7 +237,7 @@ theorem IsCylindricalWiener.exists_continuous_regularizedRestart_jointSpatialWin
     field_simp
   have hspatialθ (z : A × C) : spatial (θ z) = z.2 := by
     funext j
-    fin_cases j <;> simp [spatial, θ, v₂, ne_of_gt hπ] <;> field_simp
+    fin_cases j <;> simp [spatial, θ, v₂] <;> field_simp
   let Z (p : (A × C) × Ω) := F (θ p.1, p.2)
   have hZmeas : Measurable Z :=
     hF.comp (hθ.measurable.comp measurable_fst |>.prodMk measurable_snd)
@@ -335,9 +335,9 @@ theorem IsCylindricalWiener.exists_continuous_regularizedRestart_jointSpatialWin
     apply (div_le_iff₀ (by positivity : 0 < (k : ℝ) + 1)).2
     have hmul : T < (k : ℝ) * r := (div_lt_iff₀ hr).1 hk
     nlinarith [hr]
-  letI : CompactSpace A :=
+  let : CompactSpace A :=
     (isCompact_iff_compactSpace (s := A)).mp (isCompact_restartSpatialWindow_triangle T)
-  letI : CompactSpace C :=
+  let : CompactSpace C :=
     (isCompact_iff_compactSpace (s := C)).mp restartSpatialCell_compact
   have hcompact : IsCompact (Set.univ : Set (A × C)) := isCompact_univ
   have hcommon : ∀ᵐ ω ∂P, ∀ z : A × C, 0 < (z.1 : ℝ × ℝ).1 →

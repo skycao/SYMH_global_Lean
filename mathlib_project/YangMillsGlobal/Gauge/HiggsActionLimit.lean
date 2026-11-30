@@ -68,6 +68,7 @@ private theorem tendsto_smooth_representation_products (S : YMHSetting n 𝔤 V)
   exact tendsto_negHolderNorm_mulContinuousField_of_approximation (E := V) (F := V)
     hκ hκβ' hβ₁ M₀ M hTc hBounds f q uΦ uΞ hΦ hv hRepF hRepQ hΦlim hΞlim hV
 
+omit [FiniteDimensional ℝ V] in
 private theorem tendsto_negative_norm_of_represented_products {α : ℝ}
     {v : TestDual V} {u : ℕ → TestDual V} (w : ℕ → C(Torus2, V))
     (hu : ∀ k, IsRepresentedBy (u k) (w k))
@@ -184,7 +185,8 @@ theorem tendsto_negHolderNorm_gaugeActionHiggs_of_tendsto
   have hβcast : (β : ℝ) = 1 - κ := Real.coe_toNNReal _ hβ.le
   have hκβ' : κ < β := by rw [hβcast]; exact hκβ
   have hβ₁ : (β : ℝ) < 1 := by rw [hβcast]; exact hg.2.1
-  obtain ⟨L, hHold, hLate⟩ := S.exists_eventually_holderWith_representationOperator_of_tendsto hg G hG
+  obtain ⟨L, hHold, hLate⟩ :=
+    S.exists_eventually_holderWith_representationOperator_of_tendsto hg G hG
   have hMc : Continuous (fun x => S.representationOperator (g x)) :=
     hHold.continuous (NNReal.coe_pos.mp (hβcast.symm ▸ hβ))
   let M₀ : C(Torus2, V →L[ℝ] V) := ⟨_, hMc⟩

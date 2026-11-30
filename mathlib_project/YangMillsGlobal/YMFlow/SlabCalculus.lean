@@ -32,7 +32,8 @@ theorem hasDerivWithinAt_Icc_of_interior {a b : ℝ} (hab : a < b) {f g : ℝ �
     (fun s hs => (hd s hs).differentiableAt.differentiableWithinAt) (convex_Ioo a b) isOpen_Ioo
   · rw [closure_Ioo hab.ne]
     exact fun s hs => (hf s hs).mono Ioo_subset_Icc_self
-  · apply (L.continuous.continuousAt.tendsto.comp ((hg t ht).mono Ioo_subset_Icc_self).tendsto).congr'
+  · apply (L.continuous.continuousAt.tendsto.comp
+      ((hg t ht).mono Ioo_subset_Icc_self).tendsto).congr'
     filter_upwards [self_mem_nhdsWithin] with s hs using (hd s hs).hasFDerivAt.fderiv.symm
 
 /-- Continuous partial derivatives on the closed slab determine its joint derivative.
@@ -77,7 +78,8 @@ theorem contDiffOn_slab_succ_of_partials {a b : ℝ} (hab : a < b) (m : ℕ)
     ContDiffOn ℝ (m+1 : ℕ) f (Icc a b ×ˢ univ) := by
   have hd (z : ℝ × P) (hz : z ∈ Icc a b ×ˢ univ) :=
     hasFDerivWithinAt_slab_of_partials hab hf hv.continuousOn hD.continuousOn ht hx hz.1
-  have hu : UniqueDiffOn ℝ (Icc a b ×ˢ (univ : Set P)) := (uniqueDiffOn_Icc hab).prod uniqueDiffOn_univ
+  have hu : UniqueDiffOn ℝ (Icc a b ×ˢ (univ : Set P)) :=
+    (uniqueDiffOn_Icc hab).prod uniqueDiffOn_univ
   rw [Nat.cast_succ, contDiffOn_succ_iff_fderivWithin hu]
   refine ⟨fun z hz => (hd z hz).differentiableWithinAt, by simp, ?_⟩
   have hc : ContDiffOn ℝ m (fun z => (v z).coprod (D z)) (Icc a b ×ˢ univ) := by

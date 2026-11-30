@@ -45,7 +45,9 @@ private theorem exists_bound_torusHeatKernel_cutoffScale {δ T : ℝ} (hδ : 0 <
   rw [he] at h
   exact h.trans (Real.le_coe_toNNReal _)
 
-variable {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+variable {Y : Type*} [NormedAddCommGroup Y]
+  [InnerProductSpace ℝ Y]
+  [FiniteDimensional ℝ Y]
 
 /-- A uniform flat heat comparison controls the scale difference at every
 positive source time, including arbitrarily close to source time zero. -/
@@ -379,6 +381,7 @@ variable {𝔤 Y : Type*}
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ}
   {μ : Measure Ω} {W : Ω → ℝ → TestDual Y} [IsProbabilityMeasure μ]
 
+omit [MeasurableSpace Y] [BorelSpace Y] in
 private theorem IsCylindricalWiener.exists_integral_sq_norm_initialNoise_scale_le_of_heat_envelope
     (hW : IsCylindricalWiener 𝓕 μ W)
     {T ε₀ ε₁ : ℝ} (p : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)

@@ -53,6 +53,7 @@ private theorem hasFDerivAt_slab_slice {F : Type*} [NormedAddCommGroup F] [Norme
     hd.comp_hasFDerivAt p hsec (Filter.Eventually.of_forall fun r : P =>
       (show (r, t) ∈ univ ×ˢ Icc a b from ⟨mem_univ _, ht⟩))
 
+omit [CompleteSpace E] in
 /-- The first-order step of `contDiff_curryTimeCurve_nat`, extracted: the
 Fréchet derivative of the curried curve, with its value at every slab time. -/
 private theorem exists_hasFDerivAt_curryTimeCurve (hab : a < b) (f : P × ℝ → E)
@@ -73,6 +74,7 @@ private theorem exists_hasFDerivAt_curryTimeCurve (hab : a < b) (f : P × ℝ �
   · simpa only [curryTimeCurve_apply, cG, G] using hasFDerivAt_slab_slice f hf q s.2
   · exact (hasFDerivAt_slab_slice f hf p s.2).fderiv.symm
 
+omit [CompleteSpace E] in
 /-- Exact evaluation of the Fréchet derivative of `curryTimeCurve` at every point
 of `Icc a b`, in particular at `⟨a, le_rfl, hab.le⟩` and `⟨b, hab.le, le_rfl⟩`. -/
 private theorem fderiv_curryTimeCurve_apply (hab : a < b) (f : P × ℝ → E)
@@ -403,7 +405,8 @@ private theorem exists_contDiff_rayTransport_core
       (E := E →L[ℝ] E) (F := (E →L[ℝ] E) →L[ℝ] (E →L[ℝ] E)) J
   have hC : ContDiffOn ℝ (⊤ : ℕ∞) C (univ ×ˢ Icc 0 1) :=
     hJ.comp_contDiffOn hKdiff
-  obtain ⟨Φ, hΦ, hΦode, hΦder⟩ := exists_contDiff_unitLinearSolution C hC (ContinuousLinearMap.id ℝ E)
+  obtain ⟨Φ, hΦ, hΦode, hΦder⟩ :=
+    exists_contDiff_unitLinearSolution C hC (ContinuousLinearMap.id ℝ E)
   refine ⟨{x | g x = x}, hgid, Φ, hΦ, ?_, ?_⟩
   · intro lag hlag δ Q hQ0 hQ r
     obtain ⟨hΦ0, hΦd⟩ := hΦode (lag, δ)
@@ -1160,11 +1163,10 @@ theorem fderivWithin_connectionAlongRay_param_apply
   have hUnique : UniqueDiffOn ℝ params :=
     (uniqueDiffOn_Icc (sub_pos.mpr hsT)).prod uniqueDiffOn_univ
   rw [hConn.fderivWithin (hUnique p hMem)]
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
-    ContinuousLinearMap.coe_smul', Pi.smul_apply, ContinuousLinearMap.comp_apply,
+  simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.coe_snd',
     ContinuousLinearMap.proj_apply, PiLp.proj_apply, ContinuousLinearMap.id_apply,
-    map_smul, PiLp.smul_apply, Fin.sum_univ_two, Function.comp_apply, ray, Bb, D, slab]
+    map_smul, Fin.sum_univ_two, Function.comp_apply, ray, Bb, D, slab]
   rw [smul_comm (p.2 0) r, smul_comm (p.2 1) r, smul_add]
   abel
 

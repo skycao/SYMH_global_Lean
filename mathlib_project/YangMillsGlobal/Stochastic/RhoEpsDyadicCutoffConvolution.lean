@@ -96,19 +96,19 @@ private theorem abs_intervalIntegral_le_of_unit_of_vanish_le {f : ℝ → ℝ} {
 /-- Rescaling a mollifier from the source class preserves continuity. -/
 theorem continuous_rhoEps_of_mem {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (ε : ℝ) :
     Continuous (rhoEps ρ ε) := by
-  show Continuous fun t => ρ (ε ^ (-2 : ℤ) * t)
+  change Continuous fun t => ρ (ε ^ (-2 : ℤ) * t)
   exact hρ.1.continuous.comp (continuous_const.mul continuous_id)
 
 /-- A scaled dyadic cutoff is continuous at every lag. -/
 theorem continuous_dyadicCutoffN {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (K : ℝ) :
     Continuous (dyadicCutoffN χ K) := by
-  show Continuous fun u => χ (K ^ 2 * u)
+  change Continuous fun u => χ (K ^ 2 * u)
   exact hχ.1.continuous.comp (continuous_const.mul continuous_id)
 
 /-- The scaled cutoff takes values in `[0,1]`, including outside its support. -/
 theorem dyadicCutoffN_mem_Icc {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (K u : ℝ) :
     dyadicCutoffN χ K u ∈ Icc (0 : ℝ) 1 := by
-  show χ (K ^ 2 * u) ∈ Icc (0 : ℝ) 1
+  change χ (K ^ 2 * u) ∈ Icc (0 : ℝ) 1
   by_cases hu : χ (K ^ 2 * u) = 0
   · rw [hu]; exact ⟨le_rfl, zero_le_one⟩
   · exact hχ.2.1 _ ((by norm_num : (0 : ℝ) ≤ 1 / 16).trans
@@ -121,7 +121,7 @@ private theorem abs_dyadicCutoffN_le_one {χ : ℝ → ℝ} (hχ : χ ∈ dyadic
 
 private theorem dyadicCutoffN_eq_zero_of_lt {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
     {K u : ℝ} (hu : K ^ 2 * u < 1 / 16) : dyadicCutoffN χ K u = 0 := by
-  show χ (K ^ 2 * u) = 0
+  change χ (K ^ 2 * u) = 0
   exact Function.notMem_support.mp fun h => absurd (hχ.2.2.1 h).1 (not_le.mpr hu)
 
 private theorem dyadicCutoffN_eq_zero_of_gt {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
@@ -129,7 +129,7 @@ private theorem dyadicCutoffN_eq_zero_of_gt {χ : ℝ → ℝ} (hχ : χ ∈ dya
   have hK2 : 0 < K ^ 2 := pow_pos hK 2
   have h := mul_lt_mul_of_pos_left hu hK2
   rw [mul_left_comm, mul_inv_cancel₀ hK2.ne', mul_one] at h
-  show χ (K ^ 2 * u) = 0
+  change χ (K ^ 2 * u) = 0
   exact Function.notMem_support.mp fun hs => by linarith [(hχ.2.2.1 hs).2]
 
 private theorem dyadicCutoffN_eq_zero_of_le_of_lt_inv {χ : ℝ → ℝ}
@@ -159,7 +159,7 @@ theorem dyadicCutoffPrimitive_eq_zero_of_lt {χ : ℝ → ℝ} (hχ : χ ∈ dya
     intervalIntegral.integral_congr fun r hr => by
       rw [uIcc_of_le ht] at hr
       exact dyadicCutoffN_eq_zero_of_le_of_lt_inv hχ hK htK hr.2
-  show (∫ r in (0 : ℝ)..t, dyadicCutoffN χ K r) = 0
+  change (∫ r in (0 : ℝ)..t, dyadicCutoffN χ K r) = 0
   simpa using h
 
 theorem rhoEpsDyadicCutoffConv_eq_zero_of_lt {ρ χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
@@ -170,7 +170,7 @@ theorem rhoEpsDyadicCutoffConv_eq_zero_of_lt {ρ χ : ℝ → ℝ} (hχ : χ ∈
     intervalIntegral.integral_congr fun r hr => by
       rw [uIcc_of_le ht] at hr
       simp only [dyadicCutoffN_eq_zero_of_le_of_lt_inv hχ hK htK hr.2, mul_zero]
-  show (∫ r in (0 : ℝ)..t, rhoEps ρ ε (t - r) * dyadicCutoffN χ K r) = 0
+  change (∫ r in (0 : ℝ)..t, rhoEps ρ ε (t - r) * dyadicCutoffN χ K r) = 0
   simpa using h
 
 /-! ### Sup bounds `≲ K⁻²` -/
@@ -178,7 +178,7 @@ theorem rhoEpsDyadicCutoffConv_eq_zero_of_lt {ρ χ : ℝ → ℝ} (hχ : χ ∈
 theorem abs_dyadicCutoffPrimitive_le {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
     {K t : ℝ} (hK : 0 < K) (ht : 0 ≤ t) :
     |dyadicCutoffPrimitive χ K t| ≤ 16 * (K ^ 2)⁻¹ := by
-  show |∫ r in (0 : ℝ)..t, dyadicCutoffN χ K r| ≤ _
+  change |∫ r in (0 : ℝ)..t, dyadicCutoffN χ K r| ≤ _
   exact abs_intervalIntegral_le_of_unit_of_vanish_gt (f := dyadicCutoffN χ K)
     (by positivity) ht (continuous_dyadicCutoffN hχ K)
     (fun r _ => abs_dyadicCutoffN_le_one hχ K r)
@@ -187,7 +187,7 @@ theorem abs_dyadicCutoffPrimitive_le {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCuto
 theorem abs_rhoEpsDyadicCutoffConv_le {ρ χ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
     (hχ : χ ∈ dyadicCutoffClass) {ε K t : ℝ} (hK : 0 < K) (ht : 0 ≤ t) :
     |rhoEpsDyadicCutoffConv ρ ε χ K t| ≤ 16 * (K ^ 2)⁻¹ := by
-  show |∫ r in (0 : ℝ)..t, rhoEps ρ ε (t - r) * dyadicCutoffN χ K r| ≤ _
+  change |∫ r in (0 : ℝ)..t, rhoEps ρ ε (t - r) * dyadicCutoffN χ K r| ≤ _
   refine abs_intervalIntegral_le_of_unit_of_vanish_gt
     (f := fun r => rhoEps ρ ε (t - r) * dyadicCutoffN χ K r) (by positivity) ht
     (((continuous_rhoEps_of_mem hρ ε).comp (continuous_const.sub continuous_id)).mul
@@ -223,7 +223,7 @@ theorem abs_rhoEpsDyadicCutoffConv_sub_primitive_le {ρ χ : ℝ → ℝ}
       (f := fun r => (rhoEps ρ ε (t - r) - 1) * dyadicCutoffN χ K r) (by positivity) ht hD
       (fun r hr => ?_) (fun r _ hrt => ?_)
     · have ha := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := ε) (sub_nonneg.2 hr.2)
-      show |(rhoEps ρ ε (t - r) - 1) * dyadicCutoffN χ K r| ≤ 1
+      change |(rhoEps ρ ε (t - r) - 1) * dyadicCutoffN χ K r| ≤ 1
       have h1 : |rhoEps ρ ε (t - r) - 1| ≤ 1 :=
         abs_le.2 ⟨by linarith [ha.1], by linarith [ha.2]⟩
       rw [abs_mul]
@@ -243,7 +243,8 @@ theorem abs_rhoEpsDyadicCutoffConv_sub_primitive_le {ρ χ : ℝ → ℝ}
 /-! ### Weighted band integrals -/
 
 /-- Below the band edge `(16L²)⁻¹`, `χ_L` vanishes. So the singular weight `s⁻²` can be
-replaced by the bounded continuous weight `(max s (16L²)⁻¹)⁻²`. The truncation preserves the product for every real `s`. -/
+replaced by the bounded continuous weight `(max s (16L²)⁻¹)⁻²`. The truncation preserves the
+product for every real `s`. -/
 theorem dyadicCutoffN_mul_inv_sq_eq_max {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass)
     {L : ℝ} (hL : 0 < L) (s : ℝ) :
     dyadicCutoffN χ L s * (s ^ 2)⁻¹ =
@@ -361,7 +362,7 @@ theorem abs_primitive_rhoEpsSubOne_pairIntegral_le {ρ χ : ℝ → ℝ}
     fun s hs => ?_
   have hr := rhoEps_mem_Icc_of_nonneg_lag hρ (ε := ε) hs.1.le
   have h1 : |rhoEps ρ ε s - 1| ≤ 1 := abs_le.2 ⟨by linarith [hr.1], by linarith [hr.2]⟩
-  show |dyadicCutoffPrimitive χ K s * (rhoEps ρ ε s - 1)| ≤ 16 * (K ^ 2)⁻¹
+  change |dyadicCutoffPrimitive χ K s * (rhoEps ρ ε s - 1)| ≤ 16 * (K ^ 2)⁻¹
   rw [abs_mul]
   calc _ ≤ 16 * (K ^ 2)⁻¹ * 1 :=
         mul_le_mul (abs_dyadicCutoffPrimitive_le hχ hK hs.1.le) h1 (abs_nonneg _)
@@ -669,7 +670,8 @@ private theorem abs_bandPairIntegral_sub_le {ρ χ : ℝ → ℝ} (hρ : ρ ∈ 
       intervalIntegrable_mul_dyadicCutoffN_inv_sq hχ ((hC.sub hP).mul hR) hL 0 t
   have hf5 : IntervalIntegrable (fun s => dyadicCutoffPrimitive χ K s * (rhoEps ρ ε s - 1) *
       dyadicCutoffN χ L s * (s ^ 2)⁻¹) volume 0 t := by
-    simpa only [Pi.mul_apply, Pi.sub_apply, mul_assoc] using intervalIntegrable_mul_dyadicCutoffN_inv_sq hχ
+    simpa only [Pi.mul_apply, Pi.sub_apply, mul_assoc] using
+      intervalIntegrable_mul_dyadicCutoffN_inv_sq hχ
       (hP.mul (hR.sub (continuous_const : Continuous fun _ : ℝ => (1 : ℝ)))) hL 0 t
   have hsplit : rhoEpsBandPairIntegral ρ χ ε K L t - primitiveBandPairIntegral χ K L t =
       (∫ s in (0 : ℝ)..t,

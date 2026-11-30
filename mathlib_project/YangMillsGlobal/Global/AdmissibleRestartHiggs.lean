@@ -356,7 +356,8 @@ theorem YMHSetting.exists_rough_yangMills_loss_and_higgs_on_admissible_horizon_o
   have hReal := ENNReal.toReal_mono hFin hCurvComp
   rw [ENNReal.toReal_add hF₀ ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal (by positivity)] at hReal
   have hPower : 1 ≤ T ^ (-a') := by
-    simpa only [Real.rpow_zero] using Real.rpow_le_rpow_of_exponent_ge hT hT₁ (neg_nonpos.mpr ha'.le)
+    simpa only [Real.rpow_zero] using Real.rpow_le_rpow_of_exponent_ge hT hT₁
+      (neg_nonpos.mpr ha'.le)
   have hFactor : 1 + (curvNorm S B_g F_g 0 T 0).toReal ≤ (1 + 6 * D) * T ^ (-a') := calc
     _ ≤ Q + (6 * D) * (K * T ^ b) := by
       dsimp only [Q, b]

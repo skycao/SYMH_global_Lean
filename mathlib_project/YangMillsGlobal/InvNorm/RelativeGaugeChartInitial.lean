@@ -31,10 +31,12 @@ namespace YangMillsGlobal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-noncomputable local instance relativeGaugeChartInitialDerivativeNorm : NormedAddCommGroup ((Fin 2 → ℝ) →L[ℝ] E) :=
+noncomputable local instance relativeGaugeChartInitialDerivativeNorm : NormedAddCommGroup ((Fin 2 →
+  ℝ) →L[ℝ] E) :=
   ContinuousLinearMap.toNormedAddCommGroup (σ₁₂ := RingHom.id ℝ)
 
-noncomputable local instance relativeGaugeChartInitialDerivativeNormedSpace : NormedSpace ℝ ((Fin 2 → ℝ) →L[ℝ] E) :=
+noncomputable local instance relativeGaugeChartInitialDerivativeNormedSpace : NormedSpace ℝ
+  ((Fin 2 → ℝ) →L[ℝ] E) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
 
@@ -608,7 +610,8 @@ theorem comp_mem_littleHolderSpaceLtOne_of_contDiffOn_ball
     simpa only [mul_zero] using ENNReal.Tendsto.const_mul haLim (Or.inr hBfin)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hLim
     (Eventually.of_forall fun _ => bot_le) ?_
-  filter_upwards [ENNReal.tendsto_nhds_zero.mp haLim _ (ENNReal.ofReal_pos.2 (by positivity : 0 < r / 4)),
+  filter_upwards [ENNReal.tendsto_nhds_zero.mp haLim _ (ENNReal.ofReal_pos.2
+    (by positivity : 0 < r / 4)),
     ENNReal.tendsto_nhds_zero.mp haLim 1 one_pos] with n hn hn₁
   have hBall (x : Torus2) : aSeq n x ∈ D := by
     have hh := (hSup (a - aSeq n) x).trans hn

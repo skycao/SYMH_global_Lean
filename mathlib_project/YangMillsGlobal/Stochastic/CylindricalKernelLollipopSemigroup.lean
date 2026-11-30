@@ -201,7 +201,8 @@ theorem IsCylindricalWiener.ae_integral_isCovHeatKernel_shiftField_eq
 /-- Internal (L10841, L10891, and L11622–11641, Higgs lollipop with start `0`). For
 `0 < t < τ₀ < τ ≤ 2`, a.s.
 `∫_z p(τ₀, z; τ, x) U(z, ω) dz = V(ω)`. The case `a = 0` of the previous lemma. Source
-instantiation: `act = (ContinuousLinearMap.coeLM ℝ).comp S.ρStar`, `hskew = S.inner_rhoStar_left`. -/
+instantiation: `act = (ContinuousLinearMap.coeLM ℝ).comp S.ρStar` ,
+`hskew = S.inner_rhoStar_left` . -/
 theorem IsCylindricalWiener.ae_integral_isCovHeatKernel_lollipop_eq
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) (hskew : ∀ X v w, inner ℝ (act X v) w = -inner ℝ v (act X w))
     {W : Ω → ℝ → TestDual E} (hW : IsCylindricalWiener 𝓕 P W)

@@ -55,7 +55,8 @@ private theorem integral_torusHeatKernel_row {t : ℝ} (ht : 0 < t) (x : Torus2)
 all `1 ≤ r < ∞` and `0 < t ≤ 1`. -/
 theorem exists_integral_torusHeatKernel_smul_norm_le_rpow :
     ∃ C : ℝ, 1 ≤ C ∧ ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℝ},
-      1 ≤ r → ∀ {t : ℝ}, 0 < t → t ≤ 1 → ∀ {f : Torus2 → E}, MemLp f (ENNReal.ofReal r) → ∀ x : Torus2,
+      1 ≤ r → ∀ {t : ℝ}, 0 < t → t ≤ 1 → ∀ {f : Torus2 → E}, MemLp f (ENNReal.ofReal r) →
+        ∀ x : Torus2,
         (∫ y, torusHeatKernel t (x - y) • ‖f y‖) ≤
           C * t ^ (-(1 / r)) * (∫ y, ‖f y‖ ^ r) ^ (1 / r) := by
   obtain ⟨C, hC, hsup⟩ := exists_torusHeatKernel_le_div_of_le_one

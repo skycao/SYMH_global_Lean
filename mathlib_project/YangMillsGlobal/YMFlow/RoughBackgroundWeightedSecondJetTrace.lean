@@ -532,7 +532,7 @@ theorem exists_background_firstJet_window_inputs
       dsimp only [r]
       rw [← Real.rpow_natCast, ← Real.rpow_mul hs.1.le]
       congr 1
-      norm_num <;> ring
+      norm_num
     have hPot : s ^ κ * ‖torusPartial i (backgroundPotentialField S (B s) J.1.1) x‖ ≤
         C * (2 * b + N) := by
       rw [torusPartial_backgroundPotentialField S i (B s) J
@@ -575,7 +575,7 @@ has a quantitative terminal smoothing bound on a short slab. The smallness
 condition is on the coefficient times the square root of the slab length. -/
 theorem exists_norm_firstJet_terminal_le_of_value_restart :
     ∃ C : ℝ, 0 ≤ C ∧
-      ∀ {T L N : ℝ} (hT : 0 < T) (hT₁ : T ≤ 1) (hL : 0 ≤ L) (hN : 0 ≤ N),
+      ∀ {T L N : ℝ} (hT : 0 < T) (_hT₁ : T ≤ 1) (_hL : 0 ≤ L) (_hN : 0 ≤ N),
         C * T ^ (1 / 2 : ℝ) * L ≤ 1 / 2 →
         ∀ (J : C(Icc (0 : ℝ) T, torusC1Submodule E))
           (F : C(Icc (0 : ℝ) T, C(Torus2, E))),
@@ -662,7 +662,7 @@ theorem exists_norm_firstJet_terminal_le_of_value_restart :
     have hFree : flatHeatC1 (t : ℝ) (J o) = flatHeatSmoothing E t (J o).1.1 := by
       apply torusC1ValueCLM_injective (E := E)
       simp only [torusC1ValueCLM_apply, flatHeatC1_value, flatHeatSmoothing_value ht]
-    simp only [o, Subtype.coe_mk, sub_zero] at hJT
+    simp only [o, sub_zero] at hJT
     rw [hFree] at hJT
     have hPow : 0 ≤ (t : ℝ) ^ (1 / 2 : ℝ) := Real.rpow_nonneg ht.le _
     have hMul : (t : ℝ) ^ (1 / 2 : ℝ) * (t : ℝ) ^ (-(1 / 2 : ℝ)) = 1 := by
@@ -781,7 +781,8 @@ theorem exists_roughMildFirstJet_shifted_nondivergence
   let J' : C(I, torusC1Submodule E) :=
     ⟨fun t => J ⟨τ t, (τ t).property.1.le, (τ t).property.2⟩, hJc.comp hτ⟩
   have hP' (i : Fin 2) (t : I) : (P' i t).1.1 = torusFirstJetPartialCLM i (J' t) := by
-    change (P i (τ t)).1.1 = torusFirstJetPartialCLM i (J ⟨τ t, (τ t).property.1.le, (τ t).property.2⟩)
+    change (P i (τ t)).1.1 =
+      torusFirstJetPartialCLM i (J ⟨τ t, (τ t).property.1.le, (τ t).property.2⟩)
     rw [hP, projIcc_of_mem hT (Ioc_subset_Icc_self (τ t).property)]
   have hMild (t : I) :
       (J' t).1.1 = flatHeatOperator t (J' ⟨0, le_rfl, hL⟩).1.1 + ∫ s in (0 : ℝ)..(t : ℝ),
@@ -821,7 +822,7 @@ section HalfWindowWeights
 controls the second derivative with its critical weight. -/
 theorem weightedSecondJet_le_of_halfTime_restart
     (C m K H t κ : ℝ) (hC : 0 ≤ C) (hm : 0 ≤ m) (hK : 0 ≤ K)
-    (ht : 0 < t) (hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1)
+    (ht : 0 < t) (_hκ0 : 0 ≤ κ) (hκ1 : κ ≤ 1)
     (h : Real.sqrt (t / 2) * H ≤
       2 * C * (m * (t / 2) ^ (-((1 + κ) / 2)) +
         (t / 2) * K * (t / 2) ^ (-(1 + κ)))) :
@@ -919,7 +920,7 @@ theorem norm_firstJetNondivergence_force_le
       apply add_le_add _ (hR x)
       rw [Fin.sum_univ_two]
       exact add_le_add (hTerm 0) (hTerm 1)
-    _ = _ := by ring_nf <;> rfl
+    _ = _ := by ring_nf; rfl
 
 end NondivergenceBound
 
@@ -1193,11 +1194,13 @@ private theorem exists_backgroundRoughMild_weightedSecondJet_bound_near_zero
     (U.continuous.comp (continuous_projIcc.comp (continuous_id.div_const 2))).norm
   have hm₀ : m 0 = 0 := by
     dsimp only [m]
-    rw [zero_div, projIcc_of_mem hT.le (show (0 : ℝ) ∈ Icc 0 T from ⟨le_rfl, hT.le⟩), hU₀, norm_zero]
+    rw [zero_div, projIcc_of_mem hT.le (show (0 : ℝ) ∈ Icc 0 T from ⟨le_rfl, hT.le⟩), hU₀,
+      norm_zero]
   have hΓc : Continuous Γ := continuous_const.mul
     (hm.add ((Real.continuous_rpow_const (show 0 ≤ (1 - κ) / 2 by linarith)).mul continuous_const))
   have hΓ₀ : Γ 0 = 0 := by
-    simp only [Γ, hm₀, Real.zero_rpow (show (1 - κ) / 2 ≠ 0 by linarith), zero_mul, add_zero, mul_zero]
+    simp only [Γ, hm₀, Real.zero_rpow (show (1 - κ) / 2 ≠ 0 by linarith), zero_mul, add_zero,
+      mul_zero]
   have hwgt (s : Ioc (0 : ℝ) T) :
       roughJetWeight (κ / 2) s (j s) = U (projIcc 0 T hT.le s) := by
     have hs := Ioc_subset_Icc_self s.2
@@ -1233,7 +1236,8 @@ private theorem exists_backgroundRoughMild_weightedSecondJet_bound_near_zero
             (torusPartial k (j s).1.1 x)) +
             torusPartial i (backgroundPotentialField S (B s) (j s).1.1) x := by
         rw [ContinuousMap.add_apply, ContinuousMap.sum_apply, torusFirstJetPartialCLM_apply, hQeq]
-        apply congrArg (fun v : E => v + torusPartial i (backgroundPotentialField S (B s) (j s).1.1) x)
+        apply congrArg
+          (fun v : E => v + torusPartial i (backgroundPotentialField S (B s) (j s).1.1) x)
         apply Finset.sum_congr rfl
         intro k _
         change (torusFirstJetPartialCLM i (A k s) x) ((P k s).1.1 x) = _
@@ -1287,7 +1291,8 @@ theorem exists_backgroundRoughMild_weightedSecondJet_zeroTrace
     hVal.eventually ((eventually_lt_nhds ht₀).mono fun _ ht => ht.le)
   let F (i : Fin 2) : C(Ioc (0 : ℝ) T, torusC1Submodule E) :=
     ⟨fun s => (s : ℝ) ^ (1 + κ / 2) • P i s,
-      ((Real.continuous_rpow_const (by positivity)).comp continuous_subtype_val).smul (P i).continuous⟩
+      ((Real.continuous_rpow_const (by positivity)).comp
+        continuous_subtype_val).smul (P i).continuous⟩
   have hEach (i : Fin 2) := exists_continuous_zeroTrace_of_tendsto_norm hT.le (F i)
     (squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _)
       (hEv.mono fun s hs => by

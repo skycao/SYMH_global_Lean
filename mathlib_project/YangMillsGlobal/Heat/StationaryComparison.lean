@@ -88,7 +88,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 @[expose] noncomputable def rotBlockLin (T : E →ₗ[ℝ] E) : OneFormVal E →ₗ[ℝ] OneFormVal E where
   toFun := rotBlock T
   map_add' w z := by
-    refine PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;> simp <;> abel
+    refine PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;> simp; abel
   map_smul' c w := by
     refine PiLp.ext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;> simp
 

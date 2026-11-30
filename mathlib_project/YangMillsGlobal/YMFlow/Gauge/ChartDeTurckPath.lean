@@ -49,7 +49,8 @@ namespace YMHSetting
 
 variable (S : YMHSetting n 𝔤 V)
 
-/-- Time right Maurer–Cartan field `W(t,x) = ι⁻¹((∂ₜg)g⁻¹)`: the logarithmic derivative of the gauge in the time direction. -/
+/-- Time right Maurer–Cartan field `W(t,x) = ι⁻¹((∂ₜg)g⁻¹)`: the logarithmic derivative of the
+gauge in the time direction. -/
 @[expose] noncomputable def gaugeTimeRightMaurerCartan (g : ℝ → Torus2 → S.G) (t : ℝ)
     (x : Torus2) : 𝔤 :=
   S.matrixRightLieOperator (gaugeMatrix S (g t)⁻¹ x) (deriv (fun r => gaugeMatrix S (g r) x) t)
@@ -67,7 +68,8 @@ private theorem hasDerivAt_gaugeElement_inv (c : ℝ → S.G) {X : GaugeMatrixSp
       (-((((c s)⁻¹).1 : GaugeMatrixSpace n) * X * ((c s)⁻¹).1)) s := by
   let tr : GaugeMatrixSpace n →L[ℝ] GaugeMatrixSpace n :=
     (Matrix.transposeLinearEquiv (Fin n) (Fin n) ℝ ℝ).toLinearMap.toContinuousLinearMap
-  have hInv (r : ℝ) : (((c r)⁻¹).1 : GaugeMatrixSpace n) = ((c r).1 : GaugeMatrixSpace n).transpose :=
+  have hInv (r : ℝ) :
+      (((c r)⁻¹).1 : GaugeMatrixSpace n) = ((c r).1 : GaugeMatrixSpace n).transpose :=
     S.gaugeMatrix_inv_eq_transpose (fun _ => c r) 0
   have hT : HasDerivAt (fun r => (((c r)⁻¹).1 : GaugeMatrixSpace n)) X.transpose s := by
     rw [show (fun r => (((c r)⁻¹).1 : GaugeMatrixSpace n)) =
@@ -156,7 +158,8 @@ theorem hasDerivAt_matrixGaugeActionConn_time {I : Set ℝ} {t : ℝ} (ht : t �
         (hdf.comp z (hasFDerivAt_prodMk_right (𝕜 := ℝ) t z).differentiableAt)
   -- spatial regularity of the slice `G(t,·)`
   have hGdiff : Differentiable ℝ (gaugeMatrix S (g t) ∘ torusProj) :=
-    (contDiff_torus_slice (f := fun s => gaugeMatrix S (g s)) hg (interior_subset ht)).differentiable
+    (contDiff_torus_slice (f := fun s => gaugeMatrix S (g s)) hg
+      (interior_subset ht)).differentiable
       (by simp)
   have hNdiff := S.differentiable_gaugeMatrix_inv_comp_of (g t) hGdiff
   -- abbreviations at `(t, x)`
@@ -215,8 +218,10 @@ theorem hasDerivAt_matrixGaugeActionConn_time {I : Set ℝ} {t : ℝ} (ht : t �
     change M * S.ι (U t x j) * N - S.ι (S.iotaLeftInverse (P * N)) = _
     rw [S.iota_iotaLeftInverse_of_mem_range hPN]
   have hιW : S.ι (S.gaugeTimeRightMaurerCartan g t x) = v x * N :=
-    S.iota_iotaLeftInverse_of_mem_range (S.mul_inv_mem_range_ι_of_hasDerivAt (fun r => g r x) (hv x))
-  have hbr : S.bracket (S.matrixGaugeActionConn (g t) (U t) x j) (S.gaugeTimeRightMaurerCartan g t x) =
+    S.iota_iotaLeftInverse_of_mem_range
+      (S.mul_inv_mem_range_ι_of_hasDerivAt (fun r => g r x) (hv x))
+  have hbr : S.bracket (S.matrixGaugeActionConn (g t) (U t) x j)
+      (S.gaugeTimeRightMaurerCartan g t x) =
       S.iotaLeftInverse ((M * S.ι (U t x j) * N - P * N) * (v x * N) -
         (v x * N) * (M * S.ι (U t x j) * N - P * N)) := by
     rw [← hιgU, ← hιW, ← S.ι_bracket, iotaLeftInverse_iota]
@@ -225,7 +230,7 @@ theorem hasDerivAt_matrixGaugeActionConn_time {I : Set ℝ} {t : ℝ} (ht : t �
   -- (4) assemble: both sides are `ι⁻¹` of the same matrix
   rw [covD, hAd, hdW, hbr, ← map_add, ← map_sub]
   congr 1
-  simp only [mul_add, add_mul, mul_sub, sub_mul, mul_neg, neg_mul, mul_assoc, hNM]
+  simp only [add_mul, mul_sub, sub_mul, mul_neg, mul_assoc, hNM]
   abel
 
 end YMHSetting
@@ -239,6 +244,7 @@ private theorem contDiff_gaugeExpMatrix_window_entry (i j : Fin n) :
     ContDiff ℝ (⊤ : ℕ∞) (fun u : 𝔤 => S.gaugeExpMatrix u i j) :=
   (Matrix.entryLinearMap ℝ ℝ i j).toContinuousLinearMap.contDiff.comp S.contDiff_gaugeExpMatrix
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem hasDerivAt_oneForm_of_components_window
     {f : ℝ → OneFormVal 𝔤} {f' : OneFormVal 𝔤} {r : ℝ}
     (hf : ∀ i : Fin 2, HasDerivAt (fun t => f t i) (f' i) r) :
@@ -348,9 +354,11 @@ theorem exists_gaugeExpChartMild_deTurck_with_gaugeTrace
         (∀ t : Icc (0 : ℝ) (τ : ℝ), J t = roughFlatJetDuhamel τ.property.1.le b f t) ∧
         IsContNegHolderOn (-κ) (Icc 0 (τ : ℝ)) Z ∧ Z 0 = W 0 ∧
         IsDeTurckOn S (Ioc 0 (τ : ℝ)) (fun t => S.matrixGaugeActionConn
-          (fun x => S.gaugeExpElement ((J (projIcc (0 : ℝ) (τ : ℝ) τ.property.1.le t)).1.1 x)) (B t)) ∧
+          (fun x => S.gaugeExpElement
+            ((J (projIcc (0 : ℝ) (τ : ℝ) τ.property.1.le t)).1.1 x)) (B t)) ∧
         (∀ t ∈ Ioc 0 (τ : ℝ), IsRepresentedBy (Z t) (S.matrixGaugeActionConn
-          (fun x => S.gaugeExpElement ((J (projIcc (0 : ℝ) (τ : ℝ) τ.property.1.le t)).1.1 x)) (B t))) ∧
+          (fun x => S.gaugeExpElement
+            ((J (projIcc (0 : ℝ) (τ : ℝ) τ.property.1.le t)).1.1 x)) (B t))) ∧
         (∀ t ∈ Ioc 0 (τ : ℝ), IsSmoothGauge S (fun x => S.gaugeExpElement
           ((J (projIcc (0 : ℝ) (τ : ℝ) τ.property.1.le t)).1.1 x))) ∧
         (∀ t ∈ Ioo 0 (τ : ℝ), ∀ x : Torus2, HasDerivAt
@@ -415,7 +423,8 @@ theorem exists_gaugeExpChartMild_deTurck_with_gaugeTrace
     have hSmooth := S.contDiffOn_infty_gaugeExpChartMild_positive_slab hτ hτ₁ hb₁ hBτ J f hJ
       hForce ha haτ le_rfl
     have hInv : ∀ t ∈ Ioo a (τ : ℝ), ∀ x,
-        (S.gaugeExpRightLogDifferential ((J (projIcc (0 : ℝ) (τ : ℝ) hτ t)).1.1 x)).IsInvertible := by
+        (S.gaugeExpRightLogDifferential
+          ((J (projIcc (0 : ℝ) (τ : ℝ) hτ t)).1.1 x)).IsInvertible := by
       intro t ht x
       have htI : t ∈ Ioc (0 : ℝ) τ := ⟨ha.trans ht.1, ht.2.le⟩
       rw [projIcc_of_mem hτ (Ioc_subset_Icc_self htI)]
@@ -425,12 +434,14 @@ theorem exists_gaugeExpChartMild_deTurck_with_gaugeTrace
     obtain ⟨F, hF, hDer⟩ := hSys.exists_window_derivative Wp hWv ha haτ.le le_rfl hlen
     let e : Icc a (τ : ℝ) → Ioc (0 : ℝ) τ := fun s => ⟨s, ha.trans_le s.2.1, s.2.2.trans le_rfl⟩
     have hval (s : ℝ) (hs : s ∈ Icc a (τ : ℝ)) :
-        positiveSlabRestrict J (e (projIcc a (τ : ℝ) haτ.le s)) = J (projIcc (0 : ℝ) (τ : ℝ) hτ s) :=
+        positiveSlabRestrict J (e (projIcc a (τ : ℝ) haτ.le s)) =
+          J (projIcc (0 : ℝ) (τ : ℝ) hτ s) :=
       congrArg J (Subtype.ext (by
-        show (projIcc a (τ : ℝ) haτ.le s : ℝ) = (projIcc (0 : ℝ) (τ : ℝ) hτ s : ℝ)
+        change (projIcc a (τ : ℝ) haτ.le s : ℝ) = (projIcc (0 : ℝ) (τ : ℝ) hτ s : ℝ)
         rw [projIcc_of_mem haτ.le hs, projIcc_of_mem hτ ⟨ha.le.trans hs.1, hs.2⟩]))
     -- compatibility with the chart heat identity, pointwise on the torus
-    have hHeat : ∀ t ∈ Ioo a (τ : ℝ), ∀ x, HasDerivAt (fun s => (J (projIcc (0 : ℝ) (τ : ℝ) hτ s)).1.1 x)
+    have hHeat : ∀ t ∈ Ioo a (τ : ℝ), ∀ x,
+        HasDerivAt (fun s => (J (projIcc (0 : ℝ) (τ : ℝ) hτ s)).1.1 x)
         (flatLap ⇑(J (projIcc (0 : ℝ) (τ : ℝ) hτ t)).1.1 x +
           S.gaugeExpChartForcing ⇑(J (projIcc (0 : ℝ) (τ : ℝ) hτ t)).1.1 (B t) x) t := by
       intro t ht x
@@ -440,7 +451,7 @@ theorem exists_gaugeExpChartMild_deTurck_with_gaugeTrace
         ((hDer q).hasDerivAt (Icc_mem_nhds ht.1 ht.2))
       have hq' : positiveSlabRestrict J (e q) = J (projIcc (0 : ℝ) (τ : ℝ) hτ t) :=
         congrArg J (Subtype.ext (by
-          show t = (projIcc (0 : ℝ) (τ : ℝ) hτ t : ℝ)
+          change t = (projIcc (0 : ℝ) (τ : ℝ) hτ t : ℝ)
           rw [projIcc_of_mem hτ htτ]))
       have hLapEq : (∑ j, torusFirstJetPartialCLM j (Wp j (e q))) x =
           flatLap ⇑(positiveSlabRestrict J (e q)).1.1 x := by

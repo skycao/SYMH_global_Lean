@@ -126,9 +126,9 @@ theorem IsCylindricalWiener.exists_continuous_regularizedRestart_jointTorusWindo
     funext j
     exact AddCircle.coe_equivIco
   have hcellCompact : IsCompact C := isCompact_Icc
-  letI : CompactSpace A :=
+  let : CompactSpace A :=
     (isCompact_iff_compactSpace (s := A)).mp (isCompact_restartTorusWindow_triangle T)
-  letI : CompactSpace C := (isCompact_iff_compactSpace (s := C)).mp hcellCompact
+  let : CompactSpace C := (isCompact_iff_compactSpace (s := C)).mp hcellCompact
   let π (p : A × C) : A × Torus2 := (p.1, torusProj p.2)
   have hπCont : Continuous π :=
     continuous_fst.prodMk (torusProj_isOpenQuotientMap.continuous.comp
@@ -189,7 +189,7 @@ theorem IsCylindricalWiener.exists_continuous_regularizedRestart_jointTorusWindo
       change Continuous (desc ∘ π)
       rw [hfactor]
       exact (hZLcont ω)
-  letI : CompactSpace (A × C) := inferInstance
+  let : CompactSpace (A × C) := inferInstance
   have hcommon : ∀ᵐ ω ∂P, (ω ∉ N) ∧ (∀ (p : A × Torus2), 0 < p.1.1.1 →
       noisePathIntegral (W ω)
         (regularizedCovariantHeatKernel q ρ ε p.1.1.2 p.2)

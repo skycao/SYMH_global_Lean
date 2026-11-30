@@ -341,6 +341,7 @@ private theorem norm_sub_le_of_shortTime_flat {b C : ℝ}
       (mul_le_of_le_one_left (norm_nonneg (g - g₀)) (norm_flatHeatEvolution_le_one _))
   linarith [hL g]
 
+omit [FiniteDimensional ℝ W] in
 /-- Pairing a point value with `v` is controlled by the supremum norm. -/
 private theorem abs_inner_apply_sub_le (u u₀ : C(Torus2, W)) (y : Torus2) (v : W) :
     |inner ℝ (u y) v - inner ℝ (u₀ y) v| ≤ ‖u - u₀‖ * ‖v‖ := by
@@ -1094,7 +1095,8 @@ private theorem iteratedFDeriv_torusSlice_congr (f : Torus2 → ℝ) (j : ℕ)
   rw [hh, show x + (y - x) = y by abel] at h
   exact h
 
-/-- The spatial `C^k` norms of the slices of a smooth torus field are uniformly bounded on a closed time slab. -/
+/-- The spatial `C^k` norms of the slices of a smooth torus field are uniformly bounded on a
+closed time slab. -/
 theorem exists_cNorm_le_of_contDiffOn_closed_slab {f : ℝ → Torus2 → ℝ}
     {a b : ℝ} (hab : a < b)
     (hf : ContDiffOn ℝ (⊤ : ℕ∞) (fun p : ℝ × (Fin 2 → ℝ) => f p.1 (torusProj p.2))
@@ -1128,7 +1130,8 @@ theorem exists_cNorm_le_of_contDiffOn_closed_slab {f : ℝ → Torus2 → ℝ}
     Finset.sum_nonneg fun j _ => hM j, fun s hs => ?_⟩
   exact Finset.sum_le_sum fun j _ => ciSup_le (hB j s hs)
 
-/-- Pairing a field with vanishing negative Hölder trace against a smooth closed source slice tends to zero. -/
+/-- Pairing a field with vanishing negative Hölder trace against a smooth closed source slice
+tends to zero. -/
 theorem tendsto_integral_apply_of_negHolderTrace
     {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
     {κ a : ℝ} (hκ : 0 < κ) (hκ₂ : κ ≤ 2) (ha : 0 < a)
@@ -1291,7 +1294,8 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- A classical curvature solution has a time derivative in the space of continuous torus fields on the open slab. -/
+/-- A classical curvature solution has a time derivative in the space of continuous torus fields
+on the open slab. -/
 theorem exists_classical_curvatureField_norm_deriv (S : YMHSetting n 𝔤 V)
     {T : ℝ} {B v : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : IsYMFlowOn S (Icc 0 T) B)

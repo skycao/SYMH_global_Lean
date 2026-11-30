@@ -15,11 +15,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 noncomputable local instance translateFieldGroup : NormedAddCommGroup C(Torus2, E) := inferInstance
 noncomputable local instance translateFieldSpace : NormedSpace ℝ C(Torus2, E) := inferInstance
-noncomputable local instance translateJetGroup : NormedAddCommGroup (torusC1Submodule E) := inferInstance
+noncomputable local instance translateJetGroup :
+    NormedAddCommGroup (torusC1Submodule E) := inferInstance
 noncomputable local instance translateJetSpace : NormedSpace ℝ (torusC1Submodule E) :=
   instNormedSpaceTorusC1
 
-theorem torusTranslate_flatHeat (a : Torus2) (t : ℝ) (f : C(Torus2,E)) :
+theorem torusTranslate_flatHeat (a : Torus2) (t : ℝ) (f : C(Torus2, E)) :
     torusTranslate a (flatHeatOperator t f) = flatHeatOperator t (torusTranslate a f) := by
   by_cases ht : 0 < t
   · ext x
@@ -39,7 +40,7 @@ theorem torusTranslateJet_flatHeatC1 (a : Torus2) (t : ℝ) (f : torusC1Submodul
     torusTranslate_flatHeat]
   exact fun _ => rfl
 
-theorem torusTranslateJet_smoothing (a : Torus2) (t : ℝ) (f : C(Torus2,E)) :
+theorem torusTranslateJet_smoothing (a : Torus2) (t : ℝ) (f : C(Torus2, E)) :
     torusTranslateJet a (flatHeatSmoothing E t f) = flatHeatSmoothing E t (torusTranslate a f) := by
   by_cases ht : 0 < t
   · apply torusC1_ext_value
@@ -59,10 +60,10 @@ theorem torusTranslate_deturckNonlinearC1 (S : YMHSetting n 𝔤 V) (a : Torus2)
   ext x : 1
   simp only [torusTranslate_apply, deturckNonlinearC1_apply, deturckNonlinear,
     torusTranslateJet_value, torusTranslate_apply]
-  simp only [torusPartial, torusTranslate_apply, add_right_comm x a]
+  simp only [torusPartial, add_right_comm x a]
 
 theorem torusTranslateJet_duhamel (a : Torus2) {T : ℝ} (hT : 0 ≤ T)
-    (f : C(Icc 0 T,C(Torus2,E))) :
+    (f : C(Icc 0 T, C(Torus2, E))) :
     ((torusTranslateJet a).compLeftContinuous ℝ _)
       (duhamelTimeCLM hT (flatHeatSmoothing E) (integrableOn_flatHeatSmoothing E T) f) =
     duhamelTimeCLM hT (flatHeatSmoothing E) (integrableOn_flatHeatSmoothing E T)
@@ -71,13 +72,17 @@ theorem torusTranslateJet_duhamel (a : Torus2) {T : ℝ} (hT : 0 ≤ T)
     (torusTranslate a) (torusTranslateJet a) (torusTranslateJet_smoothing a) f
 
 @[expose] noncomputable def torusTranslatePath (a : Torus2) (T : ℝ) :
-    C(Icc (0:ℝ) T, torusC1Submodule E) →L[ℝ] C(Icc (0:ℝ) T, torusC1Submodule E) :=
+    C(Icc (0 : ℝ) T, torusC1Submodule E) →L[ℝ] C(Icc (0 : ℝ) T, torusC1Submodule E) :=
   (torusTranslateJet a).compLeftContinuous ℝ _
 
-theorem torusTranslatePath_apply (a : Torus2) (T : ℝ) (f : C(Icc (0:ℝ) T, torusC1Submodule E))
-    (t : Icc (0:ℝ) T) : torusTranslatePath a T f t = torusTranslateJet a (f t) := rfl
+omit [CompleteSpace E] in
+theorem torusTranslatePath_apply [CompleteSpace E] (a : Torus2) (T : ℝ)
+    (f : C(Icc (0 : ℝ) T, torusC1Submodule E))
+    (t : Icc (0 : ℝ) T) : torusTranslatePath a T f t = torusTranslateJet a (f t) := rfl
 
-theorem norm_torusTranslatePath_le (a : Torus2) (T : ℝ) (f : C(Icc (0:ℝ) T, torusC1Submodule E)) :
+omit [CompleteSpace E] in
+theorem norm_torusTranslatePath_le [CompleteSpace E] (a : Torus2) (T : ℝ)
+    (f : C(Icc (0 : ℝ) T, torusC1Submodule E)) :
     ‖torusTranslatePath a T f‖ ≤ ‖f‖ :=
   (ContinuousMap.norm_le _ (norm_nonneg _)).2 fun t =>
     (norm_torusTranslateJet_le a (f t)).trans (f.norm_coe_le_norm t)
@@ -88,7 +93,7 @@ theorem torusTranslatePath_freeHeat (a : Torus2) (T : ℝ) (A : torusC1Submodule
   simp only [torusTranslatePath_apply, freeHeatPath_apply, torusTranslateJet_flatHeatC1]
 
 theorem torusTranslatePath_fix (S : YMHSetting n 𝔤 V) (a : Torus2) {T : ℝ} (hT : 0 ≤ T)
-    (A : torusC1Submodule (OneFormVal 𝔤)) (u : C(Icc (0:ℝ) T, torusC1Submodule (OneFormVal 𝔤)))
+    (A : torusC1Submodule (OneFormVal 𝔤)) (u : C(Icc (0 : ℝ) T, torusC1Submodule (OneFormVal 𝔤)))
     (h : u = freeHeatPath T A + duhamelTimeCLM hT (flatHeatSmoothing (OneFormVal 𝔤))
       (integrableOn_flatHeatSmoothing _ T) ((deturckForcingMap S).comp u)) :
     torusTranslatePath a T u = freeHeatPath T (torusTranslateJet a A) +

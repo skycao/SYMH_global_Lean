@@ -25,7 +25,8 @@ import YangMillsGlobal.LocalTheory.ProductEstimates
 /-!
 # Provider for the frozen anchor `high_low_estimate_v1`
 
-Exports `YangMillsGlobal.Proofs.Section7.high_low_estimate` (`local:lem-high-low`, TeX L9131–9143) at
+Exports `YangMillsGlobal.Proofs.Section7.high_low_estimate` (`local:lem-high-low`, TeX
+L9131–9143) at
 the approved type of the frozen anchor. The proof is `YangMillsGlobal.Proofs.high_low_estimate` in
 `LocalTheory/ProductEstimates.lean` (landed in #509).
 -/

@@ -98,7 +98,7 @@ private theorem terminal_continuous_reverse_forcing (S : YMHSetting n 𝔤 V)
       have hl (l : Fin 2) : Continuous (fun q : Icc a b × Torus2 =>
           act (curvature S (A q.1) q.2 i l) (w l)) :=
         (act.toContinuousBilinearMap.continuous.comp (hFc i l)).clm_apply continuous_const
-      show Continuous (fun q : Icc a b × Torus2 =>
+      change Continuous (fun q : Icc a b × Torus2 =>
         (2 : ℝ) • ∑ l : Fin 2, act (curvature S (A q.1) q.2 i l) (w l))
       exact (continuous_finsetSum Finset.univ fun l _ => hl l).const_smul (2 : ℝ)
     change Continuous (fun q : Icc a b × Torus2 => WithLp.toLp 2 (fun i => WithLp.toLp 2
@@ -458,7 +458,7 @@ private theorem terminal_doubleWeight_energy_balance {a t T₁ : ℝ} (hat : a �
     intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hat (hw.mul hE)
       (f' := fun r => ((T₁ - r) * En r - (r - a) * En r) +
         (2 * ((r - a) * (T₁ - r) * J r) - 2 * ((r - a) * (T₁ - r) * D r)))
-      (fun r hr => (hd r hr).congr_deriv (by (try dsimp only); ring)) (h₁₂.add h₃₄)
+      (fun r hr => (hd r hr).congr_deriv (by ring)) (h₁₂.add h₃₄)
   have e₁ := intervalIntegral.integral_add h₁₂ h₃₄
   have e₂ := intervalIntegral.integral_sub h₁ h₂
   have e₃ := intervalIntegral.integral_sub h₃' h₄'
@@ -688,7 +688,6 @@ theorem integral_terminalWeighted_reverse_covariantGradientOneForm_energy_le
     refine intervalIntegral.integral_mono_on ht.1
       ((hw.continuousOn.mul ((hJ.add hL).mono hsub)).intervalIntegrable_of_Icc ht.1)
       ((hw.continuousOn.mul (hΦ.mono hsub)).intervalIntegrable_of_Icc ht.1) fun r hr => ?_
-    try dsimp only
     have hrI : r ∈ Icc a b := hsub hr
     have hwn : 0 ≤ (r - a) * (T₁ - r) :=
       mul_nonneg (sub_nonneg.mpr hr.1) (sub_nonneg.mpr (hr.2.trans (ht.2.trans hbT)))
@@ -789,7 +788,6 @@ theorem doubleTimeWeighted_energy_identity
   have hrestrict : Continuous restrict :=
     (continuous_subtype_val.comp continuous_fst |>.subtype_mk
       (fun q => hsub q.1.property)).prodMk continuous_snd
-
   -- The spatial derivatives are continuous on the full slab, including its time faces.
   have hu₂ : ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => u p.1 (torusProj p.2))
       (Icc a b ×ˢ univ) := hu.1.of_le (by simp)
@@ -812,7 +810,6 @@ theorem doubleTimeWeighted_energy_identity
       (f := fun r => torusPartial i (torusPartial i (K r)))
       (contDiffOn_torusPartial_lift (f := fun r => torusPartial i (K r)) hab (m := 0)
         (by simpa only [zero_add] using hK₁) i).continuousOn
-
   have huc : Continuous (fun q : Icc a b × Torus2 => u q.1 q.2) :=
     continuous_torusLift_slab (f := u) hu₂.continuousOn
   have hKc : Continuous (fun q : Icc a b × Torus2 => K q.1 q.2) :=
@@ -828,7 +825,6 @@ theorem doubleTimeWeighted_energy_identity
   have hud (r : ℝ) (hr : r ∈ Ioo a t) (y : Torus2) :
       HasDerivAt (fun s => u s y) (ut r y) r := by
     simpa only [ut, F, add_assoc] using hu.2 r (by rw [interior_Icc]; exact hoo hr) y
-
   have hW : ContDiff ℝ 1 W :=
     ((contDiff_id.sub contDiff_const).mul (contDiff_const.sub contDiff_id)).pow j
   have hEn : ContinuousOn (fun r => ∫ y : Torus2, K r y * ‖u r y‖ ^ 2) (Icc a t) := by

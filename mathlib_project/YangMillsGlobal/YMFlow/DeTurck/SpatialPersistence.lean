@@ -20,10 +20,14 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 local instance persistenceConnJet : NormedSpace ℝ (torusC1Submodule (OneFormVal 𝔤)) :=
   instNormedSpaceTorusC1
-local instance persistenceConnPathGroup (T : ℝ) : NormedAddCommGroup (DeTurckPath T 𝔤) := inferInstance
-local instance persistenceConnPathSpace (T : ℝ) : NormedSpace ℝ (DeTurckPath T 𝔤) := inferInstance
-local instance persistenceForcingGroup (T : ℝ) : NormedAddCommGroup (DeTurckForcingPath T 𝔤) := inferInstance
-local instance persistenceForcingSpace (T : ℝ) : NormedSpace ℝ (DeTurckForcingPath T 𝔤) := inferInstance
+local instance persistenceConnPathGroup (T : ℝ) :
+    NormedAddCommGroup (DeTurckPath T 𝔤) := inferInstance
+local instance persistenceConnPathSpace (T : ℝ) :
+    NormedSpace ℝ (DeTurckPath T 𝔤) := inferInstance
+local instance persistenceForcingGroup (T : ℝ) :
+    NormedAddCommGroup (DeTurckForcingPath T 𝔤) := inferInstance
+local instance persistenceForcingSpace (T : ℝ) :
+    NormedSpace ℝ (DeTurckForcingPath T 𝔤) := inferInstance
 
 private theorem forcingPath_eq (S : YMHSetting n 𝔤 V) {T : ℝ} (u : DeTurckPath T 𝔤) :
     (deturckForcingMap S).comp u = deturckPathNonlinear S T u := by
@@ -69,12 +73,15 @@ private noncomputable def evaluatePathAtZero (T : ℝ) :
 noncomputable def mildSpatialCurve {T : ℝ} (u : DeTurckPath T 𝔤) (x : Fin 2 → ℝ) :
     C(Icc 0 T, OneFormVal 𝔤) := evaluatePathAtZero T (torusTranslatePath (torusProj x) T u)
 
-theorem mildSpatialCurve_apply {T : ℝ} (u : DeTurckPath T 𝔤) (x : Fin 2 → ℝ) (t : Icc 0 T) :
+omit [FiniteDimensional ℝ 𝔤] in
+theorem mildSpatialCurve_apply [FiniteDimensional ℝ 𝔤] {T : ℝ}
+    (u : DeTurckPath T 𝔤) (x : Fin 2 → ℝ) (t : Icc 0 T) :
     mildSpatialCurve u x t = (u t).1.1 (torusProj x) := by
   change (torusTranslateJet (torusProj x) (u t)).1.1 0 = _
   rw [torusTranslateJet_value, torusTranslate_apply, zero_add]
 
-theorem contDiff_mildSpatialCurve {T : ℝ} (u : DeTurckPath T 𝔤)
+omit [FiniteDimensional ℝ 𝔤] in
+theorem contDiff_mildSpatialCurve [FiniteDimensional ℝ 𝔤] {T : ℝ} (u : DeTurckPath T 𝔤)
     (h : ContDiff ℝ (⊤ : ℕ∞) (fun y => torusTranslatePath (torusProj y) T u)) :
     ContDiff ℝ (⊤ : ℕ∞) (mildSpatialCurve u) := by
   unfold mildSpatialCurve

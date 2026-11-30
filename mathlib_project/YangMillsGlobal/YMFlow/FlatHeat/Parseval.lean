@@ -70,7 +70,8 @@ private theorem integral_addCircle_twoPi_eq {E : Type*} [NormedAddCommGroup E] [
 
 /-! ### Two-torus transport -/
 
-private noncomputable def torusOfUnit (y : UnitAddTorus (Fin 2)) : Torus2 := fun i => unitToTwoPi (y i)
+private noncomputable def torusOfUnit (y : UnitAddTorus (Fin 2)) : Torus2 :=
+  fun i => unitToTwoPi (y i)
 
 private theorem continuous_torusOfUnit : Continuous torusOfUnit :=
   continuous_pi fun i => continuous_unitToTwoPi.comp (continuous_apply i)

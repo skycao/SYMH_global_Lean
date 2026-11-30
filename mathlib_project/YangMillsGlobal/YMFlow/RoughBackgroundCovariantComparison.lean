@@ -615,7 +615,8 @@ private theorem continuous_oneForm_of_components {P W : Type*}
     (hF : ∀ i : Fin 2, Continuous (fun p => F p i)) : Continuous F := by
   let e := PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 2 => W)
   have h : Continuous (fun p => e (F p)) := continuous_pi hF
-  simpa only [Function.comp_def, ContinuousLinearEquiv.symm_apply_apply] using e.symm.continuous.comp h
+  simpa only [Function.comp_def, ContinuousLinearEquiv.symm_apply_apply]
+    using e.symm.continuous.comp h
 
 /-- Two terminal covariant derivatives commute with the integral of a
 smooth family whose ordered derivatives are jointly continuous on the tori. -/

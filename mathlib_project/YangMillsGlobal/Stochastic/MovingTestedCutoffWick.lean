@@ -162,20 +162,22 @@ theorem IsInitialClassFlow.norm_sq_testedCutoffCurvatureCenteredPair_le_closedSl
       |⟪F (s, z.1) i, F (s, z.2) l⟫_ℝ| ≤ E z := by
     intro i l
     filter_upwards [hM i l] with z hz
-    let F1 : ℝ → Fin (Module.finrank ℝ (OneFormVal 𝔤)) → cylindricalIntervalClosure (OneFormVal 𝔤) :=
+    let F1 : ℝ → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
+      cylindricalIntervalClosure (OneFormVal 𝔤) :=
       fun ε' i => if h : 0 < ε' then Fall ε' h (s, z.1) i else 0
-    let F2 : ℝ → Fin (Module.finrank ℝ (OneFormVal 𝔤)) → cylindricalIntervalClosure (OneFormVal 𝔤) :=
+    let F2 : ℝ → Fin (Module.finrank ℝ (OneFormVal 𝔤)) →
+      cylindricalIntervalClosure (OneFormVal 𝔤) :=
       fun ε' i => if h : 0 < ε' then Fall ε' h (s, z.2) i else 0
     have hF1 : ∀ ε', 0 < ε' → ∀ i, (F1 ε' i : Lp (OneFormVal 𝔤) 2
         (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
         cylindricalKernelRowOn (fun r y => rhoEps ρ ε' ((s : ℝ) - r) • q r y s z.1) i 0 s :=
-      fun ε' h i => by simpa only [F1, dif_pos h] using hFallr ε' h (s, z.1) i
+      fun ε' h i => by simpa only [F1, dite_eq_left h] using hFallr ε' h (s, z.1) i
     have hF2 : ∀ ε', 0 < ε' → ∀ i, (F2 ε' i : Lp (OneFormVal 𝔤) 2
         (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
         cylindricalKernelRowOn (fun r y => rhoEps ρ ε' ((s : ℝ) - r) • q r y s z.2) i 0 s :=
-      fun ε' h i => by simpa only [F2, dif_pos h] using hFallr ε' h (s, z.2) i
+      fun ε' h i => by simpa only [F2, dite_eq_left h] using hFallr ε' h (s, z.2) i
     have h := (hz (s : ℝ) s.2 ρ ρ hρ hρ F1 F2 hF1 hF2).2 ε ε hε hε
-    simpa only [F1, F2, dif_pos hε, hid] using h
+    simpa only [F1, F2, dite_eq_left hε, hid] using h
   have hE : Integrable (fun z => E z ^ 2) ((volume : Measure Torus2).prod volume) := by
     have : (fun z => E z ^ 2) = fun z => M ^ 4 * flatHeatEnvelope t₁ (z.1 - z.2) ^ 2 :=
       funext fun z => by simp only [E]; ring
@@ -236,12 +238,12 @@ theorem IsInitialClassFlow.exists_timeIntegrated_tendsto_testedCutoffCurvatureCe
       cylindricalIntervalClosure (OneFormVal 𝔤) :=
     fun ε p i => if h : 0 < ε then Fall ε h p i else 0
   have hRc : ∀ ε, 0 < ε → ∀ i, Continuous (fun p => R ε p i) := fun ε hε i => by
-    simpa only [R, dif_pos hε] using hFallc ε hε i
+    simpa only [R, dite_eq_left hε] using hFallc ε hε i
   have hRr : ∀ ε, 0 < ε → ∀ (p : Icc (0 : ℝ) t₁ × Torus2) i,
       (R ε p i : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
         cylindricalKernelRowOn (fun r y => rhoEps ρ ε ((p.1 : ℝ) - r) • q r y p.1 p.2)
           i 0 p.1 := fun ε hε p i => by
-    simpa only [R, dif_pos hε] using hFallr ε hε p i
+    simpa only [R, dite_eq_left hε] using hFallr ε hε p i
   have hpos : ∀ᶠ ε : ℝ in 𝓝[>] (0 : ℝ), 0 < ε :=
     eventually_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0)
   -- actual rows are unique in `L²`
@@ -371,7 +373,7 @@ theorem IsInitialClassFlow.exists_actualCutoffRows
   choose Fall _ hFallr using fun ε (hε : 0 < ε) =>
     hI.exists_continuous_cutoffCurvatureResponse_closedSlab hκ ht₁ hq hρ hε
   exact ⟨fun ε p i => if h : 0 < ε then Fall ε h p i else 0, fun ε hε p i => by
-    simpa only [dif_pos hε] using hFallr ε hε p i⟩
+    simpa only [dite_eq_left hε] using hFallr ε hε p i⟩
 
 /-- Two profiles' actual-row time processes with limits at time `s ∈ (0, t₁]` have equal limits. -/
 theorem IsInitialClassFlow.eq_of_tendsto_actualCutoffRows_profiles

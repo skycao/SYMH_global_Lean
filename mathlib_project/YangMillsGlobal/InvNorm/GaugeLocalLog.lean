@@ -127,7 +127,8 @@ theorem mem_range_ι_of_exp_mem_of_normalized_limit
     Z ∈ LinearMap.range S.ι := by
   let : CompleteSpace (GaugeMatrixSpace n) := FiniteDimensional.complete ℝ _
   have hPos (t : ℝ) (ht : 0 ≤ t) : NormedSpace.exp (t • Z) ∈ range S.matrixOf := by
-    apply (isClosed_range_matrixOf S).mem_of_tendsto (tendsto_pow_exp_normalized_of_tendsto hY h₀ hZ ht)
+    apply (isClosed_range_matrixOf S).mem_of_tendsto
+      (tendsto_pow_exp_normalized_of_tendsto hY h₀ hZ ht)
     filter_upwards with k
     obtain ⟨g, hg⟩ := hG k
     refine ⟨g ^ ⌊t / ‖Y k‖⌋₊, ?_⟩
@@ -166,7 +167,8 @@ theorem exists_radius_eq_zero_of_exp_mem_range_of_iotaLeftInverse_eq_zero :
   have hnorm (k : ℕ) : ‖y k‖ < 1 / ((k : ℝ) + 1) := hYn _ (hpos k)
   let : ProperSpace (GaugeMatrixSpace n) := FiniteDimensional.proper_real _
   have hmem (k : ℕ) : ‖y k‖⁻¹ • y k ∈ Metric.sphere (0 : GaugeMatrixSpace n) 1 := by
-    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg (y k)),
+    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, Real.norm_eq_abs,
+      abs_of_nonneg (norm_nonneg (y k)),
       inv_mul_cancel₀ (norm_ne_zero_iff.2 (hne k))]
   obtain ⟨Z, hZs, φ, hφ, hφlim⟩ :=
     (isCompact_sphere (0 : GaugeMatrixSpace n) 1).tendsto_subseq hmem
@@ -198,7 +200,8 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   (S : YMHSetting n 𝔤 V)
 
-noncomputable local instance gaugeLocalLogMatrixTopology {n : ℕ} : TopologicalSpace (GaugeMatrixSpace n) :=
+noncomputable local instance gaugeLocalLogMatrixTopology {n : ℕ} :
+    TopologicalSpace (GaugeMatrixSpace n) :=
   let m : MetricSpace (GaugeMatrixSpace n) := inferInstance
   m.toPseudoMetricSpace.toUniformSpace.toTopologicalSpace
 

@@ -30,7 +30,8 @@ private theorem log_curvature_deriv (S : YMHSetting n 𝔤 V) {T : ℝ}
   have hcomp (k : Fin 2) : ContDiffOn ℝ 2
       (fun z : ℝ × (Fin 2 → ℝ) => q z.1 (torusProj z.2) k) (Icc 0 T ×ˢ univ) :=
     (PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin 2 => 𝔤) k).contDiff.comp_contDiffOn (hq.of_le (by simp))
-  have hcomm := covD_commutator S ((contDiff_torus_slice hq (interior_subset ht)).of_le (by simp)) hw i j x
+  have hcomm := covD_commutator S
+    ((contDiff_torus_slice hq (interior_subset ht)).of_le (by simp)) hw i j x
   have hm (k l : Fin 2) := hasDerivAt_torusPartial (u := fun s y => q s y l) ht
     (hcomp l) (fun y => hqt y l) x k
   have hb := ((bracketCLM S).hasFDerivAt.comp_hasDerivAt t (hqt x i)).clm_apply (hqt x j)
@@ -75,7 +76,8 @@ theorem logarithmic_curvature_zero (S : YMHSetting n 𝔤 V) {T : ℝ} (hT : 0 <
         (real_inner_comm _ _).trans hz
       simpa only [hz, hz', add_zero] using h.inner ℝ h
     have hft := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht.1
-      ((hc.inner hc).mono (Icc_subset_Icc_right ht.2)) d (intervalIntegrable_const (a := 0) (b := t))
+      ((hc.inner hc).mono (Icc_subset_Icc_right ht.2)) d
+      (intervalIntegrable_const (a := 0) (b := t))
     have hn : (0 : ℝ) = ‖f t‖ ^ 2 := by simpa [hinit] using hft
     exact norm_eq_zero.mp (by nlinarith [norm_nonneg (f t)] : ‖f t‖ = 0)
   intro t ht x i j

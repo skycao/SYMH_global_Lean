@@ -122,29 +122,6 @@ private theorem cutoffLinearBlock_vanishesEarly (K : Kernel E) (w : ℝ → Test
   rw [mul_comm t] at ht'
   exact (not_lt_of_ge h.1) (h'.trans_lt ht')
 
-private theorem cutoffLinearBlock_eq_zero_high (K : Kernel E) (w : ℝ → TestDual E)
-    {χ ρ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (hρ : ρ ∈ mollifierClass)
-    {m j : ℕ} (hj : m + 2 ≤ j) (t : ℝ) (x : Torus2) :
-    cutoffLinearBlock K χ ρ w m j t x = 0 := by
-  rw [cutoffLinearBlock_eq_lagLocalized]
-  apply pathwiseResponse_eq_zero
-  intro s _ y
-  exact congrFun (congrFun (lagLocalizedCovariantHeatKernel_dyadic_eq_zero
-    K hρ hχ.2.2.1 hj t x) s) y
-
-/-- The cutoff linear block vanishes on `[0,T]` at scales below `N_lo`. -/
-private theorem cutoffLinearBlock_eq_zero_low (K : Kernel E) (w : ℝ → TestDual E)
-    {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (ρ : ℝ → ℝ)
-    {T : ℝ} (hT : 0 < T) (hT' : T ≤ 1 / 128) (m : ℕ)
-    {j : ℕ} (hj : (2 : ℝ) ^ j < lowDyadicScale T) {t : ℝ} (ht : t ≤ T) (x : Torus2) :
-    cutoffLinearBlock K χ ρ w m j t x = 0 := by
-  unfold cutoffLinearBlock
-  apply pathwiseResponse_eq_zero
-  intro s hs y
-  have hlag : t - s ≤ T := (sub_le_self t hs.1).trans ht
-  simp only [dyadicKernel, dyadicCutoffN_eq_zero_of_lt_lowDyadicScale hχ hT hT' hlag hj,
-    zero_smul, smul_zero]
-
 /-- Each of the five concrete input families vanishes on its early strip for every path. -/
 private theorem ansatz_vanishesEarly (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → Conn) (T : ℝ)
     {χ : ℝ → ℝ} (hχ : χ ∈ dyadicCutoffClass) (ρ : ℝ → ℝ)

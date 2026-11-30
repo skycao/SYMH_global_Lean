@@ -113,7 +113,8 @@ theorem exists_covariantCurvatureDuhamel_window_firstJet_le_of_force_error :
     (hPc.mono (Icc_subset_Icc_right htb)).intervalIntegrable_of_Icc ht.le
   have hPmono : (∫ r in 0..t, P r) ≤ ∫ r in 0..b, P r :=
     intervalIntegral.integral_mono_interval le_rfl ht.le htb
-      (Eventually.of_forall fun _ => Real.iSup_nonneg (fun _ => ContinuousLinearMap.opNorm_nonneg _))
+      (Eventually.of_forall fun _ =>
+        Real.iSup_nonneg (fun _ => ContinuousLinearMap.opNorm_nonneg _))
       (hPc.intervalIntegrable_of_Icc hb.le)
   have hMmono := curvatureHeatGradientFactor_le_final_of_continuousOn S act ht.le htb hPc hFc
   have hM := curvatureHeatGradientFactor_nonneg S act B hb.le
@@ -122,7 +123,8 @@ theorem exists_covariantCurvatureDuhamel_window_firstJet_le_of_force_error :
       fun r hr => hB.2 r (interior_mono Ioc_subset_Icc_self hr)⟩
   refine ⟨J, fun x => ⟨(hJ x).1, ?_, ?_⟩⟩
   · rw [(hJ x).1]
-    exact (norm_covariantCurvatureDuhamel_window_value_le S act hSkew ha hat htT hB' hq hPt H hwi x).trans
+    exact (norm_covariantCurvatureDuhamel_window_value_le S act hSkew ha hat htT hB' hq hPt H
+      hwi x).trans
       ((mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr hPmono)
         (intervalIntegral.integral_nonneg hat.le fun _ _ => norm_nonneg _)).trans
         (mul_le_mul_of_nonneg_left hIntW (Real.exp_nonneg _)))
@@ -242,7 +244,8 @@ theorem norm_terminalCovariantHessian_forced_zero_le_of_integral_bounds
     rw [Real.norm_of_nonneg (sq_nonneg _)]
     exact (pow_le_pow_left₀ (hN₀ s) (hN s (Ioc_subset_Icc_self hs)) 2).trans_eq (by ring)
   have hIL : ‖∫ s in a..b, L s‖ ≤ (∫ s in a..b, r s) + 2 * (∫ s in a..b, d s) := by
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_add hrI (hdI.const_mul 2)]
+    rw [← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_add hrI (hdI.const_mul 2)]
     apply intervalIntegral.norm_integral_le_of_norm_le hab.le _ (hrI.add (hdI.const_mul 2))
     filter_upwards with s hs
     have hInv : (Real.sqrt (2 * (b - s)))⁻¹ ≤ (Real.sqrt (b - s))⁻¹ := by
@@ -419,9 +422,11 @@ theorem norm_terminalCovariantHessian_limit_le_of_smooth_forced
     {a b T : ℝ} (ha : 0 < a) (hab : a < b) (hb : b ≤ T)
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hB : IsYMFlowOn S (Ioc 0 T) B)
     {u G : ℕ → ℝ → Torus2 → OneFormVal E}
-    (hu : ∀ k, ContDiffOn ℝ 4 (fun p : ℝ × (Fin 2 → ℝ) => u k p.1 (torusProj p.2)) (Icc a b ×ˢ univ))
+    (hu : ∀ k, ContDiffOn ℝ 4 (fun p : ℝ × (Fin 2 → ℝ) => u k p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ))
     (hu₀ : ∀ k y, u k a y = 0)
-    (hG : ∀ k, ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => G k p.1 (torusProj p.2)) (Icc a b ×ˢ univ))
+    (hG : ∀ k, ContDiffOn ℝ 2 (fun p : ℝ × (Fin 2 → ℝ) => G k p.1 (torusProj p.2))
+      (Icc a b ×ˢ univ))
     (hEq : ∀ k s, s ∈ Ioo a b → ∀ y, HasDerivAt (fun r => u k r y)
       (covLapCurv S act (B s) (u k s) y + G k s y) s)
     {m₀ m₁ m₂ g : ℝ → ℝ} (hm₀ : ContinuousOn m₀ (Icc a b))
@@ -546,13 +551,15 @@ theorem exists_covariantCurvatureDuhamel_window_hessian_le :
       ‖covD S.bracket (B s) e (covD S.bracket (B s) d
         (fun z => curvature S (B s) z i j)) y‖ ≤ c₂ := fun s hs y i j d e =>
     (hF₂ s hs y i j d e).trans ((le_abs_self (m₂ s)).trans (hc₂ s hs))
-  -- verbatim from `exists_covariantCurvatureDuhamel_window_hessian_limit` (renamed C→Cs, A→Aj, A₁→A₁j)
+  -- verbatim from `exists_covariantCurvatureDuhamel_window_hessian_limit`
+  -- (renamed C→Cs, A→Aj, A₁→A₁j)
   let ε (k : ℕ) : ℝ := 1 / ((k : ℝ) + 1)
   have hε (k : ℕ) : 0 < ε k := by dsimp only [ε]; positivity
   have hεL : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
   have hεM {k N : ℕ} (hk : N ≤ k) : ε k ≤ ε N := by
     dsimp only [ε]
-    exact div_le_div_of_nonneg_left zero_le_one (by positivity) (by exact_mod_cast Nat.add_le_add_right hk 1)
+    exact div_le_div_of_nonneg_left zero_le_one (by positivity)
+      (by exact_mod_cast Nat.add_le_add_right hk 1)
   choose F u hFs hFG hus hu₀ hEq hUK using (fun k =>
     exists_smooth_forcedCovLapCurvSlab_kernel_approx S act hSkew ha hab hbT hB hq G (hε k))
   let AF (k : ℕ) (r : ℝ) : C(Torus2, OneFormVal E) :=
@@ -651,7 +658,8 @@ theorem exists_covariantCurvatureDuhamel_window_hessian_le :
     hAG.norm.continuousOn.intervalIntegrable_of_Icc hab.le
   obtain ⟨A₀, hA₀n⟩ := (isCompact_Icc : IsCompact (Icc a b)).exists_bound_of_continuousOn
     hAG.norm.continuousOn
-  obtain ⟨_, _, hAGi', _⟩ := intervalIntegrable_force_window_and_invSqrt_le hab.le hAG.norm.continuousOn
+  obtain ⟨_, _, hAGi', _⟩ := intervalIntegrable_force_window_and_invSqrt_le hab.le
+    hAG.norm.continuousOn
     (fun s hs => (le_abs_self ‖AG s‖).trans (hA₀n s hs))
   obtain ⟨J, hJ⟩ := hJet S act hAct hSkew hB hq ha.le hab hbT hb₁ AG hAG.continuousOn hAGi hAGi'
   have hbb : b ∈ Icc a b := ⟨hab.le, le_rfl⟩

@@ -136,7 +136,8 @@ theorem flatHeatEnvelope_square_identity {b : ℝ} (hb : b ≤ 1 / 2)
       (((volume : Measure ℝ).restrict (Ioc 0 b)).prod volume)) :
     let ν := (volume : Measure ℝ).restrict (Ioc 0 b)
     let A (z : Torus2) := ∫ s, torusHeatKernel (2 * s) z ∂ν
-    MemLp A 2 volume ∧ Integrable (fun q : ℝ × ℝ => torusHeatKernel (2 * (q.1 + q.2)) 0) (ν.prod ν) ∧
+    MemLp A 2 volume ∧ Integrable (fun q : ℝ × ℝ => torusHeatKernel (2 * (q.1 +
+      q.2)) 0) (ν.prod ν) ∧
       (∫ z, A z ^ 2) = ∫ q : ℝ × ℝ, torusHeatKernel (2 * (q.1 + q.2)) 0 ∂(ν.prod ν) := by
   intro ν A
   let μ : Measure Torus2 := volume

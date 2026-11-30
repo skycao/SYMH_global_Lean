@@ -845,7 +845,8 @@ theorem integrable_intervalIntegrable_isCovHeatKernel_bracket_horizon (S : YMHSe
         change a + z.1 ∈ Icc a b
         exact ⟨by linarith [hz.1.1], by linarith [hz.1.2, ht.2]⟩, hz.2⟩)
   obtain ⟨G, K, _, hGval, hKI, hK⟩ :=
-    scalarDuhamel_forcing_path_on_Icc S S.bracket S.inner_bracket_left le_rfl hd hdT hB' hp (f := fun r => f (a + r)) hf'
+    scalarDuhamel_forcing_path_on_Icc S S.bracket S.inner_bracket_left le_rfl hd hdT hB' hp (f :=
+      fun r => f (a + r)) hf'
   refine ⟨fun s hs => ?_, ?_⟩
   · have hs' : s - a ∈ Ioo 0 (t - a) := ⟨sub_pos.mpr hs.1, sub_lt_sub_right hs.2 a⟩
     have hi := (integrable_and_norm_integral_covHeatKernel_apply_le S S.bracket S.inner_bracket_left
@@ -1047,7 +1048,8 @@ theorem isClassicalSolOn_duhamel_isCovHeatKernel_bracket_horizon (S : YMHSetting
   · obtain ⟨w, A, hw, hw₀, _, hA⟩ := exists_smooth_forcedDivergenceHeatSlab_zero hab
       (fun j r => covLapFirstOrder S.bracket.toContinuousBilinearMap (B r) j)
       (fun r => covLapDivergencePotential S.bracket.toContinuousBilinearMap (B r)) f
-      (contDiffOn_covLapFirstOrder_lift _ hB.1) (scalarDuhamel_potential_smooth S.bracket hab hB.1) hf
+      (contDiffOn_covLapFirstOrder_lift _ hB.1) (scalarDuhamel_potential_smooth
+        S.bracket hab hB.1) hf
     have hwC : IsClassicalSolOn (fun r φ y => covLap S.bracket (B r) φ y + f r y) (Icc a b)
         (fun r y => w r y) := by
       refine ⟨hw, fun r hr x => ?_⟩

@@ -68,16 +68,17 @@ private noncomputable def movingCutoffResponseKernel
     (x : Torus2) (r : ℝ) (y : Torus2) : Y →L[ℝ] Y :=
   if r < b then rhoEps ρ ε (b - r) • K r y b x else 0
 
+omit [FiniteDimensional ℝ Y] in
 private theorem movingCutoffResponseKernel_eq_on_window
     (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
     {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε r b : ℝ} (hε : 0 < ε)
     (hr : r ∈ Ioc (0 : ℝ) b) (x y : Torus2) :
     movingCutoffResponseKernel K ρ ε b x r y = rhoEps ρ ε (b - r) • K r y b x := by
   by_cases h : r < b
-  · exact if_pos h
+  · exact ite_eq_left h
   · have he : r = b := le_antisymm hr.2 (le_of_not_gt h)
     unfold movingCutoffResponseKernel
-    rw [if_neg h, he, sub_self,
+    rw [ite_eq_right h, he, sub_self,
       rhoEps_eq_zero_of_mem_Icc_lag hρ hε ⟨le_rfl, sq_nonneg ε⟩, zero_smul]
 
 /-- The fixed-window row of the extended kernel is the actual moving-window row,
@@ -102,10 +103,10 @@ private theorem cylindricalKernelRowOn_movingCutoffResponseKernel
     rw [hR]
     by_cases hz' : z.1 ∈ Ioc (0 : ℝ) t₁
     · have hlt : ¬ z.1 < b := fun h => hz ⟨hz'.1, h.le⟩
-      have hJ : movingCutoffResponseKernel K ρ ε b x z.1 z.2 = 0 := if_neg hlt
+      have hJ : movingCutoffResponseKernel K ρ ε b x z.1 z.2 = 0 := ite_eq_right hlt
       simp only [cylindricalKernelRowOn,
         indicator_of_mem (show z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) t₁ from hz'),
-        cylindricalKernelRow_eq_adjoint, hJ, map_zero, ContinuousLinearMap.zero_apply]
+        cylindricalKernelRow_eq_adjoint, hJ, map_zero, zero_apply]
     · exact indicator_of_notMem (show z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) t₁ from hz') _
 
 /-- At a fixed positive source time, the extended kernel is jointly continuous in the
@@ -138,7 +139,7 @@ private theorem continuous_movingCutoffResponseKernel_apply
   have hρt : Continuous (fun w : Icc (0 : ℝ) t₁ × X => rhoEps ρ ε ((w.1 : ℝ) - r)) :=
     hρc.continuous.comp (hTime.sub continuous_const)
   have hA : ContinuousOn f A :=
-    (hρt.continuousOn.smul hRaw).congr fun w (hw : r < (w.1 : ℝ)) => if_pos hw
+    (hρt.continuousOn.smul hRaw).congr fun w (hw : r < (w.1 : ℝ)) => ite_eq_left hw
   have hB : ContinuousOn f B := by
     have hZero : ContinuousOn (fun _ : Icc (0 : ℝ) t₁ × X => (0 : Y →L[ℝ] Y)) B :=
       continuousOn_const
@@ -147,9 +148,9 @@ private theorem continuous_movingCutoffResponseKernel_apply
     change (if r < (w.1 : ℝ) then rhoEps ρ ε ((w.1 : ℝ) - r) •
       K r (torusProj η) (w.1 : ℝ) (torusProj w.2) else 0) = 0
     by_cases h : r < (w.1 : ℝ)
-    · rw [if_pos h, rhoEps_eq_zero_of_mem_Icc_lag hρ hε ⟨sub_nonneg.2 h.le, by linarith⟩,
+    · rw [ite_eq_left h, rhoEps_eq_zero_of_mem_Icc_lag hρ hε ⟨sub_nonneg.2 h.le, by linarith⟩,
         zero_smul]
-    · exact if_neg h
+    · exact ite_eq_right h
   have hf : Continuous f := by
     refine continuousOn_univ.1 ((hA.union_of_isOpen hB hOpenA hOpenB).mono fun w _ => ?_)
     by_cases h : r < (w.1 : ℝ)
@@ -217,7 +218,7 @@ private theorem IsInitialClassFlow.exists_norm_movingCutoffResponseKernel_le
   refine ⟨G * D, fun b hb x s hs y => ?_⟩
   by_cases hsb : s < b
   · rw [show movingCutoffResponseKernel q ρ ε b x s y = rhoEps ρ ε (b - s) • q s y b x from
-      if_pos hsb]
+      ite_eq_left hsb]
     by_cases hsmall : b - s ≤ ε ^ 2
     · rw [rhoEps_eq_zero_of_mem_Icc_lag hρ hε ⟨(sub_pos.2 hsb).le, hsmall⟩, zero_smul,
         norm_zero]
@@ -236,7 +237,7 @@ private theorem IsInitialClassFlow.exists_norm_movingCutoffResponseKernel_le
           (mul_le_mul_of_nonneg_left hkernel G.coe_nonneg)
       rw [norm_smul, NNReal.coe_mul, Real.norm_of_nonneg hρmem.1]
       exact (mul_le_mul hρmem.2 hQ (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
-  · rw [show movingCutoffResponseKernel q ρ ε b x s y = 0 from if_neg hsb, norm_zero]
+  · rw [show movingCutoffResponseKernel q ρ ε b x s y = 0 from ite_eq_right hsb, norm_zero]
     exact NNReal.coe_nonneg _
 
 /-- At fixed `ε > 0`, every standard-basis row of the actual cutoff curvature response

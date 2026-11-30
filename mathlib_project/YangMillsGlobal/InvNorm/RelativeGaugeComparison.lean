@@ -31,6 +31,7 @@ section TracedFieldPath
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
 private theorem continuousOn_pathSlice_of_slab {f : ℝ → Torus2 → E} {I : Set ℝ}
     (hf : ContinuousOn (fun q : ℝ × (Fin 2 → ℝ) => f q.1 (torusProj q.2)) (I ×ˢ univ)) :
     ContinuousOn (roughDeTurckPathSlice f) I := by
@@ -42,6 +43,7 @@ private theorem continuousOn_pathSlice_of_slab {f : ℝ → Torus2 → E} {I : S
   intro x
   exact (roughDeTurckPathSlice_apply (H.curry s).continuous x).symm
 
+omit [FiniteDimensional ℝ E] in
 private theorem coe_pathSlice_of_slab {B : ℝ → Torus2 → E} {I : Set ℝ}
     (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2)) (I ×ˢ univ))
     {t : ℝ} (ht : t ∈ I) : ⇑(roughDeTurckPathSlice B t) = B t :=
@@ -50,7 +52,7 @@ private theorem coe_pathSlice_of_slab {B : ℝ → Torus2 → E} {I : Set ℝ}
 
 private theorem negHolderNorm_zero_of_neg' {α : ℝ} (hα : α < 0) :
     negHolderNorm α (0 : TestDual (E)) = 0 := by
-  haveI : CompleteSpace (E) := FiniteDimensional.complete ℝ E
+  have : CompleteSpace (E) := FiniteDimensional.complete ℝ E
   simpa using (isRepresentedBy_torusContinuousTestDual
     (0 : C(Torus2, E))).negHolderNorm_le hα 0
 
@@ -59,13 +61,17 @@ private noncomputable def tracedFieldPath (Y : TestDual (E))
     (B : ℝ → Torus2 → E) (t : ℝ) : TestDual (E) :=
   if t = 0 then Y else torusContinuousTestDual (roughDeTurckPathSlice B t)
 
+omit [FiniteDimensional ℝ E] in
 private theorem tracedFieldPath_zero (Y : TestDual (E)) (B : ℝ → Torus2 → E) :
     tracedFieldPath Y B 0 = Y := ite_eq_left rfl
 
+omit [FiniteDimensional ℝ E] in
 private theorem tracedFieldPath_of_pos {Y : TestDual (E)}
     {B : ℝ → Torus2 → E} {t : ℝ} (ht : 0 < t) :
-    tracedFieldPath Y B t = torusContinuousTestDual (roughDeTurckPathSlice B t) := ite_eq_right ht.ne'
+    tracedFieldPath Y B t = torusContinuousTestDual (roughDeTurckPathSlice B t) :=
+      ite_eq_right ht.ne'
 
+omit [FiniteDimensional ℝ E] in
 private theorem isRepresentedBy_tracedFieldPath {Y : TestDual (E)}
     {B : ℝ → Torus2 → E} {τ : ℝ}
     (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) => B q.1 (torusProj q.2))
@@ -84,7 +90,7 @@ private theorem isContNegHolderOn_tracedFieldPath {κ τ : ℝ} (hκ : 0 < κ) (
     (hY : Tendsto (fun t => negHolderNorm (-κ) (Y - tracedFieldPath Y B t))
       (𝓝[Ioc 0 τ] 0) (𝓝 0)) :
     IsContNegHolderOn (-κ) (Icc 0 τ) (tracedFieldPath Y B) := by
-  haveI : CompleteSpace (E) := FiniteDimensional.complete ℝ E
+  have : CompleteSpace (E) := FiniteDimensional.complete ℝ E
   have hα : -κ < 0 := neg_lt_zero.mpr hκ
   let F := roughDeTurckPathSlice B
   let r (m : ℕ) : ℝ := τ / ((m + 1 : ℕ) : ℝ)

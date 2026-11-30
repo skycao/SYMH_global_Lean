@@ -318,7 +318,8 @@ private theorem deturck_forcing_and_restart
     exact (contDiff_torusLift_slice (f := U) hSlab (Ioo_subset_Icc_self hs)).of_le (by simp)
   have hd (s : ℝ) (hs : s ∈ Ioo a t) (x : Torus2) :
       HasDerivAt (fun r => u r x) (D s x) s := by
-    have hsi : s ∈ interior (Ioc 0 T) := by rw [interior_Ioc]; exact ⟨ha.trans hs.1, hs.2.trans_le ht⟩
+    have hsi : s ∈ interior (Ioc 0 T) := by
+      rw [interior_Ioc]; exact ⟨ha.trans hs.1, hs.2.trans_le ht⟩
     have h := hU.2 s hsi x
     have hN := deturckRhs_eq_flatLap_add_nonlinear S
       ((contDiff_torusLift_slice (f := U) hSlab (Ioo_subset_Icc_self hs)).of_le (by simp)) x
@@ -517,7 +518,8 @@ private theorem deturck_trace_difference_value_tendsto
     rw [show (u s : Torus2 → OneFormVal 𝔤) = U s from funext (roughDeTurckPathSlice_apply hc)]
     exact hRep s hs
   have hR' (s : ℝ) (hs : s ∈ Ioc 0 T) : IsRepresentedBy (W' s) (u' s) := by
-    have hc := continuous_of_continuous_comp_torusProj (isDeTurckOn_slice_smooth S hU' hs).continuous
+    have hc := continuous_of_continuous_comp_torusProj
+      (isDeTurckOn_slice_smooth S hU' hs).continuous
     rw [show (u' s : Torus2 → OneFormVal 𝔤) = U' s from funext (roughDeTurckPathSlice_apply hc)]
     exact hRep' s hs
   exact tendsto_flatHeat_restart_sub_of_common_negHolder_trace hκ ht u u' W W' hW hW' hEq hR hR'
@@ -659,7 +661,8 @@ private theorem flatHeat_derivative_of_zero_Duhamel
     {F : ℝ → C(Torus2, E)} (hF : ContinuousOn F (Ioo 0 t))
     (hFbound : ∀ s ∈ Ioo 0 t, ‖F s‖ ≤ A * s ^ p + B * s ^ q)
     {u : C(Torus2, E)} (hu : ContDiff ℝ 1 (u ∘ torusProj))
-    (hint : IntervalIntegrable (fun s => flatHeatEvolution (Real.toNNReal (t - s)) (F s)) volume 0 t)
+    (hint : IntervalIntegrable
+      (fun s => flatHeatEvolution (Real.toNNReal (t - s)) (F s)) volume 0 t)
     (hEq : u = ∫ s in 0..t, flatHeatEvolution (Real.toNNReal (t - s)) (F s)) :
     IntervalIntegrable (fun s => flatHeatEvolutionPartial j (t - s) (F s)) volume 0 t ∧
       ⟨torusPartial j u, continuous_torusPartial hu j⟩ =

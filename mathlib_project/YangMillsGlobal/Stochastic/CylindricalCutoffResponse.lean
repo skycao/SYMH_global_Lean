@@ -68,28 +68,6 @@ private theorem volume_window_ne_top (b : ℝ) :
   rw [he, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioc]
   exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
 
-/-- `MemLp 2` of a fixed-window row from a.e. strong measurability and a uniform bound. -/
-private theorem memLp_two_cylindricalKernelRowOn_of_bound
-    {b : ℝ} {K : ℝ → Torus2 → Y →L[ℝ] Y} {j : Fin (Module.finrank ℝ Y)} {C : ℝ≥0}
-    (hC : ∀ s, s ∈ Ioc (0 : ℝ) b → ∀ y, ‖K s y‖ ≤ (C : ℝ))
-    (hmeas : AEStronglyMeasurable (cylindricalKernelRowOn K j 0 b)
-      (volume : Measure (ℝ × Torus2))) :
-    MemLp (cylindricalKernelRowOn K j 0 b) 2 (volume : Measure (ℝ × Torus2)) := by
-  let μ : Measure (ℝ × Torus2) := volume
-  let A : Set (ℝ × Torus2) := Prod.fst ⁻¹' Ioc (0 : ℝ) b
-  have hA : MeasurableSet A := measurableSet_Ioc.preimage measurable_fst
-  have hind : cylindricalKernelRowOn K j 0 b = A.indicator (cylindricalKernelRowOn K j 0 b) := by
-    funext z
-    by_cases h : z ∈ A
-    · rw [indicator_of_mem h]
-    · rw [indicator_of_notMem h]
-      exact indicator_of_notMem h _
-  have : IsFiniteMeasure (μ.restrict A) :=
-    ⟨by rw [Measure.restrict_apply_univ]; exact lt_top_iff_ne_top.2 (volume_window_ne_top b)⟩
-  rw [hind, memLp_indicator_iff_restrict hA.nullMeasurableSet]
-  exact MemLp.of_bound (hmeas.mono_measure Measure.restrict_le_self) (C : ℝ)
-    (ae_of_all _ fun z => norm_cylindricalKernelRowOn_le_of_bound hC z)
-
 /-- Continuity in a parameter `x` of closed rows with a fixed window `Ioc 0 b`. -/
 theorem continuous_fixedWindow_closedRows
     {P : Type*} [TopologicalSpace P] [FirstCountableTopology P]
@@ -160,23 +138,6 @@ theorem continuous_fixedWindow_closedRows
   simp_rw [hnorm]
   simpa only [Function.comp_def, ENNReal.zero_rpow_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] using
     (((ENNReal.continuous_rpow_const (y := (1 / 2 : ℝ))).tendsto 0).comp hlim)
-
-/-- Terminal-point version: `P = Torus2`, rows built from `MemLp` and the closure-membership
-lemma for each `x`, then continuity in `x`. -/
-private theorem exists_continuous_closedRows_fixedWindow
-    {b : ℝ} {K : Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} {j : Fin (Module.finrank ℝ Y)}
-    (C : ℝ≥0)
-    (hC : ∀ x s, s ∈ Ioc (0 : ℝ) b → ∀ y, ‖K x s y‖ ≤ (C : ℝ))
-    (hRow : ∀ x, ∃ G : cylindricalIntervalClosure Y,
-      (G : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
-        cylindricalKernelRowOn (K x) j 0 b)
-    (hCont : ∀ z : ℝ × Torus2,
-      Continuous (fun x : Torus2 => cylindricalKernelRowOn (K x) j 0 b z)) :
-    ∃ F : Torus2 → cylindricalIntervalClosure Y, Continuous F ∧
-      ∀ x, (F x : Lp Y 2 (volume : Measure (ℝ × Torus2))) =ᵐ[volume]
-        cylindricalKernelRowOn (K x) j 0 b := by
-  choose F hF using hRow
-  exact ⟨F, continuous_fixedWindow_closedRows (K := K) F hF C hC hCont, hF⟩
 
 end FixedWindowRows
 
@@ -311,16 +272,16 @@ private theorem kernelSmoothOnPositiveTails_initialCutoffResponse
   have hRaw := hK.1.comp (s := A) hg.contDiffOn (fun _ hz => ⟨hz.1.1, hz.1.2, hbT⟩)
   have hA : ContDiffOn ℝ (⊤ : ℕ∞) J A := by
     refine (hcoeff.contDiffOn.smul hRaw).congr fun z hz => ?_
-    exact if_pos hz.1.2
+    exact ite_eq_left hz.1.2
   have hB : ContDiffOn ℝ (⊤ : ℕ∞) J B := by
     have hzero : ContDiffOn ℝ (⊤ : ℕ∞) (fun _ : ℝ × X => (0 : Y →L[ℝ] Y)) B :=
       contDiffOn_const
     refine hzero.congr fun z hz => ?_
     have hz₁ : (b : ℝ) - ε ^ 2 < z.1 := hz.1
     by_cases h : z.1 < (b : ℝ)
-    · simp only [J, initialCutoffResponseKernel, if_pos h]
+    · simp only [J, initialCutoffResponseKernel, ite_eq_left h]
       rw [rhoEps_eq_zero_of_mem_Icc_lag hρ hε ⟨sub_nonneg.2 h.le, by linarith⟩, zero_smul]
-    · exact if_neg h
+    · exact ite_eq_right h
   intro r hr
   exact ⟨Ioi 0, isOpen_Ioi, fun _ hu => hr.1.trans_le hu.1,
     (hA.union_of_isOpen hB (isOpen_Ioo.prod isOpen_univ)
@@ -347,13 +308,14 @@ private theorem continuous_initialCutoffResponse_row_terminal
           (fun _ _ => ⟨hz.1, h, hbT⟩))
       have hRaw : Continuous (fun x : Torus2 => K z.1 z.2 b x) :=
         continuous_of_continuous_comp_torusProj hLift
-      have hCont : Continuous (fun x : Torus2 => initialCutoffResponseKernel K ρ ε b x z.1 z.2) := by
-        simp only [initialCutoffResponseKernel, if_pos h]
+      have hCont :
+          Continuous (fun x : Torus2 => initialCutoffResponseKernel K ρ ε b x z.1 z.2) := by
+        simp only [initialCutoffResponseKernel, ite_eq_left h]
         exact (continuous_const : Continuous (fun _ : Torus2 =>
           rhoEps ρ ε (b - z.1))).smul hRaw
       exact ((ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := Y) (F := Y)).continuous.comp
         hCont).clm_apply continuous_const
-    · simp only [initialCutoffResponseKernel, if_neg h]
+    · simp only [initialCutoffResponseKernel, ite_eq_right h]
       exact continuous_const
   · simp only [cylindricalKernelRowOn, indicator_of_notMem
       (show z ∉ Prod.fst ⁻¹' Ioc (0 : ℝ) b from hz)]
@@ -392,8 +354,8 @@ theorem IsInitialClassFlow.exists_continuous_cutoffCurvatureResponse_initialInpu
   have hBound (x : Torus2) (r : ℝ) (hr : r ∈ Ioc (0 : ℝ) (b : ℝ)) (y : Torus2) :
       ‖J x r y‖ ≤ (M : ℝ) := by
     by_cases h : r < (b : ℝ)
-    · simpa only [J, initialCutoffResponseKernel, if_pos h] using hM r hr y x
-    · simp only [J, initialCutoffResponseKernel, if_neg h, norm_zero]
+    · simpa only [J, initialCutoffResponseKernel, ite_eq_left h] using hM r hr y x
+    · simp only [J, initialCutoffResponseKernel, ite_eq_right h, norm_zero]
       exact M.coe_nonneg
   have hRows (j : Fin (Module.finrank ℝ (OneFormVal 𝔤))) (x : Torus2) :
       ∃ F : cylindricalIntervalClosure (OneFormVal 𝔤),
@@ -412,10 +374,10 @@ theorem IsInitialClassFlow.exists_continuous_cutoffCurvatureResponse_initialInpu
     by_cases hz : z.1 ∈ Ioc (0 : ℝ) (b : ℝ)
     · have hJ : J x z.1 z.2 = rhoEps ρ ε ((b : ℝ) - z.1) • q z.1 z.2 b x := by
         by_cases h : z.1 < (b : ℝ)
-        · exact if_pos h
+        · exact ite_eq_left h
         · have he : z.1 = (b : ℝ) := le_antisymm hz.2 (le_of_not_gt h)
           change (if z.1 < (b : ℝ) then _ else 0) = _
-          rw [if_neg h, he, sub_self,
+          rw [ite_eq_right h, he, sub_self,
             rhoEps_eq_zero_of_mem_Icc_lag hρ hε ⟨le_rfl, sq_nonneg ε⟩, zero_smul]
       simp only [cylindricalKernelRowOn, indicator_of_mem
         (show z ∈ Prod.fst ⁻¹' Ioc (0 : ℝ) (b : ℝ) from hz), cylindricalKernelRow_eq_adjoint, hJ]
@@ -488,6 +450,7 @@ noncomputable local instance jointResponseOperatorGroup : NormedAddCommGroup (Y 
 noncomputable local instance jointResponseOperatorSpace : NormedSpace ℝ (Y →L[ℝ] Y) :=
   ContinuousLinearMap.toNormedSpace (σ₁₂ := RingHom.id ℝ)
 
+omit [FiniteDimensional ℝ Y] in
 private theorem initialCutoffResponseKernel_eq_on_window
     (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
     {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε r b : ℝ} (hε : 0 < ε)
@@ -548,7 +511,8 @@ private theorem continuousOn_initialCutoffResponse_joint
     · exact Or.inr ((sub_lt_self b (sq_pos_of_pos hε)).trans_le (le_of_not_gt hb))
   apply continuousOn_iff_continuous_domRestrict.2
   apply (hπ.restrictPreimage D).continuous_comp_iff.1
-  exact continuousOn_iff_continuous_domRestrict.1 ((hA.union_of_isOpen hB hOpenA hOpenB).mono hCover)
+  exact continuousOn_iff_continuous_domRestrict.1
+    ((hA.union_of_isOpen hB hOpenA hOpenB).mono hCover)
 
 end JointCutoffKernel
 
@@ -561,6 +525,7 @@ variable {n : ℕ} {𝔤 V Ω : Type*}
   {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsProbabilityMeasure P]
   {W : Ω → ℝ → TestDual (OneFormVal 𝔤)}
 
+omit [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)] in
 private theorem noisePathIntegral_initialCutoffResponseKernel_eq
     (w : ℝ → TestDual (OneFormVal 𝔤))
     (q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)
@@ -862,6 +827,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   (Ioo (0 : ℝ) b ×ˢ (univ : Set Torus2)).indicator
     fun p => ∫ x, (q p.1 p.2 b x).adjoint (φ x)
 
+omit [FiniteDimensional ℝ E] in
 private theorem continuous_kernel_slab
     {q : ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E} {T b : ℝ} (hbT : b ≤ T)
     (hq : ContDiffOn ℝ (⊤ : ℕ∞)
@@ -919,9 +885,10 @@ theorem memLp_two_covariantSpatialTestedRow
       ((continuous_subtype_val.fst.subtype_mk _).prodMk (continuous_subtype_val.snd))
   unfold covariantSpatialTestedRow
   rw [← hUdef, memLp_indicator_iff_restrict hU.nullMeasurableSet]
-  haveI : IsFiniteMeasure ((volume : Measure (ℝ × Torus2)).restrict U) := by
+  have : IsFiniteMeasure ((volume : Measure (ℝ × Torus2)).restrict U) := by
     refine ⟨?_⟩
-    rw [Measure.restrict_apply_univ, hUdef, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioo]
+    rw [Measure.restrict_apply_univ, hUdef, Measure.volume_eq_prod, Measure.prod_prod,
+      Real.volume_Ioo]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
   refine MemLp.of_bound (hcont.aestronglyMeasurable hU) C ?_
   filter_upwards [ae_restrict_mem hU] with p hp using hC p.1 hp.1 p.2
@@ -1223,6 +1190,7 @@ theorem cutoffTestedRow_sub_covariantSpatialTestedRow
     simp only [cylindricalTimeWindow, covariantSpatialTestedRow, indicator_of_notMem hw,
       indicator_of_notMem hm, sub_zero]
 
+omit [MeasurableSpace (OneFormVal 𝔤)] [BorelSpace (OneFormVal 𝔤)] in
 private theorem cutoffTestedRow_sub_spatialTestedRow
     {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε : ℝ} (hε : 0 < ε) (b : ℝ≥0)
     (q : ℝ → Torus2 → ℝ → Torus2 → OneFormVal 𝔤 →L[ℝ] OneFormVal 𝔤)
@@ -1252,7 +1220,8 @@ theorem IsInitialClassFlow.exists_testedCutoffCurvatureResponse_uniform_tendsto
             ∫ x : Torus2, (q z.1 z.2 b x).adjoint (φ x))) ∧
         (J : Lp (OneFormVal 𝔤) 2 (volume : Measure (ℝ × Torus2))) = hrow.toLp _ ∧
         (∀ ε, 0 < ε →
-          ‖hW.cylindricalIntegration (G ε) - hW.cylindricalIntegration J‖ ^ 2 ≤ C * ‖φ‖ ^ 2 * ε ^ 2) ∧
+          ‖hW.cylindricalIntegration (G ε) - hW.cylindricalIntegration J‖ ^ 2 ≤
+            C * ‖φ‖ ^ 2 * ε ^ 2) ∧
         Tendsto (fun ε => ‖hW.cylindricalIntegration (G ε) - hW.cylindricalIntegration J‖ ^ 2)
           (𝓝[>] (0 : ℝ)) (𝓝 0) := by
   classical
@@ -1431,16 +1400,16 @@ theorem IsInitialClassFlow.exists_testedCutoffCurvatureResponse_clm
         _ = (K * Real.sqrt c + Real.sqrt C * ε) * ‖φ‖ := by ring
   let Λ : ℝ → C(Torus2, OneFormVal 𝔤) →L[ℝ] Lp ℝ 2 P := fun ε =>
     if h : 0 < ε then Λpos ε h else Λ₀
-  have hΛ (ε : ℝ) (hε : 0 < ε) : Λ ε = Λpos ε hε := dif_pos hε
+  have hΛ (ε : ℝ) (hε : 0 < ε) : Λ ε = Λpos ε hε := dite_eq_left hε
   refine ⟨Λ, Λ₀, Real.sqrt C, Real.sqrt_nonneg C, fun ε hε φ => ?_, fun φ hrow' => ?_,
-    fun ε hε => dif_neg (not_lt.2 hε), fun ε hε => ?_⟩
+    fun ε hε => dite_eq_right (not_lt.2 hε), fun ε hε => ?_⟩
   · exact ⟨G φ ε, hG φ ε hε,
       (congrArg (fun L : C(Torus2, OneFormVal 𝔤) →L[ℝ] Lp ℝ 2 P => L φ) (hΛ ε hε)).trans rfl⟩
   · exact ⟨J φ, hJ φ, rfl⟩
   · rw [hΛ ε hε]
     refine ContinuousLinearMap.opNorm_le_bound _
       (mul_nonneg (Real.sqrt_nonneg C) hε.le) fun φ => ?_
-    rw [ContinuousLinearMap.sub_apply]
+    rw [sub_apply]
     exact hdiff ε hε φ
 
 end CutoffConvergence
