@@ -426,6 +426,14 @@ Sky Cao approved the exact patch on 2026-11-30. [Author approval on PR #692](htt
 
 The patch prepends the existing five-line SYMH copyright notice to each frozen module. Removing the notice recovers the original bytes of every module. The refreshed manifest records the new definition file hashes, theorem prefix hashes, and definition closure hashes. The dependency graph records the new manifest digest. The original declaration approvals, ABI hashes, and seal status continue to apply.
 
+### R-062 Remaining warnings in frozen Lean files
+
+Sky Cao approved the two exact patches on 2026-11-30. [Author approval on PR #694](https://github.com/skycao/SYMH_global_Lean/pull/694#issuecomment-7292241893)
+
+> I approve the source patch ffbd446600402b7837b9e6ff1bb63e4fb677b90a2edad3cb8d254ab06ebf3bdd and the manifest and graph patch c89ebb2a14235c81694e91fd8969340078812c49ebaf14fc65b05fa5e6d87d7a as a one-time exception to HARD RULE 1, including the sealed proof-wrapper limits of two lines and 123 bytes.
+
+The source patch adds 77 module docstrings, wraps 29 long lines, replaces two deprecated forwarding imports with their target, and removes a redundant instance exposure attribute. Five of the line wraps are sealed proof wrappers. The manifest allows two lines and 123 bytes so these wrappers can call their registered providers with the same arguments on two lines. The guard retains its exact provider-call check. The manifest and graph hashes track the resulting frozen bytes, and the original declaration approvals and seal status continue to apply.
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |
