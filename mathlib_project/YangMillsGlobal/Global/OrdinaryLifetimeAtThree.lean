@@ -1,5 +1,9 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
-
 public import YangMillsGlobal.Global.OrdinaryLifetimeAtTwo
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -28,7 +32,6 @@ open Filter MeasureTheory Set
 open scoped ContDiff ENNReal InnerProductSpace NNReal TensorProduct Topology
 
 namespace YangMillsGlobal.CertificateSize
-
 variable {X : Type*} [mX : MeasurableSpace X]
 
 local notation "Kernel" E => (ℝ → Torus2 → ℝ → Torus2 → E →L[ℝ] E)
@@ -36,7 +39,6 @@ local notation "Path" => TestedWienerPath
 local notation "Cover" => (Fin 2 → ℝ)
 
 section FieldOperations
-
 variable {Y E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [SecondCountableTopology E]
 
 /-- Internal (#100; C3). Finite sums of measured fields are measured. -/

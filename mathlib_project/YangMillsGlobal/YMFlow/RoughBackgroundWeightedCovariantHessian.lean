@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.YMFlow.RoughBackgroundCovariantRemainder
@@ -122,8 +127,9 @@ theorem exists_continuous_weightedCovariantHessian_of_zeroTrace_jets
   intro k
   simp [F, ContinuousMap.curry_apply, weightedCovariantHessianEntry, hY₀]
 
+omit [FiniteDimensional ℝ 𝔤] in
 /-- Components of the spatial derivative of a `C¹` jet. -/
-theorem torusPartial_component_of_torusC1
+theorem torusPartial_component_of_torusC1 [FiniteDimensional ℝ 𝔤]
     (J : torusC1Submodule (OneFormVal 𝔤)) (i j : Fin 2) (x : Torus2) :
     torusPartial j (fun y => J.1.1 y i) x = torusPartial j J.1.1 x i := by
   obtain ⟨y, rfl⟩ := torusProj_surjective x
@@ -217,12 +223,15 @@ of continuous fields. -/
     C(Icc (0 : ℝ) T, C(Torus2, 𝔤)) :=
   ContinuousMap.curry ⟨fun p => torusPartial k (fun y => B p.1 y j) p.2, hdB⟩
 
-theorem backgroundSlabPacking_apply {T : ℝ} (B : ℝ → Torus2 → OneFormVal 𝔤)
+omit [FiniteDimensional ℝ 𝔤] in
+theorem backgroundSlabPacking_apply [FiniteDimensional ℝ 𝔤] {T : ℝ} (B : ℝ → Torus2 → OneFormVal 𝔤)
     (hB : Continuous (fun p : Icc (0 : ℝ) T × Torus2 => B p.1 p.2))
     (s : Icc (0 : ℝ) T) (x : Torus2) :
     backgroundSlabPacking B hB s x = B s x := rfl
 
-theorem backgroundSlabPartialPacking_apply {T : ℝ} (B : ℝ → Torus2 → OneFormVal 𝔤)
+omit [FiniteDimensional ℝ 𝔤] in
+theorem backgroundSlabPartialPacking_apply [FiniteDimensional ℝ 𝔤]
+    {T : ℝ} (B : ℝ → Torus2 → OneFormVal 𝔤)
     (k j : Fin 2)
     (hdB : Continuous (fun p : Icc (0 : ℝ) T × Torus2 =>
       torusPartial k (fun y => B p.1 y j) p.2))

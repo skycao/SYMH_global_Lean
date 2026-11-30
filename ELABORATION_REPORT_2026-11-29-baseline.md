@@ -66,7 +66,7 @@ The build exited 0 with zero errors, zero unauthorized placeholders, and zero de
 | Redundant `@[expose]` | 1 | 1 |
 | **Total** | **1,387** | **1,613** |
 
-Of the 486 editable header diagnostics, 481 request copyright headers and five request module docstrings. The project has no approved license header in the measured tree.
+Of the 486 editable header-linter diagnostics, 479 request copyright headers, five request module docstrings, and two flag duplicate imports. The project has no approved license header in the measured tree.
 
 ## Slow modules
 

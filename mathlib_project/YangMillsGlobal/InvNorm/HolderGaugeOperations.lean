@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import Mathlib.Analysis.Normed.Operator.Bilinear
@@ -156,7 +161,8 @@ theorem holderNormLtOne_clm_apply_le {α : ℝ} (hα : 0 < α ∧ α < 1)
     _ = (Sf * Sg + Sf * Mg) + Mf * Sg := by ac_rfl
     _ ≤ (Sf * Sg + Sf * Mg) + (Mf * Sg + Mf * Mg) := add_le_add le_rfl le_self_add
 
-theorem holderNormLtOne_add_le {α : ℝ} (hα : 0 < α ∧ α < 1)
+omit [NormedSpace ℝ E] in
+theorem holderNormLtOne_add_le [NormedSpace ℝ E] {α : ℝ} (hα : 0 < α ∧ α < 1)
     (f g : Torus2 → E) :
     holderNormLtOne α (f + g) ≤ holderNormLtOne α f + holderNormLtOne α g := by
   simp only [holderNormLtOne, ite_eq_left hα]

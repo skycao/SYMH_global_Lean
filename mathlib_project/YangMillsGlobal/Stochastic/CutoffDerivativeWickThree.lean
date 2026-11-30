@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Stochastic.CutoffDerivativeWickTwo
@@ -19,7 +24,6 @@ open ENNReal (ofReal)
 open scoped ENNReal InnerProductSpace NNReal TensorProduct Topology
 
 namespace YangMillsGlobal.Proofs.CutoffEnhancement
-
 section Cutoff
 
 universe u

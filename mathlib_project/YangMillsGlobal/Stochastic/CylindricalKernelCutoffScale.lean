@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Stochastic.CylindricalKernelCovariantRowBounds
@@ -49,9 +54,11 @@ variable {Y : Type*} [NormedAddCommGroup Y]
   [InnerProductSpace ℝ Y]
   [FiniteDimensional ℝ Y]
 
+omit [FiniteDimensional ℝ Y] in
 /-- A uniform flat heat comparison controls the scale difference at every
 positive source time, including arbitrarily close to source time zero. -/
 theorem exists_regularizedCovariantHeatKernel_initial_scale_le_of_heat_envelope
+    [FiniteDimensional ℝ Y]
     {T ε₀ ε₁ : ℝ} (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y)
     {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) (hε₀ : 0 < ε₀) (G : ℝ≥0)
     (hEnv : ∀ b ∈ Ioc 0 T, ∀ r ∈ Ioo 0 b, ∀ x y : Torus2,

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 import Mathlib.Tactic.FinCases
@@ -316,9 +321,10 @@ section WeightedFirstJetBounds
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
+omit [CompleteSpace E] in
 /-- The weighted norm of the actual first jet bounds its value and each
 coordinate derivative with the corresponding time weights. -/
-theorem pointwise_le_of_norm_roughJetWeight_le {γ t M : ℝ} (ht : 0 ≤ t)
+theorem pointwise_le_of_norm_roughJetWeight_le [CompleteSpace E] {γ t M : ℝ} (ht : 0 ≤ t)
     (J : torusC1Submodule E) (h : ‖roughJetWeight γ t J‖ ≤ M) (x : Torus2) :
     t ^ γ * ‖J.1.1 x‖ ≤ M ∧
       ∀ i : Fin 2, t ^ (γ + 1 / 2) * ‖torusPartial i J.1.1 x‖ ≤ M := by

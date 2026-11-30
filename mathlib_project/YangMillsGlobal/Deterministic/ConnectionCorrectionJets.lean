@@ -1,5 +1,9 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
-
 public import YangMillsGlobal.Deterministic.ConnectionCorrection
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWord
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWords
@@ -42,19 +46,16 @@ form of the Higgs force (L6864–6874, L6906–6915, L6979–6991 and L7140–71
 -/
 
 @[expose] public section
-
 open MeasureTheory Set
 open scoped TensorProduct
 open scoped ENNReal
 
 namespace YangMillsGlobal
-
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 section FieldBounds
-
 variable {E E₁ E₂ : Type*}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁]

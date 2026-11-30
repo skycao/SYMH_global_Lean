@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.SYMHEps.ZeroTimeShift
@@ -72,9 +77,10 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
 
+omit [FiniteDimensional ℝ G] in
 /-- A real bilinear map on finite-dimensional normed spaces is bounded by the norm of the
 associated continuous bilinear map. -/
-theorem norm_bilinear_apply_le (f : E →ₗ[ℝ] F →ₗ[ℝ] G) (x : E) (y : F) :
+theorem norm_bilinear_apply_le [FiniteDimensional ℝ G] (f : E →ₗ[ℝ] F →ₗ[ℝ] G) (x : E) (y : F) :
     ‖f x y‖ ≤ ‖f.toContinuousBilinearMap‖ * ‖x‖ * ‖y‖ := by
   simpa only [LinearMap.toContinuousBilinearMap_apply] using
     f.toContinuousBilinearMap.le_opNorm₂ x y
@@ -96,14 +102,16 @@ theorem norm_oneFormVal_le (f : OneFormVal 𝔤) : ‖f‖ ≤ ‖f 0‖ + ‖f 
   have h := mul_nonneg (mul_nonneg zero_le_two (norm_nonneg (f 0))) (norm_nonneg (f 1))
   linarith
 
-theorem norm_pi_single_apply_le (j k : Fin 2) (c : 𝔤) :
+omit [InnerProductSpace ℝ 𝔤] in
+theorem norm_pi_single_apply_le [InnerProductSpace ℝ 𝔤] (j k : Fin 2) (c : 𝔤) :
     ‖Pi.single (M := fun _ : Fin 2 => 𝔤) j c k‖ ≤ ‖c‖ := by
   by_cases h : k = j
   · subst h
     simp
   · simp [h]
 
-theorem norm_symhPair_sq (a : OneFormVal 𝔤) (w : V) :
+omit [InnerProductSpace ℝ V] in
+theorem norm_symhPair_sq [InnerProductSpace ℝ V] (a : OneFormVal 𝔤) (w : V) :
     ‖(WithLp.toLp 2 (a, w) : WithLp 2 (OneFormVal 𝔤 × V))‖ ^ 2 = ‖a‖ ^ 2 + ‖w‖ ^ 2 :=
   WithLp.prod_norm_sq_eq_of_L2 _
 

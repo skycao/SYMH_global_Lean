@@ -1,5 +1,9 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
-
 public import YangMillsGlobal.Stochastic.CutoffDerivativeFirstContractionsTwo
 
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
@@ -25,11 +29,9 @@ import YangMillsGlobal.Stochastic.CutoffParaMeanDefectFour
 import YangMillsGlobal.Stochastic.CylindricalCutoffComparison
 /-! # The weighted value–gradient mean -/
 public section
-
 open Filter MeasureTheory Set
 open scoped ContDiff ENNReal Interval Topology
 namespace YangMillsGlobal.Proofs.CutoffEnhancement
-
 variable {n : ℕ} {𝔤 V Ω : Type*} [MeasurableSpace Ω]
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]

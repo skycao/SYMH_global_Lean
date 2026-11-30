@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Stochastic.CylindricalKernelGaussianBounds
@@ -582,9 +587,11 @@ theorem exists_norm_lagLocalizedCovariantHeatKernel_le
       norm_zero]
     exact NNReal.coe_nonneg _
 
+omit [FiniteDimensional ℝ Y] in
 /-- A smooth kernel on the positive-time triangle has smooth localized source tails.
 The lag support makes the localized kernel zero near and beyond the diagonal. -/
 theorem kernelSmoothOnPositiveTails_lagLocalizedCovariantHeatKernel_of_contDiffOn
+    [FiniteDimensional ℝ Y]
     {T : ℝ}
     {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y}
     (hK : ContDiffOn ℝ (⊤ : ℕ∞) (fun q : ℝ × (Fin 2 → ℝ) × ℝ × (Fin 2 → ℝ) =>

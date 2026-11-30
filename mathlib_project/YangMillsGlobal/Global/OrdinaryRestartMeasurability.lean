@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Global.OrdinaryRestart
@@ -54,7 +59,12 @@ variable {Ω Y H E : Type*} [mΩ : MeasurableSpace Ω]
     H × TestedWienerPath Y → E :=
   (restartConvergenceSet F).indicator fun z => limUnder atTop fun n => F n z
 
-theorem measurableSet_restartConvergenceSet {F : ℕ → H × TestedWienerPath Y → E}
+omit [FiniteDimensional ℝ Y] [MeasurableSpace H] [NormedAddCommGroup E] [CompleteSpace E]
+  [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] in
+theorem measurableSet_restartConvergenceSet [FiniteDimensional ℝ Y] [MeasurableSpace H]
+    [NormedAddCommGroup E] [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E]
+    {F : ℕ → H × TestedWienerPath Y → E}
     (hF : ∀ n, Measurable (F n)) : MeasurableSet (restartConvergenceSet F) := by
   unfold restartConvergenceSet
   exact StronglyMeasurable.measurableSet_exists_tendsto fun n => (hF n).stronglyMeasurable
@@ -66,7 +76,13 @@ theorem measurable_restartLimitKernel {F : ℕ → H × TestedWienerPath Y → E
     (fun n => (hF n).stronglyMeasurable)).measurable.indicator
     (measurableSet_restartConvergenceSet hF)
 
-theorem restartLimitKernel_eq_of_tendsto {F : ℕ → H × TestedWienerPath Y → E}
+omit [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace H]
+  [NormedAddCommGroup E] [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E]
+  [BorelSpace E] in
+theorem restartLimitKernel_eq_of_tendsto [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
+    [FiniteDimensional ℝ Y] [MeasurableSpace H] [NormedAddCommGroup E] [CompleteSpace E]
+    [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    {F : ℕ → H × TestedWienerPath Y → E}
     {z : H × TestedWienerPath Y} {v : E} (h : Tendsto (fun n => F n z) atTop (𝓝 v)) :
     restartLimitKernel F z = v :=
   (indicator_of_mem (show ∃ v, Tendsto (fun n => F n z) atTop (𝓝 v) from ⟨v, h⟩) _).trans
@@ -200,8 +216,10 @@ variable {Y H : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
   ∑ k ∈ s, (2 * Real.pi)⁻¹ ^ 2 *
     (a k * x (t, trigCos k, e) + b k * x (t, trigSin k, e))
 
+omit [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] in
 /-- Each finite sum is jointly measurable once its coefficients are measurable. -/
-theorem measurable_fourierPartialEval [MeasurableSpace H] {a b : H → (Fin 2 → ℤ) → ℝ}
+theorem measurable_fourierPartialEval [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
+    [MeasurableSpace H] {a b : H → (Fin 2 → ℤ) → ℝ}
     (ha : ∀ k, Measurable fun h => a h k) (hb : ∀ k, Measurable fun h => b h k)
     (s : Finset (Fin 2 → ℤ)) (t : ℝ≥0) (e : Y) :
     Measurable fun p : H × TestedWienerPath Y =>
@@ -514,7 +532,10 @@ theorem tendsto_dyadicCeil (r : ℝ≥0) : Tendsto (fun n => dyadicCeil n r) atT
     (p : ℝ≥0 × TestedWienerPath Y) : ℝ :=
   p.2 (dyadicCeil n p.1, φ, y)
 
-theorem measurable_dyadicTimeEval (φ : testFunctions) (y : Y) (n : ℕ) :
+omit [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y] in
+theorem measurable_dyadicTimeEval [NormedAddCommGroup Y] [InnerProductSpace ℝ Y]
+    [FiniteDimensional ℝ Y]
+    (φ : testFunctions) (y : Y) (n : ℕ) :
     Measurable (dyadicTimeEval φ y n) := by
   exact measurable_selectedCoordinate
     (i := fun k : ℕ => (((k : ℝ≥0) / 2 ^ n, φ, y) : ℝ≥0 × testFunctions × Y)) (c := fun r =>
@@ -542,7 +563,9 @@ theorem measurable_timeEval_comp {d : H → ℝ≥0} (hd : Measurable d)
     Measurable fun z : H × TestedWienerPath Y => timeEval φ y (d z.1, z.2) :=
   (measurable_timeEval φ y).comp ((hd.comp measurable_fst).prodMk measurable_snd)
 
-theorem timeEval_at_input_eq_of_continuous {d : H → ℝ≥0} (φ : testFunctions) (y : Y)
+omit [MeasurableSpace H] in
+theorem timeEval_at_input_eq_of_continuous [MeasurableSpace H]
+    {d : H → ℝ≥0} (φ : testFunctions) (y : Y)
     (h : H) (x : TestedWienerPath Y) (hx : Continuous fun s : ℝ≥0 => x (s, φ, y)) :
     timeEval φ y (d h, x) = x (d h, φ, y) :=
   timeEval_eq_of_continuous φ y _ x hx

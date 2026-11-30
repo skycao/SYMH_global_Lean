@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Global.OrdinaryIteration
@@ -572,8 +577,11 @@ variable {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpac
   {T : ℕ → Ω → WithTop ℝ≥0}
   {slab : ∀ m t, stoppedSlab (T m) (T (m + 1)) t → TestDual E}
 
+omit [CompleteSpace E] in
 /-- The glued path has the same right limit at a restart as the following slab. -/
-theorem glueStoppedSlabs_toNNReal_rightLimit_at_start {α : ℝ}
+theorem glueStoppedSlabs_toNNReal_rightLimit_at_start [CompleteSpace E] {T : ℕ → Ω → WithTop ℝ≥0}
+    {slab : ∀ m t, stoppedSlab (T m) (T (m + 1)) t → TestDual E}
+    {α : ℝ}
     {ω : Ω} {e : ℕ → ℝ≥0} {v : ℕ → ℝ → TestDual E}
     {initial : Ω → TestDual E} {cemetery : TestDual E}
     (he : StrictMono e) (hT : ∀ m, T m ω = (e m : WithTop ℝ≥0))

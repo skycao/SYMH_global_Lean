@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Frozen.Initial.InitialClass
@@ -24,8 +29,10 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
+omit [FiniteDimensional ℝ 𝔤] in
 /-- Shorten the horizon of the covariant Hölder norm on the same background. -/
-theorem covHolderNorm_le_of_horizon_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem covHolderNorm_le_of_horizon_le [FiniteDimensional ℝ 𝔤]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {κ α T₁ T₂ : ℝ} (hT : T₁ ≤ T₂)
     (B : ℝ → Torus2 → OneFormVal 𝔤) (u₀ : TestDual E) :
     covHolderNorm act κ α T₁ B u₀ ≤ covHolderNorm act κ α T₂ B u₀ := by

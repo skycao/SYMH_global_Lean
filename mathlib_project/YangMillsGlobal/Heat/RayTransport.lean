@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -537,9 +542,10 @@ theorem fderiv_transportAlongRay_zero
   rw [heq.fderiv_eq]
   exact (hasFDerivAt_const (ContinuousLinearMap.id ℝ E) p).fderiv
 
+omit [FiniteDimensional ℝ 𝔤] in
 /-- The derivative in lag and displacement of the actual ray coefficient
 is continuous through the endpoints of the ray parameter. -/
-theorem continuousOn_fderiv_connectionAlongRay
+theorem continuousOn_fderiv_connectionAlongRay [FiniteDimensional ℝ 𝔤]
     {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
     (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
       (Icc s T ×ˢ univ)) (y : Fin 2 → ℝ)

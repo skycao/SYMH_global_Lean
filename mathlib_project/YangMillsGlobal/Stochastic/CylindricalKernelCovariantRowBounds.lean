@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Stochastic.CylindricalKernelContinuousModification
@@ -301,7 +306,7 @@ theorem exists_regularizedCovariantHeatKernel_scale_lipschitz
     {L : ℝ → (Torus2 → Y) → Torus2 → Y} {T r₀ δ ε₀ ε₁ : ℝ}
     {K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y} (hK : IsFundamentalSolOn L T K)
     {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass)
-    (hr₀ : 0 < r₀) (hrT : r₀ ≤ T) (hδ : 0 < δ) (hε₀ : 0 < ε₀) :
+    (hr₀ : 0 < r₀) (_hrT : r₀ ≤ T) (hδ : 0 < δ) (hε₀ : 0 < ε₀) :
     ∃ C : ℝ≥0, ∀ ε ∈ Icc ε₀ ε₁, ∀ ε' ∈ Icc ε₀ ε₁,
       ∀ b ∈ Icc r₀ T, ∀ r ∈ Icc r₀ T, δ ≤ b - r →
       ∀ x : Fin 2 → ℝ, (∀ j, x j ∈ Icc 0 (2 * Real.pi)) → ∀ y : Torus2,

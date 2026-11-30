@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Stochastic.CylindricalMovingCutoffResponse
@@ -405,9 +410,11 @@ theorem IsInitialClassFlow.eq_of_tendsto_actualCutoffRows_profiles
   obtain ⟨Z, hZF, hZG, -, -⟩ := h
   exact (tendsto_nhds_unique h₁ hZF).trans (tendsto_nhds_unique h₂ hZG).symm
 
+namespace IsInitialClassFlow
+
 /-- One limit `Z₀` serves every mollifier profile, with the actual same-noise rows,
 pointwise in time on `(0, t₁]` and after time integration against bounded tests. -/
-theorem IsInitialClassFlow.exists_timeIntegrated_tendsto_testedCutoffCurvatureCenteredPair_profile_indep
+theorem exists_timeIntegrated_tendsto_testedCutoffCurvatureCenteredPair_profile_indep
     {S : YMHSetting n 𝔤 V} {κ T : ℝ} {A₀ : TestDual (OneFormVal 𝔤)}
     {B : ℝ → Torus2 → OneFormVal 𝔤} (hI : IsInitialClassFlow S κ T A₀ B)
     (hκ : κ < 1) {t₁ : ℝ} (ht₀ : 0 < t₁) (ht₁ : t₁ ≤ T)
@@ -444,6 +451,8 @@ theorem IsInitialClassFlow.exists_timeIntegrated_tendsto_testedCutoffCurvatureCe
     setIntegral_congr_fun measurableSet_Ioc fun s hs => by simp only [hZ s hs]
   rw [← hE]
   exact hint₁ φ Kφ hφm hφb
+
+end IsInitialClassFlow
 
 end ActualTestedPair
 

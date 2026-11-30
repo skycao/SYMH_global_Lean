@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
@@ -1000,7 +1005,7 @@ private theorem abs_rhoEps_sub_one_le_of_nonneg
 /-- Once terminal testing gives a bounded row, the linear response cutoff
 error is square-integrable over a terminal interval of length (2ε^2). -/
 theorem integral_sq_norm_testedLinearCutoff_sub_one_le
-    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε M : ℝ} (hε : 0 < ε) (hM : 0 ≤ M)
+    {ρ : ℝ → ℝ} (hρ : ρ ∈ mollifierClass) {ε M : ℝ} (hε : 0 < ε) (_hM : 0 ≤ M)
     (b : ℝ≥0) (J : ℝ × Torus2 → Y)
     (hJ : ∀ z : ℝ × Torus2, z.1 ∈ Ioc (0 : ℝ) (b : ℝ) → ‖J z‖ ≤ M) :
     (∫ z, ‖cylindricalTimeWindow b

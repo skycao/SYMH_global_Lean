@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Stochastic.FluctuationMoments
@@ -30,9 +35,11 @@ section LollipopSemigroup
 variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {𝓕 : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   [IsProbabilityMeasure P]
 
+omit [IsProbabilityMeasure P] in
 /-- Internal (L10841 and L11622–11641, linearity of propagation). Two a.s. operator-weight
 identities give the identity for the difference of fields. -/
-theorem ae_integral_clm_sub_eq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+theorem ae_integral_clm_sub_eq [IsProbabilityMeasure P]
+    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     {G : Torus2 → Y →L[ℝ] Y} {U₁ U₂ : Torus2 × Ω → Y} {V₁ V₂ : Ω → Y}
     (h₁ : ∀ᵐ ω ∂P, Integrable (fun z => G z (U₁ (z, ω))) ∧ ∫ z, G z (U₁ (z, ω)) = V₁ ω)
     (h₂ : ∀ᵐ ω ∂P, Integrable (fun z => G z (U₂ (z, ω))) ∧ ∫ z, G z (U₂ (z, ω)) = V₂ ω) :
@@ -42,10 +49,11 @@ theorem ae_integral_clm_sub_eq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace �
   simp only [map_sub]
   exact ⟨h₂ω.1.sub h₁ω.1, by rw [integral_sub h₂ω.1 h₁ω.1, h₁ω.2, h₂ω.2]⟩
 
+omit [IsProbabilityMeasure P] in
 /-- Internal (L10855–10860, L11597–11604: one null set for all field points). If the propagated
 field and the target field are continuous in `x` for every `ω` and agree a.s. at each `x`, they
 agree for all `x` on one a.s. event. -/
-theorem ae_forall_integral_clm_eq_of_continuous
+theorem ae_forall_integral_clm_eq_of_continuous [IsProbabilityMeasure P]
     {Y : Type*} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
     {G : Torus2 → Torus2 → Y →L[ℝ] Y} (hG : Continuous fun p : Torus2 × Torus2 => G p.1 p.2)
     {U : Torus2 × Ω → Y} (hUc : ∀ ω, Continuous fun z => U (z, ω))

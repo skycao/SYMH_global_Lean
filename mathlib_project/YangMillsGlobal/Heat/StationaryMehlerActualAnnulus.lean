@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
@@ -192,8 +197,7 @@ theorem exists_conjugated_isCovHeatKernelCurv_column_bounds :
       (𝔨 := 𝔤) (E := E) (V := V) (n := n)
   refine ⟨C, hC, ?_⟩
   intro S act hact hSkew T B hB q hq s lag hs hlag hT hone y δ hδ j i v a f
-    ha0 hf0 ha hf hf₂ hTime hCurv
-  intro _ P x J G₀ G₁ ℓ
+    ha0 hf0 ha hf hf₂ hTime hCurv _ P x J G₀ G₁ ℓ
   have hst : s < s + lag := lt_add_of_pos_right s hlag
   have hBs := contDiffOn_slab_of_isYMFlowOn hB hs
   have hBr : ∀ X Y, act.toContinuousBilinearMap (S.bracket.toContinuousBilinearMap X Y) =
