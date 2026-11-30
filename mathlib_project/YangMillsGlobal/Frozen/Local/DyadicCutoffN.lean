@@ -20,6 +20,8 @@ public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 
+/-! # Rescaling a cutoff to a dyadic time band -/
+
 @[expose] public section
 
 open MeasureTheory Set

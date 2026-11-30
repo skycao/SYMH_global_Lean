@@ -48,7 +48,8 @@ theorem scalar_kernel_domination_posSource
     (y x : Torus2) :
     ‖p s y t x‖ ≤ torusHeatKernel (t - s) (x - y) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by exact YangMillsGlobal.Proofs.Heat.scalar_kernel_domination_posSource S act hSkew hB hp hs hst ht y x
+  by exact YangMillsGlobal.Proofs.Heat.scalar_kernel_domination_posSource S act hSkew hB hp
+      hs hst ht y x
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

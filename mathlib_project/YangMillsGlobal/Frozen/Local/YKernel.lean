@@ -21,6 +21,8 @@ public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.YEndSum
 
+/-! # Direct sums of connection and Higgs kernels -/
+
 @[expose] public section
 
 open MeasureTheory Set

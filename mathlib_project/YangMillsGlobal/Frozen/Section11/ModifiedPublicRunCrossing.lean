@@ -33,7 +33,8 @@ variable {n : ℕ} {𝔤 V : Type*}
 
 /-- TeX L15300–15318. Source crossing index, in the exact increment convention
 of #87. -/
-@[expose] protected noncomputable def crossing (W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)) (s : ℝ) (x : Ω) : ℕ :=
+@[expose] protected noncomputable def crossing (W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V))
+    (s : ℝ) (x : Ω) : ℕ :=
   crossingIndex (R.tau D W) s x
 
 end YangMillsGlobal.ModifiedPublicRun

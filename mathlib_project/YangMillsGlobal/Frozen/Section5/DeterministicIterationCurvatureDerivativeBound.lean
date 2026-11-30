@@ -25,6 +25,8 @@ public import YangMillsGlobal.Frozen.Section5.RoughAdmissibleWitness
 public import YangMillsGlobal.Frozen.Section5.RoughSameGaugeHeatBounds
 public import YangMillsGlobal.Frozen.SmoothData.CovEnergy
 
+/-! # Terminal bound for the covariant derivative of curvature -/
+
 public section
 
 open Filter MeasureTheory Set

@@ -25,6 +25,8 @@ public import YangMillsGlobal.Frozen.Section5.RoughAdmissibleWitness
 public import YangMillsGlobal.Frozen.Section5.RoughSameGaugeHeatBounds
 public import YangMillsGlobal.Frozen.SmoothData.CovEnergy
 
+/-! # Terminal energy bounds and comparison with the reference energy drop -/
+
 public section
 
 open Filter MeasureTheory Set

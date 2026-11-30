@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import YangMillsGlobal.Frozen.Analysis.IsDistribution
 public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
 
+/-! # Splitting the Higgs datum into regular and rough parts -/
+
 @[expose] public section
 
 open MeasureTheory

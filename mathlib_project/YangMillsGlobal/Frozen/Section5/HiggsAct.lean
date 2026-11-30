@@ -8,6 +8,8 @@ module
 
 public import YangMillsGlobal.Frozen.Setting.YMHSetting
 
+/-! # The infinitesimal action on Higgs values -/
+
 @[expose] public section
 
 namespace YangMillsGlobal

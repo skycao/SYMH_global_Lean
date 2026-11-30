@@ -69,7 +69,8 @@ Helper (no jump, `Icc a (a + 2)` background, Q1 one-sided limit, `∀ x, ‖F x�
 `L²`-window version and its Wick bound (`w7j/DraftJ.lean`, still `sorry`:
 `IsCylindricalWiener.exists_stronglyMeasurable_jumpField`,
 `exists_eLpNorm_wick_integral_inner_bracket_jumpField_le`; stated there for `Bm` on `Icc a σ` and
-`Q = ∫ Kp ∘ qm`); the `Gr` transfer (`exp(c‖[·,·]‖∫sup|F₀₁|)` → `gronwallFactor (2 * C₀)`); modifying `F`
+`Q = ∫ Kp ∘ qm`); the `Gr` transfer (`exp(c‖[·,·]‖∫sup|F₀₁|)` → `gronwallFactor (2 * C₀)`);
+modifying `F`
 on a null set to a pointwise bound `‖F‖_{L^∞}`. -/
 theorem decay_mechanism_fluctuations (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ in atTop, ∃ C : ℝ, ∀ {Ω : Type*} [mΩ : MeasurableSpace Ω]

@@ -24,6 +24,8 @@ public import YangMillsGlobal.Frozen.Local.SpaceTimeDerivativeWord
 public import YangMillsGlobal.Frozen.Local.SolBlockNorm
 public import YangMillsGlobal.Frozen.Local.TimeRegLrENorm
 
+/-! # The modified solution norm for one dyadic block -/
+
 @[expose] public section
 
 open MeasureTheory Set

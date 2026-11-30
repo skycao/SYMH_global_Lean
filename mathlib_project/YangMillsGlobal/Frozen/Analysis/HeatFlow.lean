@@ -33,7 +33,8 @@ For a distribution `u` and t > 0 the series converges; otherwise its value is ju
 noncomputable def heatFlow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (t : ℝ)
     (u : TestDual E) (x : Torus2) : E :=
   (2 * Real.pi)⁻¹ ^ 2 • ∑' k : Fin 2 → ℤ, Real.exp (-t * ((k 0 : ℝ) ^ 2 + (k 1 : ℝ) ^ 2)) •
-    (Real.Angle.cos (freqAngle k x) • u (trigCos k) + Real.Angle.sin (freqAngle k x) • u (trigSin k))
+    (Real.Angle.cos (freqAngle k x) • u (trigCos k) +
+      Real.Angle.sin (freqAngle k x) • u (trigSin k))
 
 end YangMillsGlobal
 

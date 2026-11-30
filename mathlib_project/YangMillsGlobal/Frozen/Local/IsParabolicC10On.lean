@@ -22,6 +22,8 @@ public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.ParabolicOrder
 public import YangMillsGlobal.Frozen.Local.SpaceTimeDerivativeWord
 
+/-! # Covariant parabolic regularity through order ten -/
+
 @[expose] public section
 
 open MeasureTheory Set

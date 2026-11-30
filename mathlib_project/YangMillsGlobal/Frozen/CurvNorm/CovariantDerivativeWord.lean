@@ -7,6 +7,8 @@ module
 
 public import YangMillsGlobal.Frozen.Setting.CovD
 
+/-! # Ordered covariant derivatives -/
+
 @[expose] public section
 
 namespace YangMillsGlobal

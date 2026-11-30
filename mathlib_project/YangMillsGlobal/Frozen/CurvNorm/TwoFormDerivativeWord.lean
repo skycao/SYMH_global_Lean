@@ -21,6 +21,8 @@ public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWord
 
+/-! # Iterated covariant derivatives of two-forms -/
+
 @[expose] public section
 
 open MeasureTheory Set

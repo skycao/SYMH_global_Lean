@@ -14,6 +14,8 @@ public import YangMillsGlobal.Frozen.Section5.HasUniformZeroInitialTrace
 public import YangMillsGlobal.Frozen.Section5.HasWeakInitialTrace
 public import YangMillsGlobal.Frozen.Section5.HiggsCube
 
+/-! # Classical solutions of the shifted deterministic system -/
+
 @[expose] public section
 
 open Set

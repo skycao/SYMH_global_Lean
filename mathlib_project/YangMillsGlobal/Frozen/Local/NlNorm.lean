@@ -22,6 +22,8 @@ public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.LowDyadicScale
 public import YangMillsGlobal.Frozen.Local.NlBlockNorm
 
+/-! # The nonlinear forcing norm over dyadic scales -/
+
 @[expose] public section
 
 open MeasureTheory Set

@@ -21,6 +21,8 @@ public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.DyadicCutoffN
 
+/-! # Time-localized heat kernels at a dyadic scale -/
+
 @[expose] public section
 
 open MeasureTheory Set

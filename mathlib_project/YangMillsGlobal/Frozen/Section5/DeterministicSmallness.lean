@@ -10,6 +10,8 @@ public import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
 public import YangMillsGlobal.Frozen.Initial.CovHolderNorm
 public import YangMillsGlobal.Frozen.Section5.HiggsAct
 
+/-! # Smallness of the regular and rough Higgs data -/
+
 @[expose] public section
 
 open MeasureTheory

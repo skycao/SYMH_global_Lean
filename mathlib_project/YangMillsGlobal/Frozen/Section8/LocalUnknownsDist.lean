@@ -31,7 +31,8 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- The product distance of L10579–10585. Take the maximum of the five component distances,
-with `S^{1−ϱ₁,0}` for the three paracontrolled components and `S^{1+ϱ₂,−λ}` for the two smooth ones. -/
+with `S^{1−ϱ₁,0}` for the three paracontrolled components and `S^{1+ϱ₂,−λ}` for the two
+smooth ones. -/
 @[expose] noncomputable def localUnknownsDist (S : YMHSetting n 𝔤 V)
     (B : ℝ → Torus2 → OneFormVal 𝔤) (T ϰ : ℝ) (u v : LocalUnknowns 𝔤 V) : ℝ≥0∞ :=
   max (max (max (max

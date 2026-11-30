@@ -35,7 +35,8 @@ local notation "Y" => NoiseSpace 𝔤 V
 `M` and `N` (L8152 and L8184). It has
 `[U_{j,M}, 2∇^jU_N − ∇U^j_N] + 𝐁(φ_{U,M} ⊗ ∇φ_{U,N})` on `𝔤²` and
 `2 U^j_M ∇_jφ_{U,N}` on `V`. -/
-@[expose] noncomputable def remainderPairProduct (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
+@[expose] noncomputable def remainderPairProduct (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤)
     (U : ℕ → ℝ → Torus2 → Y) (M N : ℕ) :
     ℝ → Torus2 → Y := fun t x =>
   yInl (WithLp.toLp 2 (fun a : Fin 2 =>

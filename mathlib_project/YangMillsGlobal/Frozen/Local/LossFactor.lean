@@ -23,6 +23,8 @@ public import YangMillsGlobal.Frozen.Params.RoughDataWeightOf
 public import YangMillsGlobal.Frozen.CurvNorm.CurvNorm
 public import YangMillsGlobal.Frozen.CurvNorm.GronwallFactor
 
+/-! # Curvature loss in the local solution estimates -/
+
 @[expose] public section
 
 open MeasureTheory Set

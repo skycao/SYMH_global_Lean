@@ -30,7 +30,7 @@ local notation "Conn" => OneFormVal 𝔤
 
 /-- The measurable space induced by the index and split
 evaluations. -/
-@[expose] instance instMeasurableSpaceRestartState (S : YMHSetting n 𝔤 V)
+instance instMeasurableSpaceRestartState (S : YMHSetting n 𝔤 V)
     (ϰ a ε δ γ₀ : ℝ) : MeasurableSpace (RestartState S ϰ a ε δ γ₀) :=
   letI : MeasurableSpace Conn := borel Conn
   letI : MeasurableSpace V := borel V

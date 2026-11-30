@@ -28,6 +28,8 @@ public import YangMillsGlobal.Frozen.Section5.RoughSameGaugeHeatBounds
 public import YangMillsGlobal.Frozen.SmoothData.CovEnergy
 import YangMillsGlobal.Proofs.Section5.DeterministicIterationEnergy
 
+/-! # The one-step deterministic energy estimate -/
+
 public section
 
 open Filter MeasureTheory Set

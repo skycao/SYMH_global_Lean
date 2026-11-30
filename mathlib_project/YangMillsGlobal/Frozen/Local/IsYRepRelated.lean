@@ -21,6 +21,8 @@ public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.IsAdRelated
 
+/-! # The group action on the joint field space -/
+
 @[expose] public section
 
 open MeasureTheory Set

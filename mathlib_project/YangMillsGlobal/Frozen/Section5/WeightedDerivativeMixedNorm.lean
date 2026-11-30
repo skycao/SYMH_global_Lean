@@ -9,6 +9,8 @@ module
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWords
 public import YangMillsGlobal.Frozen.Section5.WeightedWordMixedNorm
 
+/-! # Weighted mixed norms at fixed spatial derivative order -/
+
 @[expose] public section
 
 open scoped ENNReal

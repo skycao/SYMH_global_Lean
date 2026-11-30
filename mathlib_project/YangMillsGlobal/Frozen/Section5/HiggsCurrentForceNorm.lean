@@ -10,6 +10,8 @@ public import YangMillsGlobal.Frozen.Local.OneFormAct
 public import YangMillsGlobal.Frozen.Section5.DeterministicHiggsCurrent
 public import YangMillsGlobal.Frozen.Section5.WeightedDerivativeMixedNorm
 
+/-! # Forcing norms for the Higgs current -/
+
 @[expose] public section
 
 open scoped ENNReal

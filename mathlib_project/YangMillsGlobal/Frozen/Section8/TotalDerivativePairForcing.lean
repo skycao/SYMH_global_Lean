@@ -34,7 +34,8 @@ local notation "Y" => NoiseSpace 𝔤 V
 /-- The resonant total-derivative forcing (L8143–8145 and L8180) has
 `−2∇^j[W_N, Ψ^j_M] + ∇[W^j_N, Ψ_{j,M}] − ∇𝐁(φ_{W,N} ⊗ φ_{lin,M})` on `𝔤²` and
 `2∇_j(Ψ^j_M φ_{W,N})` on `V`. Each derivative is a covariant derivative of the pair product. -/
-@[expose] noncomputable def totalDerivativePairForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
+@[expose] noncomputable def totalDerivativePairForcing (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤)
     (g W : ℕ → ℝ → Torus2 → Y) (M N : ℕ) : ℝ → Torus2 → Y := fun t x =>
   (∑ j : Fin 2, covD (yAct S) (B t) j (fun y =>
       yInl (WithLp.toLp 2 (fun a : Fin 2 =>

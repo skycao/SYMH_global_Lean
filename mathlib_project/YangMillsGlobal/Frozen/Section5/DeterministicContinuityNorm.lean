@@ -9,6 +9,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import YangMillsGlobal.Frozen.Section5.WeightedDerivativeMixedNorm
 
+/-! # Weighted continuity norm for deterministic fields -/
+
 @[expose] public section
 
 open scoped ENNReal

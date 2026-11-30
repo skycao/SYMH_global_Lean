@@ -22,6 +22,8 @@ public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.SpaceTimeWords
 public import YangMillsGlobal.Frozen.Local.WeightedWordSup
 
+/-! # Weighted supremum norms at fixed parabolic order -/
+
 @[expose] public section
 
 open MeasureTheory Set

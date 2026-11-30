@@ -23,6 +23,8 @@ public import YangMillsGlobal.Frozen.Local.DyadicKernel
 public import YangMillsGlobal.Frozen.Local.DyadicDuhamel
 public import YangMillsGlobal.Frozen.Local.SolBlockNorm
 
+/-! # Duhamel norm of a nonlinear forcing block -/
+
 @[expose] public section
 
 open MeasureTheory Set

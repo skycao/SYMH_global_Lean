@@ -72,7 +72,8 @@ theorem weighted_dyadicDuhamel_covD_commutator_le (S : YMHSetting n 𝔤 V)
               ENNReal.ofReal (M ^ (-(2 - roughDataWeightOf ϰ))) *
               (⨆ t ∈ Ioc (0 : ℝ) T, ⨆ x : Torus2, ‖G t x‖ₑ) :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by exact YangMillsGlobal.Proofs.Section7.weighted_dyadicDuhamel_covD_commutator_le S act hLie hSkew
+  by exact YangMillsGlobal.Proofs.Section7.weighted_dyadicDuhamel_covD_commutator_le
+      S act hLie hSkew
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

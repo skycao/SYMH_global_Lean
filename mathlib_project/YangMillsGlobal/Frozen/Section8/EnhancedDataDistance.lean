@@ -82,7 +82,8 @@ field-wise difference of the complete (renormalised) entries. -/
           quadraticMixed := D.ansatz.quadraticMixed - D'.ansatz.quadraticMixed }
       derivative :=
         { connBracket := D.derivative.connBracket - D'.derivative.connBracket
-          higgsCurrentBracket := D.derivative.higgsCurrentBracket - D'.derivative.higgsCurrentBracket
+          higgsCurrentBracket :=
+            D.derivative.higgsCurrentBracket - D'.derivative.higgsCurrentBracket
           mixedCurrent := D.derivative.mixedCurrent - D'.derivative.mixedCurrent
           connHiggs := D.derivative.connHiggs - D'.derivative.connHiggs
           higgsCurrentHiggs := D.derivative.higgsCurrentHiggs - D'.derivative.higgsCurrentHiggs

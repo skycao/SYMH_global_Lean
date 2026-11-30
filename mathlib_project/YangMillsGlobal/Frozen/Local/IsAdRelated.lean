@@ -20,6 +20,8 @@ public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 
+/-! # The adjoint action through the matrix embedding -/
+
 @[expose] public section
 
 open MeasureTheory Set

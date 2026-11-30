@@ -11,6 +11,8 @@ public import YangMillsGlobal.Frozen.Section5.DeterministicHiggsOperator
 public import YangMillsGlobal.Frozen.Section5.HasLpInitialTrace
 public import YangMillsGlobal.Frozen.Section5.HiggsCube
 
+/-! # The nonlinear evolution of the large Higgs component -/
+
 @[expose] public section
 
 open Filter MeasureTheory Set

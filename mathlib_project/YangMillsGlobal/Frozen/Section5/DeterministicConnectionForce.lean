@@ -10,6 +10,8 @@ module
 public import YangMillsGlobal.Frozen.Section5.BackgroundDeturckForce
 public import YangMillsGlobal.Frozen.Section5.DeterministicHiggsCurrent
 
+/-! # Combined DeTurck and Higgs forcing for the connection -/
+
 public section
 
 namespace YangMillsGlobal

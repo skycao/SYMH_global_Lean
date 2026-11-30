@@ -10,6 +10,8 @@ public import YangMillsGlobal.Frozen.Heat.CovLap
 public import YangMillsGlobal.Frozen.Section5.BackgroundCovDivergence
 public import YangMillsGlobal.Frozen.Section5.HiggsAct
 
+/-! # The shifted covariant Higgs operator -/
+
 @[expose] public section
 
 namespace YangMillsGlobal

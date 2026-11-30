@@ -22,6 +22,8 @@ public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.CurvNorm.EnnrealExpMul
 public import YangMillsGlobal.Frozen.CurvNorm.TwoFormL1LinfNorm
 
+/-! # Gronwall factor from the integrated curvature norm -/
+
 @[expose] public section
 
 open MeasureTheory Set

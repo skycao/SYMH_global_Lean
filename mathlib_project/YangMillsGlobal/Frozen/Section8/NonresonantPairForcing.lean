@@ -35,7 +35,8 @@ local notation "Y" => NoiseSpace 𝔤 V
 scale `M` and an unknown scale `N` with `M ≁_θ N`. It has
 `[Ψ^j_M, 2∇_jW_N − ∇W_{j,N}] + 𝐁(φ_{lin,M} ⊗ ∇φ_{W,N})` on `𝔤²` and
 `2 Ψ^j_M ∇_jφ_{W,N}` on `V`. -/
-@[expose] noncomputable def nonresonantPairForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
+@[expose] noncomputable def nonresonantPairForcing (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤)
     (g W : ℕ → ℝ → Torus2 → Y) (M N : ℕ) : ℝ → Torus2 → Y := fun t x =>
   yInl (WithLp.toLp 2 (fun a : Fin 2 =>
       (∑ j : Fin 2,

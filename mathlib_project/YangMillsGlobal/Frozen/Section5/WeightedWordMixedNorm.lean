@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWord
 
+/-! # Weighted mixed norm of a single covariant derivative word -/
+
 @[expose] public section
 
 open MeasureTheory Set

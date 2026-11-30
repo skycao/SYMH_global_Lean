@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
 import YangMillsGlobal.Proofs.Prelim.Gronwall
 
+/-! # Integral Gronwall inequality -/
+
 public section
 
 namespace YangMillsGlobal

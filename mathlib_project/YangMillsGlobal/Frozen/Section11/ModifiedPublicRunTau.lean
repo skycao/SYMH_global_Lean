@@ -31,7 +31,8 @@ variable {n : ℕ} {𝔤 V : Type*}
   (D : ModifiedData S ϰ a ε δ γ₀)
 
 /-- TeX L14232–14240, L15298–15344. Real duration `τ_j`. -/
-@[expose] protected noncomputable def tau (W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V)) (j : ℕ) (x : Ω) : ℝ :=
+@[expose] protected noncomputable def tau (W : Ω → ℝ → TestDual (NoiseSpace 𝔤 V))
+    (j : ℕ) (x : Ω) : ℝ :=
   R.tauNN D W j x
 
 end YangMillsGlobal.ModifiedPublicRun

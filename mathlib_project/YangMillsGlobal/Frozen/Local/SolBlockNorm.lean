@@ -22,6 +22,8 @@ public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.IsParabolicC10On
 public import YangMillsGlobal.Frozen.Local.WeightedSpaceTimeSup
 
+/-! # The solution norm for one dyadic block -/
+
 @[expose] public section
 
 open MeasureTheory Set

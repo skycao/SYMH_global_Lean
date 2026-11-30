@@ -9,6 +9,8 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import YangMillsGlobal.Frozen.Setting.Torus2
 
+/-! # Uniform convergence to zero at the initial time -/
+
 @[expose] public section
 
 open Filter Set

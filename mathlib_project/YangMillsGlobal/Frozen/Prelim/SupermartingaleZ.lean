@@ -14,6 +14,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import YangMillsGlobal.Proofs.Prelim.SupermartingaleZ
 
+/-! # Supermartingale bound for the process Z -/
+
 public section
 
 namespace YangMillsGlobal

@@ -9,6 +9,8 @@ module
 public import YangMillsGlobal.Frozen.Local.OneFormAct
 public import YangMillsGlobal.Frozen.Section5.WeightedDerivativeMixedNorm
 
+/-! # Energy norm for the connection correction -/
+
 @[expose] public section
 
 open scoped ENNReal
