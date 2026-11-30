@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import YangMillsGlobal.Frozen.Section5.HiggsAct
 public import YangMillsGlobal.Frozen.Setting.CovD
 
+/-! # Higgs dissipation from the field and its covariant gradient -/
+
 @[expose] public section
 
 open Filter MeasureTheory Set

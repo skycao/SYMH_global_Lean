@@ -28,7 +28,8 @@ variable {n : ℕ} {𝔤 V : Type*}
 local notation "Y" => NoiseSpace 𝔤 V
 
 /-- The joint connection contribution `𝒳_K(W) = 𝒳^w_K(W) + 𝒳^b_K(W)` (L8117–8118). -/
-@[expose] noncomputable def xOp (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤) (T θ : ℝ) (J : ℕ)
+@[expose] noncomputable def xOp (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
+    (T θ : ℝ) (J : ℕ)
     (g W : ℕ → ℝ → Torus2 → Y)
     (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ) :
     ℕ → ℝ → Torus2 → Y := fun k t x =>

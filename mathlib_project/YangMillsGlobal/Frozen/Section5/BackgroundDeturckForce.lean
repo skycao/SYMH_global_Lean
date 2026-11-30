@@ -9,6 +9,8 @@ module
 public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.YMHSetting
 
+/-! # Nonlinear forcing in the background DeTurck equation -/
+
 public section
 
 namespace YangMillsGlobal

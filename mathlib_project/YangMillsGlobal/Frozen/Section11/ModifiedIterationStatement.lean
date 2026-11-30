@@ -54,7 +54,8 @@ The bounds are chosen for a fixed cap uniformly over the mollifier class. -/
     ∀ (L₀ : ℝ) (z : Split 𝔤 V), IsModifiedInitialSplit S ϰ a ε δ γ₀ L₀ z →
       z.Aminus ∈ negHolderSpace (-kappaOf ϰ) → z.Hminus ∈ negHolderSpace (-kappaOf ϰ) →
       ∃ b₀ : RestartState S ϰ a ε δ γ₀, b₀.val = (z, ⌈L₀⌉₊) ∧
-        (∃ R : ModifiedPublicRun S ϰ a ε δ γ₀ 𝓕, modifiedTimeSteps C₀ Krough χ ρ P W (fun _ => b₀) D k R) ∧
+        (∃ R : ModifiedPublicRun S ϰ a ε δ γ₀ 𝓕,
+          modifiedTimeSteps C₀ Krough χ ρ P W (fun _ => b₀) D k R) ∧
         ∀ R : ModifiedPublicRun S ϰ a ε δ γ₀ 𝓕,
           modifiedTimeSteps C₀ Krough χ ρ P W (fun _ => b₀) D k R → Q C₀ B L₀ z 𝓕 D k R P W
 

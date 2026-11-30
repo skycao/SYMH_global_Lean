@@ -8,6 +8,8 @@ module
 
 public import YangMillsGlobal.Frozen.Analysis.IsRepresentedBy
 
+/-! # Weak right limits at the initial time -/
+
 @[expose] public section
 
 open Filter MeasureTheory Set

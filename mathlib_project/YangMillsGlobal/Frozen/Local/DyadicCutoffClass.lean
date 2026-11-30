@@ -20,6 +20,8 @@ public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 
+/-! # Smooth cutoffs for the dyadic time partition -/
+
 @[expose] public section
 
 open MeasureTheory Set

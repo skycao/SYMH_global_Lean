@@ -9,6 +9,8 @@ module
 public import YangMillsGlobal.Frozen.Section5.HiggsAct
 public import YangMillsGlobal.Frozen.Section5.WeightedDerivativeMixedNorm
 
+/-! # Weighted supremum norm of the Higgs remainder -/
+
 @[expose] public section
 
 open Filter MeasureTheory Set

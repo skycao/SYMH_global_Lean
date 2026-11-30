@@ -26,7 +26,8 @@ variable {n : ℕ} {𝔤 V : Type*}
 local notation "Y" => NoiseSpace 𝔤 V
 
 /-- The deterministic pair `S_⋆ ⊕ h_⋆` as a joint block sequence (L7904–7914 and L10604–10605). -/
-@[expose] noncomputable def localDetY (Sd : ℕ → ℝ → Torus2 → OneFormVal 𝔤) (hd : ℕ → ℝ → Torus2 → V) :
+@[expose] noncomputable def localDetY (Sd : ℕ → ℝ → Torus2 → OneFormVal 𝔤)
+    (hd : ℕ → ℝ → Torus2 → V) :
     ℕ → ℝ → Torus2 → Y :=
   fun j t x => yInl (Sd j t x) + yInr (hd j t x)
 

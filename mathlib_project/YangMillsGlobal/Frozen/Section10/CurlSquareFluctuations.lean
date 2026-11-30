@@ -66,9 +66,11 @@ Helper (no jump, `Icc a (a + 2)` background, Q1 one-sided limit):
 `exists_eLpNorm_wick_integral_sq_norm_terminalGradient_shiftField_le`. Missing: backgrounds
 singular at `a` (`Ioc`); the glued kernel (`Q = ∫ q⁺ qm`) and the jump bound
 `e:jump_heat_kernel_bound_derivatives`; the `L²`-window version and its Wick bound
-(`w7j/DraftJ.lean`, still `sorry`: `IsCylindricalWiener.exists_stronglyMeasurable_terminalGradient_jumpField`,
+(`w7j/DraftJ.lean`, still `sorry`:
+`IsCylindricalWiener.exists_stronglyMeasurable_terminalGradient_jumpField`,
 `exists_eLpNorm_wick_integral_sq_norm_terminalGradient_jumpField_le`; `Icc` `Bm`, `Q = ∫ Kp ∘ qm`
-there); the `Gr`/`𝓕` transfer (`gronwallFactor (2 * C₀)`, `weightedCurvatureGradient01L1` → `curvNorm … σ t 1`); identification
+there); the `Gr`/`𝓕` transfer (`gronwallFactor (2 * C₀)`,
+`weightedCurvatureGradient01L1` → `curvNorm … σ t 1`); identification
 of the frozen-`covD` kernel `K` with `curvatureTerminalGradientKernel`. -/
 theorem curl_square_fluctuations (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ in atTop, ∃ C : ℝ, ∀ {Ω : Type*} [mΩ : MeasurableSpace Ω]

@@ -8,7 +8,7 @@ module
 -- Frozen definition anchor `Modified_Coefficients_v1`.
 -- See frozen-anchors.json. Do not edit.
 
-public import Mathlib.Data.Real.Basic
+public import Mathlib.Basic.Real.Basic
 
 /-! # Coefficients -/
 

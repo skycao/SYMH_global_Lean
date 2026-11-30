@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import YangMillsGlobal.Frozen.Section5.HiggsFourDissipation
 public import YangMillsGlobal.Frozen.Setting.CovDivCurvature
 
+/-! # The decrease term in the deterministic energy bound -/
+
 @[expose] public section
 
 open Filter MeasureTheory Set

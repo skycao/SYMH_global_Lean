@@ -27,7 +27,8 @@ local notation "Y" => NoiseSpace 𝔤 V
 
 /-- The difference of the pairwise products for `W_⋆` and the deterministic pair, summed
 across all admissible pairs in the remainder row (L8152 and L8184, R-046 (1)). -/
-@[expose] noncomputable def remainderPairForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
+@[expose] noncomputable def remainderPairForcing (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤)
     (W Wd : ℕ → ℝ → Torus2 → Y) (M N : ℕ) :
     ℝ → Torus2 → Y := fun t x =>
   remainderPairProduct S B W M N t x - remainderPairProduct S B Wd M N t x

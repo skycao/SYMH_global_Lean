@@ -21,6 +21,8 @@ public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.TimeHolderLrENorm
 
+/-! # Temporal regularity norms with spatial Lʳ values -/
+
 @[expose] public section
 
 open MeasureTheory Set

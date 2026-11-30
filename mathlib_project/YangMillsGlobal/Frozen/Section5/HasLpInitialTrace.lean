@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import YangMillsGlobal.Frozen.Setting.Torus2
 
+/-! # Right limits in spatial Lᵖ at the initial time -/
+
 @[expose] public section
 
 open Filter MeasureTheory Set

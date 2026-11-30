@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.Fin.Basic
 
+/-! # Enumeration of spatial derivative words -/
+
 @[expose] public section
 
 namespace YangMillsGlobal

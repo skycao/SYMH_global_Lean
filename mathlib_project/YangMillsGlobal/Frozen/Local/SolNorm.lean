@@ -22,6 +22,8 @@ public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.LowDyadicScale
 public import YangMillsGlobal.Frozen.Local.SolBlockNorm
 
+/-! # The solution norm over dyadic blocks -/
+
 @[expose] public section
 
 open MeasureTheory Set

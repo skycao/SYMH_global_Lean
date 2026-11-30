@@ -8,6 +8,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Defs
 
+/-! # The cubic Higgs damping term -/
+
 @[expose] public section
 
 namespace YangMillsGlobal

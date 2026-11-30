@@ -21,6 +21,8 @@ public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.SpaceTimeDerivativeWord
 
+/-! # Weighted supremum norm of a single derivative word -/
+
 @[expose] public section
 
 open MeasureTheory Set

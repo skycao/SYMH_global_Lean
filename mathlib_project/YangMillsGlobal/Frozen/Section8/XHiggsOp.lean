@@ -27,7 +27,8 @@ variable {n : ℕ} {𝔤 V : Type*}
 local notation "Y" => NoiseSpace 𝔤 V
 
 /-- The joint Higgs contribution `φ_{X,K}(W)` (L8113). -/
-@[expose] noncomputable def xHiggsOp (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤) (T θ : ℝ) (J : ℕ)
+@[expose] noncomputable def xHiggsOp (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
+    (T θ : ℝ) (J : ℕ)
     (g W : ℕ → ℝ → Torus2 → Y)
     (K : ℝ → Torus2 → ℝ → Torus2 → Y →L[ℝ] Y) (χ : ℝ → ℝ) :
     ℕ → ℝ → Torus2 → Y := fun k t x =>

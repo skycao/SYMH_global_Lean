@@ -29,6 +29,8 @@ public import YangMillsGlobal.Frozen.Section5.RoughSameGaugeHeatBounds
 public import YangMillsGlobal.Frozen.SmoothData.CovEnergy
 import YangMillsGlobal.Proofs.Section5.DeterministicIterationCurvatureDerivative
 
+/-! # Terminal curvature derivative estimate for a deterministic step -/
+
 public section
 
 open Filter MeasureTheory Set

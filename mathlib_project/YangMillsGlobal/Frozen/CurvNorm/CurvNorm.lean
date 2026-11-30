@@ -22,6 +22,8 @@ public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.CurvNorm.CovariantDerivativeWords
 public import YangMillsGlobal.Frozen.CurvNorm.WeightedTwoFormSup
 
+/-! # Time-weighted curvature control norm -/
+
 @[expose] public section
 
 open MeasureTheory Set

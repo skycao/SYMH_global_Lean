@@ -11,6 +11,8 @@ public import YangMillsGlobal.Frozen.Heat.IsClassicalSolOn
 public import YangMillsGlobal.Frozen.Section5.HasLpInitialTrace
 public import YangMillsGlobal.Frozen.Section5.HiggsAct
 
+/-! # The linear Higgs evolution with regular initial data -/
+
 @[expose] public section
 
 open Filter MeasureTheory Set

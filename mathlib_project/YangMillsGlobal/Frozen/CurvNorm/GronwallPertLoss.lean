@@ -22,6 +22,8 @@ public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.CurvNorm.CurvNorm
 public import YangMillsGlobal.Frozen.CurvNorm.GronwallFactor
 
+/-! # Gronwall loss for perturbations of heat propagation -/
+
 @[expose] public section
 
 open MeasureTheory Set

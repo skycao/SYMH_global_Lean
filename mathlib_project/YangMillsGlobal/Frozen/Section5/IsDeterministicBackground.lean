@@ -9,6 +9,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import YangMillsGlobal.Frozen.Initial.IsYMFlowFrom
 
+/-! # The Yang–Mills background for the deterministic estimates -/
+
 @[expose] public section
 
 open Set

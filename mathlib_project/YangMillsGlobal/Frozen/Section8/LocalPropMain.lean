@@ -65,10 +65,11 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- Covariant local well-posedness (`local:prop-main`, L9218–9235) under Assumption B (`local:assumption-B`, L9184)
-and the initial-Higgs assumption (`local:assumption-higgs-initial`, L9194). For every noise path `w`, the
-enhanced-data size and Cauchy hypotheses give guarded blockwise cutoff fixed points, convergence in the
-four solution norms, and the cutoff and limiting remainder bounds (R-046 and R-049). -/
+/-- Covariant local well-posedness (`local:prop-main`, L9218–9235) under Assumption B
+(`local:assumption-B`, L9184) and the initial-Higgs assumption (`local:assumption-higgs-initial`,
+L9194). For every noise path `w`, the enhanced-data size and Cauchy hypotheses give guarded
+blockwise cutoff fixed points, convergence in the four solution norms, and the cutoff and limiting
+remainder bounds (R-046 and R-049). -/
 theorem localPropMain (S : YMHSetting n 𝔤 V) :
     ∀ᶠ C₀ : ℝ in atTop, ∀ᶠ γ₀ in 𝓝[>] (2 : ℝ), ∀ᶠ ϰ in 𝓝[>] (0 : ℝ),
       ∀ χ ∈ dyadicCutoffClass, ∃ T₀ ∈ Ioc (0 : ℝ) (1 / 128), ∃ K : ℝ, 0 < K ∧

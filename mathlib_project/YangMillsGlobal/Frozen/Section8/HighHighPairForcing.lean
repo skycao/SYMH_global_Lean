@@ -35,7 +35,8 @@ local notation "Y" => NoiseSpace 𝔤 V
 `𝐋_b(W_N, ∇Ψ_M) + 2𝐁(φ_{W,N} ⊗ ∇φ_{lin,M})` on `𝔤²` and
 `2 W^j_N ∇_jφ_{lin,M} − 2 (∇_jΨ^j_M) φ_{W,N}` on `V`. The bilinear form `𝐋_b` is
 defined in L8076–8080. -/
-@[expose] noncomputable def highHighPairForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
+@[expose] noncomputable def highHighPairForcing (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤)
     (g W : ℕ → ℝ → Torus2 → Y) (M N : ℕ) : ℝ → Torus2 → Y := fun t x =>
   yInl (WithLp.toLp 2 (fun a : Fin 2 =>
       (∑ j : Fin 2,

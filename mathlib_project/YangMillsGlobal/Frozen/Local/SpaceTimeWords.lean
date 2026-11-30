@@ -20,6 +20,8 @@ public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 
+/-! # Enumeration of derivative words by parabolic order -/
+
 @[expose] public section
 
 open MeasureTheory Set

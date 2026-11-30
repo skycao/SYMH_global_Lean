@@ -21,6 +21,8 @@ public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.CurvNorm.TwoFormDerivativeWord
 
+/-! # Time-weighted supremum of a two-form derivative -/
+
 @[expose] public section
 
 open MeasureTheory Set

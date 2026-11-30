@@ -20,6 +20,8 @@ public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 
+/-! # Lowest dyadic scale for the solution norms -/
+
 @[expose] public section
 
 open MeasureTheory Set

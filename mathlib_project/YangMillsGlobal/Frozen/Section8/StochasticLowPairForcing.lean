@@ -34,7 +34,8 @@ local notation "Y" => NoiseSpace 𝔤 V
 uses a stochastic scale `M` and an unknown scale `N` with `M ≪_θ N`. It has
 `[W_{j,N}, 2∇^jΨ_M − ∇Ψ_{j,M}] + 𝐁(φ_{W,N} ⊗ ∇φ_{lin,M})` on `𝔤²` and
 `2 W^j_N ∇_jφ_{lin,M}` on `V`. -/
-@[expose] noncomputable def stochasticLowPairForcing (S : YMHSetting n 𝔤 V) (B : ℝ → Torus2 → OneFormVal 𝔤)
+@[expose] noncomputable def stochasticLowPairForcing (S : YMHSetting n 𝔤 V)
+    (B : ℝ → Torus2 → OneFormVal 𝔤)
     (g W : ℕ → ℝ → Torus2 → Y) (M N : ℕ) : ℝ → Torus2 → Y := fun t x =>
   yInl (WithLp.toLp 2 (fun a : Fin 2 =>
       (∑ j : Fin 2,

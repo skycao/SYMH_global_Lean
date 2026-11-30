@@ -9,6 +9,8 @@ module
 public import YangMillsGlobal.Frozen.Renorm.Bil
 public import YangMillsGlobal.Frozen.Setting.CovD
 
+/-! # The covariant Higgs current in the connection equation -/
+
 public section
 
 open scoped TensorProduct

@@ -84,7 +84,8 @@ theorem exists_deterministicHiggs_remainder_current_and_linear_bounds (S : YMHSe
               ENNReal.ofReal K * gronwallFactor C₀ F 0 T * (1 + curvNorm S B F 0 T 2) ^ 15 *
                 Q ^ 2 * eLpNorm h₀ 4 volume :=
 -- FROZEN_ANCHOR_PROOF_BEGIN
-  by exact YangMillsGlobal.Proofs.Section5.exists_deterministicHiggs_remainder_current_and_linear_bounds S
+  by exact
+    YangMillsGlobal.Proofs.Section5.exists_deterministicHiggs_remainder_current_and_linear_bounds S
 -- FROZEN_ANCHOR_PROOF_END
 -- FROZEN_ANCHOR_SUFFIX_BEGIN
 

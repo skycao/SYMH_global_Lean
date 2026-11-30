@@ -20,6 +20,8 @@ public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 
+/-! # Direct sums of connection and Higgs endomorphisms -/
+
 @[expose] public section
 
 open MeasureTheory Set

@@ -9,6 +9,8 @@ module
 public import YangMillsGlobal.Frozen.Setting.CovD
 public import YangMillsGlobal.Frozen.Setting.YMHSetting
 
+/-! # Covariant divergence relative to a background connection -/
+
 public section
 
 namespace YangMillsGlobal

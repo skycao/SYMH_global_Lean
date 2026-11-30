@@ -21,6 +21,8 @@ public import YangMillsGlobal.Frozen.Setting.Curvature
 public import YangMillsGlobal.Frozen.Setting.TwoFormNorm
 public import YangMillsGlobal.Frozen.Local.DyadicKernel
 
+/-! # Duhamel integration in one dyadic time band -/
+
 @[expose] public section
 
 open MeasureTheory Set
