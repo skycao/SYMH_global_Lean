@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 -- FROZEN_ANCHOR_PREFIX_BEGIN
 -- Frozen anchor `existsUnique_isCovHeatKernelCurv_v1` (see frozen-anchors.json). Do not edit.
 module

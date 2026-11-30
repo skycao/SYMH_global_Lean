@@ -418,6 +418,14 @@ Bjoern Bringmann decided this on 2026-11-27 in the lead session, answering Sky C
 - The §7 consumers (L10924–10941, L11255–11281, L11721–11745) use the corollary inside Lebesgue source-time integrals, where s = 0 has measure zero, so none of them changes.
 - See finding F-§4-parametrix-zero.
 
+### R-061 PolyForm copyright headers in frozen Lean files
+
+Sky Cao approved the exact patch on 2026-11-30. [Author approval on PR #692](https://github.com/skycao/SYMH_global_Lean/pull/692#issuecomment-7284239739)
+
+> I approve patch SHA-256 5aa8aaa609b1f7e7420297d8c0bcadb2f93c933f42bb3ecf6d553b0a2dc4fc86 as a one-time exception to HARD RULE 1, covering the copyright headers in all 442 frozen files and the corresponding hash refresh.
+
+The patch prepends the existing five-line SYMH copyright notice to each frozen module. Removing the notice recovers the original bytes of every module. The refreshed manifest records the new definition file hashes, theorem prefix hashes, and definition closure hashes. The dependency graph records the new manifest digest. The original declaration approvals, ABI hashes, and seal status continue to apply.
+
 ## Author approvals of exact declarations
 
 | ID | Date | Anchor | What was approved |
