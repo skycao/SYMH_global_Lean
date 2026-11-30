@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Heat.LocalizedRayTransport
@@ -151,9 +156,10 @@ private theorem fderivWithin_raySlab_apply
   change fderivWithin ℝ f (Icc s T ×ˢ univ) (t, z) (a, w) = _
   rw [fderivWithin_of_mem_nhds hn, hsplit, map_add, map_smul, hdTime.deriv, hspace]
 
+omit [FiniteDimensional ℝ 𝔤] in
 /-- Differentiating the ray connection in terminal time at fixed displacement
 produces only the time derivative of the connection along the ray. -/
-theorem fderiv_connectionAlongRay_lag_apply
+theorem fderiv_connectionAlongRay_lag_apply [FiniteDimensional ℝ 𝔤]
     {B : ℝ → Torus2 → OneFormVal 𝔤} {s T : ℝ}
     (hB : ContDiffOn ℝ (⊤ : ℕ∞) (fun z : ℝ × (Fin 2 → ℝ) => B z.1 (torusProj z.2))
       (Icc s T ×ˢ univ)) (y δ : Fin 2 → ℝ)

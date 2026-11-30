@@ -1,10 +1,14 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 public import YangMillsGlobal.Stochastic.NearYMWholeSlabCurvatureJets
 public import YangMillsGlobal.Frozen.Local.LossFactor
 public import YangMillsGlobal.Frozen.Params.DeltaLossOf
 public import YangMillsGlobal.Frozen.Heat.IsCovHeatKernelCurv
 public import YangMillsGlobal.Frozen.Noise.IsCylindricalWiener
-
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -38,13 +42,10 @@ import YangMillsGlobal.Stochastic.CurlSquareDualityBound
 import YangMillsGlobal.YMFlow.RoughBackgroundScalarDuhamel
 import YangMillsGlobal.YMFlow.RoughBackgroundCovariantDuhamel
 import YangMillsGlobal.Global.AdmissibleRestartSmallness
-
 /-! # Comparison of signed bracket traces on a smooth Yang–Mills slab -/
-
 public section
 open Filter MeasureTheory Set
 open scoped BigOperators ENNReal InnerProductSpace NNReal Topology
-
 namespace YangMillsGlobal
 universe u
 variable {n : ℕ} {𝔤 V : Type*}
@@ -55,7 +56,6 @@ local notation "Kern" => ℝ → Torus2 → ℝ → Torus2 → Conn →L[ℝ] Co
 local notation "ad" S:arg => LinearMap.toContinuousBilinearMap (YMHSetting.bracket S)
 local notation "BasisIndex" => Fin (Module.finrank ℝ Conn)
 local notation "Grad" => covariantGradientOneForm
-
 open Proofs
 /-- Internal (#98; TeX L12709 and L12987–13023). The signed terminal bracket
 expectation written as the deterministic sum over Gaussian input columns. -/

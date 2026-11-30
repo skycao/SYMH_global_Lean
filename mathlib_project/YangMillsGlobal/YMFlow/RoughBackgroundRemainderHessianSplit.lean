@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.YMFlow.RoughBackgroundLateHessianWeighted
@@ -258,9 +263,12 @@ variable {𝔤 E : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
+omit [FiniteDimensional ℝ 𝔤] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  in
 /-- Hessian subtraction needing only C¹ values and C¹ covariant-gradient
 components, in place of spatial C² of both fields. -/
-theorem covariantHessianOneForm_sub_of_gradient_contDiff
+theorem covariantHessianOneForm_sub_of_gradient_contDiff [FiniteDimensional ℝ 𝔤]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {A : Torus2 → OneFormVal 𝔤} {u v : Torus2 → OneFormVal E}
     (hu : ContDiff ℝ 1 (u ∘ torusProj)) (hv : ContDiff ℝ 1 (v ∘ torusProj))
     (huD : ∀ i j : Fin 2,

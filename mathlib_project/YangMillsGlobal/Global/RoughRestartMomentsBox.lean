@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Global.RoughRestartMoments
@@ -18,7 +23,6 @@ import YangMillsGlobal.Stochastic.CylindricalKernelDyadicSmoothing
 import YangMillsGlobal.Stochastic.CylindricalHiggsLollipopBoxMoments
 import YangMillsGlobal.Frozen.CurvNorm.GronwallPertLoss
 import YangMillsGlobal.Heat.CovariantLpContraction
-import YangMillsGlobal.Heat.CurvatureNormTransfer
 import YangMillsGlobal.Heat.KernelComposition
 import YangMillsGlobal.Heat.KernelUniqueness
 import YangMillsGlobal.Heat.MixedDerivativeBounds

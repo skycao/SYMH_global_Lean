@@ -1,5 +1,9 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
-
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
@@ -48,11 +52,9 @@ are controlled by dissipation (L7534–7542).
 -/
 
 public section
-
 open MeasureTheory
 
 namespace YangMillsGlobal
-
 variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -297,7 +299,7 @@ private theorem dissipation_absorb_of_half_le_final {γ ε w X₀ Xt G : ℝ}
 
 /-- Internal real-number step used in the proof of `le:iteration_deterministic_bounds_mid4`
 (L7528–7564), using the dissipation bounds at exponents `γ₁` and `4`. -/
-theorem dissipation_absorb_core {γ₁ a κ ε : ℝ} (hγ : 4 < γ₁) (ha : 0 ≤ a) (hκ : 0 ≤ κ)
+theorem dissipation_absorb_core {γ₁ a κ ε : ℝ} (hγ : 4 < γ₁) (_ha : 0 ≤ a) (_hκ : 0 ≤ κ)
     (h1 : 10 * a ≤ (γ₁ - 4) / 5) (h2 : 10 * a + 4 / 5 + κ ≤ 1) (hε : 0 < ε) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t X₀ Xt G : ℝ, 0 < t → t ≤ 1 → 0 ≤ Xt → Xt ≤ X₀ → 0 ≤ G →
       γ₁ * Xt ^ (γ₁ - 4) * G ≤ X₀ ^ γ₁ - Xt ^ γ₁ → 4 * G ≤ X₀ ^ (4 : ℝ) →

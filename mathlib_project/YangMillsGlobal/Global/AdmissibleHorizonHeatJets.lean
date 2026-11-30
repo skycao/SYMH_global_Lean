@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Frozen.Initial.CovHolderNormCurv
@@ -389,6 +394,8 @@ theorem restartHorizon_toReal_le_timeScale_zero (S : YMHSetting n 𝔤 V)
     ((min_le_left _ _).trans
       (min_le_min (timeScale1_le_timeScale1_zero S ε₀ δ r γ₀ A Φ) le_rfl))
 
+-- The existing public name itself is longer than 100 characters.
+set_option linter.style.longLine.maxLineLength 115 in
 /-- The order-two heat jet on the admissible restart horizon `T^{(L)}` is controlled by one
 Gronwall loss on `[0, T]` times the global covariant Hölder norm of `(A, 0)`. -/
 theorem exists_covariantHeatJetOrderTwoNormCurv_le_gronwallPertLoss_mul_globalCovHolderNormCurv_of_restartHorizon :
@@ -1108,6 +1115,8 @@ theorem IsSmoothYMFlowFrom.exists_gronwallPertLoss_toReal_le_rpow_neg_of_le_rest
     (hHL.trans (ENNReal.toReal_mono (AdmissibleRestart.min_timeScale_ne_top S ε₀ δ r γ₀ A Φ)
       (min_le_left _ _)))
 
+-- This proof calls the long-named heat jet estimate above.
+set_option linter.style.longLine.maxLineLength 109 in
 /-- Choose a uniform coefficient for the rough-flow parameter `K = C * T ^ (-(2 * a))`.
 The power bound is also used in the curvature-norm transfer (TeX L13400–13421). -/
 theorem exists_restartHorizon_smallness_with_power_bound

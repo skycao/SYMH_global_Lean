@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.SYMHEps.UniquenessEstimates
@@ -712,9 +717,10 @@ theorem divergenceFormAdjointOp_add_divergence {P Q D : Fin 2 → Torus2 → E �
     add_apply]
   abel
 
+omit [FiniteDimensional ℝ E] in
 /-- With `Bⱼ = Pⱼ + Qⱼ` and `c = R − ∑ⱼ ∂ⱼ Qⱼ`, the classical operator of the lifted mild equation
 is `divergenceFormOp`; both product rules `∂ⱼ(Pⱼ u)` and `∂ⱼ(Pⱼ + Qⱼ)` are used. -/
-theorem torusDivergenceHeatOperator_eq_divergenceFormOp
+theorem torusDivergenceHeatOperator_eq_divergenceFormOp [FiniteDimensional ℝ E]
     {P Q : ℝ → Fin 2 → Torus2 → E →L[ℝ] E} {R : ℝ → Torus2 → E →L[ℝ] E} {t : ℝ}
     (hP : ∀ j, ContDiff ℝ 1 (P t j ∘ torusProj)) (hQ : ∀ j, ContDiff ℝ 1 (Q t j ∘ torusProj))
     {u : Torus2 → E} (hu : ContDiff ℝ 1 (u ∘ torusProj)) (x : Torus2) :
@@ -894,9 +900,10 @@ theorem hasDerivAt_sliceIntegral_unique {a b : ℝ} {f df : ℝ → Torus2 → �
       hL ⟨(⟨s, Ioo_subset_Icc_self hs⟩, x), mem_univ _, rfl⟩)
     (integrable_const L) (Eventually.of_forall fun x s hs => hd s hs x)).2
 
+omit [FiniteDimensional ℝ E] in
 /-- Time derivative of the integrated squared norm on a closed slab, for a field with a jointly
 continuous time derivative `g`. -/
-theorem hasDerivAt_integral_norm_sq_of_slab {a b : ℝ} {v g : ℝ → Torus2 → E}
+theorem hasDerivAt_integral_norm_sq_of_slab [FiniteDimensional ℝ E] {a b : ℝ} {v g : ℝ → Torus2 → E}
     (hv : Continuous (fun q : Icc a b × Torus2 => v q.1 q.2))
     (hg : Continuous (fun q : Icc a b × Torus2 => g q.1 q.2))
     (hd : ∀ t ∈ Ioo a b, ∀ x, HasDerivAt (fun s => v s x) (g t x) t)
@@ -1084,7 +1091,8 @@ noncomputable def symhDiffSingleCLM (j : Fin 2) : 𝔤 →L[ℝ] WithLp 2 (OneFo
       (WithLp.linearEquiv 2 ℝ (∀ _ : Fin 2, 𝔤)).symm.toLinearMap ∘ₗ
       LinearMap.single ℝ (fun _ : Fin 2 => 𝔤) j)
 
-theorem symhDiffSingleCLM_apply (j : Fin 2) (c : 𝔤) :
+omit [FiniteDimensional ℝ V] in
+theorem symhDiffSingleCLM_apply [FiniteDimensional ℝ V] (j : Fin 2) (c : 𝔤) :
     symhDiffSingleCLM (V := V) j c =
       WithLp.toLp 2 ((WithLp.toLp 2 (Pi.single j c) : OneFormVal 𝔤), (0 : V)) := by
   unfold symhDiffSingleCLM

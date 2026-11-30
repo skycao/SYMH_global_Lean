@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Heat.PositiveTimeEvolutionKernel
@@ -36,14 +41,11 @@ import YangMillsGlobal.YMFlow.RoughBackgroundForceGraph
 /-! # Covariant variation of constants for the background remainder -/
 
 public section
-
 open Filter MeasureTheory Set
 open scoped ContDiff ENNReal Interval Pointwise Topology
 
 namespace YangMillsGlobal
-
 section ForcedPairing
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 private theorem integrable_innerFields (u v : C(Torus2, E)) :

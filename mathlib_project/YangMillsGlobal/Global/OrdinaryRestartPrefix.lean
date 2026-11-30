@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Stochastic.CylindricalKernelMovingTerminalTorus
@@ -38,8 +43,10 @@ theorem noisePathIntegral_congr_noise {w₁ w₂ : ℝ → TestDual Y}
   unfold noisePathIntegral
   rw [hi, ht, hr]
 
+omit [FiniteDimensional ℝ Y] [MeasurableSpace Ω] in
 /-- Agreement of all tested evaluations up to time `u` is agreement of the noise on `[0, u]`. -/
-theorem eqOn_of_testedWienerPath_eq {W₁ W₂ : Ω → ℝ → TestDual Y} {ω : Ω} {u : ℝ}
+theorem eqOn_of_testedWienerPath_eq [FiniteDimensional ℝ Y] {Ω : Type*} [MeasurableSpace Ω]
+    {W₁ W₂ : Ω → ℝ → TestDual Y} {ω : Ω} {u : ℝ}
     (h : ∀ i : ℝ≥0 × testFunctions × Y, (i.1 : ℝ) ≤ u →
       testedWienerPath W₁ ω i = testedWienerPath W₂ ω i) :
     EqOn (W₁ ω) (W₂ ω) (Icc 0 u) := fun s hs =>
@@ -157,9 +164,11 @@ theorem ae_forall_eq_closedSlab_regularizedNoise_of_testedWienerPath_eqOn
     (Φ := regularizedCovariantHeatKernel K ρ ε) (le_min ht₁ (sq_nonneg ε)) hu
     hU₁ hU₂ hz₁ hz₂ hl₁ hl₂ hA
 
+omit [FiniteDimensional ℝ Y] [MeasurableSpace Ω] in
 /-- Bridge to the clipped history. Equal clipped restart paths at observation time `t`, with
 `σ + u ≤ t`, give equal tested restarted paths on `[0, u]`. -/
 theorem testedWienerPath_shiftNoise_eq_of_clippedOrdinaryRestartPath_eq
+    [FiniteDimensional ℝ Y] {Ω : Type*} [MeasurableSpace Ω]
     {W W' : Ω → ℝ → TestDual Y} {σ : Ω → WithTop ℝ≥0} {t u : ℝ≥0} {ω : Ω}
     (hσu : σ ω + (u : WithTop ℝ≥0) ≤ (t : WithTop ℝ≥0))
     (h : clippedOrdinaryRestartPath W σ t ω = clippedOrdinaryRestartPath W' σ t ω) :

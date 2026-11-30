@@ -1,5 +1,9 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
-
 public import Mathlib.Analysis.InnerProductSpace.CanonicalTensor
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import YangMillsGlobal.Heat.LocalizedRayTransport
@@ -32,14 +36,11 @@ the noise source to the terminal point.
 -/
 
 public section
-
 open Filter MeasureTheory Set
 open scoped ENNReal InnerProductSpace NNReal TensorProduct Topology
 
 namespace YangMillsGlobal.Proofs.CutoffEnhancement
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
 local notation "Σ₀" => InnerProductSpace.canonicalCovariantTensor E
 
 /-- Internal (#106). The covariance contracts the two source fibers of the three-leg row. -/

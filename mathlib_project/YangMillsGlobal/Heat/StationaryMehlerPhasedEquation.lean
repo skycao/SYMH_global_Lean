@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Heat.StationaryMehlerPhased
@@ -33,7 +38,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 @[expose] noncomputable def modeL (u : OneFormVal E) (κ : ℝ) : ℂ →L[ℝ] OneFormVal E :=
   κ • modeCLM u
 
-theorem modeCLM_apply (u : OneFormVal E) (c : ℂ) :
+omit [FiniteDimensional ℝ E] in
+theorem modeCLM_apply [FiniteDimensional ℝ E] (u : OneFormVal E) (c : ℂ) :
     modeCLM u c = c.re • u - c.im • blockJ u := by
   simp only [modeCLM, sub_apply, ContinuousLinearMap.smulRight_apply,
     Complex.reCLM_apply, Complex.imCLM_apply]

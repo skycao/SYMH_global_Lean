@@ -1,5 +1,13 @@
 # mathlib_project
 
+## License
+
+The original SYMH Lean formalization in `YangMillsGlobal.lean` and
+`YangMillsGlobal/` is licensed under the PolyForm Noncommercial License 1.0.0.
+See [LICENSE](LICENSE) for the terms. The manuscript and figures are outside
+this grant. Mathlib and other third-party materials are governed by their own
+licenses.
+
 ## GitHub configuration
 
 To set up your new GitHub repository, follow these steps:

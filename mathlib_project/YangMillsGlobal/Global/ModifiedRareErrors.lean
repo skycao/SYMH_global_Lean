@@ -1,5 +1,9 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
-
 public import YangMillsGlobal.Global.ModifiedContracts
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -25,16 +29,12 @@ import YangMillsGlobal.SmoothData.TimeScaleEstimates
 import YangMillsGlobal.YMFlow.TorusCalculus
 
 /-! # Rare errors for the modified iteration -/
-
 public section
-
 open Filter MeasureTheory Set
 open scoped ContDiff ENNReal NNReal Topology
 
 namespace YangMillsGlobal.Modified
-
 universe uLaw
-
 private theorem rareErrors_polynomial_exp {c s q : ℝ} (hc : 0 < c) (hs : 0 < s)
     (hq : 0 ≤ q) : ∃ M > (0 : ℝ), ∀ x ≥ (0 : ℝ),
       x ^ q * Real.exp (-c * x ^ s) ≤ M := by

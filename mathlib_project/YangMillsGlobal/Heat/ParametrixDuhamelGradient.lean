@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Heat.ParametrixDuhamelInterior
@@ -843,6 +848,7 @@ theorem inner_covD_localizedRayParametrix_sub_isCovHeatKernel_eq_integral_of_isY
     act hSkew hs hst ht hLiftB hp y e hc hψ hρ hψρ hχs hχ hψχ hNear hχ₁ j hbound hInt0
     (fun r hr x w => (hRow r hr x w).1)
 
+omit [FiniteDimensional ℝ 𝔤] in
 private theorem continuousOn_covDTerminalKernel_isCovHeatKernel_source
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E) {s t T : ℝ} (hs : 0 ≤ s) (ht : t ≤ T)
     {B : ℝ → Torus2 → OneFormVal 𝔤}

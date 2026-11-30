@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.YMFlow.Gauge.ChartDeTurckPath
@@ -140,7 +145,7 @@ theorem eqOn_Ioc_of_matrixGaugeActionConn_eq_of_forwardGauge {τ : ℝ} (hτ : 0
 extends to `(0, T]` by smooth uniqueness on `[τ, T]`. Internal helper. -/
 theorem eqOn_Ioc_of_isYMFlowOn_of_eqOn_short {T τ : ℝ} {B B' : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : IsYMFlowOn S (Ioc 0 T) B) (hB' : IsYMFlowOn S (Ioc 0 T) B')
-    (hτ : 0 < τ) (hτT : τ ≤ T) (hEq : ∀ t ∈ Ioc 0 τ, B t = B' t) :
+    (hτ : 0 < τ) (_hτT : τ ≤ T) (hEq : ∀ t ∈ Ioc 0 τ, B t = B' t) :
     ∀ t ∈ Ioc 0 T, B t = B' t := by
   have hsub : Icc τ T ⊆ Ioc 0 T := fun s hs => ⟨hτ.trans_le hs.1, hs.2⟩
   have hLate := isYMFlowOn_Icc_unique S (S.isYMFlowOn_mono_chart hB hsub)

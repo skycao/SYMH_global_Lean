@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Heat.StationaryMehlerActualAnnulus
@@ -40,9 +45,10 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
+omit [FiniteDimensional ℝ 𝔤] in
 /-- Internal. Component i of a length-one terminal kernel word equals the covariant
 derivative of component i of the kernel column for an arbitrary linear fibre action. -/
-theorem covariantDerivativeKernelWord_singleton_oneFormAct_apply_of_act
+theorem covariantDerivativeKernelWord_singleton_oneFormAct_apply_of_act [FiniteDimensional ℝ 𝔤]
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     (act : 𝔤 →ₗ[ℝ] E →ₗ[ℝ] E)
     (A : Torus2 → OneFormVal 𝔤)

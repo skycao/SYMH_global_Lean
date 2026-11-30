@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.YMFlow.Gauge.ChartPointwiseForcing
@@ -482,7 +487,8 @@ theorem IsPositiveJetMild.coordDeriv {T : ℝ}
   rw [hG]
   exact h
 
-theorem contDiffOn_differentiatedJetForce
+omit [FiniteDimensional ℝ E] in
+theorem contDiffOn_differentiatedJetForce [FiniteDimensional ℝ E]
     {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
     {U : Set (P × JetPoint)} (hU : IsOpen U) {Ψ : P × JetPoint → E} {n : ℕ∞ω}
     (hΨ : ContDiffOn ℝ (n + 1) Ψ U) :
@@ -577,7 +583,9 @@ variable {n : ℕ} {𝔤 V : Type*}
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   (S : YMHSetting n 𝔤 V)
 
-theorem contDiffOn_gaugeChartBackground_Ioc {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
+omit [FiniteDimensional ℝ 𝔤] in
+theorem contDiffOn_gaugeChartBackground_Ioc [FiniteDimensional ℝ 𝔤]
+    {T : ℝ} {B : ℝ → Torus2 → OneFormVal 𝔤}
     (hB : ContDiffOn ℝ ∞ (fun p : ℝ × (Fin 2 → ℝ) => B p.1 (torusProj p.2)) (Ioc 0 T ×ˢ univ)) :
     ContDiffOn ℝ ∞ (fun p : ℝ × (Fin 2 → ℝ) =>
       (B p.1 (torusProj p.2), divFlat (B p.1) (torusProj p.2))) (Ioc 0 T ×ˢ univ) := by
@@ -858,11 +866,17 @@ noncomputable local instance windowJetsDirectionNormedSpace : NormedSpace ℝ ((
 
 variable {e : ℝ → I} {A : Set (ℝ × (Fin 2 → ℝ))} {m : ℕ}
 
-theorem hasWindowJets_zero_iff {u : I → Torus2 → E} :
+omit [TopologicalSpace I] [NormedAddCommGroup E] [NormedSpace ℝ E] in
+theorem hasWindowJets_zero_iff [TopologicalSpace I] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {e : ℝ → I} {A : Set (ℝ × (Fin 2 → ℝ))} {m : ℕ}
+    {u : I → Torus2 → E} :
     HasWindowJets e A m 0 u ↔ ContDiffOn ℝ m (fun z => u (e z.1) (torusProj z.2)) A := by
   simp only [HasWindowJets]
 
-theorem hasWindowJets_succ_iff {k : ℕ} {u : I → Torus2 → E} :
+omit [TopologicalSpace I] [NormedAddCommGroup E] [NormedSpace ℝ E] in
+theorem hasWindowJets_succ_iff [TopologicalSpace I] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {e : ℝ → I} {A : Set (ℝ × (Fin 2 → ℝ))} {m : ℕ}
+    {k : ℕ} {u : I → Torus2 → E} :
     HasWindowJets e A m (k + 1) u ↔ HasWindowJets e A m 0 u ∧
       ∀ i : Fin 2, HasWindowJets e A m k (fun t => torusPartial i (u t)) := by
   simp only [HasWindowJets]
@@ -882,7 +896,10 @@ theorem HasWindowJets.part {k : ℕ} {u : I → Torus2 → E}
     HasWindowJets e A m k (fun t => torusPartial i (u t)) :=
   (hasWindowJets_succ_iff.mp h).2 i
 
-theorem HasWindowJets.congr {k : ℕ} {u v : I → Torus2 → E}
+omit [TopologicalSpace I] [NormedAddCommGroup E] [NormedSpace ℝ E] in
+theorem HasWindowJets.congr [TopologicalSpace I] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {e : ℝ → I} {A : Set (ℝ × (Fin 2 → ℝ))} {m : ℕ}
+    {k : ℕ} {u v : I → Torus2 → E}
     (h : HasWindowJets e A m k u) (huv : ∀ t x, u t x = v t x) :
     HasWindowJets e A m k v := by
   have hEq : u = v := funext fun t => funext (huv t)

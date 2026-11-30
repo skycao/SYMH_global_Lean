@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.InvNorm.HolderGaugeOperations
@@ -697,7 +702,7 @@ private theorem relativeDuhamel_rpow_scaling {A t κ b : ℝ} (hA : 0 ≤ A) (ht
 
 omit [NormedSpace ℝ E] in
 /-- A value and a Lipschitz bound with the Duhamel time powers imply the Hölder trace. -/
-private theorem tendsto_holderNormLtOne_of_rpow_bounds     {κ b A T : ℝ} (hκ0 : 0 < κ)
+private theorem tendsto_holderNormLtOne_of_rpow_bounds {κ b A T : ℝ} (hκ0 : 0 < κ)
   (hκ1 : κ < 1) (hb : b < (1 + κ) / 2) (hA : 0 ≤ A)
     (u : ℝ → Torus2 → E)
     (hV : ∀ t ∈ Set.Ioc 0 T, ∀ x, ‖u t x‖ ≤ A * t ^ (1 - b))

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.YMFlow.RoughBackgroundCovariantSmoothing
@@ -31,14 +36,11 @@ import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 /-! # First covariant derivatives of the Duhamel integral on a time window -/
 
 public section
-
 open Filter MeasureTheory Set
 open scoped ContDiff Interval Topology
 
 namespace YangMillsGlobal
-
 section Evaluation
-
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 noncomputable local instance : NormedSpace ℝ (torusC1Submodule W) :=
   instNormedSpaceTorusC1

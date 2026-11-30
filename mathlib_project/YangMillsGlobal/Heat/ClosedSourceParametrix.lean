@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.Frozen.Setting.IsYMFlowOn
@@ -29,14 +34,11 @@ import YangMillsGlobal.YMFlow.TorusCalculus
 /-! # Closed-source transported heat kernel parametrices (R-060) -/
 
 public section
-
 open Filter MeasureTheory Set
 open scoped ContDiff ENNReal Topology
 
 namespace YangMillsGlobal.Proofs
-
 section Ray
-
 variable {𝔤 E : Type*}
   [NormedAddCommGroup 𝔤] [InnerProductSpace ℝ 𝔤] [FiniteDimensional ℝ 𝔤]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]

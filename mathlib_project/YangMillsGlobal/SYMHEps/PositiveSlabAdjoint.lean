@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Bjoern Bringmann, Sky Cao, Martin Hairer, Wenhao Zhao. All rights reserved.
+Released under the PolyForm Noncommercial License 1.0.0 as described in the file LICENSE.
+Authors: SYMH contributors
+-/
 module
 
 public import YangMillsGlobal.SYMHEps.AdjointCoefficientRegularity
@@ -23,7 +28,8 @@ variable {E : Type*} [NormedAddCommGroup E]
   [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E]
 
-theorem contDiffOn_divergenceFormMildDrift {a b : ℝ} {k : ℕ∞ω}
+omit [FiniteDimensional ℝ E] in
+theorem contDiffOn_divergenceFormMildDrift [FiniteDimensional ℝ E] {a b : ℝ} {k : ℕ∞ω}
     {P Q : ℝ → Fin 2 → Torus2 → E →L[ℝ] E}
     (hP : ∀ j, ContDiffOn ℝ k (fun q : ℝ × (Fin 2 → ℝ) => P q.1 j (torusProj q.2))
       (Icc a b ×ˢ univ))
@@ -34,7 +40,9 @@ theorem contDiffOn_divergenceFormMildDrift {a b : ℝ} {k : ℕ∞ω}
       (Icc a b ×ˢ univ) :=
   (hP j).add (hQ j)
 
-theorem contDiffOn_divergenceFormMildPotential {a b : ℝ} (hab : a < b) {k : ℕ∞ω}
+omit [FiniteDimensional ℝ E] in
+theorem contDiffOn_divergenceFormMildPotential [FiniteDimensional ℝ E]
+    {a b : ℝ} (hab : a < b) {k : ℕ∞ω}
     {Q : ℝ → Fin 2 → Torus2 → E →L[ℝ] E} {R : ℝ → Torus2 → E →L[ℝ] E}
     (hQ : ∀ j, ContDiffOn ℝ (k + 1) (fun q : ℝ × (Fin 2 → ℝ) => Q q.1 j (torusProj q.2))
       (Icc a b ×ˢ univ))

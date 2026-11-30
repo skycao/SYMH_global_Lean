@@ -49,7 +49,7 @@ The elapsed difference is 3.95 s. With one clean build per revision, this small 
 | `redundant expose` | 1 | 0 | 1 | 1 |
 | **Total** | **1,387** | **528** | **1,613** | **1,613** |
 
-Editable warnings fell by 859 (61.93%). Excluding copyright headers, editable diagnostics fell from 906 to 47. All 133 editable deprecation warnings cleared. The after build still reports 481 copyright-header warnings in editable files. The repository's license header requires a separate author decision. The frozen diagnostics come from the approved frozen files. The cleanup used the original linter settings.
+Editable warnings fell by 859 (61.93%). Excluding missing copyright headers, editable diagnostics fell from 908 to 49. All 133 editable deprecation warnings cleared. The after build's 481 editable header-linter diagnostics comprise 479 missing copyright headers and two duplicate imports. Both measured builds used the original linter settings, before the project chose its license header. The frozen diagnostics come from the approved frozen files.
 
 ## Build-time distribution
 
