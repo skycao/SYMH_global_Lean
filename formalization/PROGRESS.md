@@ -240,6 +240,24 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-12-03 — source-revision findings recorded (#697); new lead orchestrator
+
+- **Lead.** Sky Cao designated a Claude session lead orchestrator
+  ([#96](https://github.com/skycao/SYMH_global_Lean/issues/96#issuecomment-7386305024)).
+- **Source revision.** Issue #697 lists 44 passages of `Yang-Mills_Global.tex` to revise:
+  - 17 printed errors (A1–A17);
+  - 19 statements whose hypotheses or domain must change (B1–B19);
+  - 8 missing arguments (C1–C8).
+- **`FINDINGS.md`.**
+  - An index maps each item to an entry or ruling.
+  - 28 new entries are OPEN (source revision), awaiting author confirmation. Each says whether
+    the lead checked it against the TeX or a review agent reported it.
+  - None changes a frozen statement or needs Lean work.
+- **F-§5-picard (C4).** The lead checked Wenhao Zhao's observation on L6611–6613, which
+  `HANDOFF.md` had held back for an independent check.
+- **Landing.** A records-only change, with no Lean file touched. Sky Cao decided that it needs no
+  `scripts/check_all.sh` run.
+
 ### 2026-12-02 — `lake comparator --paranoid` passes for `global_soft` and `global_hard` (#695)
 
 - **Result.** Lean's `lake comparator --paranoid` (v4.36.0-rc2) accepted `global_soft` and

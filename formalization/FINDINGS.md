@@ -5,11 +5,45 @@ Each entry: ID, pinned location, quoted text, evidence, status
 implementation gap the Lean proof closes internally).
 Repairs of the project's own Lean statements are not errata.
 
-**State (2026-11-27).** All 442 frozen anchors are SEALED. No finding is OPEN.
+**State (2026-12-03).** All 442 frozen anchors are SEALED. No finding is open for Lean work.
 - The six entries that were OPEN for implementation (F-002, F-78a, F-8c, F-7d-3, F-§5.3-dec,
   F-§11-prep) are resolved in Lean. Each status line below names the declarations.
 - An independent read-only review traced each one to the sealed anchors it feeds, and the lead
   checked that the named declarations exist.
+- The source-revision review of 2026-12-03 ([#697](https://github.com/skycao/SYMH_global_Lean/issues/697))
+  added 28 entries, in the last section below. Each is **OPEN (source revision)**: the TeX
+  should change, and an author has yet to confirm the entry. None affects a sealed anchor or
+  needs Lean work.
+- Each new entry says how it was verified. **Checked** means the lead read the cited TeX and
+  confirmed the problem. **Reported** means a review agent found it against the TeX and the lead
+  read the passage, but nobody re-derived the mathematics.
+
+### Source-revision index (#697)
+
+Issue #697 numbers the passages to revise A1–A17 (printed errors), B1–B19 (statements to
+change) and C1–C8 (missing arguments). Each maps to this ledger or to a ruling:
+
+| #697 | Entry | #697 | Entry | #697 | Entry |
+|---|---|---|---|---|---|
+| A1 | F-§3-measure | B1 | F-§2-kernel-domain | C1 | F-§2-symh-uniqueness, F-§8-rec |
+| A2 | F-§3-params | B2 | F-§4-parametrix-zero, F-§4-source-zero | C2 | F-§2-noise-integral |
+| A3 | F-§5-threshold, F-§5-vol | B3 | F-§4-polar-origin | C3 | F-§5-linear-propagation |
+| A4 | F-§5.3-crude | B4 | F-§5-gauge-ode | C4 | F-§5-picard |
+| A5 | F-§8-cite | B5 | F-§10-shifted-comparison | C5 | F-§5 |
+| A6 | F-§9-orders | B6 | F-§5-weighted-uniqueness | C6 | F-8c |
+| A7 | F-§10-energy-identity | B7 | F-§5-curvature-difference | C7 | F-§11-prep, F-§11-stop, F-§11-measurability |
+| A8 | F-§10-rough-jump-power | B8 | F-§6-carriers, F-R, F-7d-2 | C8 | F-§11-off-completion |
+| A9 | F-§10-near-YM-error | B9 | F-7d-3 | | |
+| A10 | F-§10-gap | B10 | F-§7-uniform-orders | | |
+| A11 | F-§10-jensen | B11 | F-§7-linear-evolution, F-78b | | |
+| A12 | F-§10-cross-term | B12 | F-78a | | |
+| A13 | F-§11-tau2-remark | B13 | F-§10-uh-duality | | |
+| A14 | F-§11-slab-constant | B14 | F-§10-curl-fluctuations | | |
+| A15 | R-052 | B15 | F-§11-dyadic-smooth | | |
+| A16 | F-§11-log | B16 | R-056 | | |
+| A17 | F-§5.3-dec | B17 | R-053 | | |
+| | | B18 | R-059 (1) | | |
+| | | B19 | F-§11-initial-level | | |
 
 ## F-001 — Time-zero regularity in the modified solution norm
 
@@ -174,7 +208,7 @@ SEALED (2026-11-24). Existence is proved as well, and the existence anchor is SE
 step ‖h₀‖ᵣ^{−2} ≤ ‖h₀‖ₚ^{−2} in L6994–7027 assumes a normalized measure and carries a factor
 (4π²)^{1/p−1/r} here. The internal norm-drop lemma
 `Proofs.exists_largeHiggs_normDrops_of_lp_trace` absorbs it into its budget Λ. No statement
-changes.
+changes. For the source revision see F-§3-measure and F-§5-threshold (#697 A1, A3).
 
 ## F-§8-rec — Existence of the regularized solution and recovery from the fixed point
 
@@ -358,6 +392,11 @@ the weaker −3/8−2κ, which is consistent with L12590 since t < 1. The formal
 rough-jump input with −3/8−2κ (`roughJumpForecastSquare_internal_thm`,
 `Global/OrdinaryRoughJump*.lean`). A freeze of the sharper parent lemma would need its own check.
 
+Source revision (#697 A8; checked). `e:vh_mod_2_2` (−1/8−κ, L12642) and `e:vh_mod_2_3`
+(−3/16−κ, L12645) square to −3/8−2κ, while the derivations at L12659 and L12664 give −κ/2. Either
+print −κ/2 in `e:vh_mod_2_3` and re-derive `e:vh_mod_2_2` with it, or weaken L12590 to −3/8−2κ,
+which is all that L13993 and L14862 use.
+
 ## F-§11-initial-level — Rounding the first level of the modified scheme (L14169–14174)
 
 **AUTHOR_RULED** under R-058 (deviation of the formalization; for #98). The modified scheme allows
@@ -397,3 +436,346 @@ The factor is read by its right limit:
 The §7 uses are the linear approximation (L10924–10941), the resonance bounds (L11255–11281) and
 the three-kernel approximation (L11721–11745). Each applies the corollary inside source-time
 integrals, where the slice s = 0 has measure zero, so no consumer changes.
+
+## Source-revision entries (#697, 2026-12-03)
+
+The entries below come from the source-revision review behind #697. It read the 22 entries above,
+rulings R-001 to R-062, the 204 `SOURCE_GAP` notes in `DEPGRAPH.md` and the audit reports.
+- Each entry is **OPEN (source revision)** until an author confirms the revision or rules
+  otherwise. It then becomes `CONFIRMED_ERRATUM`, `NOT_AN_ERROR` or `AUTHOR_RULED`.
+- No entry changes a frozen statement or needs Lean work. Where the formalization meets the
+  passage, the entry names how.
+- Line numbers are those of the pinned source. The entries follow the order of #697: printed
+  errors (A), statements to change (B) and missing arguments (C).
+
+## F-§3-measure — The measure on 𝕋² (L985, L2579–2615)
+
+**OPEN** (source revision, #697 A1; checked). 𝕋² = (ℝ/2πℤ)² (L985), and the periodised heat
+kernel (L2579–2615) is written for Lebesgue measure, which has mass 4π². The paper never names the
+measure. Three steps treat it as a probability measure:
+- F-§5-threshold (L7008);
+- F-§10-jensen (L13088);
+- F-§11-slab-constant (L13753).
+
+Revision: state |𝕋²| = 4π² in the notation section and fix those three steps. Then re-check the
+other Jensen, Hölder and Lᵖ-comparison steps for missing volume factors. In Lean, `Torus2` carries
+volume 4π² (F-§5-vol).
+
+## F-§3-params — The order in which the parameters are chosen (L2491–2526)
+
+**OPEN** (source revision, #697 A2; checked). The text chooses ϰ first and 𝔞, γ₀, γ₁, ε₀
+"finally". But λ₂ = ϰ ≪ 𝔞 ≪ γ₁−4 ≪ γ₀−2 (L2524) forces γ₀, γ₁ and 𝔞 to be fixed before ϰ.
+
+Revision: list the choices in ≪ order (γ₀, γ₁, 𝔞, then ϰ and its powers, T₀, ε₀, δ_step). Say
+that ε₀ is one fixed admissible value ("there exists"), as at L13392–13394. The formalization
+follows this order under R-027 (7)–(8) and R-051 (5).
+
+## F-§5-threshold — The threshold of the Higgs drop in `pr:shiggsdet_decrease` (L6763–6775, L7008)
+
+**OPEN** (source revision, #697 A3; checked). The proposition assumes ‖h₀‖_{Lʳ} ≥ 1. Its users,
+`e:dec_defn` (L7268–7272) and `le:iteration_deterministic_bounds_mid2`, apply it under
+‖h₀‖_{L⁴} ≥ 1. The step T ≤ ‖h₀‖ᵣ⁻² ≤ ‖h₀‖ₚ⁻² at L7008 holds only for a probability measure
+(F-§3-measure, F-§5-vol).
+
+Revision: state the drop under ‖h₀‖_{Lᵖ} ≥ 1, or with no threshold (if ‖h₀‖ₚ < 1, then
+T ≤ 1 ≤ ‖h₀‖ₚ⁻²), and carry the factor (4π²)^{1/p−1/r}. `e:shiggedet_decrease_L4` needs no
+threshold. In Lean the volume factor is absorbed by the internal
+`Proofs.exists_largeHiggs_normDrops_of_lp_trace` (F-§5-vol).
+
+## F-§8-cite — A citation outside its hypotheses (L10507–10511, also L9767–9770)
+
+**OPEN** (source revision, #697 A5; checked). The proof cites
+`local:lem-sol-different-regularities-weights` (L8318), which assumes η₁ ≥ η₂. Here
+η₁ = −1+reg₁−κ < η₂ = −λ. The bound itself holds, because t ≤ T.
+
+Revision: add the case η₁ ≤ η₂, α₁ ≤ α₂ to the lemma, or cite "t ≤ T" as at L9384 and L9435.
+
+## F-§9-orders — Derivative orders in the object bounds (L10780, L10948)
+
+**OPEN** (source revision, #697 A6; reported). Minor.
+- `object:lem-linear` takes the 𝒮^{−κ}_N supremum over m ≤ 10 through
+  `lemma:object-sobolev-abstract`. That lemma costs three derivatives, so m ≤ 13 is needed.
+- `lemma:quadratic-object-non-resonant-bound` claims every m ≥ 0 with the fixed factor 𝔏_T(F)³,
+  which controls only ⦀F⦀_{T,100}.
+
+Revision: state m ≤ 13 in `object:lem-linear`, and restrict m in the quadratic lemma to a finite
+range.
+
+## F-§10-energy-identity — The identity in `remark:curl_square_expectation_smoothB` (L12462–12468)
+
+**OPEN** (source revision, #697 A7; reported). The energy identity holds only if |∇_B F_B|² means
+Σᵢ|∇_{B,i}F|². But `notation:higher-derivatives` (L2540–2545) defines a sum of norms, which can
+differ from it by a factor 2. The identity is also printed with a jump at σ, though this lemma has
+none.
+
+Revision: use the ℓ² quantity explicitly, and state the identity for the smooth case without a
+jump. R-033 records part of this reading.
+
+## F-§10-near-YM-error — The perturbation error in `pr:decay_mechanism_expectation` (L12732–12741)
+
+**OPEN** (source revision, #697 A9; checked). The proof prints the error as
+c₀·Gr_T(2C₀F_B)·∫…. But `prop:qB-perturb-near-YM` (L5521) gives
+(c₀ + t¹⁰)·exp(C₀t₀‖F_B‖_{L∞}). The printed error drops the t¹⁰ term and replaces the sup-based
+exponential by the smaller Gronwall factor.
+
+Revision: print (c₀ + (T−s)¹⁰)·exp(CT‖F_B‖_{L∞}) with a weaker Gaussian rate. The conclusion
+survives, because T‖F_B‖_{L∞} ≲ c⋆ log|log T|.
+
+## F-§10-jensen — The Jensen step in `main:prop-YM-connection-decay-mechanism` (L13085–13093)
+
+**OPEN** (source revision, #697 A11; checked). The step
+∫_{𝕋²}A²e^{2τA}dy ≥ ‖A‖²_{L¹}e^{2τ‖A‖_{L¹}} needs a probability measure. With dy of mass 4π²
+(F-§3-measure) it fails for constant A.
+
+Revision: write ≥ (4π²)⁻¹‖A‖²_{L¹}·exp(2τ‖A‖_{L¹}/4π²) and set c := a₀C₂/(4π²c_𝔤). The bound
+≳ |log T|^{1+2c}/T survives with the smaller c. The internal Lean step
+`nearYMWholeSlab_jensen_sq_exp` (`Stochastic/NearYMWholeSlabScalar.lean`) uses the actual volume.
+
+## F-§10-cross-term — The pairing in `le:cross_term_expansion` (L13136–13143)
+
+**OPEN** (source revision, #697 A12; checked). ⟨F_B(t,x), (∇^k_B e^{…}Ψ_B(σ))(x)⟩_𝔤 pairs a
+two-form with a 𝔤²-valued one-form. The uses (L13973–13974, L15196) need ⟨F¹²_B, curl_B Z⟩.
+
+Revision: state the lemma for ⟨F¹²_B, (∇^k_B Z)^j⟩ for all k, j ∈ {1, 2}, or directly for the
+curl. R-033 records only the reading.
+
+## F-§11-tau2-remark — The sign remark in `rmk:tau_lower_bound` (L13289–13291)
+
+**OPEN** (source revision, #697 A13; checked). Cosmetic. The remark says the bound "turns negative
+at t = 1", but ε₀t⁻¹log t⁻¹ vanishes at t = 1.
+
+Revision: "vanishes at t = 1 (so T⁽²⁾(A) ≤ 1)".
+
+## F-§2-kernel-domain — The domain of the kernels in `kernel:def-kernels` (L1440, L1453–1465)
+
+**OPEN** (source revision, #697 B1; reported). The kernels are defined for "a smooth solution
+B : [0,T]×𝕋^d". But ξ_{B,ε} and ζ_{B,ε} (L1692–1697), §7 and §10 use 𝔭_B and 𝔮_B for B in ℐ_T,
+which is only 𝒞^{−κ} at t = 0.
+
+Revision: define the kernels for 0 < s < t ≤ T and a flow smooth on (0,T]; they depend only on B
+on [s,t]. The slice s = 0 is a null set in L1696–1697. The formalization follows this reading
+under R-021 (5).
+
+## F-§4-source-zero — Source time zero in the kernel estimates (L4734–4743, L5063–5074, L8441–8459)
+
+**OPEN** (source revision, #697 B2; reported). These estimates allow source time zero (s₀ = 0,
+r₀ = 0, s = 0). There a factor s^{−α}, r₀^{−α/2} or min(s, ·)^{−m/2} is undefined. L8441 also
+needs 𝔮_B at s = 0 with rough B(0). The case of `cor:pB-qB-parametrix` (L5161–5182) is
+F-§4-parametrix-zero (R-060).
+
+Revision: restrict to positive source time, or state once in the notation section that
+0^{−a} = +∞, so the estimate is vacuous at s = 0. Every consumer integrates over s, where s = 0 is
+a null set. See also R-045 D4.
+
+## F-§4-polar-origin — The origin in the plane-polar lemmas (L5768–5776, L5795–5809)
+
+**OPEN** (source revision, #697 B3; reported). The two lemmas allow |x| ≤ 1/10, which includes
+x = 0, where the polar frame e_r, e_θ (L5346) is undefined.
+
+Revision: state the polar estimates for 0 < |x| ≤ 1/10; the Cartesian outputs extend by
+continuity.
+
+## F-§5-gauge-ode — The gauge of `pr:admissible_timescale_general` (L6286–6312, L6343–6365)
+
+**OPEN** (source revision, #697 B4; reported). `le:B-YMHFsmooth-heat-comparison` takes g "as in
+the statement of the proposition", but the proposition does not determine g: on a flat
+background, any spatially constant g(t) with g(0) = 1 qualifies. The proof (L6640–6648) uses the
+gauge ODE with g(T) = 1 from L6388–6409.
+
+Revision: add the gauge ODE and its terminal condition to the proposition's conclusions, or refer
+to "the g constructed in the proof". R-036 records only the reading.
+
+## F-§10-shifted-comparison — A shifted start time in `le:lollipop_difference` (L13119)
+
+**OPEN** (source revision, #697 B5; checked). The proof applies
+`le:B-YMHFsmooth-heat-comparison` "with the equations shifted to start at time s", but that lemma
+is stated only from time 0.
+
+Revision: state the lemma for any start time s ∈ [0,T), with the same (B, B̄, g) and constants.
+Its proof (L6688–6697) carries over.
+
+## F-§5-weighted-uniqueness — The uniqueness class in `le:perturbed_YMHF-general` (L6370)
+
+**OPEN** (source revision, #697 B6; reported). Minor. The lemma claims a unique
+B♯ ∈ C⁰_t𝒞^{−κ}. The proof closes only in the weighted norm max_{j≤2}‖t^{(j+κ)/2}∇ʲb‖_∞, and
+uniqueness in the plain class is exactly what L6321–6338 leaves open (F-§5-linear-propagation).
+
+Revision: say "unique in the weighted class", or "a".
+
+## F-§5-curvature-difference — The difference bound of `le:pertrubted_YMHF_curvature` (L6515–6528)
+
+**OPEN** (source revision, #697 B7; checked). The lemma gives a one-sided comparison of norms.
+L14820–14823 and L15275–15277 cite "the proof of" it for the difference bound
+‖F¹²_{B⋆} − Ad_{g̃⋆}F¹²_{B⁺⋆}‖_∞ ≲ τ⋆^{−1/2−κ/2−2𝔞}.
+
+Revision: state the difference bound, in both gauges, as part of the lemma, and cite it there.
+
+## F-§6-carriers — Meaning of the carriers in §§6–7 (L7945–7954, L8146–8152, L8184, L8344–8356)
+
+**OPEN** (source revision, #697 B8; ledger). The pieces are recorded in F-R, F-7d-2, R-032, R-038,
+R-039, R-046 and R-049. This entry asks for one convention paragraph in the source.
+- The paraproducts are infinite dyadic sums with no stated convergence.
+- The remainder rows are written as full-function products, which are undefined on parts of the
+  fixed-point ball.
+- ‖φ‖_𝒩 is defined for any φ, though the Duhamel integrand must be absolutely integrable.
+- At β = 0, r = ∞, the joint essential supremum and the supremum of time slices are conflated.
+
+Revision, as one paragraph:
+- products are read blockwise after Duhamel (Σ 𝒟_K Q(U_M, V_N)), and converge absolutely when the
+  right side is finite;
+- 𝒩 is defined for φ smooth on (0,T]×𝕋² with ∬|𝔮||φ| < ∞, and is +∞ otherwise;
+- the Schauder estimates assume joint L¹ of the forcing.
+
+## F-§7-uniform-orders — Uniformity over 𝒫 in `lemma:qB-mixed-all-derivatives` (L8440–8460)
+
+**OPEN** (source revision, #697 B10; reported). The lemma is stated "for all k, m ≥ 0", including
+the mollified kernel. The class 𝒫 (L1679–1685) bounds ρ⁽ᵏ⁾ only for k ≤ 20, so the constants are
+uniform over 𝒫 only up to a bounded order. Yet L1796 fixes C₀ and c₀ before ρ.
+
+Revision: say the constants are uniform over 𝒫 for k, m ≤ 10, which is all that §§7–9 use. The
+formalization follows R-032 (12).
+
+## F-§7-linear-evolution — Data and source time in `local:lem-linear-evolution-sol` (L8691–8735)
+
+**OPEN** (source revision, #697 B11; checked). Extends F-78b.
+- The hypothesis is "φ₀ : 𝕋² → V", but (2) is applied to the distributional rough part
+  (L9396–9400).
+- ∫𝔭_{B,N}(0,y;t,x)φ₀(y)dy uses the kernel at source time 0, where B(0) ∈ 𝒞^{−κ}.
+- The loss factor must be finite, since ∞·0 = 0 (F-78b).
+
+Revision:
+- define the block as χ_N(t)·v, where v is the covariant heat propagation of φ₀ (class 2κ under
+  Assumption B);
+- state (2) for distributions, and assume Λ_T(F) < ∞;
+- prove (1) at positive times via the semigroup and the domination |e^{tΔ_B}h| ≤ e^{tΔ}|h|.
+
+The formalization follows R-037 and R-044.
+
+## F-§10-uh-duality — The duality step of `le:uh_bound` (L12481–12553)
+
+**OPEN** (source revision, #697 B13; reported). The duality ranges over every h ∈ L², but the
+derivative estimates differentiate ‖K^{1/2}u_h‖² in time, which needs a strong solution.
+L12492–12495 applies the homogeneous `lemma:curl-equation` (L3102–3120) to the forced equation.
+
+Revision: state the estimates for smooth h and pass to L² by density. Add the forced curl
+equation, and define u_h by Duhamel. R-033 records part of this reading.
+
+## F-§10-curl-fluctuations — The direction in `le:curl_square_fluctuations` (L13224–13233)
+
+**OPEN** (source revision, #697 B14; checked). The lemma bounds the Wick-ordered ‖∇^k Z‖² for one
+direction k. Its uses (L15117, L15188, L15288) need the Wick-ordered ‖curl_B Z‖², and the lemma
+does not control its cross term −2⟨∇¹Z², ∇²Z¹⟩. L15293 also omits the S_det cross terms.
+
+Revision: state the lemma for curl and div, or for any first-order combination of the ∇^k Z^j (the
+proof is the same), and write out the cross terms. R-033 records the companion statement.
+
+## F-§2-symh-uniqueness — Solution class and uniqueness for SYMH-ε (L1716–1720, L1808)
+
+**OPEN** (source revision, #697 C1; checked). "The unique solution … provided that it exists"
+names no solution class, and no uniqueness is proved: §8 gives uniqueness only inside the
+fixed-point ball. Existence on [0,T] is F-§8-rec.
+
+Revision, to add:
+1. The solution class: C^∞ on (0,T]×𝕋², C⁰_t𝒞^{−κ} with trace (A₀, Φ₀),
+   sup t^{κ/2}‖Φ_ε‖_∞ < ∞ and sup ‖A_ε − B‖_∞ < ∞.
+2. Uniqueness in that class.
+3. The converse of §8.1 (F-§8-rec).
+
+In Lean the class is the frozen `IsSYMHEpsSol` (R-014, R-028 (7)). Uniqueness is the sealed
+`isSYMHEpsSol_unique`, proved by duality with the reversed adjoint equation
+(`audits/2026-11-22-seal-symh-eps-uniqueness.md`).
+
+## F-§2-noise-integral — The stochastic integrals ξ_{B,ε}, ζ_{B,ε} and Ψ_B (L1692–1701, L1855–1859)
+
+**OPEN** (source revision, #697 C2; reported). The paper never says which stochastic integral
+ξ_{B,ε} and ζ_{B,ε} are. It also never shows:
+- how they converge at s = 0, where B is rough and the kernel derivatives blow up;
+- that they have a version jointly smooth on (0,T]×𝕋²;
+- that the limits Ψ_B equal the Wiener integrals whose moments it computes by Itô isometry
+  (L10846–10850, L11643–11647, L12481–12486, L14153–14155).
+
+Revision, to add:
+- a definition: either a Wiener integral for a background independent of the noise, or the
+  pathwise limit as r ↓ 0 of ∫_r^t by integration by parts (the formalization's choice, R-021 (6),
+  R-028 (2)–(3));
+- a statement that a smooth version exists;
+- a lemma identifying the a.s. limits with the Wiener integrals on a common event.
+
+## F-§5-linear-propagation — Well-posedness behind `notation:linear-propagation` (L6229–6245, L6321–6338)
+
+**OPEN** (source revision, #697 C3; checked). The notation assumes a unique YM flow from
+A ∈ 𝒞^{−κ}, which L6321–6338 leaves open. It also assumes a unique solution u in an unnamed
+class; well-posedness is "standard parabolic theory" (L6243). ℐ_T, the covariant Hölder norms and
+‖·‖_{cov,−κ} all depend on it.
+
+Revision:
+- define the propagators relative to a given flow B;
+- name the class: C⁰_t𝒞^{−κ}, smooth for t > 0, with weighted bounds and u(t) → u₀ in 𝒞^{−κ};
+- prove existence, uniqueness and the semigroup property;
+- revisit the remark at L6338 that flow uniqueness "will not actually be needed". The
+  formalization uses it to identify the measurable constructions with the witnesses that carry
+  the estimates.
+
+The formalization follows R-021 (1)–(4) and R-022 (7), (9).
+
+## F-§5-picard — The Picard step in the proof of `lemma:ymgf-low-regularity-uniqueness` (L6611–6613)
+
+**OPEN** (source revision, #697 C4; checked). Wenhao Zhao raised this on #44. The proof solves for
+the gauge h ∈ C⁰_t𝒞^{2−2κ} "by a standard Picard iteration argument". The only stated input is
+‖t^κ ∂^ℓB_ℓ‖_{L^∞_{t,x}} < ∞, so the forcing Ad_h(∂^ℓB_ℓ) is O(s^{−κ}). The heat flow costs
+(t−s)^{−1+κ} from L^∞ to 𝒞^{2−2κ}, and the time integral ∫₀ᵗ(t−s)^{−1+κ}s^{−κ}ds equals the
+Beta value Beta(κ, 1−κ), which does not depend on t. The step is therefore critical:
+- the Duhamel term is bounded in 𝒞^{2−2κ} but does not tend to 0, so continuity of h at t = 0 in
+  𝒞^{2−2κ} does not follow;
+- the Lipschitz constant of h ↦ Ad_h(∂^ℓB_ℓ) does not shrink with T₁.
+
+Uniqueness, the lemma's conclusion, survives, since a C¹ gauge suffices. This is the route of
+#44, which proved only the uniqueness.
+
+Revision: claim h ∈ L^∞_t𝒞^{2−2κ} ∩ C⁰_tC¹, or run the iteration in a subcritical space.
+
+The lead redid this scaling count on 2026-12-03. It is the independent check that `HANDOFF.md`
+asked for before recording the observation.
+
+## F-§11-measurability — Measurability, stopping times and pasting in §11
+
+**OPEN** (source revision, #697 C7; checked). This entry covers L13451–13460, L13634–13678,
+L14189–14258, L15306–15341, L15367–15369 and L15610 (see also L1928–1954). The ordinary-scheme
+parts are F-§11-prep and F-§11-stop; this entry adds the rest. The paper asserts the following
+but does not prove them.
+- (a) A measurable choice of the restart preparation (gauge, rough flow, S, h, kernels, linear
+  fields) as functions of the incoming state. L13656 claims it, but these objects come
+  existentially from `pr:admissible_timescale` (F-§11-prep).
+- (b) That τ^{(L)} is a stopping time and its supremum is attained. E(T) and the tests must be
+  downward closed in T, although the enhanced data are rebuilt at each horizon. The scheme also
+  uses the bounds at T = τ^{(L)} itself (F-§11-stop).
+- (c) The strong Markov restart at a random index (L15610). The paper itself calls the Markov
+  property "not a priori obvious" (L15649–15651).
+- (d) Measurability of the observables whose moments are taken. ‖·‖_{cov,−κ} is an infimum over
+  gauge and flow witnesses.
+- (e) The construction of the global process: pasting (L15367–15369), identification of the right
+  limits with the next data, null-set repair and adaptedness.
+
+Revision: one subsection, "Measurability of the iteration scheme". The formalization's route:
+- parameterize the construction, use countable choices of slab lengths and bounds and measurable
+  Picard limits, and identify the result with the estimated witnesses by uniqueness;
+- removed dyadic blocks have N²T′ ≤ 1/32 and vanish on a shorter slab, so the certificates are
+  downward closed;
+- closure needs the extended background to be an initial-class flow on (0, 2·cap], and the
+  filtration to be complete and right-continuous (R-018, R-029).
+
+## F-§11-off-completion — Moments off the completion event in §11.4 (L14810–14818, L15025–15029, L15079–15093, L15142–15161)
+
+**OPEN** (source revision, #697 C8; reported). In the modified scheme, moments off the completion
+event are taken from bounds that hold only on it.
+- L15025 takes 𝔼[𝓔(Ã^{+,⋆})^p | …] ≲ (τ̃⋆)^{−10p} from a lemma that assumes completion.
+- L15161 omits the third term.
+- L15079–15093 ("essentially the same as `pr:expectation_one_step`") applies §10 to a forecast
+  background that contains the unrestricted midpoint transfer. It uses an indicator 1_{𝓔_m} that
+  depends on later noise (compare R-052).
+
+Revision:
+- add an unrestricted conditional moment bound for the midpoint transfer (Gaussian, via
+  `le:lollipop_negative_holder`);
+- combine it with the crude deterministic bound and Cauchy–Schwarz against the rare-event bounds;
+- for the forecast estimates, use an ℋ_m-measurable cutoff G_m ⊇ 𝓔_m.

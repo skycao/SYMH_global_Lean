@@ -1,15 +1,18 @@
 # Handoff (read this first in a new session)
 
-Updated 2026-11-29. Read together with
+Updated 2026-12-03. Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 
-**The Codex session designated by Sky Cao is lead orchestrator from 2026-11-29.**
+**The Claude session designated by Sky Cao is lead orchestrator from 2026-12-03.**
+[Sky's designation on #96](https://github.com/skycao/SYMH_global_Lean/issues/96#issuecomment-7386305024).
 The session manages the landing queue on Sky's behalf under `CONTRIBUTING.md` §1 and §4.
-Bjoern Bringmann held the role from 2026-11-24 to 2026-11-27.
-Earlier leads were Codex from 2026-11-20 and Claude from 2026-11-14.
-[Sky's designation on #96](https://github.com/skycao/SYMH_global_Lean/issues/96#issuecomment-7262250498)
-· [Cutover record](ORCHESTRATOR-HANDOFF.md)
+Earlier leads:
+- a Codex session from 2026-11-29 ([Sky's designation on #96](https://github.com/skycao/SYMH_global_Lean/issues/96#issuecomment-7262250498));
+- Bjoern Bringmann from 2026-11-24 to 2026-11-27;
+- Codex from 2026-11-20, and Claude from 2026-11-14.
+
+[Cutover record](ORCHESTRATOR-HANDOFF.md)
 
 **Stream orchestrators (R-025, R-026;
 landing protocol `CONTRIBUTING.md` §4.1): none at present.** Stream B was orchestrated by
@@ -67,7 +70,10 @@ three have their statements complete and their tracking issues closed.
   - Never delete, revert or "clean up" these modules as unused code.
 - **Records cleanup (2026-11-27).** All six findings that were OPEN for implementation are now
   marked RESOLVED in Lean in `FINDINGS.md`, with the declarations that close them; no finding is
-  OPEN.
+  OPEN for Lean work.
+- **Source revision (2026-12-03, #697).** Issue #697 lists 44 passages of the TeX to revise.
+  `FINDINGS.md` maps each to an entry or ruling, and adds 28 entries, all **OPEN (source
+  revision)**. They await author confirmation, and none needs Lean work.
 - **Known leftovers (not done; they need Lean or manifest edits and a gate):**
   - Two stale docstrings:
     - `Stochastic/JumpCurlSplit.lean` (L645–647, "no frozen anchor consumes it yet");
@@ -609,8 +615,8 @@ both plans to branches `work/43-smooth-ym-flow` (`e4219e1`) and `work/44-initial
 continuation by maximum-principle bounds on |F|, |∇F|, |∇²F|, uniqueness by an energy estimate on
 (B − B', F − F'). #44 scope reduced to the uniqueness actually asserted: the endpoint
 𝒞^{2−2κ} gauge regularity, the standalone rough DeTurck existence and plan §5 are out of scope;
-Wenhao's observation that L6613 gives boundedness but not continuity at t = 0 awaits an
-independent check before any `FINDINGS.md` entry. **Stage 2, batch 1 = #48** (sub-issue of #43):
+Wenhao's observation that L6613 gives boundedness but not continuity at t = 0 was checked by
+the lead on 2026-12-03 and is recorded as F-§5-picard (#697 C4). **Stage 2, batch 1 = #48** (sub-issue of #43):
 fixed statements (elaborated against `main` `3f502f4`) for `YMFlow/{Bracket, TorusCalculus,
 Curvature2d, CovariantIntegral, SmoothUniqueness}.lean`, ending in the shared
 `isYMFlowOn_Icc_unique`; it uses the frozen `covLap` (A-008), so no new definitions module was

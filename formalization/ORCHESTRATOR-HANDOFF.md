@@ -1,5 +1,17 @@
 # Lead orchestrator handoffs
 
+## 2026-12-03 · Sky Cao designates a Claude session
+
+Sky Cao designated this Claude session lead orchestrator, starting with recording the source
+revision of #697 in `FINDINGS.md`.
+[Sky's designation on #96](https://github.com/skycao/SYMH_global_Lean/issues/96#issuecomment-7386305024)
+- **At cutover.** `main` was `a5c2466` (PR #696), and the PR queue was empty.
+- **First change.** Branch `work/697-findings-source-revision` changes only records:
+  `FINDINGS.md`, `HANDOFF.md`, `PROGRESS.md` and this file. Sky Cao decided that it needs no
+  `scripts/check_all.sh` run.
+- **Before the first Lean landing.** The lead will run `scripts/check_all.sh` and the reviewed
+  graph lint on current `main`.
+
 ## 2026-11-29 · Sky Cao designates the Codex session
 
 Sky Cao designated this Codex session to resume lead orchestration and manage the landing queue
