@@ -240,6 +240,30 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-12-02 — `lake comparator --paranoid` passes for `global_soft` and `global_hard` (#695)
+
+- **Result.** Lean's `lake comparator --paranoid` (v4.36.0-rc2) accepted `global_soft` and
+  `global_hard` at `3331e73`:
+  - the statements and every definition they use match a Challenge module that restates both
+    frozen statements with `sorry`;
+  - the proofs use only `propext`, `Classical.choice` and `Quot.sound`;
+  - all six checkers accepted: the Lean paranoid kernel, lean4lean (92,203 declarations), nanoda,
+    con-leche and con-ron (92,202 each, `--verified`), and the Lean default kernel.
+- **From source.**
+  - Fresh `git archive` with no `.lake`: the comparator cloned the dependencies at the
+    `lake-manifest.json` revisions and compiled Mathlib and the project from source inside its
+    bubblewrap sandbox (Slurm job 11521010, 5 h 57 min).
+  - No `.olean` predates the run.
+  - An earlier run that reused compiled files (job 11431781, 2026-12-01) also passed.
+- **Scope.** This checks the proofs against the frozen Lean statements, not the statements against
+  the paper. Fidelity rests on A-014 and A-016.
+- **Inputs.** The Challenge, the Solution and `comparator.json` are recorded as text in the audit
+  file. They are not library modules.
+- **Landing.** A records-only change, with no Lean file touched. Sky Cao decided that it needs no
+  `scripts/check_all.sh` run.
+
+[Comparator record](audits/2026-12-02-comparator-global.md)
+
 ### 2026-11-27 — seal `global_soft` (#104): every frozen anchor is SEALED
 
 - **`global_soft_v1` is SEALED.** The frozen statement (A-014, R-029) is unchanged. Its body is now
