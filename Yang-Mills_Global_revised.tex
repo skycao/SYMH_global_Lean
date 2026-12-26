@@ -2548,9 +2548,9 @@ We use Greek letters such as $\alpha, \beta, \gamma, \mu, \nu$ to denote space-t
 \begin{notation}[Higher derivatives]\label{notation:higher-derivatives}
 For $k \geq 0$, we write $\covd_A^{(k)} \Phi$ to denote the collection of all covariant derivatives of the form $\covd_{A}^{i_1} \cdots \covd_{A}^{i_k} \Phi$, where $i_1, \ldots, i_k \in [d]$. Given a norm $\|\place\|$, we write
 \begin{equ}
-\|\covd_A^{(k)} \Phi\| = \sum_{i_1, \ldots, i_k =1}^d \|\covd_{A}^{i_1} \cdots \covd_{A}^{i_k} \Phi\|,
+\|\covd_A^{(k)} \Phi\| = \biggl(\sum_{i_1, \ldots, i_k =1}^d \|\covd_{A}^{i_1} \cdots \covd_{A}^{i_k} \Phi\|^2 \biggr)^{1/2},
 \end{equ}
-i.e.\ $\|\covd_A^{(k)} \Phi\|$ is the sum of the norms of all possible $k$th order derivatives.
+i.e.\ $\|\covd_A^{(k)} \Phi\|^2$ is the sum of squared norms of all possible $k$th order derivatives.
 \end{notation}
 
 \begin{notation}[Space-time derivatives]\label{notation:space-time-derivatives}
@@ -2558,9 +2558,9 @@ Given a multi-index $\mbf{m} \in \N_0^{\{0\} \cup [d]}$, we define the usual par
 \begin{equ}
 \stscaling{\mbf{m}} \eqdef 2 \mbf{m}_0 + \sum_{i=1}^d \mbf{m}_i.
 \end{equ}
-For $m \geq 0$, we let $\covd^{(m)}_{A, t, x}$ denote the collection of all covariant derivatives of the form $\covd_A^{\alpha_1} \cdots \covd_A^{\alpha_k}$ for some $k \geq 0$, $\alpha_1, \ldots, \alpha_k \in \{0\} \cup [d]$ such that the parabolic scaling is $m$. That is, letting $\mbf{m}_\alpha \in \N^{\{0\} \cup [d]}$ denote the multi-index obtained by counting the total number of appearances of the indices $0, 1, \ldots, d$ among the $\alpha_1, \ldots, \alpha_k$, we restrict to the collection of $\alpha_1, \ldots, \alpha_k \in \{0\} \cup [d]$ such that $\stscaling{\mbf{m}_\alpha} = m$. Here, we specify that $\covd_A^0 = \ptl_t$ denotes differentiation in time. Similar to Notation~\ref{notation:higher-derivatives}, given a norm $\|\place\|$, we let
+For $m \geq 0$, we let $\covd^{(m)}_{A, t, x}$ denote the collection of all covariant derivatives of the form $\covd_A^{\alpha_1} \cdots \covd_A^{\alpha_k}$ for some $k \geq 0$, $\alpha_1, \ldots, \alpha_k \in \{0\} \cup [d]$ such that the parabolic scaling is $m$. That is, letting $\mbf{m}_\alpha \in \N_0^{\{0\} \cup [d]}$ denote the multi-index obtained by counting the total number of appearances of the indices $0, 1, \ldots, d$ among the $\alpha_1, \ldots, \alpha_k$, we restrict to the collection of $\alpha_1, \ldots, \alpha_k \in \{0\} \cup [d]$ such that $\stscaling{\mbf{m}_\alpha} = m$. Here, we specify that $\covd_A^0 = \ptl_t$ denotes differentiation in time. Similar to Notation~\ref{notation:higher-derivatives}, given a norm $\|\place\|$, we let
 \begin{equ}
-\|\covd^{(m)}_{A, t, x} \Phi \| = \sum_{\substack{\alpha_1, \ldots, \alpha_k \\ \stscaling{\mbf{m}_\alpha} = m}} \|\covd_A^{\alpha_1} \cdots \covd_A^{\alpha_k} \Phi\|.
+\|\covd^{(m)}_{A, t, x} \Phi \| = \biggl(\sum_{\substack{\alpha_1, \ldots, \alpha_k \\ \stscaling{\mbf{m}_\alpha} = m}} \|\covd_A^{\alpha_1} \cdots \covd_A^{\alpha_k} \Phi\|^2 \biggr)^{1/2}.
 \end{equ}
 \end{notation}
 
@@ -12817,7 +12817,7 @@ To treat general Lie algebras $\fg$, we will break $\fg$ into the semisimple par
 	\end{equ} 
 	when $T$ is small enough. By Proposition~\ref{prop:qB-perturb-near-YM}, if we replace $\bigl(\ptcutoff \tau_B^{-1} \fq_B\bigr)(s, y; T, x)$ in \eqref{e:decay_mechanism_expectation_mid0} by $\bigl( \ptcutoff \fs^F_{F_B^{12}(s, y)} \bigr)(s, y; T, x)$, the error is bounded by
 	\begin{equs}
-		\,& (c_0 + T^{10} ) \cdot \exp(C T \| F_B \|_{L^{\infty}_{t, x}([s, T]) }) \int_{\T^2 \times \T^2} \int_0^{\tstop} |F_B(s, y)| \frac{1}{(T - s)^2 } \exp\Bigl( - \frac{2|x - y|^2}{C_0(T - s)} \Bigr) \ds \dy \dx \\ 
+		\,& (c_0 + T^{10} ) \cdot \exp(2C_0 T \| F_B \|_{L^{\infty}_{t, x}([0, T]) }) \int_{\T^2 \times \T^2} \int_0^{\tstop} |F_B(s, y)| \frac{1}{(T - s)^2 } \exp\Bigl( - \frac{2|x - y|^2}{C_0(T - s)} \Bigr) \ds \dy \dx \\ 
 		&\lesssim \frac{\bigl(\log \abs{\log T} \bigr)^{105}}{\abs{\log T}^{1/2}} \cdot e^{2C_0 c_{\star} \log \abs{\log T}} \cdot \frac{\log \abs{\log T}}{T} \log\Bigl(\frac{T}{T-\tstop}\Bigr) \;. 
 	\end{equs}
 	Therefore, if $c_{\star}$ is sufficiently small, this term is much smaller than $T^{-1}$. Thus, it suffices to look at 
@@ -14032,7 +14032,7 @@ We therefore first restrict to a typical event on which $t_m = t_m^\star$ and $t
 \end{definition}
 
 \begin{remark}
-	All the quantities defined above are measurable with respect to $\fF_{t_{m-1}}$. Compared to $\Dec_{m+1}$, we neglected the term with $\covd \shiggsdet_{m+1}$ in $\Dec_{m+1}^\star$ as it will not be needed later. In particular, even on typical event $\event_m$ we have $\Dec_{m+1}^{\star} \leq \Dec_{m+1}$. Except for this term, on the typical event $\event_m$, all the quantities will be equal to the corresponding quantities without stars (e.g. \eqref{e:iteration_deterministic_bounds_iteration_star}), and $(\Asmoothpart(t_m), \phismoothpart(t_m)) = ((B_m^\star + \Sdet_m^\star)(t_m^\star), \higgsdet_m^\star(t_m^\star)) $. 
+	All the quantities defined above are measurable with respect to $\fF_{t_{m-1}}$. Compared to $\Dec_{m+1}$, we neglected the term with $\covd \shiggsdet_{m+1}$ in $\Dec_{m+1}^\star$ as it will not be needed later. In particular, even on the typical event $\event_m$ we have $\Dec_{m+1}^{\star} \leq \Dec_{m+1}$. Except for this term, on the typical event $\event_m$, all the quantities will be equal to the corresponding quantities without stars (e.g. \eqref{e:iteration_deterministic_bounds_iteration_star}), and $(\Asmoothpart(t_m), \phismoothpart(t_m)) = ((B_m^\star + \Sdet_m^\star)(t_m^\star), \higgsdet_m^\star(t_m^\star)) $. 
 \end{remark}
 
 One can show that $\event_m$ is indeed a typical event. We do not prove this here, since the current iteration scheme is merely a simplified illustration of the final scheme in Section~\ref{section:decay-estimates-in-expectation} that yields the uniform-in-time bounds. For the moment, we therefore work only on the good event $\event_m$. The treatment of the corresponding bad event for the final iteration scheme is postponed to Section~\ref{section:decay-estimates-in-expectation}, where that event is introduced and analysed in full. The behaviour on the typical event is described by the following proposition.
@@ -15031,7 +15031,6 @@ The bound \eqref{e:main_iteration_drift} follows from the above discussions.
 		\covariantenergy\bigl(\Asmoothpartmod(\tmod_1), \phismoothpartmod(\tmod_1)\bigr) \lesssim \taumod_1^{-4} + \taumod_1^{-\gamma_1(\frac{1}{\gamma_0} + \frac1r + \lossdel)} + \taumod_1^{-\gamma_2(\frac{1}{\gamma_0} + \frac1r + \lossdel)} + 1 \lesssim \taumod_1^{-4} \;. 
 	\end{equ}
 	The desired bound then follows from Lemmas~\ref{lemma:time-step-cond-exp-bd} and \ref{lemma:taumod-star-det-bound}. 	
-
 \end{proof}
 
 Next, we prove all the lemmas which were needed for the fluctuation bound \eqref{e:main_iteration_fluct}.
@@ -15043,7 +15042,7 @@ Next, we prove all the lemmas which were needed for the fluctuation bound \eqref
 	\label{e:Decmod_rare_event}
 		\E \Bigl( \Big| \Dec_{\taumod_{m+1}^{\star}}\bigl(\Asmoothpartmod(\tmod_m), \phismoothpartmod(\tmod_m)\bigr) - \Dec_{\taumod_{m+1}}\bigl(\Asmoothpartmod(\tmod_m), \phismoothpartmod(\tmod_m)\bigr) \Big|^p \Bigm| \fF_{\tmod_{m-1}} \Bigr) \leq C \;.
 	\end{equ}
-	\eqref{e:Dec_lower_bound}
+	% \eqref{e:Dec_lower_bound}
 \end{lemma}
 
 

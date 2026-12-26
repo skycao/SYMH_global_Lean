@@ -57,15 +57,16 @@ section supersedes the status **OPEN (source revision)** printed in the individu
 
 The lead compared the revised file with each item. These revised items differ from the suggested
 fix or cover only part of it:
-- **A7.** The identity is now for F¹²_B. |∇_B F¹²_B|² must still be read as Σᵢ|∇_{B,i}F¹²_B|², and
-  the jump terms at σ are still printed.
+- **A7.** The identity is now for F¹²_B, and `notation:higher-derivatives` now defines the ℓ² norm,
+  so |∇_B F¹²_B|² = Σᵢ|∇_{B,i}F¹²_B|² as the identity needs. The jump terms at σ are still
+  printed; they cancel for smooth B.
 - **A12.** F¹²_B is now used, but ∇^k_B e^{…}Ψ_B(σ) is still 𝔤²-valued: read the pairing for each
   component.
 - **A15.** Dec⋆ ≤ Dec is now stated. The remark still says that all the quantities are
-  𝓕_{t_{m−1}}-measurable (compare R-052).
+  𝓕_{t_{m−1}}-measurable (compare R-052). Sky Cao decided to leave this as is.
 - **B2.** Source time zero is excluded in the approximate semigroup property and in
   `cor:pB-qB-parametrix`. It is still allowed in `prop:qB-mixed-derivatives-ptwise-bounds` and
-  `lemma:qB-mixed-all-derivatives`.
+  `lemma:qB-mixed-all-derivatives`. Sky Cao decided to leave this as is.
 - **B7.** The lemma now states the difference bound, but its use in §11.4 still cites "the proof
   of" the lemma.
 - **B8.** Only the integrability of the forcing in the 𝒩 norms is discussed.

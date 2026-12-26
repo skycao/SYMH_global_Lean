@@ -243,7 +243,7 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 ### 2026-12-26 — revised source added; outcome of #697 recorded
 
 - **Revised source.** `Yang-Mills_Global_revised.tex` (sha256
-  `689aee7b4c0f45d50df4f67db07439b7e3ce11d8ed5177d0d8e7b6fe97f01066`) is the authors' revision in
+  `f72b120f713cf9e85da8a3992515d4a4793e22259ac397f1c8f37cf23e3c3911`) is the authors' revision in
   response to #697. It is added next to the pinned source and does not replace it.
 - **Pin unchanged.** The formalization, all anchor source ranges and `DEPGRAPH.md` still refer to
   `Yang-Mills_Global.tex` (sha256 `ab21a814…`). The anchors have not been re-checked against the
