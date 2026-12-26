@@ -9,6 +9,31 @@ account.
 Work through the steps in order and record each result, with commands, outputs and dates, in
 `formalization/PROGRESS.md` under a "Release" entry.
 
+## Outcome for the release of 2026-12 (#700)
+
+Sky Cao decided the following on 2026-12-26
+([record](https://github.com/skycao/SYMH_global_Lean/issues/700)). Where it differs from the steps
+below, this section applies. The steps are kept as written on 2026-11-16.
+
+- **§1, §3 (what ships).** This repository itself becomes public, with its full history, issues,
+  pull requests and audit records. There is no curated copy or trial tree.
+- **§2 (scrub).** Internal labels, source line numbers and the authors' notes in the TeX stay. Two
+  personal paths were removed from the current files; older commits still contain them.
+- **§4 (Lean integrity).** Another full run is waived. The `lake comparator --paranoid` check of
+  2026-12-02 stands in for it ([record](audits/2026-12-02-comparator-global.md)).
+  - It built both global theorems and all dependencies from source at the pinned revisions, and
+    six kernels accepted the proofs with only the three standard axioms.
+  - It checked commit `3331e73`. Since then only `README.md` has changed under `mathlib_project/`.
+  - It covers `global_soft`, `global_hard` and what they depend on. The other sealed anchors rest on
+    the last full gate, `CHECK-ALL OK` with the kernel replay of all 442 anchors
+    ([PR #694](https://github.com/skycao/SYMH_global_Lean/pull/694), whose merge is `3331e73`).
+- **§5 (reader-facing files).** The root `README.md` is new. `FINDINGS.md` serves as the errata
+  list. There is no `CITATION.cff`.
+- **§6 (hosted CI).** None ships. GitHub does not run the workflow files in
+  `mathlib_project/.github/`, because they are not at the repository root.
+- **§7 (review).** An independent review of the release changes found wording errors, which were
+  corrected ([record](audits/2026-12-26-public-release-review.md)).
+
 ## 1. Release contract
 
 Decide and record before any editing:

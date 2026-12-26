@@ -30,7 +30,7 @@ inequality, iteration: DONE in the pilot; still needed: conditional optional
 stopping at unbounded stopping times, conditional Markov). Selected §3.4
 analytic lemmas.
 
-## Phase 2 — constitutional surface of the main results (CURRENT; see HANDOFF.md)
+## Phase 2 — constitutional surface of the main results (COMPLETE 2026-11-27; both theorems PROVED)
 
 Scope by R-007: the two §2.3 global theorems `thm:global_soft` and `thm:global_hard`,
 built on a layered definitional closure (`formalization/PHASE2-DESIGN.md`).

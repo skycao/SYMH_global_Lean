@@ -8,6 +8,8 @@ coding agents, Claude Code or others, under human supervision.
 This file describes how contributions are coordinated. It is for human collaborators and for
 their agents, whichever agent they use.
 
+**Not a collaborator?** Please open an issue with your question or correction.
+
 **New here?** Start with `ONBOARDING.md`, once. It covers setting up a local copy (downloading
 Mathlib, building, configuring your agent) and gives an overview of the project.
 
@@ -43,8 +45,8 @@ All five streams, A (#16), B (#17), C (#18), D (#19) and E (#20), are closed (st
 complete). Bjoern Bringmann, Stream C's orchestrator since 2026-11-17 (R-025), released it on
 2026-11-18; the lead orchestrator, Stream E's orchestrator at Sky Cao's request from 2026-11-18
 (R-026), released it the same day; Bjoern Bringmann, Stream B's orchestrator from 2026-11-18
-(R-026), released it on 2026-11-19 (A-015, R-030). No stream is open to claim; the remaining
-statement work (`thm:global_hard`) and the proof tasks are coordinated on #11 and #42.
+(R-026), released it on 2026-11-19 (A-015, R-030). No stream is open to claim, and both global
+theorems are proved. #11 and #42 are kept as records.
 
 
 ### 1.1 Approvers and how approvals are recorded
@@ -109,7 +111,7 @@ recorded in `HANDOFF.md`.
 - **Model tiers:** "Sonnet" means searches and routine proofs, "Opus" (or another frontier model)
   means hard mathematics, statement audits and reviews. With a non-Claude agent, use the
   comparable tier.
-- **Where tasks live:** issue #11 is the index of Phase 2 work. Each work stream has a tracking
+- **Where tasks live** (historical; Phase 2 is complete and all streams are closed)**:** issue #11 is the index of Phase 2 work. Each work stream has a tracking
   issue (label `tracking`, plus `stream:A` … `stream:E`) with its scope, dependencies and status,
   which only the orchestrator updates. Concrete tasks are separate issues nested under their
   stream as sub-issues, opened by the orchestrator when someone is about to start them. Ask for

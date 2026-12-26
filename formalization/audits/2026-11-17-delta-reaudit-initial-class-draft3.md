@@ -10,7 +10,7 @@ versions; the uniqueness theorem is byte-identical; EXCESS stays 0.
 ## (a) Byte diff and hashes
 
 `shasum -a 256`:
-- draft 2 (`/Users/skycao/.claude/jobs/b5dd0604/tmp/draft2.lean.txt`):
+- draft 2 (`draft2.lean.txt`, in a temporary directory):
   `89aba04074a3b7b34443c40e2389402a48dfe932be0073f70054624267b72b5d` (matches expected)
 - draft 3 (`formalization/candidates/InitialClass.lean.txt`):
   `8e4271fb0c2014cdc0f239f66c0f36d418ef53f648aa1ca56290f4b9b6c15461` (matches expected)

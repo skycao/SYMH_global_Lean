@@ -240,6 +240,18 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-12-26 — Release: preparation for making the repository public (#700)
+
+- **Decisions.** Sky Cao decided that this repository becomes public as it is, that the licence
+  stays, and that the comparator check of 2026-12-02 replaces another full run
+  ([record](https://github.com/skycao/SYMH_global_Lean/issues/700)). `RELEASE-CHECKLIST.md` lists
+  how each step was settled.
+- **Files.** New root `README.md`. Outdated text fixed in `ONBOARDING.md`, `CONTRIBUTING.md`,
+  `mathlib_project/README.md`, `PLAN.md` and `HANDOFF.md`. Two personal paths removed.
+- **Secret scan.** A pattern search for common tokens and private keys found nothing in any file
+  version in the git history, or in the 699 issues and pull requests and their 1,441 comments.
+- **Landing.** No Lean file is touched, and `scripts/check_all.sh` was not run.
+
 ### 2026-12-26 — revised source added; outcome of #697 recorded
 
 - **Revised source.** `Yang-Mills_Global_revised.tex` (sha256
