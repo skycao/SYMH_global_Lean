@@ -71,8 +71,9 @@ three have their statements complete and their tracking issues closed.
   - **Outcome (2026-12-26).** `Yang-Mills_Global_revised.tex` addresses 31 items, and the authors
     decided to leave the other 13 unchanged
     ([decision](https://github.com/skycao/SYMH_global_Lean/issues/697#issuecomment-8104651364)).
-  - The pinned source is still `Yang-Mills_Global.tex`. The anchors have not been re-checked
-    against the revised file.
+  - The pinned source is still `Yang-Mills_Global.tex`. Two review agents compared the
+    anchors with the revised file: the main theorems agree, and the main difference elsewhere is
+    the convention for the norm of ∇⁽ᵏ⁾ (`FINDINGS.md`, "Lean statements and the revised text").
 - **Known leftovers (not done; they need Lean or manifest edits and a gate):**
   - Two stale docstrings:
     - `Stochastic/JumpCurlSplit.lean` (L645–647, "no frozen anchor consumes it yet");
