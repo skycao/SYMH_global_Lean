@@ -240,6 +240,20 @@ set, harmless by completeness, audit F4); (c) a measurable choice of the represe
 
 ## Integration log
 
+### 2026-12-26 — revised source added; outcome of #697 recorded
+
+- **Revised source.** `Yang-Mills_Global_revised.tex` (sha256
+  `f72b120f713cf9e85da8a3992515d4a4793e22259ac397f1c8f37cf23e3c3911`) is the authors' revision in
+  response to #697. It is added next to the pinned source and does not replace it.
+- **Pin unchanged.** The formalization, all anchor source ranges and `DEPGRAPH.md` still refer to
+  `Yang-Mills_Global.tex` (sha256 `ab21a814…`). The anchors have not been re-checked against the
+  revised text. Moving the pin would need that check (`AGENTS.md`, "Pinned inputs").
+- **Outcome.** The revision addresses 31 of the 44 items. The authors decided that the other 13 do
+  not merit a change
+  ([decision](https://github.com/skycao/SYMH_global_Lean/issues/697#issuecomment-8104651364)).
+  `FINDINGS.md` lists the outcome of each item and what the revision leaves over.
+- **Landing.** No Lean file is touched, and `scripts/check_all.sh` was not run.
+
 ### 2026-12-03 — source-revision findings recorded (#697); new lead orchestrator
 
 - **Lead.** Sky Cao designated a Claude session lead orchestrator

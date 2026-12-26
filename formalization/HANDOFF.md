@@ -1,6 +1,6 @@
 # Handoff (read this first in a new session)
 
-Updated 2026-12-03. Read together with
+Updated 2026-12-26. Read together with
 `AGENTS.md` (policy), `formalization/PROGRESS.md` (detailed log), `formalization/RULINGS.md`,
 `formalization/ROADMAP.md` (dependency table), `formalization/PHASE2-DESIGN.md`.
 
@@ -72,8 +72,12 @@ three have their statements complete and their tracking issues closed.
   marked RESOLVED in Lean in `FINDINGS.md`, with the declarations that close them; no finding is
   OPEN for Lean work.
 - **Source revision (2026-12-03, #697).** Issue #697 lists 44 passages of the TeX to revise.
-  `FINDINGS.md` maps each to an entry or ruling, and adds 28 entries, all **OPEN (source
-  revision)**. They await author confirmation, and none needs Lean work.
+  `FINDINGS.md` maps each to an entry or ruling, and adds 28 entries. None needs Lean work.
+  - **Outcome (2026-12-26).** `Yang-Mills_Global_revised.tex` addresses 31 items, and the authors
+    decided to leave the other 13 unchanged
+    ([decision](https://github.com/skycao/SYMH_global_Lean/issues/697#issuecomment-8104651364)).
+  - The pinned source is still `Yang-Mills_Global.tex`. The anchors have not been re-checked
+    against the revised file.
 - **Known leftovers (not done; they need Lean or manifest edits and a gate):**
   - Two stale docstrings:
     - `Stochastic/JumpCurlSplit.lean` (L645–647, "no frozen anchor consumes it yet");
