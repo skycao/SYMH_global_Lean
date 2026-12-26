@@ -31,7 +31,7 @@ rather than working around it, especially for anything involving versions.
 
 ### 1.1 Prerequisites
 
-- **Access:** the GitHub repository `skycao/SYMH_global_Lean` is private. Ask Sky Cao (the
+- **Access:** anyone can read and clone the repository. To push branches to it, ask Sky Cao (the
   repository owner) to add you as a collaborator.
 - **macOS or Linux** with `git`, `bash` and **Python ≥ 3.10** (`python3` on the `PATH`). The check
   scripts use only the standard library.
@@ -49,7 +49,7 @@ rather than working around it, especially for anything involving versions.
 ### 1.2 Download Mathlib, build, verify
 
 ```bash
-git clone git@github.com:skycao/SYMH_global_Lean.git    # or the HTTPS URL
+git clone https://github.com/skycao/SYMH_global_Lean.git    # or the SSH URL
 cd SYMH_global_Lean/mathlib_project
 lake exe cache get              # download prebuilt Mathlib (one-time; see the note below)
 lake build YangMillsGlobal      # build the campaign library
@@ -92,36 +92,17 @@ these exact forms (HARD RULE 9): `nice -n 5 lake build <Module>`,
 allowlist, allow exactly these. Claude Code users put personal permissions in
 `.claude/settings.local.json`, which is git-ignored.
 
-## 2. Snapshot (as of 2026-11-13; check `HANDOFF.md` for anything newer)
+## 2. Snapshot (as of 2026-12-26; check `HANDOFF.md` for anything newer)
 
 - **Phase 0 (pilot): complete.** Two theorems are `PROVED` (sealed, kernel-replayed, axiom-audited,
   independently audited): `YangMillsGlobal.gronwall` (`lemma:gronwall`) and
   `YangMillsGlobal.supermartingale_Z_bound` (`prelim:lem-Z-supermartingale-bound`).
 - **Phase 1 (§3.5 propositions): deferred** by ruling R-007.
-- **Phase 2 (current): the two §2.3 global theorems** `thm:global_soft` (L1940–1954) and
-  `thm:global_hard` (L2229–2249). Their definitional closure is being built and frozen layer by
-  layer before the theorems themselves can be stated.
-  - **Layer 1 — frozen** (A-003; `Frozen/Setting/`): `Torus2` (+ `fact_two_pi_pos`), `torusProj`,
-    `torusPartial`, `YMHSetting` (Setting 1.1 with G a closed connected subgroup of O(n)),
-    `OneFormVal`, `covD`, `curvature`, `covDivCurvature`, `IsYMFlowOn`.
-  - **Layer 2 — frozen** (A-004; `Frozen/Analysis/`, `Frozen/Setting/TwoFormNorm.lean`): test
-    functions and finite-order distributions (`testFunctions`, `cNorm`, `TestDual`,
-    `IsDistribution`, `IsRepresentedBy`), Fourier modes and heat flow (`freqAngle`, `trigCos`,
-    `trigSin`, `heatFlow`), 𝒞^α_x for α < 0 (`negHolderNorm`, `negHolderSpace`), time predicates
-    (`IsContNegHolderOn`, `IsRightLimitNegHolder`, `TendstoNegHolderUniformlyOn`,
-    `IsLocBddNegHolder`), `twoFormNorm`.
-  - **Layer 3 — frozen** (A-005, design decisions R-018; `Frozen/Noise/`): the pathwise noise
-    (R-015): `NoiseSpace` (𝒴 = 𝔤² ⊕ V), `IsCylindricalWiener` (a 𝒴-valued cylindrical Wiener
-    process with respect to a filtration, path conditions for every ω), `shiftNoise` (the noise
-    restarted at a random time).
-  - **Layer 4a — frozen** (A-006, 2026-11-14; `Frozen/Analysis/`, `Frozen/Gauge/`):
-    `holderNormLtOne`, `littleHolderSpaceLtOne` for 0 < α < 1; `gaugeMatrix`,
-    `IsSmoothGauge`, `IsHolderGauge` for 1/2 < α < 1. Endpoint α=1 and the gauge action
-    are deferred; see `HANDOFF.md` for verification and landing state.
-  - **Later layers:** Ad as a map, gauge action, heat propagators and kernels 𝔭_B, 𝔮_B
-    (R-014: predicate + frozen ∃! theorem),
-    noise approximations ξ_{B,ε}, renormalisation constants, SYMH-ε and its solution map, initial
-    class ℐ_T, ‖·‖_{cov,−κ}, 𝖤, T^{(1)}, T^{(2)}; then the two theorems.
+- **Phase 2: complete (2026-11-27).** The two §2.3 global theorems, `thm:global_soft`
+  (L1940–1954) and `thm:global_hard` (L2229–2249), are `PROVED`, and all 442 frozen declarations
+  are SEALED.
+- **Not formalized:** the invariant measure and Sections 12–13. The [README](README.md#scope) has
+  the scope. Widening it is an author decision.
 
 ## 3. The lifecycle of a declaration (do not skip steps)
 
@@ -274,12 +255,12 @@ Lean conventions that matter when reading or extending the frozen layers:
 
 | Path | Contents |
 |---|---|
-| `Frozen/Prelim/` | The two proved pilot anchors |
-| `Frozen/Setting/` | Layer 1 (+ `TwoFormNorm`) |
-| `Frozen/Analysis/` | Layer 2 |
-| `Frozen/Noise/` | Layer 3 |
-| `Frozen/Gauge/` | Layer 4a gauge maps and smooth/little Hölder membership |
-| `Proofs/Prelim/` | Providers for the sealed pilot anchors |
-| `Prelim/ZLemma/` | Z-lemma proof steps (generic start time, excursion bounds, step 5) |
-| `Probability/` | `condLExp` layer: tower, pull-out, Jensen via affine infima, power inequality, iteration |
-| `Analysis/` | Running essential supremum, integral Grönwall |
+| `Frozen/` | The 442 approved declarations, one per file |
+| `Frozen/Main/` | `global_soft`, `global_hard`, the covariant local well-posedness theorem, and predicates in their statements |
+| `Frozen/Setting/`, `Frozen/Analysis/`, `Frozen/Noise/`, `Frozen/Gauge/`, … | The definitions the main theorems are built on |
+| `Frozen/Section5/`, `Frozen/Section7/` – `Frozen/Section11/` | Statements and definitions from those sections of the paper |
+| `Proofs/` | The provider modules: the proofs that the frozen theorems call |
+| `Prelim/`, `Probability/`, `Analysis/` | Supermartingale lemma, conditional expectations, integral Grönwall |
+| `Heat/`, `YMFlow/`, `Gauge/`, `InvNorm/`, `SmoothData/`, `Deterministic/` | Internal lemmas: heat kernels, Yang–Mills flow, gauge transformations, norms, deterministic estimates |
+| `Noise/`, `Stochastic/`, `SYMHEps/` | Internal lemmas: noise, stochastic estimates, the approximate equation |
+| `LocalTheory/`, `Global/` | Internal lemmas: local well-posedness, the global iteration |

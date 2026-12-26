@@ -34,8 +34,7 @@ three have their statements complete and their tracking issues closed.
   lint. Every anchor uses only `propext`, `Classical.choice` and `Quot.sound`.
 - **`global_soft` sealed (2026-11-27, #104).** Sky Cao's provider (PR #681) proves exactly the frozen
   A-014 statement on one pasted solution. The seal landing (`audits/2026-11-27-seal-global-soft.md`)
-  had a pre-seal audit, a seal audit, the full gate and the graph lint. #104 can be closed once
-  Sky and Bjoern agree.
+  had a pre-seal audit, a seal audit, the full gate and the graph lint. #104 is closed.
 - **#95 complete and closed (2026-11-27).** `global_hard_v1` is SEALED ([PR #669](https://github.com/skycao/SYMH_global_Lean/pull/669)).
   - Its provider applies `global_hard_internal` (`Global/HardAssembly.lean`) on one lawful run of
     the sealed #98 scheme.
@@ -54,14 +53,10 @@ three have their statements complete and their tracking issues closed.
   the records. They are the theorem `contract.id`s, one source range, some leftover blank lines,
   and a duplicated `variable` line in `Gauge/TestFunctionIntegrability.lean`. They are left as
   they are (see "Known leftovers" below).
-- **Open issues:**
-  - #104 (`global_soft`, now sealed), to be closed by Sky and Bjoern.
-  - #108 (§4 parametrices and the §4.5 comparison).
-  - #96 (the campaign index).
-
-  Sky Cao holds #104 and #108. No PR was open and no author question was pending at the handoff.
-  While the lead role is vacant, PRs are landed under R-016 (see the header), and scope additions
-  are approved by an author.
+- **Issues.** #96, #104 and #108 were closed on 2026-11-29. Scope additions are approved by an
+  author.
+- **Public release (2026-12-26, #700).** Sky Cao decided to make this repository public as it is.
+  `RELEASE-CHECKLIST.md` records the decisions. Changing the visibility is left to Sky.
 - **Keep #108's §4 work (Bjoern, 2026-11-27).** Sky's ongoing #108 generalization of the §4
   estimates from the adjoint action to general skew Lie actions is to be kept and continued. No
   sealed anchor needs it.
@@ -82,6 +77,10 @@ three have their statements complete and their tracking issues closed.
   - Two stale docstrings:
     - `Stochastic/JumpCurlSplit.lean` (L645–647, "no frozen anchor consumes it yet");
     - `LocalTheory/HorizonRestriction.lean` (L284–285, the F-8c floors "still required").
+  - Eight stale comments that call inputs of proved theorems "Missing" or "still `sorry`":
+    `CrossTermExpansion.lean`, `CurlSquareFluctuations.lean`, `DecayMechanismFluctuations.lean` and
+    `PhiCrossTermEstimate.lean`, in both `Frozen/Section10/` and `Proofs/Section10/`. Editing the
+    frozen ones needs an author's approval.
   - The #98 freeze nits above.
 - **Not formalized (outside the R-007 scope):**
   - the Yang–Mills–Higgs measure theorem of §2 (the invariant measure; strong Feller and

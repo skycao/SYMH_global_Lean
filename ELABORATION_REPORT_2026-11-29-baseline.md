@@ -160,7 +160,7 @@ All times are seconds. Phase totals accumulate across Lean tasks and can exceed 
 The worktree had no project build directory at launch. The shared pinned packages and toolchain were read-only and node-local. A fresh project build produced the project artifacts. The serial profiles used the warm build in that worktree and the project options from the Lake configuration.
 
 ```bash
-python3 /vast/home/s/skycao/agent-home/.agents/skills/lean-elaboration-test/scripts/count_lean_lines.py HEAD
+python3 /path/to/lean-elaboration-test/scripts/count_lean_lines.py HEAD
 /path/to/gnu-time -v -o baseline.time nice -n 5 lake build YangMillsGlobal > baseline.build.log 2>&1
 nice -n 5 lake env lean --profile -Dpp.unicode.fun=true -DrelaxedAutoImplicit=false \
   -DmaxSynthPendingDepth=3 -Dlinter.mathlibStandardSet=true <module-file>
