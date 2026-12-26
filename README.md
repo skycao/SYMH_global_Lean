@@ -51,8 +51,12 @@ decisions are recorded in [`RULINGS.md`](formalization/RULINGS.md). The main one
 - [`Yang-Mills_Global.tex`](Yang-Mills_Global.tex) is the version that was formalized. All line
   numbers in the Lean files and records refer to it.
 - [`Yang-Mills_Global_revised.tex`](Yang-Mills_Global_revised.tex) is the authors' later revision.
-  It takes in many of the corrections and clarifications found during the formalization. The Lean
-  statements have not been re-checked against its text.
+  It takes in many of the corrections and clarifications found during the formalization. Both main
+  theorems in Lean also express the revised text. The main difference elsewhere is a small matter
+  of convention: the revision measures ∇⁽ᵏ⁾ by the square root of the sum of squared norms, while
+  Lean keeps the original sum of norms. The two agree up to a constant factor.
+  [`FINDINGS.md`](formalization/FINDINGS.md#lean-statements-and-the-revised-text-2026-12-26) has
+  the details.
 
 [`FINDINGS.md`](formalization/FINDINGS.md) lists these findings and what became of each.
 

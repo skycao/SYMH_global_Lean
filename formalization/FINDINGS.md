@@ -44,6 +44,28 @@ change) and C1–C8 (missing arguments). Each maps to this ledger or to a ruling
 | | | B18 | R-059 (1) | | |
 | | | B19 | F-§11-initial-level | | |
 
+### Lean statements and the revised text (2026-12-26)
+
+Two independent review agents compared the frozen statements with `Yang-Mills_Global_revised.tex`,
+by reading only. They read the statements touched by the changes and screened about 200 others by
+search. The lead checked the main causes below, not every statement.
+
+- **Main theorems.** `global_soft` and `global_hard` express the revised theorems.
+- **Norm convention.** `notation:higher-derivatives` and `notation:space-time-derivatives` now
+  define the norm of ∇⁽ᵏ⁾ as the square root of the sum of squared norms. Lean keeps the sum of
+  norms of the pinned source (R-022 (1), R-024 (1), R-050 (2)). The two agree up to a constant
+  factor, and most estimates absorb it. Where a norm meets a fixed threshold, as in
+  `covariant_local_wellposedness` or the choice of time steps, the literal statements differ by
+  that factor. Sky Cao considers this a small difference of convention, and both the TeX and Lean
+  stay as they are.
+- **Three other small differences**, none in the main theorems:
+  - `largeHiggs_drops_and_deterministicDecrease_le` still assumes ‖h₀‖_{Lʳ} ≥ 1 for the Lᵖ drop,
+    which `pr:shiggsdet_decrease` no longer does.
+  - The divergence half of `le:curl_square_fluctuations` is not frozen. The curl half is
+    `centered_curl_square_fluctuations`.
+  - `deterministicIterationCurvatureDerivative` assumes the bound T^{−𝔞} on the rough Higgs part,
+    where the revised text allows √(2π)·T^{−𝔞}.
+
 ### Outcome of #697 (2026-12-26)
 
 The authors' revised source is `Yang-Mills_Global_revised.tex`. Sky Cao's decision is recorded
