@@ -11,9 +11,8 @@ Repairs of the project's own Lean statements are not errata.
 - An independent read-only review traced each one to the sealed anchors it feeds, and the lead
   checked that the named declarations exist.
 - The source-revision review of 2026-12-03 ([#697](https://github.com/skycao/SYMH_global_Lean/issues/697))
-  added 28 entries, in the last section below. Each is **OPEN (source revision)**: the TeX
-  should change, and an author has yet to confirm the entry. None affects a sealed anchor or
-  needs Lean work.
+  added 28 entries, in the last section below. None affects a sealed anchor or needs Lean work.
+  The authors settled all of them on 2026-12-26 (see "Outcome of #697" below).
 - Each new entry says how it was verified. **Checked** means the lead read the cited TeX and
   confirmed the problem. **Reported** means a review agent found it against the TeX and the lead
   read the passage, but nobody re-derived the mathematics.
@@ -44,6 +43,40 @@ change) and C1–C8 (missing arguments). Each maps to this ledger or to a ruling
 | A17 | F-§5.3-dec | B17 | R-053 | | |
 | | | B18 | R-059 (1) | | |
 | | | B19 | F-§11-initial-level | | |
+
+### Outcome of #697 (2026-12-26)
+
+The authors' revised source is `Yang-Mills_Global_revised.tex`. Sky Cao's decision is recorded
+[on #697](https://github.com/skycao/SYMH_global_Lean/issues/697#issuecomment-8104651364). This
+section supersedes the status **OPEN (source revision)** printed in the individual entries.
+
+| Status | Items |
+|---|---|
+| `CONFIRMED_ERRATUM`, revised in the TeX (31) | A1–A17; B2, B3, B4, B7, B8, B10, B11, B12, B14, B15, B17, B19; C1, C4 |
+| `AUTHOR_RULED`, no change to the TeX (13) | B1, B5, B6, B9, B13, B16, B18; C2, C3, C5, C6, C7, C8 |
+
+The lead compared the revised file with each item. These revised items differ from the suggested
+fix or cover only part of it:
+- **A7.** The identity is now for F¹²_B. |∇_B F¹²_B|² must still be read as Σᵢ|∇_{B,i}F¹²_B|², and
+  the jump terms at σ are still printed.
+- **A12.** F¹²_B is now used, but ∇^k_B e^{…}Ψ_B(σ) is still 𝔤²-valued: read the pairing for each
+  component.
+- **A15.** Dec⋆ ≤ Dec is now stated. The remark still says that all the quantities are
+  𝓕_{t_{m−1}}-measurable (compare R-052).
+- **B2.** Source time zero is excluded in the approximate semigroup property and in
+  `cor:pB-qB-parametrix`. It is still allowed in `prop:qB-mixed-derivatives-ptwise-bounds` and
+  `lemma:qB-mixed-all-derivatives`.
+- **B7.** The lemma now states the difference bound, but its use in §11.4 still cites "the proof
+  of" the lemma.
+- **B8.** Only the integrability of the forcing in the 𝒩 norms is discussed.
+- **B11.** The data are now in 𝒞^{−κ}. The kernel at source time 0 and the finiteness of the loss
+  factor are unchanged.
+- **B14.** The lemma now covers curl and div. The S_det cross terms are still omitted.
+- **C1.** Uniqueness for fixed ε is now remarked on. The solution class and the converse of §8.1
+  (F-§8-rec) are not spelled out.
+
+B12 is addressed by the new `lem:assumptionB-consequence`, which derives the κ-weighted curvature
+bounds from Assumption B.
 
 ## F-001 — Time-zero regularity in the modified solution norm
 
@@ -441,8 +474,8 @@ integrals, where the slice s = 0 has measure zero, so no consumer changes.
 
 The entries below come from the source-revision review behind #697. It read the 22 entries above,
 rulings R-001 to R-062, the 204 `SOURCE_GAP` notes in `DEPGRAPH.md` and the audit reports.
-- Each entry is **OPEN (source revision)** until an author confirms the revision or rules
-  otherwise. It then becomes `CONFIRMED_ERRATUM`, `NOT_AN_ERROR` or `AUTHOR_RULED`.
+- Each entry was recorded as **OPEN (source revision)** on 2026-12-03 and keeps that wording. Its
+  current status is in "Outcome of #697" at the top of this file.
 - No entry changes a frozen statement or needs Lean work. Where the formalization meets the
   passage, the entry names how.
 - Line numbers are those of the pinned source. The entries follow the order of #697: printed
